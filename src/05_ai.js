@@ -220,7 +220,7 @@
     if (!q || !q.alive || q.type === PT.BOT || g.friendly(p, q) || !g.mayWar(p, q) || T < g.immuneUntil || T < (this.strikeAt || 0)) return false;
     this.strikeAt = T + G.AI_STRIKE + r.int(0, G.AI_STRIKE);
     if (g.rework) return this.blows(q);
-    if (!g.knows(p, q) && p.gold >= L.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.px(L.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     if (g.has(p, 'luft4') && p.gold >= g.cost(p, UT.BOMBER) * 1.5) {
       const t = this.strikeTile(q);
       if (t >= 0 && g.build(p, UT.BOMBER, t)) return true;
@@ -281,7 +281,7 @@
   AI.prototype.embargoes = function () {
     const g = this.g, p = this.p;
     for (const e of p.rel) if (e[1] < -50) p.embargo.add(e[0]);
-    for (const id of p.embargo) if (g.relation(p, g.players[id]) > -20) p.embargo.delete(id);
+    for (const id of p.embargo) if (g.relation(p, g.players[id]) > -20 && !(p.sank && p.sank[id] > g.ticks)) p.embargo.delete(id);
   };
 
   // ---------- picking tiles ----------
@@ -579,7 +579,7 @@
       add('flak', this.grow(by.flak, guard, sam, function () { return self.guardTile(by.flak); }, UT.SAM, 0));
       if (late) add('abm', this.grow(by.abm, Math.ceil(guard / 2), sam * L.abmCost, function () { return self.guardTile(by.abm); }, UT.SAM, 1));
       if (by.radar.length < 2) add('radar', { n: by.radar.length, cost: L.radarCost, go: function () { const t = self.guardTile(by.radar); return t >= 0 && !!g.build(p, UT.SAM, t, 2); } });
-      if (bare && late && g.has(p, 'schutz')) add('shelter', { n: shelters, cost: L.shelterCost, go: function () { return g.buildShelter(p, bare.tile) === ''; } });
+      if (bare && late && g.has(p, 'schutz')) add('shelter', { n: shelters, cost: g.px(L.shelterCost), go: function () { return g.buildShelter(p, bare.tile) === ''; } });
     }
     // a fleet of every kind, no larger than its ports and its income can carry
     // (every ship makes the next dearer, a carrier most of all: a nation of the sea or the air keeps to two ships until it has its carrier)
@@ -611,7 +611,7 @@
   // Up to three blows from afar at once on q, by what it has and what reaches: bomber, short-range missile, cruise missile.
   AI.prototype.blows = function (q) {
     const g = this.g, p = this.p, r = g.rng;
-    if (!g.knows(p, q) && p.gold >= G.LANG.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.px(G.LANG.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     const kinds = [];
     if (g.has(p, 'luft4')) kinds.push(UT.BOMBER);
     if (g.has(p, 'rak4')) kinds.push(UT.SRBM);
@@ -754,13 +754,13 @@
     if (q.type === PT.BOT || p.cnt[UT.SILO] < 1 || g.friendly(p, q) || g.ticks < g.immuneUntil) return false;
     // now and then knock out an air defence first, so the big bombs get through (not every time:
     // a nation that always aims at the air defence is too easy to read, doku/openfront-abgleich.md)
-    if (q.cnt[UT.SAM] > 0 && p.gold >= 1.5e6 && r.chance(5)) {
+    if (q.cnt[UT.SAM] > 0 && p.gold >= g.px(1.5e6) && r.chance(5)) {
       const s = q.units.find(function (u) { return u.type === UT.SAM && u.built; });
       if (s && g.build(p, UT.CRUISE, s.tile)) return true;
     }
     let type = -1;
-    if (d >= 2 && p.gold >= 6e6 && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
-    else if (p.gold >= 1e6) type = UT.ATOM;
+    if (d >= 2 && p.gold >= g.px(6e6) && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
+    else if (p.gold >= g.px(1e6)) type = UT.ATOM;
     if (type < 0) return false;
     const rad = type === UT.HYDRO ? g.R.hydroOut : g.R.atomOut;
     // one bomb in three just falls on the land somewhere; the others aim where most buildings are

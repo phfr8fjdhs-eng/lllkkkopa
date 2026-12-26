@@ -8,12 +8,12 @@
   //   products  a factory makes what its owner picks (u.prod), out of the material he has; practice makes a brand
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const S_ = G.STUFEN = {
-    gold: [250000, 1e6, 4e6, 12e6, 35e6],          // the price of a level by its tier, times the line's w
+    gold: [6e6, 40e6, 250e6, 1.2e9, 5e9],        // the price of a level by its tier, times the line's w
     refit: 1.1,                                    // refitting costs the difference between the two models x refit
     fab: 0.1, sea: 0.1, city: 0.08, room: 0.06, rail: 0.08, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
     hp: 0.2, dmg: 0.15, speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
-    need: 0.6, out: 1.9, brand: [3e6, 12e6, 40e6, 120e6, 300e6], brandUp: 0.06,
+    need: 0.6, out: 1.9, brand: [60e6, 300e6, 1.5e9, 8e9, 40e9], brandUp: 0.06,
     prodLv: 2, fine: [6, 10], fineUp: 0.15,        // from which level a factory makes products; from which the finer ones, and what they add
     opt: 4, band: 0.25, spar: 0.45,                // from which level a factory can be set up: more output, or less material
     yard: 30                                       // how near a port (tiles x S) a ship is refitted
@@ -45,7 +45,7 @@
     ['atom', 'Raketen', 'Atomwaffen', 'atom', 4, 0, 1.3, [['Atombombe', 'Atombomben bauen', ['atom']], ['Schneller scharf', 'Atomwaffen sind 40 % schneller scharf', ['atomA']], ['Wasserstoffbombe', 'Wasserstoffbomben bauen', ['hydro']], ['MIRV', 'Viele Sprengköpfe auf einmal', ['mirv']]]],
     ['flak', 'Raketen', 'Flugabwehr', 'sam', 1, 0, 1, [['Schneller Aufbau', 'Flugabwehr in der halben Zeit gebaut', ['abw1']], ['Doppelwerfer', 'Ein Schuss mehr pro Stufe', ['abw2']], ['Schnelle Raketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['samS']], ['Weitreichend', 'Reicht 1.3-mal so weit', ['abw3b']], ['Iron Dome', 'Lädt 30 % schneller nach, nochmals ein Schuss mehr', ['abw4', 'abw3a']]]],
     ['abm', 'Raketen', 'Raketenabwehr', 'abm', 3, 0, 1.2, [['Patriot', 'Reicht 1.25-mal so weit', ['abmR']], ['THAAD', 'Fängt auch Wasserstoffbomben ab', ['abm4']], ['Arrow', 'Fängt einzelne MIRV-Sprengköpfe ab', ['abm5']]]],
-    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 0, 0.8, [['Radar', 'Radarstationen bauen', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit, Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Enttarnung', 'Radare zeigen getarnte Gebäude', ['auf3']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Jeder Raketenstart auf der Welt ist zu sehen', ['auf5']]]],
+    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 0, 0.8, [['Radar', 'Radar bauen: sieht weit, übers Meer fast doppelt, und die Flugabwehr darin reicht 25 % weiter', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Enttarnung', 'Radare zeigen getarnte Gebäude', ['auf3']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Jeder Raketenstart auf der Welt ist zu sehen', ['auf5']]]],
     // ---------- plan 8: the side branches ----------
     ['raff', 'Wirtschaft', 'Öl', 'gold', 2, 0, 0.7, [['Raffinerie', 'Fabriken in Ölgebieten bringen 25 % mehr'], ['Fracking', 'Nochmals 25 % mehr Öl']], { n: ['Lstoff1'], vs: 'Ölmangel im Krieg' }],
     ['huette', 'Wirtschaft', 'Stahl', 'gold', 2, 0, 0.7, [['Hochofen', 'Fabriken in Stahlgebieten bringen 25 % mehr'], ['Elektrostahl', 'Nochmals 25 % mehr Stahl']], { n: ['Lindu1'], vs: 'teure Schiffe und Panzer' }],
@@ -135,7 +135,7 @@
   Game.prototype.techGold = function (p, id) {
     const t = TECH[id]; let n = 0;
     for (const q of this.players) if (q && q !== p && q.alive && q.type !== PT.BOT && this.has(q, id)) n++;
-    return Math.round(S_.gold[t.tier - 1] * t.w * Math.max(W_.techMin, (t.tier > 2 ? W_.techLead : 1) - W_.techLess * n) / 10000) * 10000;
+    return Math.round(S_.gold[t.tier - 1] * t.w * Math.max(W_.techMin, (t.tier > 2 ? W_.techLead : 1) - W_.techLess * n) / 1e5) * 1e5;
   };
 
   // ---------- what the passive lines give ----------
@@ -153,10 +153,13 @@
   G.modelLine = function (type, cls) { return type === UT.WARSHIP ? SHIPS[cls || 0] || '' : type === 'tank' ? 'panzer' : AIR[type] || ''; };
   G.modelName = function (line, mk) { const l = LINE[line]; return l ? l.steps[within((mk || 1) - 1, 0, l.steps.length - 1)].name : ''; };
   Game.prototype.bestMk = function (p, type, cls) { const l = G.modelLine(type, cls); return l ? Math.max(1, this.lineLv(p, l)) : 1; };
-  // What a model costs, times the price of the first of its kind. Planes get dear fast: the best fighter costs as much as
-  // a whole fleet of the first ones (plan 8: «150 Mio for one, then I buy eight and give you one»).
-  S_.mk = { 23: [1, 2.2, 5, 12], 24: [1, 2, 3.5], 26: [1, 3, 9, 28, 75], 7: [1, 1.7, 2.9, 5, 8.5], tank: [1, 1.35, 1.8, 2.4, 3.2] };
-  G.mkCost = function (mk, type) { const l = S_.mk[type]; return l ? l[Math.min(l.length, mk || 1) - 1] : 1; };
+  // What a model costs in millions, as in reality (doku/welt.md, «Preise»): F-4 20, F-16 38, F-15 60, F-22 140, F-47 300;
+  // B-52 120, B-1B 425; Arleigh Burke 2200, Ford 13 000. A ship by its class.
+  S_.mk = {
+    23: [40, 120, 425, 500], 24: [120, 720, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
+    ship: [[100, 250, 700, 2200, 4500], [200, 450, 1000, 2500, 6000], [150, 600, 1800, 3500], [1500, 6000, 13000]]
+  };
+  G.mkCost = function (mk, type, cls) { const l = type === UT.WARSHIP ? S_.mk.ship[cls || 0] : S_.mk[type]; return l ? l[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
   // The model of a kind of plane on a field: one per kind. A field without such planes takes the newest.
   Game.prototype.fieldMk = function (u, type) {
     const have = (u.air && u.air[type] | 0) + (u.airOut | 0);
@@ -185,7 +188,7 @@
     else { n = u.air ? u.air[type] | 0 : 0; from = this.fieldMk(u, type); }
     const to = this.bestMk(p, type, cls);
     if (!(n > 0) || to <= from) return null;
-    const base = this.modelBase(type, cls) * (G.mkCost(to, type) - G.mkCost(from, type)) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = G.matOf(type, cls);
+    const base = this.modelBase(type, cls) * (G.mkCost(to, type, cls) - G.mkCost(from, type, cls)) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = G.matOf(type, cls);
     return { n: n, from: from, to: to, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type, cls) };
   };
   Game.prototype.nearYard = function (p, u) { const r = S_.yard * this.S * (this.reach || 1); for (const v of p.units) if (v.type === UT.PORT && v.built && (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r) return true; return false; };
@@ -276,8 +279,8 @@
   const market0 = Game.prototype.ecoMarket;
   Game.prototype.ecoMarket = function () {
     market0.call(this);
-    let all = 3e7; for (const k of SOLD) all += this.prS[k];
-    for (const k of SOLD) { const goal = within(1.5 - 1.5 * (this.prS[k] + 1e7) / all, 0.7, 1.4); this.prP[k] = Math.round((this.prP[k] + (goal - this.prP[k]) * 0.08) * 1000) / 1000; this.prS[k] *= 0.9; }
+    let all = 1.5e6 * W_.unit; for (const k of SOLD) all += this.prS[k];
+    for (const k of SOLD) { const goal = within(1.5 - 1.5 * (this.prS[k] + 5e5 * W_.unit) / all, 0.7, 1.4); this.prP[k] = Math.round((this.prP[k] + (goal - this.prP[k]) * 0.08) * 1000) / 1000; this.prS[k] *= 0.9; }
   };
 
   // ---------- nations ----------

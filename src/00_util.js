@@ -113,6 +113,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.fmt = function (n) {
     n = Math.floor(n);
     const a = Math.abs(n);
+    if (a >= 1e9 && G.mrd) return (n / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + ' Mrd';   // («Rework»: real prices, src/04d_welt.js)
+    if (a >= 1e8 && G.mrd) return Math.floor(n / 1e6) + 'M';
     if (a >= 1e7) return (n / 1e6).toFixed(1) + 'M';
     if (a >= 1e6) return (n / 1e6).toFixed(2) + 'M';
     if (a >= 1e5) return Math.floor(n / 1e3) + 'K';

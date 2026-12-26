@@ -309,7 +309,7 @@
     if (this.eco && !G.isPlane(type)) res.cost = this.ecoCost(p, type, cls);
     const map = this.map, W = this.W;
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
-    if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && type === UT.STEALTH)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
+    if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && (type === UT.STEALTH || (type === UT.WARSHIP && cls === 5)))) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
       if (type === UT.SAM && cls === 3 && !this.eco) { res.why = 'Nicht möglich'; return res; }   // the flak gun: only with «Rework»
       if (type === UT.CLOAK) { res.why = 'Nicht möglich'; return res; }   // gone with the mode «Arsenal» (25.12.2026)
@@ -331,7 +331,7 @@
       if (!res.why) res.ok = p.gold >= res.cost || !!(res.why = 'Zu wenig Gold');
       return res;
     } else if (type === UT.WARSHIP) {
-      if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, G.SHIP_TECH[cls])))) { res.why = this.lang ? 'Braucht Forschung: ' + G.TECH_BY[G.SHIP_TECH[cls]].name : 'Nicht möglich'; return res; }
+      if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, this.eco && cls === 5 ? 'auf2' : G.SHIP_TECH[cls])))) { res.why = this.lang ? 'Braucht Forschung: ' + (this.eco ? G.needName(this, cls === 5 ? 'auf2' : G.SHIP_TECH[cls]) : G.TECH_BY[G.SHIP_TECH[cls]].name) : 'Nicht möglich'; return res; }
       const w = map.land[tile] ? this.waterNear(tile, 8) : (map.wsize[map.wcomp[tile]] >= 150 ? tile : -1);
       let best = null, bd = Infinity, any = false;
       for (const u of p.units) {

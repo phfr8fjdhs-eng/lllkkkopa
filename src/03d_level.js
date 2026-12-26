@@ -348,7 +348,7 @@
     const people = Array.isArray(human) ? human : [human];
     const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color, flag: G.flagOk(people[0].flag) });
     this.humans.push(me); this.human = me; this.names.add(me.name);
-    me.troops = def.me.troops; me.gold = def.me.gold;
+    me.troops = def.me.troops; me.gold = this.px(def.me.gold);   // (written in the old prices)
     // «Langes Spiel»: a scene shows its change at once, so the player has everything researched
     if (this.lang && def.show && !def.research && G.TECH) { me.tech = {}; for (const t of G.TECH) me.tech[t.id] = 1; }
     // level maps are small, so S (and with it the pace of every front) sits at its floor of 0.4;
@@ -360,7 +360,7 @@
       if (!f.bot) this.names.add(f.name);
       this.levelClaim(p, f);
       if (f.troops) p.troops = f.troops;
-      if (f.gold) p.gold = f.gold;
+      if (f.gold) p.gold = this.px(f.gold);
       if (f.bot || f.ai) p.ai = new G.AI(this, p);
       foes.push(p);
     }

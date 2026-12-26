@@ -16,7 +16,10 @@
     // ---------- economy ----------
     // every level of a city, factory or port: price step x (1 + n / (flat + wide x sqrt(share of the world in %))),
     // n = levels owned of all three. Yields in gold a minute and level
-    base: 150000, step: 220000, flat: 4, wide: 6.5, city: 100000, fab: 120000, port: 130000, field: 60000,
+    // All sums are real money (26.12.2026, Lenno: «so hoch wie in Real Life»; sources in doku/welt.md): a jet costs what
+    // it costs. unit: how much gold of the old prices (src/03_game.js) one of these is; steep: the ladder bends upwards
+    unit: 20, big: 25e6,
+    base: 3e6, step: 4.5e6, steep: 0.06, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
     siteMul: 1.6, siteRich: 0.2,     // a factory in an area: x siteMul, + siteRich per star above one
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
     noRail: 0.5,                     // share of a factory's yield without any station in reach
@@ -27,27 +30,28 @@
     // ---------- goods ----------
     share: 0.35,                     // so much of the price of arms is material (steel or electronics)
     buy: 1.25, sell: 0.8, deal: 1,   // world market: buying, selling; a contract, times the price of the good
-    store: 1500000, storeMin: 5,     // room: store + so many minutes of the own yield
+    store: 30e6, storeMin: 5,     // room: store + so many minutes of the own yield
     dealTicks: 6000,                 // a contract runs ten minutes, then again by itself
     // ---------- running costs (gold value of oil a minute, share of the price) ----------
-    oilShip: 0.015, oilTank: 0.03, oilSortie: 60000,
+    oilShip: 0.015, oilTank: 0.03, oilSortie: 1.5e6,
     // ---------- prices ----------
-    ship: [5e6, 14e6, 10e6, 32e6, 7e6, 6e6], silo: [2.5e6, 0.6e6], fieldP: [2e6, 0.6e6], sam: [1.2e6, 0.25e6], abm: [5e6, 1e6], radar: 1e6, post: [100000, 50000, 500000],
-    arms: { 13: 40e6, 14: 110e6, 15: 400e6, 17: 1.2e6, 19: 1.5e6, 20: 2.2e6, 21: 4e6, 22: 3e6 },
-    plane: { 23: 3e6, 24: 15e6, 25: 0.6e6, 26: 1.5e6 }, tank: 1.2e6,
+    // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
+    ship: [100e6, 200e6, 150e6, 1500e6, 300e6, 250e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
+    arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 40e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
+    plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
     berth: 2,                        // warships per port level
     // ---------- air ----------
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
     airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.7 }, up: 30,   // reach, pace, ticks before a fighter is up
-    civil: { oel: 9000, stahl: 2000, elek: 2500 },   // value of goods a level of a town uses in 10 s, on the world market only
+    civil: { oel: 180000, stahl: 40000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
-    stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 60000, abmShot: 600000,
+    stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 2.5e6, abmShot: 14e6,
     // ---------- war ----------
-    ready: 600000,                   // a nation goes to war against realms once its economy carries it: income a minute
+    ready: 12e6,                   // a nation goes to war against realms once its economy carries it: income a minute
     // how far an economy is, as minutes of a usual match (measured with test/land.js): instead of the clock, which
     // decides nothing any more (Lenno, 26.12.2026)
-    era: [[0, 0], [5e5, 8], [1.8e6, 16], [4.4e6, 24], [8e6, 32], [14e6, 42], [21e6, 58], [30e6, 76], [60e6, 100]],
-    warShare: 0.6, warMin: 10, warBot: 0.5, incomeSecs: 90,
+    era: [[0, 0], [10e6, 8], [35e6, 16], [100e6, 24], [220e6, 32], [500e6, 42], [1.2e9, 58], [2.6e9, 76], [7e9, 100]],
+    warShare: 0.6, warMin: 200, warBot: 0.5, incomeSecs: 90,
     guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
     airLoss: 0.25, airTime: 0.2, rampPart: 0.5,
@@ -169,7 +173,8 @@
   Game.prototype.eraTick = function () { let s = 0, n = 0; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) { s += (p.income || 0) * 60; n++; } this.eraN = n ? G.eraOf(s / n) : 0; };
   Game.prototype.ecoLevel = function (p, i) {
     const n = p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT] + (i || 0), L = 100 * p.tiles / Math.max(1, this.map.landTiles) * Math.min(1, this.map.landTiles / 2e6);
-    return Math.round(W_.step * (1 + n / (W_.flat + W_.wide * Math.sqrt(L))) / 1000) * 1000;
+    const x = n / (W_.flat + W_.wide * Math.sqrt(L));
+    return Math.round(W_.step * (1 + x + W_.steep * x * x) / 1e5) * 1e5;
   };
   // What a building, weapon or ship costs before material; have: how many levels one counts as owning
   Game.prototype.ecoBase = function (p, type, cls, i) {
@@ -180,8 +185,8 @@
       case UT.DEFENSE: return Math.min(W_.post[2], W_.post[0] + W_.post[1] * (p.cnt[type] + i));
       case UT.SILO: return cls ? lad(W_.fieldP, this.classLv(p, type, 1)) : lad(W_.silo, p.cnt[type] - this.classLv(p, type, 1));
       case UT.SAM: return cls === 2 ? W_.radar : cls ? lad(W_.abm, this.classLv(p, type, 1)) : lad(W_.sam, p.cnt[type] - this.classLv(p, type, 1) - this.classLv(p, type, 2));
-      case UT.WARSHIP: return W_.ship[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, cls), type);
-      case UT.MINE: return G.LANG.mineCost;
+      case UT.WARSHIP: return W_.ship[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, cls), type, cls);
+      case UT.MINE: return this.px(G.LANG.mineCost);
     }
     if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.bestMk(p, type), type);
     return W_.arms[type] || 0;
@@ -210,7 +215,7 @@
     if (!G.isPlane(type)) this.ecoTake(p, type, cls); else if (c.buy) this.ecoTake(p, type);
   };
   // gold a tick by itself: a basic amount and the cities
-  Game.prototype.baseRate = function (p) { return p.type === PT.BOT ? 50 : W_.base / 600; };
+  Game.prototype.baseRate = function (p) { return p.type === PT.BOT ? 50 * W_.unit : W_.base / 600; };
   Game.prototype.ecoRate = function (p) { return this.baseRate(p) + (p.type === PT.BOT ? 0 : Math.max(0, p.cityLv - (p.cityIdle | 0)) * W_.city / 600 * this.ecoMul(p)); };
   // room for troops: land counts little, cities and food a lot
   Game.prototype.ecoMax = function (p, tiles, lv) {
@@ -295,7 +300,7 @@
       const st = bag(p), fl = flow(p);
       for (const k of STOCK) {
         const cap = this.storeOfGood(p, k);
-        if (st[k] > cap) { const n = Math.min(st[k] - cap, Math.max(20000, (st[k] - cap) * 0.1)); st[k] -= n; this.earn(p, 'sale', n * this.mkP[k] * W_.sell); }
+        if (st[k] > cap) { const n = Math.min(st[k] - cap, Math.max(1000 * W_.unit, (st[k] - cap) * 0.1)); st[k] -= n; this.earn(p, 'sale', n * this.mkP[k] * this.sellAt(p)); }
       }
     }
   };
@@ -328,8 +333,8 @@
     // what the towns of the world use themselves, whoever owns them: keeps every good worth something
     let towns = 0; for (const p of this.players) if (p && p.alive) towns += p.cityLv || 0;
     for (const k of STOCK) {
-      this.mkD[k] += towns * W_.civil[k];
-      const goal = within(Math.sqrt((this.mkD[k] + 1e7) / (this.mkS[k] + 1e7)), 0.6, 2.5);
+      this.mkD[k] += towns * W_.civil[k] * (this.invAll || 1);
+      const goal = within(Math.sqrt((this.mkD[k] + 5e5 * W_.unit) / (this.mkS[k] + 5e5 * W_.unit)), 0.6, 2.5);
       this.mkP[k] = Math.round((this.mkP[k] + (goal - this.mkP[k]) * 0.08) * 1000) / 1000;
       this.mkD[k] *= 0.9; this.mkS[k] *= 0.9;
       if (this.ticks % 200 === 56) { const h = this.mkH[k]; h.push(this.mkP[k]); if (h.length > 90) h.shift(); }
@@ -345,10 +350,10 @@
     let n = 0; for (const d of this.deals) if (d.a === p.id || d.b === p.id) n++;
     if (n >= 6) return 'Höchstens 6 Verträge';
     const fa = flow(a), fb = flow(b);
-    if (fa[good] < 50000 && bag(a)[good] < 500000) return a.name + ' hat zu wenig ' + G.GOOD[good].name;
+    if (fa[good] < 2500 * W_.unit && bag(a)[good] < 25000 * W_.unit) return a.name + ' hat zu wenig ' + G.GOOD[good].name;
     if (q.type === PT.NATION) {
       if (this.relation(q, p) < -20) return q.name + ' traut dir nicht';
-      if (sell && fb[good] > fb['u' + good] * 1.2 + 50000) return q.name + ' hat selbst genug';
+      if (sell && fb[good] > fb['u' + good] * 1.2 + 2500 * W_.unit) return q.name + ' hat selbst genug';
       if (!sell && fa[good] < fa['u' + good]) return q.name + ' braucht es selbst';
     }
     return '';
@@ -410,7 +415,7 @@
       if (d.good === 'gold') { const n = Math.min(Math.max(0, a.gold), (a.income || 0) * G.HANDEL.tribute); this.spend(a, 'deal', n); this.earn(b, 'deal', n); d.sum += n; d.rate += (n * 60 - d.rate) * 0.05; continue; }
       const sa = bag(a), sb = bag(b), k = d.good, cb = this.storeOfGood(b, k);
       // as much a second as the seller makes, from what lies in its store; long partners pay a little more
-      let n = Math.min(sa[k] * 0.02, Math.max(20000, flow(a)[k] / 30), (cb - sb[k]) * 0.2);
+      let n = Math.min(sa[k] * 0.02, Math.max(1000 * W_.unit, flow(a)[k] / 30), (cb - sb[k]) * 0.2);
       const price = d.free ? 0 : this.mkP[k] * (W_.deal + Math.min(0.15, (T - d.from) / 60000));
       if (n * price > b.gold * 0.1) n = b.gold * 0.1 / price;
       if (!(n > 1)) { d.rate *= 0.95; continue; }

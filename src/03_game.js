@@ -409,6 +409,7 @@
     this.rework = this.lang && !!this.opts.rework;
     // 26.12.2026: economy and war of «Rework» (src/04d_welt.js, doku/welt.md); levels and scenes only when they ask (eco)
     this.eco = this.rework && !!G.WELT && !this.res && !this.markt && (this.opts.eco !== undefined ? !!this.opts.eco : !this.opts.level);
+    G.mrd = !!this.eco;                             // how G.fmt writes large sums
     if (this.eco) this.ecoInit();
     // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes
     // Spiel)», off by default: an attack takes the land in cells of G.CELL x G.CELL tiles at once.
@@ -501,11 +502,13 @@
     p.r = c[0]; p.g = c[1]; p.b = c[2];
     if (info.type === PT.BOT) p.troops = 10000;
     else if (info.type === PT.NATION) p.troops = NATION_START[o.difficulty] * p.strength;
-    else { p.troops = o.infiniteTroops ? 1e6 : 25000; p.gold = G.START_GOLD; }   // a person starts with a purse, enough for the first buildings
+    else { p.troops = o.infiniteTroops ? 1e6 : 25000; p.gold = this.px(G.START_GOLD); }   // a person starts with a purse, enough for the first buildings
     this.players.push(p);
     return p;
   };
 
+  // A price or sum written for the old numbers: with «Rework» gold is counted in real money (src/04d_welt.js, unit)
+  Game.prototype.px = function (n) { return this.eco ? n * G.WELT.unit : n; };
   Game.prototype.botName = function () {
     const r = this.rng;
     const make = function () { const f = r.pick(FOLK), st = r.pick(STATE); return f + st[1] + ' ' + st[0]; };
@@ -2432,7 +2435,7 @@
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'luft': case 'fire': case 'gr': case 'grl': case 'send': case 'want': case 'block': case 'kw': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'luft': case 'fire': case 'gr': case 'grl': case 'send': case 'want': case 'block': case 'kw': case 'inv': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {

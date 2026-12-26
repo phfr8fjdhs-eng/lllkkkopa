@@ -1217,6 +1217,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.fmt = function (n) {
     n = Math.floor(n);
     const a = Math.abs(n);
+    if (a >= 1e9 && G.mrd) return (n / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + ' Mrd';   // («Rework»: real prices, src/04d_welt.js)
+    if (a >= 1e8 && G.mrd) return Math.floor(n / 1e6) + 'M';
     if (a >= 1e7) return (n / 1e6).toFixed(1) + 'M';
     if (a >= 1e6) return (n / 1e6).toFixed(2) + 'M';
     if (a >= 1e5) return Math.floor(n / 1e3) + 'K';
@@ -2508,6 +2510,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.rework = this.lang && !!this.opts.rework;
     // 26.12.2026: economy and war of «Rework» (src/04d_welt.js, doku/welt.md); levels and scenes only when they ask (eco)
     this.eco = this.rework && !!G.WELT && !this.res && !this.markt && (this.opts.eco !== undefined ? !!this.opts.eco : !this.opts.level);
+    G.mrd = !!this.eco;                             // how G.fmt writes large sums
     if (this.eco) this.ecoInit();
     // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes
     // Spiel)», off by default: an attack takes the land in cells of G.CELL x G.CELL tiles at once.
@@ -2600,11 +2603,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     p.r = c[0]; p.g = c[1]; p.b = c[2];
     if (info.type === PT.BOT) p.troops = 10000;
     else if (info.type === PT.NATION) p.troops = NATION_START[o.difficulty] * p.strength;
-    else { p.troops = o.infiniteTroops ? 1e6 : 25000; p.gold = G.START_GOLD; }   // a person starts with a purse, enough for the first buildings
+    else { p.troops = o.infiniteTroops ? 1e6 : 25000; p.gold = this.px(G.START_GOLD); }   // a person starts with a purse, enough for the first buildings
     this.players.push(p);
     return p;
   };
 
+  // A price or sum written for the old numbers: with «Rework» gold is counted in real money (src/04d_welt.js, unit)
+  Game.prototype.px = function (n) { return this.eco ? n * G.WELT.unit : n; };
   Game.prototype.botName = function () {
     const r = this.rng;
     const make = function () { const f = r.pick(FOLK), st = r.pick(STATE); return f + st[1] + ' ' + st[0]; };
@@ -4531,7 +4536,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'luft': case 'fire': case 'gr': case 'grl': case 'send': case 'want': case 'block': case 'kw': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'luft': case 'fire': case 'gr': case 'grl': case 'send': case 'want': case 'block': case 'kw': case 'inv': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -5681,7 +5686,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const people = Array.isArray(human) ? human : [human];
     const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color, flag: G.flagOk(people[0].flag) });
     this.humans.push(me); this.human = me; this.names.add(me.name);
-    me.troops = def.me.troops; me.gold = def.me.gold;
+    me.troops = def.me.troops; me.gold = this.px(def.me.gold);   // (written in the old prices)
     // «Langes Spiel»: a scene shows its change at once, so the player has everything researched
     if (this.lang && def.show && !def.research && G.TECH) { me.tech = {}; for (const t of G.TECH) me.tech[t.id] = 1; }
     // level maps are small, so S (and with it the pace of every front) sits at its floor of 0.4;
@@ -5693,7 +5698,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!f.bot) this.names.add(f.name);
       this.levelClaim(p, f);
       if (f.troops) p.troops = f.troops;
-      if (f.gold) p.gold = f.gold;
+      if (f.gold) p.gold = this.px(f.gold);
       if (f.bot || f.ai) p.ai = new G.AI(this, p);
       foes.push(p);
     }
@@ -8891,7 +8896,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (this.eco && !G.isPlane(type)) res.cost = this.ecoCost(p, type, cls);
     const map = this.map, W = this.W;
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
-    if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && type === UT.STEALTH)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
+    if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && (type === UT.STEALTH || (type === UT.WARSHIP && cls === 5)))) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
       if (type === UT.SAM && cls === 3 && !this.eco) { res.why = 'Nicht möglich'; return res; }   // the flak gun: only with «Rework»
       if (type === UT.CLOAK) { res.why = 'Nicht möglich'; return res; }   // gone with the mode «Arsenal» (25.12.2026)
@@ -8913,7 +8918,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!res.why) res.ok = p.gold >= res.cost || !!(res.why = 'Zu wenig Gold');
       return res;
     } else if (type === UT.WARSHIP) {
-      if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, G.SHIP_TECH[cls])))) { res.why = this.lang ? 'Braucht Forschung: ' + G.TECH_BY[G.SHIP_TECH[cls]].name : 'Nicht möglich'; return res; }
+      if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, this.eco && cls === 5 ? 'auf2' : G.SHIP_TECH[cls])))) { res.why = this.lang ? 'Braucht Forschung: ' + (this.eco ? G.needName(this, cls === 5 ? 'auf2' : G.SHIP_TECH[cls]) : G.TECH_BY[G.SHIP_TECH[cls]].name) : 'Nicht möglich'; return res; }
       const w = map.land[tile] ? this.waterNear(tile, 8) : (map.wsize[map.wcomp[tile]] >= 150 ? tile : -1);
       let best = null, bd = Infinity, any = false;
       for (const u of p.units) {
@@ -10760,7 +10765,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.cityHurt = function (u, lost) {
     const L = G.LANG, p = u.owner, n = (u.repLv || 0) + lost;
     let c = u.repC || 0;
-    for (let i = 0; i < lost; i++) c += Math.max(L.repMin, L.repShare * this.upCost(p, u, i));
+    for (let i = 0; i < lost; i++) c += Math.max(this.px(L.repMin), L.repShare * this.upCost(p, u, i));
     u.repLv = n; u.repT = Math.min(L.repMax, L.repBase + L.repLv * n); u.repE = u.repT / n; u.repA = u.repT;
     u.repC = Math.round(Math.min(c, L.repCap * this.goldRate(p)));
     this.repWeigh(p);
@@ -10774,7 +10779,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.knockOut = function (u) {
     const p = u.owner, L = G.LANG;
     if (!this.lang) return false;
-    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.min(Math.max(0, p.gold), L.repMin), T = this.ticks;
+    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.min(Math.max(0, p.gold), this.px(L.repMin)), T = this.ticks;
     if (u.type === UT.CITY) p.cityLv -= u.level;
     u.built = false; u.buildStart = T; u.buildEnd = T + L.repOut;
     if (u.type === UT.DEFENSE) { this.refreshPosts(p); this.dirtyDisc(u.tile); }
@@ -10848,7 +10853,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // Order: shelters for an own city (an upgrade, no building of its own).
   Game.prototype.buildShelter = function (p, tile) {
-    const u = this.structNear(tile, 4), c = G.LANG.shelterCost;
+    const u = this.structNear(tile, 4), c = this.px(G.LANG.shelterCost);
     if (!u || u.owner !== p || u.type !== UT.CITY || !u.built) return 'Keine eigene Stadt';
     if (u.shelter) return 'Hat schon Schutzräume';
     if (!this.has(p, 'schutz')) return 'Braucht Forschung: Schutzräume';
@@ -11159,7 +11164,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.radarRange = function (u) { return Math.round((G.LANG.radarR + G.LANG.radarUpR * (u.level - 1)) * this.S * (this.has(u.owner, 'auf2') ? 1.5 : 1)); };
   // A spy (order spy): for G.LANG.spyTicks p sees q's troops, density and buildings.
   Game.prototype.sendSpy = function (p, q) {
-    const better = this.has(p, 'spy2'), c = G.LANG.spyCost * (better ? 0.5 : 1);
+    const better = this.has(p, 'spy2'), c = this.px(G.LANG.spyCost) * (better ? 0.5 : 1);
     if (!q.alive) return 'Nicht möglich';
     if (p.gold < c && !this.opts.infiniteGold) return 'Zu wenig Gold';
     p.gold -= c;
@@ -11202,7 +11207,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         continue;
       }
       delete u.baseEnd;
-      const pay = Math.min(p.gold, L.rent * 50);
+      const pay = Math.min(p.gold, this.px(L.rent) * 50);
       p.gold -= pay; host.gold += pay;
     }
   };
@@ -11352,7 +11357,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // for firstUniCost, every further one from uniLevel for uniCost.
   Game.prototype.uniNeed = function (p) {
     const L = G.LANG, first = !p.units.some(function (v) { return v.uni; });
-    return first ? { lv: L.firstUniLevel, cost: L.firstUniCost, first: true } : { lv: L.uniLevel, cost: Math.round(L.uniCost * Math.pow(L.uniUp, Math.max(0, p.units.filter(function (v) { return v.uni; }).length - 1))), first: false };   // (24.12.2026: the third three times the second)
+    return first ? { lv: L.firstUniLevel, cost: this.px(L.firstUniCost), first: true } : { lv: L.uniLevel, cost: Math.round(this.px(L.uniCost) * Math.pow(L.uniUp, Math.max(0, p.units.filter(function (v) { return v.uni; }).length - 1))), first: false };   // (24.12.2026: the third three times the second)
   };
   // Plan 3, step 4 (16.12.2026): in the mode a realm attacks players and nations only once it is
   // free (p.warOk, set in langWarOpen): a person after the first step researched, a nation once its
@@ -11596,7 +11601,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Points per tick on each running step (in the order of p.lab), with research money.
   Game.prototype.labRates = function (p) {
     const L = G.LANG, f = p.fund | 0, us = this.labUnis(p), lab = p.lab || [], out = [];
-    for (let k = 0; k < lab.length; k++) out.push(us[k] ? this.uniRate(us[k]) * (f && p.gold >= L.fundCost[f] * 10 ? L.fundMul[f] : 1) : 0);
+    for (let k = 0; k < lab.length; k++) out.push(us[k] ? this.uniRate(us[k]) * (f && p.gold >= this.px(L.fundCost[f]) * 10 ? L.fundMul[f] : 1) : 0);
     return out;
   };
   // Points per tick p's universities bring now, all running steps together.
@@ -11617,11 +11622,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (lab && lab.length > us.length) { const q = p.queue || (p.queue = []); while (lab.length > us.length) q.unshift(lab.pop().id); }
       const run = lab ? lab.length : 0, tp = p.techPts || (p.techPts = {}), done = [];
       for (let k = 0; k < us.length; k++) {
-        const pay = Math.min(p.gold, L.uniUpkeep * 10);
+        const pay = Math.min(p.gold, this.px(L.uniUpkeep) * 10);
         p.gold -= pay;
-        if (k >= run || pay < L.uniUpkeep * 10) continue;   // nothing to do, or without gold it stands still
+        if (k >= run || pay < this.px(L.uniUpkeep) * 10) continue;   // nothing to do, or without gold it stands still
         // research money (Paket 9): paid only by a university at work; without the gold the base rate
-        const f = p.fund | 0, extra = L.fundCost[f] * 10, paid = f && p.gold >= extra;
+        const f = p.fund | 0, extra = this.px(L.fundCost[f]) * 10, paid = f && p.gold >= extra;
         if (paid) p.gold -= extra;
         const r = lab[k];
         r.pts += this.uniRate(us[k]) * 10 * (paid ? L.fundMul[f] : 1); tp[r.id] = r.pts;
@@ -12214,7 +12219,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Why p cannot lay a mine at tile ('' if it can): open water, an own port on it in reach.
   Game.prototype.mineWhy = function (p, tile, res) {
     const map = this.map, W = this.W, L = G.LANG;
-    res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : L.mineCost;
+    res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : this.px(L.mineCost);
     if (p.type === PT.HUMAN && !this.has(p, 'mine')) return 'Braucht Forschung: Seeminen';
     if (map.land[tile]) return 'Tippe dafür auf Wasser';
     if ((p.cnt[UT.MINE] | 0) >= L.mineMax) return 'Höchstens ' + L.mineMax + ' Seeminen';
@@ -12307,7 +12312,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // ---------- economy ----------
     // every level of a city, factory or port: price step x (1 + n / (flat + wide x sqrt(share of the world in %))),
     // n = levels owned of all three. Yields in gold a minute and level
-    base: 150000, step: 220000, flat: 4, wide: 6.5, city: 100000, fab: 120000, port: 130000, field: 60000,
+    // All sums are real money (26.12.2026, Lenno: «so hoch wie in Real Life»; sources in doku/welt.md): a jet costs what
+    // it costs. unit: how much gold of the old prices (src/03_game.js) one of these is; steep: the ladder bends upwards
+    unit: 20, big: 25e6,
+    base: 3e6, step: 4.5e6, steep: 0.06, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
     siteMul: 1.6, siteRich: 0.2,     // a factory in an area: x siteMul, + siteRich per star above one
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
     noRail: 0.5,                     // share of a factory's yield without any station in reach
@@ -12318,27 +12326,28 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // ---------- goods ----------
     share: 0.35,                     // so much of the price of arms is material (steel or electronics)
     buy: 1.25, sell: 0.8, deal: 1,   // world market: buying, selling; a contract, times the price of the good
-    store: 1500000, storeMin: 5,     // room: store + so many minutes of the own yield
+    store: 30e6, storeMin: 5,     // room: store + so many minutes of the own yield
     dealTicks: 6000,                 // a contract runs ten minutes, then again by itself
     // ---------- running costs (gold value of oil a minute, share of the price) ----------
-    oilShip: 0.015, oilTank: 0.03, oilSortie: 60000,
+    oilShip: 0.015, oilTank: 0.03, oilSortie: 1.5e6,
     // ---------- prices ----------
-    ship: [5e6, 14e6, 10e6, 32e6, 7e6, 6e6], silo: [2.5e6, 0.6e6], fieldP: [2e6, 0.6e6], sam: [1.2e6, 0.25e6], abm: [5e6, 1e6], radar: 1e6, post: [100000, 50000, 500000],
-    arms: { 13: 40e6, 14: 110e6, 15: 400e6, 17: 1.2e6, 19: 1.5e6, 20: 2.2e6, 21: 4e6, 22: 3e6 },
-    plane: { 23: 3e6, 24: 15e6, 25: 0.6e6, 26: 1.5e6 }, tank: 1.2e6,
+    // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
+    ship: [100e6, 200e6, 150e6, 1500e6, 300e6, 250e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
+    arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 40e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
+    plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
     berth: 2,                        // warships per port level
     // ---------- air ----------
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
     airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.7 }, up: 30,   // reach, pace, ticks before a fighter is up
-    civil: { oel: 9000, stahl: 2000, elek: 2500 },   // value of goods a level of a town uses in 10 s, on the world market only
+    civil: { oel: 180000, stahl: 40000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
-    stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 60000, abmShot: 600000,
+    stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 2.5e6, abmShot: 14e6,
     // ---------- war ----------
-    ready: 600000,                   // a nation goes to war against realms once its economy carries it: income a minute
+    ready: 12e6,                   // a nation goes to war against realms once its economy carries it: income a minute
     // how far an economy is, as minutes of a usual match (measured with test/land.js): instead of the clock, which
     // decides nothing any more (Lenno, 26.12.2026)
-    era: [[0, 0], [5e5, 8], [1.8e6, 16], [4.4e6, 24], [8e6, 32], [14e6, 42], [21e6, 58], [30e6, 76], [60e6, 100]],
-    warShare: 0.6, warMin: 10, warBot: 0.5, incomeSecs: 90,
+    era: [[0, 0], [10e6, 8], [35e6, 16], [100e6, 24], [220e6, 32], [500e6, 42], [1.2e9, 58], [2.6e9, 76], [7e9, 100]],
+    warShare: 0.6, warMin: 200, warBot: 0.5, incomeSecs: 90,
     guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
     airLoss: 0.25, airTime: 0.2, rampPart: 0.5,
@@ -12460,7 +12469,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.eraTick = function () { let s = 0, n = 0; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) { s += (p.income || 0) * 60; n++; } this.eraN = n ? G.eraOf(s / n) : 0; };
   Game.prototype.ecoLevel = function (p, i) {
     const n = p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT] + (i || 0), L = 100 * p.tiles / Math.max(1, this.map.landTiles) * Math.min(1, this.map.landTiles / 2e6);
-    return Math.round(W_.step * (1 + n / (W_.flat + W_.wide * Math.sqrt(L))) / 1000) * 1000;
+    const x = n / (W_.flat + W_.wide * Math.sqrt(L));
+    return Math.round(W_.step * (1 + x + W_.steep * x * x) / 1e5) * 1e5;
   };
   // What a building, weapon or ship costs before material; have: how many levels one counts as owning
   Game.prototype.ecoBase = function (p, type, cls, i) {
@@ -12471,8 +12481,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case UT.DEFENSE: return Math.min(W_.post[2], W_.post[0] + W_.post[1] * (p.cnt[type] + i));
       case UT.SILO: return cls ? lad(W_.fieldP, this.classLv(p, type, 1)) : lad(W_.silo, p.cnt[type] - this.classLv(p, type, 1));
       case UT.SAM: return cls === 2 ? W_.radar : cls ? lad(W_.abm, this.classLv(p, type, 1)) : lad(W_.sam, p.cnt[type] - this.classLv(p, type, 1) - this.classLv(p, type, 2));
-      case UT.WARSHIP: return W_.ship[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, cls), type);
-      case UT.MINE: return G.LANG.mineCost;
+      case UT.WARSHIP: return W_.ship[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, cls), type, cls);
+      case UT.MINE: return this.px(G.LANG.mineCost);
     }
     if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.bestMk(p, type), type);
     return W_.arms[type] || 0;
@@ -12501,7 +12511,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!G.isPlane(type)) this.ecoTake(p, type, cls); else if (c.buy) this.ecoTake(p, type);
   };
   // gold a tick by itself: a basic amount and the cities
-  Game.prototype.baseRate = function (p) { return p.type === PT.BOT ? 50 : W_.base / 600; };
+  Game.prototype.baseRate = function (p) { return p.type === PT.BOT ? 50 * W_.unit : W_.base / 600; };
   Game.prototype.ecoRate = function (p) { return this.baseRate(p) + (p.type === PT.BOT ? 0 : Math.max(0, p.cityLv - (p.cityIdle | 0)) * W_.city / 600 * this.ecoMul(p)); };
   // room for troops: land counts little, cities and food a lot
   Game.prototype.ecoMax = function (p, tiles, lv) {
@@ -12586,7 +12596,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const st = bag(p), fl = flow(p);
       for (const k of STOCK) {
         const cap = this.storeOfGood(p, k);
-        if (st[k] > cap) { const n = Math.min(st[k] - cap, Math.max(20000, (st[k] - cap) * 0.1)); st[k] -= n; this.earn(p, 'sale', n * this.mkP[k] * W_.sell); }
+        if (st[k] > cap) { const n = Math.min(st[k] - cap, Math.max(1000 * W_.unit, (st[k] - cap) * 0.1)); st[k] -= n; this.earn(p, 'sale', n * this.mkP[k] * this.sellAt(p)); }
       }
     }
   };
@@ -12619,8 +12629,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // what the towns of the world use themselves, whoever owns them: keeps every good worth something
     let towns = 0; for (const p of this.players) if (p && p.alive) towns += p.cityLv || 0;
     for (const k of STOCK) {
-      this.mkD[k] += towns * W_.civil[k];
-      const goal = within(Math.sqrt((this.mkD[k] + 1e7) / (this.mkS[k] + 1e7)), 0.6, 2.5);
+      this.mkD[k] += towns * W_.civil[k] * (this.invAll || 1);
+      const goal = within(Math.sqrt((this.mkD[k] + 5e5 * W_.unit) / (this.mkS[k] + 5e5 * W_.unit)), 0.6, 2.5);
       this.mkP[k] = Math.round((this.mkP[k] + (goal - this.mkP[k]) * 0.08) * 1000) / 1000;
       this.mkD[k] *= 0.9; this.mkS[k] *= 0.9;
       if (this.ticks % 200 === 56) { const h = this.mkH[k]; h.push(this.mkP[k]); if (h.length > 90) h.shift(); }
@@ -12636,10 +12646,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     let n = 0; for (const d of this.deals) if (d.a === p.id || d.b === p.id) n++;
     if (n >= 6) return 'Höchstens 6 Verträge';
     const fa = flow(a), fb = flow(b);
-    if (fa[good] < 50000 && bag(a)[good] < 500000) return a.name + ' hat zu wenig ' + G.GOOD[good].name;
+    if (fa[good] < 2500 * W_.unit && bag(a)[good] < 25000 * W_.unit) return a.name + ' hat zu wenig ' + G.GOOD[good].name;
     if (q.type === PT.NATION) {
       if (this.relation(q, p) < -20) return q.name + ' traut dir nicht';
-      if (sell && fb[good] > fb['u' + good] * 1.2 + 50000) return q.name + ' hat selbst genug';
+      if (sell && fb[good] > fb['u' + good] * 1.2 + 2500 * W_.unit) return q.name + ' hat selbst genug';
       if (!sell && fa[good] < fa['u' + good]) return q.name + ' braucht es selbst';
     }
     return '';
@@ -12701,7 +12711,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (d.good === 'gold') { const n = Math.min(Math.max(0, a.gold), (a.income || 0) * G.HANDEL.tribute); this.spend(a, 'deal', n); this.earn(b, 'deal', n); d.sum += n; d.rate += (n * 60 - d.rate) * 0.05; continue; }
       const sa = bag(a), sb = bag(b), k = d.good, cb = this.storeOfGood(b, k);
       // as much a second as the seller makes, from what lies in its store; long partners pay a little more
-      let n = Math.min(sa[k] * 0.02, Math.max(20000, flow(a)[k] / 30), (cb - sb[k]) * 0.2);
+      let n = Math.min(sa[k] * 0.02, Math.max(1000 * W_.unit, flow(a)[k] / 30), (cb - sb[k]) * 0.2);
       const price = d.free ? 0 : this.mkP[k] * (W_.deal + Math.min(0.15, (T - d.from) / 60000));
       if (n * price > b.gold * 0.1) n = b.gold * 0.1 / price;
       if (!(n > 1)) { d.rate *= 0.95; continue; }
@@ -13032,12 +13042,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   products  a factory makes what its owner picks (u.prod), out of the material he has; practice makes a brand
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const S_ = G.STUFEN = {
-    gold: [250000, 1e6, 4e6, 12e6, 35e6],          // the price of a level by its tier, times the line's w
+    gold: [6e6, 40e6, 250e6, 1.2e9, 5e9],        // the price of a level by its tier, times the line's w
     refit: 1.1,                                    // refitting costs the difference between the two models x refit
     fab: 0.1, sea: 0.1, city: 0.08, room: 0.06, rail: 0.08, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
     hp: 0.2, dmg: 0.15, speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
-    need: 0.6, out: 1.9, brand: [3e6, 12e6, 40e6, 120e6, 300e6], brandUp: 0.06,
+    need: 0.6, out: 1.9, brand: [60e6, 300e6, 1.5e9, 8e9, 40e9], brandUp: 0.06,
     prodLv: 2, fine: [6, 10], fineUp: 0.15,        // from which level a factory makes products; from which the finer ones, and what they add
     opt: 4, band: 0.25, spar: 0.45,                // from which level a factory can be set up: more output, or less material
     yard: 30                                       // how near a port (tiles x S) a ship is refitted
@@ -13069,7 +13079,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ['atom', 'Raketen', 'Atomwaffen', 'atom', 4, 0, 1.3, [['Atombombe', 'Atombomben bauen', ['atom']], ['Schneller scharf', 'Atomwaffen sind 40 % schneller scharf', ['atomA']], ['Wasserstoffbombe', 'Wasserstoffbomben bauen', ['hydro']], ['MIRV', 'Viele Sprengköpfe auf einmal', ['mirv']]]],
     ['flak', 'Raketen', 'Flugabwehr', 'sam', 1, 0, 1, [['Schneller Aufbau', 'Flugabwehr in der halben Zeit gebaut', ['abw1']], ['Doppelwerfer', 'Ein Schuss mehr pro Stufe', ['abw2']], ['Schnelle Raketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['samS']], ['Weitreichend', 'Reicht 1.3-mal so weit', ['abw3b']], ['Iron Dome', 'Lädt 30 % schneller nach, nochmals ein Schuss mehr', ['abw4', 'abw3a']]]],
     ['abm', 'Raketen', 'Raketenabwehr', 'abm', 3, 0, 1.2, [['Patriot', 'Reicht 1.25-mal so weit', ['abmR']], ['THAAD', 'Fängt auch Wasserstoffbomben ab', ['abm4']], ['Arrow', 'Fängt einzelne MIRV-Sprengköpfe ab', ['abm5']]]],
-    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 0, 0.8, [['Radar', 'Radarstationen bauen', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit, Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Enttarnung', 'Radare zeigen getarnte Gebäude', ['auf3']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Jeder Raketenstart auf der Welt ist zu sehen', ['auf5']]]],
+    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 0, 0.8, [['Radar', 'Radar bauen: sieht weit, übers Meer fast doppelt, und die Flugabwehr darin reicht 25 % weiter', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Enttarnung', 'Radare zeigen getarnte Gebäude', ['auf3']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Jeder Raketenstart auf der Welt ist zu sehen', ['auf5']]]],
     // ---------- plan 8: the side branches ----------
     ['raff', 'Wirtschaft', 'Öl', 'gold', 2, 0, 0.7, [['Raffinerie', 'Fabriken in Ölgebieten bringen 25 % mehr'], ['Fracking', 'Nochmals 25 % mehr Öl']], { n: ['Lstoff1'], vs: 'Ölmangel im Krieg' }],
     ['huette', 'Wirtschaft', 'Stahl', 'gold', 2, 0, 0.7, [['Hochofen', 'Fabriken in Stahlgebieten bringen 25 % mehr'], ['Elektrostahl', 'Nochmals 25 % mehr Stahl']], { n: ['Lindu1'], vs: 'teure Schiffe und Panzer' }],
@@ -13159,7 +13169,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.techGold = function (p, id) {
     const t = TECH[id]; let n = 0;
     for (const q of this.players) if (q && q !== p && q.alive && q.type !== PT.BOT && this.has(q, id)) n++;
-    return Math.round(S_.gold[t.tier - 1] * t.w * Math.max(W_.techMin, (t.tier > 2 ? W_.techLead : 1) - W_.techLess * n) / 10000) * 10000;
+    return Math.round(S_.gold[t.tier - 1] * t.w * Math.max(W_.techMin, (t.tier > 2 ? W_.techLead : 1) - W_.techLess * n) / 1e5) * 1e5;
   };
 
   // ---------- what the passive lines give ----------
@@ -13177,10 +13187,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.modelLine = function (type, cls) { return type === UT.WARSHIP ? SHIPS[cls || 0] || '' : type === 'tank' ? 'panzer' : AIR[type] || ''; };
   G.modelName = function (line, mk) { const l = LINE[line]; return l ? l.steps[within((mk || 1) - 1, 0, l.steps.length - 1)].name : ''; };
   Game.prototype.bestMk = function (p, type, cls) { const l = G.modelLine(type, cls); return l ? Math.max(1, this.lineLv(p, l)) : 1; };
-  // What a model costs, times the price of the first of its kind. Planes get dear fast: the best fighter costs as much as
-  // a whole fleet of the first ones (plan 8: «150 Mio for one, then I buy eight and give you one»).
-  S_.mk = { 23: [1, 2.2, 5, 12], 24: [1, 2, 3.5], 26: [1, 3, 9, 28, 75], 7: [1, 1.7, 2.9, 5, 8.5], tank: [1, 1.35, 1.8, 2.4, 3.2] };
-  G.mkCost = function (mk, type) { const l = S_.mk[type]; return l ? l[Math.min(l.length, mk || 1) - 1] : 1; };
+  // What a model costs in millions, as in reality (doku/welt.md, «Preise»): F-4 20, F-16 38, F-15 60, F-22 140, F-47 300;
+  // B-52 120, B-1B 425; Arleigh Burke 2200, Ford 13 000. A ship by its class.
+  S_.mk = {
+    23: [40, 120, 425, 500], 24: [120, 720, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
+    ship: [[100, 250, 700, 2200, 4500], [200, 450, 1000, 2500, 6000], [150, 600, 1800, 3500], [1500, 6000, 13000]]
+  };
+  G.mkCost = function (mk, type, cls) { const l = type === UT.WARSHIP ? S_.mk.ship[cls || 0] : S_.mk[type]; return l ? l[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
   // The model of a kind of plane on a field: one per kind. A field without such planes takes the newest.
   Game.prototype.fieldMk = function (u, type) {
     const have = (u.air && u.air[type] | 0) + (u.airOut | 0);
@@ -13209,7 +13222,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     else { n = u.air ? u.air[type] | 0 : 0; from = this.fieldMk(u, type); }
     const to = this.bestMk(p, type, cls);
     if (!(n > 0) || to <= from) return null;
-    const base = this.modelBase(type, cls) * (G.mkCost(to, type) - G.mkCost(from, type)) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = G.matOf(type, cls);
+    const base = this.modelBase(type, cls) * (G.mkCost(to, type, cls) - G.mkCost(from, type, cls)) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = G.matOf(type, cls);
     return { n: n, from: from, to: to, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type, cls) };
   };
   Game.prototype.nearYard = function (p, u) { const r = S_.yard * this.S * (this.reach || 1); for (const v of p.units) if (v.type === UT.PORT && v.built && (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r) return true; return false; };
@@ -13300,8 +13313,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const market0 = Game.prototype.ecoMarket;
   Game.prototype.ecoMarket = function () {
     market0.call(this);
-    let all = 3e7; for (const k of SOLD) all += this.prS[k];
-    for (const k of SOLD) { const goal = within(1.5 - 1.5 * (this.prS[k] + 1e7) / all, 0.7, 1.4); this.prP[k] = Math.round((this.prP[k] + (goal - this.prP[k]) * 0.08) * 1000) / 1000; this.prS[k] *= 0.9; }
+    let all = 1.5e6 * W_.unit; for (const k of SOLD) all += this.prS[k];
+    for (const k of SOLD) { const goal = within(1.5 - 1.5 * (this.prS[k] + 5e5 * W_.unit) / all, 0.7, 1.4); this.prP[k] = Math.round((this.prP[k] + (goal - this.prP[k]) * 0.08) * 1000) / 1000; this.prS[k] *= 0.9; }
   };
 
   // ---------- nations ----------
@@ -13365,13 +13378,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // on-board flak: every n ticks one shot, chance to hit, reach (tiles x S)
     flak: { luft: [12, 0.6, 75], aegis: [8, 0.65, 105], laser: [4, 0.7, 80], cv: [14, 0.55, 60] }, self: 0.2, verbR: 40, verb: 1.25,
     // fighters' missiles: reach by level of «Fernangriff» (tiles x S), share of the levels of a building, damage to a ship
-    agmR: [0, 12, 26, 42], agm: [0, 0.14, 0.18, 0.23], asmR: [14, 22, 34], asm: [180, 270, 400], shot: 150000, pair: 2,
+    agmR: [0, 12, 26, 42], agm: [0, 0.14, 0.18, 0.23], asmR: [14, 22, 34], asm: [180, 270, 400], shot: 3e6, pair: 2,
     seenJet: 0.34, stealth: 0.25, autoR: 45, autoT: 260,          // flak against fighters; ships struck by themselves
     duel: 1.6, home: 1.15,                                         // every model beats the one before 1.6 to 1; who defends is a little better
-    land: { r: 90, t: 260, aimT: 150, share: [0.1, 0.17], cost: 120000 },     // ships against the coast: destroyer, battleship
+    land: { r: 90, t: 260, aimT: 150, share: [0.1, 0.17], cost: 4e6 },     // ships against the coast: destroyer, battleship
     // the gun: price, reach, ticks between bursts, chance to hit
-    gun: { price: [0.7e6, 0.12e6], r: 30, lv: 2, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 8000, back: 0.8 },
-    cas: { cost: 2.5e6, room: 2, loss: 0.02 },                     // A-10: price, room per airfield level
+    radar: { ship: 150, lead: 1.25, sea: 1.8 },                     // radar ship: how far it sees (tiles x S); air defence in a radar's circle reaches so much farther; stations see so much farther over water
+    gun: { price: [25e6, 5e6], r: 30, lv: 2, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 150000, back: 0.8 },
+    cas: { cost: 40e6, room: 2, loss: 0.02 },                     // A-10: price, room per airfield level
     // the fighters as they are in reality (26.12.2026, Lenno: «different ranges, look what there is»): how far they fly from
     // their field and how well they turn in a dogfight, by model: F-4, F-16, F-15E, F-22, F-47 (combat radius about 370, 295,
     // 690, 590 and 1000 nautical miles, evened out for the map)
@@ -13409,9 +13423,20 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.shipFull = function (u) { return full0.call(this, u) * (this.eco && u.cls === 3 && lv(this, u.owner, 'swega') ? 1.25 : 1); };
   Game.prototype.airSlots = function (u) { return slots0.call(this, u) + (u.type === UT.WARSHIP ? 2 * this.lineLv(u.owner, 'deck') : 0); };
   Game.prototype.aamR = function (p, mk) { return aam0.call(this, p, mk) * (1 + 0.25 * this.lineLv(p, 'aam')); };
+  // A radar (station or ship) leads the air defence in its circle: it reaches farther. u.rad is set once a second (radarTick).
+  const see0 = Game.prototype.radarRange;
+  Game.prototype.radarRange = function (u) { return this.eco && u.type === UT.WARSHIP ? Math.round(A_.radar.ship * this.S * (this.has(u.owner, 'auf2') ? 1.5 : 1)) : see0.call(this, u); };
+  G.isRadar = function (u) { return (u.type === UT.SAM && u.cls === 2 && u.built) || (u.type === UT.WARSHIP && u.cls === 5); };
+  Game.prototype.radarTick = function () {
+    for (const p of this.players) {
+      if (!p || !p.alive || p.type === PT.BOT) continue;
+      const l = []; for (const u of p.units) if (u.active && G.isRadar(u)) l.push([u.x, u.y, Math.pow(this.radarRange(u), 2)]);
+      for (const u of p.units) if ((u.type === UT.SAM && u.cls !== 2) || u.type === UT.WARSHIP) { let k = 0; for (const r of l) if ((u.x - r[0]) * (u.x - r[0]) + (u.y - r[1]) * (u.y - r[1]) <= r[2]) { k = 1; break; } if ((u.rad | 0) !== k) u.rad = k; }
+    }
+  };
   Game.prototype.samRange = function (u) {
     if (!this.eco) return range0.call(this, u);
-    const k = lv(this, u.owner, 'rwegb') ? 1.15 : 1;
+    const k = (lv(this, u.owner, 'rwegb') ? 1.15 : 1) * (u.rad ? A_.radar.lead : 1);
     if (u.cls === 3) return Math.round((A_.gun.r + A_.gun.lv * (u.level - 1)) * this.S * this.reach * (this.lineLv(u.owner, 'kanone') > 1 ? 1.3 : 1) * k);
     return Math.round(range0.call(this, u) * k);
   };
@@ -13870,7 +13895,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   warning   a nation gathers its troops before it strikes (p.gath); border scouts, radar or a spy see it
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within;
   const F_ = G.FRONT = {
-    cell: 4, ticks: 200, price: 12000, more: 40, room: 30, city: 0.8, back: 120,   // tiles of a side, digging, price (+100 % every `more`), how many, tiles behind the front
+    cell: 4, ticks: 200, price: 300000, more: 40, room: 30, city: 0.8, back: 120,   // tiles of a side, digging, price (+100 % every `more`), how many, tiles behind the front
     loss: 1.6, time: 4.6, near: 0.75,        // a finished trench: losses x (1 + loss), time x (1 + time); the cells beside it
     wire: 0.15, guns: 0.15, how: 0.25,       // research: barbed wire, guns in the trenches, howitzers against them
     heal: 0.04, bomb: 0.9,     // strength back every 10 s; a bomb takes so much
@@ -14062,7 +14087,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   Game.prototype.sees = function (p, q, x, y) {
     if (lv(this, p, 'spaeh') || (this.knows && this.knows(p, q))) return true;
-    for (const u of p.units) if (u.type === UT.SAM && u.cls === 2 && u.built) { const r = this.radarRange(u); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) return true; }
+    for (const u of p.units) if (G.isRadar(u)) { const r = this.radarRange(u); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) return true; }
     return false;
   };
 
@@ -14107,6 +14132,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     tire: 80, rest: 0.015, tired: 0.3,   // weariness: per army lost, healing a tick x 10, the share of the taxes it can take
     kw: { less: 0.25, arms: 0.8, war: 0.75, steel: 0.5, move: 60 },
     // (kw.move: changing over costs so many seconds of the income)
+    // sanctions: ticks between two calls, how long the countries that join keep to it, how much liking of the caller over
+    // the other it takes, and what they do when the whole world joins: buying dearer, selling cheaper, pressure
+    sank: { ask: 1800, run: 4800, like: 12, buy: 0.8, sell: 0.4, press: 45 },
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
     win: [0.25, 0.15], winEra: [80, 100]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
@@ -14145,7 +14173,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // A present makes friends, and its enemies angry
   Game.prototype.thank = function (q, p, val) {
-    this.relate(q, p, Math.round(within(10 + 60 * val / Math.max(1e5, (q.income || 0) * 60 * H_.giftMin), 10, 60)));
+    this.relate(q, p, Math.round(within(10 + 60 * val / Math.max(5000 * W_.unit, (q.income || 0) * 60 * H_.giftMin), 10, 60)));
     for (const o of this.warsOf(q)) if (o !== p && o.type === PT.NATION) this.relate(o, p, -8);
   };
 
@@ -14153,7 +14181,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // may ships of a close the ports of q? At war, or while a has stopped the trade with q.
   Game.prototype.blocks = function (a, q) { return a !== q && a.type !== PT.BOT && !this.friendly(a, q) && (this.atWar(a, q) || a.embargo.has(q.id)); };
   Game.prototype.isShut = function (u) { return u.shut > this.ticks; };
-  const might = function (u) { return u.cls === 4 || u.cls === 5 ? 0.5 : W_.ship[u.cls || 0] / 5e6 * (u.mk || 1); };
+  const MIGHT = [1, 2.8, 2, 6.4];
+  const might = function (u) { return u.cls === 4 || u.cls === 5 ? 0.5 : MIGHT[u.cls || 0] * (u.mk || 1); };
   Game.prototype.blockTick = function () {
     const T = this.ticks, r = Math.max(12, H_.blockR * this.S * (this.reach || 1)), r2 = r * r, h = this.human, ports = this.getPorts(), at = new Map(), fleet = [];
     for (const p of this.players) if (p && p.alive && p.cnt[UT.WARSHIP]) for (const u of p.units) if (u.type === UT.WARSHIP && u.active) fleet.push(u);
@@ -14216,6 +14245,42 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     return this.neighbors(a).ids.has(b.id);
   };
 
+  // ---------- sanctions ----------
+  // p calls the world to stop trading with q. Its friends join, whoever likes it better than q, and against the giant
+  // everybody who is no friend of the giant. What counts is not how many but how rich they are: q.sanK, 0 to 1.
+  const big = function (g, q) { return q.tiles > g.map.landTiles * G.AI_WELT.top[0]; };
+  Game.prototype.sanctionWhy = function (p, q) {
+    if (!q || q === p || !q.alive || q.type === PT.BOT) return 'Nicht möglich';
+    if (this.friendly(p, q)) return q.name + ' ist dein Verbündeter';
+    return p.sankAt > this.ticks ? 'Wieder in ' + Math.ceil((p.sankAt - this.ticks) / 600) + ' min' : '';
+  };
+  // would o join p against q? A nation decides at once, a person is not asked
+  Game.prototype.sanctionJoin = function (o, p, q) {
+    if (!o || !o.alive || o === p || o === q || o.type !== PT.NATION || this.friendly(o, q)) return false;
+    return o.allies.has(p.id) || this.atWar(o, q) || big(this, q) || this.relation(o, p) - this.relation(o, q) >= H_.sank.like;
+  };
+  Game.prototype.sanction = function (p, q) {
+    const why = this.sanctionWhy(p, q); if (why) return why;
+    const T = this.ticks; let n = 0; p.sankAt = T + H_.sank.ask;
+    if (!p.embargo.has(q.id)) p.embargo.add(q.id);
+    if (p.type === PT.NATION) (p.sank || (p.sank = {}))[q.id] = T + H_.sank.run;
+    for (const o of this.players) if (this.sanctionJoin(o, p, q)) { o.embargo.add(q.id); (o.sank || (o.sank = {}))[q.id] = T + H_.sank.run; n++; }
+    this.relate(q, p, -40); this.sankTick();
+    const k = Math.round(100 * (q.sanK || 0));
+    if (p === this.human) this.say(n ? 'Sanktionen gegen ' + q.name + ': ' + n + (n === 1 ? ' Land macht' : ' Länder machen') + ' mit, zusammen ' + k + ' % der Weltwirtschaft' : 'Niemand macht bei deinen Sanktionen mit: Du brauchst mehr Freunde', n ? 'good' : 'warn');
+    else if (q === this.human && n) this.say(p.name + ' ruft Sanktionen gegen dich aus: ' + k + ' % der Weltwirtschaft handeln nicht mehr mit dir', 'bad');
+    return '';
+  };
+  // every 10 s: who has had enough of it, and what share of the world's economy does not trade with each realm
+  Game.prototype.sankTick = function () {
+    const T = this.ticks, ps = this.players; let all = 0;
+    for (const p of ps) if (p && p.alive && p.type !== PT.BOT) { all += p.income || 0; p.sanN = 0; if (p.sank) for (const id in p.sank) if (p.sank[id] <= T) { delete p.sank[id]; if (!this.atWar(p, ps[id])) p.embargo.delete(+id); } }
+    for (const p of ps) if (p && p.alive && p.type !== PT.BOT) for (const id of p.embargo) { const q = ps[id]; if (q && q.alive && q.type !== PT.BOT) q.sanN = (q.sanN || 0) + (p.income || 0); }
+    for (const p of ps) if (p && p.alive && p.type !== PT.BOT) { p.sanK = all > (p.income || 0) ? Math.round(100 * Math.min(1, p.sanN / (all - (p.income || 0)))) / 100 : 0; delete p.sanN; }
+  };
+  // what p gets on the world market for what it has too much of
+  Game.prototype.sellAt = function (p) { return W_.sell * (1 - H_.sank.sell * (p.sanK || 0)); };
+
   // ---------- pressure and demands ----------
   // what weighs on q from p: [sum, [[what, points], …]]
   Game.prototype.pressOf = function (p, q) {
@@ -14225,6 +14290,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     let mine = 0, all = 0; for (const v of q.units) if (v.type === UT.PORT) { all += v.level; if (this.isShut(v) && v.shutBy === p.id) mine += v.level; }
     l.push(['Blockade der Häfen', all ? H_.shut * mine / all : 0]);
     l.push(['Deine grössere Armee', within((p.troops / Math.max(1, q.troops) - 1) * H_.army[0], 0, H_.army[1])]);
+    l.push(['Sanktionen der Welt', p.embargo.has(q.id) ? H_.sank.press * (q.sanK || 0) : 0]);
     let s = 0; for (const e of l) { e[1] = Math.round(e[1]); s += e[1]; }
     return [Math.min(100, s), l];
   };
@@ -14232,7 +14298,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!q || q === p || !q.alive || q.type === PT.BOT || this.friendly(p, q)) return 'Nicht möglich';
     if (STOCK.indexOf(good) < 0 && !(good === 'gold' && free)) return 'Nicht möglich';
     if (p.asked && p.asked[q.id] > this.ticks) return q.name + ' überlegt noch';
-    if (good !== 'gold' && !((q.fl && q.fl[good]) > 30000) && !((q.st && q.st[good]) > 300000)) return q.name + ' hat kein ' + G.GOOD[good].name;
+    if (good !== 'gold' && !((q.fl && q.fl[good]) > 1500 * W_.unit) && !((q.st && q.st[good]) > 15000 * W_.unit)) return q.name + ' hat kein ' + G.GOOD[good].name;
     for (const d of this.deals) if (d.a === q.id && d.b === p.id && d.good === good) return 'Läuft schon';
     return '';
   };
@@ -14354,7 +14420,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
   };
   // what p pays on the world market, times the price
-  Game.prototype.buyAt = function (p) { return W_.buy * (1 + H_.dear * (p.shutK || 0)); };
+  Game.prototype.buyAt = function (p) { return W_.buy * (1 + H_.dear * (p.shutK || 0) + H_.sank.buy * (p.sanK || 0)); };
 
   // ---------- the end of a match ----------
   Game.prototype.winAt = function () {
@@ -14368,6 +14434,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (T % 20 === 15) this.blockTick();
     if (T % 10 === 4) this.homeTick();
     if (T % 100 === 14) this.eraTick();
+    if (T % 100 === 64) this.sankTick();
+    if (T % 10 === 8) this.radarTick();
   };
   Game.prototype.dealWhy = function (p, q, good, sell) {
     const why = contr0.call(this, p, q, good, sell);
@@ -14378,11 +14446,108 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'send': return this.send(p, q, c.g, +c.r);
       case 'want': return this.demand(p, q, c.g, !!c.free);
       case 'block': return this.blockade(p, q);
+      case 'sank': return this.sanction(p, q);
       case 'kw': return this.warEco(p, !!c.on);
       case 'fix': return this.fix(p, c.t >= 0 ? c.t | 0 : -1, c.auto === undefined ? undefined : !!c.auto);
     }
     return exec0.call(this, p, c, q);
   };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
+  // «Rework»: the great investments of a country (26.12.2026, Lenno: «neue Investitionen, nicht einfach nur Städte und
+  // Leute»; doku/welt.md, «Investitionen»). Only with game.eco. Four lines of five projects, one after the other, each
+  // bought once at about its real price. A project raises what the country has already (its cities, its factories, its
+  // trade), so it pays the more the larger that is: this is what lets the income bend upwards, without any clock.
+  //   p.inv    {line: projects finished}      p.invB   {line: tick the running one is ready}
+  const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
+  const I_ = G.INV = {
+    up: [0.4, 0.6, 0.8, 1, 1.2],              // what the projects of a line add to its kind of income, times each other
+    all: [0.08, 0.12, 0.16, 0.2, 0.25],       // the line «Technik»: to every kind of income
+    tech: 0.1,                                // and so much off the price of research, a project
+    ticks: [450, 600, 900, 1200, 1500],       // building
+    size: [0.5, 0.5, 60, 1.5],                // a larger country pays more: a + b x levels / n, at most the last
+    less: 0.04, min: 0.6                      // every country that has it already makes it cheaper, down to min
+  };
+  // id, name, sign, what it raises, [[project, price], …]
+  G.INVEST = [
+    { id: 'geld', name: 'Finanzen', icon: 'gold', what: 'Steuern aus Städten', steps: [['Nationalbank', 30e6], ['Börse', 220e6], ['Finanzplatz', 0.9e9], ['Staatsfonds', 3.5e9], ['Weltbank', 12e9]] },
+    { id: 'energie', name: 'Energie', icon: 'factory', what: 'Fabriken und Güter', steps: [['Kohlekraftwerk', 40e6], ['Staudamm', 280e6], ['Windpark auf See', 1.2e9], ['Kernkraftwerk', 5e9], ['Fusionsreaktor', 20e9]] },
+    { id: 'handel', name: 'Verkehr', icon: 'port', what: 'Häfen und Frachtflüge', steps: [['Autobahnen', 35e6], ['Containerhafen', 250e6], ['Grossflughafen', 1e9], ['Kanal', 4e9], ['Magnetbahn', 14e9]] },
+    { id: 'technik', name: 'Technik', icon: 'flask', what: 'Alles ein wenig, Forschung billiger', steps: [['Universitäten', 50e6], ['Forschungspark', 320e6], ['Satelliten', 1e9], ['Chipfabrik', 4.5e9], ['KI-Rechenzentrum', 16e9]] }
+  ];
+  const BY = Object.create(null); for (const l of G.INVEST) BY[l.id] = l;
+  Game.prototype.invLv = function (p, id) { return p.inv ? p.inv[id] | 0 : 0; };
+  // what the finished projects of a line multiply its income with; n: as if so many were finished
+  Game.prototype.invMul = function (p, id, n) {
+    if (n === undefined) n = this.invLv(p, id);
+    const l = id === 'technik' ? I_.all : I_.up; let m = 1; for (let i = 0; i < n; i++) m *= 1 + l[i];
+    return m;
+  };
+  const levels = function (p) { return p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT]; };
+  Game.prototype.invCost = function (p, id) {
+    const n = this.invLv(p, id), l = BY[id]; if (n >= l.steps.length) return 0;
+    let have = 0; for (const q of this.players) if (q && q !== p && q.alive && q.type !== PT.BOT && this.invLv(q, id) > n) have++;
+    const c = l.steps[n][1] * Math.min(I_.size[3], I_.size[0] + I_.size[1] * levels(p) / I_.size[2]) * Math.max(I_.min, 1 - I_.less * have);
+    return Math.round(c / 1e6) * 1e6;
+  };
+  Game.prototype.invWhy = function (p, id) {
+    const l = BY[id]; if (!this.eco || !l || p.type === PT.BOT) return 'Nicht möglich';
+    if (this.invLv(p, id) >= l.steps.length) return 'Alles gebaut';
+    return p.invB && p.invB[id] ? 'Ist schon im Bau' : '';
+  };
+  Game.prototype.invest = function (p, id) {
+    const why = this.invWhy(p, id); if (why) return why;
+    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : this.invCost(p, id);
+    if (p.gold < c) return 'Zu wenig Gold';
+    this.spend(p, 'inv', c);
+    (p.invB || (p.invB = {}))[id] = this.ticks + I_.ticks[this.invLv(p, id)];
+    return '';
+  };
+  // what the next project of a line would bring p now, in gold a minute (from the means of the last minute, p.finM)
+  Game.prototype.invGain = function (p, id) {
+    const n = this.invLv(p, id), f = p.finM || {}, v = function (k) { return Math.max(0, f[k] || 0); }, fl = p.fl || {}; if (n >= 5) return 0;
+    const goods = 0.8 * ((fl.oel || 0) + (fl.stahl || 0) + (fl.elek || 0));
+    if (id === 'geld') return v('city') * I_.up[n];
+    if (id === 'energie') return (v('fab') + v('site') + v('prod') + goods) * I_.up[n];
+    if (id === 'handel') return (v('sea') + v('air')) * I_.up[n];
+    return (v('city') + v('fab') + v('site') + v('prod') + goods + v('sea') + v('air')) * I_.all[n] - Math.min(0, f.tech || 0) * I_.tech;
+  };
+  // finished ones, once a second; and the mean of the world, for what its towns use up (ecoMarket)
+  const sec0 = Game.prototype.ecoSecond;
+  Game.prototype.ecoSecond = function () {
+    let s = 0, n = 0;
+    for (const p of this.players) {
+      if (!p || !p.alive || p.type === PT.BOT) continue;
+      if (p.invB) for (const id in p.invB) if (this.ticks >= p.invB[id]) {
+        delete p.invB[id]; const k = (p.inv || (p.inv = {}))[id] = this.invLv(p, id) + 1;
+        if (p === this.human) this.say(BY[id].steps[k - 1][0] + ' fertig: ' + BY[id].what + (id === 'technik' ? '' : ' +' + Math.round(100 * I_.up[k - 1]) + ' %'), 'good');
+      }
+      s += this.invMul(p, 'energie') * this.invMul(p, 'technik'); n++;
+    }
+    this.invAll = n ? s / n : 1;
+    sec0.call(this);
+  };
+  // ---------- where it counts ----------
+  const fab0 = Game.prototype.fabMul, sea0 = Game.prototype.seaMul, eco0 = Game.prototype.ecoMul, gold0 = Game.prototype.techGold, exec0 = Game.prototype.ecoExec;
+  Game.prototype.fabMul = function (p) { return fab0.call(this, p) * this.invMul(p, 'energie') * this.invMul(p, 'technik'); };
+  Game.prototype.seaMul = function (p) { return sea0.call(this, p) * this.invMul(p, 'handel') * this.invMul(p, 'technik'); };
+  Game.prototype.ecoMul = function (p) { return eco0.call(this, p) * this.invMul(p, 'geld') * this.invMul(p, 'technik'); };
+  Game.prototype.techGold = function (p, id) { return Math.round(gold0.call(this, p, id) * (1 - I_.tech * this.invLv(p, 'technik')) / 1e5) * 1e5; };
+  Game.prototype.ecoExec = function (p, c, q) { return c.k === 'inv' ? this.invest(p, String(c.g)) : exec0.call(this, p, c, q); };
+  // ---------- for the nations (src/05c_weltai.js): the project that pays back first, {id, cost, mins} ----------
+  Game.prototype.invBest = function (p) {
+    let b = null;
+    for (const l of G.INVEST) {
+      if (this.invWhy(p, l.id)) continue;
+      const c = this.invCost(p, l.id), m = c / Math.max(1, this.invGain(p, l.id)) + I_.ticks[this.invLv(p, l.id)] / 600;
+      if (!b || m < b.mins) b = { id: l.id, cost: c, mins: m };
+    }
+    return b;
+  };
+  // minutes until one more level of a city, factory or port has paid itself
+  Game.prototype.levelMins = function (p) { return this.ecoLevel(p) / Math.max(1, (W_.city * this.ecoMul(p) + W_.fab * this.fabMul(p) * this.railMul(p) + W_.port * this.seaMul(p)) / 3); };
 })(globalThis.G = globalThis.G || {});
 
 (function (G) {
@@ -14607,7 +14772,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!q || !q.alive || q.type === PT.BOT || g.friendly(p, q) || !g.mayWar(p, q) || T < g.immuneUntil || T < (this.strikeAt || 0)) return false;
     this.strikeAt = T + G.AI_STRIKE + r.int(0, G.AI_STRIKE);
     if (g.rework) return this.blows(q);
-    if (!g.knows(p, q) && p.gold >= L.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.px(L.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     if (g.has(p, 'luft4') && p.gold >= g.cost(p, UT.BOMBER) * 1.5) {
       const t = this.strikeTile(q);
       if (t >= 0 && g.build(p, UT.BOMBER, t)) return true;
@@ -14668,7 +14833,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   AI.prototype.embargoes = function () {
     const g = this.g, p = this.p;
     for (const e of p.rel) if (e[1] < -50) p.embargo.add(e[0]);
-    for (const id of p.embargo) if (g.relation(p, g.players[id]) > -20) p.embargo.delete(id);
+    for (const id of p.embargo) if (g.relation(p, g.players[id]) > -20 && !(p.sank && p.sank[id] > g.ticks)) p.embargo.delete(id);
   };
 
   // ---------- picking tiles ----------
@@ -14966,7 +15131,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       add('flak', this.grow(by.flak, guard, sam, function () { return self.guardTile(by.flak); }, UT.SAM, 0));
       if (late) add('abm', this.grow(by.abm, Math.ceil(guard / 2), sam * L.abmCost, function () { return self.guardTile(by.abm); }, UT.SAM, 1));
       if (by.radar.length < 2) add('radar', { n: by.radar.length, cost: L.radarCost, go: function () { const t = self.guardTile(by.radar); return t >= 0 && !!g.build(p, UT.SAM, t, 2); } });
-      if (bare && late && g.has(p, 'schutz')) add('shelter', { n: shelters, cost: L.shelterCost, go: function () { return g.buildShelter(p, bare.tile) === ''; } });
+      if (bare && late && g.has(p, 'schutz')) add('shelter', { n: shelters, cost: g.px(L.shelterCost), go: function () { return g.buildShelter(p, bare.tile) === ''; } });
     }
     // a fleet of every kind, no larger than its ports and its income can carry
     // (every ship makes the next dearer, a carrier most of all: a nation of the sea or the air keeps to two ships until it has its carrier)
@@ -14998,7 +15163,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Up to three blows from afar at once on q, by what it has and what reaches: bomber, short-range missile, cruise missile.
   AI.prototype.blows = function (q) {
     const g = this.g, p = this.p, r = g.rng;
-    if (!g.knows(p, q) && p.gold >= G.LANG.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.px(G.LANG.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     const kinds = [];
     if (g.has(p, 'luft4')) kinds.push(UT.BOMBER);
     if (g.has(p, 'rak4')) kinds.push(UT.SRBM);
@@ -15141,13 +15306,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (q.type === PT.BOT || p.cnt[UT.SILO] < 1 || g.friendly(p, q) || g.ticks < g.immuneUntil) return false;
     // now and then knock out an air defence first, so the big bombs get through (not every time:
     // a nation that always aims at the air defence is too easy to read, doku/openfront-abgleich.md)
-    if (q.cnt[UT.SAM] > 0 && p.gold >= 1.5e6 && r.chance(5)) {
+    if (q.cnt[UT.SAM] > 0 && p.gold >= g.px(1.5e6) && r.chance(5)) {
       const s = q.units.find(function (u) { return u.type === UT.SAM && u.built; });
       if (s && g.build(p, UT.CRUISE, s.tile)) return true;
     }
     let type = -1;
-    if (d >= 2 && p.gold >= 6e6 && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
-    else if (p.gold >= 1e6) type = UT.ATOM;
+    if (d >= 2 && p.gold >= g.px(6e6) && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
+    else if (p.gold >= g.px(1e6)) type = UT.ATOM;
     if (type < 0) return false;
     const rad = type === UT.HYDRO ? g.R.hydroOut : g.R.atomOut;
     // one bomb in three just falls on the land somewhere; the others aim where most buildings are
@@ -15233,16 +15398,17 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     top: [0.11, 0.24], topEra: [70, 86], strongTop: 3.5,
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
-    arms: [0.1, 0.25, 0.45], war: 0.6, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
+    arms: [0.1, 0.25, 0.45], war: 0.5, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
     kw: 0.3,                           // war economy: when the war costs so much of the income
     block: 600,                        // ticks between two looks at the enemy's ports
     gift: 0.08,                        // what it sends a realm that holds out against the giant
+    inv: 2, invSave: 3,                // a project may pay back so much slower than a level; so many minutes it saves for it
     save: 10,                          // minutes of the arms budget saved for one thing
     lean: [                            // what a nation likes: land, sea, air, missiles, trade
       { tank: 2.5, flak: 1.4 }, { dest: 2, battle: 2.2, sub: 1.6, carrier: 2.6, port: 1.4 }, { field: 1.8, fighter: 2.2, bomber: 2.2, stealth: 2.5, carrier: 1.4 },
       { silo: 2.4, abm: 1.5, sub: 1.4 }, { port: 1.8, fab: 1.3, dest: 1.3 }
     ],
-    want: { flak: 2, abm: 1, silo: 1.2, field: 1.3, radar: 0.4, fighter: 1.5, bomber: 1, stealth: 0.8, tank: 1.6, cas: 1.2, gun: 1.1, dest: 1.2, battle: 1, sub: 1, carrier: 1.3 }
+    want: { flak: 2, abm: 1, silo: 1.2, field: 1.3, radar: 0.4, fighter: 1.5, bomber: 1, stealth: 0.8, tank: 1.6, cas: 1.2, gun: 1.1, dest: 1.2, battle: 1, sub: 1, carrier: 1.3, eye: 0.7 }
   };
   const P_ = G.AI_WELT;
   // ---------- whom to attack ----------
@@ -15317,7 +15483,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   A.blows = function (q) {
     if (!this.g.eco) return blows0.call(this, q);
     const g = this.g, p = this.p, r = g.rng, goals = [];
-    if (!g.knows(p, q) && p.gold >= G.LANG.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.px(G.LANG.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     for (const u of q.units) if (u.built && u.type <= UT.CLOAK && u.type !== UT.DEFENSE) goals.push(u);
     if (!goals.length) return false;
     const kinds = [];
@@ -15415,6 +15581,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const want = [['city', by.city, 1.1], ['fab', by.fab, (lean.fab || 1) * (free ? 1.5 : 1)], ['port', by.port, (lean.port || 1) * 0.9]];
     while (left-- > 0) {
       const price = g.ecoLevel(p);
+      // a great project instead, once it pays back sooner than one more level (src/04i_invest.js): it saves for it, not for ever
+      const big = by.city.length && by.fab.length ? g.invBest(p) : null;
+      if (big && big.mins < g.levelMins(p) * P_.inv) {
+        if (p.gold - this.armsG >= big.cost) { if (!g.invest(p, big.id)) continue; } else if (big.cost - (p.gold - this.armsG) < inc * P_.invSave) break;
+      }
       if (p.gold - this.armsG - price * (min < 4 ? 0 : 0.1) < price) break;
       let k = null, ks = Infinity;
       for (const w of want) if (!(this.skip[w[0]] > T)) { const s = (lv(w[1]) + 0.5) / w[2]; if (s < ks) { ks = s; k = w; } }
@@ -15437,7 +15608,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const opt = [], nc = by.city.length;
     const add = function (k, n, cost, go) {
       if (self.skip[k] > T) return;
-      opt.push({ k: k, cost: cost, go: go, s: P_.want[k] * (lean[k] || 1) / (n + 1) / Math.pow(Math.max(0.1, cost / 1e6), 0.28) });
+      opt.push({ k: k, cost: cost, go: go, s: P_.want[k] * (lean[k] || 1) / (n + 1) / Math.pow(Math.max(0.1, cost / W_.big), 0.28) });
     };
     const grow = function (k, l, max, type, cls, place) {
       const n = lv(l), u = low(l), fresh = l.length < max && (!u || n >= l.length * 2);
@@ -15459,7 +15630,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (sea.length && g.berths(p) > 0) {
       this.fitOut(ships);
       const ship = function (k, cls, n, tech) { if (!tech || g.has(p, tech)) add(k, n, g.ecoCost(p, UT.WARSHIP, cls), function () { return !!g.build(p, UT.WARSHIP, r.pick(sea).water, cls); }); };
-      ship('dest', 0, ships[0]); if (ships[0]) { ship('battle', 1, ships[1] * 1.5); ship('sub', 2, ships[2] * 1.3, 'ub1'); ship('carrier', 3, ships[3] * 2, 'traeger'); }
+      ship('dest', 0, ships[0]); if (ships[0] > 1 && !ships[5] && g.has(p, 'auf2')) ship('eye', 5, 0); if (ships[0]) { ship('battle', 1, ships[1] * 1.5); ship('sub', 2, ships[2] * 1.3, 'ub1'); ship('carrier', 3, ships[3] * 2, 'traeger'); }
     }
     opt.sort(function (a, b) { return b.s - a.s || (a.k < b.k ? -1 : 1); });
     let n = 0;
@@ -15531,9 +15702,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const other = p.inc.find(function (a) { return a.active && a.a.type !== PT.BOT; });
     for (const q of wars) {
       if (!((p.tireN || 0) > 35 || (other && other.a !== q)) || !(q.will > 45) || g.pressOf(p, q)[0] < G.HANDEL.press.free) continue;
-      let good = 'gold'; if (p.fl) for (const k of ['oel', 'stahl', 'elek']) if (p.fl['u' + k] > p.fl[k] * 1.3 + 100000 && !g.wantWhy(p, q, k, true)) good = k;
+      let good = 'gold'; if (p.fl) for (const k of ['oel', 'stahl', 'elek']) if (p.fl['u' + k] > p.fl[k] * 1.3 + 5000 * W_.unit && !g.wantWhy(p, q, k, true)) good = k;
       if (!g.wantWhy(p, q, good, true)) { g.demand(p, q, good, true); break; }
     }
+    // attacked by a stronger one, or at war with the giant: it calls the world to sanctions
+    if (r.chance(4)) for (const q of wars) if ((this.giant(q) || q.troops > p.troops * 1.2) && !g.sanctionWhy(p, q)) { let n = 0; for (const o of g.players) if (g.sanctionJoin(o, p, q)) n++; if (n > 4) { g.sanction(p, q); break; } }
     // help for a friend, or for whoever stands up to the giant
     if (!wars.length && p.gold > 0 && r.chance(12)) for (const q of g.players) {
       if (!q || q === p || !q.alive || q.type === PT.BOT || g.sendWhy(p, q) || q.gold > p.gold) continue;
@@ -15559,7 +15732,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const g = this.g, p = this.p, f = p.fl;
     if (!f) return;
     for (const k of ['oel', 'stahl', 'elek']) {
-      if (f['u' + k] < f[k] * 1.3 + 100000) continue;
+      if (f['u' + k] < f[k] * 1.3 + 5000 * W_.unit) continue;
       let best = null, bs = 0;
       for (const q of g.players) {
         if (!q || !q.alive || q === p || q.type === PT.BOT || !q.fl) continue;
@@ -31865,7 +32038,7 @@ G.OBEN_FNS[1]();
     const h = g.human;
     if (!g.lang || !h || u.owner === h || g.friendly(u.owner, h)) return false;
     // a stealth bomber shows only inside an own radar with the research «Tarnung erkennen»
-    if (u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
+    if (u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM || g.eco ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
     if (!FOG) return false;
     if (fogSeen(g, Math.round(u.y) * g.W + Math.round(u.x))) return false;
     if (g.has(h, 'auf5')) return false;   // research Satellit: every launch on the world is seen
@@ -31926,7 +32099,7 @@ G.OBEN_FNS[1]();
     const CS = G.POST.cell;
     for (const u of h.units) {
       if (u.type !== UT.WARSHIP || u.cls !== 5) continue;
-      const r = G.LANG.shipRadar * g.S / CS, cx = u.x / CS, cy = u.y / CS;
+      const r = (g.eco ? g.radarRange(u) : G.LANG.shipRadar * g.S) / CS, cx = u.x / CS, cy = u.y / CS;
       for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
         for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
           if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
@@ -31934,10 +32107,12 @@ G.OBEN_FNS[1]();
     for (const u of g.structAt.values()) {
       if (u.type !== UT.SAM || u.cls !== 2 || !u.built) continue;
       if (u.owner !== h && !(g.friendly(u.owner, h) && g.allyRadar(h, u.owner))) continue;
-      const r = g.radarRange(u) / CS, cx = u.x / CS, cy = u.y / CS;
-      for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
-        for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
-          if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
+      const r = g.radarRange(u) / CS, cx = u.x / CS, cy = u.y / CS, r1 = g.eco ? r * G.WAFFEN.radar.sea : r;   // («Rework»: over open water a station sees farther)
+      for (let y = Math.max(0, Math.floor(cy - r1)); y <= Math.min(CH - 1, Math.ceil(cy + r1)); y++)
+        for (let x = Math.max(0, Math.floor(cx - r1)); x <= Math.min(CW - 1, Math.ceil(cx + r1)); x++) {
+          const d = (x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy);
+          if (d <= r * r || (d <= r1 * r1 && !g.map.land[Math.min(g.H - 1, Math.round((y + 0.5) * CS)) * g.W + Math.min(g.W - 1, Math.round((x + 0.5) * CS))])) grid[y * CW + x] = 1;
+        }
     }
     // own planes in flight (bomber, stealth bomber, fighter, recon): G.LANG.planeSee tiles around them
     for (const u of h.units) {
@@ -39721,7 +39896,7 @@ G.OBEN_FNS[1]();
     { t: 7.7, icon: 'carrier', note: 'Ein Flugplatz auf See', key: '' },
     { t: 7.9, icon: 'mine', note: 'Unsichtbar, versenkt Boote und Handelsschiffe', key: '' },
     { t: 7.3, icon: 'abm', note: 'Schiesst Marschflugkörper und Flugzeuge bei der Flotte ab', key: '' },
-    { t: 7.4, icon: 'radar', note: 'Hebt den Nebel um sich auf, auch auf dem Meer', key: '' },
+    { t: 7.4, icon: 'radar', note: 'Sieht weit ins Land und übers Meer; Flugabwehr in seinem Kreis reicht weiter', key: '' },
     { t: UT.CRUISE, icon: 'cruise', note: 'Trifft genau, keine Verstrahlung', key: '9' },
     { t: UT.ATOM, icon: 'atom', note: 'Kleiner Krater', key: '0' },
     { t: UT.HYDRO, icon: 'hydro', note: 'Riesiger Krater', key: 'h' },
@@ -39753,7 +39928,7 @@ G.OBEN_FNS[1]();
   const GROUPS = [
     { name: 'Gebäude', icon: 'city', ts: [UT.CITY, UT.FACTORY, UT.PORT, UT.DEFENSE, UT.SILO, UT.SAM, 4.5, 4.3, 4.7] },
     { name: 'Bomben und Raketen', short: 'Raketen', icon: 'cruise', ts: [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV] },
-    { name: 'Schiffe', icon: 'warship', ts: [UT.WARSHIP, 7.5, 7.2, 7.7] },
+    { name: 'Schiffe', icon: 'warship', ts: [UT.WARSHIP, 7.5, 7.2, 7.7, 7.4] },
     { name: 'Flugzeuge', icon: 'airfield', ts: [3.5, UT.FIGHTER, UT.BOMBER, UT.STEALTH, UT.RECON] }   // 29.11.2026: fewer things (src/04c_lang.js, langCut)
   ];
   const GKEY = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
@@ -39797,7 +39972,7 @@ G.OBEN_FNS[1]();
   const short = function (t) { return SHORT[t] || plain(t); };
   const langOnly = function (t) { return t === 4.3 || t === 4.5 || t === 4.7 || t === 3.5 || t === 7.2 || t === 7.3 || t === 7.4 || t === 7.7 || t === 7.9 || G.LANG_WEAPON(t) || G.isPlane(t); };
   // what can be built in this game: in a level only what it unlocks
-  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if ((t === GUN || t === UT.FIGHTER) && !game.eco) return false; if (game.lang && G.langCut && ((G.langCut(real(t).u, real(t).cls) && !(game.eco && t === UT.STEALTH)) || t === 23.5)) return false; t = real(t).u; return !game.lv || game.levelAllows(t); };
+  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if ((t === GUN || t === UT.FIGHTER) && !game.eco) return false; if (game.lang && G.langCut && ((G.langCut(real(t).u, real(t).cls) && !(game.eco && (t === UT.STEALTH || t === 7.4))) || t === 23.5)) return false; t = real(t).u; return !game.lv || game.levelAllows(t); };
   // The battleship is warship class 1 in the game; the interface gives it a number of its own (BS,
   // between warship 7 and boat 8, so every test for 'a ship, not a bomb' holds) and turns it back
   // into the warship and its class wherever it talks to the game.
@@ -39809,7 +39984,7 @@ G.OBEN_FNS[1]();
   const BOMB2 = 23.5;  // «Langes Spiel»: the bomber with explosive bombs (bomber, cls 1)
   function real(t) { return t === GUN ? { u: UT.SAM, cls: 3 } : t === BS ? { u: UT.WARSHIP, cls: 1 } : t === 7.2 ? { u: UT.WARSHIP, cls: 2 } : t === 7.3 ? { u: UT.WARSHIP, cls: 4 } : t === 7.4 ? { u: UT.WARSHIP, cls: 5 } : t === 7.7 ? { u: UT.WARSHIP, cls: 3 } : t === 7.9 ? { u: UT.MINE, cls: 0 } : t === ABM ? { u: UT.SAM, cls: 1 } : t === RADAR ? { u: UT.SAM, cls: 2 } : t === 3.5 ? { u: UT.SILO, cls: 1 } : t === BOMB2 ? { u: UT.BOMBER, cls: 1 } : { u: t, cls: 0 }; }
   function costOf(h, t) { if (game.eco && !(h.gifts && h.gifts[real(t).u] > 0)) return ecoCostOf(h, t); const r = real(t), c = game.cost(h, r.u); if (game.lang && h.gifts && h.gifts[r.u] > 0) return 0;   // (from an ally, command arms)
-    if (r.u === UT.MINE) return game.opts.infiniteGold ? 0 : G.LANG.mineCost; if (r.u === UT.SAM && r.cls === 2) return game.opts.infiniteGold ? 0 : G.LANG.radarCost;
+    if (r.u === UT.MINE) return game.opts.infiniteGold ? 0 : game.px(G.LANG.mineCost); if (r.u === UT.SAM && r.cls === 2) return game.opts.infiniteGold ? 0 : G.LANG.radarCost;
     if (r.u === UT.SILO && r.cls) return game.fieldPrice(game.human);
     if (r.u === UT.STEALTH) return c + game.cost(h, game.has(h, 'hydro') ? UT.HYDRO : UT.ATOM);
     if (r.u === UT.BOMBER) return c;   // explosive or cluster, the same price
@@ -39833,7 +40008,7 @@ G.OBEN_FNS[1]();
   const SAMVS = {}; SAMVS[UT.CRUISE] = 'Marschflugkörper'; SAMVS[UT.SRBM] = 'Kurzstreckenraketen'; SAMVS[UT.ATOM] = 'Atombomben'; SAMVS[UT.HYDRO] = 'Wasserstoffbomben'; SAMVS[UT.WARHEAD] = 'MIRV-Sprengköpfe'; SAMVS[UT.RECON] = 'Aufklärer'; SAMVS[UT.BOMBER] = 'Bomber'; SAMVS[UT.STEALTH] = 'Tarnbomber'; SAMVS[UT.FIGHTER] = 'Jäger';
   function samText(cls, lv) {
     const u = { level: lv, cls: cls, owner: game.human };
-    if (cls === 2) return 'Sieht ' + Math.round(game.radarRange(u)) + ' Felder weit';
+    if (cls === 2) return 'Sieht ' + Math.round(game.radarRange(u)) + ' Felder weit' + (game.eco ? ', übers Meer ' + Math.round(game.radarRange(u) * G.WAFFEN.radar.sea) + '. Flugabwehr darin reicht ' + Math.round(100 * G.WAFFEN.radar.lead - 100) + ' % weiter' : '');
     const Z = game.samZones(u);
     return Z.length ? 'Fängt ' + Z.map(function (q) { return q.types.map(function (t) { return SAMVS[t]; }).join(', ') + ' bis ' + Math.round(q.r) + ' Felder'; }).join('; ') : 'Fängt noch nichts: erforsche «' + G.TECH_BY.abm3.name + '»';
   }
@@ -41105,7 +41280,7 @@ G.OBEN_FNS[1]();
       s += '<button class="btn ghost" data-act="embargo" type="button">' + (h.embargo.has(p.id) ? 'Handel wieder erlauben' : 'Handel stoppen') + '</button>';
       // «Langes Spiel»: a spy, and leave for an ally to build bases in your land
       if (game.lang) {
-        s += '<button class="btn ghost" data-act="spy" type="button">' + (game.spying(h, p) ? 'Spion ist dort · ' + Math.ceil((h.spy[p.id] - T) / 600) + ' min' : 'Spion schicken (' + fmt(G.LANG.spyCost) + ')') + '</button>';
+        s += '<button class="btn ghost" data-act="spy" type="button">' + (game.spying(h, p) ? 'Spion ist dort · ' + Math.ceil((h.spy[p.id] - T) / 600) + ' min' : 'Spion schicken (' + fmt(game.px(G.LANG.spyCost)) + ')') + '</button>';
         if (al && p.type === PT.HUMAN) s += '<button class="btn ghost" data-act="host" type="button">' + (h.hostOk && h.hostOk[p.id] ? 'Stützpunkte verbieten' : 'Stützpunkte erlauben') + '</button>';
         // research is seen by neighbours, allies and spies (a hydrogen bomb in the works warns everyone)
         const rs = game.researching(p);
@@ -41917,7 +42092,7 @@ G.OBEN_FNS[1]();
     }
     { const f = h.fund | 0;
       s += '<div class="tfund"><small>Forschungsgeld (pro Uni, solange etwas läuft):</small><div>';
-      for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
+      for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(game.px(L.fundCost[i]) * 10) + '/s' : 'Aus') + '</button>';
       s += '</div></div>'; }
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
@@ -41999,7 +42174,7 @@ G.OBEN_FNS[1]();
     const h = game.human, L = G.LANG, rich = game.opts.infiniteGold;
     const cities = h.units.filter(function (u) { return u.type === UT.CITY && u.built; }).sort(function (a, b) { return (b.uni ? 1 : 0) - (a.uni ? 1 : 0) || b.level - a.level; });
     const n = cities.filter(function (u) { return u.uni; }).length, un = game.uniNeed(h);
-    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(L.uniCost) + ' Gold (die erste schon ab Stufe ' + L.firstUniLevel + ' für ' + fmt(L.firstUniCost) + ') und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Jede Uni forscht an einer Sache, mehr Unis forschen an mehr gleichzeitig. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
+    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(game.px(L.uniCost)) + ' Gold (die erste schon ab Stufe ' + L.firstUniLevel + ' für ' + fmt(game.px(L.firstUniCost)) + ') und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Jede Uni forscht an einer Sache, mehr Unis forschen an mehr gleichzeitig. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
     if (!cities.length) s += '<p class="notes">Noch keine Stadt.</p>';
     else s += '<div class="ulist">' + cities.map(function (u) {
       let right;
@@ -42780,8 +42955,8 @@ G.OBEN_FNS[1]();
     for (const u of h.units) {
       if (!u.active) continue;
       if (u.type === UT.WARSHIP && !u.docked) ships += G.SHIP_CLASS[u.cls || 0].upkeep * L.shipUpkeep * 600;
-      if (u.uni) { unis += L.uniUpkeep * 600; if (h.lab && h.lab.length && h.fund) research += L.fundCost[h.fund] * 600; }
-      if (u.base && u.built) rent += L.rent * 600;
+      if (u.uni) { unis += game.px(L.uniUpkeep) * 600; if (h.lab && h.lab.length && h.fund) research += game.px(L.fundCost[h.fund]) * 600; }
+      if (u.base && u.built) rent += game.px(L.rent) * 600;
     }
     // version «Rohstoffe»: plants and wares, or what the market pays and takes (25.12.2026)
     const dug = game.res ? (h.resRaw | 0) * 600 : 0, made = game.res ? (h.resWare | 0) * 600 : 0, sold = game.markt ? (h.mkGain | 0) * 600 : 0, bought = game.markt ? (h.mkBuy | 0) * 60 : 0;
@@ -44449,7 +44624,7 @@ G.OBEN_FNS[1]();
   const $ = function (id) { return document.getElementById(id); }, UT = G.UT, PT = G.PT;
   const fmt = function (v) { return G.fmt(v); }, STOCK = ['oel', 'stahl', 'elek'];
   const FONT = '"Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
-  const PAGES = [['fin', 'Finanzen', 'gold'], ['gut', 'Güter', 'factory'], ['handel', 'Handel', 'port'], ['armee', 'Armee', 'troops'], ['krieg', 'Krieg', 'sword']];
+  const PAGES = [['fin', 'Finanzen', 'gold'], ['inv', 'Investieren', 'hammer'], ['gut', 'Güter', 'factory'], ['handel', 'Handel', 'port'], ['armee', 'Armee', 'troops'], ['krieg', 'Krieg', 'sword']];
   let page = 'fin';
   const mio = function (v) { return (v < 0 ? '−' : '+') + fmt(Math.abs(Math.round(v))); };
   const esc = function (s) { return G.ui.esc(s); };
@@ -44524,8 +44699,9 @@ G.OBEN_FNS[1]();
     const h = g.human;
     el.hidden = !g.eco || !h || !h.alive || g.phase !== 'play';
     if (el.hidden) return;
+    G.Invest.note(g, h);
     const st = h.st || {}, fl = h.fl || {}, ask = h.dealAsk && h.dealAsk.length;
-    let s = '<button type="button" data-we="fin" title="Wirtschaft: Einnahmen und Ausgaben">' + G.ui.svg('gold', 17) + '<b>' + fmt((h.income || 0) * 60) + '</b><small>pro min</small></button>';
+    let s = '<button type="button" data-we="fin" title="Wirtschaft: Einnahmen und Ausgaben">' + G.ui.svg('gold', 17) + '<b>' + fmt((h.income || 0) * 60) + '</b><small>pro min</small></button><button type="button" data-we="inv" class="' + (G.Invest.can(g, h) ? 'ask' : '') + '" title="Investieren: grosse Projekte für das ganze Land">' + G.ui.svg('hammer', 17) + '</button>';
     for (const k of STOCK) {
       const use = fl['u' + k] || 0, make = fl[k] || 0, low = k === 'oel' && g.dry(h);
       s += '<button type="button" data-we="gut" class="' + (low ? 'low' : '') + '" title="' + G.GOOD[k].name + ': ' + G.GOOD[k].what + '"><span class="gi">' + icon(k, 16) + '</span><b>' + fmt(st[k] || 0) + '</b><small>' + (make >= use ? '+' : '−') + fmt(Math.abs(make - use)) + '</small></button>';
@@ -44551,12 +44727,12 @@ G.OBEN_FNS[1]();
       ['sea', 'port', 'Seehandel (' + h.cnt[UT.PORT] + ' Hafenstufen)', 'je weiter der Weg, desto mehr; Kriegsschiffe können ihn kapern'],
       ['air', 'airfield', 'Flugplätze (' + air[1] + ' Stufen)', 'Frachtflüge zu fremden Städten und Flugplätzen'],
       ['sale', 'gold', 'Verkauf auf dem Weltmarkt', 'was nicht mehr ins Lager passt'], ['deal', 'port', 'Verträge', 'was deine Partner dir zahlen'], ['loot', 'sword', 'Beute', 'eroberte Reiche, gekaperte Schiffe, verkaufte Flugzeuge']];
-    const out = [['war', 'sword', 'Krieg', 'ein Anteil deines Einkommens, je mehr Truppen im Angriff'], ['build', 'hammer', 'Bauen und ausbauen', ''], ['arms', 'cruise', 'Waffen, Schiffe, Flugzeuge, Panzer', ''], ['buy', 'factory', 'Güter gekauft', 'vor allem Öl, das dir fehlt'], ['tech', 'flask', 'Forschung', ''], ['gift', 'gold', 'Verschickt', 'Geschenke an andere Länder'], ['deal', 'port', 'Abgaben', 'was du nach einem verlorenen Krieg zahlst']];
+    const out = [['war', 'sword', 'Krieg', 'ein Anteil deines Einkommens, je mehr Truppen im Angriff'], ['build', 'hammer', 'Bauen und ausbauen', ''], ['inv', 'hammer', 'Investitionen', 'grosse Projekte, Seite «Investieren»'], ['arms', 'cruise', 'Waffen, Schiffe, Flugzeuge, Panzer', ''], ['buy', 'factory', 'Güter gekauft', 'vor allem Öl, das dir fehlt'], ['tech', 'flask', 'Forschung', ''], ['gift', 'gold', 'Verschickt', 'Geschenke an andere Länder'], ['deal', 'port', 'Abgaben', 'was du nach einem verlorenen Krieg zahlst']];
     let a = 0, b = 0, s = '', t = '';
-    for (const e of inc) { const n = v(e[0]); a += n; if (n > 500 || e[0] === 'base' || e[0] === 'city') s += row(sv(e[1]), e[2], n, e[3]); }
-    for (const e of out) { const n = v(e[0]); b += n; if (n < -500) t += row(sv(e[1]), e[2], n, e[3]); }
+    for (const e of inc) { const n = v(e[0]); a += n; if (n > 1e4 || e[0] === 'base' || e[0] === 'city') s += row(sv(e[1]), e[2], n, e[3]); }
+    for (const e of out) { const n = v(e[0]); b += n; if (n < -1e4) t += row(sv(e[1]), e[2], n, e[3]); }
     return '<p class="big">' + mio((h.income || 0) * 60) + ' <small>Einnahmen pro Minute</small></p>' + (idle ? '<p class="notes">' + idle + (idle === 1 ? ' erobertes Gebäude steht' : ' eroberte Gebäude stehen') + ' noch still.</p>' : '') +
-      (g.homeMul(h) < 0.97 ? '<p class="notes">Deine Städte zahlen nur ' + Math.round(100 * g.homeMul(h)) + ' %: ' + (h.kw ? 'Kriegswirtschaft' : '') + (h.kw && h.tireN > 4 ? ' und ' : '') + (h.tireN > 4 ? 'das Land ist kriegsmüde' : '') + ' (Seite «Krieg»).</p>' : '') + '<h3>Einnahmen</h3>' + s + '<h3>Ausgaben</h3>' + (t || '<p class="notes">Gerade keine.</p>') + '<p class="notes">Mittel der letzten Minute. Bleibt übrig: <b>' + mio(a + b) + '</b></p>' + tip(g, h);
+      (g.homeMul(h) < 0.97 ? '<p class="notes">Deine Städte zahlen nur ' + Math.round(100 * g.homeMul(h)) + ' %: ' + (h.kw ? 'Kriegswirtschaft' : '') + (h.kw && h.tireN > 4 ? ' und ' : '') + (h.tireN > 4 ? 'das Land ist kriegsmüde' : '') + ' (Seite «Krieg»).</p>' : '') + G.Invest.curve(g) + '<h3>Einnahmen</h3>' + s + '<h3>Ausgaben</h3>' + (t || '<p class="notes">Gerade keine.</p>') + '<p class="notes">Mittel der letzten Minute. Bleibt übrig: <b>' + mio(a + b) + '</b></p>' + tip(g, h);
   }
   // One line that says what would help most now
   function tip(g, h) {
@@ -44564,7 +44740,7 @@ G.OBEN_FNS[1]();
     if (!h.cnt[UT.CITY]) T.push('Baue zuerst eine Stadt: Fabriken verkaufen dorthin.');
     else if (!h.units.some(function (u) { return u.type === UT.FACTORY && u.site >= 0; })) T.push('Baue eine Fabrik in ein Gebiet (die runden Zeichen auf der Karte): sie bringt dort mehr als das Anderthalbfache.');
     else if (!h.cnt[UT.PORT]) T.push('Ein Hafen am Meer bringt am meisten, je weiter die Partner weg sind.');
-    else if (h.gold > 8 * g.ecoLevel(h)) T.push('Du hast viel Gold liegen: baue Fabriken und Häfen aus.');
+    else if (h.gold > 8 * g.ecoLevel(h)) T.push('Du hast viel Gold liegen: schau auf der Seite «Investieren».');
     return T.length ? '<p class="notes">Tipp: ' + T[0] + '</p>' : '';
   }
   function curve(list) {
@@ -44670,7 +44846,7 @@ G.OBEN_FNS[1]();
       [['', 'Normal'], ['band', 'Fliessband <small>25 % mehr, auch mehr Material</small>'], ['spar', 'Sparsam <small>45 % weniger Material</small>']].map(function (o) { return btn('opt:' + u.id + ':' + o[0], o[1]).replace('<button', '<button aria-pressed="' + ((u.opt || '') === o[0]) + '"'); }).join('')) + '</div>';
     return s + '<small class="notes">Je mehr du von einem Produkt machst, desto bekannter wird deine Marke (bis +30 %). Machen alle dasselbe, fällt der Preis. Ab Stufe ' + S.fine[0] + ' und ' + S.fine[1] + ' kommen bessere Produkte.</small>';
   }
-  const VIEW = { fin: fin, gut: gut, handel: function (g, h) { return G.Handel.page(g, h); }, armee: armee, krieg: function (g, h) { return G.Krieg.page(g, h); } };
+  const VIEW = { fin: fin, inv: function (g, h) { return G.Invest.page(g, h); }, gut: gut, handel: function (g, h) { return G.Handel.page(g, h); }, armee: armee, krieg: function (g, h) { return G.Krieg.page(g, h); } };
   function html(g) {
     return '<div id="weCard"><button type="button" class="tx" data-act="close" aria-label="Schliessen">' + G.ui.svg('close', 18) + '</button><div class="wtabs">' + PAGES.map(function (p) {
       return '<button type="button" data-act="we:page:' + p[0] + '" aria-pressed="' + (page === p[0]) + '">' + G.ui.svg(p[2], 16) + p[1] + '</button>'; }).join('') + '</div>' + VIEW[page](g, g.human) + '</div>';
@@ -44694,6 +44870,7 @@ G.OBEN_FNS[1]();
       case 'line': order({ k: 'grl', q: +a[2], say: 'Die Grenze wird gesichert' }); break;
       case 'page': page = a[2]; moving = null; refresh(true); $('modalCard').scrollTop = 0; return;
       case 'see': { const s = g.map.sites.find(function (x) { return x.good === a[2] && g.owner[x.t] === g.human.id && !(g.siteLv[x.id] > 0); }); if (s) { G.ui.closeModal(); G.ui.view.flyTo(s.x, s.y, Math.max(G.ui.view.cam.z, 3)); } return; }
+      case 'inv': order({ k: 'inv', g: a[2] }); break;
       case 'yes': case 'no': order({ k: 'dealans', id: +a[2], y: a[1] === 'yes' ? 1 : 0 }); break;
       case 'end': order({ k: 'dealend', id: +a[2] }); break;
       case 'buy': order({ k: 'pbuy', s: +a[2], u: +a[3] }); break;
@@ -44916,7 +45093,7 @@ G.OBEN_FNS[1]();
   }
   // a model beside the one before: what it costs to buy
   function models(g, h, l, i) {
-    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type);
+    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls));
     return '<div class="bmL"><span>Ein Stück kostet</span><b>' + fmt(c) + ' Gold</b></div>';
   }
   // what runs, and what waits
@@ -44927,8 +45104,8 @@ G.OBEN_FNS[1]();
     for (let k = lab.length; k < unis; k++) s += '<div class="bmIdle">Eine Uni hat nichts zu tun</div>';
     if (q.length) s += '<div class="bmQu">' + q.map(function (id, k) { return '<button type="button" data-act="tunq:' + id + '" title="Aus der Warteschlange nehmen">' + (k + 1) + '. ' + esc(G.TECH_BY[id].name) + ' <i>×</i></button>'; }).join('') + '</div>';
     s += '<div class="bmFund"><small>Tempo</small>'; const f = h.fund | 0, L = G.LANG;
-    for (let k = 0; k <= 4; k++) s += '<button type="button" data-act="fund:' + k + '" aria-pressed="' + (k === f) + '" title="' + (k ? fmt(L.fundCost[k] * 600) + ' Gold pro Minute und Uni' : 'ohne Aufpreis') + '">×' + String(L.fundMul[k]).replace('.', ',') + '</button>';
-    return s + '</div><small class="bmMut">' + (f ? 'Kostet ' + fmt(L.fundCost[f] * 600) + ' pro Minute und Uni.' : 'Schneller forschen kostet laufend Gold.') + '</small>' + btn('unis', 'Unis verwalten', false, 'thin') + '</div>';
+    for (let k = 0; k <= 4; k++) s += '<button type="button" data-act="fund:' + k + '" aria-pressed="' + (k === f) + '" title="' + (k ? fmt(g.px(L.fundCost[k]) * 600) + ' Gold pro Minute und Uni' : 'ohne Aufpreis') + '">×' + String(L.fundMul[k]).replace('.', ',') + '</button>';
+    return s + '</div><small class="bmMut">' + (f ? 'Kostet ' + fmt(g.px(L.fundCost[f]) * 600) + ' pro Minute und Uni.' : 'Schneller forschen kostet laufend Gold.') + '</small>' + btn('unis', 'Unis verwalten', false, 'thin') + '</div>';
   }
   // the enemy: what he has, and which steps help
   function against(g, h, list, q, st) {
@@ -45316,6 +45493,7 @@ G.OBEN_FNS[1]();
     }
     const mine = g.deals.filter(function (d) { return d.a === h.id || d.b === h.id; });
     if (h.shutK > 0) s += '<div class="kwTip">Blockade: ' + Math.round(100 * h.shutK) + ' % deiner Häfen sind zu. ' + (h.shutK >= 1 ? 'Nur Nachbarn liefern noch, und der Weltmarkt ist ' + Math.round(100 * G.HANDEL.dear) + ' % teurer.' : 'Diese Häfen verdienen nichts.') + ' Schick Kriegsschiffe hin.</div>';
+    if (h.sanK > 0.02) s += '<div class="kwTip">Sanktionen: ' + Math.round(100 * h.sanK) + ' % der Weltwirtschaft handeln nicht mit dir. Du kaufst ' + Math.round(100 * G.HANDEL.sank.buy * h.sanK) + ' % teurer ein. Frieden, Geschenke und Verbündete helfen.</div>';
     if (mine.length) s += '<h3>Deine Verträge (' + mine.length + ' von 6)</h3>';
     for (const d of mine) {
       const sell = d.a === h.id, q = g.players[sell ? d.b : d.a];
@@ -45358,6 +45536,8 @@ G.OBEN_FNS[1]();
       '<div class="hdL">' + p[1].map(function (e) { return '<span>' + e[0] + '</span><b>' + (e[1] ? '+' + e[1] : '0') + '</b>'; }).join('') + '</div>';
     const out = g.players.length && h.embargo.has(q.id);
     s += '<div class="wbtns">' + btn('block:' + q.id, G.ui.svg('warship', 16) + 'Häfen blockieren', false, 'Schickt deine nächsten freien Kriegsschiffe vor seine Häfen') + btn('emb:' + q.id + ':' + (out ? 0 : 1), out ? 'Handel wieder erlauben' : 'Handel stoppen') + '</div>';
+    { const no = g.sanctionWhy(h, q); let n = 0, k = 0, all = 0; for (const o of g.players) if (o && o.alive && o.type !== PT.BOT && o !== q) { all += o.income || 0; if (g.sanctionJoin(o, h, q) || o === h) { n += o === h ? 0 : 1; k += o.income || 0; } }
+      s += line('gold', 'Sanktionen der Welt', (q.sanK > 0.02 ? 'Schon ' + Math.round(100 * q.sanK) + ' % der Weltwirtschaft handeln nicht mit ihm. ' : '') + 'Mitmachen würden jetzt ' + n + (n === 1 ? ' Land' : ' Länder') + ', zusammen mit dir ' + Math.round(100 * k / Math.max(1, all)) + ' % der Weltwirtschaft. Er verliert Handelspartner, kauft teurer und verkauft billiger.', btn('sank:' + q.id, 'Ausrufen', !!no, no, n && !no ? 'go' : '')); }
     for (const k of STOCK) {
       const a = g.wantWhy(h, q, k, false), made = f[k] || 0;
       s += line(k, G.GOOD[k].name, a && a !== 'Läuft schon' ? esc(a) : 'Er macht ' + fmt(made) + ' pro Minute' + (a ? ' · läuft schon' : ''),
@@ -45391,6 +45571,7 @@ G.OBEN_FNS[1]();
       case 'send': order({ k: 'send', p: +a[2], g: a[3], r: +a[4], say: G.goodName(a[3]) + ' geschickt' }); break;
       case 'want': order({ k: 'want', p: +a[2], g: a[3], free: +a[4] }); break;
       case 'block': order({ k: 'block', p: +a[2] }); break;
+      case 'sank': order({ k: 'sank', p: +a[2] }); break;
       case 'emb': order({ k: 'emb', p: +a[2], on: +a[3] }); break;
       case 'kw': order({ k: 'kw', on: +a[2], say: +a[2] ? 'Kriegswirtschaft läuft' : 'Wieder Friedenswirtschaft' }); break;
       case 'fix': order({ k: 'fix', t: +a[2], say: 'Reparatur läuft' }); break;
@@ -45429,6 +45610,61 @@ G.OBEN_FNS[1]();
         ctx.lineWidth = r * 0.22; ctx.strokeStyle = '#c4302b'; ctx.beginPath(); ctx.moveTo(-r * 0.66, -r * 0.66); ctx.lineTo(r * 0.66, r * 0.66); ctx.stroke(); ctx.restore();
       }
     }
+  };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
+  // «Rework»: the page «Investieren» of the window «Wirtschaft» (src/07e_welt.js) and the curve of the own income. The
+  // rules: src/04i_invest.js, doku/welt.md, «Investitionen». Display only; a click sends the order {k: 'inv', g: line}.
+  const V = G.Invest = {};
+  const fmt = function (v) { return G.fmt(Math.round(v)); };
+  let css = function () {
+    css = function () { };
+    const e = document.createElement('style');
+    e.textContent = '#weCard .iv{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#weCard .ivL{display:flex;flex-direction:column;gap:7px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}' +
+      '#weCard .ivH{display:flex;align-items:center;gap:8px;font:700 16px var(--display)}#weCard .ivH small{margin-left:auto;color:var(--muted);font:600 12px var(--display)}#weCard .ivS{display:flex;gap:4px}#weCard .ivS i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}#weCard .ivS i.ok{background:#35c46a}#weCard .ivS i u{display:block;height:100%;background:#58b4ff}' +
+      '#weCard .ivN{font:700 18px var(--display)}#weCard .ivP{margin:0;font-size:13.5px;color:var(--muted);line-height:1.35}#weCard .ivP b{color:#63d391}#weCard .ivL .wb{justify-content:center;margin-top:auto}#weCard .ivC{display:block;width:100%;height:auto;margin:4px 0 2px}' +
+      '@media(max-width:560px){#weCard .iv{grid-template-columns:1fr}}';
+    document.head.appendChild(e);
+  };
+  const mins = function (m) { return m < 1.5 ? 'gut einer Minute' : m < 60 ? Math.round(m) + ' Minuten' : 'über einer Stunde'; };
+  V.page = function (g, h) {
+    css();
+    const I = G.INV, rich = g.opts.infiniteGold; let best = '', bm = 1e9;
+    for (const l of G.INVEST) { if (g.invWhy(h, l.id)) continue; const w = g.invGain(h, l.id), m = g.invCost(h, l.id) / Math.max(1, w); if (w > 0 && m < bm) { bm = m; best = l.id; } }
+    let s = '<p class="notes">Grosse Projekte für das ganze Land. Jedes baust du einmal, sie wirken für immer und steigern sich gegenseitig: So wächst dein Einkommen steil, nicht nur mit mehr Städten. Was andere Länder schon haben, wird billiger.</p><div class="iv">';
+    for (const l of G.INVEST) {
+      const n = g.invLv(h, l.id), end = h.invB && h.invB[l.id], c = g.invCost(h, l.id), gain = g.invGain(h, l.id), up = Math.round(100 * (l.id === 'technik' ? I.all : I.up)[Math.min(n, 4)]);
+      let bar = ''; for (let i = 0; i < l.steps.length; i++) bar += '<i class="' + (i < n ? 'ok' : '') + '" title="' + l.steps[i][0] + '">' + (i === n && end ? '<u style="width:' + Math.round(100 * (1 - (end - g.ticks) / I.ticks[n])) + '%"></u>' : '') + '</i>';
+      s += '<div class="ivL"><div class="ivH">' + G.ui.svg(l.icon, 20) + l.name + '<small>' + (n ? '×' + g.invMul(h, l.id).toFixed(1) : '') + '</small></div><div class="ivS">' + bar + '</div>';
+      if (n >= l.steps.length) s += '<div class="ivN">Alles gebaut</div><p class="ivP">' + l.what + '</p>';
+      else s += '<div class="ivN">' + l.steps[n][0] + '</div><p class="ivP">' + l.what + ': <b>+' + up + ' %</b>' + (l.id === 'technik' ? ', Forschung nochmals billiger' : '') + '.<br>Jetzt etwa <b>+' + fmt(gain) + '</b> pro Minute' + (gain > 0 ? ', bezahlt in ' + mins(c / gain) : '') + '.</p>' +
+        '<button type="button" class="wb' + (best === l.id ? ' go' : '') + '" data-act="we:inv:' + l.id + '"' + (end || (!rich && h.gold < c) ? ' disabled' : '') + '>' + (end ? 'Im Bau, noch ' + Math.max(1, Math.ceil((end - g.ticks) / 10)) + ' s' : 'Bauen <small>' + fmt(rich ? 0 : c) + (best === l.id ? ' · lohnt sich am meisten' : '') + '</small>') + '</button>';
+      s += '</div>';
+    }
+    return s + '</div>';
+  };
+  // may the owner start one now? (a dot on the bar)
+  V.can = function (g, h) { for (const l of G.INVEST) if (!g.invWhy(h, l.id) && h.gold >= g.invCost(h, l.id)) return true; return false; };
+
+  // ---------- the curve of the income: every ten seconds one point, kept on the page only ----------
+  let log = [], of = null;
+  V.note = function (g, h) {
+    if (of !== g.opts.seed + ':' + h.id || (log.length && log[log.length - 1][0] > g.ticks)) { of = g.opts.seed + ':' + h.id; log = []; }
+    if (!log.length || g.ticks - log[log.length - 1][0] >= 100) { log.push([g.ticks, (h.income || 0) * 60]); if (log.length > 900) log = log.filter(function (e, i) { return i % 2 === 0; }); }
+  };
+  V.curve = function (g) {
+    css(); if (log.length < 4) return '';
+    const W = 560, H = 150, L = 58, B = 18, t0 = log[0][0], t1 = Math.max(t0 + 600, log[log.length - 1][0]), lg = function (v) { return Math.log(Math.max(1e6, v)) / Math.LN10; };
+    let lo = 99, hi = 0; for (const e of log) { lo = Math.min(lo, lg(e[1])); hi = Math.max(hi, lg(e[1])); }
+    lo = Math.floor(lo); hi = Math.max(lo + 1, Math.ceil(hi));
+    const X = function (t) { return L + (W - L - 8) * (t - t0) / (t1 - t0); }, Y = function (v) { return H - B - (H - B - 8) * (lg(v) - lo) / (hi - lo); };
+    let s = '<svg class="ivC" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Verlauf deines Einkommens">';
+    for (let k = lo; k <= hi; k++) { const y = Y(Math.pow(10, k)).toFixed(1); s += '<path d="M' + L + ' ' + y + 'H' + (W - 8) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + ['1M', '10M', '100M', '1 Mrd', '10 Mrd', '100 Mrd', '1000 Mrd'][k - 6] + '</text>'; }
+    const all = (t1 - t0) / 600, step = all > 40 ? 20 : all > 16 ? 10 : all > 6 ? 5 : 1;
+    for (let m = step; m < all; m += step) s += '<text x="' + X(t0 + m * 600).toFixed(1) + '" y="' + (H - 3) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + m + ' min</text>';
+    return '<h3>Dein Einkommen pro Minute</h3>' + s + '<polyline fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" points="' + log.map(function (e) { return X(e[0]).toFixed(1) + ',' + Y(e[1]).toFixed(1); }).join(' ') + '"/></svg>';
   };
 })(globalThis.G = globalThis.G || {});
 

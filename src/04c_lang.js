@@ -225,7 +225,7 @@
   Game.prototype.cityHurt = function (u, lost) {
     const L = G.LANG, p = u.owner, n = (u.repLv || 0) + lost;
     let c = u.repC || 0;
-    for (let i = 0; i < lost; i++) c += Math.max(L.repMin, L.repShare * this.upCost(p, u, i));
+    for (let i = 0; i < lost; i++) c += Math.max(this.px(L.repMin), L.repShare * this.upCost(p, u, i));
     u.repLv = n; u.repT = Math.min(L.repMax, L.repBase + L.repLv * n); u.repE = u.repT / n; u.repA = u.repT;
     u.repC = Math.round(Math.min(c, L.repCap * this.goldRate(p)));
     this.repWeigh(p);
@@ -239,7 +239,7 @@
   Game.prototype.knockOut = function (u) {
     const p = u.owner, L = G.LANG;
     if (!this.lang) return false;
-    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.min(Math.max(0, p.gold), L.repMin), T = this.ticks;
+    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.min(Math.max(0, p.gold), this.px(L.repMin)), T = this.ticks;
     if (u.type === UT.CITY) p.cityLv -= u.level;
     u.built = false; u.buildStart = T; u.buildEnd = T + L.repOut;
     if (u.type === UT.DEFENSE) { this.refreshPosts(p); this.dirtyDisc(u.tile); }
@@ -313,7 +313,7 @@
   };
   // Order: shelters for an own city (an upgrade, no building of its own).
   Game.prototype.buildShelter = function (p, tile) {
-    const u = this.structNear(tile, 4), c = G.LANG.shelterCost;
+    const u = this.structNear(tile, 4), c = this.px(G.LANG.shelterCost);
     if (!u || u.owner !== p || u.type !== UT.CITY || !u.built) return 'Keine eigene Stadt';
     if (u.shelter) return 'Hat schon Schutzräume';
     if (!this.has(p, 'schutz')) return 'Braucht Forschung: Schutzräume';
@@ -624,7 +624,7 @@
   Game.prototype.radarRange = function (u) { return Math.round((G.LANG.radarR + G.LANG.radarUpR * (u.level - 1)) * this.S * (this.has(u.owner, 'auf2') ? 1.5 : 1)); };
   // A spy (order spy): for G.LANG.spyTicks p sees q's troops, density and buildings.
   Game.prototype.sendSpy = function (p, q) {
-    const better = this.has(p, 'spy2'), c = G.LANG.spyCost * (better ? 0.5 : 1);
+    const better = this.has(p, 'spy2'), c = this.px(G.LANG.spyCost) * (better ? 0.5 : 1);
     if (!q.alive) return 'Nicht möglich';
     if (p.gold < c && !this.opts.infiniteGold) return 'Zu wenig Gold';
     p.gold -= c;
@@ -667,7 +667,7 @@
         continue;
       }
       delete u.baseEnd;
-      const pay = Math.min(p.gold, L.rent * 50);
+      const pay = Math.min(p.gold, this.px(L.rent) * 50);
       p.gold -= pay; host.gold += pay;
     }
   };
@@ -817,7 +817,7 @@
   // for firstUniCost, every further one from uniLevel for uniCost.
   Game.prototype.uniNeed = function (p) {
     const L = G.LANG, first = !p.units.some(function (v) { return v.uni; });
-    return first ? { lv: L.firstUniLevel, cost: L.firstUniCost, first: true } : { lv: L.uniLevel, cost: Math.round(L.uniCost * Math.pow(L.uniUp, Math.max(0, p.units.filter(function (v) { return v.uni; }).length - 1))), first: false };   // (24.12.2026: the third three times the second)
+    return first ? { lv: L.firstUniLevel, cost: this.px(L.firstUniCost), first: true } : { lv: L.uniLevel, cost: Math.round(this.px(L.uniCost) * Math.pow(L.uniUp, Math.max(0, p.units.filter(function (v) { return v.uni; }).length - 1))), first: false };   // (24.12.2026: the third three times the second)
   };
   // Plan 3, step 4 (16.12.2026): in the mode a realm attacks players and nations only once it is
   // free (p.warOk, set in langWarOpen): a person after the first step researched, a nation once its
@@ -1061,7 +1061,7 @@
   // Points per tick on each running step (in the order of p.lab), with research money.
   Game.prototype.labRates = function (p) {
     const L = G.LANG, f = p.fund | 0, us = this.labUnis(p), lab = p.lab || [], out = [];
-    for (let k = 0; k < lab.length; k++) out.push(us[k] ? this.uniRate(us[k]) * (f && p.gold >= L.fundCost[f] * 10 ? L.fundMul[f] : 1) : 0);
+    for (let k = 0; k < lab.length; k++) out.push(us[k] ? this.uniRate(us[k]) * (f && p.gold >= this.px(L.fundCost[f]) * 10 ? L.fundMul[f] : 1) : 0);
     return out;
   };
   // Points per tick p's universities bring now, all running steps together.
@@ -1082,11 +1082,11 @@
       if (lab && lab.length > us.length) { const q = p.queue || (p.queue = []); while (lab.length > us.length) q.unshift(lab.pop().id); }
       const run = lab ? lab.length : 0, tp = p.techPts || (p.techPts = {}), done = [];
       for (let k = 0; k < us.length; k++) {
-        const pay = Math.min(p.gold, L.uniUpkeep * 10);
+        const pay = Math.min(p.gold, this.px(L.uniUpkeep) * 10);
         p.gold -= pay;
-        if (k >= run || pay < L.uniUpkeep * 10) continue;   // nothing to do, or without gold it stands still
+        if (k >= run || pay < this.px(L.uniUpkeep) * 10) continue;   // nothing to do, or without gold it stands still
         // research money (Paket 9): paid only by a university at work; without the gold the base rate
-        const f = p.fund | 0, extra = L.fundCost[f] * 10, paid = f && p.gold >= extra;
+        const f = p.fund | 0, extra = this.px(L.fundCost[f]) * 10, paid = f && p.gold >= extra;
         if (paid) p.gold -= extra;
         const r = lab[k];
         r.pts += this.uniRate(us[k]) * 10 * (paid ? L.fundMul[f] : 1); tp[r.id] = r.pts;
@@ -1679,7 +1679,7 @@
   // Why p cannot lay a mine at tile ('' if it can): open water, an own port on it in reach.
   Game.prototype.mineWhy = function (p, tile, res) {
     const map = this.map, W = this.W, L = G.LANG;
-    res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : L.mineCost;
+    res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : this.px(L.mineCost);
     if (p.type === PT.HUMAN && !this.has(p, 'mine')) return 'Braucht Forschung: Seeminen';
     if (map.land[tile]) return 'Tippe dafür auf Wasser';
     if ((p.cnt[UT.MINE] | 0) >= L.mineMax) return 'Höchstens ' + L.mineMax + ' Seeminen';

@@ -19,13 +19,14 @@
     // on-board flak: every n ticks one shot, chance to hit, reach (tiles x S)
     flak: { luft: [12, 0.6, 75], aegis: [8, 0.65, 105], laser: [4, 0.7, 80], cv: [14, 0.55, 60] }, self: 0.2, verbR: 40, verb: 1.25,
     // fighters' missiles: reach by level of «Fernangriff» (tiles x S), share of the levels of a building, damage to a ship
-    agmR: [0, 12, 26, 42], agm: [0, 0.14, 0.18, 0.23], asmR: [14, 22, 34], asm: [180, 270, 400], shot: 150000, pair: 2,
+    agmR: [0, 12, 26, 42], agm: [0, 0.14, 0.18, 0.23], asmR: [14, 22, 34], asm: [180, 270, 400], shot: 3e6, pair: 2,
     seenJet: 0.34, stealth: 0.25, autoR: 45, autoT: 260,          // flak against fighters; ships struck by themselves
     duel: 1.6, home: 1.15,                                         // every model beats the one before 1.6 to 1; who defends is a little better
-    land: { r: 90, t: 260, aimT: 150, share: [0.1, 0.17], cost: 120000 },     // ships against the coast: destroyer, battleship
+    land: { r: 90, t: 260, aimT: 150, share: [0.1, 0.17], cost: 4e6 },     // ships against the coast: destroyer, battleship
     // the gun: price, reach, ticks between bursts, chance to hit
-    gun: { price: [0.7e6, 0.12e6], r: 30, lv: 2, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 8000, back: 0.8 },
-    cas: { cost: 2.5e6, room: 2, loss: 0.02 },                     // A-10: price, room per airfield level
+    radar: { ship: 150, lead: 1.25, sea: 1.8 },                     // radar ship: how far it sees (tiles x S); air defence in a radar's circle reaches so much farther; stations see so much farther over water
+    gun: { price: [25e6, 5e6], r: 30, lv: 2, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 150000, back: 0.8 },
+    cas: { cost: 40e6, room: 2, loss: 0.02 },                     // A-10: price, room per airfield level
     // the fighters as they are in reality (26.12.2026, Lenno: «different ranges, look what there is»): how far they fly from
     // their field and how well they turn in a dogfight, by model: F-4, F-16, F-15E, F-22, F-47 (combat radius about 370, 295,
     // 690, 590 and 1000 nautical miles, evened out for the map)
@@ -63,9 +64,20 @@
   Game.prototype.shipFull = function (u) { return full0.call(this, u) * (this.eco && u.cls === 3 && lv(this, u.owner, 'swega') ? 1.25 : 1); };
   Game.prototype.airSlots = function (u) { return slots0.call(this, u) + (u.type === UT.WARSHIP ? 2 * this.lineLv(u.owner, 'deck') : 0); };
   Game.prototype.aamR = function (p, mk) { return aam0.call(this, p, mk) * (1 + 0.25 * this.lineLv(p, 'aam')); };
+  // A radar (station or ship) leads the air defence in its circle: it reaches farther. u.rad is set once a second (radarTick).
+  const see0 = Game.prototype.radarRange;
+  Game.prototype.radarRange = function (u) { return this.eco && u.type === UT.WARSHIP ? Math.round(A_.radar.ship * this.S * (this.has(u.owner, 'auf2') ? 1.5 : 1)) : see0.call(this, u); };
+  G.isRadar = function (u) { return (u.type === UT.SAM && u.cls === 2 && u.built) || (u.type === UT.WARSHIP && u.cls === 5); };
+  Game.prototype.radarTick = function () {
+    for (const p of this.players) {
+      if (!p || !p.alive || p.type === PT.BOT) continue;
+      const l = []; for (const u of p.units) if (u.active && G.isRadar(u)) l.push([u.x, u.y, Math.pow(this.radarRange(u), 2)]);
+      for (const u of p.units) if ((u.type === UT.SAM && u.cls !== 2) || u.type === UT.WARSHIP) { let k = 0; for (const r of l) if ((u.x - r[0]) * (u.x - r[0]) + (u.y - r[1]) * (u.y - r[1]) <= r[2]) { k = 1; break; } if ((u.rad | 0) !== k) u.rad = k; }
+    }
+  };
   Game.prototype.samRange = function (u) {
     if (!this.eco) return range0.call(this, u);
-    const k = lv(this, u.owner, 'rwegb') ? 1.15 : 1;
+    const k = (lv(this, u.owner, 'rwegb') ? 1.15 : 1) * (u.rad ? A_.radar.lead : 1);
     if (u.cls === 3) return Math.round((A_.gun.r + A_.gun.lv * (u.level - 1)) * this.S * this.reach * (this.lineLv(u.owner, 'kanone') > 1 ? 1.3 : 1) * k);
     return Math.round(range0.call(this, u) * k);
   };

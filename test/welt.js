@@ -2,7 +2,7 @@
 // defence, planes that are owned, home guard, tanks, giving up, research for gold; and that off nothing of it runs.
 //   node test/welt.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, PT = G.PT, W = G.WELT;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const near = (a, b, e) => Math.abs(a - b) <= (e || 0.02) * Math.max(1, Math.abs(b));
@@ -106,7 +106,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(g.exec(me.id, { k: 'prod', s: f.id, g: 'raw' }) !== '' && g.exec(me.id, { k: 'prod', s: f.id, g: 'auto' }) === '' && g.prodOf(f) === 'auto', 'Autos gewählt');
   me.st = { oel: 0, stahl: 1e6, elek: 0 }; const s0 = me.st.stahl; run(g, 100); ok(me.st.stahl < s0, 'Autos brauchen Stahl aus dem Lager');
   me.fl.stahl = 1e7; ok(g.prodNet(me, 'auto', 4, '') > w * 1.2, 'mit eigenem Stahl lohnen sie sich: ' + G.fmt(g.prodNet(me, 'auto', 4, '')) + ' statt ' + G.fmt(w) + ' pro Minute');
-  me.brand = { auto: 5e7 }; ok(g.brandOf(me, 'auto') === 3, 'die Marke wächst mit dem, was man macht');
+  me.brand = { auto: 2e9 }; ok(g.brandOf(me, 'auto') === 3, 'die Marke wächst mit dem, was man macht');
   f.level = 6; g.exec(me.id, { k: 'prod', s: f.id, o: 'spar' }); const p1 = g.prodPlan(me, 'auto', 6, f.opt, 1).need, p0 = g.prodPlan(me, 'auto', 6, '', 1).need; ok(p1 < p0 * 0.6, 'sparsam braucht weniger Material');
   me.tank = 0; g.exec(me.id, { k: 'prod', s: f.id, g: 'panzer' }); run(g, 900); ok(me.tank >= 1, 'ein Panzerwerk baut Panzer von selbst: ' + Math.round(me.tank));
 }

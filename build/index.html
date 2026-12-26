@@ -1216,6 +1216,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.fmt = function (n) {
     n = Math.floor(n);
     const a = Math.abs(n);
+    if (a >= 1e9 && G.mrd) return (n / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + ' Mrd';   // («Rework»: real prices, src/04d_welt.js)
+    if (a >= 1e8 && G.mrd) return Math.floor(n / 1e6) + 'M';
     if (a >= 1e7) return (n / 1e6).toFixed(1) + 'M';
     if (a >= 1e6) return (n / 1e6).toFixed(2) + 'M';
     if (a >= 1e5) return Math.floor(n / 1e3) + 'K';
@@ -2507,6 +2509,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.rework = this.lang && !!this.opts.rework;
     // 26.12.2026: economy and war of «Rework» (src/04d_welt.js, doku/welt.md); levels and scenes only when they ask (eco)
     this.eco = this.rework && !!G.WELT && !this.res && !this.markt && (this.opts.eco !== undefined ? !!this.opts.eco : !this.opts.level);
+    G.mrd = !!this.eco;                             // how G.fmt writes large sums
     if (this.eco) this.ecoInit();
     // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes
     // Spiel)», off by default: an attack takes the land in cells of G.CELL x G.CELL tiles at once.
@@ -2599,11 +2602,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     p.r = c[0]; p.g = c[1]; p.b = c[2];
     if (info.type === PT.BOT) p.troops = 10000;
     else if (info.type === PT.NATION) p.troops = NATION_START[o.difficulty] * p.strength;
-    else { p.troops = o.infiniteTroops ? 1e6 : 25000; p.gold = G.START_GOLD; }   // a person starts with a purse, enough for the first buildings
+    else { p.troops = o.infiniteTroops ? 1e6 : 25000; p.gold = this.px(G.START_GOLD); }   // a person starts with a purse, enough for the first buildings
     this.players.push(p);
     return p;
   };
 
+  // A price or sum written for the old numbers: with «Rework» gold is counted in real money (src/04d_welt.js, unit)
+  Game.prototype.px = function (n) { return this.eco ? n * G.WELT.unit : n; };
   Game.prototype.botName = function () {
     const r = this.rng;
     const make = function () { const f = r.pick(FOLK), st = r.pick(STATE); return f + st[1] + ' ' + st[0]; };
@@ -4530,7 +4535,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'luft': case 'fire': case 'gr': case 'grl': case 'send': case 'want': case 'block': case 'kw': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'luft': case 'fire': case 'gr': case 'grl': case 'send': case 'want': case 'block': case 'kw': case 'inv': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -5376,7 +5381,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const people = Array.isArray(human) ? human : [human];
     const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color, flag: G.flagOk(people[0].flag) });
     this.humans.push(me); this.human = me; this.names.add(me.name);
-    me.troops = def.me.troops; me.gold = def.me.gold;
+    me.troops = def.me.troops; me.gold = this.px(def.me.gold);   // (written in the old prices)
     // «Langes Spiel»: a scene shows its change at once, so the player has everything researched
     if (this.lang && def.show && !def.research && G.TECH) { me.tech = {}; for (const t of G.TECH) me.tech[t.id] = 1; }
     // level maps are small, so S (and with it the pace of every front) sits at its floor of 0.4;
@@ -5388,7 +5393,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!f.bot) this.names.add(f.name);
       this.levelClaim(p, f);
       if (f.troops) p.troops = f.troops;
-      if (f.gold) p.gold = f.gold;
+      if (f.gold) p.gold = this.px(f.gold);
       if (f.bot || f.ai) p.ai = new G.AI(this, p);
       foes.push(p);
     }
@@ -8586,7 +8591,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (this.eco && !G.isPlane(type)) res.cost = this.ecoCost(p, type, cls);
     const map = this.map, W = this.W;
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
-    if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && type === UT.STEALTH)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
+    if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && (type === UT.STEALTH || (type === UT.WARSHIP && cls === 5)))) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
       if (type === UT.SAM && cls === 3 && !this.eco) { res.why = 'Nicht möglich'; return res; }   // the flak gun: only with «Rework»
       if (type === UT.CLOAK) { res.why = 'Nicht möglich'; return res; }   // gone with the mode «Arsenal» (25.12.2026)
@@ -8608,7 +8613,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!res.why) res.ok = p.gold >= res.cost || !!(res.why = 'Zu wenig Gold');
       return res;
     } else if (type === UT.WARSHIP) {
-      if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, G.SHIP_TECH[cls])))) { res.why = this.lang ? 'Braucht Forschung: ' + G.TECH_BY[G.SHIP_TECH[cls]].name : 'Nicht möglich'; return res; }
+      if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, this.eco && cls === 5 ? 'auf2' : G.SHIP_TECH[cls])))) { res.why = this.lang ? 'Braucht Forschung: ' + (this.eco ? G.needName(this, cls === 5 ? 'auf2' : G.SHIP_TECH[cls]) : G.TECH_BY[G.SHIP_TECH[cls]].name) : 'Nicht möglich'; return res; }
       const w = map.land[tile] ? this.waterNear(tile, 8) : (map.wsize[map.wcomp[tile]] >= 150 ? tile : -1);
       let best = null, bd = Infinity, any = false;
       for (const u of p.units) {
@@ -10455,7 +10460,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.cityHurt = function (u, lost) {
     const L = G.LANG, p = u.owner, n = (u.repLv || 0) + lost;
     let c = u.repC || 0;
-    for (let i = 0; i < lost; i++) c += Math.max(L.repMin, L.repShare * this.upCost(p, u, i));
+    for (let i = 0; i < lost; i++) c += Math.max(this.px(L.repMin), L.repShare * this.upCost(p, u, i));
     u.repLv = n; u.repT = Math.min(L.repMax, L.repBase + L.repLv * n); u.repE = u.repT / n; u.repA = u.repT;
     u.repC = Math.round(Math.min(c, L.repCap * this.goldRate(p)));
     this.repWeigh(p);
@@ -10469,7 +10474,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.knockOut = function (u) {
     const p = u.owner, L = G.LANG;
     if (!this.lang) return false;
-    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.min(Math.max(0, p.gold), L.repMin), T = this.ticks;
+    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.min(Math.max(0, p.gold), this.px(L.repMin)), T = this.ticks;
     if (u.type === UT.CITY) p.cityLv -= u.level;
     u.built = false; u.buildStart = T; u.buildEnd = T + L.repOut;
     if (u.type === UT.DEFENSE) { this.refreshPosts(p); this.dirtyDisc(u.tile); }
@@ -10543,7 +10548,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // Order: shelters for an own city (an upgrade, no building of its own).
   Game.prototype.buildShelter = function (p, tile) {
-    const u = this.structNear(tile, 4), c = G.LANG.shelterCost;
+    const u = this.structNear(tile, 4), c = this.px(G.LANG.shelterCost);
     if (!u || u.owner !== p || u.type !== UT.CITY || !u.built) return 'Keine eigene Stadt';
     if (u.shelter) return 'Hat schon Schutzräume';
     if (!this.has(p, 'schutz')) return 'Braucht Forschung: Schutzräume';
@@ -10854,7 +10859,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.radarRange = function (u) { return Math.round((G.LANG.radarR + G.LANG.radarUpR * (u.level - 1)) * this.S * (this.has(u.owner, 'auf2') ? 1.5 : 1)); };
   // A spy (order spy): for G.LANG.spyTicks p sees q's troops, density and buildings.
   Game.prototype.sendSpy = function (p, q) {
-    const better = this.has(p, 'spy2'), c = G.LANG.spyCost * (better ? 0.5 : 1);
+    const better = this.has(p, 'spy2'), c = this.px(G.LANG.spyCost) * (better ? 0.5 : 1);
     if (!q.alive) return 'Nicht möglich';
     if (p.gold < c && !this.opts.infiniteGold) return 'Zu wenig Gold';
     p.gold -= c;
@@ -10897,7 +10902,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         continue;
       }
       delete u.baseEnd;
-      const pay = Math.min(p.gold, L.rent * 50);
+      const pay = Math.min(p.gold, this.px(L.rent) * 50);
       p.gold -= pay; host.gold += pay;
     }
   };
@@ -11047,7 +11052,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // for firstUniCost, every further one from uniLevel for uniCost.
   Game.prototype.uniNeed = function (p) {
     const L = G.LANG, first = !p.units.some(function (v) { return v.uni; });
-    return first ? { lv: L.firstUniLevel, cost: L.firstUniCost, first: true } : { lv: L.uniLevel, cost: Math.round(L.uniCost * Math.pow(L.uniUp, Math.max(0, p.units.filter(function (v) { return v.uni; }).length - 1))), first: false };   // (24.12.2026: the third three times the second)
+    return first ? { lv: L.firstUniLevel, cost: this.px(L.firstUniCost), first: true } : { lv: L.uniLevel, cost: Math.round(this.px(L.uniCost) * Math.pow(L.uniUp, Math.max(0, p.units.filter(function (v) { return v.uni; }).length - 1))), first: false };   // (24.12.2026: the third three times the second)
   };
   // Plan 3, step 4 (16.12.2026): in the mode a realm attacks players and nations only once it is
   // free (p.warOk, set in langWarOpen): a person after the first step researched, a nation once its
@@ -11291,7 +11296,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Points per tick on each running step (in the order of p.lab), with research money.
   Game.prototype.labRates = function (p) {
     const L = G.LANG, f = p.fund | 0, us = this.labUnis(p), lab = p.lab || [], out = [];
-    for (let k = 0; k < lab.length; k++) out.push(us[k] ? this.uniRate(us[k]) * (f && p.gold >= L.fundCost[f] * 10 ? L.fundMul[f] : 1) : 0);
+    for (let k = 0; k < lab.length; k++) out.push(us[k] ? this.uniRate(us[k]) * (f && p.gold >= this.px(L.fundCost[f]) * 10 ? L.fundMul[f] : 1) : 0);
     return out;
   };
   // Points per tick p's universities bring now, all running steps together.
@@ -11312,11 +11317,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (lab && lab.length > us.length) { const q = p.queue || (p.queue = []); while (lab.length > us.length) q.unshift(lab.pop().id); }
       const run = lab ? lab.length : 0, tp = p.techPts || (p.techPts = {}), done = [];
       for (let k = 0; k < us.length; k++) {
-        const pay = Math.min(p.gold, L.uniUpkeep * 10);
+        const pay = Math.min(p.gold, this.px(L.uniUpkeep) * 10);
         p.gold -= pay;
-        if (k >= run || pay < L.uniUpkeep * 10) continue;   // nothing to do, or without gold it stands still
+        if (k >= run || pay < this.px(L.uniUpkeep) * 10) continue;   // nothing to do, or without gold it stands still
         // research money (Paket 9): paid only by a university at work; without the gold the base rate
-        const f = p.fund | 0, extra = L.fundCost[f] * 10, paid = f && p.gold >= extra;
+        const f = p.fund | 0, extra = this.px(L.fundCost[f]) * 10, paid = f && p.gold >= extra;
         if (paid) p.gold -= extra;
         const r = lab[k];
         r.pts += this.uniRate(us[k]) * 10 * (paid ? L.fundMul[f] : 1); tp[r.id] = r.pts;
@@ -11909,7 +11914,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Why p cannot lay a mine at tile ('' if it can): open water, an own port on it in reach.
   Game.prototype.mineWhy = function (p, tile, res) {
     const map = this.map, W = this.W, L = G.LANG;
-    res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : L.mineCost;
+    res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : this.px(L.mineCost);
     if (p.type === PT.HUMAN && !this.has(p, 'mine')) return 'Braucht Forschung: Seeminen';
     if (map.land[tile]) return 'Tippe dafür auf Wasser';
     if ((p.cnt[UT.MINE] | 0) >= L.mineMax) return 'Höchstens ' + L.mineMax + ' Seeminen';
@@ -12206,7 +12211,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!q || !q.alive || q.type === PT.BOT || g.friendly(p, q) || !g.mayWar(p, q) || T < g.immuneUntil || T < (this.strikeAt || 0)) return false;
     this.strikeAt = T + G.AI_STRIKE + r.int(0, G.AI_STRIKE);
     if (g.rework) return this.blows(q);
-    if (!g.knows(p, q) && p.gold >= L.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.px(L.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     if (g.has(p, 'luft4') && p.gold >= g.cost(p, UT.BOMBER) * 1.5) {
       const t = this.strikeTile(q);
       if (t >= 0 && g.build(p, UT.BOMBER, t)) return true;
@@ -12267,7 +12272,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   AI.prototype.embargoes = function () {
     const g = this.g, p = this.p;
     for (const e of p.rel) if (e[1] < -50) p.embargo.add(e[0]);
-    for (const id of p.embargo) if (g.relation(p, g.players[id]) > -20) p.embargo.delete(id);
+    for (const id of p.embargo) if (g.relation(p, g.players[id]) > -20 && !(p.sank && p.sank[id] > g.ticks)) p.embargo.delete(id);
   };
 
   // ---------- picking tiles ----------
@@ -12565,7 +12570,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       add('flak', this.grow(by.flak, guard, sam, function () { return self.guardTile(by.flak); }, UT.SAM, 0));
       if (late) add('abm', this.grow(by.abm, Math.ceil(guard / 2), sam * L.abmCost, function () { return self.guardTile(by.abm); }, UT.SAM, 1));
       if (by.radar.length < 2) add('radar', { n: by.radar.length, cost: L.radarCost, go: function () { const t = self.guardTile(by.radar); return t >= 0 && !!g.build(p, UT.SAM, t, 2); } });
-      if (bare && late && g.has(p, 'schutz')) add('shelter', { n: shelters, cost: L.shelterCost, go: function () { return g.buildShelter(p, bare.tile) === ''; } });
+      if (bare && late && g.has(p, 'schutz')) add('shelter', { n: shelters, cost: g.px(L.shelterCost), go: function () { return g.buildShelter(p, bare.tile) === ''; } });
     }
     // a fleet of every kind, no larger than its ports and its income can carry
     // (every ship makes the next dearer, a carrier most of all: a nation of the sea or the air keeps to two ships until it has its carrier)
@@ -12597,7 +12602,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Up to three blows from afar at once on q, by what it has and what reaches: bomber, short-range missile, cruise missile.
   AI.prototype.blows = function (q) {
     const g = this.g, p = this.p, r = g.rng;
-    if (!g.knows(p, q) && p.gold >= G.LANG.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.px(G.LANG.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     const kinds = [];
     if (g.has(p, 'luft4')) kinds.push(UT.BOMBER);
     if (g.has(p, 'rak4')) kinds.push(UT.SRBM);
@@ -12740,13 +12745,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (q.type === PT.BOT || p.cnt[UT.SILO] < 1 || g.friendly(p, q) || g.ticks < g.immuneUntil) return false;
     // now and then knock out an air defence first, so the big bombs get through (not every time:
     // a nation that always aims at the air defence is too easy to read, doku/openfront-abgleich.md)
-    if (q.cnt[UT.SAM] > 0 && p.gold >= 1.5e6 && r.chance(5)) {
+    if (q.cnt[UT.SAM] > 0 && p.gold >= g.px(1.5e6) && r.chance(5)) {
       const s = q.units.find(function (u) { return u.type === UT.SAM && u.built; });
       if (s && g.build(p, UT.CRUISE, s.tile)) return true;
     }
     let type = -1;
-    if (d >= 2 && p.gold >= 6e6 && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
-    else if (p.gold >= 1e6) type = UT.ATOM;
+    if (d >= 2 && p.gold >= g.px(6e6) && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
+    else if (p.gold >= g.px(1e6)) type = UT.ATOM;
     if (type < 0) return false;
     const rad = type === UT.HYDRO ? g.R.hydroOut : g.R.atomOut;
     // one bomb in three just falls on the land somewhere; the others aim where most buildings are
@@ -14882,7 +14887,7 @@ void main() {
     const h = g.human;
     if (!g.lang || !h || u.owner === h || g.friendly(u.owner, h)) return false;
     // a stealth bomber shows only inside an own radar with the research «Tarnung erkennen»
-    if (u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
+    if (u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM || g.eco ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
     if (!FOG) return false;
     if (fogSeen(g, Math.round(u.y) * g.W + Math.round(u.x))) return false;
     if (g.has(h, 'auf5')) return false;   // research Satellit: every launch on the world is seen
@@ -14943,7 +14948,7 @@ void main() {
     const CS = G.POST.cell;
     for (const u of h.units) {
       if (u.type !== UT.WARSHIP || u.cls !== 5) continue;
-      const r = G.LANG.shipRadar * g.S / CS, cx = u.x / CS, cy = u.y / CS;
+      const r = (g.eco ? g.radarRange(u) : G.LANG.shipRadar * g.S) / CS, cx = u.x / CS, cy = u.y / CS;
       for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
         for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
           if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
@@ -14951,10 +14956,12 @@ void main() {
     for (const u of g.structAt.values()) {
       if (u.type !== UT.SAM || u.cls !== 2 || !u.built) continue;
       if (u.owner !== h && !(g.friendly(u.owner, h) && g.allyRadar(h, u.owner))) continue;
-      const r = g.radarRange(u) / CS, cx = u.x / CS, cy = u.y / CS;
-      for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
-        for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
-          if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
+      const r = g.radarRange(u) / CS, cx = u.x / CS, cy = u.y / CS, r1 = g.eco ? r * G.WAFFEN.radar.sea : r;   // («Rework»: over open water a station sees farther)
+      for (let y = Math.max(0, Math.floor(cy - r1)); y <= Math.min(CH - 1, Math.ceil(cy + r1)); y++)
+        for (let x = Math.max(0, Math.floor(cx - r1)); x <= Math.min(CW - 1, Math.ceil(cx + r1)); x++) {
+          const d = (x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy);
+          if (d <= r * r || (d <= r1 * r1 && !g.map.land[Math.min(g.H - 1, Math.round((y + 0.5) * CS)) * g.W + Math.min(g.W - 1, Math.round((x + 0.5) * CS))])) grid[y * CW + x] = 1;
+        }
     }
     // own planes in flight (bomber, stealth bomber, fighter, recon): G.LANG.planeSee tiles around them
     for (const u of h.units) {
@@ -22738,7 +22745,7 @@ void main() {
     { t: 7.7, icon: 'carrier', note: 'Ein Flugplatz auf See', key: '' },
     { t: 7.9, icon: 'mine', note: 'Unsichtbar, versenkt Boote und Handelsschiffe', key: '' },
     { t: 7.3, icon: 'abm', note: 'Schiesst Marschflugkörper und Flugzeuge bei der Flotte ab', key: '' },
-    { t: 7.4, icon: 'radar', note: 'Hebt den Nebel um sich auf, auch auf dem Meer', key: '' },
+    { t: 7.4, icon: 'radar', note: 'Sieht weit ins Land und übers Meer; Flugabwehr in seinem Kreis reicht weiter', key: '' },
     { t: UT.CRUISE, icon: 'cruise', note: 'Trifft genau, keine Verstrahlung', key: '9' },
     { t: UT.ATOM, icon: 'atom', note: 'Kleiner Krater', key: '0' },
     { t: UT.HYDRO, icon: 'hydro', note: 'Riesiger Krater', key: 'h' },
@@ -22770,7 +22777,7 @@ void main() {
   const GROUPS = [
     { name: 'Gebäude', icon: 'city', ts: [UT.CITY, UT.FACTORY, UT.PORT, UT.DEFENSE, UT.SILO, UT.SAM, 4.5, 4.3, 4.7] },
     { name: 'Bomben und Raketen', short: 'Raketen', icon: 'cruise', ts: [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV] },
-    { name: 'Schiffe', icon: 'warship', ts: [UT.WARSHIP, 7.5, 7.2, 7.7] },
+    { name: 'Schiffe', icon: 'warship', ts: [UT.WARSHIP, 7.5, 7.2, 7.7, 7.4] },
     { name: 'Flugzeuge', icon: 'airfield', ts: [3.5, UT.FIGHTER, UT.BOMBER, UT.STEALTH, UT.RECON] }   // 29.11.2026: fewer things (src/04c_lang.js, langCut)
   ];
   const GKEY = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
@@ -22814,7 +22821,7 @@ void main() {
   const short = function (t) { return SHORT[t] || plain(t); };
   const langOnly = function (t) { return t === 4.3 || t === 4.5 || t === 4.7 || t === 3.5 || t === 7.2 || t === 7.3 || t === 7.4 || t === 7.7 || t === 7.9 || G.LANG_WEAPON(t) || G.isPlane(t); };
   // what can be built in this game: in a level only what it unlocks
-  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if ((t === GUN || t === UT.FIGHTER) && !game.eco) return false; if (game.lang && G.langCut && ((G.langCut(real(t).u, real(t).cls) && !(game.eco && t === UT.STEALTH)) || t === 23.5)) return false; t = real(t).u; return !game.lv || game.levelAllows(t); };
+  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if ((t === GUN || t === UT.FIGHTER) && !game.eco) return false; if (game.lang && G.langCut && ((G.langCut(real(t).u, real(t).cls) && !(game.eco && (t === UT.STEALTH || t === 7.4))) || t === 23.5)) return false; t = real(t).u; return !game.lv || game.levelAllows(t); };
   // The battleship is warship class 1 in the game; the interface gives it a number of its own (BS,
   // between warship 7 and boat 8, so every test for 'a ship, not a bomb' holds) and turns it back
   // into the warship and its class wherever it talks to the game.
@@ -22826,7 +22833,7 @@ void main() {
   const BOMB2 = 23.5;  // «Langes Spiel»: the bomber with explosive bombs (bomber, cls 1)
   function real(t) { return t === GUN ? { u: UT.SAM, cls: 3 } : t === BS ? { u: UT.WARSHIP, cls: 1 } : t === 7.2 ? { u: UT.WARSHIP, cls: 2 } : t === 7.3 ? { u: UT.WARSHIP, cls: 4 } : t === 7.4 ? { u: UT.WARSHIP, cls: 5 } : t === 7.7 ? { u: UT.WARSHIP, cls: 3 } : t === 7.9 ? { u: UT.MINE, cls: 0 } : t === ABM ? { u: UT.SAM, cls: 1 } : t === RADAR ? { u: UT.SAM, cls: 2 } : t === 3.5 ? { u: UT.SILO, cls: 1 } : t === BOMB2 ? { u: UT.BOMBER, cls: 1 } : { u: t, cls: 0 }; }
   function costOf(h, t) { if (game.eco && !(h.gifts && h.gifts[real(t).u] > 0)) return ecoCostOf(h, t); const r = real(t), c = game.cost(h, r.u); if (game.lang && h.gifts && h.gifts[r.u] > 0) return 0;   // (from an ally, command arms)
-    if (r.u === UT.MINE) return game.opts.infiniteGold ? 0 : G.LANG.mineCost; if (r.u === UT.SAM && r.cls === 2) return game.opts.infiniteGold ? 0 : G.LANG.radarCost;
+    if (r.u === UT.MINE) return game.opts.infiniteGold ? 0 : game.px(G.LANG.mineCost); if (r.u === UT.SAM && r.cls === 2) return game.opts.infiniteGold ? 0 : G.LANG.radarCost;
     if (r.u === UT.SILO && r.cls) return game.fieldPrice(game.human);
     if (r.u === UT.STEALTH) return c + game.cost(h, game.has(h, 'hydro') ? UT.HYDRO : UT.ATOM);
     if (r.u === UT.BOMBER) return c;   // explosive or cluster, the same price
@@ -22850,7 +22857,7 @@ void main() {
   const SAMVS = {}; SAMVS[UT.CRUISE] = 'Marschflugkörper'; SAMVS[UT.SRBM] = 'Kurzstreckenraketen'; SAMVS[UT.ATOM] = 'Atombomben'; SAMVS[UT.HYDRO] = 'Wasserstoffbomben'; SAMVS[UT.WARHEAD] = 'MIRV-Sprengköpfe'; SAMVS[UT.RECON] = 'Aufklärer'; SAMVS[UT.BOMBER] = 'Bomber'; SAMVS[UT.STEALTH] = 'Tarnbomber'; SAMVS[UT.FIGHTER] = 'Jäger';
   function samText(cls, lv) {
     const u = { level: lv, cls: cls, owner: game.human };
-    if (cls === 2) return 'Sieht ' + Math.round(game.radarRange(u)) + ' Felder weit';
+    if (cls === 2) return 'Sieht ' + Math.round(game.radarRange(u)) + ' Felder weit' + (game.eco ? ', übers Meer ' + Math.round(game.radarRange(u) * G.WAFFEN.radar.sea) + '. Flugabwehr darin reicht ' + Math.round(100 * G.WAFFEN.radar.lead - 100) + ' % weiter' : '');
     const Z = game.samZones(u);
     return Z.length ? 'Fängt ' + Z.map(function (q) { return q.types.map(function (t) { return SAMVS[t]; }).join(', ') + ' bis ' + Math.round(q.r) + ' Felder'; }).join('; ') : 'Fängt noch nichts: erforsche «' + G.TECH_BY.abm3.name + '»';
   }
@@ -24122,7 +24129,7 @@ void main() {
       s += '<button class="btn ghost" data-act="embargo" type="button">' + (h.embargo.has(p.id) ? 'Handel wieder erlauben' : 'Handel stoppen') + '</button>';
       // «Langes Spiel»: a spy, and leave for an ally to build bases in your land
       if (game.lang) {
-        s += '<button class="btn ghost" data-act="spy" type="button">' + (game.spying(h, p) ? 'Spion ist dort · ' + Math.ceil((h.spy[p.id] - T) / 600) + ' min' : 'Spion schicken (' + fmt(G.LANG.spyCost) + ')') + '</button>';
+        s += '<button class="btn ghost" data-act="spy" type="button">' + (game.spying(h, p) ? 'Spion ist dort · ' + Math.ceil((h.spy[p.id] - T) / 600) + ' min' : 'Spion schicken (' + fmt(game.px(G.LANG.spyCost)) + ')') + '</button>';
         if (al && p.type === PT.HUMAN) s += '<button class="btn ghost" data-act="host" type="button">' + (h.hostOk && h.hostOk[p.id] ? 'Stützpunkte verbieten' : 'Stützpunkte erlauben') + '</button>';
         // research is seen by neighbours, allies and spies (a hydrogen bomb in the works warns everyone)
         const rs = game.researching(p);
@@ -24934,7 +24941,7 @@ void main() {
     }
     { const f = h.fund | 0;
       s += '<div class="tfund"><small>Forschungsgeld (pro Uni, solange etwas läuft):</small><div>';
-      for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
+      for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(game.px(L.fundCost[i]) * 10) + '/s' : 'Aus') + '</button>';
       s += '</div></div>'; }
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
@@ -25016,7 +25023,7 @@ void main() {
     const h = game.human, L = G.LANG, rich = game.opts.infiniteGold;
     const cities = h.units.filter(function (u) { return u.type === UT.CITY && u.built; }).sort(function (a, b) { return (b.uni ? 1 : 0) - (a.uni ? 1 : 0) || b.level - a.level; });
     const n = cities.filter(function (u) { return u.uni; }).length, un = game.uniNeed(h);
-    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(L.uniCost) + ' Gold (die erste schon ab Stufe ' + L.firstUniLevel + ' für ' + fmt(L.firstUniCost) + ') und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Jede Uni forscht an einer Sache, mehr Unis forschen an mehr gleichzeitig. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
+    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(game.px(L.uniCost)) + ' Gold (die erste schon ab Stufe ' + L.firstUniLevel + ' für ' + fmt(game.px(L.firstUniCost)) + ') und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Jede Uni forscht an einer Sache, mehr Unis forschen an mehr gleichzeitig. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
     if (!cities.length) s += '<p class="notes">Noch keine Stadt.</p>';
     else s += '<div class="ulist">' + cities.map(function (u) {
       let right;
@@ -25797,8 +25804,8 @@ void main() {
     for (const u of h.units) {
       if (!u.active) continue;
       if (u.type === UT.WARSHIP && !u.docked) ships += G.SHIP_CLASS[u.cls || 0].upkeep * L.shipUpkeep * 600;
-      if (u.uni) { unis += L.uniUpkeep * 600; if (h.lab && h.lab.length && h.fund) research += L.fundCost[h.fund] * 600; }
-      if (u.base && u.built) rent += L.rent * 600;
+      if (u.uni) { unis += game.px(L.uniUpkeep) * 600; if (h.lab && h.lab.length && h.fund) research += game.px(L.fundCost[h.fund]) * 600; }
+      if (u.base && u.built) rent += game.px(L.rent) * 600;
     }
     // version «Rohstoffe»: plants and wares, or what the market pays and takes (25.12.2026)
     const dug = game.res ? (h.resRaw | 0) * 600 : 0, made = game.res ? (h.resWare | 0) * 600 : 0, sold = game.markt ? (h.mkGain | 0) * 600 : 0, bought = game.markt ? (h.mkBuy | 0) * 60 : 0;

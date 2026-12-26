@@ -137,7 +137,7 @@
   }
   // a model beside the one before: what it costs to buy
   function models(g, h, l, i) {
-    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type);
+    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls));
     return '<div class="bmL"><span>Ein Stück kostet</span><b>' + fmt(c) + ' Gold</b></div>';
   }
   // what runs, and what waits
@@ -148,8 +148,8 @@
     for (let k = lab.length; k < unis; k++) s += '<div class="bmIdle">Eine Uni hat nichts zu tun</div>';
     if (q.length) s += '<div class="bmQu">' + q.map(function (id, k) { return '<button type="button" data-act="tunq:' + id + '" title="Aus der Warteschlange nehmen">' + (k + 1) + '. ' + esc(G.TECH_BY[id].name) + ' <i>×</i></button>'; }).join('') + '</div>';
     s += '<div class="bmFund"><small>Tempo</small>'; const f = h.fund | 0, L = G.LANG;
-    for (let k = 0; k <= 4; k++) s += '<button type="button" data-act="fund:' + k + '" aria-pressed="' + (k === f) + '" title="' + (k ? fmt(L.fundCost[k] * 600) + ' Gold pro Minute und Uni' : 'ohne Aufpreis') + '">×' + String(L.fundMul[k]).replace('.', ',') + '</button>';
-    return s + '</div><small class="bmMut">' + (f ? 'Kostet ' + fmt(L.fundCost[f] * 600) + ' pro Minute und Uni.' : 'Schneller forschen kostet laufend Gold.') + '</small>' + btn('unis', 'Unis verwalten', false, 'thin') + '</div>';
+    for (let k = 0; k <= 4; k++) s += '<button type="button" data-act="fund:' + k + '" aria-pressed="' + (k === f) + '" title="' + (k ? fmt(g.px(L.fundCost[k]) * 600) + ' Gold pro Minute und Uni' : 'ohne Aufpreis') + '">×' + String(L.fundMul[k]).replace('.', ',') + '</button>';
+    return s + '</div><small class="bmMut">' + (f ? 'Kostet ' + fmt(g.px(L.fundCost[f]) * 600) + ' pro Minute und Uni.' : 'Schneller forschen kostet laufend Gold.') + '</small>' + btn('unis', 'Unis verwalten', false, 'thin') + '</div>';
   }
   // the enemy: what he has, and which steps help
   function against(g, h, list, q, st) {

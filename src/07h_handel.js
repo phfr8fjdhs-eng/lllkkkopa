@@ -46,6 +46,7 @@
     }
     const mine = g.deals.filter(function (d) { return d.a === h.id || d.b === h.id; });
     if (h.shutK > 0) s += '<div class="kwTip">Blockade: ' + Math.round(100 * h.shutK) + ' % deiner Häfen sind zu. ' + (h.shutK >= 1 ? 'Nur Nachbarn liefern noch, und der Weltmarkt ist ' + Math.round(100 * G.HANDEL.dear) + ' % teurer.' : 'Diese Häfen verdienen nichts.') + ' Schick Kriegsschiffe hin.</div>';
+    if (h.sanK > 0.02) s += '<div class="kwTip">Sanktionen: ' + Math.round(100 * h.sanK) + ' % der Weltwirtschaft handeln nicht mit dir. Du kaufst ' + Math.round(100 * G.HANDEL.sank.buy * h.sanK) + ' % teurer ein. Frieden, Geschenke und Verbündete helfen.</div>';
     if (mine.length) s += '<h3>Deine Verträge (' + mine.length + ' von 6)</h3>';
     for (const d of mine) {
       const sell = d.a === h.id, q = g.players[sell ? d.b : d.a];
@@ -88,6 +89,8 @@
       '<div class="hdL">' + p[1].map(function (e) { return '<span>' + e[0] + '</span><b>' + (e[1] ? '+' + e[1] : '0') + '</b>'; }).join('') + '</div>';
     const out = g.players.length && h.embargo.has(q.id);
     s += '<div class="wbtns">' + btn('block:' + q.id, G.ui.svg('warship', 16) + 'Häfen blockieren', false, 'Schickt deine nächsten freien Kriegsschiffe vor seine Häfen') + btn('emb:' + q.id + ':' + (out ? 0 : 1), out ? 'Handel wieder erlauben' : 'Handel stoppen') + '</div>';
+    { const no = g.sanctionWhy(h, q); let n = 0, k = 0, all = 0; for (const o of g.players) if (o && o.alive && o.type !== PT.BOT && o !== q) { all += o.income || 0; if (g.sanctionJoin(o, h, q) || o === h) { n += o === h ? 0 : 1; k += o.income || 0; } }
+      s += line('gold', 'Sanktionen der Welt', (q.sanK > 0.02 ? 'Schon ' + Math.round(100 * q.sanK) + ' % der Weltwirtschaft handeln nicht mit ihm. ' : '') + 'Mitmachen würden jetzt ' + n + (n === 1 ? ' Land' : ' Länder') + ', zusammen mit dir ' + Math.round(100 * k / Math.max(1, all)) + ' % der Weltwirtschaft. Er verliert Handelspartner, kauft teurer und verkauft billiger.', btn('sank:' + q.id, 'Ausrufen', !!no, no, n && !no ? 'go' : '')); }
     for (const k of STOCK) {
       const a = g.wantWhy(h, q, k, false), made = f[k] || 0;
       s += line(k, G.GOOD[k].name, a && a !== 'Läuft schon' ? esc(a) : 'Er macht ' + fmt(made) + ' pro Minute' + (a ? ' · läuft schon' : ''),
@@ -121,6 +124,7 @@
       case 'send': order({ k: 'send', p: +a[2], g: a[3], r: +a[4], say: G.goodName(a[3]) + ' geschickt' }); break;
       case 'want': order({ k: 'want', p: +a[2], g: a[3], free: +a[4] }); break;
       case 'block': order({ k: 'block', p: +a[2] }); break;
+      case 'sank': order({ k: 'sank', p: +a[2] }); break;
       case 'emb': order({ k: 'emb', p: +a[2], on: +a[3] }); break;
       case 'kw': order({ k: 'kw', on: +a[2], say: +a[2] ? 'Kriegswirtschaft läuft' : 'Wieder Friedenswirtschaft' }); break;
       case 'fix': order({ k: 'fix', t: +a[2], say: 'Reparatur läuft' }); break;

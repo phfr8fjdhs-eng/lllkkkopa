@@ -125,7 +125,7 @@
     const h = g.human;
     if (!g.lang || !h || u.owner === h || g.friendly(u.owner, h)) return false;
     // a stealth bomber shows only inside an own radar with the research «Tarnung erkennen»
-    if (u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
+    if (u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM || g.eco ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
     if (!FOG) return false;
     if (fogSeen(g, Math.round(u.y) * g.W + Math.round(u.x))) return false;
     if (g.has(h, 'auf5')) return false;   // research Satellit: every launch on the world is seen
@@ -186,7 +186,7 @@
     const CS = G.POST.cell;
     for (const u of h.units) {
       if (u.type !== UT.WARSHIP || u.cls !== 5) continue;
-      const r = G.LANG.shipRadar * g.S / CS, cx = u.x / CS, cy = u.y / CS;
+      const r = (g.eco ? g.radarRange(u) : G.LANG.shipRadar * g.S) / CS, cx = u.x / CS, cy = u.y / CS;
       for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
         for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
           if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
@@ -194,10 +194,12 @@
     for (const u of g.structAt.values()) {
       if (u.type !== UT.SAM || u.cls !== 2 || !u.built) continue;
       if (u.owner !== h && !(g.friendly(u.owner, h) && g.allyRadar(h, u.owner))) continue;
-      const r = g.radarRange(u) / CS, cx = u.x / CS, cy = u.y / CS;
-      for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
-        for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
-          if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
+      const r = g.radarRange(u) / CS, cx = u.x / CS, cy = u.y / CS, r1 = g.eco ? r * G.WAFFEN.radar.sea : r;   // («Rework»: over open water a station sees farther)
+      for (let y = Math.max(0, Math.floor(cy - r1)); y <= Math.min(CH - 1, Math.ceil(cy + r1)); y++)
+        for (let x = Math.max(0, Math.floor(cx - r1)); x <= Math.min(CW - 1, Math.ceil(cx + r1)); x++) {
+          const d = (x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy);
+          if (d <= r * r || (d <= r1 * r1 && !g.map.land[Math.min(g.H - 1, Math.round((y + 0.5) * CS)) * g.W + Math.min(g.W - 1, Math.round((x + 0.5) * CS))])) grid[y * CW + x] = 1;
+        }
     }
     // own planes in flight (bomber, stealth bomber, fighter, recon): G.LANG.planeSee tiles around them
     for (const u of h.units) {

@@ -25,6 +25,9 @@
     tire: 80, rest: 0.015, tired: 0.3,   // weariness: per army lost, healing a tick x 10, the share of the taxes it can take
     kw: { less: 0.25, arms: 0.8, war: 0.75, steel: 0.5, move: 60 },
     // (kw.move: changing over costs so many seconds of the income)
+    // sanctions: ticks between two calls, how long the countries that join keep to it, how much liking of the caller over
+    // the other it takes, and what they do when the whole world joins: buying dearer, selling cheaper, pressure
+    sank: { ask: 1800, run: 4800, like: 12, buy: 0.8, sell: 0.4, press: 45 },
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
     win: [0.25, 0.15], winEra: [80, 100]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
@@ -63,7 +66,7 @@
   };
   // A present makes friends, and its enemies angry
   Game.prototype.thank = function (q, p, val) {
-    this.relate(q, p, Math.round(within(10 + 60 * val / Math.max(1e5, (q.income || 0) * 60 * H_.giftMin), 10, 60)));
+    this.relate(q, p, Math.round(within(10 + 60 * val / Math.max(5000 * W_.unit, (q.income || 0) * 60 * H_.giftMin), 10, 60)));
     for (const o of this.warsOf(q)) if (o !== p && o.type === PT.NATION) this.relate(o, p, -8);
   };
 
@@ -71,7 +74,8 @@
   // may ships of a close the ports of q? At war, or while a has stopped the trade with q.
   Game.prototype.blocks = function (a, q) { return a !== q && a.type !== PT.BOT && !this.friendly(a, q) && (this.atWar(a, q) || a.embargo.has(q.id)); };
   Game.prototype.isShut = function (u) { return u.shut > this.ticks; };
-  const might = function (u) { return u.cls === 4 || u.cls === 5 ? 0.5 : W_.ship[u.cls || 0] / 5e6 * (u.mk || 1); };
+  const MIGHT = [1, 2.8, 2, 6.4];
+  const might = function (u) { return u.cls === 4 || u.cls === 5 ? 0.5 : MIGHT[u.cls || 0] * (u.mk || 1); };
   Game.prototype.blockTick = function () {
     const T = this.ticks, r = Math.max(12, H_.blockR * this.S * (this.reach || 1)), r2 = r * r, h = this.human, ports = this.getPorts(), at = new Map(), fleet = [];
     for (const p of this.players) if (p && p.alive && p.cnt[UT.WARSHIP]) for (const u of p.units) if (u.type === UT.WARSHIP && u.active) fleet.push(u);
@@ -134,6 +138,42 @@
     return this.neighbors(a).ids.has(b.id);
   };
 
+  // ---------- sanctions ----------
+  // p calls the world to stop trading with q. Its friends join, whoever likes it better than q, and against the giant
+  // everybody who is no friend of the giant. What counts is not how many but how rich they are: q.sanK, 0 to 1.
+  const big = function (g, q) { return q.tiles > g.map.landTiles * G.AI_WELT.top[0]; };
+  Game.prototype.sanctionWhy = function (p, q) {
+    if (!q || q === p || !q.alive || q.type === PT.BOT) return 'Nicht möglich';
+    if (this.friendly(p, q)) return q.name + ' ist dein Verbündeter';
+    return p.sankAt > this.ticks ? 'Wieder in ' + Math.ceil((p.sankAt - this.ticks) / 600) + ' min' : '';
+  };
+  // would o join p against q? A nation decides at once, a person is not asked
+  Game.prototype.sanctionJoin = function (o, p, q) {
+    if (!o || !o.alive || o === p || o === q || o.type !== PT.NATION || this.friendly(o, q)) return false;
+    return o.allies.has(p.id) || this.atWar(o, q) || big(this, q) || this.relation(o, p) - this.relation(o, q) >= H_.sank.like;
+  };
+  Game.prototype.sanction = function (p, q) {
+    const why = this.sanctionWhy(p, q); if (why) return why;
+    const T = this.ticks; let n = 0; p.sankAt = T + H_.sank.ask;
+    if (!p.embargo.has(q.id)) p.embargo.add(q.id);
+    if (p.type === PT.NATION) (p.sank || (p.sank = {}))[q.id] = T + H_.sank.run;
+    for (const o of this.players) if (this.sanctionJoin(o, p, q)) { o.embargo.add(q.id); (o.sank || (o.sank = {}))[q.id] = T + H_.sank.run; n++; }
+    this.relate(q, p, -40); this.sankTick();
+    const k = Math.round(100 * (q.sanK || 0));
+    if (p === this.human) this.say(n ? 'Sanktionen gegen ' + q.name + ': ' + n + (n === 1 ? ' Land macht' : ' Länder machen') + ' mit, zusammen ' + k + ' % der Weltwirtschaft' : 'Niemand macht bei deinen Sanktionen mit: Du brauchst mehr Freunde', n ? 'good' : 'warn');
+    else if (q === this.human && n) this.say(p.name + ' ruft Sanktionen gegen dich aus: ' + k + ' % der Weltwirtschaft handeln nicht mehr mit dir', 'bad');
+    return '';
+  };
+  // every 10 s: who has had enough of it, and what share of the world's economy does not trade with each realm
+  Game.prototype.sankTick = function () {
+    const T = this.ticks, ps = this.players; let all = 0;
+    for (const p of ps) if (p && p.alive && p.type !== PT.BOT) { all += p.income || 0; p.sanN = 0; if (p.sank) for (const id in p.sank) if (p.sank[id] <= T) { delete p.sank[id]; if (!this.atWar(p, ps[id])) p.embargo.delete(+id); } }
+    for (const p of ps) if (p && p.alive && p.type !== PT.BOT) for (const id of p.embargo) { const q = ps[id]; if (q && q.alive && q.type !== PT.BOT) q.sanN = (q.sanN || 0) + (p.income || 0); }
+    for (const p of ps) if (p && p.alive && p.type !== PT.BOT) { p.sanK = all > (p.income || 0) ? Math.round(100 * Math.min(1, p.sanN / (all - (p.income || 0)))) / 100 : 0; delete p.sanN; }
+  };
+  // what p gets on the world market for what it has too much of
+  Game.prototype.sellAt = function (p) { return W_.sell * (1 - H_.sank.sell * (p.sanK || 0)); };
+
   // ---------- pressure and demands ----------
   // what weighs on q from p: [sum, [[what, points], …]]
   Game.prototype.pressOf = function (p, q) {
@@ -143,6 +183,7 @@
     let mine = 0, all = 0; for (const v of q.units) if (v.type === UT.PORT) { all += v.level; if (this.isShut(v) && v.shutBy === p.id) mine += v.level; }
     l.push(['Blockade der Häfen', all ? H_.shut * mine / all : 0]);
     l.push(['Deine grössere Armee', within((p.troops / Math.max(1, q.troops) - 1) * H_.army[0], 0, H_.army[1])]);
+    l.push(['Sanktionen der Welt', p.embargo.has(q.id) ? H_.sank.press * (q.sanK || 0) : 0]);
     let s = 0; for (const e of l) { e[1] = Math.round(e[1]); s += e[1]; }
     return [Math.min(100, s), l];
   };
@@ -150,7 +191,7 @@
     if (!q || q === p || !q.alive || q.type === PT.BOT || this.friendly(p, q)) return 'Nicht möglich';
     if (STOCK.indexOf(good) < 0 && !(good === 'gold' && free)) return 'Nicht möglich';
     if (p.asked && p.asked[q.id] > this.ticks) return q.name + ' überlegt noch';
-    if (good !== 'gold' && !((q.fl && q.fl[good]) > 30000) && !((q.st && q.st[good]) > 300000)) return q.name + ' hat kein ' + G.GOOD[good].name;
+    if (good !== 'gold' && !((q.fl && q.fl[good]) > 1500 * W_.unit) && !((q.st && q.st[good]) > 15000 * W_.unit)) return q.name + ' hat kein ' + G.GOOD[good].name;
     for (const d of this.deals) if (d.a === q.id && d.b === p.id && d.good === good) return 'Läuft schon';
     return '';
   };
@@ -272,7 +313,7 @@
     }
   };
   // what p pays on the world market, times the price
-  Game.prototype.buyAt = function (p) { return W_.buy * (1 + H_.dear * (p.shutK || 0)); };
+  Game.prototype.buyAt = function (p) { return W_.buy * (1 + H_.dear * (p.shutK || 0) + H_.sank.buy * (p.sanK || 0)); };
 
   // ---------- the end of a match ----------
   Game.prototype.winAt = function () {
@@ -286,6 +327,8 @@
     if (T % 20 === 15) this.blockTick();
     if (T % 10 === 4) this.homeTick();
     if (T % 100 === 14) this.eraTick();
+    if (T % 100 === 64) this.sankTick();
+    if (T % 10 === 8) this.radarTick();
   };
   Game.prototype.dealWhy = function (p, q, good, sell) {
     const why = contr0.call(this, p, q, good, sell);
@@ -296,6 +339,7 @@
       case 'send': return this.send(p, q, c.g, +c.r);
       case 'want': return this.demand(p, q, c.g, !!c.free);
       case 'block': return this.blockade(p, q);
+      case 'sank': return this.sanction(p, q);
       case 'kw': return this.warEco(p, !!c.on);
       case 'fix': return this.fix(p, c.t >= 0 ? c.t | 0 : -1, c.auto === undefined ? undefined : !!c.auto);
     }

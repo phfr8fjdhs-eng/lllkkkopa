@@ -11,16 +11,17 @@
     top: [0.11, 0.24], topEra: [70, 86], strongTop: 3.5,
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
-    arms: [0.1, 0.25, 0.45], war: 0.6, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
+    arms: [0.1, 0.25, 0.45], war: 0.5, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
     kw: 0.3,                           // war economy: when the war costs so much of the income
     block: 600,                        // ticks between two looks at the enemy's ports
     gift: 0.08,                        // what it sends a realm that holds out against the giant
+    inv: 2, invSave: 3,                // a project may pay back so much slower than a level; so many minutes it saves for it
     save: 10,                          // minutes of the arms budget saved for one thing
     lean: [                            // what a nation likes: land, sea, air, missiles, trade
       { tank: 2.5, flak: 1.4 }, { dest: 2, battle: 2.2, sub: 1.6, carrier: 2.6, port: 1.4 }, { field: 1.8, fighter: 2.2, bomber: 2.2, stealth: 2.5, carrier: 1.4 },
       { silo: 2.4, abm: 1.5, sub: 1.4 }, { port: 1.8, fab: 1.3, dest: 1.3 }
     ],
-    want: { flak: 2, abm: 1, silo: 1.2, field: 1.3, radar: 0.4, fighter: 1.5, bomber: 1, stealth: 0.8, tank: 1.6, cas: 1.2, gun: 1.1, dest: 1.2, battle: 1, sub: 1, carrier: 1.3 }
+    want: { flak: 2, abm: 1, silo: 1.2, field: 1.3, radar: 0.4, fighter: 1.5, bomber: 1, stealth: 0.8, tank: 1.6, cas: 1.2, gun: 1.1, dest: 1.2, battle: 1, sub: 1, carrier: 1.3, eye: 0.7 }
   };
   const P_ = G.AI_WELT;
   // ---------- whom to attack ----------
@@ -95,7 +96,7 @@
   A.blows = function (q) {
     if (!this.g.eco) return blows0.call(this, q);
     const g = this.g, p = this.p, r = g.rng, goals = [];
-    if (!g.knows(p, q) && p.gold >= G.LANG.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.px(G.LANG.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     for (const u of q.units) if (u.built && u.type <= UT.CLOAK && u.type !== UT.DEFENSE) goals.push(u);
     if (!goals.length) return false;
     const kinds = [];
@@ -193,6 +194,11 @@
     const want = [['city', by.city, 1.1], ['fab', by.fab, (lean.fab || 1) * (free ? 1.5 : 1)], ['port', by.port, (lean.port || 1) * 0.9]];
     while (left-- > 0) {
       const price = g.ecoLevel(p);
+      // a great project instead, once it pays back sooner than one more level (src/04i_invest.js): it saves for it, not for ever
+      const big = by.city.length && by.fab.length ? g.invBest(p) : null;
+      if (big && big.mins < g.levelMins(p) * P_.inv) {
+        if (p.gold - this.armsG >= big.cost) { if (!g.invest(p, big.id)) continue; } else if (big.cost - (p.gold - this.armsG) < inc * P_.invSave) break;
+      }
       if (p.gold - this.armsG - price * (min < 4 ? 0 : 0.1) < price) break;
       let k = null, ks = Infinity;
       for (const w of want) if (!(this.skip[w[0]] > T)) { const s = (lv(w[1]) + 0.5) / w[2]; if (s < ks) { ks = s; k = w; } }
@@ -215,7 +221,7 @@
     const opt = [], nc = by.city.length;
     const add = function (k, n, cost, go) {
       if (self.skip[k] > T) return;
-      opt.push({ k: k, cost: cost, go: go, s: P_.want[k] * (lean[k] || 1) / (n + 1) / Math.pow(Math.max(0.1, cost / 1e6), 0.28) });
+      opt.push({ k: k, cost: cost, go: go, s: P_.want[k] * (lean[k] || 1) / (n + 1) / Math.pow(Math.max(0.1, cost / W_.big), 0.28) });
     };
     const grow = function (k, l, max, type, cls, place) {
       const n = lv(l), u = low(l), fresh = l.length < max && (!u || n >= l.length * 2);
@@ -237,7 +243,7 @@
     if (sea.length && g.berths(p) > 0) {
       this.fitOut(ships);
       const ship = function (k, cls, n, tech) { if (!tech || g.has(p, tech)) add(k, n, g.ecoCost(p, UT.WARSHIP, cls), function () { return !!g.build(p, UT.WARSHIP, r.pick(sea).water, cls); }); };
-      ship('dest', 0, ships[0]); if (ships[0]) { ship('battle', 1, ships[1] * 1.5); ship('sub', 2, ships[2] * 1.3, 'ub1'); ship('carrier', 3, ships[3] * 2, 'traeger'); }
+      ship('dest', 0, ships[0]); if (ships[0] > 1 && !ships[5] && g.has(p, 'auf2')) ship('eye', 5, 0); if (ships[0]) { ship('battle', 1, ships[1] * 1.5); ship('sub', 2, ships[2] * 1.3, 'ub1'); ship('carrier', 3, ships[3] * 2, 'traeger'); }
     }
     opt.sort(function (a, b) { return b.s - a.s || (a.k < b.k ? -1 : 1); });
     let n = 0;
@@ -309,9 +315,11 @@
     const other = p.inc.find(function (a) { return a.active && a.a.type !== PT.BOT; });
     for (const q of wars) {
       if (!((p.tireN || 0) > 35 || (other && other.a !== q)) || !(q.will > 45) || g.pressOf(p, q)[0] < G.HANDEL.press.free) continue;
-      let good = 'gold'; if (p.fl) for (const k of ['oel', 'stahl', 'elek']) if (p.fl['u' + k] > p.fl[k] * 1.3 + 100000 && !g.wantWhy(p, q, k, true)) good = k;
+      let good = 'gold'; if (p.fl) for (const k of ['oel', 'stahl', 'elek']) if (p.fl['u' + k] > p.fl[k] * 1.3 + 5000 * W_.unit && !g.wantWhy(p, q, k, true)) good = k;
       if (!g.wantWhy(p, q, good, true)) { g.demand(p, q, good, true); break; }
     }
+    // attacked by a stronger one, or at war with the giant: it calls the world to sanctions
+    if (r.chance(4)) for (const q of wars) if ((this.giant(q) || q.troops > p.troops * 1.2) && !g.sanctionWhy(p, q)) { let n = 0; for (const o of g.players) if (g.sanctionJoin(o, p, q)) n++; if (n > 4) { g.sanction(p, q); break; } }
     // help for a friend, or for whoever stands up to the giant
     if (!wars.length && p.gold > 0 && r.chance(12)) for (const q of g.players) {
       if (!q || q === p || !q.alive || q.type === PT.BOT || g.sendWhy(p, q) || q.gold > p.gold) continue;
@@ -337,7 +345,7 @@
     const g = this.g, p = this.p, f = p.fl;
     if (!f) return;
     for (const k of ['oel', 'stahl', 'elek']) {
-      if (f['u' + k] < f[k] * 1.3 + 100000) continue;
+      if (f['u' + k] < f[k] * 1.3 + 5000 * W_.unit) continue;
       let best = null, bs = 0;
       for (const q of g.players) {
         if (!q || !q.alive || q === p || q.type === PT.BOT || !q.fl) continue;

@@ -4,10 +4,11 @@
 //   node --max-old-space-size=4096 test/land.js [minutes=60] [seed=7] [bots=600]
 //   SPIELER=stark a player who plays well (default: the plain one)
 //   REWORK=0 the switch off, FREI=1 a start with much free land around, SETS='{"growBots":2}' numbers of G.LANG for this run,
+//   KURVE=<file.json> the incomes and spendings for test/geldkurve.js
 //   DIFF=0..3 difficulty, ROOT=<worktree> another state of the code
 const fs = require('fs'), path = require('path');
 const root = path.resolve(process.env.ROOT || path.join(__dirname, '..'));
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '05_ai.js', '05c_weltai.js']) if (fs.existsSync(path.join(root, 'src', f))) require(path.join(root, 'src', f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '05_ai.js', '05c_weltai.js']) if (fs.existsSync(path.join(root, 'src', f))) require(path.join(root, 'src', f));
 const G = globalThis.G, UT = G.UT, PT = G.PT;
 const sharp = require(process.env.SHARP || '/opt/npm-tools/node_modules/sharp');
 const MIN = +(process.argv[2] || 60), SEED = +(process.argv[3] || 7), BOTS = +(process.argv[4] || 600);
@@ -80,7 +81,7 @@ async function gray(b64) {
     if (unis && (h.lab || []).length < unis) { const open = (g.eco ? G.TECH_ECO : G.TECH).filter((t) => !g.has(h, t.id) && !(h.lab || []).some((r) => r.id === t.id) && !g.techWhy(h, t.id)); if (open.length) order({ k: 'research', id: open[rnd(open.length)].id }); }
   };
 
-  const den = map.landTiles, pc = (n) => (n / den * 100).toFixed(1).padStart(5), M = (v) => (v / 1e6).toFixed(2);
+  const den = map.landTiles, pc = (n) => (n / den * 100).toFixed(1).padStart(5), M = (v) => (v / 1e6).toFixed(1);
   const real = g.players.filter((p) => p && p.type !== PT.BOT), was = new Map(), st = new Map(), dead = [];
   for (const p of real) st.set(p.id, { inc: 0, out: 0, war: 0, loot: 0, base: 0, trade: 0, rail: 0 });
   // trade and railway: what the functions that pay give to the owner and the partner
@@ -94,7 +95,7 @@ async function gray(b64) {
   const addU = g.addUnit; g.addUnit = function (u) { if (u.type >= UT.ATOM && u.type !== UT.MINE && u.type !== UT.CARGO && u.type !== UT.WARHEAD) launches[G.UNAME[u.type]] = (launches[G.UNAME[u.type]] || 0) + 1; return addU.apply(this, arguments); };
   console.log('Land ' + den + ' Felder, ' + g.players.filter((p) => p && p.type === PT.BOT).length + ' Bots, ' + (real.length - 1) + ' Nationen, Startwert ' + SEED + (process.env.SETS ? ' ' + process.env.SETS : '') + (process.env.PATCH ? ' ' + process.env.PATCH : ''));
   const M0 = () => (g.ticks - g.playStart) / 600;
-  let line = 1;
+  let line = 1; const KU = [];
   for (let i = 0; i < 1e6 && M0() < MIN; i++) {
     for (const p of real) was.set(p.id, p.gold);
     g.tick(); g.dirtyN = 0; g.dirtyFlag.fill(0); g.events.length = 0;
@@ -130,6 +131,16 @@ async function gray(b64) {
       console.log('      Einkommen Mio/min: arm ' + q(0.1) + ' Mitte ' + q(0.5) + ' reich ' + q(0.9) + ' höchstes ' + q(1) + ' | Preise ' + JSON.stringify(g.mkP) + ' Verträge ' + g.deals.length + ' Panzer ' + nat.reduce((s, p) => s + (p.tank || 0), 0).toFixed(0) + ' Handelsschiffe ' + g.tradeCount + ' Kapitulationen ' + (g.capits || 0));
       for (const p of show.concat(nat.slice().sort((a, b) => b.income - a.income).slice(0, 2))) { const f = p.finM || {}, pl = [0, 0, 0]; for (const u of p.units) if (u.air) { pl[0] += u.air[26]; pl[1] += u.air[23]; pl[2] += u.air[24]; }
         console.log('        ' + p.name.slice(0, 14).padEnd(14) + ' ' + (p.income * 60 / 1e6).toFixed(1).padStart(5) + '/min | ' + Object.keys(f).filter((k) => Math.abs(f[k]) > 5e4).map((k) => k + ' ' + (f[k] / 1e6).toFixed(1)).join(', ') + ' | Stufen ' + p.cnt[UT.CITY] + '/' + p.cnt[UT.FACTORY] + '/' + p.cnt[UT.PORT] + ' Schiffe ' + p.cnt[UT.WARSHIP] + ' Jäger ' + pl[0] + ' Bomber ' + pl[1] + '+' + pl[2] + ' Panzer ' + (p.tank || 0).toFixed(0) + ' Technik ' + (p.techN | 0) + ' Wille ' + (p.will === undefined ? 100 : p.will | 0)); }
+    }
+    if (g.eco && process.env.KURVE) {   // for test/geldkurve.js: incomes, what the money went into, projects, what a realm owns
+      const I = nat.map((p) => p.income * 60).sort((a, b) => a - b), at = (k) => Math.round(I[Math.floor((I.length - 1) * k)] || 0), out = {}, mid = {};
+      for (const p of nat) for (const k in p.finM || {}) { const v = p.finM[k]; if (v < 0) out[k] = (out[k] || 0) - v; else mid[k] = (mid[k] || 0) + v; }
+      const own = (f) => nat.reduce((s, p) => s + p.units.filter(f).length, 0) / nat.length, rich = nat.slice().sort((a, b) => b.income - a.income)[0];
+      KU.push({ m, n: nat.length, inc: [at(0.1), at(0.5), at(0.9), at(1)], out, src: mid, inv: nat.map((p) => G.INVEST.reduce((s, l) => s + g.invLv(p, l.id), 0)).sort((a, b) => a - b)[nat.length >> 1],
+        lv: nat.map((p) => p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT]).sort((a, b) => a - b)[nat.length >> 1], city: nat.map((p) => p.cityLv).sort((a, b) => a - b)[nat.length >> 1], level: Math.round(nat.map((p) => g.ecoLevel(p)).sort((a, b) => a - b)[nat.length >> 1]),
+        top: nat[0].tiles / den, wars: nat.filter((p) => g.warsOf(p).some((q) => q.type !== PT.BOT)).length, ships: own((u) => u.type === UT.WARSHIP), flak: own((u) => u.type === UT.SAM && u.cls !== 2), silo: own((u) => u.type === UT.SILO && !u.cls), field: own((u) => G.isField(u)),
+        tech: nat.reduce((s, p) => s + Object.keys(p.tech || {}).filter((k) => p.tech[k] === 1 && k[0] === 'L').length, 0) / nat.length, rich: rich.name, era: g.eraN, dead: dead.length });
+      fs.writeFileSync(process.env.KURVE, JSON.stringify({ seed: SEED, win: g.winner ? M0() : 0, rows: KU }));
     }
     if (g.eco && g.lineLv) {   // plan 8: who uses the new things now, and how often since the last line
       const c = (f) => nat.filter((p) => p !== h && f(p)).length, fit = {}; let gun = 0, cas = 0, gr = 0; for (const p of nat) if (p !== h) { cas += Math.floor(p.cas || 0); gr += p.gr ? p.gr.length / 3 : 0; for (const u of p.units) { if (u.fit) fit[u.fit] = (fit[u.fit] || 0) + 1; if (u.type === UT.SAM && u.cls === 3) gun++; } }
