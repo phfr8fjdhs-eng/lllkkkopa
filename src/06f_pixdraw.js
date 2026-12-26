@@ -208,7 +208,7 @@
       case UT.FACTORY: return 'factory';
       case UT.PORT: return 'port';
       case UT.DEFENSE: return 'defense';
-      case UT.SAM: return u.cls === 2 ? 'radar' : u.cls === 1 ? 'sam1' : 'sam0';
+      case UT.SAM: return u.cls === 2 ? 'radar' : u.cls === 3 ? (G.Rework && G.Rework.on ? 'gun' : 'sam0') : u.cls === 1 ? 'sam1' : 'sam0';
       case UT.SILO: return u.cls === 1 ? 'airfield' : 'silo';
       case UT.CLOAK: return 'cloak';
     }

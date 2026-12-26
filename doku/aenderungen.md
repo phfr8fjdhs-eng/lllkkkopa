@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Plan 8: Forschungsbaum, Waffen und Antworten (26.12.2026, Szenen 306 und 307, nur mit «Rework»)
+Lenno will, dass gross ausgebaut wird, aber übersichtlich bleibt (`plan-8-eskalation.md`, dort der Stand). Forschung jetzt als Baum auf dem ganzen Bildschirm (`src/07f_baum.js`), dazu Waffen, bei denen es auf alles eine Antwort gibt (`src/04f_waffen.js`, `test/waffen.js`). Regeln in `welt.md`.
+
 ## Jedes Flugzeug-Modell sieht anders aus (26.12.2026, Szene 305, nur mit «Rework»)
 Lenno fragte, wie der F-47 aussieht: gleich wie alle Jäger. Und der Tarnbomber war eine Mischung aus Nighthawk und B-2. Jetzt haben 5 Jäger, 4 Bomber und 3 Tarnbomber eigene Formen (`src/06n_oben.js`, `doku/stil.md`). Zu sehen in der Luft, beim Absturz, auf Träger und Flugplatz (dort stehen genau die Flugzeuge, die man hat), beim Kaufen und in der Forschung. Nur Anzeige, die Regeln sind gleich.
 

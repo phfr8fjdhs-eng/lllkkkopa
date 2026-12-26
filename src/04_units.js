@@ -311,6 +311,7 @@
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
     if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && type === UT.STEALTH)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
+      if (type === UT.SAM && cls === 3 && !this.eco) { res.why = 'Nicht möglich'; return res; }   // the flak gun: only with «Rework»
       if (type === UT.CLOAK) { res.why = 'Nicht möglich'; return res; }   // gone with the mode «Arsenal» (25.12.2026)
       // «Langes Spiel»: a base in an ally's land (src/04c_lang.js, baseHost)
       const host = this.owner[tile] !== p.id && this.lang ? this.baseHost(p, tile, type) : null;
@@ -1445,7 +1446,7 @@
     return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p, u.owner) : 0;
   };
   // its circles, the widest first, each with what it stops: [{ r, types }]; empty: it can not stop anything yet
-  const SAM_VS2 = [UT.CRUISE, UT.BOMBER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
+  const SAM_VS2 = [UT.CRUISE, UT.BOMBER, UT.FIGHTER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
   const SAM_VS = [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
   Game.prototype.samZones = function (u, p) {
     const out = [];

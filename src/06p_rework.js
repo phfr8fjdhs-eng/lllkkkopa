@@ -338,6 +338,21 @@
     return y - q * U;
   };
   // the picture a building had last, once it is gone (src/06t_treffer.js); which way the sea lies at a port
+  // A burst of the flak gun or a ship's flak (fx `burst`): a stream of tracers, small clouds at its end; a laser: one beam.
+  // The barrel turns to it (SHOT); on a ship it leaves the middle of the hull.
+  W.burst = function (ctx, g, f, x, y, z, k, now, zz) {
+    if (!f.told) { f.told = 1; W.samShot(f.x, f.y, f.tx, f.ty, now); }
+    const dx = (f.tx - f.x) * z, dy = (f.ty - f.y) * z, d = Math.hypot(dx, dy) || 1, X = x + dx, Y = y + dy; if (zz < 0.8) return;
+    if (f.beam) {
+      const al = k < 0.7 ? 1 : (1 - k) / 0.3, fl = 0.8 + 0.2 * Math.sin(now / 23); ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+      for (const [w, c, o] of [[0.9, '255,70,60', 0.22], [0.36, '255,120,90', 0.6], [0.12, '255,245,235', 1]]) { ctx.strokeStyle = 'rgba(' + c + ',' + (o * al * fl).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, Math.min(9, zz * w)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X, Y); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,220,190,' + (al * 0.9).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(X, Y, Math.max(1.5, Math.min(7, zz * 0.35)) * fl, 0, TAU); ctx.fill(); ctx.restore(); return;
+    }
+    const n = 9, l = Math.max(2.5, Math.min(11, zz * 0.55)) / d; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, Math.min(2.2, zz * 0.11)); ctx.strokeStyle = 'rgba(255,232,150,.95)'; ctx.beginPath();
+    for (let i = 0; i < n; i++) { const q = k * 2 - i * 0.1; if (q <= 0.03 || q >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.07, a = Math.max(0.03, q - l); ctx.moveTo(x + dx * a - dy * o * a, y + dy * a + dx * o * a); ctx.lineTo(x + dx * q - dy * o * q, y + dy * q + dx * o * q); }
+    ctx.stroke(); ctx.lineCap = 'butt';
+    for (let i = 0; i < 5; i++) { const v = (k * 2 - 1 - i * 0.1) / 0.6; if (v <= 0 || v >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.09, r = Math.max(1, Math.min(6, zz * 0.3)) * (0.5 + v); ctx.fillStyle = 'rgba(60,64,72,' + (0.55 * (1 - v)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(X - dy * o + (rnd(i, 3) - 0.5) * r * 2, Y + dx * o + (rnd(i, 4) - 0.5) * r * 2, r, 0, TAU); ctx.fill(); }
+  };
   W.ghost = function (ctx, u, x, y, unit, dpr, al) { const e = state(u).last; if (!e || !alive(e)) return; e.seen = FRAME; const g0 = ctx.globalAlpha; ctx.globalAlpha = al; blit(ctx, e, x, y, unit / O.SP, dpr); ctx.globalAlpha = g0; };
   W.seaDir = function (g, u) { return R.seaSide(g, u); };
   function alive(e) { return e.cv.width > 0; }   // (a closed bitmap is 0 wide)
@@ -387,6 +402,11 @@
     if (M.dish) T('dishS', M.dish[0], M.dish[1], now / 1100 + id);
     if (M.dishes) for (let i = 0; i < M.dishes.length; i++) T('dishS', M.dishes[i][0], M.dishes[i][1], Math.sin(now / 4100 + i * 2 + id) * 1.6 - 0.8);
     if (M.phase && near) { const i = Math.floor(now / 140) % 8, a = i / 8 * TAU; dot(M.phase[0] + Math.cos(a) * M.phase[2] * 0.7, M.phase[1] + Math.sin(a) * M.phase[2] * 0.7, '#8fe3ff', 1.6); }
+    if (M.sky) {   // the flak gun: every turret turns to what it fires at, looks about while there is nothing
+      const f = SHOT.get(u.x + ',' + u.y), t = f ? now - f.at : 1e9;
+      for (let i = 0; i < M.sky.length; i++) { const q = M.sky[i], w = t < 2600 ? IN(f.a) : -1.57 + Math.sin(now / 3300 + i * 2.3 + id) * 1.2, k = 1 - Math.exp(-Math.min(120, now - (S.skyAt || now)) / 110); S.sky = S.sky || []; if (S.sky[i] === undefined) S.sky[i] = w; S.sky[i] = turnTo(S.sky[i], w, k); T('sky', q[0], q[1], S.sky[i]); }
+      S.skyAt = now;
+    }
     if (M.guns) for (let i = 0; i < M.guns.length; i++) { const q = M.guns[i], out = Math.hypot(q[0], q[1]) > 20 && M.s >= 4 || kind !== 'defense' ? Math.atan2(q[1], q[0]) : -1.57; T(kind === 'defense' ? 'how' : 'ciws', q[0], q[1], out + Math.sin(now / (kind === 'defense' ? 6100 : 2300) + i * 2.1 + id) * (kind === 'defense' ? 0.35 : 1.1)); }
     if (M.tanks) for (let i = 0; i < M.tanks.length; i++) { const q = M.tanks[i]; T('tankh', q[0], q[1], q[2]); T('tankt', q[0], q[1], q[2] + Math.sin(now / 4700 + i * 1.9 + id) * 0.8); }
 

@@ -228,6 +228,38 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 307, date: '26.12.2026', title: 'Rework: Gegen jede Waffe gibt es eine Antwort', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Schiffe bekommen im Hafen eine Ausrüstung: Geschütze, Flugabwehr, U-Jagd, Landziel-Raketen oder Laser. Jäger greifen Schiffe und Gebäude aus der Ferne an und kämpfen gegeneinander. Tarnflugzeuge sieht nur, wer Tiefenradar oder AWACS hat. Neu ist auch die Flugabwehrkanone: schnell aufgestellt und wieder einzusammeln. Hier greifen Jäger aus dem Süden deinen Träger an, und seine Begleiter wehren sich.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 90000000, build: [[3.5, 90, 26, 8], [UT.CITY, 110, 26, 8], [UT.PORT, 120, 43, 8], [UT.FACTORY, 150, 30, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 160, 176, 8], [UT.CITY, 200, 180, 8], [UT.SAM, 130, 170, 3]] }],
+      allow: ALL, quest: none, cam: [150, 70, 6],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Lzerst2', 'Laegis1', 'Laegis2', 'Lujagd1', 'Lseel1', 'Lkanone1', 'Lkanone2', 'Lagm1', 'Lagm2', 'Lasm1', 'Lverb1', 'Llaser1', 'Lstrahl1', 'Ljaeger2', 'Ljaeger3', 'Lerdk1']) g.techDone(p, k);
+        const s = [[150, 72, 3, ''], [140, 80, 0, 'luft'], [162, 80, 0, 'laser'], [152, 92, 0, 'land']].map(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); return u; });
+        for (const u of s.slice(1)) u.fol = s[0].id;
+        for (const x of [141, 160]) { const k = g.build(p, UT.SAM, 36 * g.W + x, 3); if (k) k.level = 3; }
+        g.hangar(s[0])[UT.FIGHTER] = 4; const f = p.units.find(function (u) { return u.type === UT.SILO && u.cls === 1; }); g.hangar(f)[UT.FIGHTER] = 4;
+      }]],
+      loop: [4, 8, function (Q, k) {
+        const g = Q.g, p = Q.foe[0], f = p.units.find(G.isField), cv = Q.me.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === 3; }), house = Q.me.units.find(function (u) { return u.type === UT.FACTORY; }); if (!f) return;
+        G.allLines(p.tech || (p.tech = {})); f.amk = { 26: 2 + k % 4 }; g.hangar(f)[UT.FIGHTER] = 8; if (cv) { cv.hp = g.shipFull(cv); g.hangar(cv)[UT.FIGHTER] = 4; }
+        const tg = k % 2 ? house : cv; if (tg) for (let i = 0; i < 4; i++) g.raid(p, f, tg, i);
+      }]
+    },
+    {
+      n: 306, date: '26.12.2026', title: 'Rework: Die Forschung ist ein grosser Baum auf dem ganzen Bildschirm', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Drück R oder den Knopf «Forschung». Oben wählst du den Bereich: Land, Luft, See, Raketen und Abwehr, Wirtschaft. Links ist früh, rechts ist spät. Klick auf ein Kästchen, dann steht rechts, was es tut, was es kostet, wogegen es hilft und wo du es danach kaufst. Unten wählst du pro Bereich einen von zwei Wegen. «Dein Gegner» zeigt, was er hat und was dagegen hilft.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 60000000, build: [[3.5, 150, 26, 4], [UT.CITY, 110, 26, 8], [UT.PORT, 120, 43, 5], [UT.FACTORY, 80, 26, 5]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 200, 180, 4], [3.5, 150, 176, 6], [UT.SAM, 170, 176, 4]] }],
+      allow: ALL, quest: none, cam: [150, 60, 4],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, c = p.units.find(function (u) { return u.type === UT.CITY; }); p.tech = {}; c.uni = 1; g.langEarly = 9000; g.declareWar(p, Q.foe[0]); g.hangar(Q.foe[0].units.find(G.isField))[UT.BOMBER] = 6;
+        for (const k of ['Langriff1', 'Lwehr1', 'Ljaeger2', 'Lzerst2', 'Lcruise1', 'Lindu1', 'Lstadt1', 'Lflak1', 'Lradar1']) g.techDone(p, k); g.research(p, 'Laam1', -1);
+      }]]
+    },
+    {
       n: 305, date: '26.12.2026', title: 'Rework: Jedes Flugzeug-Modell sieht anders aus', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Bisher sahen alle Jäger gleich aus, und der Tarnbomber war eine Mischung aus Nighthawk und B-2. Jetzt hat jedes Modell seine eigene Form: F-4, F-16, F-15, F-22 und F-47, dazu B-47, B-52, B-1B und Tu-160, und F-117, B-2 und B-21. Du siehst sie in der Luft, auf dem Flugplatz, beim Kaufen und in der Forschung. Die Flügelspitzen haben die Farbe des Besitzers. Hier fliegen alle nacheinander vorbei.',
       map: STRAIT,

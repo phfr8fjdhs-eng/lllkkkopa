@@ -94,6 +94,7 @@
       wave(0, 0, 1.3, 0.5, 0.9); scorch(0, 0, 0.42, 0); dust(0, 0, 0.8, 0.6, 4.2, 9, 'ash'); throwOut(0, 0, 8, ['#c9c9c6', '#9fa4a6', '#ecbb3c'], 0.5, 1, 0.06, 1.3); burn(0, 0, 0.13, 1.4, C.T - 0.5, 1);
     },
     sam0: function () { scorch(0, 0, 0.34, 1); bang(0, 1.2, 0, 0, 0.36, 1, 10); throwOut(0, 0, 8, ['#7f8d4a', '#5b6838', '#94a0b2'], 0.05, 0.8, 0.05, 2); rockets(6, 0.4); burn(0.12, -0.1, 0.1, 0.8, C.T - 1, 1); burn(-0.3, 0.16, 0.07, 1.3, C.T - 3, 2); },
+    gun: function () { scorch(0, 0, 0.3, 1); bang(0, 1, 0, 0, 0.32, 1, 8); throwOut(0, 0, 7, ['#7f8d4a', '#5b6838', '#39424d'], 0.05, 0.7, 0.05, 2); burn(0, 0, 0.1, 0.8, C.T - 1, 1); },
     sam1: function () { scorch(0, 0, 0.38, 2); bang(0, 1.3, 0, 0, 0.42, 1, 12); throwOut(0, 0, 8, ['#7f8d4a', '#c9c9c6', '#94a0b2'], 0.05, 0.8, 0.06, 2); rockets(8, 0.45); burn(0, 0, 0.12, 0.9, C.T - 1, 1); burn(0.3, 0.2, 0.08, 1.3, C.T - 2, 2); },
     radar: function () { scorch(0, 0, 0.3, 1); bang(0, 1.1, 0, 0, 0.32, 1, 14); throwOut(0, 0, 5, ['#f4f3ec', '#c2cad4'], 0.05, 0.75, 0.16, 1.2); throwOut(0, 0, 8, ['#94a0b2', '#3a4157'], 0.1, 0.9, 0.035, 3); sparks(0.1, -0.05, 0.4, 5); sparks(-0.3, 0.2, 1.1, 3.4); burn(0, 0, 0.09, 1, C.T - 2, 1); },
     defense: function () {   // earth flies, the ammunition goes off in short flashes

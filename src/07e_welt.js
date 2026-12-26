@@ -171,6 +171,7 @@
       s += '<div class="up">' + (why ? '' : shot(ln, ln ? have ? g.fieldMk(u, k) : g.bestMk(h, k) : 0, h, k === UT.FIGHTER ? 44 : 56)) + '<span><b>' + have + ' × ' + (old || NAME[k]) + '</b>' + (old ? ' <small>' + NAME[k] + '</small>' : '') + '<br><small>' + (why || PLN[k][1]) + '</small></span><span class="wbtns">' + (why ? '' : refitBtn(g, h, u, k)) + btn('buy:' + u.id + ':' + k, (neu && !why ? neu + ' kaufen' : 'Kaufen') + ' <small>' + fmt(c) + '</small>', !!why || n >= cap || (!rich && h.gold < c), n >= cap ? 'Kein Platz: Flugplatz ausbauen' : '') +
         (have && open ? btn('move:' + u.id + ':' + k, 'Verlegen') + btn('drop:' + u.id + ':' + k, 'Verkaufen <small>' + fmt(G.WELT.plane[k] / 2) + '</small>') : '') + '</span></div>';
     }
+    if ((a[UT.FIGHTER] | 0) + (u.airOut | 0) > 0) s += '<div class="wbtns">' + btn('calm:' + u.id + ':' + (u.calm ? 0 : 1), u.calm ? 'Greift Schiffe nicht von selbst an' : 'Greift feindliche Schiffe in der Nähe selbst an', false, 'Umschalten') + '</div>';
     return s + '</div>';
   }
   let moving = null;   // [field, kind]: where to?
@@ -178,6 +179,8 @@
     const T = G.WELT, tk = Math.round((h.tank || 0) * 10) / 10, room = g.tankRoom(h), c = g.ecoPrice(h, T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank'), 'stahl'), w = count(h, UT.WARSHIP)[0], rich = g.opts.infiniteGold;
     let s = '<div class="wbox"><div class="whd">' + sv('troops') + 'Panzer: ' + G.modelName('panzer', tk >= 1 ? g.tankMk(h) : g.bestMk(h, 'tank')) + ' <small>' + tk + ' von ' + room + '</small></div><small class="notes">Fahren in jedem Angriff mit: weniger Verluste, schneller vorwärts. Auch bei der Abwehr. Ein Panzer reicht für ' + G.fmtTroops(T.tankPer) + ' Truppen. Brauchen Öl.</small><div class="wbtns">' +
       [1, 5, 10].map(function (n) { return btn('tank:' + n, '+' + n + ' <small>' + fmt(c * n) + '</small>', !h.cnt[UT.FACTORY] || tk + 1 > room || (!rich && h.gold < c)); }).join('') + '</div>' + (tk >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '') + (h.cnt[UT.FACTORY] ? '' : '<small class="notes">Dafür brauchst du eine Fabrik.</small>') + '</div>';
+    { const ro = g.casRoom(h), n = h.cas || 0, k = g.casCost(h), why = g.lineLv(h, 'erdk') ? '' : 'Braucht Forschung: A-10 Warthog (Luft)';
+      s += '<div class="wbox"><div class="whd">' + sv('bomber') + 'Erdkampfflugzeuge A-10 <small>' + Math.floor(n) + ' von ' + ro + '</small></div><small class="notes">' + (why || 'Kreisen von selbst über deinen Angriffen und treffen Gräben und Panzer. Flugabwehr und Kanonen holen sie herunter. Jede Flugplatzstufe hat Platz für ' + G.WAFFEN.cas.room + '.') + '</small>' + (why ? '' : '<div class="wbtns">' + [1, 4].map(function (m) { return btn('cas:' + m, '+' + m + ' <small>' + fmt(k * m) + '</small>', n + 1 > ro || (!rich && h.gold < k)); }).join('') + '</div>') + '</div>'; }
     s += '<div class="wbox"><div class="whd">' + sv('warship') + 'Flotte <small>' + w + ' Schiffe, ' + Math.max(0, g.berths(h)) + ' Liegeplätze frei</small></div><small class="notes">Jede Hafenstufe hat ' + T.berth + ' Liegeplätze.</small></div>' + dock(g, h, null);
     if (moving) {
       const from = h.units.find(function (u) { return u.id === moving[0]; }), l = [];
@@ -192,36 +195,7 @@
     s += '<h3>Flugplätze und Träger</h3>' + (fs.length ? fs.slice(0, 20).map(function (u) { return field(g, h, u, true); }).join('') : '<p class="notes">Du hast keinen Flugplatz. Flugzeuge gehören dir und stehen auf einem Flugplatz: ' + T.slots + ' Plätze pro Stufe.</p>');
     return s;
   }
-  // ---------- research: lines of levels (src/04e_stufen.js), shown in the window «Forschung» ----------
-  let group = 'Wirtschaft';
   const clk = function (n) { n = Math.max(0, Math.ceil(n)); return Math.floor(n / 60) + ':' + ('0' + n % 60).slice(-2); };
-  function board(g, h) {
-    css();
-    const lab = h.lab || [], q = h.queue || [], T = g.ticks - g.playStart + (g.langEarly || 0), from = G.LANG.tierFrom, rich = g.opts.infiniteGold, unis = g.labCap(h), rates = g.labRates(h);
-    const run = {}; lab.forEach(function (r, i) { run[r.id] = [r.pts, (rates[i] || 0) * 10]; });
-    let s = '<div class="lbGroups">' + G.LINE_GROUPS.map(function (k) {
-      let n = 0, all = 0; for (const l of G.LINES) if (l.br === k) { n += g.lineLv(h, l.id); all += l.steps.length; }
-      return '<button type="button" data-act="we:lb:' + k + '" aria-pressed="' + (group === k) + '">' + (k === 'Raketen' ? 'Raketen und Abwehr' : k) + ' <small>' + n + '/' + all + '</small></button>'; }).join('') + '</div><div class="lbList">';
-    for (const l of G.LINES) if (l.br === group) {
-      const n = g.lineLv(h, l.id), t = l.steps[n], pts = l.steps.map(function (x, i) {
-        const r = run[x.id], c = i < n ? 'ok' : r ? 'run' : i === n && T >= from[x.tier - 1] ? 'can' : '';
-        return '<span class="lbStep ' + c + '" title="' + esc(x.name + ': ' + x.what) + '"><i>' + (i < n ? '✓' : i + 1) + '</i>' + shot(l.id, i + 1, h, l.id === 'jaeger' ? 30 : 38) + '<b>' + esc(x.name) + '</b>' + (r ? '<u style="width:' + Math.floor(100 * r[0] / g.techCost(x.id)) + '%"></u>' : '') + '</span>'; }).join('');
-      let go = '', what = '';
-      if (!t) what = 'Alles erforscht. ' + l.steps[n - 1].what;
-      else {
-        what = '<b>' + esc(t.name) + ':</b> ' + esc(t.what);
-        const r = run[t.id], c = g.techGold(h, t.id), paid = rich || (h.techPaid && h.techPaid[t.id]), wait = from[t.tier - 1] - T, uni = unis ? g.uniRate() * 10 * (G.LANG.fundMul[h.fund | 0]) : 0, secs = uni ? clk((g.techCost(t.id) - (h.techPts && h.techPts[t.id] || 0)) / uni) : '';
-        if (r) go = btn0('tstop:' + t.id, 'Läuft: noch ' + (r[1] > 0 ? clk((g.techCost(t.id) - r[0]) / r[1]) : '–') + ' <small>Stopp</small>', '', 'run');
-        else if (q.indexOf(t.id) >= 0) go = btn0('tunq:' + t.id, (q.indexOf(t.id) + 1) + '. in der Schlange <small>raus</small>', '');
-        else if (wait > 0) go = '<small class="lbWait">ab Minute ' + Math.round(from[t.tier - 1] / 600) + '</small>';
-        else if (!unis) go = '<small class="lbWait">braucht eine Uni</small>';
-        else if (lab.length >= unis) go = btn0('tqueue:' + t.id, 'Einreihen <small>' + (paid ? secs : fmt(c) + ' · ' + secs) + '</small>', '');
-        else go = btn0('tech:' + t.id, 'Erforschen <small>' + (paid ? secs : fmt(c) + ' · ' + secs) + '</small>', !paid && h.gold < c, 'go');
-      }
-      s += '<div class="lbLine"><div class="lbHead">' + G.ui.svg(l.icon, 22) + '<b>' + l.name + '</b>' + (G.isModel(l.id) ? '<small>Modell</small>' : '') + '</div><div class="lbSteps">' + pts + '</div><div class="lbWhat">' + what + '</div><div class="lbGo">' + go + '</div></div>';
-    }
-    return '<div id="weCard" class="lb">' + s + '</div><p class="notes">Jede Linie geht Stufe um Stufe. Neue <b>Modelle</b> kaufst du danach am Flugplatz, im Hafen oder in der Fabrik; alte rüstest du dort um. Je mehr Reiche etwas schon haben, desto billiger wird es.</p></div>';
-  }
   // the picture of a plane's model (src/06p_rework.js)
   const shot = function (line, mk, h, w) { return line && G.Rework && G.Rework.on && G.Rework.pic ? G.Rework.pic(line, mk, h, w) : ''; };
   const btn0 = function (act, text, off, cls) { return '<button type="button" class="wb ' + (cls || '') + '" data-act="' + act + '"' + (off ? ' disabled' : '') + '>' + text + '</button>'; };
@@ -230,17 +204,24 @@
     const a = g.refitAsk(h, u, type); if (!a) return '';
     return btn('fit:' + (u ? u.id : 0) + ':' + (type || 0), 'Auf ' + G.modelName(a.line, a.to) + ' umrüsten <small>' + fmt(a.cost) + '</small>', !g.opts.infiniteGold && h.gold < a.cost);
   }
-  // ships of an older model near this port (or anywhere: port null)
+  // The ships near this port (port null: near any): model, outfit, what a change costs; and how new ones are fitted out
+  const CLS = ['Zerstörer', 'Schlachtschiffe', 'U-Boote'];
+  function fits(g, h, cls, now, act, price) {   // the outfits p can choose from, as buttons
+    return G.FIT[cls].map(function (e) { const why = g.fitWhy(h, cls, e[0]), c = price ? g.fitCost(h, cls, e[0]) : 0; return btn(act + ':' + e[0], e[1] + (c && now !== e[0] ? ' <small>' + fmt(c) + '</small>' : ''), !!why || (now !== e[0] && !g.opts.infiniteGold && h.gold < c), why || e[2]).replace('<button', '<button aria-pressed="' + (now === e[0]) + '"'); }).join('');
+  }
   function dock(g, h, port) {
-    const r = G.STUFEN.yard * g.S * (g.reach || 1); let s = '', n = 0, far = 0;
+    const r = G.STUFEN.yard * g.S * (g.reach || 1), known = [0, 1, 2].filter(function (c) { return G.FIT[c].some(function (e) { return e[3] && g.has(h, e[3]); }); }); let s = '', n = 0, far = 0;
+    if (known.length) s += '<div class="wbox"><div class="whd">' + sv('warship') + 'Neue Schiffe ausrüsten <small>gilt für alle, die du ab jetzt kaufst</small></div>' + known.map(function (c) { return '<div class="up"><span><b>' + CLS[c] + '</b></span><span class="wbtns">' + fits(g, h, c, h.fitN && h.fitN[c] || '', 'fitn:' + c, true) + '</span></div>'; }).join('') + '</div>';
+    let l = '';
     for (const u of h.units) {
-      if (u.type !== UT.WARSHIP || !g.refitAsk(h, u)) continue;
+      if (u.type !== UT.WARSHIP || u.cls > 3) continue;
+      const old = g.refitAsk(h, u), cls = u.cls || 0, out = known.indexOf(cls) >= 0; if (!old && !out) continue;
       if (port ? Math.hypot(u.x - port.x, u.y - port.y) > r : !g.nearYard(h, u)) { far++; continue; }
       if (++n > 8) continue;
-      s += '<div class="up"><span><b>' + G.modelName(G.modelLine(UT.WARSHIP, u.cls), u.mk) + '</b><br><small>' + G.SHIP_CLASS[u.cls || 0].name + '</small></span><span class="wbtns">' + refitBtn(g, h, u) + '</span></div>';
+      l += '<div class="up">' + shot(G.modelLine(UT.WARSHIP, cls), u.mk, h, 40) + '<span><b>' + G.modelName(G.modelLine(UT.WARSHIP, cls), u.mk) + '</b><br><small>' + G.SHIP_CLASS[cls].name + '</small></span><span class="wbtns">' + refitBtn(g, h, u) + (out ? fits(g, h, cls, u.fit || '', 'fits:' + u.id, true) : '') + '</span></div>';
     }
-    if (!n && !far) return '';
-    return '<div class="wbox"><div class="whd">' + sv('warship') + 'Schiffe umrüsten</div>' + (s || '') + (far ? '<small class="notes">' + far + (far === 1 ? ' altes Schiff ist' : ' alte Schiffe sind') + ' zu weit weg: schick sie zuerst zum Hafen.</small>' : '') + '</div>';
+    if (n || far) s += '<div class="wbox"><div class="whd">' + sv('warship') + 'Schiffe im Hafen</div>' + l + (far ? '<small class="notes">' + far + (far === 1 ? ' Schiff ist' : ' Schiffe sind') + ' zu weit weg: schick sie zuerst zum Hafen.</small>' : '') + '</div>';
+    return s;
   }
   // the card of a factory: what it makes, and how
   function works(g, h, u) {
@@ -293,7 +274,11 @@
       case 'give': if (moving) order({ k: 'pmove', s: moving[0], u: moving[1], p: +a[2] }); moving = null; break;
       case 'stay': moving = null; refresh(true); return;
       case 'tank': order({ k: 'tank', n: +a[2] }); break;
-      case 'lb': group = a[2]; G.ui.showTech(); return;
+      case 'fitn': order({ k: 'fit', s: 0, c: +a[2], f: a[3] }); break;
+      case 'fits': order({ k: 'fit', s: +a[2], f: a[3] }); break;
+      case 'cas': order({ k: 'cas', n: +a[2] }); break;
+      case 'calm': order({ k: 'calm', s: +a[2], y: +a[3] }); break;
+      case 'take': order({ k: 'take', s: +a[2], say: 'Kanone eingesammelt: stell sie neu auf' }); G.ui.closeModal(); if (G.ui.closeSheet) G.ui.closeSheet(); return;
       case 'fit': order({ k: 'refit', s: +a[2], u: a[3] === 'tank' ? 'tank' : +a[3] }); break;
       case 'prod': order({ k: 'prod', s: +a[2], g: a[3] }); break;
       case 'opt': order({ k: 'prod', s: +a[2], g: '', o: a[3] }); break;
@@ -355,7 +340,8 @@
     if (G.isField(u)) return field(g, h, u, false) + '<div class="wbtns">' + btn('open:armee', 'Alle Flugzeuge: verlegen, verkaufen, verschenken') + '</div>';
     if (u.type === UT.FACTORY && u.built) return works(g, h, u) + ((h.tank || 0) >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '');
     if (u.type === UT.PORT) return dock(g, h, u);
+    if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';
     return '';
   }
-  G.Welt = { board: board, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
+  G.Welt = { hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
 })(globalThis.G = globalThis.G || {});

@@ -89,7 +89,7 @@
   // land), start (it has just left), rest (fields left to its stop), at(k) the point k fields behind it }
   F.plane = function (g, u, alpha, now) {
     const S = g.S || 1; let s = P.get(u); if (!s) { s = { f: null, w: null, h: undefined, t: now }; P.set(u, s); }
-    if (u.type === UT.FIGHTER && u.leg === 0) return hunt(g, u, alpha, s, now);
+    if (u.type === UT.FIGHTER && u.leg === 0 && !u.job) return hunt(g, u, alpha, s, now);
     let w = s.w; if (!w || w.leg !== u.leg || w.dist !== u.dist) w = s.w = plan(g, u, s);
     const all = w.len; let q;
     if (w.free) { q = flown(w, g.ticks + alpha - w.t0); if (w.dn && u.active) { s.seen = now; s.prog = u.prog; LAND.add(u); } }

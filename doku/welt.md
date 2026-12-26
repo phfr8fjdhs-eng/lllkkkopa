@@ -64,6 +64,26 @@ Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tr
 - **Umrüsten** (`refit`): Alte Flugzeuge am Flugplatz, Schiffe in der Nähe eines eigenen Hafens, Panzer in der Fabrik oder unter «Armee». Preis: der Unterschied mal 1,1. Auf einem Flugplatz hat eine Art immer ein Modell; kommen Flugzeuge mit einem anderen dazu, gilt der abgerundete Durchschnitt.
 - **Was ein Modell bringt**, pro Stufe: Schiffe 20 % mehr Rumpf, 15 % mehr Schaden, 6 % schneller, Schlachtschiffe 8 % weiter. Jäger 12 % weitere Raketen, Bomber 15 % härter, Panzer 12 % stärker. Dazu kommt Neues an festen Stufen (`ABLE`): Sonar, Flugabwehr an Bord, Raketen-U-Boot, Störsender.
 
+## Der Baum auf dem ganzen Bildschirm (`src/07f_baum.js`, Plan 8, Schritt 1)
+`G.Baum`: fünf Bereiche (Land, Luft, See, Raketen und Abwehr, Wirtschaft), Spalten sind Zeit (links früh, rechts spät). Eine Linie steht in einer Zeile, eine Verbindung zeigt, was sie voraussetzt (`n`). Zwei Wege pro Bereich (`or`): Wer einen beginnt, kann den anderen nicht mehr. Rechts steht zum gewählten Kästchen: was es tut, Preis, wogegen es hilft (`vs`) und wo man es kauft (`buy`). «Dein Gegner» vergleicht mit einem Land, mit dem man im Krieg ist, und zeigt Kästchen, die dagegen helfen. Immer gleich: erforschen, dann mit Gold und Rohstoffen kaufen, dann einsetzen.
+
+Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf einen Blick sieht, was offen ist, mit wenigen echten Entscheidungen statt vieler kleiner Prozente ([Tuts+](https://code.tutsplus.com/lets-spec-into-talent-trees-a-primer-for-game-designers--gamedev-6691a)); Doktrinen als Entweder-oder in [Conflict of Nations](https://conflictofnations.wiki.gg/wiki/Doctrine).
+
+## Waffen und Antworten (`src/04f_waffen.js`, Zahlen `G.WAFFEN`, Plan 8, Schritt 2)
+- **Ausrüstung der Schiffe** (`G.FIT`, `u.fit`, `setFit`): im Hafen, für jedes Schiff oder für alle neuen. Zerstörer: Geschütze, Flugabwehr, U-Jagd, Landziel-Raketen, Laser. Schlachtschiff: Geschütze, Landziel-Raketen. U-Boot: Torpedos, Marschflugkörper, Atomraketen.
+- **Jäger greifen an** (`raid`): Schiffe und Gebäude aus der Ferne. Schiffe in der Nähe eines Flugplatzes oder Trägers greifen sie von selbst an (`autoStrike`, am Flugplatz abschaltbar). Zwei Jäger, die sich treffen, kämpfen (`duelOdds`): jedes Modell schlägt das vorherige etwa 1,35 zu 1, der Verteidiger ist leicht im Vorteil.
+- **Verband:** Ein Träger mit Begleitern ist viel stärker als allein, weil die Schiffe fremde Raketen mit abfangen (`shipFlak`, `guarded`).
+- **Tarnung gegen Radar:** Tarnbomber und Tarnjäger sieht nur, wer Tiefenradar hat oder AWACS in der Nähe (`spots`).
+- **Flugabwehrkanone** (Flugabwehr-Klasse 3, Vorbild Skyranger und Skynex von Rheinmetall): reicht nicht weit, steht in 6 Sekunden, lässt sich einsammeln. Mit «Iron Beam» schiesst sie mit Laser und holt auch Hyperschall.
+- **A-10** (`p.cas`): im Fenster «Armee» kaufen, wirkt über den eigenen Angriffen (Schritt 3).
+
+| Gemessen (`test/waffen.js`) | Ergebnis |
+| --- | --- |
+| 4 Jäger gegen einen Zerstörer | 42 % Schaden, mit LRASM 90 %, gegen Ausrüstung Flugabwehr 25 %, gegen Laser 4 % |
+| 8 Jäger gegen einen Träger | allein 24 % Schaden, mit Begleitern 9 % |
+| Tarnbomber gegen Flugabwehr | kommt immer durch, mit Tiefenradar nie |
+| Marschflugkörper gegen zwei Kanonen | 67 % kommen durch, mit Airburst 25 %; Hyperschall immer, gegen Laser nie |
+
 ## Was eine Fabrik herstellt (`G.PROD`)
 Klick auf die Fabrik: Man wählt ein Produkt. Daneben steht, was es pro Minute bringt, nach Abzug des Materials.
 

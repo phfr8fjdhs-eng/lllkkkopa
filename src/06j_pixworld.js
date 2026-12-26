@@ -223,7 +223,7 @@
   // The ground of a building and its clearing depend on its kind and picture (src/06h_pixmap.js,
   // P.groundR); per tile the list x, y, kind, picture of the buildings in it and in a rim around it
   // (buckets, once per frame), and a signature of that list: a tile is made anew when it changes.
-  const KIND = { city: 1, factory: 2, port: 3, defense: 4, sam0: 5, sam1: 5, radar: 5, airfield: 6, silo: 7, cloak: 4 };
+  const KIND = { city: 1, factory: 2, port: 3, defense: 4, sam0: 5, sam1: 5, gun: 4, radar: 5, airfield: 6, silo: 7, cloak: 4 };
   PW.KIND = KIND;
   // (15.12.2026: in a fixed order. The same buildings found in another order, buckets against listFor, gave
   // another signature: a tile made ahead was made again when it came into view, and the view and the

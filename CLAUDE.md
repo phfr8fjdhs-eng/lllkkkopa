@@ -55,6 +55,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `04c_lang.js` | 1210 | Modus «Langes Spiel» (`game.lang`): Front, Meldung «Truppen sammeln sich» (`langMass`), Abnutzung (`langWear`, `langSupply`), Eingraben (`digOf`), Verteidigungsposten (`postMag`, `postSpd`), Flugabwehr-Klassen (`samCan`), Städte unter Bomben (`cityHit`, `evacuate`), Waffen (`armSilo`, `weaponReach`, `salvo`, `structHit`), Aufklärung und Bündnisse (`radarRange`, `sendSpy`, `knows`, `allyAge`, `baseHost`, `langBases`), Forschung (`G.TECH`, `has`, `research`, `langResearch`, `techOffer`), Luftwaffe (`planeCheck`, `tickPlane`, `G.isField`), Marine (`subSeen`, `tickMine`, `langShip`; Schiffe folgen einem Schiff `followShip`, `keepWith`, Feld `fol`; ruhig auf Posten `standBy`, `preyOf`, `berth`, `giveWay`), Rüstungsindustrie (`armFactory`); Zahlen in `G.LANG`. Stützpunkt-Inseln: `G.ISLES` in `01_map.js` (`buildWorld(..., { isles })`, `map.isle`). Der Nebel ist nur Anzeige: `fogScan`, `fogHides`, `G.troopsSeen` in `06_view.js` |
 | `04d_welt.js` | 790 | «Rework», Wirtschaft und Krieg (`game.eco`, Zahlen `G.WELT`, `doku/welt.md`): Gebiete `G.attachSites` (`map.sites`), Güter `G.GOOD`, Preise `ecoLevel`, `ecoBase`, Geld `earn`, `spend` (`p.finM`), Markt `ecoMarket`, Verträge `makeDeal`, Heimatabwehr `guardOf`, Panzer `buyTanks`, Wille `ecoWill`, eigene Flugzeuge `buyPlane`, Jäger `ecoField`, Befehle `ecoExec` |
 | `04e_stufen.js` | 330 | «Rework»: Forschung in Linien `G.LINES` (Stufe `lineLv`, Zahlen `G.STUFEN`), Modelle der Einheiten (`u.mk`, `bestMk`, `fieldMk`, `can`, Umrüsten `refit`), Produkte der Fabriken `G.PROD` (`setProd`, `prodNet`, `brandOf`), dazu Nationen `ecoNationTech`, `aiProds`, `aiRefit` |
+| `04f_waffen.js` | 450 | «Rework», Plan 8: Waffen und Antworten (`G.WAFFEN`): Ausrüstung der Schiffe `G.FIT` (`setFit`, `u.fit`), Bordabwehr `shipFlak`, Jäger greifen an `raid`, `autoStrike`, `duelOdds`, Tarnung `spots`, Flugabwehrkanone (Klasse 3, `takeGun`), A-10 `buyCas` |
 | `05_ai.js` | 520 | Bots und Nationen: `AI.nukeTarget`; mit «Rework» Plan der Ausgaben (`G.AI_PLAN`, `plan`, `fleet`, `blows`) |
 | `05c_weltai.js` | 260 | «Rework»: wie Nationen mit der neuen Wirtschaft umgehen (`G.AI_WELT`): wen sie angreifen (`choose`, `giant`), Ausgaben `plan`, Schläge `blows`, Verträge `deals` |
 | `05b_sync.js` | 550 | Simulation im Worker: Änderungen pro Tick (`G.SyncOut`), Spiegel auf der Seite (`G.SyncIn`), Felder, die nicht hinüber gehen (`SKIP_GAME`, `SKIP_PLAYER`, `SKIP_ATTACK`), Karte kopieren (`G.mapPack`), Worker-Schleife (`G.simWorker`), Vergleich für Tests (`G.syncDump`) |
@@ -89,7 +90,8 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `08b_host.js` | 110 | Wo das Spiel läuft: `G.Host` (Worker oder mit `?worker=0` auf der Seite), `exec`, `order`, `step`, `ready` |
 | `07b_level.js` | 240 | Feldzug auf dem Bildschirm: `G.Feldzug` (Levelseite, Quest-Leiste `#lvBar`, Tipps `#lvTip`, Endfenster); nutzt `G.ui` aus `07_ui.js` |
 | `07c_neu.js` | 150 | «Änderungen» auf dem Bildschirm: `G.Neuheiten` (Liste, Leiste `#nwBar`, Bildausschnitt `frame`) |
-| `07e_welt.js` | 300 | «Rework», Fenster «Wirtschaft» (`G.Welt`): Leiste `#weBar`, Seiten Finanzen, Güter, Handel, Armee, Forschungslinien `board`, Karte einer Fabrik `works`, eines Hafens `dock`, eines Flugplatzes `field`, Gebiete auf der Karte `draw`, Güterzeichen `cargo` |
+| `07e_welt.js` | 300 | «Rework», Fenster «Wirtschaft» (`G.Welt`): Leiste `#weBar`, Seiten Finanzen, Güter, Handel, Armee, Karte einer Fabrik `works`, eines Hafens `dock`, eines Flugplatzes `field`, Gebiete auf der Karte `draw`, Güterzeichen `cargo` |
+| `07f_baum.js` | 330 | «Rework»: Forschung als Baum auf dem ganzen Bildschirm (`G.Baum`, `html`, `act`, `strong`) |
 | `07d_markt.js` | 230 | nur Version «Rohstoffe», Modus «Markt» auf dem Bildschirm: `G.Markt` (Marktleiste `#mkBar`, Kurve `#mkPop`, Länderkarte in `#land`, Anlagen auf der Karte `draw`, Zeilen für «?» `helpHtml`); in `tools/build.py` unter `RES_PAGE` |
 | `template.html` | | Seitengerüst (HTML und CSS) |
 
@@ -128,7 +130,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Plan Luft und See (Lennos Ideen vom 26.12.2026): Flugzeuge kaufen (Nighthawk, B-21), Bomber aus der Entfernung, Schiffe im Hafen gehen mit kaputt, Preise; noch nicht gebaut | `plan-luft-see.md` |
 | Plan 5: Leistung, das Lange Spiel rechnet in Zellen von 4 × 4 Feldern (Schalter `opts.zellen`), Pixel-Version auf die Grafikkarte, Messungen; Entwurf. Wer macht was: Tafel `plan-5-stand.md` (vor jeder Arbeit lesen) | `plan-5-leistung.md` |
 | Plan 7: erst aufbauen, dann Krieg; woher Truppen kommen (Messung Dänemark), Städte sollen sich lohnen; Entwurf, nicht gebaut | `plan-7-aufbau-truppen.md` |
-| Plan 8 (Auftrag vom 26.12.2026, nur «Rework»): Forschung auf dem ganzen Bildschirm, neue Waffen mit Gegenmitteln, Verteidigungslinien, Handel; Schritte und Stand, noch nicht gebaut | `plan-8-eskalation.md` |
+| Plan 8 (Auftrag vom 26.12.2026, nur «Rework»): Forschung auf dem ganzen Bildschirm, neue Waffen mit Gegenmitteln, Verteidigungslinien, Handel; Schritte und Stand (Abschnitt «Stand») | `plan-8-eskalation.md` |
 | Playtest 14.12.2026: Plan in 6 Phasen (Ping-Pong, Balancing, Nebel, HUD, Forschung, Grafik), Befund zu Phase 1 | `plan-playtest-14-12.md` |
 
 ## Welcher Test
@@ -152,6 +154,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Pixel-Version, Flackern beim Zoomen: `node test/flackern.js [html] [cpu] [szene]`; Linien zwischen den Kacheln beim Zoomen: `node test/kachelnaht.js [html] [n] [szene]`; Info-Kästchen der Forschung wischen: `node test/forschung_wisch.js [ordner]` (beide nach dem Build)
 - Kreise der Flugabwehr gegen echtes Abfangen: `node test/abwehr.js`; Flaggen (jede Nation, eigene, Mehrspieler): `node test/flaggen.js` (nach dem Build)
 - «Rework», Wirtschaft und Krieg: `node test/welt.js`, Gleichlauf `node test/det.js welt`, Unsinn `node test/fuzz.js welt`, ganze Partien `node --max-old-space-size=4096 test/land.js 60 <startwert>`
+- «Rework», Waffen und Antworten: `node test/waffen.js`
 - «Rework», Nationen geben ihr Gold klug aus: `node test/nationen.js`; ganze Partie `node --max-old-space-size=4096 test/land.js`
 - Abfangjäger gegen Bomber, Schiffe folgen einem Schiff: `node test/verband.js`; wie Schiffe fahren: `node test/schiffe.js`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`

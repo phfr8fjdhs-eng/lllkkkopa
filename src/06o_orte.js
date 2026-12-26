@@ -15,7 +15,7 @@ G.OBEN_FNS.push(function () {
     airfield: [[98, 62, 24], [106, 84, 24], [114, 92, 26], [124, 100, 26], [134, 104, 28], [142, 104, 30], [152, 106, 76], [160, 108, 78], [166, 108, 80], [172, 108, 82]],
     port: [[44, 34, 60], [58, 42, 72], [76, 54, 84], [92, 62, 92], [108, 72, 104], [122, 78, 112], [136, 84, 122], [148, 90, 130], [158, 94, 138], [168, 98, 146]],
     silo: [[40, 34, 34], [52, 42, 42], [66, 52, 50], [78, 60, 58], [92, 70, 66], [104, 78, 72], [116, 86, 80], [128, 94, 88], [138, 100, 96], [148, 108, 104]],
-    sam0: [44, 50, 58, 66, 74, 82, 90, 98, 106, 114], sam1: [44, 50, 58, 66, 74, 82, 90, 98, 106, 114], radar: [36, 42, 50, 58, 66, 74, 82, 90, 98, 106], defense: [40, 46, 54, 62, 70, 78, 86, 94, 102, 110],
+    sam0: [44, 50, 58, 66, 74, 82, 90, 98, 106, 114], sam1: [44, 50, 58, 66, 74, 82, 90, 98, 106, 114], gun: [40, 44, 48, 52, 56, 60, 64, 68, 72, 76], radar: [36, 42, 50, 58, 66, 74, 82, 90, 98, 106], defense: [40, 46, 54, 62, 70, 78, 86, 94, 102, 110],
     site: [[40, 34, 34], [40, 34, 34], [40, 34, 34], [40, 34, 34]],
     factory: [[54, 40, 42], [66, 48, 50], [80, 58, 58], [92, 66, 66], [104, 76, 74], [114, 84, 82], [124, 92, 90], [134, 100, 96], [144, 106, 102], [154, 112, 110]], cloak: [54, 54, 54, 54, 54, 54, 54, 54, 54, 54]
   };
@@ -30,7 +30,7 @@ G.OBEN_FNS.push(function () {
   // o.seed: turned over, a battery or a fort turned as the land lies, small things beside it; o.mid 0..2: a step
   // between two pictures, more of them stands there; o.land (G.PixMap.townSite): its ground frays into the land's
   // own colour, the forest round it goes on up to its fences, nothing of that on water.
-  const TURN = { sam0: 1, defense: 1, cloak: 1, radar: 0.35 };
+  const TURN = { gun: 0.6, sam0: 1, defense: 1, cloak: 1, radar: 0.35 };
   O.build = function (kind, s, o, still) {
     o = o || {}; if (kind === 'city') { const q = city(s, o); if (still) O.still(q.p, q.meta); return q; }
     const P = sheet(kind, s, kind === 'port', !!(o.land && o.land.wood)), land = o.land, sd = o.seed | 0, r = rng(sd * 31 + 7), dir = o.dir || 0, own = o.seed !== undefined;
@@ -136,7 +136,7 @@ G.OBEN_FNS.push(function () {
   }
   const G0 = [[K.grass, K.grassD, K.grassL], [K.sand, K.sandD, K.sandL], [K.snow, K.snowD, K.snowL]];
   // small things that gather round a place, each as the kind has them
-  const BITS = { airfield: ['shed', 'crates', 'truck', 'fuel'], port: ['crates', 'shed', 'truck', 'crates'], silo: ['shed', 'truck', 'mast', 'tent'], sam0: ['tent', 'truck', 'crates', 'mast'], sam1: ['shed', 'truck', 'mast', 'crates'], radar: ['mast', 'shed', 'truck', 'fuel'], defense: ['tent', 'crates', 'truck', 'tent'], factory: ['crates', 'fuel', 'truck', 'shed'], cloak: ['tent', 'truck'], site: ['crates'] };
+  const BITS = { airfield: ['shed', 'crates', 'truck', 'fuel'], port: ['crates', 'shed', 'truck', 'crates'], silo: ['shed', 'truck', 'mast', 'tent'], sam0: ['tent', 'truck', 'crates', 'mast'], sam1: ['shed', 'truck', 'mast', 'crates'], gun: ['crates', 'truck'], radar: ['mast', 'shed', 'truck', 'fuel'], defense: ['tent', 'crates', 'truck', 'tent'], factory: ['crates', 'fuel', 'truck', 'shed'], cloak: ['tent', 'truck'], site: ['crates'] };
   function bit(P, k, r, lc) {
     void lc; if (k === 'shed') P.gable(0, 0, 11, 8, 4, [K.steelD, K.roofB, K.steel, K.roofS][Math.floor(r() * 4)]); else if (k === 'tent') { P.gable(-5, 0, 8, 7, 3, K.olive); P.gable(5, 0, 8, 7, 3, K.oliveD); }
     else if (k === 'truck') P.truck(0, 0, 0, [K.olive, K.white, K.yel][Math.floor(r() * 3)], 12); else if (k === 'fuel') { P.tank(-4, 0, 3.6, 5, K.white); P.tank(4.5, 0, 3.6, 5, K.steelL); }
@@ -403,6 +403,20 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     if (s >= 7) for (const x of [-1, 1]) { P.disc(x * R * 0.66, R * 0.44, 6, K.conc, 2); (M.guns = M.guns || []).push([x * R * 0.66, R * 0.44]); }
     if (s >= 9) for (const x of [-26, 26]) { P.flat(x, 44, 14, 10, 6, 0x9aa780); P.dome(x, 44, 4, 7, K.white); }
     P.trees(10 + s * 3, -P.W2, -P.U, P.W2, P.D, 23 + s, 0, 3.6);
+  };
+  // the flak gun: wheeled gun carriages behind sandbags, one more every other level; their turrets turn (M.sky)
+  PL.gun = function (P, s, M) {
+    const R = P.W2 - 6, n = [1, 1, 2, 2, 3, 3, 4, 4, 5, 6][s]; patch(P, R, R * 0.86, 0xb7a47a, 47); M.sky = [];
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i * TAU / n, r = n === 1 ? 0 : R * 0.5, x = Math.round(Math.cos(a) * r), y = Math.round(Math.sin(a) * r * 0.86);
+      for (let k = 0; k < 9; k++) { const b = Math.PI + k * Math.PI / 8, X = x + Math.cos(b) * 14, Y = y + Math.sin(b) * 11; P.disc(X, Y, 2.3, k % 2 ? 0xc9b487 : 0xbda678, 2.6); }
+      P.rect(x - 9, y - 4.4, 18, 8.8, K.olive, 3); P.rect(x + 5.6, y - 3.4, 3.2, 6.8, K.navy, 4); P.rect(x - 8.4, y - 3.6, 3, 7.2, OWNER, 4.2);
+      for (const u of [-6, 0, 5.4]) for (const v of [-5.6, 4.4]) P.rect(x + u - 1.6, y + v, 3.4, 1.4, K.navy, 1);
+      M.sky.push([x - 1, y]);
+    }
+    if (s >= 1) P.rect(-R * 0.75, R * 0.45, 6, 4, K.oliveD, 3);
+    if (s >= 4) { P.disc(0, 0, 5, K.conc, 1.5); M.dish = [0, 0]; }
+    P.trees(4 + s * 2, -P.W2, -P.U, P.W2, P.D, 53 + s, 0, 3.4);
   };
   // against missiles: THAAD, later silos in the ground and the great flat radar
   PL.sam1 = function (P, s, M) {
