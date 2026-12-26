@@ -36,6 +36,15 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
   g.removeUnit(s); run(g, 60); ok(!g.isShut(port) && b.shutK === 0, 'Schiff weg, Hafen offen');
   g.declareWar(a, b); ship(o, a, 150, 140, 0); ship(o, b, 146, 146, 1); g.blockTick(); ok(!g.isShut(port), 'eine stärkere Flotte des Besitzers hält ihn offen');
 }
+{ // ---------- the sea lanes: destroyers lie in wait where his merchants pass
+  const o = start(), g = o.g, a = o.me, b = o.foe, port = b.units.find((u) => u.type === UT.PORT);
+  const boat = () => { const s = g.newUnit(UT.TRADE, b, port.water), W = g.W, x = port.water % W, y = (port.water / W) | 0, l = []; for (let i = 0; i <= 90; i++) { const t = (y - i) * W + Math.min(g.W - 4, x + Math.min(i, 12)); if (g.map.land[t]) break; l.push(t); } s.path = Int32Array.from(l); s.pi = 0; s.home = port.tile; s.dstPort = port; s.captured = false; s.gold = 4e6; s.kind = 0; s.hits = 1; g.addUnit(s); return s; };
+  ok(/Krieg/.test(g.exec(a.id, { k: 'hunt', p: b.id })), 'Frachter kapern geht nur im Krieg'); g.declareWar(a, b);
+  ok(g.exec(a.id, { k: 'hunt', p: b.id }) !== '', 'ohne Schiff geht es nicht'); const d = ship(o, a, 160, 60, 0); boat();
+  ok(!g.exec(a.id, { k: 'hunt', p: b.id }), 'Befehl «Seewege sperren»'); let got = 0, n = 0; const e0 = a.fin.sea || 0;
+  while (n++ < 2500 && !got) { if (n % 300 === 0) boat(); g.tick(); g.fx.length = 0; if ((a.fin.sea || 0) > e0 + 1e6) got = 1; }
+  ok(got === 1 && d.active, 'der Zerstörer kapert einen Frachter und bringt die Ladung heim (' + n / 10 + ' s)');
+}
 { // ---------- pressure
   const o = start(), g = o.g, a = o.me, b = o.foe; b.fl = { oel: 1e6, stahl: 0, elek: 0, uoel: 0, ustahl: 0, uelek: 0 };
   g.declareWar(a, b); ok(/lehnt ab/.test(g.exec(a.id, { k: 'want', p: b.id, g: 'oel' })), 'ohne Druck lehnt er ab');

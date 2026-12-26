@@ -4536,7 +4536,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'luft': case 'fire': case 'gr': case 'grl': case 'send': case 'want': case 'block': case 'kw': case 'inv': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'luft': case 'fire': case 'gr': case 'grl': case 'send': case 'want': case 'block': case 'kw': case 'inv': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -6103,6 +6103,56 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 322, date: '26.12.2026', title: 'Rework: Panzerkeile, Krater und Wracks an der Front', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Hast du mindestens zwei Panzer, rollen sie bei einem Angriff im Keil über die Grenze, Soldaten laufen dahinter. Krater, Kettenspuren und ausgebrannte Panzer bleiben eine Weile liegen. Zoome nahe an die Front.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 172)] },
+      me: { x: 80, y: 90, box: [0, 0, 150, 180], troops: 900000, gold: 900000000, build: [[UT.CITY, 80, 60, 12], [UT.CITY, 120, 110, 10]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 90, box: [150, 0, 300, 180], troops: 700000, gold: 900000000, build: [[UT.CITY, 220, 60, 12], [UT.CITY, 190, 120, 10]] }],
+      allow: ALL, quest: none, cam: [150, 90, 16],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 9e6, stahl: 9e6, elek: 9e6 }; q.tank = 8; q.tmk = 2; q.tech = q.tech || {}; g.techDone(q, 'Lartil1'); } g.declareWar(p, f);
+      }]],
+      loop: [3, 20, function (Q, k) { const p = Q.me, f = Q.foe[0]; p.tank = f.tank = 8; p.troops = Math.max(p.troops, 7e5); f.troops = Math.max(f.troops, 6e5); if (k % 2) f.troops = Math.max(f.troops, 7e5); Q.g.attack(k % 2 ? f : p, (k % 2 ? p : f).id, 500000, -1); }]
+    },
+    {
+      n: 321, date: '26.12.2026', title: 'Rework: Radar sieht weit übers Meer, neu mit Radarschiff', lang: true, rework: true, pixel: true, eco: true, fog: true,
+      text: 'Eine Radarstation sieht über dem Meer fast doppelt so weit wie über Land, und die Flugabwehr in ihrem Kreis schiesst 25 % weiter. Neu gibt es das Radarschiff: Es schaut von der Küste aus tief ins fremde Land. Bewaffnet ist es nicht, also schick ein Kriegsschiff mit.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 110, 24, 8], [UT.PORT, 150, 43, 6], [UT.SAM, 200, 34, 4]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[UT.CITY, 130, 172, 10], [UT.CITY, 230, 176, 8], [UT.PORT, 182, 157, 6]] }],
+      allow: ALL, quest: none, cam: [165, 100, 6],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = p.tech || {}; for (const k of ['auf1', 'auf2']) g.techDone(p, k);
+        const t = g.levelTile(170, 36), u = g.build(p, UT.SAM, t, 2); if (u) { u.built = true; u.left = 0; }
+        for (const e of [[120, 132, 5], [128, 124, 1]]) { const s = Q.ship(p, e[0], e[1], e[2]); s.hp = g.shipFull(s); s.calm = 1; }
+        for (const e of [[190, 122, 0], [205, 130, 1]]) { const s = Q.ship(f, e[0], e[1], e[2]); s.hp = g.shipFull(s); s.calm = 1; }
+      }]]
+    },
+    {
+      n: 320, date: '26.12.2026', title: 'Rework: Sanktionen und gesperrte Seewege', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Fenster «Handel», dann ein Land und «Druck machen»: Mit «Sanktionen ausrufen» rufst du die Welt auf, nicht mehr mit ihm zu handeln. Wer dich lieber mag als ihn, macht mit. Es kauft dann teurer ein und verkauft billiger. Im Krieg schickt «Seewege sperren» Zerstörer und U-Boote auf seine Handelswege, sie kapern die Frachter.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 500000, gold: 900000000, build: [[UT.CITY, 110, 24, 8], [UT.PORT, 150, 43, 6]] },
+      foes: [{ name: 'Selvia', x: 60, y: 180, box: [0, 152, 150, 200], troops: 300000, gold: 9000000, build: [[UT.CITY, 60, 178, 8], [UT.PORT, 40, 157, 8], [UT.PORT, 100, 157, 8]] },
+        { name: 'Ostmark', x: 240, y: 180, box: [150, 152, 300, 200], troops: 300000, gold: 9000000, build: [[UT.CITY, 240, 178, 8], [UT.PORT, 200, 157, 8], [UT.PORT, 265, 157, 8]] }],
+      allow: ALL, quest: none, cam: [130, 140, 6],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], o = Q.foe[1]; for (const q of [p, f, o]) q.st = { oel: 3e6, stahl: 3e6, elek: 1e6 };
+        for (const e of [[70, 110, 0], [120, 100, 0], [150, 110, 0], [180, 110, 0]]) { const u = Q.ship(p, e[0], e[1], e[2]); u.hp = g.shipFull(u); } g.declareWar(p, f); g.relate(o, p, 60);
+      }]],
+      loop: [15, 25, function (Q, k) { const g = Q.g, p = Q.me, f = Q.foe[0]; g.hunt(p, f); if (k % 4 === 3) { p.sankAt = 0; g.sanction(p, f); } }]
+    },
+    {
+      n: 319, date: '26.12.2026', title: 'Rework: Echte Preise und zwanzig grosse Investitionen', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Alles kostet jetzt etwa so viel wie in echt: ein F-22 140 Millionen, ein neuer Zerstörer 2.2 Milliarden. Dafür verdienst du auch viel mehr. Neu im Fenster «Wirtschaft» die Seite «Investieren»: von der Nationalbank bis zum Fusionsreaktor. Jede Investition macht mehr aus dem, was du schon hast, und Forschung in Technik wird billiger. Unter «Finanzen» siehst du die Kurve deines Einkommens.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 22, 'oel', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 25000000, build: [[UT.CITY, 110, 24, 12], [UT.CITY, 190, 24, 10], [UT.FACTORY, 72, 26, 8], [UT.PORT, 150, 43, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 90000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 100, 174, 8], [UT.PORT, 150, 157, 6]] }],
+      allow: ALL, quest: none, cam: [150, 60, 5.5],
+      events: [[1, function (Q) { for (const q of [Q.me, Q.foe[0]]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; }]],
+      loop: [2, 20, function (Q, k) { const l = ['geld', 'energie', 'handel', 'technik']; Q.g.invest(Q.me, l[k % 4]); }]
+    },
     {
       n: 318, date: '26.12.2026', title: 'Rework: Raketen steigen gerade aus dem Silo, Luftkämpfe sind ruhiger', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Atomraketen und Kurzstreckenraketen kommen gerade aus dem Silo, mit Feuer und Rauch, und legen sich erst weiter oben langsam in ihren Bogen. Jäger fliegen im Luftkampf grosse, ruhige Bögen. Die A-10 fliegt gerade an, feuert einmal, dreht ab und ist weg. Laser und Kanonen der Abwehr flackern nicht mehr.',
@@ -14241,6 +14291,34 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (p === this.human) this.say(done + (done === 1 ? ' Schiff fährt' : ' Schiffe fahren') + ' zur Blockade von ' + q.name, 'info');
     return '';
   };
+  // Cut the sea lanes of q: destroyers and submarines go where most of the merchants from and to its ports pass, and take
+  // what comes along (src/04_units.js brings the cargo home). For whoever cannot hold the water before the ports.
+  Game.prototype.hunt = function (p, q) {
+    if (!q || q === p || q.type === PT.BOT || this.friendly(p, q)) return 'Nicht möglich';
+    if (!this.atWar(p, q)) return 'Frachter kapern geht nur im Krieg';
+    const W = this.W, map = this.map, c = Math.max(6, 0.6 * this.R.warPatrol), cols = Math.ceil(W / c), cell = new Map(); let n = 0;
+    for (const o of this.players) if (o && o.alive && o.cnt[UT.TRADE]) {
+      if (o === p || this.friendly(o, p)) continue;
+      for (const v of o.units) {
+        if (v.type !== UT.TRADE || !v.path || v.captured || !v.dstPort || (o !== q && v.dstPort.owner !== q) || this.friendly(v.dstPort.owner, p)) continue;
+        n++; const seen = new Set();
+        for (let i = 0.25; i < 0.8; i += 0.05) { const t = v.path[Math.floor(v.path.length * i)], k = Math.floor(((t / W) | 0) / c) * cols + Math.floor(t % W / c); if (seen.has(k)) continue; seen.add(k); let e = cell.get(k); if (!e) cell.set(k, e = { t: t, n: 0, k: k }); e.n++; }
+      }
+    }
+    // nothing on its way just now: they wait before its ports, every merchant has to pass there
+    if (!n) for (const v of this.getPorts()) if (v.owner === q) cell.set(v.id, { t: this.offPort(v), n: v.level, k: v.id });
+    const l = Array.from(cell.values()).sort(function (a, b) { return b.n - a.n || a.k - b.k; }), took = []; let done = 0;
+    const free = p.units.filter(function (u) { return u.type === UT.WARSHIP && u.active && (!u.cls || u.cls === 2) && !u.storing && !u.fol; }), used = new Set();
+    if (!free.length) return 'Dafür brauchst du freie Zerstörer oder U-Boote';
+    for (const e of l) {
+      if (done >= 4 || used.size >= free.length) break; const x = e.t % W, y = (e.t / W) | 0; if (took.some(function (o) { return Math.hypot(o[0] - x, o[1] - y) < 2 * c; })) continue;
+      let b = null, bd = Infinity; for (const u of free) { if (used.has(u) || map.wcomp[u.tile] !== map.wcomp[e.t]) continue; const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y); if (d < bd) { bd = d; b = u; } }
+      if (b && this.moveWarship(p, e.t, b.id)) { used.add(b); took.push([x, y]); done++; }
+    }
+    if (!done) return cell.size ? 'Keines deiner Schiffe kommt auf seine Seewege' : q.name + ' hat keinen Hafen';
+    if (p === this.human) this.say(done + (done === 1 ? ' Schiff lauert' : ' Schiffe lauern') + ' auf den Seewegen von ' + q.name, 'info');
+    return '';
+  };
   // Does the contract between a and b get through? Between neighbours always, else no side may be shut in completely.
   Game.prototype.dealWay = function (a, b) {
     if (!(a.shutK >= 1) && !(b.shutK >= 1)) return true;
@@ -14448,6 +14526,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'send': return this.send(p, q, c.g, +c.r);
       case 'want': return this.demand(p, q, c.g, !!c.free);
       case 'block': return this.blockade(p, q);
+      case 'hunt': return this.hunt(p, q);
       case 'sank': return this.sanction(p, q);
       case 'kw': return this.warEco(p, !!c.on);
       case 'fix': return this.fix(p, c.t >= 0 ? c.t | 0 : -1, c.auto === undefined ? undefined : !!c.auto);
@@ -15726,6 +15805,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       for (const q of g.warsOf(p)) if (q.type !== PT.BOT && q.cnt[UT.PORT] > 0 && mine.length >= 2 && mine.length >= q.cnt[UT.WARSHIP] * 0.8) { const s = q.cnt[UT.PORT] / (1 + q.cnt[UT.WARSHIP]); if (s > bs) { bs = s; best = q; } }
       if (best) { if (this.blockQ !== best.id || !mine.some(function (u) { return u.block; })) g.blockade(p, best); this.blockQ = best.id; }
       else if (this.blockQ) { this.blockQ = 0; for (const u of mine) if (u.block) u.block = 0; }
+      // too few for his ports: then his merchants out at sea (src/04h_handel.js, hunt)
+      if (!best) { let q = null; for (const o of g.warsOf(p)) if (o.type !== PT.BOT && o.cnt[UT.PORT] > 0 && (!q || (o.income || 0) > (q.income || 0))) q = o; if (q) g.hunt(p, q); }
     }
     return fleet0.call(this);
   };
@@ -45583,7 +45664,7 @@ G.OBEN_FNS[1]();
     let s = '<div class="hdBar"><i style="width:' + p[0] + '%"></i><span class="' + (p[0] >= H.trade ? 'ok' : '') + '" style="left:' + H.trade + '%">verkauft wieder</span><span class="' + (p[0] >= H.free ? 'ok' : '') + '" style="left:' + H.free + '%">liefert umsonst</span></div>' +
       '<div class="hdL">' + p[1].map(function (e) { return '<span>' + e[0] + '</span><b>' + (e[1] ? '+' + e[1] : '0') + '</b>'; }).join('') + '</div>';
     const out = g.players.length && h.embargo.has(q.id);
-    s += '<div class="wbtns">' + btn('block:' + q.id, G.ui.svg('warship', 16) + 'Häfen blockieren', false, 'Schickt deine nächsten freien Kriegsschiffe vor seine Häfen') + btn('emb:' + q.id + ':' + (out ? 0 : 1), out ? 'Handel wieder erlauben' : 'Handel stoppen') + '</div>';
+    s += '<div class="wbtns">' + btn('block:' + q.id, G.ui.svg('warship', 16) + 'Häfen blockieren', false, 'Schickt deine nächsten freien Kriegsschiffe vor seine Häfen') + btn('hunt:' + q.id, G.ui.svg('ship', 16) + 'Seewege sperren', !g.atWar(h, q), g.atWar(h, q) ? 'Zerstörer und U-Boote kapern die Frachter auf seinen Handelswegen. Die Ladung gehört dir.' : 'Geht nur im Krieg') + btn('emb:' + q.id + ':' + (out ? 0 : 1), out ? 'Handel wieder erlauben' : 'Handel stoppen') + '</div>';
     { const no = g.sanctionWhy(h, q); let n = 0, k = 0, all = 0; for (const o of g.players) if (o && o.alive && o.type !== PT.BOT && o !== q) { all += o.income || 0; if (g.sanctionJoin(o, h, q) || o === h) { n += o === h ? 0 : 1; k += o.income || 0; } }
       s += line('gold', 'Sanktionen der Welt', (q.sanK > 0.02 ? 'Schon ' + Math.round(100 * q.sanK) + ' % der Weltwirtschaft handeln nicht mit ihm. ' : '') + 'Mitmachen würden jetzt ' + n + (n === 1 ? ' Land' : ' Länder') + ', zusammen mit dir ' + Math.round(100 * k / Math.max(1, all)) + ' % der Weltwirtschaft. Er verliert Handelspartner, kauft teurer und verkauft billiger.', btn('sank:' + q.id, 'Ausrufen', !!no, no, n && !no ? 'go' : '')); }
     for (const k of STOCK) {
@@ -45619,6 +45700,7 @@ G.OBEN_FNS[1]();
       case 'send': order({ k: 'send', p: +a[2], g: a[3], r: +a[4], say: G.goodName(a[3]) + ' geschickt' }); break;
       case 'want': order({ k: 'want', p: +a[2], g: a[3], free: +a[4] }); break;
       case 'block': order({ k: 'block', p: +a[2] }); break;
+      case 'hunt': order({ k: 'hunt', p: +a[2] }); break;
       case 'sank': order({ k: 'sank', p: +a[2] }); break;
       case 'emb': order({ k: 'emb', p: +a[2], on: +a[3] }); break;
       case 'kw': order({ k: 'kw', on: +a[2], say: +a[2] ? 'Kriegswirtschaft läuft' : 'Wieder Friedenswirtschaft' }); break;

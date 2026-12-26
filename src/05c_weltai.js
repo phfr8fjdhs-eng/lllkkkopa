@@ -337,6 +337,8 @@
       for (const q of g.warsOf(p)) if (q.type !== PT.BOT && q.cnt[UT.PORT] > 0 && mine.length >= 2 && mine.length >= q.cnt[UT.WARSHIP] * 0.8) { const s = q.cnt[UT.PORT] / (1 + q.cnt[UT.WARSHIP]); if (s > bs) { bs = s; best = q; } }
       if (best) { if (this.blockQ !== best.id || !mine.some(function (u) { return u.block; })) g.blockade(p, best); this.blockQ = best.id; }
       else if (this.blockQ) { this.blockQ = 0; for (const u of mine) if (u.block) u.block = 0; }
+      // too few for his ports: then his merchants out at sea (src/04h_handel.js, hunt)
+      if (!best) { let q = null; for (const o of g.warsOf(p)) if (o.type !== PT.BOT && o.cnt[UT.PORT] > 0 && (!q || (o.income || 0) > (q.income || 0))) q = o; if (q) g.hunt(p, q); }
     }
     return fleet0.call(this);
   };

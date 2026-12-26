@@ -10,6 +10,10 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  322: (g, s) => { for (const a of g.attacks) if (a.active && a.a.tank >= 2) s.a = 1; return !!s.a && (g.lineLv(g.human, 'artil') >= 1); },   // (the picture on the page only: src/06y_leben.js)
+  321: (g) => g.human.units.some((u) => u.type === UT.WARSHIP && u.cls === 5) && g.human.units.some((u) => u.type === UT.SAM && u.cls === 2 && u.built) && g.human.units.some((u) => u.type === UT.SAM && !u.cls && u.rad > 0),
+  320: (g, s) => { const f = g.lv.foes[0]; if (f.sanK > 0.1) s.k = 1; if (g.units.some((u) => u.type === UT.TRADE && u.captured) || f.shutK > 0) s.c = 1; return !!s.k && !!s.c; },
+  319: (g) => g.human.inv && ['geld', 'energie', 'handel', 'technik'].filter((l) => g.human.inv[l] > 0).length >= 2,
   // (26.12.2026: the economy and the war of «Rework», src/04d_welt.js, test/welt.js)
   301: (g) => g.human.inc.some((a) => a.active && !g.guardOf(a, g.human)),
   318: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { s.t.add(u.type); if (u.dogE) s.dog = 1; } return !!s.dog && s.t.has(G.UT.ATOM) && s.t.has(G.UT.HYDRO) && s.t.has(G.UT.SRBM); },

@@ -132,6 +132,34 @@
     if (p === this.human) this.say(done + (done === 1 ? ' Schiff fährt' : ' Schiffe fahren') + ' zur Blockade von ' + q.name, 'info');
     return '';
   };
+  // Cut the sea lanes of q: destroyers and submarines go where most of the merchants from and to its ports pass, and take
+  // what comes along (src/04_units.js brings the cargo home). For whoever cannot hold the water before the ports.
+  Game.prototype.hunt = function (p, q) {
+    if (!q || q === p || q.type === PT.BOT || this.friendly(p, q)) return 'Nicht möglich';
+    if (!this.atWar(p, q)) return 'Frachter kapern geht nur im Krieg';
+    const W = this.W, map = this.map, c = Math.max(6, 0.6 * this.R.warPatrol), cols = Math.ceil(W / c), cell = new Map(); let n = 0;
+    for (const o of this.players) if (o && o.alive && o.cnt[UT.TRADE]) {
+      if (o === p || this.friendly(o, p)) continue;
+      for (const v of o.units) {
+        if (v.type !== UT.TRADE || !v.path || v.captured || !v.dstPort || (o !== q && v.dstPort.owner !== q) || this.friendly(v.dstPort.owner, p)) continue;
+        n++; const seen = new Set();
+        for (let i = 0.25; i < 0.8; i += 0.05) { const t = v.path[Math.floor(v.path.length * i)], k = Math.floor(((t / W) | 0) / c) * cols + Math.floor(t % W / c); if (seen.has(k)) continue; seen.add(k); let e = cell.get(k); if (!e) cell.set(k, e = { t: t, n: 0, k: k }); e.n++; }
+      }
+    }
+    // nothing on its way just now: they wait before its ports, every merchant has to pass there
+    if (!n) for (const v of this.getPorts()) if (v.owner === q) cell.set(v.id, { t: this.offPort(v), n: v.level, k: v.id });
+    const l = Array.from(cell.values()).sort(function (a, b) { return b.n - a.n || a.k - b.k; }), took = []; let done = 0;
+    const free = p.units.filter(function (u) { return u.type === UT.WARSHIP && u.active && (!u.cls || u.cls === 2) && !u.storing && !u.fol; }), used = new Set();
+    if (!free.length) return 'Dafür brauchst du freie Zerstörer oder U-Boote';
+    for (const e of l) {
+      if (done >= 4 || used.size >= free.length) break; const x = e.t % W, y = (e.t / W) | 0; if (took.some(function (o) { return Math.hypot(o[0] - x, o[1] - y) < 2 * c; })) continue;
+      let b = null, bd = Infinity; for (const u of free) { if (used.has(u) || map.wcomp[u.tile] !== map.wcomp[e.t]) continue; const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y); if (d < bd) { bd = d; b = u; } }
+      if (b && this.moveWarship(p, e.t, b.id)) { used.add(b); took.push([x, y]); done++; }
+    }
+    if (!done) return cell.size ? 'Keines deiner Schiffe kommt auf seine Seewege' : q.name + ' hat keinen Hafen';
+    if (p === this.human) this.say(done + (done === 1 ? ' Schiff lauert' : ' Schiffe lauern') + ' auf den Seewegen von ' + q.name, 'info');
+    return '';
+  };
   // Does the contract between a and b get through? Between neighbours always, else no side may be shut in completely.
   Game.prototype.dealWay = function (a, b) {
     if (!(a.shutK >= 1) && !(b.shutK >= 1)) return true;
@@ -339,6 +367,7 @@
       case 'send': return this.send(p, q, c.g, +c.r);
       case 'want': return this.demand(p, q, c.g, !!c.free);
       case 'block': return this.blockade(p, q);
+      case 'hunt': return this.hunt(p, q);
       case 'sank': return this.sanction(p, q);
       case 'kw': return this.warEco(p, !!c.on);
       case 'fix': return this.fix(p, c.t >= 0 ? c.t | 0 : -1, c.auto === undefined ? undefined : !!c.auto);
