@@ -69,9 +69,10 @@
     const troops = Math.min(p.troops - g.maxTroops(p) * this.reserve * 0.6, at.troops * (this.tooStrong(at.a) ? 1 : 1.5));
     return troops >= 1 && !!g.attack(p, at.a.id, troops, -1);
   };
+  A.ripe = function () { if (this.bold === undefined) this.bold = P_.bold[0] + (P_.bold[1] - P_.bold[0]) * this.g.rng.next(); return this.age() >= this.bold; };   // its economy is large enough for a war of its own choice
   A.sail = function (plan, want) {
     const g = this.g, q = plan.tid ? g.players[plan.tid] : null;
-    if (g.eco && q && (this.tooFew(q, want) || this.tooStrong(q))) return false;
+    if (g.eco && q && (this.tooFew(q, want) || this.tooStrong(q) || (q.type !== PT.BOT && !g.atWar(this.p, q) && !this.ripe()))) return false;
     return sail0.call(this, plan, want);
   };
   A.choose = function (list) {
@@ -89,8 +90,7 @@
     if (this.nextWar === undefined) this.nextWar = T + g.rng.int(0, P_.pause[0] * 3);   // (first when it may at all, langWarOpen; not all in the same minute)
     // first the economy: with a small one it takes only bots and defends itself (no clock: its own income decides, and each
     // nation has its own mark). So the first minutes belong to building (Lenno, 26.12.2026)
-    if (this.bold === undefined) this.bold = P_.bold[0] + (P_.bold[1] - P_.bold[0]) * g.rng.next();
-    if (this.age() < this.bold) return null;
+    if (!this.ripe()) return null;
     if (T < this.nextWar || q.troops > p.troops * (P_.ahead[0] + (P_.ahead[1] - P_.ahead[0]) * within(this.age() / 60, 0, 1))) return null;
     if (g.warsOf(p).some(function (o) { return o.type !== PT.BOT && o.alive; }) && !g.rng.chance(4)) return null;
     const k = within(this.age() / 60, 0, 1);

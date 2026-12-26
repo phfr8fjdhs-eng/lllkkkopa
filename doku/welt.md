@@ -49,6 +49,7 @@ Fenster «Wirtschaft», Seite «Investieren» (oder der Hammer in der Leiste). V
 - Die Schritte einer Linie bringen 40, 60, 90, 130 und 180 % mehr (Technik 8 bis 35 % auf alles). Sie bauen 45 bis 150 Sekunden.
 - Grosse Länder zahlen mehr (bis das 2,5-Fache). Jedes Land, das ein Projekt schon hat, macht es für die andern 5 % billiger, höchstens 55 %: Wer hinten liegt, holt so auf.
 - Die Seite zeigt zu jedem Projekt, was es dir jetzt bringt und nach wie vielen Minuten es bezahlt ist. Seite «Finanzen»: die Kurve deines Einkommens.
+- **Erst aufbauen, dann Krieg:** Eine Nation beginnt eigene Kriege erst, wenn ihre Wirtschaft so weit ist wie sonst etwa bei Minute 9 bis 20, jede hat ihre eigene Marke (`ripe`, `G.AI_WELT.bold`). Vorher nimmt sie Bots und wehrt sich. Gemessen bei Minute 8: vorher 35 Reiche im Krieg, jetzt 0 bis 4. Schuld waren vor allem Landungen mit Booten, die jede Regel umgingen.
 - Nationen legen für Forschung ein Viertel der Einnahmen zur Seite (`S_.nat`), für Waffen 10 bis 45 %, und sparen auf ein Projekt, wenn es schneller zurückzahlt als zwei Stufen.
 
 ### Preise und echte Vorbilder
