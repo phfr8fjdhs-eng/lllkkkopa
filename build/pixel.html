@@ -6167,9 +6167,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         const g = Q.g, p = Q.me, f = Q.foe[0], w = 75, l = [], m = []; p.tech = {}; f.tech = {};
         for (const k of ['Lwehr1', 'Lartil1', 'Lerdk1', 'Langriff1']) g.techDone(p, k); for (const k of ['Lwehr1', 'Lartil1']) g.techDone(f, k);
         for (let i = 0; i < 15; i++) { l.push((12 + i) * w + 39 + (i > 4 && i < 10 ? 1 : 0)); m.push((13 + i) * w + 35 - (i > 8 ? 1 : 0)); }
-        g.trench(f, l); g.trench(p, m); p.cas = 10; p.tank = 10; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+        g.trench(f, l); g.trench(p, m); p.cas = 20; p.tank = 10; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
       }]],
-      loop: [25, 70, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 900000); p.cas = 10; p.tank = 10; g.attack(p, f.id, p.troops * 0.45, -1, 82 * g.W + 192, 2, 82 * g.W + 147); }]
+      loop: [25, 70, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 900000); p.cas = 20; p.tank = 10; g.attack(p, f.id, p.troops * 0.45, -1, 82 * g.W + 192, 2, 82 * g.W + 147); }]
     },
     {
       n: 307, date: '26.12.2026', title: 'Rework: Gegen jede Waffe gibt es eine Antwort', lang: true, rework: true, pixel: true, eco: true, fog: false,
