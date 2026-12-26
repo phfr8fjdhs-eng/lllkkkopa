@@ -1218,6 +1218,7 @@
       $('sGold').textContent = game.opts.infiniteGold ? '∞' : fmt(h.gold);
       // mode «Markt»: what the factories buy goes off at once each second; the line shows what is left
       const war = game.lang ? showWar(h) : 0;
+      if (game.lang) showAtk(h, out); else $('atkBox').hidden = true;
       const net = game.goldRate(h) * 10 - (game.markt ? h.mkBuy | 0 : 0) - war;
       $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
@@ -1262,9 +1263,33 @@
   }
   function warRate(h) {
     if (game.opts.infiniteGold) return 0;
+    return atkRate(h) + repRate(h);
+  }
+  function atkRate(h) {
     let r = 0;
-    for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid], game, h);
-    return r + repRate(h);
+    if (!game.opts.infiniteGold) for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid]);
+    return r;
+  }
+  // 26.12.2026: the two big numbers over the army (long game, always there): the troops out in attacks
+  // (boats too, as in the bar) and what the attacks cost a second. With nothing out the right one says
+  // what an attack with the share now picked would cost. Read only from the mirror.
+  let atkShown = '';
+  function showAtk(h, out) {
+    const box = $('atkBox'), on = out >= 1, free = game.opts.infiniteGold;
+    let lost = 0;
+    for (const a of h.out) if (a.active && a.sum > a.troops) lost += a.sum - a.troops;
+    const rate = on ? atkRate(h) : free ? 0 : Math.max(0, h.troops * ratio) * G.LANG.warGold / 1000;
+    const dry = on && game.ticks - (h.warDry || -1e9) <= 20;
+    const t = fmtT(on ? out : 0), g = (rate >= 1 ? '−' : '') + fmt(rate);
+    const ts = 'im Angriff' + (lost >= 10 ? ' · ' + fmtT(lost) + ' gefallen' : '');
+    const gs = dry ? 'kein Gold, Angriff schrumpft' : on ? (rate >= 1 ? 'Gold/s kostet der Angriff' : 'Gold/s, kostet nichts') : 'Gold/s würden ' + fmtT(h.troops * ratio) + ' kosten';
+    const key = t + '|' + g + '|' + ts + '|' + gs;
+    box.hidden = false;
+    if (key === atkShown) return;
+    atkShown = key;
+    box.classList.toggle('on', on); box.classList.toggle('dry', dry);
+    $('atkTroops').textContent = t; $('atkTroopsSub').textContent = ts;
+    $('atkGold').textContent = g; $('atkGoldSub').textContent = gs;
   }
   function showWar(h) {
     const box = $('warBox');
@@ -1286,7 +1311,7 @@
   // what one more second of war against q costs at the share now picked (for the strip at the top)
   function warHint(q) {
     if (!game.lang || game.opts.infiniteGold || !q) return '';
-    const c = G.warCost(game.human.troops * ratio, q, game, game.human);
+    const c = G.warCost(game.human.troops * ratio, q);
     return c >= 1 ? 'kostet ' + fmt(c) + ' Gold/s' : '';
   }
 

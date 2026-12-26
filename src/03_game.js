@@ -152,7 +152,6 @@
   //   siloUp, samUp   the same for silos and air defences; bombUp: every bomb of a kind you fired makes
   //             your next one dearer; arsUp: price of the other weapons against before
   //   rampFrom, rampSpan  the war gets hard between these ticks of play (langRamp 0 to 1)
-  //   warRamp   the gold of an attack: x 1 to 1 + warRamp with the ramp
   //   frontLoss, frontPace  a whole-front attack on a nation or player at full ramp: losses x (1 + frontLoss),
   //             pace x (1 - frontPace); a wedge or section is spared
   //   gross     share of the world's land at which a realm's attacks run at half pace (langGross)
@@ -162,7 +161,7 @@
   //   prepTicks, prepLoss, prepTime, prepMom  a planned arrow ripens for prepTicks: losses, time less, more momentum
   G.LANG = {
     cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.12, samCost: 1200000, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
-    rampFrom: 4800, rampSpan: 9600, warRamp: 3, frontLoss: 1, frontPace: 0.4, gross: 0.12,
+    rampFrom: 4800, rampSpan: 9600, frontLoss: 1, frontPace: 0.4, gross: 0.12,
     prepTicks: 600, prepLoss: 0.35, prepTime: 0.25, prepMom: 0.4, breakWide: 1, breakR: 0.6, breakPrep: 0.6,
     world: 0.5, pixSea: 0.6, reSea: 0.45, reTrade: 0.75, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
@@ -256,12 +255,12 @@
     // gone almost at once
     pocketShare: 0.05, pocketAll: 200,
     // Plan 4, step 1 (16.12.2026, doku/plan-4-wirtschaft.md): war costs gold. A running attack on a realm
-    // costs warGold gold per 1000 of its troops a second (counted as inside, 100 per 1000 shown; 25.12.2026: 10, was 8, until 17.12.2026 5) (on a bot warBot of it, free land nothing);
+    // costs warGold gold per 1000 of its troops a second (counted as inside, 300 per 1000 shown; the same the whole game and for every size of realm; 26.12.2026: 30, was 10 and rose to 40 with the time of play, until 25.12.2026 8, until 17.12.2026 5) (on a bot warBot of it, free land nothing);
     // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
-    warGold: 10, warBot: 0.5, warStarve: 0.05, warReset: 200,
+    warGold: 30, warBot: 0.5, warStarve: 0.05, warReset: 200,
     // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
     // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
     // defence factor a cell keeps (cDef)

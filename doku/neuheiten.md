@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 288 | 26.12. | Langes Spiel: Angriffe kosten dreimal so viel, gross angezeigt | Ein Angriff läuft, im Truppenfeld stehen gross die Truppen im Angriff und die Kosten pro Sekunde |
 | 287 | 26.12. | Langes Spiel: Flugplatz und Flugabwehr billiger | Flugplatz, Flugabwehr und Silo stehen da; die Karte zeigt die neuen Preise |
 | 286 | 26.12. | Langes Spiel: Raketen und Bomber zerstören Gebäude nicht mehr ganz | Alle 80 s Marschflugkörper auf zwei Fabriken: eine ist kurz ausser Betrieb, die andere bekommt ihre Stufen zurück |
 | 285 | 26.12. | Langes Spiel: Angriffe stehen nicht mehr still | Alle 30 s ein Angriff mit 23 000 Truppen durch eine schmale Stelle: Er geht Schritt für Schritt weiter |

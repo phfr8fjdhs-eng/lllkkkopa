@@ -554,9 +554,10 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 
 ## Krieg kostet Gold (16.12.2026, Plan 4 Schritt 1)
 Wunsch aus dem Gespräch: Truppen wachsen gratis nach, darum ist Angreifen immer die einfachste Lösung. Jetzt kostet der Krieg selbst.
-- Ein laufender Angriff auf ein Reich kostet 100 Gold pro 1000 Truppen (wie angezeigt) und Sekunde (bis 25.12.2026: 80, bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
+- Ein laufender Angriff auf ein Reich kostet 300 Gold pro 1000 Truppen (wie angezeigt) und Sekunde, das ganze Spiel und für jede Grösse gleich (bis 26.12.2026: 100, mit der Zeit bis 400, für grosse Reiche noch mehr; bis 25.12.2026: 80, bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
 - Beute: Wer ein Reich ganz erobert, bekommt nur das Gold, das es noch hat (bei Bots und Spielern die Hälfte), keine Prämie pro Feld mehr (`bounty` gibt 0; zuerst ein Drittel davon, seit 16.12.2026 Szene 232 nichts). Land bringt kein Gold: Am 16.12.2026 brachte es zuerst 0,09 · Felder^0,75 pro Tick; am selben Tag wieder entfernt (Szene 230), weil es die Kosten des Kriegs nur ausgleichen würde.
 - Nationen schicken nur, was sie 30 Sekunden lang bezahlen können (`G.AI_WAR_SECS`).
+- Zwei grosse Zahlen bei der Armee (`#atkBox`, `showAtk`): Truppen im Angriff mit den Gefallenen und Gold pro Sekunde. Ohne Angriff steht dort, was die gewählten Prozent kosten würden.
 - Oben links über der Rangliste: was die Angriffe gerade kosten (zählt weiter, wenn man innert 20 s wieder angreift, sonst beginnt es neu) und «Kriegskosten gesamt»; dieselbe Summe im Endfenster.
 - Zahlen, Messung und die nächsten Schritte: `doku/plan-4-wirtschaft.md`. Szene «Änderungen» 226. Prüfung in `test/lang.js`.
 
@@ -604,7 +605,7 @@ Wunsch Lenno: weniger truppenlastig, alles teurer und nach oben steigend, kleine
 | Atombombe, Wasserstoffbombe | | 9M, 60M, jede weitere eigene x 1.25, x 1.35 (`bombUp`) |
 | übrige Raketen | | doppelt (`arsUp`, `price`) |
 | dritte Uni | 1M | 3M (`uniUp`) |
-| Gold für einen Angriff | | steigt von Minute 8 bis 24 auf das Vierfache (`warRamp`) |
+| Gold für einen Angriff | | bleibt gleich (bis 26.12.2026 stieg es von Minute 8 bis 24 auf das Vierfache) |
 | ganze Front gegen ein Land | | in derselben Zeit bis doppelte Verluste, 40 % langsamer (`frontLoss`, `frontPace`) |
 | grosses Reich | | mehr Verluste, langsamer, teurer; halbes Tempo bei 12 % der Welt (`gross`) |
 | Tempo gegen ein Land | 0.6 | 0.5 (`attackPace`) |

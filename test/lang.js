@@ -35,6 +35,7 @@ check('Obergrenze pro Sekunde ab ' + G.LANG.capFrom + ' Feldern', near(b.capOf(b
   const PT = G.PT, L = G.LANG, nat = { type: PT.NATION }, bot = { type: PT.BOT };
   check('Krieg kostet Gold pro Truppe', near(G.warCost(1e6, nat), L.warGold * 1000) && near(G.warCost(1e6, bot), L.warGold * 1000 * L.warBot) && G.warCost(1e6, null) === 0, G.fmt(G.warCost(1e6, nat)) + ' Gold/s für 1M Truppen (angezeigt 100K)');
   const p = { type: PT.NATION, gold: 1e6, tiles: 0 }, at = { troops: 1e6 }, T0 = b.ticks;
+  { const T1 = b.ticks, was = G.warCost(1e6, nat); b.ticks = T1 + 60000; check('Krieg kostet spät gleich viel wie früh', G.warCost(1e6, nat, b, p) === was && L.warGold === 30, G.fmt(was)); b.ticks = T1; }
   for (let i = 0; i < 10; i++) b.warPay(at, p, nat);
   check('eine Sekunde Krieg', near(p.gold, 1e6 - L.warGold * 1000) && near(p.warNow, L.warGold * 1000) && near(p.warSum, p.warNow) && at.troops === 1e6, G.fmt(1e6 - p.gold) + ' Gold');
   p.warLast = T0 - L.warReset - 1; b.warPay(at, p, nat);

@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Angriffe kosten dreimal so viel, immer gleich, gross angezeigt (26.12.2026, Szene 288, Langes Spiel)
+Blackout: «die Kosten für den Angriff sollten viel teurer werden, und es sollte nicht im Spiel weiter raufgehen», «sagen wir dreimal so teuer», «die Zahl sollte relativ gross sein».
+- `G.LANG.warGold` 30 statt 10: 300 Gold pro 1000 Truppen und Sekunde. `warRamp` ist weg, der Aufschlag für grosse Reiche beim Gold auch. Früh ist Krieg damit dreimal so teuer, ab etwa Minute 19 eher billiger als vorher (bis 400, für grosse Reiche mehr). Bots die Hälfte, freies Land nichts. Mehr Verluste und langsameres Vorrücken für grosse Reiche und spät im Spiel (`warMul`) bleiben.
+- Raketen, Bomber und Schiffe kosten gleich viel wie vorher.
+- Gemessen (Europa, Startwert 7, Nationen): Kriegsgold pro Nation nach 10 Minuten 389K statt 246K, nach 20 Minuten 1,27 statt 1,10 Mio., nach 30 Minuten 2,35 statt 3,23 Mio. Das grösste Reich hatte nach 30 Minuten 23 statt 11 % des Landes (Startwert 3: 17 %, ohne Vergleich). Beobachten: der Aufschlag fürs Gold bremste grosse Reiche.
+- Zwei grosse Zahlen bei der Armee (`#atkBox`).
+- `claude/festive-newton-ucdtri` ändert `G.warCost` auch (Kosten nach Einkommen): beim Zusammenführen diese Regel behalten oder neu entscheiden.
+
 ## Kein Stillstand mehr, Gebäude nur noch kaputt, billigere Flugplätze (26.12.2026, Szenen 285 bis 287, Langes Spiel)
 Drei Wünsche von Blackout.
 - **Stillstand** («dann steht 23 000 Truppen, und es ist einfach Stillstand»): lag an «Stücke 4×4». Ein Stück wurde auf einmal für 16 Felder bezahlt, danach wartete der Angriff die Schuld ab. Gemessen (23 000 Truppen, schmale und breite Front, längster Halt): gegen ein Land 4,7 bis 5,7 s (ohne Stücke 1,3 bis 3,2 s), freies Land 1,8 bis 3,0 s (0,1 s). Neu ist die Schuld begrenzt: `G.LANG.cellWait` 15 Takte, `cellFree` 4 Takte (`tickAttack`). Danach 1,5 s und 0,4 s. `test/kampf.js zellen`: Tempo auf breiter Front höchstens 3 % neben Feldern, Verluste gleich. An schmalen Stellen fällt das Land dadurch etwa 12 bis 14 % früher.

@@ -831,11 +831,10 @@
   // ---------- plan 4, step 1: war costs gold ----------
   // What an attack of `troops` on t costs a second (G.LANG.warGold per 1000 troops; on a bot warBot).
   // Read by the page too (the counter top left, the estimate before an attack).
-  // With the game and the attacker (24.12.2026) also by the time of play (langRamp: early wars are cheap,
-  // later ones dear) and the size of the attacker (langGross).
-  G.warCost = function (troops, t, g, a) {
+  // 26.12.2026: one price the whole game (no more by the time of play or the size of the attacker).
+  G.warCost = function (troops, t) {
     const L = G.LANG;
-    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) * (g ? (1 + L.warRamp * g.langRamp()) * (1 + 2 * (a ? g.langGross(a) : 0)) : 1) : 0;
+    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) : 0;
   };
   // 0 while wars are easy (the early game), 1 from G.LANG.rampFrom + rampSpan ticks of play on.
   Game.prototype.langRamp = function () {
@@ -935,7 +934,7 @@
   // on (starts over after G.LANG.warReset ticks without paying), p.warSum for the whole game.
   Game.prototype.warPay = function (at, a, t) {
     if (a.type === PT.HUMAN && this.opts.infiniteGold) return;
-    const L = G.LANG, c = G.warCost(at.troops, t, this, a) / 10;
+    const L = G.LANG, c = G.warCost(at.troops, t) / 10;
     if (!(c > 0)) return;
     const paid = Math.min(c, Math.max(0, a.gold));
     a.gold -= paid;

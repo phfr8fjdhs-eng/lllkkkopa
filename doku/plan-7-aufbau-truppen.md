@@ -12,7 +12,7 @@ Stand 26.12.2026, aus dem Gespräch mit Blackout. **Nichts davon ist gebaut.** Z
 
 **Städte bringen fast kein Gold:** 1800 pro Minute und Stufe, das Grundeinkommen ist 90 000. Eine Stadt der Stufe 1 ist nach 69 Minuten bezahlt, Fabrik mit Stadt nach 1 Minute, Hafen 3 mit fernem Partner nach 1,4 (`test/lohnt.js`, 5 Minuten, ein Startwert).
 
-**Krieg ist heute früh billig und spät teuer** (`warRamp` 3, `rampFrom` 8 min, `rampSpan` 16 min). Das ist das Gegenteil von Wunsch 1.
+**Krieg war früh billig und spät teuer.** Seit 26.12.2026 (Szene 288) kostet ein Angriff immer 300 Gold pro 1000 Truppen und Sekunde. Waffen bleiben im Preis gleich.
 
 ## Vorsicht
 - `claude/zuschauen-alles` hebt den Sockel `troopBase` von 150 000 auf 200 000 und nimmt das Land heraus. Für kleine Länder wie Dänemark wird das Limit dadurch noch höher (Nationen: Sockel 30 000 statt 22 500). Vor dem Zusammenführen mit Schritt 1 abstimmen.
@@ -21,7 +21,7 @@ Stand 26.12.2026, aus dem Gespräch mit Blackout. **Nichts davon ist gebaut.** Z
 ## Schritte
 1. **Truppen verständlich.** Nationen: Sockel 10 000 (angezeigt) statt 22 500, kein Truppenbonus für geschenkte Forschung. Stadtstufe bleibt 6000. In der Karte eines Landes eine Zeile «Truppen: Grundstock, Städte, Forschung». Messen: Leben kleine Nationen nach 10 Minuten noch (Europa und Erde, 3 Startwerte, vorher und nachher)?
 2. **Städte lohnen sich:** Gold pro Stadtstufe rauf (Vorschlag 20 000 pro Minute, dann ist Stufe 1 nach 6 Minuten bezahlt), Bahn dafür weniger. Zusammen mit Plan 6 Schritt 2.
-3. **Aufbauphase:** Die ersten 12 Minuten greifen Nationen keine Spieler an, und Angriffe auf Länder kosten in dieser Zeit das Dreifache. Danach wird Krieg nicht mehr teurer mit der Zeit (`warRamp` 0). Freies Land und Bots bleiben offen. Messen: wann fällt die erste Nation, wie lang dauert die Partie?
+3. **Aufbauphase:** Die ersten 12 Minuten greifen Nationen keine Spieler an. Der Preis eines Angriffs bleibt immer gleich (gebaut, Szene 288). Freies Land und Bots bleiben offen. Messen: wann fällt die erste Nation, wie lang dauert die Partie?
 4. **Vorbereitung zahlt sich aus:** nichts Neues bauen, bevor 1 bis 3 gespielt sind. Danach prüfen, ob Flugplatz, Radar und Forschung im ersten Krieg wirklich zählen.
 
 ## Startnachricht (zum Kopieren)

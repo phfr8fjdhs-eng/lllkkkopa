@@ -145,6 +145,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #incLine[hidden] { display: none; }
 #incLine span { display: inline-flex; align-items: center; gap: 5px; }
 #incLine svg { color: var(--muted); }
+/* the troops out in attacks and what they cost (26.12.2026): the biggest numbers of the panel */
+#atkBox { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; padding: 9px 10px 7px; border-radius: 9px; background: rgba(0, 0, 0, 0.28); }
+#atkBox[hidden] { display: none; }
+#atkBox > div { min-width: 0; }
+#atkBox b { display: block; font: 700 29px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+#atkBox small { display: block; margin-top: 3px; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+#atkBox.on #atkTroops { color: #f0a840; }
+#atkBox.on #atkGold { color: #ff8a7a; }
+#atkBox.on small { color: var(--ink); }
+#atkBox.dry #atkGoldSub { color: #ffb347; }
 .popRow { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font: 600 11px var(--display); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .popRow #popTxt { font: 600 13.5px var(--display); letter-spacing: .02em; text-transform: none; color: var(--ink); font-variant-numeric: tabular-nums; }
 #popBar { position: relative; height: 6px; margin-top: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
@@ -1029,6 +1039,10 @@ body.pix #peek { top: var(--peekTop, 8px); }
           <div class="stat"><span id="icTroops"></span><div><b id="sTroops">0</b><small id="sTroopsSub">Truppen</small></div></div>
           <div class="stat gold" id="statGold"><span id="icGold"></span><div><b id="sGold">0</b><small id="sGoldSub">Gold</small></div><span id="goldPop" aria-hidden="true"></span></div>
           <div class="stat tech" id="statTech" hidden><div><b id="sTech">0</b><small id="sTechSub">Forschung</small></div></div>
+        </div>
+        <div id="atkBox" hidden title="Truppen, die gerade angreifen, und was sie pro Sekunde kosten">
+          <div><b id="atkTroops">0</b><small id="atkTroopsSub">im Angriff</small></div>
+          <div><b id="atkGold">0</b><small id="atkGoldSub">Gold/s</small></div>
         </div>
         <div class="popRow"><span>Armee</span><span id="popTxt"></span></div>
         <div id="popBar" title="Truppen daheim (blau) und im Angriff (orange), gemessen am Höchststand"><i id="popHome"></i><i id="popOut"></i></div><div id="popMark" hidden></div>
@@ -2223,7 +2237,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   siloUp, samUp   the same for silos and air defences; bombUp: every bomb of a kind you fired makes
   //             your next one dearer; arsUp: price of the other weapons against before
   //   rampFrom, rampSpan  the war gets hard between these ticks of play (langRamp 0 to 1)
-  //   warRamp   the gold of an attack: x 1 to 1 + warRamp with the ramp
   //   frontLoss, frontPace  a whole-front attack on a nation or player at full ramp: losses x (1 + frontLoss),
   //             pace x (1 - frontPace); a wedge or section is spared
   //   gross     share of the world's land at which a realm's attacks run at half pace (langGross)
@@ -2233,7 +2246,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   prepTicks, prepLoss, prepTime, prepMom  a planned arrow ripens for prepTicks: losses, time less, more momentum
   G.LANG = {
     cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.12, samCost: 1200000, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
-    rampFrom: 4800, rampSpan: 9600, warRamp: 3, frontLoss: 1, frontPace: 0.4, gross: 0.12,
+    rampFrom: 4800, rampSpan: 9600, frontLoss: 1, frontPace: 0.4, gross: 0.12,
     prepTicks: 600, prepLoss: 0.35, prepTime: 0.25, prepMom: 0.4, breakWide: 1, breakR: 0.6, breakPrep: 0.6,
     world: 0.5, pixSea: 0.6, reSea: 0.45, reTrade: 0.75, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
@@ -2327,12 +2340,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // gone almost at once
     pocketShare: 0.05, pocketAll: 200,
     // Plan 4, step 1 (16.12.2026, doku/plan-4-wirtschaft.md): war costs gold. A running attack on a realm
-    // costs warGold gold per 1000 of its troops a second (counted as inside, 100 per 1000 shown; 25.12.2026: 10, was 8, until 17.12.2026 5) (on a bot warBot of it, free land nothing);
+    // costs warGold gold per 1000 of its troops a second (counted as inside, 300 per 1000 shown; the same the whole game and for every size of realm; 26.12.2026: 30, was 10 and rose to 40 with the time of play, until 25.12.2026 8, until 17.12.2026 5) (on a bot warBot of it, free land nothing);
     // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
-    warGold: 10, warBot: 0.5, warStarve: 0.05, warReset: 200,
+    warGold: 30, warBot: 0.5, warStarve: 0.05, warReset: 200,
     // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
     // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
     // defence factor a cell keeps (cDef)
@@ -6388,6 +6401,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 288, date: '26.12.2026', title: 'Langes Spiel: Angriffe kosten dreimal so viel, gross angezeigt', lang: true, zellen: true, fog: false,
+      text: 'Ein Angriff kostet jetzt 300 statt 100 Gold pro 1000 Truppen und Sekunde, dafür das ganze Spiel gleich viel. Vorher stieg der Preis mit der Zeit bis auf 400. Gegen Bots gilt die Hälfte, freies Land kostet nichts. Zwei grosse Zahlen bei deiner Armee zeigen, wie viele Truppen angreifen und was das pro Sekunde kostet.',
+      map: { w: 300, h: 180, seed: 988, shapes: [rect(6, 8, 130, 172), rect(130, 60, 170, 120), rect(170, 8, 294, 172)] },
+      me: { x: 60, y: 90, box: [0, 0, 150, 180], troops: 600000, gold: 5000000 },
+      foes: [{ name: 'Varnholm', x: 230, y: 90, box: [150, 0, 300, 180], troops: 700000 }],
+      allow: ALL, quest: none, cam: [150, 90, 4],
+      loop: [4, 30, function (Q) { Q.g.immuneUntil = 0; Q.me.troops = Math.max(Q.me.troops, 500000); Q.me.gold = Math.max(Q.me.gold, 3000000); if (Q.foe[0]) Q.g.attack(Q.me, Q.foe[0].id, 230000, -1, -1, 0); }]
+    },
     {
       n: 287, date: '26.12.2026', title: 'Langes Spiel: Flugplatz und Flugabwehr billiger', lang: true,
       text: 'Ein Flugplatz bis Stufe 5 kostet zusammen 11 statt 24 Millionen, eine Flugabwehr bis Stufe 5 noch 13 statt 17 Millionen. Flugplätze machen Raketensilos nicht mehr teurer und umgekehrt, Radare die Flugabwehr auch nicht. Öffne die Karte des Flugplatzes und schau die Preise an.',
@@ -11255,11 +11277,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- plan 4, step 1: war costs gold ----------
   // What an attack of `troops` on t costs a second (G.LANG.warGold per 1000 troops; on a bot warBot).
   // Read by the page too (the counter top left, the estimate before an attack).
-  // With the game and the attacker (24.12.2026) also by the time of play (langRamp: early wars are cheap,
-  // later ones dear) and the size of the attacker (langGross).
-  G.warCost = function (troops, t, g, a) {
+  // 26.12.2026: one price the whole game (no more by the time of play or the size of the attacker).
+  G.warCost = function (troops, t) {
     const L = G.LANG;
-    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) * (g ? (1 + L.warRamp * g.langRamp()) * (1 + 2 * (a ? g.langGross(a) : 0)) : 1) : 0;
+    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) : 0;
   };
   // 0 while wars are easy (the early game), 1 from G.LANG.rampFrom + rampSpan ticks of play on.
   Game.prototype.langRamp = function () {
@@ -11359,7 +11380,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // on (starts over after G.LANG.warReset ticks without paying), p.warSum for the whole game.
   Game.prototype.warPay = function (at, a, t) {
     if (a.type === PT.HUMAN && this.opts.infiniteGold) return;
-    const L = G.LANG, c = G.warCost(at.troops, t, this, a) / 10;
+    const L = G.LANG, c = G.warCost(at.troops, t) / 10;
     if (!(c > 0)) return;
     const paid = Math.min(c, Math.max(0, a.gold));
     a.gold -= paid;
@@ -12120,7 +12141,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     let troops = p.troops - g.maxTroops(p) * (target ? this.reserve : this.expand);
     // «Langes Spiel», plan 4: war costs gold; a nation sends no more than it can keep supplied for
     // G.AI_WAR_SECS seconds (src/04c_lang.js, warCost)
-    if (g.lang && target) troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target, g, p) * G.AI_WAR_SECS));
+    if (g.lang && target) troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target) * G.AI_WAR_SECS));
     if (troops < 1) return false;
     return !!g.attack(p, target ? target.id : 0, troops, -1);
   };
@@ -36914,6 +36935,7 @@ G.OBEN_FNS[1]();
       $('sGold').textContent = game.opts.infiniteGold ? '∞' : fmt(h.gold);
       // mode «Markt»: what the factories buy goes off at once each second; the line shows what is left
       const war = game.lang ? showWar(h) : 0;
+      if (game.lang) showAtk(h, out); else $('atkBox').hidden = true;
       const net = game.goldRate(h) * 10 - (game.markt ? h.mkBuy | 0 : 0) - war;
       $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
@@ -36958,9 +36980,33 @@ G.OBEN_FNS[1]();
   }
   function warRate(h) {
     if (game.opts.infiniteGold) return 0;
+    return atkRate(h) + repRate(h);
+  }
+  function atkRate(h) {
     let r = 0;
-    for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid], game, h);
-    return r + repRate(h);
+    if (!game.opts.infiniteGold) for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid]);
+    return r;
+  }
+  // 26.12.2026: the two big numbers over the army (long game, always there): the troops out in attacks
+  // (boats too, as in the bar) and what the attacks cost a second. With nothing out the right one says
+  // what an attack with the share now picked would cost. Read only from the mirror.
+  let atkShown = '';
+  function showAtk(h, out) {
+    const box = $('atkBox'), on = out >= 1, free = game.opts.infiniteGold;
+    let lost = 0;
+    for (const a of h.out) if (a.active && a.sum > a.troops) lost += a.sum - a.troops;
+    const rate = on ? atkRate(h) : free ? 0 : Math.max(0, h.troops * ratio) * G.LANG.warGold / 1000;
+    const dry = on && game.ticks - (h.warDry || -1e9) <= 20;
+    const t = fmtT(on ? out : 0), g = (rate >= 1 ? '−' : '') + fmt(rate);
+    const ts = 'im Angriff' + (lost >= 10 ? ' · ' + fmtT(lost) + ' gefallen' : '');
+    const gs = dry ? 'kein Gold, Angriff schrumpft' : on ? (rate >= 1 ? 'Gold/s kostet der Angriff' : 'Gold/s, kostet nichts') : 'Gold/s würden ' + fmtT(h.troops * ratio) + ' kosten';
+    const key = t + '|' + g + '|' + ts + '|' + gs;
+    box.hidden = false;
+    if (key === atkShown) return;
+    atkShown = key;
+    box.classList.toggle('on', on); box.classList.toggle('dry', dry);
+    $('atkTroops').textContent = t; $('atkTroopsSub').textContent = ts;
+    $('atkGold').textContent = g; $('atkGoldSub').textContent = gs;
   }
   function showWar(h) {
     const box = $('warBox');
@@ -36982,7 +37028,7 @@ G.OBEN_FNS[1]();
   // what one more second of war against q costs at the share now picked (for the strip at the top)
   function warHint(q) {
     if (!game.lang || game.opts.infiniteGold || !q) return '';
-    const c = G.warCost(game.human.troops * ratio, q, game, game.human);
+    const c = G.warCost(game.human.troops * ratio, q);
     return c >= 1 ? 'kostet ' + fmt(c) + ' Gold/s' : '';
   }
 

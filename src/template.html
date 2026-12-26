@@ -145,6 +145,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #incLine[hidden] { display: none; }
 #incLine span { display: inline-flex; align-items: center; gap: 5px; }
 #incLine svg { color: var(--muted); }
+/* the troops out in attacks and what they cost (26.12.2026): the biggest numbers of the panel */
+#atkBox { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; padding: 9px 10px 7px; border-radius: 9px; background: rgba(0, 0, 0, 0.28); }
+#atkBox[hidden] { display: none; }
+#atkBox > div { min-width: 0; }
+#atkBox b { display: block; font: 700 29px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+#atkBox small { display: block; margin-top: 3px; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+#atkBox.on #atkTroops { color: #f0a840; }
+#atkBox.on #atkGold { color: #ff8a7a; }
+#atkBox.on small { color: var(--ink); }
+#atkBox.dry #atkGoldSub { color: #ffb347; }
 .popRow { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font: 600 11px var(--display); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .popRow #popTxt { font: 600 13.5px var(--display); letter-spacing: .02em; text-transform: none; color: var(--ink); font-variant-numeric: tabular-nums; }
 #popBar { position: relative; height: 6px; margin-top: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
@@ -1029,6 +1039,10 @@ body.pix #peek { top: var(--peekTop, 8px); }
           <div class="stat"><span id="icTroops"></span><div><b id="sTroops">0</b><small id="sTroopsSub">Truppen</small></div></div>
           <div class="stat gold" id="statGold"><span id="icGold"></span><div><b id="sGold">0</b><small id="sGoldSub">Gold</small></div><span id="goldPop" aria-hidden="true"></span></div>
           <div class="stat tech" id="statTech" hidden><div><b id="sTech">0</b><small id="sTechSub">Forschung</small></div></div>
+        </div>
+        <div id="atkBox" hidden title="Truppen, die gerade angreifen, und was sie pro Sekunde kosten">
+          <div><b id="atkTroops">0</b><small id="atkTroopsSub">im Angriff</small></div>
+          <div><b id="atkGold">0</b><small id="atkGoldSub">Gold/s</small></div>
         </div>
         <div class="popRow"><span>Armee</span><span id="popTxt"></span></div>
         <div id="popBar" title="Truppen daheim (blau) und im Angriff (orange), gemessen am Höchststand"><i id="popHome"></i><i id="popOut"></i></div><div id="popMark" hidden></div>
