@@ -229,7 +229,7 @@
   G.NEUES = [
     {
       n: 313, date: '26.12.2026', title: 'Rework: Keine Zeitsperren mehr, nur noch der Preis zählt', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 25 % des Landes hat, gewinnt.',
+      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 30 % des Landes hat, gewinnt.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 300000000, build: [[UT.CITY, 110, 26, 8], [UT.FACTORY, 80, 26, 5], [UT.SILO, 150, 26, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 150, 180, 8], [UT.FACTORY, 200, 176, 5]] }],

@@ -51,7 +51,7 @@
     guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
     airLoss: 0.25, airTime: 0.2, rampPart: 0.5,
-    willLand: 130, willCity: 45, willCap: 15, willSoft: 0.5, spoil: 0.67, willCalm: 1200, rebuild: 0.0004,
+    willLand: 110, willCity: 40, willCap: 15, willSoft: 0.5, spoil: 0.67, willCalm: 1200, rebuild: 0.0004,
     // ---------- research in gold ----------
     // no level is locked by the clock: who is first pays techLead times the price from the third level on, every realm
     // that has it already takes techLess off it, down to techMin

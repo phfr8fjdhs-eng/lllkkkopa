@@ -6094,7 +6094,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.NEUES = [
     {
       n: 313, date: '26.12.2026', title: 'Rework: Keine Zeitsperren mehr, nur noch der Preis zählt', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 25 % des Landes hat, gewinnt.',
+      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 30 % des Landes hat, gewinnt.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 300000000, build: [[UT.CITY, 110, 26, 8], [UT.FACTORY, 80, 26, 5], [UT.SILO, 150, 26, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 150, 180, 8], [UT.FACTORY, 200, 176, 5]] }],
@@ -12233,7 +12233,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
     airLoss: 0.25, airTime: 0.2, rampPart: 0.5,
-    willLand: 130, willCity: 45, willCap: 15, willSoft: 0.5, spoil: 0.67, willCalm: 1200, rebuild: 0.0004,
+    willLand: 110, willCity: 40, willCap: 15, willSoft: 0.5, spoil: 0.67, willCalm: 1200, rebuild: 0.0004,
     // ---------- research in gold ----------
     // no level is locked by the clock: who is first pays techLead times the price from the third level on, every realm
     // that has it already takes techLess off it, down to techMin
@@ -13612,11 +13612,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within;
   const F_ = G.FRONT = {
     cell: 4, ticks: 200, price: 12000, more: 40, room: 30, city: 0.8, back: 120,   // tiles of a side, digging, price (+100 % every `more`), how many, tiles behind the front
-    loss: 1.6, time: 3.6, near: 0.75,        // a finished trench: losses x (1 + loss), time x (1 + time); the cells beside it
+    loss: 1.6, time: 4.6, near: 0.75,        // a finished trench: losses x (1 + loss), time x (1 + time); the cells beside it
     wire: 0.15, guns: 0.15, how: 0.25,       // research: barbed wire, guns in the trenches, howitzers against them
     heal: 0.04, bomb: 0.9,     // strength back every 10 s; a bomb takes so much
     town: [4, 0.25, 14], tLoss: [0.012, 0.7], tTime: [0.045, 2.6],   // reach by level, losses and time per level, at most
-    open: [1.1, 0.6], die: 0.3, wedge: 0.8, mom: [0.6, 1.3],   // open land (whole front and rolling up, a wedge on its way); how many die; «Bewegungskrieg»; how fast a wedge tires
+    open: [1.35, 0.72], die: 0.3, wedge: 0.8, mom: [0.6, 1.3],   // open land (whole front and rolling up, a wedge on its way); how many die; «Bewegungskrieg»; how fast a wedge tires
     all: 0.55, wide: [0.9, 0.7],             // the whole front: with that share of the army no penalty, else up to (losses, time)
     cas: [8000, 0.45, 0.12], gather: [250, 200], calm: 2400
   };
@@ -13849,7 +13849,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // (kw.move: changing over costs so many seconds of the income)
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    win: 0.25                        // the share of the land that wins
+    win: 0.3                         // the share of the land that wins
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
@@ -14966,9 +14966,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // same prices as a person. What is not here they do as before (src/05_ai.js).
   const Math = G.M, UT = G.UT, PT = G.PT, Game = G.Game, AI = G.AI, W_ = G.WELT, A = AI.prototype, within = G.within;
   G.AI_WELT = {
-    pause: [1600, 500],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
-    ahead: 1.5,                        // it starts one only against a realm with fewer than so many times its own troops
+    pause: [2400, 700],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
+    ahead: 1.3,                        // it starts one only against a realm with fewer than so many times its own troops
     top: 0.1, strongTop: 3.5,          // a realm with that share of the world is everyone's business
+    gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
     arms: [0.1, 0.25, 0.45], war: 0.6, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
     kw: 0.3,                           // war economy: when the war costs so much of the income
@@ -15041,7 +15042,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (this.tooStrong(q)) return null;
     if (g.atWar(p, q)) return q;
     // the giant next door: anyone who dares, again and again (it is the world's great war)
-    for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(6)) return o;
+    for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(P_.gang)) return o;
     // a war of its own choice: one at a time, with time to build up between two of them
     if (this.nextWar === undefined) this.nextWar = T + g.rng.int(0, P_.pause[0] * 3);   // (first when it may at all, langWarOpen; not all in the same minute)
     if (T < this.nextWar || q.troops > p.troops * P_.ahead) return null;
@@ -15212,9 +15213,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // how much sooner a nation studies a line because of them (ecoNationTech in src/04e_stufen.js)
   Game.prototype.needLine = function (p) {
     const n = this.threat(p), sea = p.cnt[UT.WARSHIP] > 1, o = {}, set = function (k, v) { o[k] = Math.max(o[k] || 0, v); };
-    if (n.planes > 2) { set('flak', 7); set('kanone', 8); set('aam', 5); if (sea) set('aegis', 7); }
+    if (n.planes > 2) { set('flak', 7); set('kanone', 8); set('aam', 5); if (sea) set('aegis', 16); }
     if (n.stealth) { set('tiefr', 12); set('radar', 6); set('awacs', 6); }
-    if (n.subs && sea) set('ujagd', 9);
+    if (n.subs && sea) set('ujagd', 14);
+    if (sea) set('seel', 8);
     if (n.ships > 1) { set('asm', 7); if (sea) set('torp', 5); }
     if (n.silo) { set('abm', 5); set('strahl', 5); set('schutz', 4); }
     if (n.dug) { set('artil', 8); set('erdk', 9); }

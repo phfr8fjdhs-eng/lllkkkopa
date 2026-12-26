@@ -4,9 +4,10 @@
   // same prices as a person. What is not here they do as before (src/05_ai.js).
   const Math = G.M, UT = G.UT, PT = G.PT, Game = G.Game, AI = G.AI, W_ = G.WELT, A = AI.prototype, within = G.within;
   G.AI_WELT = {
-    pause: [1600, 500],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
-    ahead: 1.5,                        // it starts one only against a realm with fewer than so many times its own troops
+    pause: [2400, 700],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
+    ahead: 1.3,                        // it starts one only against a realm with fewer than so many times its own troops
     top: 0.1, strongTop: 3.5,          // a realm with that share of the world is everyone's business
+    gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
     arms: [0.1, 0.25, 0.45], war: 0.6, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
     kw: 0.3,                           // war economy: when the war costs so much of the income
@@ -79,7 +80,7 @@
     if (this.tooStrong(q)) return null;
     if (g.atWar(p, q)) return q;
     // the giant next door: anyone who dares, again and again (it is the world's great war)
-    for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(6)) return o;
+    for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(P_.gang)) return o;
     // a war of its own choice: one at a time, with time to build up between two of them
     if (this.nextWar === undefined) this.nextWar = T + g.rng.int(0, P_.pause[0] * 3);   // (first when it may at all, langWarOpen; not all in the same minute)
     if (T < this.nextWar || q.troops > p.troops * P_.ahead) return null;
@@ -250,9 +251,10 @@
   // how much sooner a nation studies a line because of them (ecoNationTech in src/04e_stufen.js)
   Game.prototype.needLine = function (p) {
     const n = this.threat(p), sea = p.cnt[UT.WARSHIP] > 1, o = {}, set = function (k, v) { o[k] = Math.max(o[k] || 0, v); };
-    if (n.planes > 2) { set('flak', 7); set('kanone', 8); set('aam', 5); if (sea) set('aegis', 7); }
+    if (n.planes > 2) { set('flak', 7); set('kanone', 8); set('aam', 5); if (sea) set('aegis', 16); }
     if (n.stealth) { set('tiefr', 12); set('radar', 6); set('awacs', 6); }
-    if (n.subs && sea) set('ujagd', 9);
+    if (n.subs && sea) set('ujagd', 14);
+    if (sea) set('seel', 8);
     if (n.ships > 1) { set('asm', 7); if (sea) set('torp', 5); }
     if (n.silo) { set('abm', 5); set('strahl', 5); set('schutz', 4); }
     if (n.dug) { set('artil', 8); set('erdk', 9); }
