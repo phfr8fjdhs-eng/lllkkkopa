@@ -228,6 +228,19 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 305, date: '26.12.2026', title: 'Rework: Jedes Flugzeug-Modell sieht anders aus', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Bisher sahen alle Jäger gleich aus, und der Tarnbomber war eine Mischung aus Nighthawk und B-2. Jetzt hat jedes Modell seine eigene Form: F-4, F-16, F-15, F-22 und F-47, dazu B-47, B-52, B-1B und Tu-160, und F-117, B-2 und B-21. Du siehst sie in der Luft, auf dem Flugplatz, beim Kaufen und in der Forschung. Die Flügelspitzen haben die Farbe des Besitzers. Hier fliegen alle nacheinander vorbei.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 90000000, build: [[3.5, 150, 26, 8], [UT.CITY, 110, 26, 8], [UT.CITY, 200, 24, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 160, 176, 8], [UT.CITY, 200, 180, 8]] }],
+      allow: ALL, quest: none, cam: [150, 90, 6],
+      loop: [3, 7, function (Q, k) {
+        const g = Q.g, f = Q.foe[0], a = Q.me.units.find(G.isField), b = f.units.find(G.isField), n = k % 7; if (!a || !b) return; G.allLines(f.tech || (f.tech = {}));
+        g.hangar(a)[UT.FIGHTER] = 6; a.amk = { 26: 1 + k % 5 }; const h = g.hangar(b); h[UT.BOMBER] = 3; h[UT.STEALTH] = 3; b.amk = { 23: 1 + n % 4, 24: 1 + (n + 2) % 3, 26: 5 }; h[UT.FIGHTER] = 2;
+        Q.fire(f, n < 4 ? UT.BOMBER : UT.STEALTH, n % 2 ? 110 : 200, 25);
+      }]
+    },
+    {
       n: 304, date: '26.12.2026', title: 'Rework: Forschung in klaren Linien, Modelle kaufen und umrüsten', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Kein Baum mehr: Jede Sache ist eine Linie mit bis zu 5 Stufen. Neue Modelle schaltest du in der Forschung frei, zum Beispiel vom F-4 bis zum F-47 oder von der Dreadnought bis zum Arsenalschiff. Kaufen musst du sie danach selber. Alte Flugzeuge rüstest du am Flugplatz um, alte Schiffe beim Hafen, Panzer in der Fabrik. Hier ist der F-16 schon erforscht: Klick auf deinen Flugplatz und rüste um.',
       map: STRAIT,

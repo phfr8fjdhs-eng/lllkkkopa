@@ -129,7 +129,7 @@
     const cv = document.createElement('canvas'); cv.width = e.cv.width; cv.height = e.cv.height; const c = cv.getContext('2d'); c.drawImage(e.cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#1c183e'; c.fillRect(0, 0, cv.width, cv.height);
     return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a });
   }
-  const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1 };
+  const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
     const l = O.UNITS[kind]; if (!l) return false;
     if (sh === 1) return true;   // on the water: in the picture
@@ -138,6 +138,17 @@
     blitTo(ctx, sh ? shadeOf(e) : e, x, y, U, dpr, a);
     return true;
   }
+  // the picture of a model for the windows (nose up), w pixels wide: an <img>; '' where there is none
+  const ART = { jaeger: 'fighter', bomber: 'bomber', tarnb: 'stealth' }, PIC = new Map();
+  W.pic = function (line, mk, p, w) {
+    const k = (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
+    const id = k + ownKey(p); let u = PIC.get(id);
+    if (!u) {
+      const q = O.unit(k, -Math.PI / 2, true), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
+      m.getContext('2d').drawImage(cv, Math.round((n - q.w) / 2), Math.round((n - q.h) / 2)); if (PIC.size > 60) PIC.clear(); PIC.set(id, u = m.toDataURL());
+    }
+    return '<img class="mpic" alt="" width="' + w + '" height="' + w + '" src="' + u + '">';
+  };
   R.skin = W.on ? skin : null;
   function thing(ctx, name, x, y, a, n, p, U, dpr, arg, flat) { const e = sprite(name, dirOf(a, n), n, p, Math.min(1, sizeFor(U * dpr)), arg, flat); if (e) { if (n > 1) blitTo(ctx, e, x, y, U, dpr, a); else blit(ctx, e, x, y, U, dpr); } return e; }
   // a puff: k 0 white, 1 grey, 2 dark, 3 fire; r in picture pixels
@@ -218,7 +229,7 @@
     // its planes, those ready to start: with folded shadow on the deck beside the catapult; one that is out is missing
     for (let i = 0, n = 0; i < r.length && n < 6; i++) {
       const on = r[i] <= g.ticks, A = S.st || (S.st = []), v = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? 0.03 : -0.05))); A[i] = v;
-      if (v > 0) { const q = i < 4 ? [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
+      if (v > 0) { const q = i < 4 ? [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; if (g.eco) thing(ctx, 'fighter' + g.fieldMk(u, UT.FIGHTER), X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7 * 17 / 45, dpr, 'full'); else thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
       n++;
     }
     if (f && now - f.go < 3200) {   // steam along the slot, thicker behind the jet
@@ -428,6 +439,7 @@
     // owner has: fighters, with their research bombers and scouts; of a stranger only that there is one.
     function planes() {
       const st = M.stand, r = u.ready; if (!st || !st.length || !r || !u.built) return;
+      if (g.eco && u.air) return owned(st, u.air);
       let n = 0; for (let i = 0; i < r.length; i++) if (r[i] <= g.ticks) n++;
       const h = g.human, own = !h || p === h || g.friendly(p, h), big = own && g.has(p, 'luft4'), rec = own && g.has(p, 'reco'), all = r.length, room = st.length, A = S.st || (S.st = []), dt = Math.min(0.2, Math.max(0, (now - (S.stAt || 0)) / 1000)), gA = ctx.globalAlpha; S.stAt = now;
       if (all > room) n = n === all ? room : Math.floor(n * room / all);   // (a great airfield has more planes than stands: as large a part of them)
@@ -437,6 +449,19 @@
         const q = st[i], on = q[2] ? ib++ < b : ij++ < j, a = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? dt : -dt) * 1.5)); A[i] = a; if (a <= 0) continue;
         ctx.globalAlpha = gA * a;
         if (q[2]) T('bomber', q[0], q[1], Math.PI / 2, 32, 'full', false, 34 / O.UNITS.bomber); else if (rec && ij === nj) T('recon', q[0], q[1], Math.PI / 2, 32, 'full', false, 18 / O.UNITS.recon); else T('jet', q[0], q[1], Math.PI / 2);
+      }
+      ctx.globalAlpha = gA;
+    }
+    // planes that are owned (src/04d_welt.js): exactly those that stand here, each as its model; of a stranger only how many
+    function owned(st, air) {
+      const h = g.human, own = !h || p === h || g.friendly(p, h), A = S.st || (S.st = []), dt = Math.min(0.2, Math.max(0, (now - (S.stAt || 0)) / 1000)), gA = ctx.globalAlpha, F = air[UT.FIGHTER] | 0, B = air[UT.BOMBER] | 0, L = air[UT.STEALTH] | 0, V = air[UT.RECON] | 0; S.stAt = now;
+      const all = F + B + L + V, mF = g.fieldMk(u, UT.FIGHTER), mB = g.fieldMk(u, UT.BOMBER), mL = g.fieldMk(u, UT.STEALTH); let f = own ? F : all, b = own ? B : 0, l = own ? L : 0, v = own ? V : 0, big = 0; for (const q of st) if (q[2]) big++;
+      for (let i = 0; i < st.length; i++) {
+        const q = st[i]; let k = '', s = 1;
+        if (q[2] && l > 0 && (l >= b || big < 2)) { l--; k = 'stealth' + mL; s = 34 / O.UNITS.bomber; } else if (q[2] && b > 0) { b--; k = 'bomber' + mB; s = 34 / O.UNITS.bomber; }
+        else if (v > 0 && !q[2]) { v--; k = 'recon'; s = 18 / O.UNITS.recon; } else if (f > 0) { f--; k = 'fighter' + mF; s = 17 / O.UNITS.fighter; }
+        const a = A[i] === undefined ? +!!k : Math.max(0, Math.min(1, A[i] + (k ? dt : -dt) * 1.5)); A[i] = a; if (a <= 0 || !k) continue;
+        ctx.globalAlpha = gA * a; T(k, q[0], q[1], Math.PI / 2, 32, 'full', false, s);
       }
       ctx.globalAlpha = gA;
     }

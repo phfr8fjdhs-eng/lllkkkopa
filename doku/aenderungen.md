@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Jedes Flugzeug-Modell sieht anders aus (26.12.2026, Szene 305, nur mit «Rework»)
+Lenno fragte, wie der F-47 aussieht: gleich wie alle Jäger. Und der Tarnbomber war eine Mischung aus Nighthawk und B-2. Jetzt haben 5 Jäger, 4 Bomber und 3 Tarnbomber eigene Formen (`src/06n_oben.js`, `doku/stil.md`). Zu sehen in der Luft, beim Absturz, auf Träger und Flugplatz (dort stehen genau die Flugzeuge, die man hat), beim Kaufen und in der Forschung. Nur Anzeige, die Regeln sind gleich.
+
 ## Neue Wirtschaft, Krieg und Forschung (26.12.2026, Szenen 294 bis 299 und 301 bis 304, nur mit «Rework»)
 Lenno: langsamer Start, dann immer schneller, mehr zu tun in der Wirtschaft, Kriege mit einem Ende, Flugzeuge zum Kaufen, alles nur hinter dem Schalter. Alle Regeln, Zahlen und Quellen: `doku/welt.md`. Ohne «Rework» ist alles gleich (Prüfsummen und Bilder gleich wie `main`).
 - **Wirtschaft** (`src/04d_welt.js`): Gebiete auf der ganzen Erde, Öl, Stahl und Elektronik im Lager, Weltmarkt und Verträge, Finanzen auf einen Blick. Reines Land bringt fast nichts. Nationen haben dieselben Geldregeln.

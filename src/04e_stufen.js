@@ -139,7 +139,7 @@
     if (type === 'tank') { n = Math.ceil(p.tank || 0); from = p.tmk || 1; }
     else if (!u) return null;
     else if (u.type === UT.WARSHIP && !type) { cls = u.cls || 0; type = UT.WARSHIP; from = u.mk || 1; }
-    else { n = u.air ? u.air[type] | 0 : 0; from = u.amk && u.amk[type] || 1; }
+    else { n = u.air ? u.air[type] | 0 : 0; from = this.fieldMk(u, type); }
     const to = this.bestMk(p, type, cls);
     if (!(n > 0) || to <= from) return null;
     const base = this.modelBase(type, cls) * S_.cost * (to - from) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = G.matOf(type, cls);

@@ -5886,7 +5886,7 @@
       const zz = z * (g.S || 1), m = 46 * zz + 30;
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
-      if (u.type === UT.BOMBER || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10 }); }
+      if (u.type === UT.BOMBER || (u.type === UT.STEALTH && u.mk) || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10, mk: u.mk }); }
       RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
       return;
     }

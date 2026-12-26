@@ -336,6 +336,7 @@
   // are made: skin puts one (sh 1: its shadow on the water, 2: a shadow apart) and says whether it had one
   function show(ctx, kind, p, x, y, len, a, dpr, sh) {
     if (R.skin && R.skin(ctx, kind, p, x, y, len, a, dpr, sh || 0)) return;
+    if (/^(fighter|bomber|stealth)\d$/.test(kind)) kind = kind.slice(0, -1);   // (no time left in this frame to paint the model: the common picture for a moment)
     const e = pic(kind, p, len * dpr); put(ctx, sh ? shadowOf(e) : e.cv, len / e.L, x, y, a, dpr);
   }
   function stamp(ctx, kind, p, x, y, len, a, dpr) { show(ctx, kind, p, x, y, len, a, dpr); }
@@ -435,6 +436,8 @@
   // ---------------------------------------------------------------- planes
   const PL = { len: {}, min: {}, art: {} };
   for (const [t, k, l, m] of [[UT.FIGHTER, 'fighter', 1.5, 10], [UT.BOMBER, 'bomber', 3.3, 17], [UT.STEALTH, 'stealth', 2, 11], [UT.RECON, 'recon', 1.5, 10], [UT.CARGO, 'cargo', 3.5, 15]]) { PL.art[t] = k; PL.len[t] = l; PL.min[t] = m; }
+  // the picture of a plane: with «Rework» each model has its own (u.mk, src/04e_stufen.js; the shapes in src/06n_oben.js)
+  const look = function (type, mk) { const k = PL.art[type] || 'fighter', m = k + (mk || 1); return mk && R.skin && G.Oben && G.Oben.UNITS[m] ? m : k; };
   // u at (x, y) as fl says (G.Flug.plane); z: pixels per field
   R.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     soften();
@@ -442,7 +445,7 @@
     const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * (R.LOW + (R.HIGH - R.LOW) * h), near = L > 24;
     const ca = Math.cos(a), sa = Math.sin(a);
     ctx.imageSmoothingEnabled = true;
-    ctx.globalAlpha = 0.3; show(ctx, kind, u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
+    ctx.globalAlpha = 0.3; show(ctx, look(u.type, u.mk), u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
     // thin vapour behind the engines, high up, along the way it came; a jet's burner at the start
     if (h > 0.7 && L > 13) {
       ctx.lineCap = 'round'; const tl = L * (kind === 'fighter' ? 1.6 : 2.4) / z, sp = kind === 'cargo' ? 0.24 : kind === 'bomber' ? 0.1 : 0.04, n = 6, b0 = 0.42 * L / z; let ax = 0, ay = 0, nx = 0, ny = 0;
@@ -455,7 +458,7 @@
       ctx.lineCap = 'butt';
     }
     if ((kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
-    ctx.globalAlpha = 1; show(ctx, kind, u.owner, x, y, L, a, dpr);
+    ctx.globalAlpha = 1; show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs (below)
     if (kind === 'bomber' && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
     if (fl.shot) R.homing(ctx, u.owner, (fl.shot.x0 - fl.x) * z + x, (fl.shot.y0 - fl.y) * z + y, (fl.shot.x - fl.x) * z + x, (fl.shot.y - fl.y) * z + y, fl.shot.k, fl.shot.h, zz, dpr, now);
@@ -488,14 +491,14 @@
   // 27.12.2026 (Lenno: «they get big and small far too fast»): a plane high up is only a quarter larger than on the ground
   R.LOW = 0.72; R.HIGH = 0.92;
   R.planeLen = function (type, zz) { return Math.max(PL.min[type] || 10, (PL.len[type] || 3) * zz); };
-  R.planeAt = function (ctx, u, x, y, L, a, dpr) { show(ctx, PL.art[u.type] || 'fighter', u.owner, x, y, L, a, dpr); };
+  R.planeAt = function (ctx, u, x, y, L, a, dpr) { show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr); };
   // A plane shot down (26.12.2026): hit, it burns, rolls over to one side and goes down in a bend, smaller and slower
   // the lower it is, a black trail behind it, and breaks up on the ground. o: { x, y, a, L } as last shown, p its owner,
   // t seconds since the shot, o.v its speed (fields a second), z pixels a field, zz pixels an OpenFront field
   const FALL = 2.3, HIT = 0.08;   // (HIT: the rockets' way to it, until then it flies on)
   R.wreck = function (ctx, type, p, o, t, z, ox, oy, zz, dpr, seed) {
     soften(); ctx.imageSmoothingEnabled = true;
-    const kind = PL.art[type] || 'bomber', L = R.planeLen(type, zz) * R.HIGH, side = rnd(seed, 3) < 0.5 ? -1 : 1, v = o.v * 0.85;
+    const kind = look(type, o.mk), L = R.planeLen(type, zz) * R.HIGH, side = rnd(seed, 3) < 0.5 ? -1 : 1, v = o.v * 0.85;
     if (t < HIT) { const x = (o.x + Math.cos(o.a) * o.v * t + 0.5) * z + ox, y = (o.y + Math.sin(o.a) * o.v * t + 0.5) * z + oy; ctx.globalAlpha = 0.3; show(ctx, kind, p, x + L * 0.34, y + L * 0.48, L * 0.88, o.a, dpr, 2); ctx.globalAlpha = 1; show(ctx, kind, p, x, y, L, o.a, dpr); return; }
     t -= HIT; o = { x: o.x + Math.cos(o.a) * o.v * HIT, y: o.y + Math.sin(o.a) * o.v * HIT, a: o.a };
     const way = function (q) { const u = q * FALL, f = u - u * u / (2 * FALL) * 0.75, b = side * 0.9 * q * q; return { x: (o.x + Math.cos(o.a + b * 0.5) * v * f + 0.5) * z + ox, y: (o.y + Math.sin(o.a + b * 0.5) * v * f + 0.5) * z + oy, a: o.a + b + side * 1.1 * q * q * q }; };

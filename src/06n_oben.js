@@ -372,6 +372,8 @@ G.OBEN_FNS.push(function () {
   // ---------------------------------------------------------------- the moving ones: ships and planes of the game, bow or nose at +x
   // their length in picture pixels (24 per tile of OpenFront's map: as long as they are drawn, 06m_real.js LEN)
   const U = O.UNITS = { boat: 46, trade0: 65, trade1: 84, trade2: 112, war0: 79, war1: 122, war2: 81, war3: 144, war4: 86, war5: 81, fighter: 45, bomber: 96, stealth: 55, recon: 46, cargo: 91, dozer: 12 };
+  // the models of «Rework» (src/04e_stufen.js): fighter1 … stealth3, each its own shape at the scale of its kind
+  for (const e of [['fighter', 5], ['bomber', 4], ['stealth', 3]]) for (let i = 1; i <= e[1]; i++) U[e[0] + i] = U[e[0]];
   const HL = 0x9aa6b6, DK = 0x7c8899;
   // a warship's hull: the rim in the owner's colour, the deck grey; b half its beam
   function hullOf(q, l, b, bow, st, deck) { q.poly(hullPts(l, b, bow, st), OWN + 176, 2); q.poly(hullPts(l - 1.6, b - 0.9, bow, st), OWNER, 2.1); q.poly(hullPts(l - 4.4, b - 2.3, bow - 1.4, st), deck || DK, 2.2); }
@@ -424,6 +426,102 @@ G.OBEN_FNS.push(function () {
     // a transport (C-17)
     cargo: function (q) { const c = 0xe9ecef, h = 4; for (const sd of [-1, 1]) { for (const e of [[9, 15], [3, 27]]) { q.rect(e[0] - 2, sd * e[1] - 2.2, 11, 4.4, 0x8e99a6, h - 0.6); q.rect(e[0] + 7, sd * e[1] - 2.2, 2, 4.4, K.navy, h - 0.5); } q.poly([13, sd * 3, -9, sd * 45, -15, sd * 45, -7, sd * 3], tone(c, q.lit(0, sd) * 0.1 - 0.04), h); q.poly([-6.6, sd * 39, -9, sd * 45, -15, sd * 45, -13.6, sd * 39], OWNER, h + 0.1); q.poly([-36, sd * 1, -43, sd * 15, -47, sd * 15, -45, sd * 1], tone(c, -0.08), h + 4); } q.poly([45, 0, 43, -3.6, 37, -5.6, -20, -5.6, -44, -1.6, -44, 1.6, -20, 5.6, 37, 5.6, 43, 3.6], (u, v) => v < -2 ? 0xffffff : v > 3 ? tone(c, -0.16) : c, h + 2); q.rect(38.6, -3.4, 2.4, 6.8, K.navy, h + 2.4); q.rect(-46, -1, 12, 2, OWNER, h + 5); q.rect(-24, -5.6, 5, 11.2, OWNER, h + 2.2); }
   };
+  // ---------- the models of fighters, bombers and stealth bombers (doku/stil.md, «Modelle der Flugzeuge») ----------
+  // one side given, both painted: a wing or tail (lit side brighter), a body from its half outline, nose to tail
+  const pair = function (q, pts, c, z, dark) { for (const sd of [-1, 1]) q.poly(pts.map((v, i) => i & 1 ? v * sd : v), c >= OWN ? c : tone(c, q.lit(0, sd) * 0.13 + (dark || 0)), z); };
+  const trunk = function (q, half, c, z, edge) { const n = half.length, pts = half.slice(); for (let i = n - 2; i >= 0; i -= 2) pts.push(half[i], -half[i + 1]); const l = q.lit(0, -1) > 0 ? -1 : 1; q.poly(pts, (u, v) => Math.abs(v) < (edge || 0.9) ? tone(c, 0.22) : v * l > 0 ? tone(c, 0.07) : tone(c, -0.1), z); };
+  const canopy = function (q, x0, x1, w, z, c) { const m = x0 + (x1 - x0) * 0.62; q.poly([x1, 0, m, -w, x0 + 1, -w * 0.8, x0, 0, x0 + 1, w * 0.8, m, w], (u, v) => v < -0.2 ? c || 0x8fc3d8 : K.navy, z); };
+  const jetPipe = function (q, x, y, r, z) { q.rect(x - 1.4, y - r, 3, 2 * r, K.black, z); q.rect(x - 1.8, y - r * 0.5, 1, r, 0x7a4a3a, z + 0.1); };
+  const engine = function (q, x, y, l, w, c, z) { for (const sd of [-1, 1]) { q.rect(x - l, sd * y - w / 2, l, w, tone(c, -0.2), z); q.rect(x - 1.6, sd * y - w / 2, 1.6, w, K.black, z + 0.1); q.rect(x - l, sd * y - w / 2, 1, w, K.navy, z + 0.1); } };
+  Object.assign(UNIT, {
+    // F-4 Phantom: heavy, olive in patches, clipped wings, the tailplane far back, a black nose, one fin
+    fighter1: function (q) {
+      const c = 0x76804f, h = 3;
+      pair(q, [7, 4, -8, 16, -14, 16, -13, 4], c, h); pair(q, [-4.6, 13.2, -8, 16, -14, 16, -13.8, 13.2], OWNER, h + 0.1); pair(q, [-1, 6, -5, 10, -10, 9, -9, 5], 0x59613c, h + 0.05);
+      pair(q, [-15, 2, -20.5, 9, -24, 9, -22, 2], c, h, -0.1);
+      trunk(q, [22, 0, 18, 1.7, 12, 2.6, 9, 5.2, -13, 5, -16.5, 3.4, -23, 1], c, h + 1.4); q.poly([22, 0, 18, -1.7, 18, 1.7], K.black, h + 1.6); q.rect(-8, -4.6, 7, 4.2, 0x59613c, h + 1.5);
+      for (const y of [-2.6, 2.6]) jetPipe(q, -16.4, y, 1.5, h + 1.6); canopy(q, 6, 15, 1.8, h + 2.2); q.line(-9, 0, -22, 0, 1.3, tone(c, -0.42), h + 5);
+    },
+    // F-16: small and slim, one engine, wings that run into the body, missiles on the tips
+    fighter2: function (q) {
+      const c = 0xa2adbb, h = 3;
+      pair(q, [11, 1.5, 3, 3.4, -5.4, 13.6, -9.4, 13.6, -10.4, 2], c, h); pair(q, [-3.2, 11, -5.4, 13.6, -9.4, 13.6, -9.6, 11], OWNER, h + 0.1); for (const sd of [-1, 1]) q.line(-1.4, sd * 14.4, -11, sd * 14.4, 1.3, K.white, h + 0.4);
+      pair(q, [-12.4, 1.8, -17, 8, -20, 8, -18.6, 1.8], c, h, -0.08);
+      trunk(q, [19.6, 0, 14, 1.6, 6, 2.6, -10, 2.8, -17.6, 1.9, -19, 0], c, h + 1.4); q.poly([19.6, 0, 16.4, -1, 16.4, 1], tone(c, -0.4), h + 1.6);
+      jetPipe(q, -18.6, 0, 1.8, h + 1.6); canopy(q, 4.6, 13, 1.8, h + 2.4); q.line(-7, 0, -18, 0, 1.2, tone(c, -0.4), h + 5);
+    },
+    // F-15 Eagle: big, square intakes, wide wings with raked tips, two engines, two fins
+    fighter3: function (q) {
+      const c = 0x7f90a8, h = 3;
+      pair(q, [7, 5, -7.4, 19, -11.4, 19.6, -14, 17, -14, 5], c, h); pair(q, [-4.6, 16.2, -7.4, 19, -11.4, 19.6, -14, 17, -13.8, 16.2], OWNER, h + 0.1);
+      pair(q, [-14, 4.6, -18.6, 12, -23.6, 12, -22.6, 4.6], c, h, -0.08);
+      trunk(q, [23, 0, 18, 1.6, 12, 2.5, 10, 5.8, -15, 5.8, -18.4, 4.6, -18.4, 0], c, h + 1.4); pair(q, [10, 3, 10, 5.8, 7.6, 5.8, 7.6, 3], K.navy, h + 1.5); q.poly([23, 0, 19.6, -1.1, 19.6, 1.1], tone(c, -0.4), h + 1.6);
+      q.rect(-14, -2.6, 13, 0.8, tone(c, -0.26), h + 1.6); q.rect(-14, 1.8, 13, 0.8, tone(c, -0.26), h + 1.6);
+      for (const y of [-2.7, 2.7]) jetPipe(q, -19.4, y, 1.9, h + 1.6); canopy(q, 7, 16, 1.8, h + 2.4); for (const sd of [-1, 1]) q.line(-11, sd * 6, -20.4, sd * 6.6, 1.4, tone(c, -0.42), h + 5);
+    },
+    // F-22 Raptor: stealthy, every edge in line, a diamond wing, tailplanes close behind it, canted fins, a golden canopy
+    fighter4: function (q) {
+      const c = 0xaab4bf, h = 3;
+      pair(q, [9, 5, -7, 17.6, -11, 17.6, -13.6, 5], c, h); pair(q, [-4, 15.2, -7, 17.6, -11, 17.6, -11.6, 15.2], OWNER, h + 0.1); pair(q, [-11, 6, -16.4, 13, -20.4, 13, -23.6, 8.6, -18.6, 5], c, h, -0.1);
+      trunk(q, [22.4, 0, 15, 2.9, 10, 5.8, -13, 6.2, -18, 3.8, -18, 0], c, h + 1.4); pair(q, [15, 2.9, 10, 5.8, 8.4, 5.8, 12.6, 2.4], tone(c, -0.3), h + 1.5);
+      q.rect(-19.6, -3.4, 2.6, 6.8, K.black, h + 1.6); q.rect(-19.6, -0.4, 2.6, 0.8, tone(c, -0.2), h + 1.7); canopy(q, 6.6, 16, 1.9, h + 2.4, 0xe2b95a);
+      pair(q, [-6.6, 5.4, -10, 9, -15, 9, -15.4, 6], tone(c, -0.34), h + 4);
+    },
+    // F-47 (as far as it has been shown): flat and dark, no tail at all, a broad nose, small wings in front
+    fighter5: function (q) {
+      const c = 0x59647a, h = 3;
+      pair(q, [6, 4, -13, 20, -17.4, 20, -13, 10, -17.4, 4], c, h); pair(q, [-10, 17.4, -13, 20, -17.4, 20, -16.4, 17.4], OWNER, h + 0.1); pair(q, [4.6, 6, -12, 19.8, -13.6, 19.8, 1, 5.4], tone(c, 0.2), h + 0.05);
+      pair(q, [14, 3, 8, 10, 4.6, 10, 6.4, 3], tone(c, 0.12), h + 0.2);
+      trunk(q, [22.4, 0, 18.6, 2.6, 10, 5.2, -6, 6.4, -18, 3.4, -13.6, 0], c, h + 1.4, 1.1); pair(q, [-2, 2.2, -6, 4.6, -14, 3.4, -14, 2.2], tone(c, -0.24), h + 1.6);
+      q.rect(-17, 1.2, 2.4, 2, K.black, h + 1.7); q.rect(-17, -3.2, 2.4, 2, K.black, h + 1.7); canopy(q, 6, 17, 2.1, h + 2.4, 0xe2b95a);
+    },
+    // B-47 Stratojet: bare metal, thin swept wings, six engines hung in front of them
+    bomber1: function (q) {
+      const c = 0xb7c1cc, h = 3;
+      engine(q, 13, 17, 13, 5.4, c, h - 0.6); engine(q, -3.4, 35, 9, 3, c, h - 0.6);
+      pair(q, [17, 3, -14, 46, -19.6, 46, 2, 3], c, h); pair(q, [-10.4, 41, -14, 46, -19.6, 46, -17, 41], OWNER, h + 0.1); pair(q, [-33, 1.4, -42, 14, -46.6, 14, -42, 1.4], c, h, -0.08);
+      trunk(q, [47, 0, 44, 2, 36, 3.2, -14, 3.2, -46, 1, -47, 0], c, h + 1.8); canopy(q, 32, 42, 1.7, h + 2.6); q.rect(-46, -0.8, 14, 1.6, OWNER, h + 5);
+    },
+    // B-52 Stratofortress: huge, dark green, eight engines in four pairs, a boxy body
+    bomber2: function (q) {
+      const c = 0x5f6a52, h = 3;
+      engine(q, 14, 18, 12, 6.4, c, h - 0.6); engine(q, 1, 34, 12, 6.4, c, h - 0.6);
+      pair(q, [21, 4, -12, 51, -18.6, 51, 0, 4], c, h); pair(q, [-8.6, 46, -12, 51, -18.6, 51, -16.6, 46], OWNER, h + 0.1); pair(q, [8, 12, -4, 30, -10, 28, -2, 12], 0x4b5441, h + 0.05); pair(q, [-31, 2, -41, 19, -47, 19, -43, 2], c, h, -0.08);
+      trunk(q, [48, 0, 47, 2.6, 42, 4.4, -18, 4.4, -46, 1.8, -47, 0], c, h + 2, 1.3); q.rect(39, -3, 2.6, 6, K.navy, h + 2.6); q.rect(-12, -4.2, 14, 4, 0x4b5441, h + 2.1); q.rect(-47, -1, 15, 2, OWNER, h + 6);
+    },
+    // B-1B Lancer: slim and grey-blue, the wings grown out of the body, two engine boxes underneath
+    bomber3: function (q) {
+      const c = 0x65707f, h = 3;
+      pair(q, [8, 6, -15, 40, -21.6, 40, -13, 6], c, h); pair(q, [-11.6, 35, -15, 40, -21.6, 40, -20.4, 35], OWNER, h + 0.1); pair(q, [26, 3, 8, 11, -16, 11, -20, 3], c, h + 0.4, -0.04); pair(q, [-35, 1.5, -43.6, 14, -48, 14, -46, 1.5], c, h + 0.6, -0.1);
+      for (const sd of [-1, 1]) { q.rect(-26, sd * 7.6 - 3, 19, 6, tone(c, -0.3), h + 0.8); q.rect(-27.4, sd * 7.6 - 2.6, 2, 2.2, K.black, h + 0.9); q.rect(-27.4, sd * 7.6 + 0.4, 2, 2.2, K.black, h + 0.9); }
+      trunk(q, [48, 0, 41, 2, 29, 3.8, 10, 5, -20, 4.4, -46, 1.4, -47, 0], c, h + 1.8, 1.2); pair(q, [41, 1.8, 38, 4.6, 36.4, 4.6, 37, 2], tone(c, 0.1), h + 1.4); q.rect(34, -1.8, 4.6, 3.6, K.navy, h + 2.4); q.rect(-45, -0.8, 13, 1.6, OWNER, h + 5);
+    },
+    // Tu-160: the white swan, the longest nose, a wide root and wings folded far back
+    bomber4: function (q) {
+      const c = 0xe4e8ea, h = 3;
+      pair(q, [6, 8, -22, 45, -28.6, 45, -17, 8], c, h, -0.05); pair(q, [-18.4, 40, -22, 45, -28.6, 45, -27, 40], OWNER, h + 0.1); pair(q, [30, 2.6, 6, 13, -18, 13, -24, 3], c, h + 0.4, -0.1); pair(q, [-35, 1.4, -44.6, 16, -49, 16, -46, 1.4], c, h + 1, -0.1);
+      for (const sd of [-1, 1]) { q.rect(-31, sd * 8 - 3.4, 26, 6.8, 0xb9c1c8, h + 0.8); q.rect(-32.6, sd * 8 - 2.9, 2.2, 2.5, K.black, h + 0.9); q.rect(-32.6, sd * 8 + 0.4, 2.2, 2.5, K.black, h + 0.9); q.rect(-5, sd * 8 - 3.4, 1.4, 6.8, K.navy, h + 0.9); }
+      trunk(q, [52, 0, 44, 1.6, 32, 3.4, 10, 4.8, -20, 4.2, -47, 1.4, -49, 0], c, h + 1.8, 1.2); q.rect(36, -1.7, 4.4, 3.4, K.navy, h + 2.4); q.rect(-47, -0.9, 15, 1.8, OWNER, h + 5);
+    },
+    // F-117 Nighthawk: a black arrowhead of flat facets, the fins a V at its end
+    stealth1: function (q) {
+      const c = 0x343743, h = 3;
+      pair(q, [27, 0, -23, 24, -29, 22, -13, 7, -20, 0], c, h); pair(q, [-19.6, 22.4, -23, 24, -29, 22, -25.4, 18.6], OWNER, h + 0.1); pair(q, [27, 0, 4, 9, -12, 8, -14, 0], tone(c, 0.1), h + 1); pair(q, [16, 0, 4, 5, -12, 3.4, -13, 0], tone(c, 0.26), h + 1.6);
+      q.poly([15, 0, 9, -2.8, 6, 0, 9, 2.8], 0xd2a650, h + 2.2); q.rect(8.6, -0.4, 6, 0.8, c, h + 2.3); pair(q, [1, 6, -1, 8, -4, 7.6, -3, 5.6], K.black, h + 1.7); pair(q, [-13, 1.4, -26, 10, -31, 10, -21, 1.4], tone(c, 0.05), h + 3);
+    },
+    // B-2 Spirit: nothing but a wing, a double W behind
+    stealth2: function (q) {
+      const c = 0x444a59, h = 3;
+      pair(q, [21, 0, -14, 52, -19.4, 48, -5, 27, -14, 14, -9, 7, -14, 0], c, h); pair(q, [-11.4, 48, -14, 52, -19.4, 48, -16.6, 44], OWNER, h + 0.1); pair(q, [21, 0, 17.6, 0, -15.6, 49.4, -14, 52], tone(c, 0.2), h + 0.05);
+      pair(q, [9, 7, 5, 13, -6, 12, -7, 7], tone(c, 0.1), h + 0.8); pair(q, [9, 8, 7, 12, 5, 12, 6, 8], K.black, h + 1); trunk(q, [17, 0, 10, 5, -5, 5, -12, 0], tone(c, 0.08), h + 1.4, 1.4); q.poly([12, -3.4, 14.4, 0, 12, 3.4, 9.6, 3, 11.4, 0, 9.6, -3], 0x8fb0cc, h + 2);
+    },
+    // B-21 Raider: smaller and light grey, one plain W behind
+    stealth3: function (q) {
+      const c = 0xa3abb5, h = 3;
+      pair(q, [20, 0, -11.6, 45, -17, 41, -1, 17, -15, 0], c, h); pair(q, [-8.8, 41, -11.6, 45, -17, 41, -14, 36.6], OWNER, h + 0.1); pair(q, [20, 0, 17, 0, -13, 42.8, -11.6, 45], tone(c, 0.35), h + 0.05);
+      pair(q, [9, 6, 3, 10, -5, 7, -6, 4], tone(c, -0.08), h + 0.8); pair(q, [9, 6, 6, 8.2, 4, 7.6, 6, 5.4], K.navy, h + 1); trunk(q, [16.6, 0, 9, 5, -6, 4.4, -14, 0], c, h + 1.4, 1.4); pair(q, [13, 0.6, 11, 3, 9, 2.8, 10.4, 0.6], K.navy, h + 2);
+    }
+  });
   O.TURRETS = { war0: [[29, 0, 0.8, 1]], war1: [[40, 0, 1.15, 3], [27, 0, 1.15, 3], [-37, Math.PI, 1.15, 3]], war4: [[32, 0, 0.8, 1]] };
   O.TUBES = []; for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) O.TUBES.push([3 - i * 3.4, sd * 2]);   // the submarine's
   O.BOX = [[-6.4, -3.2], [-6.4, 3.2]];   // the battleship's missile launchers
@@ -465,7 +563,7 @@ G.OBEN_FNS.push(function () {
   };
   O.SMALL = SMALL;
   // one of them alone, turned by ang: the painter with it (finish it with { flat: true })
-  O.unit = function (kind, ang, bare) { const l = U[kind], n = 24 + 2 * Math.ceil((kind === 'recon' || kind === 'cargo' || kind === 'bomber' || kind === 'stealth' ? Math.max(l, 104) : l) * 0.53 + 3), q = new P(n, n); q.at(0, 0, ang, () => UNIT[kind](q, bare)); return q; };
+  O.unit = function (kind, ang, bare) { const l = U[kind], n = 24 + 2 * Math.ceil((kind === 'recon' || kind === 'cargo' || kind.indexOf('bomber') === 0 || kind.indexOf('stealth') === 0 ? Math.max(l, 104) : l) * 0.53 + 3), q = new P(n, n); q.at(0, 0, ang, () => UNIT[kind](q, bare)); return q; };
   O.small = function (kind, ang, arg) { if (kind === 'tel') { const q = new P(34, 34); q.at(0, 0, ang, () => q.tel(0, 0, 0, 25, arg)); return q; } if (kind === 'silo') { const q = new P(48, 34); q.silo(-7, 0, 13.5, arg); return q; } if (kind === 'wheel') { const q = new P(2 * arg + 26, 2 * arg + 26); q.carousel(0, 0, arg, ang); return q; } if (kind[0] === 'p' && kind[1] === 'f') { const q = new P(2 * arg + 4, 2 * arg + 4); q.puff(arg, +kind[2]); return q; } const m = SMALL[kind], e = kind === 'dish' || kind === 'jib' ? 18 : 6, q = new P(m[0] + 2 * e, m[0] + 2 * e); q.at(0, 0, ang, () => m[1](q)); return q; };
 });
 G.OBEN_FNS[0]();

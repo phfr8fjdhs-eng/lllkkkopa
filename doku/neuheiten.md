@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 305 | 26.12. | Rework: Jedes Flugzeug-Modell sieht anders aus | Bomber und Tarnbomber aller Modelle kommen aus dem Süden, Jäger jedes Modells fangen sie ab |
 | 304 | 26.12. | Rework: Forschung in klaren Linien, Modelle kaufen und umrüsten | Ein Flugplatz mit drei F-4, der F-16 ist erforscht: umrüsten am Flugplatz |
 | 303 | 26.12. | Rework: Du bestimmst, was eine Fabrik herstellt | Eine Fabrik macht Stahl, die andere daraus Autos; ein Klick zeigt die Auswahl |
 | 302 | 26.12. | Rework: Verträge und Weltmarkt | Selvia im Süden liefert dir Öl per Vertrag; mit Shift + B siehst du die Güter unterwegs |
