@@ -304,11 +304,14 @@ Regel: Was sich bewegt, sagt etwas über den Ort. Nichts läuft nur zur Zierde �
 
 | Ort | Was man sieht | Wann |
 | --- | --- | --- |
-| Stadt | Häuser brennen, Feuerwehr löscht, Ambulanz fährt | sie ist beschädigt |
-| | Menschen mit Schildern auf der Hauptstrasse | Kriegsmüdigkeit über 35 |
-| | Feuerwerk | sie ist eine Stufe grösser geworden |
-| | Polizei mit Blaulicht, Schneepflug (Schnee), Heissluftballon | ab und zu, im Frieden der Stadt |
-| Fabrik | im Hof und auf der Strasse steht, was sie baut; Gasfackel bei Öl und Kunststoff, Schweissen bei Autos und Panzern, glühender Stahl | je nach Produkt |
+| Stadt | Häuser brennen, die Feuerwehr löscht | sie ist beschädigt. Sonst nichts Zusätzliches (Lenno, 26.12.2026: keine Proteste und Ähnliches) |
+| Raffinerie (Öl) | Gasfackel, Dampf an den Leitungen | Gebiet mit Öl oder Gas |
+| Stahlwerk | Hochofen wird abgestochen, glühende Pfanne auf Schienen, glühende Stücke laufen durch die Halle | Kohle oder Eisen |
+| Chipwerk | Lüfter, Lichtstreifen über der Glaskuppel, kleine Wagen; mit Funkmast, wenn es Geräte baut | Kupfer, Lithium und Ähnliches, oder Produkt «Geräte» |
+| Kornsilos | Mähdrescher fährt das Feld ab, Korn auf dem Band | Nahrung |
+| Mine | Laster fahren aus der Grube, Erz auf dem Band, ab und zu eine Sprengung | Gold und Edelsteine |
+| Gewächshäuser | Lampen gehen reihum an, Springbrunnen | andere Luxusgüter |
+| Autowerk, Panzerwerk, Chemiewerk | Autos auf der Teststrecke; ein Panzer fährt über Hügel und schiesst; Kessel dampfen | je nach Produkt |
 | Hafen | Stapler, Schlepper, Möwen; gesperrt steht alles still, rote Lampen | Blockade |
 | Flugplatz | Windsack, Leute auf dem Vorfeld; die Feuerwehr wartet an der Bahn | nach einer Landung |
 | Silo | Wachen; gelbe Lichter und ein Tanklaster | eine Atomwaffe wird scharf gemacht |
@@ -316,7 +319,8 @@ Regel: Was sich bewegt, sagt etwas über den Ort. Nichts läuft nur zur Zierde �
 | Posten | Geschütze drehen sich zum Gegner und schiessen | ein Angriff läuft davor |
 | Baustelle | Kies, Betonmischer, Schweissen, Stahl | je nach Baustand |
 | erobertes Gebäude | alte Fahne herunter, neue hinauf | Besitzer wechselt |
-| Front | Einschläge, Schüsse, Trupps, Rauch; Panzer nur, wenn der Angreifer welche hat | ein Angriff läuft dort |
+| Front | Einschläge, Schüsse, Trupps, Rauch; Haubitzen und Raketenwerfer schiessen im Bogen hinüber (Forschung «Geschütze» 1 und 3, auf der Seite dessen, der sie hat); Panzer, ein Panzerduell (beide haben Panzer) oder eine Panzerabwehrrakete (nur der Angreifer hat welche) | ein Angriff läuft dort |
+| Luftkampf | zwei Jäger kurven umeinander, Täuschkörper, Kanone, Raketen, der Verlierer stürzt ab | so lange, wie er im Spiel dauert |
 | Land und Meer | ein Vogelschwarm, Delfine | selten, höchstens ein paar im Bild |
 
 - **Nur nah, mit Übergang:** `L.at` blendet alles mit dem Zoom ein, vom ersten beweglichen Bild (0,35 Gerätepixel pro Bildpixel) bis zum ersten Halt (0,5). Weiter weg wird nichts davon gerechnet oder gezeichnet. Bei Schiffen blenden Türme und Geräte in 0,3 s ein und aus.

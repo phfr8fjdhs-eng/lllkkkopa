@@ -17,6 +17,12 @@ Schritt 6 und Zeitsperren (Szene 313): Nichts öffnet mehr ab einer Minute, nur 
 
 Leben auf der Karte (Szene 314, `src/06y_leben.js`, `test/leben.js`): Lenno will mehr und verschiedene Animationen, nur nah, mit weichem Übergang, und jede soll Sinn machen. Jede zeigt darum etwas, das im Spiel gerade so ist. Regeln in `stil.md`, «Leben auf der Karte». Dabei gefunden und behoben: Vor jeder Fabrik standen Panzer, egal was sie baut; ein Gebäude konnte im Augenblick nach dem Bau noch das Bild der Baustelle bewegen wollen.
 
+Waffen, Krieg und Fabriken statt Stadtleben (Szenen 314 bis 316): Lenno meinte mit Animationen nicht die Städte, sondern «alle Waffen geil animieren», Luftkämpfe, Abschüsse, bessere Schiffe und eigene Fabriken je nach Rohstoff. Protest, Polizei, Schneepflug, Ballon, Feuerwerk und Ambulanz sind wieder draussen, nur der Brand mit Löschfahrzeug ist geblieben.
+- **Schiffe** fahren neu (`src/06r_fahrt.js`): Das gezeigte Schiff steuert selbst dem Punkt der Simulation nach, weicht aus und bleibt auf Posten ruhig liegen. Gemessen mit `test/seegang.js` pro Schiff und Minute, vorher und nachher: ineinander 0,41 und 0,07 s, seitwärts gerutscht 1,81 und 0,19 s, auf der Stelle gedreht 0,31 und 0,02 s, geschwankt 3,29 und 0,57 Mal.
+- **Luft:** Jedes Jägermodell hat eigene Reichweite und Wendigkeit, Plätze im Krieg schicken Patrouillen, Jäger kämpfen 5,5 bis 11 s umeinander (`merge`, `tickDog`, `patrolSend`, `patrolFly` in `src/04f_waffen.js`, Bild in `src/06q_flug.js` und `dogfight` in `src/06m_real.js`).
+- **Starts und Treffer:** eigene pro Waffe (`R.plume`, `R.impact`, `lowFly`), Schiffe wehren sich sichtbar mit Kanone, Raketen oder Laser (`R.guard`). Um eine einzelne Rakete auf ein Schiff gibt es keinen Kreis mehr.
+- **Front** (`SPOT` in `src/06y_leben.js`): nur, was die beiden wirklich haben. **Fabriken** (`WORKS` in `src/06o_orte.js`, `WORK` in `src/06y_leben.js`).
+
 ## Jedes Flugzeug-Modell sieht anders aus (26.12.2026, Szene 305, nur mit «Rework»)
 Lenno fragte, wie der F-47 aussieht: gleich wie alle Jäger. Und der Tarnbomber war eine Mischung aus Nighthawk und B-2. Jetzt haben 5 Jäger, 4 Bomber und 3 Tarnbomber eigene Formen (`src/06n_oben.js`, `doku/stil.md`). Zu sehen in der Luft, beim Absturz, auf Träger und Flugplatz (dort stehen genau die Flugzeuge, die man hat), beim Kaufen und in der Forschung. Nur Anzeige, die Regeln sind gleich.
 

@@ -155,7 +155,7 @@
       s += '<div class="up">' + (why ? '' : shot(ln, ln ? have ? g.fieldMk(u, k) : g.bestMk(h, k) : 0, h, k === UT.FIGHTER ? 44 : 56)) + '<span><b>' + have + ' × ' + (old || NAME[k]) + '</b>' + (old ? ' <small>' + NAME[k] + '</small>' : '') + '<br><small>' + (why || PLN[k][1]) + '</small></span><span class="wbtns">' + (why ? '' : refitBtn(g, h, u, k)) + btn('buy:' + u.id + ':' + k, (neu && !why ? neu + ' kaufen' : 'Kaufen') + ' <small>' + fmt(c) + '</small>', !!why || n >= cap || (!rich && h.gold < c), n >= cap ? 'Kein Platz: Flugplatz ausbauen' : '') +
         (have && open ? btn('move:' + u.id + ':' + k, 'Verlegen') + btn('drop:' + u.id + ':' + k, 'Verkaufen <small>' + fmt(G.WELT.plane[k] / 2) + '</small>') : '') + '</span></div>';
     }
-    if ((a[UT.FIGHTER] | 0) + (u.airOut | 0) > 0) s += '<div class="wbtns">' + btn('calm:' + u.id + ':' + (u.calm ? 0 : 1), u.calm ? 'Greift Schiffe nicht von selbst an' : 'Greift feindliche Schiffe in der Nähe selbst an', false, 'Umschalten') + '</div>';
+    if ((a[UT.FIGHTER] | 0) + (u.airOut | 0) > 0) s += '<div class="wbtns">' + btn('calm:' + u.id + ':' + (u.calm ? 0 : 1), u.calm ? 'Jäger bleiben am Boden, bis du sie schickst' : 'Jäger fliegen selbst Patrouille und greifen Schiffe an', false, 'Umschalten') + '</div>';
     return s + '</div>';
   }
   let moving = null;   // [field, kind]: where to?

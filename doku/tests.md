@@ -51,6 +51,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 | `nationen.js` | «Rework»: geben Nationen ihr Gold klug aus (viele Arten statt viele gleiche, Ausbau, kein Horten, Träger, Flotte zusammen, im Frieden keine Schläge), 2 s |
 | `verband.js` | «Langes Spiel»: Abfangjäger gegen Bomber (nur im Umkreis, nur mit Forschung, wieder nach Hause), Schiffe folgen einem Schiff (Abstand, neuer Führer, kein Kreis, Führer weg, unsinnige Befehle) |
 | `schiffe.js` | «Langes Spiel», wie Schiffe fahren: kein Hin und Her auf Posten, Träger und U-Boot liegen still, Abstand im Verband, acht Schiffe an einem Ziel nebeneinander, gezeigt nie seitwärts |
+| `seegang.js` | «Rework», wie die gezeigten Schiffe fahren, sechs Lagen: ineinander, seitwärts, auf der Stelle, Schwanken, pro Schiff und Minute |
 | `fahrt.js` | «Rework», Wege der Schiffe (`src/06r_fahrt.js`): Enden bleiben, nie über Land, kein Sprung, kein Nicken auf schrägem Weg, Drehung nie schneller als erlaubt |
 | `abwehr.js` | Flugabwehr: Der gezeigte Kreis (`samReach`) stimmt für jede Abwehr, Waffe und Forschung mit dem echten Abfangen überein |
 | `flaggen.js` | Flaggen: jede Nation hat eine, eigene Flaggen lassen sich zeichnen, Unsinn aus dem Netz wird leer, Raum und Spieler tragen sie; braucht `build/pixel.html` |

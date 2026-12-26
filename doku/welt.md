@@ -94,6 +94,23 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 | Tarnbomber gegen Flugabwehr | kommt immer durch, mit Tiefenradar nie |
 | Marschflugkörper gegen zwei Kanonen | 67 % kommen durch, mit Airburst 25 %; Hyperschall immer, gegen Laser nie |
 
+### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szene 315)
+Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht». Zahlen in `G.WAFFEN.jet`, `dog`, `cap`.
+
+| Modell | Reichweite | Wendigkeit | Vorbild |
+| --- | --- | --- | --- |
+| F-4 | 1 | 0,9 | alter Allrounder |
+| F-16 | 0,9 | 1,15 | klein und wendig |
+| F-15 | 1,35 | 0,95 | gross, fliegt weit |
+| F-22 | 1,25 | 1,1 | Tarnung (Forschung «Tarnjäger») |
+| F-47 | 1,6 | 1 | laut US-Luftwaffe rund 1000 Seemeilen Einsatzradius ([TWZ](https://www.twz.com/air/f-47-now-has-an-officially-stated-combat-radius-of-1000-nautical-miles)) |
+
+- Die Reichweite gilt beim Abfangen, Angreifen und auf Patrouille, die Kreise am Flugplatz zeigen sie. Die Verhältnisse sind gerundet und fürs Spiel gewählt.
+- **Patrouille:** Ein Platz mit mindestens 4 Jägern schickt im Krieg von selbst alle 110 s ein Paar zum nächsten feindlichen Flugplatz, höchstens bis zur Mitte. Sie kreisen 13 s und greifen an, was sie sehen. Am Flugplatz schaltet «Jäger bleiben am Boden, bis du sie schickst» das aus.
+- **Luftkampf:** 30 % entscheidet die erste Rakete von weitem, sonst kurven die beiden 5,5 bis 11 s umeinander, dann stürzt einer ab. Wer gewinnt, steht am Anfang fest (`duelOdds`).
+- **Schiffe wehren sich** gegen anfliegende Raketen: ohne Ausrüstung mit der Kanone, mit «luft» mit eigenen Raketen, mit «laser» mit dem Laser. Die Abwehrrakete braucht Flugzeit, erst dann ist die andere weg. Vorbilder: [Phalanx](https://en.wikipedia.org/wiki/Phalanx_CIWS) und [SeaRAM](https://www.navy.mil/resources/fact-files/display-factfiles/article/2167555/searam-close-in-weapon-system-ciws-anti-ship-missile-defense-system/).
+- Schiffe auf Posten liegen still, Begleiter fahren keine Runden mehr.
+
 ## Der Krieg an Land (`src/04g_front.js`, Zahlen `G.FRONT`, Plan 8, Schritt 3)
 Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`) und die Dichte zählen hier nicht mehr.
 - **Gräben** (`p.gr`, Taste V, «Graben ziehen»): gezeichnet auf eigenem Land, 4 × 4 Felder pro Stück, 20 Sekunden bis fertig. Ein fertiger Graben kostet den Angreifer 1,6-mal mehr Verluste dazu und bremst ihn auf etwa ein Fünftel, das Feld daneben etwas weniger. Erlaubt sind 30 plus 0,8 pro Stadtstufe (`trenchRoom`), das Stück kostet 12 000 Gold und wird mit der Zahl teurer. «Grenze zu … sichern» zieht die Linie selber, zuerst bei den Städten (`trenchLine`). Wer den Boden erobert, ebnet den Graben ein.

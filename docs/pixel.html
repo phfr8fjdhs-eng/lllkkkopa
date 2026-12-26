@@ -13318,7 +13318,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // 690, 590 and 1000 nautical miles, evened out for the map)
     jet: { reach: [1, 0.9, 1.35, 1.25, 1.6], turn: [0.9, 1.15, 0.95, 1.1, 1] },
     dog: [55, 110], bvr: 0.3,                                      // ticks a dogfight lasts; how many end with the first missile from afar
-    cap: { every: 1100, first: 300, stay: 130, need: 4 },          // patrols towards an enemy airfield: ticks between two, over the place, fighters needed
+    cap: { every: 1100, first: 300, stay: 130, need: 4, see: 24 },          // patrols towards an enemy airfield: ticks between two, over the place, fighters needed, how far it sees
     kill: 9                                                        // ticks a ship's missile needs to what it shoots down
   };
   const JET = A_.jet, jet = function (u, k) { return JET[k][within((u.mk || 1) - 1, 0, 4)]; };
@@ -13644,8 +13644,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (this.ticks < u.dogE) return;
     u.dogE = n.dogE = 0; n.sam = false; if (u.dogW) { this.knockDown(n, u, u.owner); this.planeHome(u); } else this.knockDown(u, n, n.owner);
   };
-  // A pair on patrol: over its place it circles for a while, then it goes home; whoever comes up to it gets a fight
+  // A pair on patrol: over its place it circles for a while, then it goes home. What it sees of the enemy it goes for
   Game.prototype.patrolFly = function (u) {
+    if ((this.ticks + u.id) % 4 === 0 && (u.prog > 0.25 || u.loit)) {
+      const r = A_.cap.see * this.S * this.reach; let best = null, bd = r * r;
+      for (const n of this.nukes) {
+        if (!n.active || n.sam || n.dogE || n.delay > 0 || n.owner === u.owner || (n.leg && G.isPlane(n.type))) continue;
+        const d = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (d < bd && this.canHunt(u.owner, n) && this.hostile(n.owner, u.owner)) { bd = d; best = n; }
+      }
+      if (best) { u.job = ''; u.target = best; u.wait = 0; best.sam = true; return; }
+    }
     if (u.prog < 1) { u.prog += u.speed / u.dist; u.x = u.sx + (u.dx - u.sx) * Math.min(1, u.prog); u.y = u.sy + (u.dy - u.sy) * Math.min(1, u.prog); u.loit = 0; return; }
     u.x = u.dx; u.y = u.dy; if (++u.loit > A_.cap.stay) { u.sam = false; this.planeHome(u); }
   };
@@ -30924,8 +30932,8 @@ G.OBEN_FNS[1]();
         const at = g.attacks.find(function (a) { return a.active && a.tid && ((a.a.id === o && a.tid === e) || (a.a.id === e && a.tid === o)) && (!(a.goal >= 0 || a.spot >= 0) || a.cx === undefined || Math.hypot(a.cx - x, a.cy - y) < 24); }); if (!at || (seen && !seen(t))) continue;
         const mine = at.a.id === o, a = Math.atan2(ny, nx) + (mine ? 0 : Math.PI); const foe = g.players[at.tid] || at.a, KD = armed(g, at.a, foe); let k = KD[Math.floor(Math.random() * KD.length)], p = at.a, turn = 0; if (k.slice(0, 3) === 'how' || k.slice(0, 4) === 'mlrs') { if (k.slice(-1) === '1') { p = foe; turn = Math.PI; } k = k.slice(0, -1); }
         const big = k === 'how' || k === 'mlrs' || k === 'duel'; if (big && SPOTS.filter(function (s) { return s.k === k; }).length > 2) k = 'shell';
-        if (SPOTS.some(function (s) { return Math.hypot(s.x - x, s.y - y) < (BIG[k] && BIG[s.k] ? 4 : 1.6); })) continue;
         const gun = k === 'how' || k === 'mlrs', A = a + turn, own0 = turn ? !mine : mine, back = gun ? (own0 ? 3.4 : 5) : !mine && (k === 'tank' || k === 'run' || k === 'duel' || k === 'atgm') ? 2 : 0, X = x + 0.5 - Math.cos(A) * back, Y = y + 0.5 - Math.sin(A) * back;   // (men, tanks and guns stand on their own side)
+        if (SPOTS.some(function (s) { return Math.hypot(s.x - X, s.y - Y) < (BIG[k] && BIG[s.k] ? 5 : 1.6); })) continue;
         if (gun && own[Math.floor(Y) * W + Math.floor(X)] !== p.id) continue;
         SPOTS.push({ x: X, y: Y, a: A, k: k, at: now + Math.random() * 700, T: LAST[k], p: p, q: foe, id: seq++ });
       }
@@ -44215,7 +44223,7 @@ G.OBEN_FNS[1]();
       s += '<div class="up">' + (why ? '' : shot(ln, ln ? have ? g.fieldMk(u, k) : g.bestMk(h, k) : 0, h, k === UT.FIGHTER ? 44 : 56)) + '<span><b>' + have + ' × ' + (old || NAME[k]) + '</b>' + (old ? ' <small>' + NAME[k] + '</small>' : '') + '<br><small>' + (why || PLN[k][1]) + '</small></span><span class="wbtns">' + (why ? '' : refitBtn(g, h, u, k)) + btn('buy:' + u.id + ':' + k, (neu && !why ? neu + ' kaufen' : 'Kaufen') + ' <small>' + fmt(c) + '</small>', !!why || n >= cap || (!rich && h.gold < c), n >= cap ? 'Kein Platz: Flugplatz ausbauen' : '') +
         (have && open ? btn('move:' + u.id + ':' + k, 'Verlegen') + btn('drop:' + u.id + ':' + k, 'Verkaufen <small>' + fmt(G.WELT.plane[k] / 2) + '</small>') : '') + '</span></div>';
     }
-    if ((a[UT.FIGHTER] | 0) + (u.airOut | 0) > 0) s += '<div class="wbtns">' + btn('calm:' + u.id + ':' + (u.calm ? 0 : 1), u.calm ? 'Greift Schiffe nicht von selbst an' : 'Greift feindliche Schiffe in der Nähe selbst an', false, 'Umschalten') + '</div>';
+    if ((a[UT.FIGHTER] | 0) + (u.airOut | 0) > 0) s += '<div class="wbtns">' + btn('calm:' + u.id + ':' + (u.calm ? 0 : 1), u.calm ? 'Jäger bleiben am Boden, bis du sie schickst' : 'Jäger fliegen selbst Patrouille und greifen Schiffe an', false, 'Umschalten') + '</div>';
     return s + '</div>';
   }
   let moving = null;   // [field, kind]: where to?

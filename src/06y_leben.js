@@ -241,8 +241,8 @@
         const at = g.attacks.find(function (a) { return a.active && a.tid && ((a.a.id === o && a.tid === e) || (a.a.id === e && a.tid === o)) && (!(a.goal >= 0 || a.spot >= 0) || a.cx === undefined || Math.hypot(a.cx - x, a.cy - y) < 24); }); if (!at || (seen && !seen(t))) continue;
         const mine = at.a.id === o, a = Math.atan2(ny, nx) + (mine ? 0 : Math.PI); const foe = g.players[at.tid] || at.a, KD = armed(g, at.a, foe); let k = KD[Math.floor(Math.random() * KD.length)], p = at.a, turn = 0; if (k.slice(0, 3) === 'how' || k.slice(0, 4) === 'mlrs') { if (k.slice(-1) === '1') { p = foe; turn = Math.PI; } k = k.slice(0, -1); }
         const big = k === 'how' || k === 'mlrs' || k === 'duel'; if (big && SPOTS.filter(function (s) { return s.k === k; }).length > 2) k = 'shell';
-        if (SPOTS.some(function (s) { return Math.hypot(s.x - x, s.y - y) < (BIG[k] && BIG[s.k] ? 4 : 1.6); })) continue;
         const gun = k === 'how' || k === 'mlrs', A = a + turn, own0 = turn ? !mine : mine, back = gun ? (own0 ? 3.4 : 5) : !mine && (k === 'tank' || k === 'run' || k === 'duel' || k === 'atgm') ? 2 : 0, X = x + 0.5 - Math.cos(A) * back, Y = y + 0.5 - Math.sin(A) * back;   // (men, tanks and guns stand on their own side)
+        if (SPOTS.some(function (s) { return Math.hypot(s.x - X, s.y - Y) < (BIG[k] && BIG[s.k] ? 5 : 1.6); })) continue;
         if (gun && own[Math.floor(Y) * W + Math.floor(X)] !== p.id) continue;
         SPOTS.push({ x: X, y: Y, a: A, k: k, at: now + Math.random() * 700, T: LAST[k], p: p, q: foe, id: seq++ });
       }
