@@ -6287,7 +6287,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 308, date: '26.12.2026', title: 'Rework: Gräben zeichnen, statt überall ein unsichtbarer Schild', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Der Krieg an Land ist neu. Offenes Land fällt zügig, langsam wird es nur dort, wo jemand verteidigt: in Gräben und in grossen Städten. Drück V oder «Graben ziehen» und zeichne eine Linie. Mit Forschung stehen Geschütze darin. Haubitzen, Bomben und A-10 brechen Gräben auf. Auf beiden Seiten sterben weniger Truppen. Ein Angriff auf der ganzen Front mit wenig Truppen kostet viel, ein Keil ist besser. Klick oben links auf die Kriegskosten: Dort steht, wie der Krieg läuft und was dir fehlt.',
+      text: 'Der Krieg an Land ist neu. Offenes Land fällt zügig, langsam wird es nur dort, wo jemand verteidigt: in Gräben und in grossen Städten. Drück V oder «Graben ziehen» und zeichne eine Linie. Haubitzen, Bomben und A-10 brechen Gräben auf. Auf beiden Seiten sterben weniger Truppen. Ein Angriff auf der ganzen Front mit wenig Truppen kostet viel, ein Keil ist besser. Klick oben links auf die Kriegskosten: Dort steht, wie der Krieg läuft und was dir fehlt.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
       me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 80, 80, 14], [UT.CITY, 120, 50, 10], [UT.FACTORY, 60, 110, 8], [3.5, 110, 100, 8]] },
       foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 700000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
@@ -27812,6 +27812,7 @@ void main() {
   }
   function soft(ctx, name, x, y, r, al) {
     if (al <= 0.01 || r <= 0.2) return;
+    if (!SOFT.glow) soften();   // (26.12.2026: an A-10 before the first blast found nothing here, and the frame broke off)
     ctx.globalAlpha = al > 1 ? 1 : al; ctx.drawImage(SOFT[name], x - r, y - r, 2 * r, 2 * r);
   }
   // ---------------------------------------------------------------- ships
@@ -45170,13 +45171,14 @@ G.OBEN_FNS[1]();
   K.hud = function (g) { if ($('bDig')) $('bDig').hidden = !(g.eco && g.phase === 'play' && g.human.alive); if (K.on) { if (K.can()) paintBar(); else K.tool(false); } };
 
   // ---------------------------------------------------------------- trenches on the map
-  // Per p.gr (always a new array when something changed): the links between neighbouring cells, as zigzag lines in tiles
+  // Per p.gr (always a new array when something changed): the links between neighbouring cells, straight, with teeth like the
+  // trenches on old aerial photographs. Nothing small on them, no men and no guns (Lenno, 26.12.2026)
   const SHAPE = new Map();
   function shape(g, p) {
     let s = SHAPE.get(p.id); if (s && s.src === p.gr && s.g === g) return s;
-    const w = Math.ceil(g.W / C), at = new Map(), seg = [], gun = [];
+    const w = Math.ceil(g.W / C), at = new Map(), seg = [];
     for (let i = 0; i < p.gr.length; i += 3) at.set(p.gr[i], i);
-    const X = function (c) { return (c % w) * C + 2 + (rnd(c, 1) - 0.5) * 1.1; }, Y = function (c) { return Math.floor(c / w) * C + 2 + (rnd(c, 2) - 0.5) * 1.1; };
+    const X = function (c) { return (c % w) * C + 2; }, Y = function (c) { return Math.floor(c / w) * C + 2; };
     for (const e of at) {
       const c = e[0], x = X(c), y = Y(c); let any = false;
       for (const d of [1, w, w + 1, w - 1, -1, -w, -w - 1, -w + 1]) {
@@ -45185,25 +45187,16 @@ G.OBEN_FNS[1]();
         any = true; if (d > 0) seg.push([x, y, X(c + d), Y(c + d), e[1], c]);
       }
       if (!any) seg.push([x - 1.7, y, x + 1.7, y, e[1], c]);
-      if ((c % w + 2 * Math.floor(c / w)) % 3 === 0) gun.push([x, y, c, e[1]]);
     }
-    s = { src: p.gr, g: g, seg: seg, gun: gun, w: w, X: X, Y: Y }; SHAPE.set(p.id, s); return s;
+    s = { src: p.gr, g: g, seg: seg, w: w, X: X, Y: Y }; SHAPE.set(p.id, s); return s;
   }
   function zig(ctx, a, z, ox, oy, k) {
     const dx = a[2] - a[0], dy = a[3] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * k, ny = dx / l * k, P = function (f, s, m) { ctx[m || 'lineTo']((a[0] + dx * f + nx * s) * z + ox, (a[1] + dy * f + ny * s) * z + oy); };
-    P(0, 0, 'moveTo'); if (k > 0) { P(0.2, 1); P(0.42, 1); P(0.58, -1); P(0.8, -1); } P(1, 0);
-  }
-  // who fights at a trench: an enemy tile close by with an attack under way (looked at twice a second)
-  const HOT = new Map();
-  function hot(g, p, c, x, y, now) {
-    let e = HOT.get(c); if (e && now - e.at < 500) return e; if (HOT.size > 3000) HOT.clear();
-    e = { at: now, a: null }; HOT.set(c, e);
-    for (let i = 0; i < 16; i++) { const a = i / 8 * TAU, r = i < 8 ? 5 : 8, X = Math.round(x + Math.cos(a) * r), Y = Math.round(y + Math.sin(a) * r); if (X < 0 || Y < 0 || X >= g.W || Y >= g.H) continue; const o = g.owner[Y * g.W + X]; if (!o || o === p.id) continue; if (g.attacks.some(function (t) { return t.active && ((t.tid === p.id && t.a.id === o) || (t.a === p && t.tid === o)); })) { e.a = a; break; } }
-    return e;
+    P(0, 0, 'moveTo'); if (k > 0) { P(0.27, 0); P(0.33, 1); P(0.67, 1); P(0.73, 0); } P(1, 0);
   }
   K.ground = function (ctx, g, z, ox, oy, v, now, dpr) {
     if (!g.eco || z < 0.5) return;
-    const cw = v.cw, ch = v.ch, m = 4 * z, near = z >= 7, RL = G.Rework && G.Rework.on ? G.Rework : null;
+    const cw = v.cw, ch = v.ch, m = 4 * z, near = z >= 7;
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const p of g.players) {
       if (!p || !p.alive || !p.gr || !p.gr.length) continue;
@@ -45214,41 +45207,20 @@ G.OBEN_FNS[1]();
         const k = (g.ticks - p.gr[a[4] + 1]) / G.FRONT.ticks; (k < 1 ? young : p.gr[a[4] + 2] < 0.6 ? hurt : full).push(a);
       }
       if (!full.length && !young.length && !hurt.length) continue;
-      const col = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')', kz = near ? 0.5 : 0, line = function (l, w, c, dash) { if (!l.length) return; ctx.beginPath(); for (const a of l) zig(ctx, a, z, ox, oy, kz); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.setLineDash(dash || []); ctx.stroke(); };
+      const col = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')', kz = near ? 0.75 : 0, line = function (l, w, c, dash) { if (!l.length) return; ctx.beginPath(); for (const a of l) zig(ctx, a, z, ox, oy, kz); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.setLineDash(dash || []); ctx.stroke(); };
       const all = full.concat(hurt);
       if (!near) {   // from far: a dark line with short bars, in the colour of its owner
         const w = Math.max(3, Math.min(6, z * 1.1));
         line(all, w + 2, 'rgba(20,16,12,.9)'); line(all, w - 0.5, col); line(hurt, w - 0.5, 'rgba(20,16,12,.55)', [2, 5]); line(young, w, 'rgba(20,16,12,.55)', [3, 5]);
         continue;
       }
-      line(young, 1.5 * z, 'rgba(120,88,56,.45)'); line(young, 0.5 * z, 'rgba(48,34,24,.6)', [z * 0.8, z * 0.9]);
-      line(all, 1.9 * z, 'rgba(92,66,42,.55)'); line(all, 1.45 * z, '#a98558'); line(all, 1.1 * z, '#7a5a3a'); line(all, 0.75 * z, '#33251a'); line(all, 0.3 * z, '#4d3a29');
-      line(hurt, 1.5 * z, 'rgba(120,96,66,.85)', [z * 0.7, z * 2.1]);
-      // sandbags, wire posts and soldiers
-      if (z >= 14) for (const a of all) {
-        const dx = a[2] - a[0], dy = a[3] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
-        for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) { const f = (i + 0.5) / 5, o = (f > 0.2 && f < 0.45 ? 0.5 : f > 0.55 && f < 0.8 ? -0.5 : 0) + sd * 0.72; ctx.beginPath(); ctx.ellipse((a[0] + dx * f + nx * o) * z + ox, (a[1] + dy * f + ny * o) * z + oy, z * 0.26, z * 0.17, Math.atan2(dy, dx), 0, TAU); ctx.fillStyle = i % 2 ? '#cbb78c' : '#bba578'; ctx.fill(); ctx.lineWidth = Math.max(0.6, z * 0.03); ctx.strokeStyle = 'rgba(60,44,28,.7)'; ctx.stroke(); }
-        const t = now / 1000, h = hot(g, p, a[5], a[0], a[1], now);
-        for (let i = 0; i < 2; i++) { const f = 0.15 + 0.7 * rnd(a[5], 5 + i) + Math.sin(t * 0.35 + i * 3 + a[5]) * 0.12, o = f > 0.2 && f < 0.45 ? 0.45 : f > 0.55 && f < 0.8 ? -0.45 : 0, x = (a[0] + dx * f + nx * o) * z + ox, y = (a[1] + dy * f + ny * o) * z + oy; ctx.beginPath(); ctx.arc(x, y, z * 0.17, 0, TAU); ctx.fillStyle = '#4b5a37'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, z * 0.085, 0, TAU); ctx.fillStyle = col; ctx.fill();
-          if (h.a !== null && rnd(Math.floor(now / 130) + i * 7, a[5]) > 0.72) { const q = h.a + (rnd(Math.floor(now / 130), i) - 0.5) * 0.7, e = 2.5 + 3 * rnd(Math.floor(now / 130), a[5] + i); ctx.beginPath(); ctx.moveTo(x + Math.cos(q) * z * 0.3, y + Math.sin(q) * z * 0.3); ctx.lineTo(x + Math.cos(q) * z * e, y + Math.sin(q) * z * e); ctx.lineWidth = Math.max(1, z * 0.06); ctx.strokeStyle = 'rgba(255,226,140,.75)'; ctx.stroke(); } }
-      }
-      // guns stand in the trenches once they are researched
-      if (RL && RL.thing && g.lineLv(p, 'artil')) for (const q of s.gun) {
-        const x = q[0] * z + ox, y = q[1] * z + oy; if (x < -m || y < -m || x > cw + m || y > ch + m || !all.some(function (a) { return a[5] === q[2] || a[4] === q[3]; })) continue;
-        const h = hot(g, p, q[2], q[0], q[1], now), a = h.a === null ? -1.57 + Math.sin(now / 5200 + q[2]) * 0.5 : h.a, per = 2600 + 900 * rnd(q[2], 3), t = (now + per * rnd(q[2], 9)) % per, rec = h.a !== null && t < 260 ? (1 - t / 260) * z * 0.35 : 0;
-        ctx.beginPath(); ctx.arc(x, y, z * 1.15, 0, TAU); ctx.fillStyle = '#8d6d48'; ctx.fill(); ctx.lineWidth = z * 0.28; ctx.strokeStyle = '#bba578'; ctx.stroke();
-        RL.thing(ctx, 'how', x - Math.cos(a) * rec, y - Math.sin(a) * rec, a, 48, p, z * 0.12, dpr);
-        if (h.a !== null && t < 900) puffs(ctx, x + Math.cos(a) * z * 1.7, y + Math.sin(a) * z * 1.7, a, t / 900, z);
-      }
+      line(young, 0.3 * z, 'rgba(48,34,24,.55)', [z * 0.5, z * 0.7]);
+      line(all, 0.95 * z, 'rgba(48,32,22,.2)'); line(all, 0.66 * z, '#ab9068'); line(all, 0.32 * z, '#3b2b20'); line(all, 0.09 * z, '#5d4734');
+      line(hurt, 0.74 * z, '#a08a68', [z * 0.6, z * 1.8]);   // shot to pieces: filled in here and there
     }
     if (K.on && draft && draft.size) { ctx.setLineDash([]); for (const c of draft) { const t = g.trenchTile(c), x = (t % g.W - 2) * z + ox, y = (Math.floor(t / g.W) - 2) * z + oy; ctx.fillStyle = off ? 'rgba(230,80,60,.45)' : 'rgba(244,183,64,.55)'; ctx.fillRect(x, y, C * z, C * z); } }
     ctx.restore();
   };
-  // a shot: a flash at once, then smoke that drifts away
-  function puffs(ctx, x, y, a, k, z) {
-    if (k < 0.12) { ctx.beginPath(); ctx.arc(x, y, z * 0.55, 0, TAU); ctx.fillStyle = 'rgba(255,214,120,.95)'; ctx.fill(); }
-    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + Math.cos(a + (i - 1) * 0.4) * k * z * 1.6, y + Math.sin(a + (i - 1) * 0.4) * k * z * 1.6, z * (0.3 + 0.6 * k), 0, TAU); ctx.fillStyle = 'rgba(214,206,192,' + (0.5 * (1 - k)).toFixed(3) + ')'; ctx.fill(); }
-  }
 
   // ---------------------------------------------------------------- over the map: A-10s, who gathers
   // One run of an A-10 over an attack: where it fires, which way it comes (from its own land to the enemy's), which way it leaves

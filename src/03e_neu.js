@@ -411,7 +411,7 @@
     },
     {
       n: 308, date: '26.12.2026', title: 'Rework: Gräben zeichnen, statt überall ein unsichtbarer Schild', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Der Krieg an Land ist neu. Offenes Land fällt zügig, langsam wird es nur dort, wo jemand verteidigt: in Gräben und in grossen Städten. Drück V oder «Graben ziehen» und zeichne eine Linie. Mit Forschung stehen Geschütze darin. Haubitzen, Bomben und A-10 brechen Gräben auf. Auf beiden Seiten sterben weniger Truppen. Ein Angriff auf der ganzen Front mit wenig Truppen kostet viel, ein Keil ist besser. Klick oben links auf die Kriegskosten: Dort steht, wie der Krieg läuft und was dir fehlt.',
+      text: 'Der Krieg an Land ist neu. Offenes Land fällt zügig, langsam wird es nur dort, wo jemand verteidigt: in Gräben und in grossen Städten. Drück V oder «Graben ziehen» und zeichne eine Linie. Haubitzen, Bomben und A-10 brechen Gräben auf. Auf beiden Seiten sterben weniger Truppen. Ein Angriff auf der ganzen Front mit wenig Truppen kostet viel, ein Keil ist besser. Klick oben links auf die Kriegskosten: Dort steht, wie der Krieg läuft und was dir fehlt.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
       me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 80, 80, 14], [UT.CITY, 120, 50, 10], [UT.FACTORY, 60, 110, 8], [3.5, 110, 100, 8]] },
       foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 700000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],

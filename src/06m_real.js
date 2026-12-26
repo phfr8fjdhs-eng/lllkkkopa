@@ -407,6 +407,7 @@
   }
   function soft(ctx, name, x, y, r, al) {
     if (al <= 0.01 || r <= 0.2) return;
+    if (!SOFT.glow) soften();   // (26.12.2026: an A-10 before the first blast found nothing here, and the frame broke off)
     ctx.globalAlpha = al > 1 ? 1 : al; ctx.drawImage(SOFT[name], x - r, y - r, 2 * r, 2 * r);
   }
   // ---------------------------------------------------------------- ships

@@ -12,6 +12,8 @@ Lenno: «Mach einfach geile Zahlen, wie in Real Life», am Anfang knapp, später
 - **Handel:** Sanktionen und «Seewege sperren».
 - **Radar:** sieht über See 1,8-mal so weit, Flugabwehr im Kreis schiesst 25 % weiter; neu das Radarschiff (Klasse 5).
 - **Front:** Panzerkeile, Soldaten, Geschütze und Krater waren kurz drin und sind auf Lennos Wunsch wieder draussen, auch die Vögel (Szenen 314 und 322 gelöscht).
+- **Bild brach ab:** Der Rauch der A-10 wurde erst bei der ersten Explosion vorbereitet. Schoss vorher eine A-10, brach jedes Bild mittendrin ab, das sah aus wie Ruckeln. `soft` in `src/06m_real.js` bereitet ihn jetzt selber vor, `test/bildfehler.js` prüft jede Szene darauf.
+- **Gräben** neu gezeichnet: klare Linie mit langen Zacken, ohne Figuren und Geschütze.
 - Neue Tests: `test/geldkurve.js` (Kurve aus ganzen Partien), `test/staerker.js` (schlägt der Stärkere den Schwächeren).
 
 ## Plan 8: Forschungsbaum, Waffen und Antworten (26.12.2026, Szenen 306 und 307, nur mit «Rework»)
