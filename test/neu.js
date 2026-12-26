@@ -12,6 +12,7 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 const SEEN = {
   // (26.12.2026: the economy and the war of «Rework», src/04d_welt.js, test/welt.js)
   301: (g) => g.human.inc.some((a) => a.active && !g.guardOf(a, g.human)),
+  312: (g, s) => { s.m = s.m || new Set(); for (const f of g.fx || []) if (f.k === 'burst' && f.u) s.m.add(f.beam ? 'beam' : 'flak'); return s.m.size > 0 && new Set(g.human.units.filter((u) => u.type === UT.WARSHIP && u.fit).map((u) => u.fit)).size === 4; },
   311: (g) => g.rails.some((e) => e.hit >= 0) && (g.human.units.some((u) => u.repWait) || g.human.units.some((u) => !u.built)),
   310: (g) => g.human.embargo.has(g.lv.foes[0].id) && g.lv.foes[0].shutK > 0.4,
   309: (g) => { const f = g.lv.foes[0]; return !!f.gath && f.gath.by === 1; },

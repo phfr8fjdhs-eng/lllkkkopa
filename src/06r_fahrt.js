@@ -107,9 +107,37 @@
   F.speed = function (u) { const s = ST.get(u); return s ? s.go : 0; };
   // The water it has passed: the point k fields behind it (out: { x, y }), from where it was really shown; false where
   // nothing is known any more. reach: how far back that goes
+  // Ships side by side on the screen (26.12.2026, Lenno: «they sail into each other»): far out a ship is drawn larger than
+  // it is, and two ways may cross. The hulls push each other aside, softly, the smaller one more, and drift back when
+  // there is room. L: the warships in sight, len(u): drawn length in pixels, z: pixels a field. Call after all are posed.
+  const OFF = new WeakMap(); let offAt = 0;
+  const half = function (l, a, x, y) { const c = Math.cos(a) * x + Math.sin(a) * y; return 0.5 * l * Math.sqrt(c * c + 0.12 * (1 - c * c)); };
+  F.spread = function (g, L, len, z, now) {
+    const dt = Math.min(0.1, Math.max(0, (now - offAt) / 1000)), back = Math.exp(-dt * 0.9), go = 1 - Math.exp(-dt * 5); offAt = now;
+    let m = 0; for (const u of L) { let o = OFF.get(u); if (!o) { o = { x: 0, y: 0, l: 0, px: 0, py: 0 }; OFF.set(u, o); } o.l = len(u); if (o.l > m) m = o.l; o.x *= back; o.y *= back; o.px = o.py = 0; o.u = u; }
+    L.sort(function (a, b) { return a.vy - b.vy || a.id - b.id; });
+    for (let i = 0; i < L.length; i++) {
+      const u = L[i], a = OFF.get(u);
+      for (let j = i + 1; j < L.length; j++) {
+        const v = L[j]; if ((v.vy - u.vy) * z > 2.5 * m) break;
+        const b = OFF.get(v); let dx = (v.vx - u.vx) * z + b.x - a.x, dy = (v.vy - u.vy) * z + b.y - a.y; if (Math.abs(dx) > m || Math.abs(dy) > m) continue;
+        let d = Math.hypot(dx, dy); if (d < 0.5) { const w = u.id * 2.4; dx = Math.cos(w); dy = Math.sin(w); d = 1; }
+        dx /= d; dy /= d; const need = half(a.l, u.va || 0, dx, dy) + half(b.l, v.va || 0, dx, dy) + 2 + 0.12 * m; if (d >= need) continue;
+        // along the line between them, and a little to the side, so that two on one line pass each other
+        const k = need - d, s = b.l / (a.l + b.l), h = (dx * Math.cos(u.va || 0) + dy * Math.sin(u.va || 0)) * 0.5, nx = dx - dy * h, ny = dy + dx * h;
+        a.px -= nx * k * s; a.py -= ny * k * s; b.px += nx * k * (1 - s); b.py += ny * k * (1 - s);
+      }
+    }
+    const land = g.map && g.map.land;
+    for (const u of L) {
+      const o = OFF.get(u); let x = o.x + o.px * go, y = o.y + o.py * go; const l = Math.hypot(x, y), cap = o.l * 0.9; if (l > cap) { x *= cap / l; y *= cap / l; }
+      if (land && land[Math.round(u.vy + y / z) * g.W + Math.round(u.vx + x / z)] > 0) { x = o.x * 0.9; y = o.y * 0.9; }
+      o.x = x; o.y = y; u.vx += x / z; u.vy += y / z;
+    }
+  };
   F.behind = function (u, k, out) {
-    const s = ST.get(u); if (!s) return false; let x = s.x, y = s.y;
-    for (let i = 0; i < s.hn; i++) { const j = (s.hi - i + HN) % HN, X = s.h[2 * j], Y = s.h[2 * j + 1], l = Math.hypot(X - x, Y - y); if (k <= l) { const q = l > 0 ? k / l : 0; out.x = x + (X - x) * q; out.y = y + (Y - y) * q; return true; } k -= l; x = X; y = Y; }
+    const s = ST.get(u); if (!s) return false; const X0 = u.vx - s.x, Y0 = u.vy - s.y; let x = s.x, y = s.y;
+    for (let i = 0; i < s.hn; i++) { const j = (s.hi - i + HN) % HN, X = s.h[2 * j], Y = s.h[2 * j + 1], l = Math.hypot(X - x, Y - y); if (k <= l) { const q = l > 0 ? k / l : 0; out.x = x + (X - x) * q + X0; out.y = y + (Y - y) * q + Y0; return true; } k -= l; x = X; y = Y; }
     return false;
   };
   F.reach = function (u) { const s = ST.get(u); if (!s) return 0; let x = s.x, y = s.y, r = 0; for (let i = 0; i < s.hn; i++) { const j = (s.hi - i + HN) % HN, X = s.h[2 * j], Y = s.h[2 * j + 1]; r += Math.hypot(X - x, Y - y); x = X; y = Y; } return r; };

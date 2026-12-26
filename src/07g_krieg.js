@@ -186,7 +186,8 @@
         // a figure of eight over the front: in the middle, where it dives, the gun fires
         const w = now / 9000 * TAU + i * TAU / n + at.id, R = Math.max(9, 60 / z), P = function (q) { return [S.x + Math.cos(q) * R, S.y + Math.sin(2 * q) * R * 0.42]; }, a = P(w), b = P(w + 0.02);
         const x = a[0] * z + ox, y = a[1] * z + oy; if (x < -80 || y < -80 || x > v.cw + 80 || y > v.ch + 80) continue;
-        const A = Math.atan2(b[1] - a[1], b[0] - a[0]), dip = Math.abs(Math.cos(w)), low = dip < 0.45;
+        const A = Math.atan2(b[1] - a[1], b[0] - a[0]), dip = Math.abs(Math.cos(w)), gx = Math.round(a[0] + Math.cos(A) * 7), gy = Math.round(a[1] + Math.sin(A) * 7),
+          low = dip < 0.45 && gx >= 0 && gy >= 0 && gx < g.W && gy < g.H && g.owner[gy * g.W + gx] === at.tid;   // it fires only at the enemy's land, never back at its own troops
         if (low) {
           const e = 7 * z, tx = x + Math.cos(A) * e, ty = y + Math.sin(A) * e; ctx.save(); ctx.setLineDash([z * 0.5, z * 0.7]); ctx.lineDashOffset = -now * 0.05 * z; ctx.lineWidth = Math.max(1.2, z * 0.12); ctx.strokeStyle = 'rgba(255,220,120,.9)'; ctx.beginPath(); ctx.moveTo(x + Math.cos(A) * L * 0.45, y + Math.sin(A) * L * 0.45); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
           for (let j = 0; j < 4; j++) { const t = (now / 420 + j * 0.25) % 1; ctx.beginPath(); ctx.arc(tx + (rnd(j, Math.floor(now / 420 + j * 0.25)) - 0.5) * z * 2.4, ty + (rnd(j, 3 + Math.floor(now / 420 + j * 0.25)) - 0.5) * z * 2.4, z * (0.2 + 0.6 * t), 0, TAU); ctx.fillStyle = 'rgba(190,164,126,' + (0.7 * (1 - t)).toFixed(3) + ')'; ctx.fill(); }

@@ -54,6 +54,7 @@
   }
   const P = new WeakMap();
   function homeOf(g, u, s) { if (s.f && s.f.active) return s.f; s.f = null; for (const v of u.owner.units) if (v.id === u.home && v.active) { s.f = v; break; } return s.f; }
+  const isDeck = function (v) { return !!v && v.type === UT.WARSHIP; };
   const isField = function (v) { return !!v && (v.type === UT.WARSHIP || v.type === UT.SILO && v.cls === 1); };
   // 27.12.2026 (Lenno: «at the end suddenly a very fast curve, cleaner»): on the way home a plane keeps its pace and its
   // full turning circle, comes in on a long straight and slows down evenly to its stop. That takes longer than the
@@ -96,7 +97,7 @@
     else { const D = Math.min(1, u.prog + alpha * u.speed / u.dist) * all; q = D < all / 2 && w.up ? late(D, Math.min(all * 0.3, all * u.speed / u.dist * 60), all) : D; }   // (26.12.2026: a longer run-up)
     const p = placeOn(g, w, q), h = headOf(g, w, q, p);
     s.h = h; s.x = p.x; s.y = p.y;
-    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, at: function (k) { return placeOn(g, w, q - k); } };
+    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: function (k) { return placeOn(g, w, q - k); } };
   };
   // Planes whose unit has landed in the simulation but that are still coming in on the screen: draw(u) for each.
   // Only those that were in sight at the end and were not shot down
@@ -173,7 +174,7 @@
     if (s.sp > 3 * w.v) s.sp = 3 * w.v; s.x = p.x; s.y = p.y; s.h = h;
     let shot = null; const k1 = (t - w.T) / w.fly;
     if (n && n.active && w.off) { const B = n.type === UT.BOMBER ? P.get(n) : F.aim ? F.aim(n, alpha, g) : null; if (B && B.x !== undefined) shot = { x0: w.off.x, y0: w.off.y, h: w.off.h, x: B.x, y: B.y, k: Math.min(1, k1) }; }
-    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (18 * S)) : 1, dn: 1, shot: shot, start: !!w.up && q < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, at: function (k) { return spot(q - k); } };
+    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (18 * S)) : 1, dn: 1, shot: shot, start: !!w.up && q < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, deck: isDeck(w.ug), at: function (k) { return spot(q - k); } };
   }
 
   // ---------------------------------------------------------------- rockets

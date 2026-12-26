@@ -184,6 +184,13 @@
       puff(ctx, x + c * L + (rnd(Math.floor(now / 90), 3) - 0.5) * 7 * U, y + s * L + (rnd(Math.floor(now / 90), 4) - 0.5) * 7 * U, 2.4, 0.5, 0, U, dpr); ctx.globalAlpha = g0;
     });
   }
+  // what it is fitted out with (G.FIT), seen on its deck: [x, y, size]; the launchers and the laser turn to what they fire at
+  const FITS = { war0: { luft: [-24, 0, 0.8], jagd: [-26, 0, 0.8], land: [-24, 0, 0.72], laser: [-24, 0, 0.95] }, war1: { land: [-16, 0, 0.9] } };
+  function fitted(ctx, g, u, q, X, Y, a, U, dpr, now) {
+    const S = state(u), turns = u.fit === 'luft' || u.fit === 'laser', rest = a + Math.PI + Math.sin(now / 3100 + u.id) * 0.5, b = turns ? S.fa = turnTo(S.fa === undefined ? rest : S.fa, now - (S.fs || -1e9) < 1600 ? S.fw : rest, 0.14) : a;
+    thing(ctx, 'fit' + u.fit, X(q[0], q[1]), Y(q[0], q[1]), b, 32, u.owner, U * q[2], dpr);
+    if (u.fit === 'jagd') thing(ctx, 'rotor', X(q[0], q[1]), Y(q[0], q[1]), u.target ? now / 38 : 0.4, 12, null, U * q[2] * 0.85, dpr, undefined, true);
+  }
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
   W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
     const far = farOf(zz), al0 = ctx.globalAlpha;
@@ -206,6 +213,7 @@
       else if (o > 0) { ctx.fillStyle = '#0b0f16'; ctx.beginPath(); ctx.arc(X(q[0], q[1]), Y(q[0], q[1]), 1.7 * U, 0, TAU); ctx.fill(); ctx.fillStyle = '#aab4c2'; ctx.beginPath(); ctx.ellipse(X(q[0], q[1] * (1 + 1.5 * o)), Y(q[0], q[1] * (1 + 1.5 * o)), 1.7 * U, 1.7 * U * (1 - 0.6 * o), a, 0, TAU); ctx.fill(); }
     }
     if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
+    if (u.fit && FITS[kind] && FITS[kind][u.fit]) fitted(ctx, g, u, FITS[kind][u.fit], X, Y, a, U, dpr, now);
     if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
     if (kind === 'war0' || kind === 'war1' || kind === 'war4') closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now);
     if (U > 0.42 && kind !== 'war2') banner(ctx, p, X(-l * 0.46, 0), Y(-l * 0.46, 0), U * 0.8, dpr, now + u.id * 311);
@@ -223,13 +231,16 @@
   W.fired = function (u, now) { const S = state(u); S.fired = now; S.box = !S.box; };
   // The flight deck as on a real carrier: the blast fence rises and steam runs along the catapult when a jet
   // starts, a wire is pulled out when one lands, the crew in their colours, and the planes that are really aboard.
+  // with the economy: as many as really stand on it (u.air)
+  const NONE = [], LIST = [0, 0, 0, 0, 0, 0];
+  function aboard(u) { let n = 0; if (u.air) for (const k in u.air) n += u.air[k]; if (!n) return NONE; LIST.length = Math.min(6, n); LIST.fill(0); return LIST; }
   function deckOps(ctx, g, u, X, Y, a, U, dpr, now, p) {
     const f = FIELD.get(u.id), k = 144 / 130, px = Math.max(1 / dpr, U);
-    const t = now / 1000, r = u.ready || [], S = state(u);
+    const t = now / 1000, r = g.eco ? aboard(u) : u.ready || [], S = state(u);
     // its planes, those ready to start: with folded shadow on the deck beside the catapult; one that is out is missing
     for (let i = 0, n = 0; i < r.length && n < 6; i++) {
       const on = r[i] <= g.ticks, A = S.st || (S.st = []), v = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? 0.03 : -0.05))); A[i] = v;
-      if (v > 0) { const q = i < 4 ? [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; if (g.eco) thing(ctx, 'fighter' + g.fieldMk(u, UT.FIGHTER), X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7 * 17 / 45, dpr, 'full'); else thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
+      if (v > 0) { const q = i < 4 ? [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; if (g.eco) thing(ctx, 'fighter' + g.fieldMk(u, UT.FIGHTER), X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.23, dpr, 'full'); else thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
       n++;
     }
     if (f && now - f.go < 3200) {   // steam along the slot, thicker behind the jet
@@ -249,10 +260,11 @@
   function parked(ctx, g, f, x, y, a, zz, dpr, now) {
     const h = f && f.hold; if (!h) return; if (now - h.seen < 120) return;
     const q = now - h.seen; if (q > 2600) { f.hold = null; return; }
-    const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * R.LOW; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
+    const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * R.DECK; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
   }
   W.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
-    const k = farOf(zz), al = ctx.globalAlpha; if (k < 1) { sign(ctx, PL[u.type] || 'fighter', u.owner, x, y, fl.a, dpr, 1 - k); if (k <= 0) return 0; ctx.globalAlpha = al; }
+    const k = farOf(zz), al = ctx.globalAlpha; if (k < 1) { const f1 = fl.deck ? Math.min(fl.up, fl.dn) : 1; if (f1 > 0.03) sign(ctx, PL[u.type] || 'fighter', u.owner, x, y, fl.a, dpr, (1 - k) * f1);   // (over its carrier it fades into it)
+      if (k <= 0) return 0; ctx.globalAlpha = al; }
     let home = u.home; if (home === undefined && fl.touch && g.structAt) { const v = g.structAt.get(u.dy * g.W + u.dx); if (v) home = v.id; }
     if (home !== undefined) {
       let f = FIELD.get(home);
@@ -342,7 +354,14 @@
   // The barrel turns to it (SHOT); on a ship it leaves the middle of the hull.
   W.burst = function (ctx, g, f, x, y, z, k, now, zz) {
     if (!f.told) { f.told = 1; W.samShot(f.x, f.y, f.tx, f.ty, now); }
-    const dx = (f.tx - f.x) * z, dy = (f.ty - f.y) * z, d = Math.hypot(dx, dy) || 1, X = x + dx, Y = y + dy; if (zz < 0.8) return;
+    // from a ship: its launcher where the ship is drawn now
+    if (f.u && f.ship === undefined) f.ship = g.units.find(function (e) { return e.id === f.u; }) || null;
+    const X = x + (f.tx - f.x) * z, Y = y + (f.ty - f.y) * z, w = f.ship; if (zz < 0.8) return;
+    if (w && w.vx !== undefined && w.active) {
+      const kd = R.kind(w), q = (FITS[kd] && FITS[kd][w.fit]) || [0, 0], U = R.len(kd, zz) / O.UNITS[kd], a = w.va || 0, S = state(w); x += (w.vx - f.x) * z + (Math.cos(a) * q[0] - Math.sin(a) * q[1]) * U; y += (w.vy - f.y) * z + (Math.sin(a) * q[0] + Math.cos(a) * q[1]) * U;
+      S.fs = now; S.fw = Math.atan2(Y - y, X - x);
+    }
+    const dx = X - x, dy = Y - y, d = Math.hypot(dx, dy) || 1;
     if (f.beam) {
       const al = k < 0.7 ? 1 : (1 - k) / 0.3, fl = 0.8 + 0.2 * Math.sin(now / 23); ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
       for (const [w, c, o] of [[0.9, '255,70,60', 0.22], [0.36, '255,120,90', 0.6], [0.12, '255,245,235', 1]]) { ctx.strokeStyle = 'rgba(' + c + ',' + (o * al * fl).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, Math.min(9, zz * w)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X, Y); ctx.stroke(); }

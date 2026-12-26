@@ -228,6 +228,22 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 312, date: '26.12.2026', title: 'Rework: Schiffe fahren sauber nebeneinander, ihre Ausrüstung ist zu sehen', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Kriegsschiffe liegen auf der Karte nicht mehr übereinander, sie weichen sich sichtbar aus. Die Ausrüstung steht auf dem Deck: weisse Werfer gegen Flugzeuge, ein Helikopter gegen U-Boote, grüne Startkisten gegen die Küste, eine Kuppel mit Laser. Werfer und Laser drehen sich zum Ziel. Flugzeuge auf dem Träger sind jetzt klein, und A-10 schiessen nur noch auf den Gegner.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 90000000, build: [[UT.CITY, 110, 26, 8], [UT.PORT, 120, 43, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 160, 176, 8], [UT.CITY, 200, 180, 8]] }],
+      allow: ALL, quest: none, cam: [150, 88, 9],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me; G.allLines(p.tech = {});
+        const l = [[128, 80, 0, 'luft'], [128, 87, 0, 'laser'], [128, 94, 0, 'jagd'], [172, 80, 0, 'land'], [172, 87, 1, 'land'], [172, 94, 0, 'luft'], [150, 72, 3, '']].map(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); return u.id; }); Q.fleet = l;
+      }]],
+      loop: [2, 17, function (Q, k) {
+        const g = Q.g, p = Q.foe[0], l = Q.fleet || []; for (let i = 0; i < 6; i++) g.moveWarship(Q.me, (80 + i % 3 * 7) * g.W + ((i < 3) === (k % 2 === 1) ? 168 : 132), l[i]);
+        const f = p.units.find(G.isField), cv = Q.me.units.find(function (u) { return u.id === l[6]; }); if (!f || !cv) return; g.hangar(f)[UT.FIGHTER] = 4; cv.hp = g.shipFull(cv); g.hangar(cv)[UT.FIGHTER] = 4; for (let i = 0; i < 2; i++) g.raid(p, f, cv, i);
+      }]
+    },
+    {
       n: 311, date: '26.12.2026', title: 'Rework: Krieg tut weh, und du reparierst per Klick', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Eine getroffene Stadt wartet jetzt mit einem gelben Hammer auf dich: Klick sie an und repariere sie gegen Gold, dann wachsen wieder mehr Truppen. Zerbombte Gleise flicken sich von selbst. Wird ein Flugplatz oder Hafen zerstört, ist weg, was dort steht. Viele Tote machen dein Land kriegsmüde: Fenster «Krieg», dort stellst du auch auf Kriegswirtschaft um.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },

@@ -200,7 +200,7 @@
       let c = F ? F[1] : A_.self; if (this.guarded(u)) c *= A_.verb; if (n.low) c *= 0.5;
       if (F) u.flakAt = this.ticks + F[0]; else n.cg = u.id;
       const hit = this.rng.next() < c;
-      this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: f === 'laser' ? 1 : 0, hit: hit ? 1 : 0, p: p.id });
+      this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: f === 'laser' ? 1 : 0, hit: hit ? 1 : 0, p: p.id, u: u.id });
       if (hit) this.knockDown(n, u, p);
       return;
     }

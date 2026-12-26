@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 312 | 26.12. | Rework: Schiffe fahren sauber nebeneinander, ihre Ausrüstung ist zu sehen | Zwei Gruppen fahren aneinander vorbei, jede Ausrüstung auf dem Deck, Jäger greifen den Träger an |
 | 311 | 26.12. | Rework: Krieg tut weh, und du reparierst per Klick | Varnholm bombardiert Gleise und Städte: gelber Hammer, Krater auf den Gleisen, Fenster «Krieg» mit Kriegsmüdigkeit |
 | 310 | 26.12. | Rework: Handeln, schicken, blockieren, Druck machen | Vier Schiffe blockieren die Häfen von Selvia, Seite «Handel» mit dem Balken «Druck» |
 | 309 | 26.12. | Rework: Späher melden, wenn sich Truppen sammeln | Varnholm sammelt Truppen (rotes Zeichen mit Zeit) und greift dann mit einem Keil an |

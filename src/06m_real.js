@@ -442,7 +442,7 @@
   R.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     soften();
     const kind = PL.art[u.type] || 'fighter', a = fl.a, up = fl.up, h = Math.min(up, fl.dn), left = fl.left / (g.S || 1);
-    const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * (R.LOW + (R.HIGH - R.LOW) * h), near = L > 24;
+    const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * ((fl.deck ? R.DECK : R.LOW) + (R.HIGH - (fl.deck ? R.DECK : R.LOW)) * h), near = L > 24;
     const ca = Math.cos(a), sa = Math.sin(a);
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = 0.3; show(ctx, look(u.type, u.mk), u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
@@ -489,7 +489,7 @@
   }
   // for one that has just landed: its length, and only its picture
   // 27.12.2026 (Lenno: «they get big and small far too fast»): a plane high up is only a quarter larger than on the ground
-  R.LOW = 0.72; R.HIGH = 0.92;
+  R.LOW = 0.72; R.HIGH = 0.92; R.DECK = 0.3;   // (DECK: on a carrier, true to its size there; it grows as it climbs)
   R.planeLen = function (type, zz) { return Math.max(PL.min[type] || 10, (PL.len[type] || 3) * zz); };
   R.planeAt = function (ctx, u, x, y, L, a, dpr) { show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr); };
   // A plane shot down (26.12.2026): hit, it burns, rolls over to one side and goes down in a bend, smaller and slower
