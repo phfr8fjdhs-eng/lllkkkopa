@@ -96,6 +96,11 @@ const pct = (v) => Math.round(v * 100) + ' %';
     ok(o.g.isShut(port) && port.shutBy === o.foe.id, 'ihre Flotte blockiert den Hafen des Gegners'); o.g.makePeace(o.foe, o.me); a.blockAt = 0; a.fleet(); ok(!o.foe.units.some((u) => u.block), 'nach dem Frieden zieht sie ab'); }
   { const o = start(7, '', ''), a = brain(o); o.g.attack(o.foe, o.me.id, 20000, -1); o.foe.income = 1; for (let i = 0; i < 12 && !o.foe.kw; i++) { a.pressT = 0; a.warK = 1; a.press(); } ok(o.foe.kw === 1, 'ein teurer Krieg bringt die Kriegswirtschaft'); }
 }
+{ // ---------- radar: it leads the air defence in its circle, and a ship can carry one
+  const o = start(11, '', ''), g = o.g, s = g.levelPlace(o.me, UT.SAM, 120, 30, 3); run(g, 20); const r0 = g.samRange(s); g.levelPlace(o.me, 4.7, 130, 30, 1); run(g, 20);
+  ok(g.samRange(s) > r0 * 1.2, 'mit einem Radar daneben reicht die Flugabwehr weiter (' + r0 + ' → ' + g.samRange(s) + ')');
+  const w = ship(o, o.me, 150, 100, 5); ok(G.isRadar(w) && g.radarRange(w) > 100 * g.S, 'das Radarschiff sieht ' + g.radarRange(w) + ' Felder weit'); ok(g.sees(o.me, o.foe, 150, 150), 'bis ins fremde Land');
+}
 { // ---------- the page paints the ground round a new post of another realm (its posts cross later than the ground)
   require(path.join(src, '05b_sync.js')); const o = start(8, '', ''), W = o.g.W, out = new G.SyncOut(o.g), inn = new G.SyncIn(G.mapUnpack(G.mapPack(o.g.map, true))), m = inn.m; let miss = 0, n = 0;
   const send = () => inn.apply(structuredClone(out.step().msg)), seen = new Set(), flush = () => { for (let i = 0; i < m.dirtyN; i++) { seen.add(m.dirty[i]); m.dirtyFlag.set(m.dirty[i], 0); } m.dirtyN = 0; }; send(); flush();

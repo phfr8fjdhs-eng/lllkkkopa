@@ -110,6 +110,15 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   f.level = 6; g.exec(me.id, { k: 'prod', s: f.id, o: 'spar' }); const p1 = g.prodPlan(me, 'auto', 6, f.opt, 1).need, p0 = g.prodPlan(me, 'auto', 6, '', 1).need; ok(p1 < p0 * 0.6, 'sparsam braucht weniger Material');
   me.tank = 0; g.exec(me.id, { k: 'prod', s: f.id, g: 'panzer' }); run(g, 900); ok(me.tank >= 1, 'ein Panzerwerk baut Panzer von selbst: ' + Math.round(me.tank));
 }
+{ // ---------- the great investments (src/04i_invest.js)
+  const { g, me } = start(); me.gold = 1e12; run(g, 1200); const m0 = g.ecoMul(me), i0 = me.income, c0 = g.invCost(me, 'geld'), had = me.gold;
+  ok(g.exec(me.id, { k: 'inv', g: 'geld' }) === '' && Math.abs(had - c0 - me.gold) < 1, 'Nationalbank gebaut für ' + G.fmt(c0)); ok(g.exec(me.id, { k: 'inv', g: 'geld' }) !== '', 'nicht zweimal zugleich');
+  ok(g.ecoMul(me) === m0, 'wirkt erst, wenn sie fertig ist'); run(g, 500); ok(Math.abs(g.ecoMul(me) / m0 - 1 - G.INV.up[0]) < 1e-9, 'dann bringen die Städte 40 % mehr');
+  ok(g.invCost(me, 'geld') > c0 * 4, 'das nächste Projekt kostet viel mehr: ' + G.fmt(g.invCost(me, 'geld')));
+  for (let k = 0; k < 5; k++) for (const l of G.INVEST) { g.exec(me.id, { k: 'inv', g: l.id }); if (l.id === 'technik') run(g, 1600); }
+  ok(G.INVEST.every((l) => g.invLv(me, l.id) === 5) && g.invWhy(me, 'geld') !== '', 'alle zwanzig gebaut'); run(g, 1200); ok(me.income > i0 * 6, 'das Einkommen ist danach ' + (me.income / i0).toFixed(1) + '-mal so gross, mit denselben Gebäuden');
+  for (const c of [{ k: 'inv' }, { k: 'inv', g: {} }, { k: 'inv', g: '__proto__' }]) ok(g.exec(me.id, c) !== '', 'Unsinn abgelehnt');
+}
 { // ---------- the same twice, and nonsense orders
   const sum = () => { const { g } = start(); run(g, 1500); return g.checksum(); }; ok(sum() === sum(), 'zweimal gleich');
   const { g, me } = start(); for (const c of [{ k: 'tank', n: NaN }, { k: 'tank' }, { k: 'pbuy' }, { k: 'pbuy', s: {}, u: 'x' }, { k: 'pmove', s: -1, u: 26, to: 'a' }, { k: 'deal', p: 2, g: {} }, { k: 'deal' }, { k: 'dealans', id: 1e9 }, { k: 'dealend' }, { k: 'refit', s: {}, u: 'x' }, { k: 'refit' }, { k: 'prod', s: 1, g: 'constructor' }, { k: 'prod' }, { k: 'research', id: 'constructor' }, { k: 'prod', s: -1, o: {} }]) g.exec(me.id, c);

@@ -58,6 +58,12 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
   ok(g.ecoBase(a, UT.CRUISE) < k0 && g.ecoWarCost(1e5, b, a) < w0 && g.goldRate(a) < r0, 'Waffen und Angriffe billiger, weniger Einnahmen'); { const g0 = a.gold; a.income = 1000; a.gold = 5e4; ok(g.exec(a.id, { k: 'kw', on: 0 }) !== '', 'Umstellen kostet Gold statt Wartezeit'); a.gold = g0; ok(g.exec(a.id, { k: 'kw', on: 0 }) === '' && a.gold < g0, 'mit Gold geht es sofort'); }
   g.lv = null; const e0 = g.eraN; g.eraN = 0; const w = g.winAt(); g.playStart = g.ticks - 60000; ok(w === H.win[0] && g.winAt() === w, 'keine Uhr: ' + Math.round(100 * w) + ' % des Landes reichen zum Sieg, egal wie lange es dauert'); g.eraN = 100; ok(g.winAt() === H.win[1], 'ist die Wirtschaft der Welt gross, reichen ' + Math.round(100 * g.winAt()) + ' %'); g.eraN = e0;
 }
+{ // ---------- sanctions
+  const o = start(), g = o.g, a = o.me, b = o.foe; run(g, 100); const buy = g.buyAt(b), sell = g.sellAt(b);
+  ok(!g.exec(a.id, { k: 'sank', p: b.id }) && !g.canTrade(a, b), 'Sanktionen ausrufen stoppt den Handel'); ok(b.sanK > 0.9, 'die ganze übrige Wirtschaft macht mit: ' + b.sanK);
+  ok(g.buyAt(b) > buy * 1.4 && g.sellAt(b) < sell * 0.8, 'er kauft teurer und verkauft billiger'); ok(g.pressOf(a, b)[1].some((e) => /Sanktionen/.test(e[0]) && e[1] > 30), 'und das macht Druck');
+  ok(g.exec(a.id, { k: 'sank', p: b.id }) !== '', 'nicht gleich nochmals'); a.sankAt = 0; g.exec(a.id, { k: 'emb', p: b.id, on: 0 }); g.sankTick(); ok(b.sanK === 0 && g.buyAt(b) === buy, 'danach ist alles wie vorher');
+}
 { const o = start(), g = o.g; for (const c of [{ k: 'send' }, { k: 'send', p: 2, g: 'x', r: 1 }, { k: 'send', p: 2, g: 'gold', r: NaN }, { k: 'send', p: 2, g: 'oel', r: -3 }, { k: 'want', p: 2, g: 'food' }, { k: 'want', p: 99 }, { k: 'block' }, { k: 'kw' }, { k: 'fix' }, { k: 'fix', t: 'x' }]) g.exec(o.me.id, c); run(g, 30); ok(o.me.gold > 0 && o.foe.gold > 0, 'unsinnige Befehle machen nichts kaputt'); }
 { const f = () => { const o = start(9); o.g.declareWar(o.me, o.foe); ship(o, o.me, 150, 140, 0); run(o.g, 400); return o.g.checksum(); }; ok(f() === f(), 'zweimal gleich'); }
 console.log(bad ? bad + ' nicht gut' : 'alles gut'); process.exitCode = bad ? 1 : 0;
