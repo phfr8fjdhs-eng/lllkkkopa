@@ -12,7 +12,7 @@ G.levelDef = () => L;
 function start(o) {
   const g = new G.Game(G.levelMap(L), Object.assign({ seed: 7, level: 9002, bots: 0, nations: false, lang: true, rework: true, eco: true, kampf: 'grenzland' }, o));
   g.setup({ name: 'Ich', color: [208, 92, 84] });
-  while (g.ticks < 30 || g.ticks < g.immuneUntil) g.tick();
+  while (g.ticks < 30 || g.ticks < g.playStart + 50) g.tick();
   return { g: g, me: g.human, foe: g.lv.foes[0] };
 }
 const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); g.fx.length = 0; g.events.length = 0; } };
@@ -47,7 +47,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
 { // ---------- air defence: one launcher of level 1 beside the target stops every cruise missile, several at once too
   let hit = 0, all = 0;
   for (const [x, y] of [[150, 20], [130, 26], [170, 12], [150, 34]]) for (const n of [1, 3]) {
-    const { g, me, foe } = start(), sam = g.levelPlace(me, UT.SAM, 150, 18, 1), silo = foe.units.find((u) => u.type === UT.SILO); void sam;
+    const { g, me, foe } = start(), sam = g.levelPlace(me, UT.SAM, 150, 18, 1), silo = foe.units.find((u) => u.type === UT.SILO); void sam; g.langNationTech = function () {}; foe.tech = {};
     const l = []; for (let k = 0; k < n; k++) { g.launch(foe, UT.CRUISE, silo, y * g.W + x); l.push(g.nukes[g.nukes.length - 1]); }
     run(g, 700); for (const u of l) { all++; if (!u.active && u.prog < 1) hit++; }
   }

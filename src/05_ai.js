@@ -638,7 +638,7 @@
     let lead = null;
     const rank = function (u) { return u.cls === 3 ? 3 : u.cls === 1 ? 2 : 1; };
     for (const u of p.units) {
-      if (u.type !== UT.WARSHIP || !u.active || u.storing || u.repair) continue;
+      if (u.type !== UT.WARSHIP || !u.active || u.storing || u.repair || u.block) continue;   // (block: it closes a port)
       if (u.cls === 2) { subs.push(u); continue; }
       own.push(u);
       if (!lead || rank(u) > rank(lead)) lead = u;
@@ -720,7 +720,7 @@
   // most G.NUKE_VOLLEY bombs, so the sky does not fill up with bombs (doku/openfront-abgleich.md).
   AI.prototype.nuke = function () {
     const g = this.g, p = this.p, r = g.rng, d = g.opts.difficulty;
-    if (p.cnt[UT.SILO] < 1 || g.ticks < g.immuneUntil || g.ticks - g.playStart < G.NUKE_PEACE) return;
+    if (p.cnt[UT.SILO] < 1 || g.ticks < g.immuneUntil || (!g.eco && g.ticks - g.playStart < G.NUKE_PEACE)) return;
     if (g.ticks - (p.nukeAt === undefined ? -1e9 : p.nukeAt) < G.NUKE_PAUSE * (d === 0 ? 2 : 1)) return;
     if (this.mirvLate()) return;
     if (!r.chance(2)) return;
@@ -737,7 +737,7 @@
   // Returns true when one flew.
   AI.prototype.mirvLate = function () {
     const g = this.g, p = this.p, r = g.rng;
-    if (g.opts.difficulty === 0 || g.ticks - g.playStart < G.MIRV_LATE) return false;
+    if (g.opts.difficulty === 0 || (!g.eco && g.ticks - g.playStart < G.MIRV_LATE)) return false;
     if (g.ticks - (g.mirvAt === undefined ? -1e9 : g.mirvAt) < G.MIRV_PAUSE || !r.chance(G.MIRV_RARE)) return false;
     const big = [];
     for (const q of g.players) if (q && q.alive && q !== p && q.type !== PT.BOT && !g.friendly(p, q)) big.push(q);

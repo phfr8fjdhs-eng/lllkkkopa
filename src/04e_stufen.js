@@ -28,7 +28,7 @@
     ['stadt', 'Wirtschaft', 'Städte', 'city', 1, 0, 1, [['Strassennetz', 'Städte: 8 % mehr Steuern, 6 % mehr Platz für Truppen'], ['Infrastruktur', 'Dazu versorgen Städte im doppelten Umkreis', ['infra']], ['Hochhäuser', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz'], ['Metropole', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz'], ['Megacity', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz']]],
     ['stoff', 'Wirtschaft', 'Rohstoffe', 'gold', 1, 0, 0.7, [['Grosse Lager', 'Doppelt so viel Platz für Öl, Stahl und Elektronik', ['lager']], ['Tiefbohrung', 'Fabriken in Gebieten bringen 8 % mehr'], ['Sparsame Motoren', 'Schiffe und Panzer brauchen 25 % weniger Öl', ['sprit']], ['Recycling', 'Produkte brauchen 25 % weniger Material'], ['Tiefseebergbau', 'Fabriken in Gebieten bringen nochmals 15 % mehr']]],
     ['angriff', 'Land', 'Angriff', 'sword', 1, 0, 1, [['Blitzkrieg', 'Truppen marschieren schneller, Stösse starten mit mehr Schwung', ['blitz']], ['Sturmtruppen', 'Deine Angriffe verlieren 5 % weniger Truppen'], ['Luftunterstützung', 'Nochmals 5 % weniger Verluste, nahe eigener Flugplätze 15 %', ['heer3a']], ['Panzerkeil', 'Nochmals 5 % weniger Verluste, Schwung hält 30 % länger', ['heer4']], ['Pioniere', 'Nochmals 5 %, Berge, Wald und Flüsse bremsen weniger', ['pionier']]]],
-    ['wehr', 'Land', 'Verteidigung', 'defense', 1, 0, 1, [['Stacheldraht', 'Gezeichnete Gräben halten 15 % besser', ['heer1']], ['Minenfelder', 'Angreifer verlieren 5 % mehr, Verteidigungsposten sind stärker', ['posten', 'tief']], ['Durchhaltewille', 'Dein Reich gibt später auf, Angreifer verlieren nochmals 5 % mehr', ['moral']], ['Kampfhubschrauber', 'Feinde kommen hinter deiner Front langsamer voran', ['heer3b']], ['Bunkerlinie', 'Gräben halten nochmals 15 % besser, Bomben schaden ihnen nur halb', ['heer5']]], { vs: 'Angriffe an Land', buy: 'Verteidigung zeichnen (Knopf «Graben»)' }],
+    ['wehr', 'Land', 'Verteidigung', 'defense', 1, 0, 1, [['Stacheldraht', 'Gezeichnete Gräben halten 15 % besser', ['heer1']], ['Minenfelder', 'Angreifer verlieren 5 % mehr, Verteidigungsposten sind stärker', ['posten', 'tief']], ['Durchhaltewille', 'Dein Reich gibt später auf, Angreifer verlieren nochmals 5 % mehr', ['moral']], ['Kampfhub\u00ADschrauber', 'Feinde kommen hinter deiner Front langsamer voran', ['heer3b']], ['Bunkerlinie', 'Gräben halten nochmals 15 % besser, Bomben schaden ihnen nur halb', ['heer5']]], { vs: 'Angriffe an Land', buy: 'Verteidigung zeichnen (Knopf «Graben»)' }],
     ['panzer', 'Land', 'Panzer', 'troops', 1, 1, 1, [['Sherman', 'Der Panzer vom Start'], ['Patton', 'Wirkt 12 % stärker, hält länger'], ['M60', 'Nochmals 12 % stärker, hält länger'], ['Abrams', 'Nochmals 12 % stärker, hält länger'], ['Abrams X', 'Nochmals 12 % stärker, hält länger']]],
     ['schutz', 'Land', 'Zivilschutz', 'bunker', 2, 0, 0.8, [['Schutzräume', 'Städte: halber Schaden durch Bomben (Ausbau der Stadt)', ['schutz']], ['Tiefbunker', 'Schutzräume lassen nur 30 % des Schadens durch', ['schutz2']], ['Sirenen', 'Bedrohte Städte evakuieren von selbst', ['zivil']]]],
     ['jaeger', 'Luft', 'Jäger', 'recon', 1, 1, 1, [['F-4 Phantom', 'Der Jäger vom Start'], ['F-16', 'Schneller, Raketen 12 % weiter'], ['F-15 Eagle', 'Nochmals schneller, Raketen nochmals weiter'], ['F-22 Raptor', 'Nochmals schneller, Raketen nochmals weiter'], ['F-47', 'Der beste Jäger der Welt']]],
@@ -135,7 +135,7 @@
   Game.prototype.techGold = function (p, id) {
     const t = TECH[id]; let n = 0;
     for (const q of this.players) if (q && q !== p && q.alive && q.type !== PT.BOT && this.has(q, id)) n++;
-    return Math.round(S_.gold[t.tier - 1] * t.w * Math.max(W_.techMin, 1 - W_.techLess * n) / 10000) * 10000;
+    return Math.round(S_.gold[t.tier - 1] * t.w * Math.max(W_.techMin, (t.tier > 2 ? W_.techLead : 1) - W_.techLess * n) / 10000) * 10000;
   };
 
   // ---------- what the passive lines give ----------
@@ -286,12 +286,12 @@
   // what the units it has can use
   Game.prototype.ecoNationTech = function (p) {
     if ((((this.ticks / 10) | 0) + p.id) % 10) return;
-    const order = NAT[this.natKind(p)], sea = p.cnt[UT.PORT] > 0; let best = null, bs = -1e9;
+    const order = NAT[this.natKind(p)], sea = p.cnt[UT.PORT] > 0, need = this.needLine ? this.needLine(p) : {}; let best = null, bs = -1e9;
     for (const l of G.LINES) {
       if (l.br === 'See' && !sea) continue;
       const n = this.lineLv(p, l.id); if (n >= l.steps.length) continue;
       const t = l.steps[n]; if (this.techWhy(p, t.id)) continue;
-      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w;
+      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w + (need[l.id] || 0);
       if (s > bs) { bs = s; best = t; }
     }
     if (!best || p.gold < this.techGold(p, best.id) * 1.6) return;

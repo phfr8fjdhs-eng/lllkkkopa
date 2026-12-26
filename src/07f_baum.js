@@ -30,7 +30,7 @@
     if (h.tech && h.tech[t.id] === -1) return 'gone';
     if (run[t.id]) return 'run';
     if (i > n || l.n.some(function (k) { return i === n && !g.has(h, k); }) && i === l.free) return 'lock';
-    return g.tierOpen(t.tier) ? 'can' : 'time';
+    return 'can';
   }
   // the picture of a step: a model has its own, the others the sign of their branch
   const face = function (l, i, h, w) {
@@ -59,7 +59,7 @@
   // ---------- the page ----------
   function html(g, h, uni) {
     css();
-    const A = areaOf(area), at = slots(A), all = at[5], T = g.ticks - g.playStart + (g.langEarly || 0), from = G.LANG.tierFrom, lab = h.lab || [], q = h.queue || [], rates = g.labRates(h), run = {}, unis = g.labCap(h);
+    const A = areaOf(area), at = slots(A), all = at[5], from = G.STUFEN.gold, lab = h.lab || [], q = h.queue || [], rates = g.labRates(h), run = {}, unis = g.labCap(h);
     lab.forEach(function (r, i) { run[r.id] = [r.pts, (rates[i] || 0) * 10]; });
     const enemy = foes(g, h), qf = enemy.find(function (p) { return p.id === foe; }) || enemy[0], st = qf ? strong(g, qf) : null, help = {};
     if (st) for (const e of st) for (const id of e[2]) help[id] = e[0];
@@ -71,7 +71,7 @@
     s += '</div><div class="bmGold">' + svg('gold', 16) + '<b>' + fmt(h.gold) + '</b><small>+' + fmt((h.income || 0) * 60) + '/min</small></div><button type="button" class="tx bmX" data-act="close" aria-label="Forschung schliessen" title="Schliessen (Esc)">' + svg('close', 20) + '</button></div>';
     s += '<div class="bmBody"><div class="bmTree"><div class="bmGrid" style="--r:' + A.rows.length + '">';
     // the head: from when each span of time can be researched, and the band behind it
-    for (let c = 0; c < 5; c++) { const open = T >= from[c]; s += '<div class="bmEra' + (open ? ' on' : '') + '" style="grid-column:' + (at[c] + 1) + '/' + (at[c + 1] + 1) + ';grid-row:1/' + (A.rows.length + 2) + '"><span>' + (from[c] ? 'ab Minute ' + Math.round(from[c] / 600) : c ? 'gleich danach' : 'von Anfang an') + '</span></div>'; }
+    for (let c = 0; c < 5; c++) { const open = (h.gold || 0) + (h.income || 0) * 60 >= from[c]; s += '<div class="bmEra' + (open ? ' on' : '') + '" style="grid-column:' + (at[c] + 1) + '/' + (at[c + 1] + 1) + ';grid-row:1/' + (A.rows.length + 2) + '"><span>' + 'Stufe ' + (c + 1) + '</span></div>'; }
     const pos = {};
     A.rows.forEach(function (r, y) {
       for (const id of r) {
@@ -99,7 +99,7 @@
     s += '<div class="bmWay" style="grid-column:1/' + (all + 1) + ';grid-row:' + (A.rows.length + 2) + '"><span class="bmWh"><b>Dein Weg</b><small>nur einer von beiden</small></span>';
     A.way.forEach(function (id, k) {
       const l = G.LINE[id], t = l.steps[0], c = stateOf(g, h, t, 0, run), rr = run[t.id];
-      s += (k ? '<span class="bmOr">oder</span>' : '') + '<button type="button" class="bmW ' + c + (sel === t.id ? ' sel' : '') + '" data-act="bm:s:' + t.id + '">' + svg(l.icon, 26) + '<span><b>' + esc(t.name) + '</b><small>' + esc(t.what) + '</small></span><em>' + (c === 'ok' ? '✓' : c === 'gone' ? '–' : c === 'lock' ? 'braucht ' + esc(l.n.map(function (n) { return G.TECH_BY[n].name; }).join(', ')) : c === 'time' ? 'ab Minute ' + Math.round(from[t.tier - 1] / 600) : fmt(g.techGold(h, t.id))) + '</em>' + (rr ? '<u style="width:' + Math.floor(100 * rr[0] / g.techCost(t.id)) + '%"></u>' : '') + '</button>';
+      s += (k ? '<span class="bmOr">oder</span>' : '') + '<button type="button" class="bmW ' + c + (sel === t.id ? ' sel' : '') + '" data-act="bm:s:' + t.id + '">' + svg(l.icon, 26) + '<span><b>' + esc(t.name) + '</b><small>' + esc(t.what) + '</small></span><em>' + (c === 'ok' ? '✓' : c === 'gone' ? '–' : c === 'lock' ? 'braucht ' + esc(l.n.map(function (n) { return G.TECH_BY[n].name; }).join(', ')) : fmt(g.techGold(h, t.id))) + '</em>' + (rr ? '<u style="width:' + Math.floor(100 * rr[0] / g.techCost(t.id)) + '%"></u>' : '') + '</button>';
     });
     s += '</div></div></div><aside class="bmSide">' + side(g, h, run, unis, uni) + lane(g, h, run, unis) + against(g, h, enemy, qf, st) + '</aside></div></div>';
     return s;
@@ -119,7 +119,7 @@
   }
   function info(g, h, t, run, unis) {
     const l = G.LINE[t.line], i = t.lv - 1, c = stateOf(g, h, t, i, run), rr = run[t.id], q = h.queue || [], lab = h.lab || [], rich = g.opts.infiniteGold, paid = rich || (h.techPaid && h.techPaid[t.id]), cost = g.techGold(h, t.id);
-    const rate = g.uniRate() * 10 * G.LANG.fundMul[h.fund | 0], secs = clk((g.techCost(t.id) - (h.techPts && h.techPts[t.id] || 0)) / rate), min = Math.round(G.LANG.tierFrom[t.tier - 1] / 600);
+    const rate = g.uniRate() * 10 * G.LANG.fundMul[h.fund | 0], secs = clk((g.techCost(t.id) - (h.techPts && h.techPts[t.id] || 0)) / rate);
     let go = '';
     if (c === 'ok') go = '<p class="bmDone">✓ Erforscht</p>';
     else if (c === 'gone') go = '<p class="bmNo">Du hast den anderen Weg gewählt.</p>';
@@ -132,7 +132,7 @@
     if (G.isModel(t.line)) n = models(g, h, l, i);
     return '<div class="bmBox bmInfo ' + c + '"><div class="bmPic">' + face(l, i, h, 96) + '</div><em>' + esc(l.name) + (l.steps.length > 1 ? ' · Stufe ' + t.lv + ' von ' + l.steps.length : '') + '</em><b class="bmBig">' + esc(t.name) + '</b><p>' + esc(t.what) + '</p>' + n +
       (l.vs ? '<div class="bmL"><span>Hilft gegen</span><b>' + esc(l.vs) + '</b></div>' : '') + (l.buy ? '<div class="bmL"><span>Danach kaufen</span><b>' + esc(l.buy) + '</b></div>' : '') +
-      (c === 'ok' || c === 'gone' ? '' : '<div class="bmL"><span>Kostet</span><b>' + (paid ? 'schon bezahlt' : fmt(cost) + ' Gold') + ', ' + secs + ' min</b></div>' + (c === 'time' ? '<div class="bmL"><span>Geht ab</span><b>Minute ' + min + '</b></div>' : '')) +
+      (c === 'ok' || c === 'gone' ? '' : '<div class="bmL"><span>Kostet</span><b>' + (paid ? 'schon bezahlt' : fmt(cost) + ' Gold') + ', ' + secs + ' min</b></div>' + (t.tier > 2 && !paid ? '<div class="bmL"><span>Preis</span><b>sinkt mit jedem Land, das es hat</b></div>' : '')) +
       (t.needs.length && c === 'lock' ? '<div class="bmL"><span>Braucht</span><b>' + t.needs.map(function (k) { return esc(G.TECH_BY[k].name) + (g.has(h, k) ? ' ✓' : ''); }).join(', ') + '</b></div>' : '') + go + '</div>';
   }
   // a model beside the one before: what it costs to buy

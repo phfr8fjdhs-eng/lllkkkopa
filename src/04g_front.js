@@ -17,7 +17,7 @@
     wire: 0.15, guns: 0.15, how: 0.25,       // research: barbed wire, guns in the trenches, howitzers against them
     heal: 0.04, bomb: 0.9,     // strength back every 10 s; a bomb takes so much
     town: [4, 0.25, 14], tLoss: [0.012, 0.7], tTime: [0.045, 2.6],   // reach by level, losses and time per level, at most
-    open: [1.7, 0.9], die: 0.45, wedge: 0.8, mom: [0.6, 1.3],   // open land (whole front and rolling up, a wedge on its way); how many die; «Bewegungskrieg»; how fast a wedge tires
+    open: [1.1, 0.6], die: 0.3, wedge: 0.8, mom: [0.6, 1.3],   // open land (whole front and rolling up, a wedge on its way); how many die; «Bewegungskrieg»; how fast a wedge tires
     all: 0.55, wide: [0.9, 0.7],             // the whole front: with that share of the army no penalty, else up to (losses, time)
     cas: [8000, 0.45, 0.12], gather: [250, 200], calm: 2400
   };

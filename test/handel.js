@@ -55,8 +55,8 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
 { // ---------- at home
   const o = start(), g = o.g, a = o.me, b = o.foe, r0 = g.goldRate(a); g.tire(a, g.maxTroops(a) * 0.6); const r1 = g.goldRate(a); ok(r1 < r0 * 0.9, 'viele Tote: die Städte zahlen weniger (' + Math.round(100 * r1 / r0) + ' %)');
   run(g, 4000); ok(a.tireN < 1, 'das vergeht'); const k0 = g.ecoBase(a, UT.CRUISE), w0 = g.ecoWarCost(1e5, b, a); ok(!g.exec(a.id, { k: 'kw', on: 1 }), 'Kriegswirtschaft an');
-  ok(g.ecoBase(a, UT.CRUISE) < k0 && g.ecoWarCost(1e5, b, a) < w0 && g.goldRate(a) < r0, 'Waffen und Angriffe billiger, weniger Einnahmen'); ok(g.exec(a.id, { k: 'kw', on: 0 }) !== '', 'nicht dauernd umstellen');
-  g.lv = null; g.playStart = g.ticks - H.end - 6000; ok(Math.abs(g.winAt() - (G.LANG.winShare - 0.11)) < 1e-9, 'Minute 85: ' + Math.round(100 * g.winAt()) + ' % des Landes reichen zum Sieg');
+  ok(g.ecoBase(a, UT.CRUISE) < k0 && g.ecoWarCost(1e5, b, a) < w0 && g.goldRate(a) < r0, 'Waffen und Angriffe billiger, weniger Einnahmen'); { const g0 = a.gold; a.income = 1000; a.gold = 5e4; ok(g.exec(a.id, { k: 'kw', on: 0 }) !== '', 'Umstellen kostet Gold statt Wartezeit'); a.gold = g0; ok(g.exec(a.id, { k: 'kw', on: 0 }) === '' && a.gold < g0, 'mit Gold geht es sofort'); }
+  g.lv = null; const w = g.winAt(); g.playStart = g.ticks - 60000; ok(w === H.win && g.winAt() === w, 'keine Uhr: immer ' + Math.round(100 * w) + ' % des Landes reichen zum Sieg');
 }
 { const o = start(), g = o.g; for (const c of [{ k: 'send' }, { k: 'send', p: 2, g: 'x', r: 1 }, { k: 'send', p: 2, g: 'gold', r: NaN }, { k: 'send', p: 2, g: 'oel', r: -3 }, { k: 'want', p: 2, g: 'food' }, { k: 'want', p: 99 }, { k: 'block' }, { k: 'kw' }, { k: 'fix' }, { k: 'fix', t: 'x' }]) g.exec(o.me.id, c); run(g, 30); ok(o.me.gold > 0 && o.foe.gold > 0, 'unsinnige Befehle machen nichts kaputt'); }
 { const f = () => { const o = start(9); o.g.declareWar(o.me, o.foe); ship(o, o.me, 150, 140, 0); run(o.g, 400); return o.g.checksum(); }; ok(f() === f(), 'zweimal gleich'); }

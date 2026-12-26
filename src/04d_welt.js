@@ -43,14 +43,19 @@
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
     stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 60000, abmShot: 600000,
     // ---------- war ----------
-    peace: 5400,                     // no nation attacks another realm before minute 9
+    ready: 600000,                   // a nation goes to war against realms once its economy carries it: income a minute
+    // how far an economy is, as minutes of a usual match (measured with test/land.js): instead of the clock, which
+    // decides nothing any more (Lenno, 26.12.2026)
+    era: [[0, 0], [5e5, 8], [1.8e6, 16], [4.4e6, 24], [8e6, 32], [14e6, 42], [21e6, 58], [30e6, 76], [60e6, 100]],
     warShare: 0.6, warMin: 10, warBot: 0.5, incomeSecs: 90,
-    guard: 5, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
+    guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
     airLoss: 0.25, airTime: 0.2, rampPart: 0.5,
-    willLand: 90, willCity: 30, willCap: 15, willSoft: 0.5, spoil: 0.67, willCalm: 1200, rebuild: 0.0004,
+    willLand: 130, willCity: 45, willCap: 15, willSoft: 0.5, spoil: 0.67, willCalm: 1200, rebuild: 0.0004,
     // ---------- research in gold ----------
-    techLess: 0.08, techMin: 0.4
+    // no level is locked by the clock: who is first pays techLead times the price from the third level on, every realm
+    // that has it already takes techLess off it, down to techMin
+    techLess: 0.08, techMin: 0.4, techLead: 1.6
   };
   // The goods, in this order everywhere. mat: material for arms
   G.GOODS = ['oel', 'stahl', 'elek', 'food', 'lux'];
@@ -155,6 +160,13 @@
   Game.prototype.spend = function (p, k, n) { p.gold -= n; const f = p.fin || (p.fin = {}); f[k] = (f[k] || 0) - n; };   // (costs below nought in p.fin, as build and arms)
   // ---------- prices ----------
   // The next level of the economy (city, factory and port share one ladder), i more already planned
+  G.eraOf = function (inc) {
+    const l = W_.era; let k = 1; while (k < l.length - 1 && inc > l[k][0]) k++;
+    return Math.min(l[k][1], l[k - 1][1] + (l[k][1] - l[k - 1][1]) * Math.max(0, inc - l[k - 1][0]) / (l[k][0] - l[k - 1][0]));
+  };
+  // how far the world is: from the mean income of its realms, looked at every 10 s
+  Game.prototype.era = function () { return this.eraN || 0; };
+  Game.prototype.eraTick = function () { let s = 0, n = 0; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) { s += (p.income || 0) * 60; n++; } this.eraN = n ? G.eraOf(s / n) : 0; };
   Game.prototype.ecoLevel = function (p, i) {
     const n = p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT] + (i || 0), L = 100 * p.tiles / Math.max(1, this.map.landTiles) * Math.min(1, this.map.landTiles / 2e6);
     return Math.round(W_.step * (1 + n / (W_.flat + W_.wide * Math.sqrt(L))) / 1000) * 1000;

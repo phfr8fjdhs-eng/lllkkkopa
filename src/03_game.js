@@ -2200,7 +2200,7 @@
             if (this.canSpawnAt(c) && !this.map.shore[c]) this.spawn(hs[i], c);
           }
         }
-        this.phase = 'play'; this.playStart = T; this.immuneUntil = T + 50;
+        this.phase = 'play'; this.playStart = T; this.immuneUntil = this.eco ? T : T + 50;
         this.emit({ k: 'start' });
       }
       return;

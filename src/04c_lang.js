@@ -38,7 +38,7 @@
       if (!p.post || !p.alive || (T + p.id * 13) % EVERY !== 0) continue;
       const seen = this.langFront(p);
       if (p.type === PT.HUMAN) this.langMass(p, seen);
-      if (T - this.playStart >= this.wearFrom) this.langWear(p);
+      if (!this.eco && T - this.playStart >= this.wearFrom) this.langWear(p);
     }
   };
 
@@ -349,6 +349,7 @@
   Game.prototype.weaponWhy = function (p, type) {
     const need = this.techFor(type, 0);
     if (need && p.type === PT.HUMAN && !this.has(p, need)) return 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[need].name);
+    if (this.eco) return '';   // no clock: the price of the research and of the bomb decide
     const from = G.LANG.nukeFrom[type === UT.STEALTH ? UT.ATOM : type];
     if (from && this.ticks - this.playStart + this.langEarly < from) return G.UNAME[type].replace('\u00AD', '') + ' erst ab Minute ' + Math.round(from / 600);
     return '';
@@ -501,7 +502,7 @@
   Game.prototype.outlawed = function (p) { return !!p && p.outlawUntil > this.ticks; };
   // A nuclear power: from minute 30 on, whoever has a silo (everyone sees it, it deters).
   Game.prototype.nuclearPower = function (p) {
-    if (!this.lang || this.ticks - this.playStart + this.langEarly < G.LANG.nukeFrom[UT.ATOM]) return false;
+    if (!this.lang || (this.eco ? !this.has(p, 'atom') : this.ticks - this.playStart + this.langEarly < G.LANG.nukeFrom[UT.ATOM])) return false;
     for (const u of p.units) if (u.type === UT.SILO && !u.cls) return true;
     return false;
   };
@@ -617,8 +618,8 @@
   };
   // What an alliance gives with time: the partner's sight after G.LANG.allySight, his radar and
   // bases in his land after G.LANG.allyRadar. A new alliance starts at nought.
-  Game.prototype.allySees = function (a, b) { return this.allyAge(a, b) >= G.LANG.allySight; };
-  Game.prototype.allyRadar = function (a, b) { return this.allyAge(a, b) >= G.LANG.allyRadar; };
+  Game.prototype.allySees = function (a, b) { return this.allyAge(a, b) >= (this.eco ? 0 : G.LANG.allySight); };
+  Game.prototype.allyRadar = function (a, b) { return this.allyAge(a, b) >= (this.eco ? 0 : G.LANG.allyRadar); };
   // Reach of a radar: (radarR + radarUpR x (level - 1)) x S tiles; every level adds as much.
   Game.prototype.radarRange = function (u) { return Math.round((G.LANG.radarR + G.LANG.radarUpR * (u.level - 1)) * this.S * (this.has(u.owner, 'auf2') ? 1.5 : 1)); };
   // A spy (order spy): for G.LANG.spyTicks p sees q's troops, density and buildings.
@@ -790,7 +791,7 @@
   G.techParent = function (t) { for (const n of t.needs) if (TECH[n] && TECH[n].br === t.br) return n; return ''; };
   // What a step costs in points, and from when its tier can be researched.
   Game.prototype.techCost = function (id) { const t = TECH[id]; return Math.round(G.LANG.tierCost[t.tier - 1] * t.w); };
-  Game.prototype.tierOpen = function (tier) { return this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
+  Game.prototype.tierOpen = function (tier) { return this.eco || this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
   // Has p researched id? Bots have nothing; nations get theirs by the clock (langNationTech).
   Game.prototype.has = function (p, id) { return !!p && !!p.tech && p.tech[id] === 1; };
   // Can p start on id now: open tier, what it needs done, not done, not shut out by an `or`.
@@ -843,6 +844,7 @@
   // 0 while wars are easy (the early game), 1 from G.LANG.rampFrom + rampSpan ticks of play on.
   Game.prototype.langRamp = function () {
     const L = G.LANG;
+    if (this.eco) return this.lv ? 0 : within((this.era() * 600 - L.rampFrom) / L.rampSpan, 0, 1);
     return this.lang && !this.lv ? within((this.ticks - (this.playStart || 0) - L.rampFrom) / L.rampSpan, 0, 1) : 0;
   };
   // How overstretched a realm is: its share of the world's land over G.LANG.gross (1: half pace).
@@ -952,9 +954,9 @@
   Game.prototype.langWarOpen = function (p) {
     if (p.warOk || p.type === PT.BOT || p.type === PT.HUMAN) return;
     let ok = false;
-    if (p.type === PT.NATION) ok = p.cityLv >= G.LANG.warCity || this.ticks - this.playStart >= G.LANG.warAt;
+    if (p.type === PT.NATION) ok = p.cityLv >= G.LANG.warCity || (!this.eco && this.ticks - this.playStart >= G.LANG.warAt);
     else if (p.tech) { for (const k in p.tech) if (p.tech[k] === 1) { ok = true; break; } }
-    if (!ok || (this.eco && this.ticks - this.playStart < G.WELT.peace)) return;   // («Rework»: first everybody builds up)
+    if (!ok || (this.eco && p.type === PT.NATION && !((p.income || 0) * 60 >= G.WELT.ready))) return;   // («Rework»: first it builds up, until its economy carries a war)
     p.warOk = this.ticks || 1;
     if (p === this.human && this.warLock()) this.say('Angriffe auf andere Länder sind jetzt möglich', 'good');
   };
@@ -1736,6 +1738,7 @@
   // the brakes off, so the end can be fought out: occupied land counts in full, no weariness, digging in weaker.
   Game.prototype.langLate = function () {
     const L = G.LANG;
+    if (this.eco && !this.langEarly) return within((this.era() * 600 - L.lateFrom) / L.lateSpan, 0, 1);
     return this.phase === 'play' ? within((this.ticks - this.playStart + this.langEarly - L.lateFrom) / L.lateSpan, 0, 1) : 0;
   };
   // How much more an attacker loses on fully dug-in ground of p: 1 + this.

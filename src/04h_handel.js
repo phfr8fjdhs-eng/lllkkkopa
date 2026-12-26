@@ -10,7 +10,7 @@
   //   at home    dead soldiers tire a country (p.tireN: fewer taxes), attacks use up steel, the war economy (p.kw)
   //              makes arms cheaper and everything else poorer
   //   repair     a person's damaged buildings wait for the click (u.repWait), tracks mend themselves
-  //   the end    from minute 75 on the share of the land that wins falls every minute
+  //   the end    no clock: whoever owns `win` of the land wins (winAt)
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within, fmt = G.fmt;
   const H_ = G.HANDEL = {
     blockR: 26,                      // a warship so near a port (tiles x S) counts for or against its blockade
@@ -23,10 +23,11 @@
     tribute: 0.15,                   // gold: the share of its income a beaten realm pays
     steel: 0.25,                     // steel an attack uses up, as a share of what it costs
     tire: 80, rest: 0.015, tired: 0.3,   // weariness: per army lost, healing a tick x 10, the share of the taxes it can take
-    kw: { less: 0.25, arms: 0.8, war: 0.75, steel: 0.5, wait: 1200 },
+    kw: { less: 0.25, arms: 0.8, war: 0.75, steel: 0.5, move: 60 },
+    // (kw.move: changing over costs so many seconds of the income)
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    end: 45000, endStep: 0.01, endMin: 0.1   // minute 75: the share of the land that wins, minus endStep a minute
+    win: 0.25                        // the share of the land that wins
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
@@ -250,8 +251,10 @@
   Game.prototype.earn = function (p, k, n) { earn0.call(this, p, k, p.kw && n > 0 && (k === 'fab' || k === 'prod' || k === 'site') ? n * (1 - H_.kw.less) : n); };
   Game.prototype.warEco = function (p, on) {
     on = on ? 1 : 0; if ((p.kw || 0) === on) return '';
-    if (p.kwT !== undefined && this.ticks < p.kwT + H_.kw.wait) return 'Umstellen geht erst in ' + Math.ceil((p.kwT + H_.kw.wait - this.ticks) / 10) + ' s wieder';
-    p.kw = on; p.kwT = this.ticks; return '';
+    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round((p.income || 0) * H_.kw.move);
+    if (p.gold < c) return 'Umstellen kostet ' + fmt(c) + ' Gold';
+    if (c > 0) this.spend(p, 'arms', c);
+    p.kw = on; return '';
   };
   // no steel for shells: the attack bleeds
   Game.prototype.ecoFront = function (at) { front0.call(this, at); if (at.wl && at.a.shellDry > this.ticks) at.wl *= 1.2; };
@@ -273,8 +276,7 @@
 
   // ---------- the end of a match ----------
   Game.prototype.winAt = function () {
-    const s = G.LANG.winShare, t = this.ticks - this.playStart - H_.end;
-    return this.eco && !this.lv && this.phase === 'play' && t > 0 ? Math.max(H_.endMin, s - Math.floor(t / 600 + 1) * H_.endStep) : s;
+    return this.eco ? H_.win : G.LANG.winShare;
   };
 
   const tick0 = Game.prototype.ecoTick, exec0 = Game.prototype.ecoExec, contr0 = Game.prototype.dealWhy;
@@ -283,7 +285,7 @@
     const T = this.ticks;
     if (T % 20 === 15) this.blockTick();
     if (T % 10 === 4) this.homeTick();
-    if (T - this.playStart === H_.end && !this.lv) { this.emit({ k: 'endgame' }); this.say('Endphase: Jede Minute reicht 1 % weniger Land zum Sieg', 'warn'); }
+    if (T % 100 === 14) this.eraTick();
   };
   Game.prototype.dealWhy = function (p, q, good, sell) {
     const why = contr0.call(this, p, q, good, sell);

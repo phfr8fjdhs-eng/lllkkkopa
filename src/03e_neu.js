@@ -228,6 +228,16 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 313, date: '26.12.2026', title: 'Rework: Keine Zeitsperren mehr, nur noch der Preis zählt', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 25 % des Landes hat, gewinnt.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 300000000, build: [[UT.CITY, 110, 26, 8], [UT.FACTORY, 80, 26, 5], [UT.SILO, 150, 26, 5]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 150, 180, 8], [UT.FACTORY, 200, 176, 5]] }],
+      allow: ALL, quest: none, cam: [150, 100, 4],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, c = p.units.find(function (u) { return u.type === UT.CITY; }); p.tech = {}; c.uni = 1; g.techDone(p, 'Latom1'); g.declareWar(p, Q.foe[0]); }]],
+      loop: [3, 60, function (Q) { const u = Q.foe[0].units.find(function (v) { return v.type === UT.CITY; }); if (u) Q.g.build(Q.me, UT.ATOM, u.tile); }]
+    },
+    {
       n: 312, date: '26.12.2026', title: 'Rework: Schiffe fahren sauber nebeneinander, ihre Ausrüstung ist zu sehen', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Kriegsschiffe liegen auf der Karte nicht mehr übereinander, sie weichen sich sichtbar aus. Die Ausrüstung steht auf dem Deck: weisse Werfer gegen Flugzeuge, ein Helikopter gegen U-Boote, grüne Startkisten gegen die Küste, eine Kuppel mit Laser. Werfer und Laser drehen sich zum Ziel. Flugzeuge auf dem Träger sind jetzt klein, und A-10 schiessen nur noch auf den Gegner.',
       map: STRAIT,
@@ -318,7 +328,7 @@
     },
     {
       n: 306, date: '26.12.2026', title: 'Rework: Die Forschung ist ein grosser Baum auf dem ganzen Bildschirm', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Drück R oder den Knopf «Forschung». Oben wählst du den Bereich: Land, Luft, See, Raketen und Abwehr, Wirtschaft. Links ist früh, rechts ist spät. Klick auf ein Kästchen, dann steht rechts, was es tut, was es kostet, wogegen es hilft und wo du es danach kaufst. Unten wählst du pro Bereich einen von zwei Wegen. «Dein Gegner» zeigt, was er hat und was dagegen hilft.',
+      text: 'Drück den Knopf «Forschung». Oben wählst du den Bereich: Land, Luft, See, Raketen und Abwehr, Wirtschaft. Links ist früh, rechts ist spät. Klick auf ein Kästchen, dann steht rechts, was es tut, was es kostet, wogegen es hilft und wo du es danach kaufst. Unten wählst du pro Bereich einen von zwei Wegen. «Dein Gegner» zeigt, was er hat und was dagegen hilft.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 60000000, build: [[3.5, 150, 26, 4], [UT.CITY, 110, 26, 8], [UT.PORT, 120, 43, 5], [UT.FACTORY, 80, 26, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 200, 180, 4], [3.5, 150, 176, 6], [UT.SAM, 170, 176, 4]] }],

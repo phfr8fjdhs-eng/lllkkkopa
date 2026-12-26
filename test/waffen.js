@@ -64,4 +64,13 @@ const pct = (v) => Math.round(v * 100) + ' %';
   const a = cru('Lkanone1'), b = cru('Lkanone3'), c = cru('Lkanone1', true), d = cru('Lstrahl1 Lkanone2', true); console.log('       Marschflugkörper gegen zwei Kanonen kommt durch: ' + pct(a) + ', Airburst ' + pct(b) + ', Hyperschall ' + pct(c) + ', Hyperschall gegen Laser ' + pct(d)); ok(b <= a && c > a && d < 0.3, 'Kanone, Airburst und Laser wirken');
   const o = start(2, 'Lkanone1'); ok(o.g.exec(o.me.id, { k: 'build', u: UT.SAM, cls: 3, t: 20 * o.g.W + 100 }) === '', 'Kanone gebaut'); run(o.g, 90); const gun = o.me.units.find((u) => u.cls === 3 && u.type === UT.SAM); ok(gun && gun.built, 'in 6 Sekunden aufgestellt'); const g1 = o.me.gold; ok(o.g.exec(o.me.id, { k: 'take', s: gun.id }) === '' && o.me.gold > g1, 'und wieder eingesammelt');
 }
+{ // ---------- nations answer what the enemy has, close ports and take tribute (src/05c_weltai.js)
+  const brain = (o) => { const a = o.foe.ai = new G.AI(o.g, o.foe); a.lean = 1; a.skip = {}; o.foe.type = G.PT.NATION; return a; }, S0 = [0, 0, 0, 0, 0, 0];
+  { const o = start(3, '', 'Laegis1 Lujagd1 Lseel1'), a = brain(o); field(o, o.me, 150, 30, 8, 2); a.fitOut(S0); ok(o.foe.fitN[0] === 'luft', 'gegen Flugzeuge rüstet eine Nation Flugabwehr aus'); }
+  { const o = start(4, '', 'Laegis1 Lujagd1 Lseel1'), a = brain(o); ship(o, o.me, 150, 90, 2); ship(o, o.me, 156, 90, 2); a.fitOut(S0); ok(o.foe.fitN[0] === 'jagd', 'gegen U-Boote rüstet sie U-Jagd aus'); }
+  { const o = start(5, '', ''); brain(o); const f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 2; const n = o.g.needLine(o.foe); ok(n.tiefr > 9 && n.tiefr > (n.flak || 0), 'gegen Tarnbomber forscht sie zuerst das Tiefenradar'); }
+  { const o = start(6, '', ''), a = brain(o), port = o.g.levelPlace(o.me, UT.PORT, 150, 43, 5); for (let i = 0; i < 3; i++) ship(o, o.foe, 140 + i * 8, 130, 0); run(o.g, 700, (i) => { if (i % 50 === 0) a.fleet(); });
+    ok(o.g.isShut(port) && port.shutBy === o.foe.id, 'ihre Flotte blockiert den Hafen des Gegners'); o.g.makePeace(o.foe, o.me); a.blockAt = 0; a.fleet(); ok(!o.foe.units.some((u) => u.block), 'nach dem Frieden zieht sie ab'); }
+  { const o = start(7, '', ''), a = brain(o); o.g.attack(o.foe, o.me.id, 20000, -1); o.foe.income = 1; for (let i = 0; i < 12 && !o.foe.kw; i++) { a.pressT = 0; a.warK = 1; a.press(); } ok(o.foe.kw === 1, 'ein teurer Krieg bringt die Kriegswirtschaft'); }
+}
 console.log(bad ? bad + ' Fehler' : 'alles gut'); process.exit(bad ? 1 : 0);

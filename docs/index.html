@@ -4292,7 +4292,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
             if (this.canSpawnAt(c) && !this.map.shore[c]) this.spawn(hs[i], c);
           }
         }
-        this.phase = 'play'; this.playStart = T; this.immuneUntil = T + 50;
+        this.phase = 'play'; this.playStart = T; this.immuneUntil = this.eco ? T : T + 50;
         this.emit({ k: 'start' });
       }
       return;
@@ -5788,6 +5788,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 313, date: '26.12.2026', title: 'Rework: Keine Zeitsperren mehr, nur noch der Preis zählt', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 25 % des Landes hat, gewinnt.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 300000000, build: [[UT.CITY, 110, 26, 8], [UT.FACTORY, 80, 26, 5], [UT.SILO, 150, 26, 5]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 150, 180, 8], [UT.FACTORY, 200, 176, 5]] }],
+      allow: ALL, quest: none, cam: [150, 100, 4],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, c = p.units.find(function (u) { return u.type === UT.CITY; }); p.tech = {}; c.uni = 1; g.techDone(p, 'Latom1'); g.declareWar(p, Q.foe[0]); }]],
+      loop: [3, 60, function (Q) { const u = Q.foe[0].units.find(function (v) { return v.type === UT.CITY; }); if (u) Q.g.build(Q.me, UT.ATOM, u.tile); }]
+    },
+    {
       n: 312, date: '26.12.2026', title: 'Rework: Schiffe fahren sauber nebeneinander, ihre Ausrüstung ist zu sehen', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Kriegsschiffe liegen auf der Karte nicht mehr übereinander, sie weichen sich sichtbar aus. Die Ausrüstung steht auf dem Deck: weisse Werfer gegen Flugzeuge, ein Helikopter gegen U-Boote, grüne Startkisten gegen die Küste, eine Kuppel mit Laser. Werfer und Laser drehen sich zum Ziel. Flugzeuge auf dem Träger sind jetzt klein, und A-10 schiessen nur noch auf den Gegner.',
       map: STRAIT,
@@ -5878,7 +5888,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 306, date: '26.12.2026', title: 'Rework: Die Forschung ist ein grosser Baum auf dem ganzen Bildschirm', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Drück R oder den Knopf «Forschung». Oben wählst du den Bereich: Land, Luft, See, Raketen und Abwehr, Wirtschaft. Links ist früh, rechts ist spät. Klick auf ein Kästchen, dann steht rechts, was es tut, was es kostet, wogegen es hilft und wo du es danach kaufst. Unten wählst du pro Bereich einen von zwei Wegen. «Dein Gegner» zeigt, was er hat und was dagegen hilft.',
+      text: 'Drück den Knopf «Forschung». Oben wählst du den Bereich: Land, Luft, See, Raketen und Abwehr, Wirtschaft. Links ist früh, rechts ist spät. Klick auf ein Kästchen, dann steht rechts, was es tut, was es kostet, wogegen es hilft und wo du es danach kaufst. Unten wählst du pro Bereich einen von zwei Wegen. «Dein Gegner» zeigt, was er hat und was dagegen hilft.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 60000000, build: [[3.5, 150, 26, 4], [UT.CITY, 110, 26, 8], [UT.PORT, 120, 43, 5], [UT.FACTORY, 80, 26, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 200, 180, 4], [3.5, 150, 176, 6], [UT.SAM, 170, 176, 4]] }],
@@ -9321,6 +9331,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     if (!best) return false;
     const at = this.rework ? this.berth(best, w) : w;
+    if (best.block) best.block = 0;   // (no longer closing a port, src/04h_handel.js)
     best.patrol = this.deepNear(at, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0; if (best.block) best.block = 0;
     this.sail(best, at, true, 'order');
     return true;
@@ -10149,7 +10160,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!p.post || !p.alive || (T + p.id * 13) % EVERY !== 0) continue;
       const seen = this.langFront(p);
       if (p.type === PT.HUMAN) this.langMass(p, seen);
-      if (T - this.playStart >= this.wearFrom) this.langWear(p);
+      if (!this.eco && T - this.playStart >= this.wearFrom) this.langWear(p);
     }
   };
 
@@ -10460,6 +10471,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.weaponWhy = function (p, type) {
     const need = this.techFor(type, 0);
     if (need && p.type === PT.HUMAN && !this.has(p, need)) return 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[need].name);
+    if (this.eco) return '';   // no clock: the price of the research and of the bomb decide
     const from = G.LANG.nukeFrom[type === UT.STEALTH ? UT.ATOM : type];
     if (from && this.ticks - this.playStart + this.langEarly < from) return G.UNAME[type].replace('\u00AD', '') + ' erst ab Minute ' + Math.round(from / 600);
     return '';
@@ -10612,7 +10624,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.outlawed = function (p) { return !!p && p.outlawUntil > this.ticks; };
   // A nuclear power: from minute 30 on, whoever has a silo (everyone sees it, it deters).
   Game.prototype.nuclearPower = function (p) {
-    if (!this.lang || this.ticks - this.playStart + this.langEarly < G.LANG.nukeFrom[UT.ATOM]) return false;
+    if (!this.lang || (this.eco ? !this.has(p, 'atom') : this.ticks - this.playStart + this.langEarly < G.LANG.nukeFrom[UT.ATOM])) return false;
     for (const u of p.units) if (u.type === UT.SILO && !u.cls) return true;
     return false;
   };
@@ -10728,8 +10740,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // What an alliance gives with time: the partner's sight after G.LANG.allySight, his radar and
   // bases in his land after G.LANG.allyRadar. A new alliance starts at nought.
-  Game.prototype.allySees = function (a, b) { return this.allyAge(a, b) >= G.LANG.allySight; };
-  Game.prototype.allyRadar = function (a, b) { return this.allyAge(a, b) >= G.LANG.allyRadar; };
+  Game.prototype.allySees = function (a, b) { return this.allyAge(a, b) >= (this.eco ? 0 : G.LANG.allySight); };
+  Game.prototype.allyRadar = function (a, b) { return this.allyAge(a, b) >= (this.eco ? 0 : G.LANG.allyRadar); };
   // Reach of a radar: (radarR + radarUpR x (level - 1)) x S tiles; every level adds as much.
   Game.prototype.radarRange = function (u) { return Math.round((G.LANG.radarR + G.LANG.radarUpR * (u.level - 1)) * this.S * (this.has(u.owner, 'auf2') ? 1.5 : 1)); };
   // A spy (order spy): for G.LANG.spyTicks p sees q's troops, density and buildings.
@@ -10901,7 +10913,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.techParent = function (t) { for (const n of t.needs) if (TECH[n] && TECH[n].br === t.br) return n; return ''; };
   // What a step costs in points, and from when its tier can be researched.
   Game.prototype.techCost = function (id) { const t = TECH[id]; return Math.round(G.LANG.tierCost[t.tier - 1] * t.w); };
-  Game.prototype.tierOpen = function (tier) { return this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
+  Game.prototype.tierOpen = function (tier) { return this.eco || this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
   // Has p researched id? Bots have nothing; nations get theirs by the clock (langNationTech).
   Game.prototype.has = function (p, id) { return !!p && !!p.tech && p.tech[id] === 1; };
   // Can p start on id now: open tier, what it needs done, not done, not shut out by an `or`.
@@ -10954,6 +10966,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // 0 while wars are easy (the early game), 1 from G.LANG.rampFrom + rampSpan ticks of play on.
   Game.prototype.langRamp = function () {
     const L = G.LANG;
+    if (this.eco) return this.lv ? 0 : within((this.era() * 600 - L.rampFrom) / L.rampSpan, 0, 1);
     return this.lang && !this.lv ? within((this.ticks - (this.playStart || 0) - L.rampFrom) / L.rampSpan, 0, 1) : 0;
   };
   // How overstretched a realm is: its share of the world's land over G.LANG.gross (1: half pace).
@@ -11063,9 +11076,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.langWarOpen = function (p) {
     if (p.warOk || p.type === PT.BOT || p.type === PT.HUMAN) return;
     let ok = false;
-    if (p.type === PT.NATION) ok = p.cityLv >= G.LANG.warCity || this.ticks - this.playStart >= G.LANG.warAt;
+    if (p.type === PT.NATION) ok = p.cityLv >= G.LANG.warCity || (!this.eco && this.ticks - this.playStart >= G.LANG.warAt);
     else if (p.tech) { for (const k in p.tech) if (p.tech[k] === 1) { ok = true; break; } }
-    if (!ok || (this.eco && this.ticks - this.playStart < G.WELT.peace)) return;   // («Rework»: first everybody builds up)
+    if (!ok || (this.eco && p.type === PT.NATION && !((p.income || 0) * 60 >= G.WELT.ready))) return;   // («Rework»: first it builds up, until its economy carries a war)
     p.warOk = this.ticks || 1;
     if (p === this.human && this.warLock()) this.say('Angriffe auf andere Länder sind jetzt möglich', 'good');
   };
@@ -11847,6 +11860,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // the brakes off, so the end can be fought out: occupied land counts in full, no weariness, digging in weaker.
   Game.prototype.langLate = function () {
     const L = G.LANG;
+    if (this.eco && !this.langEarly) return within((this.era() * 600 - L.lateFrom) / L.lateSpan, 0, 1);
     return this.phase === 'play' ? within((this.ticks - this.playStart + this.langEarly - L.lateFrom) / L.lateSpan, 0, 1) : 0;
   };
   // How much more an attacker loses on fully dug-in ground of p: 1 + this.
@@ -12501,7 +12515,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     let lead = null;
     const rank = function (u) { return u.cls === 3 ? 3 : u.cls === 1 ? 2 : 1; };
     for (const u of p.units) {
-      if (u.type !== UT.WARSHIP || !u.active || u.storing || u.repair) continue;
+      if (u.type !== UT.WARSHIP || !u.active || u.storing || u.repair || u.block) continue;   // (block: it closes a port)
       if (u.cls === 2) { subs.push(u); continue; }
       own.push(u);
       if (!lead || rank(u) > rank(lead)) lead = u;
@@ -12583,7 +12597,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // most G.NUKE_VOLLEY bombs, so the sky does not fill up with bombs (doku/openfront-abgleich.md).
   AI.prototype.nuke = function () {
     const g = this.g, p = this.p, r = g.rng, d = g.opts.difficulty;
-    if (p.cnt[UT.SILO] < 1 || g.ticks < g.immuneUntil || g.ticks - g.playStart < G.NUKE_PEACE) return;
+    if (p.cnt[UT.SILO] < 1 || g.ticks < g.immuneUntil || (!g.eco && g.ticks - g.playStart < G.NUKE_PEACE)) return;
     if (g.ticks - (p.nukeAt === undefined ? -1e9 : p.nukeAt) < G.NUKE_PAUSE * (d === 0 ? 2 : 1)) return;
     if (this.mirvLate()) return;
     if (!r.chance(2)) return;
@@ -12600,7 +12614,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Returns true when one flew.
   AI.prototype.mirvLate = function () {
     const g = this.g, p = this.p, r = g.rng;
-    if (g.opts.difficulty === 0 || g.ticks - g.playStart < G.MIRV_LATE) return false;
+    if (g.opts.difficulty === 0 || (!g.eco && g.ticks - g.playStart < G.MIRV_LATE)) return false;
     if (g.ticks - (g.mirvAt === undefined ? -1e9 : g.mirvAt) < G.MIRV_PAUSE || !r.chance(G.MIRV_RARE)) return false;
     const big = [];
     for (const q of g.players) if (q && q.alive && q !== p && q.type !== PT.BOT && !g.friendly(p, q)) big.push(q);
@@ -23920,7 +23934,7 @@ void main() {
           const mine = G.techList(game).filter(function (t) { return game.has(h, t.id) && !game.has(p, t.id) && !(p.tech && p.tech[t.id] === -1); });
           if (mine.length) s += '<div class="acts"><select id="giveTech">' + mine.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') + '</select><select id="givePrice"><option value="0">schenken</option><option value="500000">für 500K</option><option value="1000000">für 1M</option><option value="3000000">für 3M</option></select><button class="btn ghost" data-act="give" type="button">Technik weitergeben</button></div>';
         }
-        if (al) { const age = game.allyAge(h, p), L = G.LANG; s += '<p class="notes">Bündnis seit ' + Math.floor(age / 600) + ' min: ' + (age >= L.allyRadar ? 'Sicht, Radar und Stützpunkte geteilt' : age >= L.allySight ? 'Sicht geteilt, Radar und Stützpunkte ab Minute ' + Math.round(L.allyRadar / 600) : 'Sicht ab Minute ' + Math.round(L.allySight / 600)) + '</p>'; }
+        if (al) { const age = game.allyAge(h, p), L = G.LANG; s += '<p class="notes">Bündnis seit ' + Math.floor(age / 600) + ' min: ' + (game.eco || age >= L.allyRadar ? 'Sicht, Radar und Stützpunkte geteilt' : age >= L.allySight ? 'Sicht geteilt, Radar und Stützpunkte ab Minute ' + Math.round(L.allyRadar / 600) : 'Sicht ab Minute ' + Math.round(L.allySight / 600)) + '</p>'; }
       }
     }
     if (p.alive) s += '<button class="btn ghost" data-act="show" type="button">Auf der Karte zeigen</button>';

@@ -2,6 +2,16 @@
 
 Stand 26.12.2026. Gilt nur in der Pixel-Version mit dem Schalter «Rework» (`game.eco`). Ohne den Schalter läuft nichts davon, und in der Version «Rohstoffe» auch nicht. Alle Zahlen stehen in `G.WELT` (kurz `W_`), die der Nationen in `G.AI_WELT` (`src/05c_weltai.js`), das Fenster in `src/07e_welt.js`. Grundlage: `plan-6-wirtschaft.md`; was anders wurde, steht am Schluss.
 
+
+## Keine Zeitsperren (26.12.2026)
+Lenno: «alle Hardcaps raus, kein Zeitlimit mehr», die Wirtschaft soll das Tempo machen. Im Rework hängt nichts mehr an der Uhr:
+- **Forschung:** jede Stufe ist offen, sobald die davor fertig ist und man sie bezahlen kann. Ab der dritten Stufe zahlt der Erste das 1,6-Fache (`techLead`); jedes Reich, das sie schon hat, macht sie billiger, bis auf 40 %. So kommt niemand von selbst weit voraus, und wer hinten ist, holt auf.
+- **Atomwaffen** brauchen nur Forschung, Silo und Gold.
+- **Nationen** richten sich nach ihrer eigenen Wirtschaft (`G.eraOf`, `W_.era`: Einkommen pro Minute als «Alter»), nicht nach der Spielzeit.
+- **Bündnis:** Sicht, Radar und Stützpunkte gelten sofort. **Kriegswirtschaft:** Umstellen kostet eine Minute Einkommen statt Wartezeit.
+- **Weg sind auch:** Schonfrist am Anfang, Ruhe bis Minute 9, Endphase ab Minute 75.
+- **Was noch dauert** (Bauzeit, keine Sperre): Bauen, Forschen, Raketen scharf machen, 5 Minuten Waffenruhe nach einem Friedensschluss.
+
 ## Die Idee
 1. Der Start ist langsam, aber es gibt immer etwas zu bauen. Danach geht es immer schneller.
 2. Städte, Fabriken und Häfen machen reich, nicht das blosse Land. So holt auch ein kleines Reich auf.
@@ -43,8 +53,8 @@ Auf der ganzen Erde liegen Gebiete (`map.sites`, aus den echten Vorkommen der L�
 
 ## Krieg
 - **Kosten:** $0{,}6\cdot\text{Einkommen}\cdot\dfrac{\text{Truppen im Angriff}}{\text{Platz für Truppen}}$ pro Minute, gegen Bots die Hälfte.
-- **Heimatabwehr** (`guardOf`): Hat der Verteidiger mehr als 5-mal so viele Truppen wie alle Angriffe auf ihn zusammen, schmilzt der Angriff: 5 % pro Sekunde für jedes Mal darüber. Ein einzelner kleiner Mitläufer schmilzt ab dem 10-Fachen. Es gibt keinen Alarm, nur eine Zeile. Beim Zielen steht, wie viele Truppen es mindestens braucht.
-- **Kriegswille** (`ecoWill`, 0 bis 100): sinkt mit verlorenem Land (bis 90), verlorenen Stadtstufen (bis 30) und der gefallenen Hauptstadt (15). Je tiefer, desto schwächer die Verteidigung. Bei 0 kapituliert eine Nation, und ihr Land geht an das Reich, das am meisten von ihr erobert hat. Ein Mensch kapituliert nie. Nach 2 Minuten ohne Angriff ist der Wille wieder voll.
+- **Heimatabwehr** (`guardOf`): Hat der Verteidiger mehr als 8-mal so viele Truppen wie alle Angriffe auf ihn zusammen, schmilzt der Angriff: 5 % pro Sekunde für jedes Mal darüber. Ein einzelner kleiner Mitläufer schmilzt ab dem 10-Fachen. Es gibt keinen Alarm, nur eine Zeile. Beim Zielen steht, wie viele Truppen es mindestens braucht.
+- **Kriegswille** (`ecoWill`, 0 bis 100): sinkt mit verlorenem Land (1,3 pro Prozent), verlorenen Stadtstufen (bis 45) und der gefallenen Hauptstadt (15). Je tiefer, desto schwächer die Verteidigung. Bei 0 kapituliert eine Nation, und ihr Land geht an das Reich, das am meisten von ihr erobert hat. Ein Mensch kapituliert nie. Nach 2 Minuten ohne Angriff ist der Wille wieder voll.
 - **Panzer** (`buyTanks`, 1,2 Mio, 3 Plätze pro Fabrikstufe): fahren bei Angriffen von selbst mit, einer für 60 000 Truppen. Voll begleitet: 35 % weniger Verluste, 40 % schneller. Sie helfen auch in der Verteidigung und gehen im Kampf kaputt.
 - **Luftherrschaft:** Wer mehr Jäger in Reichweite der Front hat, verliert bis zu 25 % weniger und ist bis zu 20 % schneller.
 
@@ -111,7 +121,7 @@ Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder �
 - **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten), Angriffe verbrauchen Stahl (ein Viertel ihrer Kosten; ohne Stahl und Gold 20 % mehr Verluste). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, halb so viel Stahl, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
 - **Reparieren:** Gebäude eines Menschen warten auf den Klick (`u.repWait`, 40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte), oder von selbst (`p.autoRep`). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
 - **Preise:** Marschflugkörper 1,2 Mio, Atombombe 40, Wasserstoffbombe 110, MIRV 400. Die letzten Jäger kosten 84 und 225 Mio (`G.STUFEN.mk`).
-- **Ende:** Ab Minute 75 reicht zum Sieg jede Minute 1 % weniger Land (30 % bis hinunter auf 10 %, `winAt`).
+- **Ende:** keine Uhr. Wer 25 % des Landes hat, gewinnt (`winAt`, `G.HANDEL.win`).
 - **Vorbilder:** Konvois und Blockade aus Victoria 3 und Hearts of Iron, dort mit vielen Zahlen; hier ein Schiff vor dem Hafen und ein Balken. Kriegswirtschaft ist in Hearts of Iron ein Gesetz mit sechs Stufen, hier ein Schalter.
 
 ## Was eine Fabrik herstellt (`G.PROD`)
@@ -142,8 +152,10 @@ Klick auf die Fabrik: Man wählt ein Produkt. Daneben steht, was es pro Minute b
 Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
 
 ## Nationen (`src/05c_weltai.js`)
-- Zuerst Stadt, dann Fabriken in Gebiete, dann Häfen. Ein Teil des Einkommens geht in Waffen: 10 % am Anfang, 25 % ab Minute 20, 45 % ab Minute 45, im Krieg 60 %.
-- Bis Minute 9 greift keine Nation ein anderes Reich an. Danach beginnt jede nur einen Krieg aufs Mal, mit Pause dazwischen (6 Minuten, spät 1 bis 2) und nur gegen Schwächere.
+- Zuerst Stadt, dann Fabriken in Gebiete, dann Häfen. Ein Teil des Einkommens geht in Waffen: 10 % am Anfang, mit wachsender Wirtschaft bis 45 %, im Krieg 60 %.
+- Eine Nation greift andere Reiche erst an, wenn ihre Wirtschaft einen Krieg trägt (600 000 Gold pro Minute und 3 Stadtstufen). Danach beginnt jede nur einen Krieg aufs Mal, mit Pause dazwischen (knapp 3 Minuten, mit grosser Wirtschaft 1) und nur gegen Reiche bis zum 1,5-Fachen der eigenen Truppen.
+- **Antworten** (`threat`, `needLine`, `fitOut` in `src/05c_weltai.js`): Was der Gegner hat, bestimmt Forschung und Ausrüstung. Gegen Flugzeuge Flugabwehr und Kanonen, gegen Tarnbomber Tiefenradar, gegen U-Boote U-Jagd, gegen Gräben Haubitzen und A-10.
+- **Druck:** Ihre Flotte blockiert die Häfen des Gegners, wenn sie stark genug ist. Jäger greifen Gebäude aus der Ferne an. Frieden gegen Tribut nehmen sie nur, wenn sie müde sind oder selber angegriffen werden. Frisst der Krieg viel vom Einkommen, stellen sie auf Kriegswirtschaft um. Wer gegen einen Riesen kämpft, bekommt Gold geschickt.
 - Besitzt ein Reich mehr als 10 % der Welt, gehen die Nachbarn gemeinsam gegen es los (`giant`).
 
 ## Bedienung

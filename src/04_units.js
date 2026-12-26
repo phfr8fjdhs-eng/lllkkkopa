@@ -1153,6 +1153,7 @@
     }
     if (!best) return false;
     const at = this.rework ? this.berth(best, w) : w;
+    if (best.block) best.block = 0;   // (no longer closing a port, src/04h_handel.js)
     best.patrol = this.deepNear(at, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0; if (best.block) best.block = 0;
     this.sail(best, at, true, 'order');
     return true;

@@ -89,6 +89,8 @@ async function gray(b64) {
   src2('tickTrade', 'trade'); src2('tickCargo', 'trade'); src2('tickTrain', 'rail'); src2('tickDelivery', 'rail');
   const first = {}, t0 = Date.now();
   let deadSeen = new Set(), launches = {};
+  let used = {}; const count = (fn, key, ok) => { const o = g[fn]; if (o) g[fn] = function () { const r = o.apply(this, arguments); if (ok(r, arguments)) used[key] = (used[key] || 0) + 1; return r; }; };
+  count('raid', 'Fernangriffe', () => true); count('giveIn', 'nachgegeben', () => true); count('send', 'geschickt', (r) => !r); count('blockade', 'Blockaden', (r) => !r); count('gather', 'gesammelt', (r) => !!r); count('capitulate', 'Kapitulationen', () => true);
   const addU = g.addUnit; g.addUnit = function (u) { if (u.type >= UT.ATOM && u.type !== UT.MINE && u.type !== UT.CARGO && u.type !== UT.WARHEAD) launches[G.UNAME[u.type]] = (launches[G.UNAME[u.type]] || 0) + 1; return addU.apply(this, arguments); };
   console.log('Land ' + den + ' Felder, ' + g.players.filter((p) => p && p.type === PT.BOT).length + ' Bots, ' + (real.length - 1) + ' Nationen, Startwert ' + SEED + (process.env.SETS ? ' ' + process.env.SETS : '') + (process.env.PATCH ? ' ' + process.env.PATCH : ''));
   const M0 = () => (g.ticks - g.playStart) / 600;
@@ -128,6 +130,10 @@ async function gray(b64) {
       console.log('      Einkommen Mio/min: arm ' + q(0.1) + ' Mitte ' + q(0.5) + ' reich ' + q(0.9) + ' höchstes ' + q(1) + ' | Preise ' + JSON.stringify(g.mkP) + ' Verträge ' + g.deals.length + ' Panzer ' + nat.reduce((s, p) => s + (p.tank || 0), 0).toFixed(0) + ' Handelsschiffe ' + g.tradeCount + ' Kapitulationen ' + (g.capits || 0));
       for (const p of show.concat(nat.slice().sort((a, b) => b.income - a.income).slice(0, 2))) { const f = p.finM || {}, pl = [0, 0, 0]; for (const u of p.units) if (u.air) { pl[0] += u.air[26]; pl[1] += u.air[23]; pl[2] += u.air[24]; }
         console.log('        ' + p.name.slice(0, 14).padEnd(14) + ' ' + (p.income * 60 / 1e6).toFixed(1).padStart(5) + '/min | ' + Object.keys(f).filter((k) => Math.abs(f[k]) > 5e4).map((k) => k + ' ' + (f[k] / 1e6).toFixed(1)).join(', ') + ' | Stufen ' + p.cnt[UT.CITY] + '/' + p.cnt[UT.FACTORY] + '/' + p.cnt[UT.PORT] + ' Schiffe ' + p.cnt[UT.WARSHIP] + ' Jäger ' + pl[0] + ' Bomber ' + pl[1] + '+' + pl[2] + ' Panzer ' + (p.tank || 0).toFixed(0) + ' Technik ' + (p.techN | 0) + ' Wille ' + (p.will === undefined ? 100 : p.will | 0)); }
+    }
+    if (g.eco && g.lineLv) {   // plan 8: who uses the new things now, and how often since the last line
+      const c = (f) => nat.filter((p) => p !== h && f(p)).length, fit = {}; let gun = 0, cas = 0, gr = 0; for (const p of nat) if (p !== h) { cas += Math.floor(p.cas || 0); gr += p.gr ? p.gr.length / 3 : 0; for (const u of p.units) { if (u.fit) fit[u.fit] = (fit[u.fit] || 0) + 1; if (u.type === UT.SAM && u.cls === 3) gun++; } }
+      console.log('      Neues: Ausrüstung ' + JSON.stringify(fit) + ' Kanonen ' + gun + ' A-10 ' + cas + ' Gräben ' + Math.round(gr) + ' Reiche mit: Krieg ' + c((p) => g.warsOf(p).some((q) => q.type !== PT.BOT)) + ' Blockade ' + c((p) => p.shutK > 0.2) + ' Kriegswirtschaft ' + c((p) => p.kw) + ' müde ' + c((p) => p.tireN > 30) + ' | seither ' + JSON.stringify(used)); used = {};
     }
     for (const p of real) { const s = st.get(p.id); s.inc = s.out = s.base = s.trade = s.rail = 0; s.war = p.warSum || 0; s.loot = p.lootTotal || 0; }
     if (g.winner) { console.log('Sieger ' + g.winner.name + ' nach ' + M0().toFixed(1) + ' min'); break; }
