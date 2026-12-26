@@ -228,6 +228,13 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 291, date: '26.12.2026', title: 'Langes Spiel: Städte bringen richtig Gold', lang: true, fog: false,
+      text: 'Jede Stadtstufe bringt jetzt fast 20 000 Gold pro Minute statt 1800. Eine neue Stadt ist nach etwa 6 Minuten bezahlt, vorher nach mehr als einer Stunde. Tippe auf eine Stadt, dort steht, was sie bringt.',
+      map: { w: 240, h: 160, seed: 991, shapes: [rect(8, 8, 232, 152)] },
+      me: { x: 120, y: 80, box: [0, 0, 240, 160], troops: 300000, gold: 2000000, build: [[UT.CITY, 80, 80, 5], [UT.CITY, 150, 60, 2], [UT.CITY, 140, 110, 1]] },
+      foes: [], allow: ALL, quest: none, cam: [110, 82, 6]
+    },
+    {
       n: 290, date: '26.12.2026', title: 'Langes Spiel: Das Zuggold steht bei der Fabrik', lang: true, fog: false,
       text: 'Das Gold der Züge erscheint jetzt über der Fabrik, die sie losgeschickt hat, nicht mehr über der Stadt. Bei Schiffen ist es der eigene Hafen, bei Flugzeugen der eigene Flugplatz. Tippe auf eine Fabrik, eine Stadt oder einen Hafen: Dort steht, wie viel Gold das Gebäude pro Minute bringt. Fabriken verdienen mit Zügen etwa ein Siebtel weniger als vorher.',
       map: { w: 240, h: 160, seed: 990, shapes: [rect(8, 8, 232, 152)] },

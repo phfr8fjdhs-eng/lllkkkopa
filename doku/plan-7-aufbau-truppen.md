@@ -19,12 +19,12 @@ Stand 26.12.2026, aus dem Gespräch mit Blackout. **Nichts davon ist gebaut.** Z
 - `claude/festive-newton-ucdtri` (`plan-6-wirtschaft.md`, Schritt 2) legt neue Preise und Einkommen fest. Schritt 2 hier nur dort machen, nicht doppelt.
 
 ## Schritte
-1. **Truppen verständlich.** Nationen: Sockel 10 000 (angezeigt) statt 22 500, kein Truppenbonus für geschenkte Forschung. Stadtstufe bleibt 6000. In der Karte eines Landes eine Zeile «Truppen: Grundstock, Städte, Forschung». Messen: Leben kleine Nationen nach 10 Minuten noch (Europa und Erde, 3 Startwerte, vorher und nachher)?
-2. **Städte lohnen sich:** Gold pro Stadtstufe rauf (Vorschlag 20 000 pro Minute, dann ist Stufe 1 nach 6 Minuten bezahlt), Bahn dafür weniger. Zusammen mit Plan 6 Schritt 2.
+1. **Truppen verständlich (erledigt 26.12.2026):** Der Grundstock bleibt, Nationen forschen in Etappen ab Minute 10 (Szene 289).
+2. **Städte lohnen sich (gebaut 26.12.2026, Szene 291):** 19 800 Gold pro Stufe und Minute, Bahn ein Siebtel weniger (Szene 290).
 3. **Aufbauphase:** Die ersten 12 Minuten greifen Nationen keine Spieler an. Der Preis eines Angriffs bleibt immer gleich (gebaut, Szene 288). Freies Land und Bots bleiben offen. Messen: wann fällt die erste Nation, wie lang dauert die Partie?
 4. **Vorbereitung zahlt sich aus:** nichts Neues bauen, bevor 1 bis 3 gespielt sind. Danach prüfen, ob Flugplatz, Radar und Forschung im ersten Krieg wirklich zählen.
 
 ## Startnachricht (zum Kopieren)
 ```
-Lies CLAUDE.md und doku/plan-7-aufbau-truppen.md (Zweig claude/kein-stillstand, mit git fetch holen). Mach zuerst nur Schritt 1, miss vorher und nachher, und schick mir die Tabelle. Schritt 2 nur zusammen mit Plan 6 auf claude/festive-newton-ucdtri. Schritt 3 erst, wenn ich Schritt 1 gespielt habe. Eigener Zweig, nicht auf main pushen, bis ich es sage.
+Lies CLAUDE.md und doku/plan-7-aufbau-truppen.md (mit git fetch den neusten Stand holen). Schritt 1 und 2 sind gebaut. Mach Schritt 3, miss vorher und nachher, und schick mir die Tabelle. Eigener Zweig, nicht auf main pushen, bis ich es sage.
 ```

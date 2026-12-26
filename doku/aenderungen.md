@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Städte bringen richtig Gold (26.12.2026, Szene 291, Langes Spiel)
+Blackout: «Die Städte lohnen sich momentan nur wegen den Truppen, wir schrauben das Gold von der Stadt rauf.»
+- `G.LANG.cityGold` 33 statt 3: 19 800 statt 1800 Gold pro Stufe und Minute, für alle gleich. Bezahlt: Stufe 1 nach 6 Minuten (vorher 69), eine Stadt bis Stufe 5 nach 44 Minuten, bis Stufe 10 nach 2,5 Stunden, bis Stufe 30 (170 Mio.) nach knapp 5 Stunden. Viele kleine Städte lohnen sich also mehr als eine grosse.
+- Gemessen (Europa, Startwert 7, Nationen im Mittel): Einnahmen ohne Handel in Minute 30 284K statt 118K pro Minute, Kriegsgold 2,51 statt 2,22 Mio., grösstes Reich gleich (14 %), Nationen am Leben 20 statt 19.
+
 ## Nationen forschen in Etappen, Zuggold bei der Fabrik, Fabriken etwas weniger (26.12.2026, Szenen 289 und 290, Langes Spiel)
 Blackout: Nationen sollen die Forschung nicht ab Start geschenkt haben, «ab 10 Minuten die erste Etappe, dann ab Minute 20 weiter». «Man sollte sehen, wie viel Geld die Fabrik einnimmt», «die Fabriken ein bisschen weniger Geld». Das Truppen-Geschenk (Grundstock) bleibt, wie es ist.
 - **Nationen:** `langNationTech` nach der Uhr, siehe `doku/langes-spiel.md`. Gemessen (Europa, Startwert 7): Limit der Nationen im Mittel in Minute 5 38 200 statt 45 400, Minute 21 56 300 statt 67 700, Minute 30 gleich (76 800 zu 77 000). Dänemark in Minute 21 47 500 statt 102 200. Grösstes Reich in Minute 30 14,5 statt 22,9 % (ein Startwert).

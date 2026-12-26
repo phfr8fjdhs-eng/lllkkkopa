@@ -139,6 +139,7 @@ const SEEN = {
   164: (g) => SEEN[163](g),
   163: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [1, 3, 7, 15, 40].every((lv) => g.human.units.some((u) => u.type === UT.CITY && u.level === lv)) && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)) && g.players.some((p) => p && p !== g.human && p.units && p.units.some((u) => u.type === UT.CITY)),
   162: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),
+  291: (g, s) => G.LANG.cityGold === 33 && g.goldRate(g.human) > 400,
   290: (g) => G.LANG.railGold === 2.4 && (g.human.trainTotal || 0) > 0,   // (where it shows: test/lang.js)
   289: (g) => { const f = g.players.find((p) => p && p.name === 'Varnholm'); const n = G.TECH.filter((t) => g.has(f, t.id)).length; return n > 0 && n < 12; },
   288: (g) => G.LANG.warGold === 30 && g.human.warSum > 0,   // (one price the whole game: test/lang.js)
