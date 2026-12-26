@@ -1601,7 +1601,7 @@
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
-    if (RL && G.Leben.k > 0) G.Leben.front(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr, (t) => fogSeen(g, t));
+    if (RL && G.Leben.k > 0) G.Leben.front(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr, PW_U / G.Oben.SP, (t) => fogSeen(g, t));
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     if (RL && G.Leben.k > 0) G.Leben.wild(ctx, g, z, ox, oy, this.cw, this.ch, now, PW_U / G.Oben.SP);
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land

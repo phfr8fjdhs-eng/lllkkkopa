@@ -37,8 +37,8 @@ const path = require('path');
     }
     // the front and the birds over a whole screen
     const at = g.attacks.find((a) => a.active && a.tid), z = 30, bx = at.cx === undefined ? 149 : at.cx, by = at.cy === undefined ? 80 : at.cy, ox = 450 - bx * z, oy = 350 - by * z; const seen = new Set();
-    L.k = 0; calls = 0; for (let i = 0; i < 50; i++) { L.front(ctx, g, z, ox, oy, 900, 700, 1e6 + i * 16, 1); L.wild(ctx, g, z, ox, oy, 900, 700, 1e6 + i * 16, 0.5); } if (calls) bad.push('front or birds draw while far away');
-    L.k = 1; let a0 = performance.now(); for (let i = 0; i < 1500; i++) { G.Rework.frame(); L.front(ctx, g, z, ox, oy, 900, 700, 2e6 + i * 33, 1); for (const s of L.spots) seen.add(s.k); if (L.spots.length > 30) bad.push('too many spots'); } cost.front = +((performance.now() - a0) / 1500).toFixed(3);
+    L.k = 0; calls = 0; for (let i = 0; i < 50; i++) { L.front(ctx, g, z, ox, oy, 900, 700, 1e6 + i * 16, 1, 0.5); L.wild(ctx, g, z, ox, oy, 900, 700, 1e6 + i * 16, 0.5); } if (calls) bad.push('front or birds draw while far away');
+    L.k = 1; let a0 = performance.now(); for (let i = 0; i < 1500; i++) { G.Rework.frame(); L.front(ctx, g, z, ox, oy, 900, 700, 2e6 + i * 33, 1, 0.5); for (const s of L.spots) seen.add(s.k); if (L.spots.length > 30) bad.push('too many spots'); } cost.front = +((performance.now() - a0) / 1500).toFixed(3);
     a0 = performance.now(); for (let i = 0; i < 1500; i++) L.wild(ctx, g, z, ox, oy, 900, 700, 2e6 + i * 33, 0.5); cost.birds = +((performance.now() - a0) / 1500).toFixed(3);
     for (const k of ['shell', 'rifle', 'run', 'smoke', 'tank']) if (!seen.has(k)) bad.push('never at the front: ' + k);
     // the flag: down, up, then still

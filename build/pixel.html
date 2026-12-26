@@ -30376,15 +30376,23 @@ G.OBEN_FNS[1]();
     const a = rnd(id, n) * TAU, d = (k - 0.5) * 2.4 * R, e = (rnd(n, 3) - 0.5) * R * 0.7, x = H.X(0, 0) + (Math.cos(a) * d - Math.sin(a) * e) * H.U, y = H.Y(0, 0) + (Math.sin(a) * d + Math.cos(a) * e) * H.U, f = within(Math.min(k, 1 - k) * 9, 0, 1) * L.k;
     ctx.globalAlpha = 0.2 * f; ctx.fillStyle = '#1c183e'; ctx.beginPath(); ctx.ellipse(x + 26 * H.U, y + 30 * H.U, 8 * H.U, 8 * H.U, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = f; H.put('balloon', x, y, 1.7);
   }
+  // the house that burns: the one with a chimney nearest to the main street (never a square or a park), and where on the
+  // street the fire engine stands: [x, y, how far along]
+  function burning(M, w) {
+    let best = null, bd = 1e9;
+    for (const c of M.smoke || []) for (let k = 2; k < 30; k++) { const t = w.len * k / 32, q = on(w, t, 1), d = Math.abs(Math.hypot(q[0] - c[0], q[1] - c[1]) - 16); if (d < bd) { bd = d; best = [c[0], c[1], t]; } }
+    if (best && bd < 34) return best;
+    const q = on(w, w.len * 0.28, 1); return [q[0] - Math.sin(q[2]) * 13, q[1] + Math.cos(q[2]) * 13, w.len * 0.28];
+  }
   // what a town does: the state it is in decides
   function city(ctx, g, u, M, H, t, id) {
     const S = H.S, p = u.owner, hurt = (u.repLv | 0) > 0 || (u.repC || 0) > 0, st = G.pixStage(u), R = G.PixMap.cityR(st) * G.Oben.SP, w = longest(M.cars) || M.main, big = M.cars && M.cars.length > 0, ty = G.pixCityType(u);
-    if (S.lst !== undefined && st > S.lst && S.lo === p) S.fw = H.now; S.lst = st; S.lo = p;
+    if (S.lst !== undefined && st > S.lst && S.lo === p && !hurt) S.fw = H.now; S.lst = st; S.lo = p;
     if (w && w.len > 40) {
       if (hurt) {   // houses burn beside the main street, the fire engine stands before them with its jet, an ambulance goes to and fro
-        const q = on(w, w.len * (0.24 + 0.1 * rnd(id, 5)), 1), sd = rnd(id, 6) > 0.5 ? 1 : -1, nx = -Math.sin(q[2]) * sd, ny = Math.cos(q[2]) * sd, fx = q[0] + nx * 13, fy = q[1] + ny * 13;
-        fire(ctx, H, fx, fy, 7.5, t, id); fire(ctx, H, fx + ny * 13, fy - nx * 13, 5, t, id + 3);
-        H.T('fire', q[0], q[1], q[2], 16); blue(ctx, H, q[0], q[1], t); for (let i = 0; i < 9; i++) { const v = (t * 1.7 + i / 9) % 1, u1 = 4 * v * (1 - v); H.dot(q[0] + nx * (3 + 9 * v) + (rnd(i, 1) - 0.5) * 3 * v, q[1] + ny * (3 + 9 * v) - u1 * 4 + (rnd(i, 2) - 0.5) * 3 * v, i % 3 ? '#bfe9ff' : '#ffffff', 1.3); }
+        const B = M.burn || (M.burn = burning(M, w)), q = on(w, B[2], 1), d = Math.hypot(B[0] - q[0], B[1] - q[1]) || 1, nx = (B[0] - q[0]) / d, ny = (B[1] - q[1]) / d;
+        fire(ctx, H, B[0], B[1], 7.5, t, id); fire(ctx, H, B[0] + ny * 9, B[1] - nx * 9, 5, t, id + 3);
+        H.T('fire', q[0], q[1], q[2], 16); blue(ctx, H, q[0], q[1], t); for (let i = 0; i < 12; i++) { const v = (t * 1.7 + i / 12) % 1, u1 = 4 * v * (1 - v); H.dot(q[0] + nx * (3 + (d - 4) * v) + (rnd(i, 1) - 0.5) * 3 * v, q[1] + ny * (3 + (d - 4) * v) - u1 * 4 + (rnd(i, 2) - 0.5) * 3 * v, i % 3 ? '#bfe9ff' : '#ffffff', 1.3); }
         for (let i = 0; i < 2; i++) man(H, q[0] + nx * 5 + Math.cos(q[2]) * (i * 7 - 3.5), q[1] + ny * 5 + Math.sin(q[2]) * (i * 7 - 3.5), '#ffd23a');
         const a = (t / 15 + rnd(id, 8)) % 1, am = on(w, w.len * (a < 0.5 ? 0.98 - 0.58 * ease(a * 2.4) : 0.4 + 0.58 * ease((a - 0.5) * 2.4)), 1); H.T('ambul', am[0], am[1], am[2] + (a < 0.5 ? Math.PI : 0), 16); blue(ctx, H, am[0], am[1], t + 0.1);
       }
@@ -30513,13 +30521,13 @@ G.OBEN_FNS[1]();
   const SPOTS = [], ROOM = 30, KINDS = ['shell', 'shell', 'rifle', 'rifle', 'run', 'smoke', 'tank', 'tank'];
   let fOf = null, seq = 1;
   L.spots = SPOTS;
-  L.front = function (ctx, g, z, ox, oy, cw, ch, now, dpr, seen) {
+  L.front = function (ctx, g, z, ox, oy, cw, ch, now, dpr, U, seen) {   // U: as in the pictures of the buildings; men and tanks twice as large as theirs, so one sees them
     if (fOf !== g) { fOf = g; SPOTS.length = 0; }
     if (L.k <= 0) { SPOTS.length = 0; return; }
     const W = g.W, own = g.owner;
     if (g.phase === 'play' && SPOTS.length < ROOM && g.attacks.length) {
       const room = Math.min(ROOM, 8 + Math.round(cw * ch / 45000));
-      for (let i = 0; i < 90 && SPOTS.length < room; i++) {
+      for (let i = 0; i < 220 && SPOTS.length < room; i++) {
         const x = Math.floor((Math.random() * cw - ox) / z), y = Math.floor((Math.random() * ch - oy) / z); if (x < 2 || y < 2 || x >= W - 2 || y >= g.H - 2) continue;
         const t = y * W + x, o = own[t]; if (!o) continue; let e = 0, nx = 0, ny = 0; for (const d of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const q = own[t + d[1] * W + d[0]]; if (q && q !== o && (!e || q === e)) { e = q; nx += d[0]; ny += d[1]; } } if (!e || (!nx && !ny)) continue;
         const at = g.attacks.find(function (a) { return a.active && a.tid && ((a.a.id === o && a.tid === e) || (a.a.id === e && a.tid === o)) && (!(a.goal >= 0 || a.spot >= 0) || a.cx === undefined || Math.hypot(a.cx - x, a.cy - y) < 24); }); if (!at || (seen && !seen(t))) continue;
@@ -30534,7 +30542,7 @@ G.OBEN_FNS[1]();
     for (let i = SPOTS.length - 1; i >= 0; i--) {
       const s = SPOTS[i], t = (now - s.at) / 1000, k = (now - s.at) / s.T; if (k >= 1) { SPOTS.splice(i, 1); continue; } if (k < 0) continue;
       const x = s.x * z + ox, y = s.y * z + oy; if (x < -60 || y < -60 || x > cw + 60 || y > ch + 60) { SPOTS.splice(i, 1); continue; }
-      SPOT[s.k](ctx, s, x, y, z * Math.sqrt(g.S || 1), t, k, within(Math.min(k * 6, (1 - k) * 5), 0, 1), dpr, now); ctx.globalAlpha = a0;
+      SPOT[s.k](ctx, s, x, y, Math.max(9, 17 * U), t, k, within(Math.min(k * 6, (1 - k) * 5), 0, 1), dpr, now); ctx.globalAlpha = a0;
     }
     ctx.imageSmoothingEnabled = s0;
   };
@@ -32596,7 +32604,7 @@ G.OBEN_FNS[1]();
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
-    if (RL && G.Leben.k > 0) G.Leben.front(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr, (t) => fogSeen(g, t));
+    if (RL && G.Leben.k > 0) G.Leben.front(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr, PW_U / G.Oben.SP, (t) => fogSeen(g, t));
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     if (RL && G.Leben.k > 0) G.Leben.wild(ctx, g, z, ox, oy, this.cw, this.ch, now, PW_U / G.Oben.SP);
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
