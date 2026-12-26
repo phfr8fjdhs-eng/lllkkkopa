@@ -199,7 +199,7 @@ Code: `G.TECH`, `research`, `langResearch`, `techWhy`, `techOffer` in `src/04c_l
 - Bei **«oder»** schliesst die Wahl die andere für das ganze Spiel aus (`techDone`).
 - **Sichtbar:** In der Info eines Nachbarn, Verbündeten oder Reichs unter Spionage steht «Forscht an: …».
 - **Technik weitergeben:** In der Info eines Verbündeten Stufe und Preis wählen («schenken», 500K, 1M, 3M). Geschenktes gilt sofort; ein Verkauf ist 2 Minuten lang ein Angebot, das der Käufer im Forschungsfenster annimmt. Nationen kaufen, wenn sie das Doppelte an Gold haben.
-- **Nationen** erhalten jede Stufe, sobald ihre Zeit da ist (bei «oder» die erste), damit sie weiter Flugabwehr und Waffen haben. Sie wählen nicht klug.
+- **Nationen** forschen seit dem 26.12.2026 nach der Uhr (`langNationTech`, `G.LANG.natFrom`, `natSpan`): Stufe 1 ab Minute 10, Stufe 2 ab 20, 3 ab 30, 4 ab 40, 5 ab 50, in jeder Etappe ein Schritt nach dem anderen über 6 Minuten. Drei Arten (`natKind`, nach der Nummer): Heer (Blitzkrieg, Heer, Raketen zuerst), Abwehr (Tiefenverteidigung, Abwehr, Heer zuerst), Marine (Schiffe zuerst, nur mit Hafen). Ohne Hafen keine Marine-Schritte. Gold kostet es sie nicht. In Levels und Szenen haben sie weiter alles, was offen ist (ausser `natStages`). Vorher hatten sie jede Stufe sofort, also 19 Schritte und 19 % mehr Truppenlimit ab dem Start.
 - In den Szenen von «Änderungen» ist alles erforscht, ausser in der Szene zur Forschung (`research: true`).
 
 ### Was die Forschung freischaltet oder verbessert

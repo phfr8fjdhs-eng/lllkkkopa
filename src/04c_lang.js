@@ -676,8 +676,8 @@
   // university with nothing to do brings nothing. From 29.11.2026 up to 4 ran with any number of
   // universities, the points shared out among them. Steps cost points, not gold.
   // Tiers 1 and 2 from the start, 3 from minute 15, 4 from 30, 5 from 45 (G.LANG.tierFrom). Steps
-  // with the same `or` exclude each other for the whole game. Nations get every step of their
-  // tier when it opens (the first of an `or`), so they keep working; they do not use the choice.
+  // with the same `or` exclude each other for the whole game. Nations get theirs
+  // by the clock, stage by stage from minute 10 (langNationTech, 26.12.2026; before every step of a tier when it opened).
   //   id, branch, tier, name, what it does (said on screen), needs (ids), or (group)
   // 29.11.2026: a tree read from top to bottom. A step stands under the step it needs first in its
   // own branch (G.techParent), so what a step opens follows below it (U-Boot: Sonar, Torpedos,
@@ -788,7 +788,7 @@
   // What a step costs in points, and from when its tier can be researched.
   Game.prototype.techCost = function (id) { const t = TECH[id]; return Math.round(G.LANG.tierCost[t.tier - 1] * t.w); };
   Game.prototype.tierOpen = function (tier) { return this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
-  // Has p researched id? Bots have nothing; nations everything of the tiers open (src: langNationTech).
+  // Has p researched id? Bots have nothing; nations get theirs by the clock (langNationTech).
   Game.prototype.has = function (p, id) { return !!p && !!p.tech && p.tech[id] === 1; };
   // Can p start on id now: open tier, what it needs done, not done, not shut out by an `or`.
   Game.prototype.techWhy = function (p, id) {
@@ -1089,8 +1089,43 @@
       if (p.queue && p.queue.length) this.langQueue(p);
     }
   };
+  // 26.12.2026: nations no longer hold every open step from the start. Stage by stage: tier 1 from
+  // minute 10, tier 2 from 20, 3 from 30, 4 from 40, 5 from 50 (G.LANG.natFrom), and within a stage one
+  // step after the other over natSpan ticks. What comes first depends on the kind of nation (natKind):
+  // 0 army, 1 defence, 2 navy (only with a port); without a port it researches nothing for ships.
+  const NAT_ORDER = [
+    ['Doktrin', 'Heer', 'Raketen', 'Luftwaffe', 'Abwehr', 'Aufklärung', 'Marine', 'Atomwaffen'],
+    ['Doktrin', 'Abwehr', 'Heer', 'Aufklärung', 'Luftwaffe', 'Raketen', 'Marine', 'Atomwaffen'],
+    ['Doktrin', 'Marine', 'Abwehr', 'Raketen', 'Luftwaffe', 'Aufklärung', 'Heer', 'Atomwaffen']
+  ];
+  // of steps that exclude each other the defenders take these, the others the first one
+  const NAT_PICK = { doktrin: 'tief', heer3: 'heer3b', abw3: 'abw3b' };
+  // NAT_LIST[kind][tier - 1]: the steps of a tier in the order that kind of nation takes them
+  const NAT_LIST = NAT_ORDER.map(function (order, kind) {
+    const out = [[], [], [], [], []], seen = {};
+    for (const br of order) for (const t of G.TECH) {
+      if (t.br !== br) continue;
+      if (t.or) { if (kind === 1 ? NAT_PICK[t.or] !== t.id : seen[t.or]) continue; seen[t.or] = 1; }
+      out[t.tier - 1].push(t);
+    }
+    return out;
+  });
+  Game.prototype.natKind = function (p) { const k = p.id % 3; return k === 2 && !(p.cnt[UT.PORT] > 0) ? 0 : k; };
   Game.prototype.langNationTech = function (p) {
-    for (const t of G.TECH) if (!this.techWhy(p, t.id) && (!t.gold || (p.gold >= t.gold * 1.5 && (p.gold -= t.gold, true))) && !(t.or && G.TECH.some((o) => o.or === t.or && o.id !== t.id && this.has(p, o.id)))) { const tech = p.tech || (p.tech = {}); tech[t.id] = 1; if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== t.id && tech[o.id] !== 1) tech[o.id] = -1; }
+    const L = G.LANG;
+    // the little maps (campaign, «Änderungen») last a few minutes: there a nation holds what is open
+    if (this.lv && !this.lv.def.natStages) {
+      for (const t of G.TECH) if (!this.techWhy(p, t.id)) this.techDone(p, t.id);
+      return;
+    }
+    if ((((this.ticks / 10) | 0) + p.id) % 10) return;   // every 10 s
+    const e = this.ticks - this.playStart + this.langEarly, sea = p.cnt[UT.PORT] > 0, lists = NAT_LIST[this.natKind(p)];
+    for (let s = 0; s < 5 && e >= L.natFrom[s]; s++) {
+      let all = 0, have = 0;
+      for (const t of lists[s]) if (sea || t.br !== 'Marine') { all++; if (this.has(p, t.id)) have++; }
+      const due = Math.min(all, 1 + Math.floor((e - L.natFrom[s]) / L.natSpan * all));
+      for (const t of lists[s]) { if (have >= due) break; if ((sea || t.br !== 'Marine') && !this.techWhy(p, t.id)) { this.techDone(p, t.id); have++; } }
+    }
   };
   // ---------- Paket 9: mass alone does not win (doku/langes-spiel.md) ----------
   // Order: research money, level 0 (off) to 4.
@@ -1313,7 +1348,7 @@
       p.gold += u.gold; q.gold += u.gold;
       this.tradePaid = (this.tradePaid || 0) + u.gold;
       const h = this.human;
-      this.fx.push({ k: 'coin', x: u.dx, y: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });
+      this.fx.push({ k: 'coin', x: p === h ? u.sx : u.dx, y: p === h ? u.sy : u.dy, gx: u.dx, gy: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });   // (over the own airfield that sent it, 26.12.2026)
       if (this.fx.length > 300) this.fx.splice(0, 150);
       if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.airTotal = (h.airTotal || 0) + u.gold; }
     }

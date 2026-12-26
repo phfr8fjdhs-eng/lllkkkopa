@@ -275,6 +275,7 @@ input[type=range] { width: 100%; height: 30px; margin: 0; accent-color: var(--ac
 .sinfo b { display: block; font: 700 18px/1.1 var(--display); }
 .sinfo small { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); }
 .sinfo small.next { color: var(--good); }
+.sinfo small.earn { color: var(--accent); font-weight: 600; }
 .pips { display: flex; gap: 4px; margin: 5px 0 4px; }
 .pips i { width: 16px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); }
 .pips i.on { background: var(--accent); }
@@ -2275,6 +2276,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     allyTicks: 4800, allySight: 1800, allyRadar: 3600, rent: 100, baseLeave: 300,
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
+    natFrom: [6000, 12000, 18000, 24000, 30000], natSpan: 3600,   // research of the nations: a stage every 10 minutes, its steps one by one over 6 (langNationTech)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
     uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUp: 3, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
@@ -2321,7 +2323,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     //   cargoGold 6.3, railGold 2.25, fabGold 4 -> 6
     // 25.12.2026 (wish: trade pays a bit more, war costs a bit more): trade x 1.25: tradeGold 2.35, cargoGold 7.9,
     //   railGold 2.8; warGold 8 -> 10; fabGold stays
-    cargoMax: 24, cargoEvery: 450, cargoGold: 7.9, railGold: 2.8, cargoR: 900, cargoSpeed: 0.7,
+    // 26.12.2026: railGold 2.8 -> 2.4 (a little less: only factories paid, nobody built ports)
+    cargoMax: 24, cargoEvery: 450, cargoGold: 7.9, railGold: 2.4, cargoR: 900, cargoSpeed: 0.7,
     tradeMax: 100, tradeSlow: 3, fabGold: 6, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
     radarUp: 500000, radarUpR: 30,
     // Plan 3, step 1 (15.12.2026, doku/plan-3-spielregeln.md): an attack on a realm (a player's land,
@@ -6402,6 +6405,22 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 290, date: '26.12.2026', title: 'Langes Spiel: Das Zuggold steht bei der Fabrik', lang: true, fog: false,
+      text: 'Das Gold der Züge erscheint jetzt über der Fabrik, die sie losgeschickt hat, nicht mehr über der Stadt. Bei Schiffen ist es der eigene Hafen, bei Flugzeugen der eigene Flugplatz. Tippe auf eine Fabrik, eine Stadt oder einen Hafen: Dort steht, wie viel Gold das Gebäude pro Minute bringt. Fabriken verdienen mit Zügen etwa ein Siebtel weniger als vorher.',
+      map: { w: 240, h: 160, seed: 990, shapes: [rect(8, 8, 232, 152)] },
+      me: { x: 120, y: 80, box: [0, 0, 240, 160], troops: 300000, gold: 2000000, build: [[UT.FACTORY, 95, 80, 3], [UT.CITY, 145, 70, 3], [UT.CITY, 105, 110, 2]] },
+      foes: [], allow: ALL, quest: none, cam: [105, 85, 14]
+    },
+    {
+      n: 289, date: '26.12.2026', title: 'Langes Spiel: Nationen forschen in Etappen', lang: true, fog: false, natStages: true,
+      text: 'Nationen haben nicht mehr von Anfang an alles erforscht. Die erste Etappe beginnt in Minute 10, dann kommt alle 10 Minuten eine weitere, Schritt für Schritt. Manche setzen auf Angriff, manche auf Abwehr, manche mit Hafen auf Schiffe. Hier läuft gerade die erste Etappe von Varnholm.',
+      map: { w: 300, h: 160, seed: 989, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 60, y: 80, box: [0, 0, 120, 160], troops: 400000, gold: 2000000, build: [[UT.CITY, 60, 80, 3]] },
+      foes: [{ name: 'Varnholm', x: 210, y: 80, box: [120, 0, 300, 160], troops: 400000, build: [[UT.CITY, 200, 60, 4], [UT.FACTORY, 235, 100, 2]] }],
+      allow: ALL, quest: none, cam: [150, 80, 4],
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.natFrom[0]; }]]
+    },
+    {
       n: 288, date: '26.12.2026', title: 'Langes Spiel: Angriffe kosten dreimal so viel, gross angezeigt', lang: true, zellen: true, fog: false,
       text: 'Ein Angriff kostet jetzt 300 statt 100 Gold pro 1000 Truppen und Sekunde, dafür das ganze Spiel gleich viel. Vorher stieg der Preis mit der Zeit bis auf 400. Gegen Bots gilt die Hälfte, freies Land kostet nichts. Zwei grosse Zahlen bei deiner Armee zeigen, wie viele Truppen angreifen und was das pro Sekunde kostet.',
       map: { w: 300, h: 180, seed: 988, shapes: [rect(6, 8, 130, 172), rect(130, 60, 170, 120), rect(170, 8, 294, 172)] },
@@ -9208,7 +9227,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!u.active || !dst.active || !u.owner.alive || !dst.owner.alive || u.owner === dst.owner) return;
     if (!this.canTrade(u.owner, dst.owner) || this.tradeCount >= this.tradeMax()) return;
     const ship = this.newUnit(UT.TRADE, u.owner, u.water);
-    ship.path = path; ship.pi = 0; ship.dstPort = dst; ship.captured = false;
+    ship.path = path; ship.pi = 0; ship.home = u.tile; ship.dstPort = dst; ship.captured = false;
     // OpenFront's payout: short hops pay little, from about 300 tiles on a ship is worth its while
     const dist = (Math.abs(u.x - dst.x) + Math.abs(u.y - dst.y)) / this.S;
     ship.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (dist - 300))) + 50 * dist) * (this.lang ? G.LANG.tradeGold : 1));
@@ -9282,7 +9301,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const q = d.owner, h = this.human;
     p.gold += u.gold;
     this.tradePaid = (this.tradePaid || 0) + u.gold;
-    this.fx.push({ k: 'coin', x: d.x, y: d.y, t: this.ticks, mine: p === h || (q === h && !u.captured), amt: u.gold });
+    // 26.12.2026: the player's own ship: its gold shows over the port that sent it (gx, gy: where it arrived)
+    const from = p === h && !u.captured && u.home !== undefined && this.owner[u.home] === p.id ? u.home : d.tile;
+    this.fx.push({ k: 'coin', x: from % this.W, y: (from / this.W) | 0, gx: d.x, gy: d.y, t: this.ticks, mine: p === h || (q === h && !u.captured), amt: u.gold });
     if (this.fx.length > 300) this.fx.splice(0, 150);
     if (u.captured) {
       if (p === h) this.say('Gekapertes Handelsschiff bringt ' + fmt(u.gold) + ' Gold', 'good');
@@ -10402,8 +10423,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     p.gold += pay;
     if (q !== p) q.gold += Math.round(pay / G.BAHN.ally / 2);
     this.railPaid = (this.railPaid || 0) + pay;
-    if (h && (p === h || q === h)) { h.trainGold = (h.trainGold || 0) + pay; h.trainTotal = (h.trainTotal || 0) + pay; }
-    this.fx.push({ k: 'coin', x: st.x, y: st.y, t: this.ticks, mine: p === h || q === h, amt: pay });
+    // 26.12.2026: the gold shows over the factory that sent the train, since the factory earns it (before, over
+    // the town, which itself brings next to nothing); gx, gy: where the train arrived. A train of an
+    // ally shows over the own station, with the own share.
+    const got = p === h ? pay : q === h ? Math.round(pay / G.BAHN.ally / 2) : 0, from = p === h && u.at && u.at.active ? u.at : st;
+    if (h && got) { h.trainGold = (h.trainGold || 0) + got; h.trainTotal = (h.trainTotal || 0) + got; }
+    this.fx.push({ k: 'coin', x: from.x, y: from.y, gx: st.x, gy: st.y, t: this.ticks, mine: got > 0, amt: got || pay });
     if (this.fx.length > 300) this.fx.splice(0, 150);
     if (st.type === UT.PORT && this.hafen) this.portCargo(st, pay);      // goods for the sea trade
     this.removeUnit(u);
@@ -11122,8 +11147,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // university with nothing to do brings nothing. From 29.11.2026 up to 4 ran with any number of
   // universities, the points shared out among them. Steps cost points, not gold.
   // Tiers 1 and 2 from the start, 3 from minute 15, 4 from 30, 5 from 45 (G.LANG.tierFrom). Steps
-  // with the same `or` exclude each other for the whole game. Nations get every step of their
-  // tier when it opens (the first of an `or`), so they keep working; they do not use the choice.
+  // with the same `or` exclude each other for the whole game. Nations get theirs
+  // by the clock, stage by stage from minute 10 (langNationTech, 26.12.2026; before every step of a tier when it opened).
   //   id, branch, tier, name, what it does (said on screen), needs (ids), or (group)
   // 29.11.2026: a tree read from top to bottom. A step stands under the step it needs first in its
   // own branch (G.techParent), so what a step opens follows below it (U-Boot: Sonar, Torpedos,
@@ -11234,7 +11259,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // What a step costs in points, and from when its tier can be researched.
   Game.prototype.techCost = function (id) { const t = TECH[id]; return Math.round(G.LANG.tierCost[t.tier - 1] * t.w); };
   Game.prototype.tierOpen = function (tier) { return this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
-  // Has p researched id? Bots have nothing; nations everything of the tiers open (src: langNationTech).
+  // Has p researched id? Bots have nothing; nations get theirs by the clock (langNationTech).
   Game.prototype.has = function (p, id) { return !!p && !!p.tech && p.tech[id] === 1; };
   // Can p start on id now: open tier, what it needs done, not done, not shut out by an `or`.
   Game.prototype.techWhy = function (p, id) {
@@ -11535,8 +11560,43 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (p.queue && p.queue.length) this.langQueue(p);
     }
   };
+  // 26.12.2026: nations no longer hold every open step from the start. Stage by stage: tier 1 from
+  // minute 10, tier 2 from 20, 3 from 30, 4 from 40, 5 from 50 (G.LANG.natFrom), and within a stage one
+  // step after the other over natSpan ticks. What comes first depends on the kind of nation (natKind):
+  // 0 army, 1 defence, 2 navy (only with a port); without a port it researches nothing for ships.
+  const NAT_ORDER = [
+    ['Doktrin', 'Heer', 'Raketen', 'Luftwaffe', 'Abwehr', 'Aufklärung', 'Marine', 'Atomwaffen'],
+    ['Doktrin', 'Abwehr', 'Heer', 'Aufklärung', 'Luftwaffe', 'Raketen', 'Marine', 'Atomwaffen'],
+    ['Doktrin', 'Marine', 'Abwehr', 'Raketen', 'Luftwaffe', 'Aufklärung', 'Heer', 'Atomwaffen']
+  ];
+  // of steps that exclude each other the defenders take these, the others the first one
+  const NAT_PICK = { doktrin: 'tief', heer3: 'heer3b', abw3: 'abw3b' };
+  // NAT_LIST[kind][tier - 1]: the steps of a tier in the order that kind of nation takes them
+  const NAT_LIST = NAT_ORDER.map(function (order, kind) {
+    const out = [[], [], [], [], []], seen = {};
+    for (const br of order) for (const t of G.TECH) {
+      if (t.br !== br) continue;
+      if (t.or) { if (kind === 1 ? NAT_PICK[t.or] !== t.id : seen[t.or]) continue; seen[t.or] = 1; }
+      out[t.tier - 1].push(t);
+    }
+    return out;
+  });
+  Game.prototype.natKind = function (p) { const k = p.id % 3; return k === 2 && !(p.cnt[UT.PORT] > 0) ? 0 : k; };
   Game.prototype.langNationTech = function (p) {
-    for (const t of G.TECH) if (!this.techWhy(p, t.id) && (!t.gold || (p.gold >= t.gold * 1.5 && (p.gold -= t.gold, true))) && !(t.or && G.TECH.some((o) => o.or === t.or && o.id !== t.id && this.has(p, o.id)))) { const tech = p.tech || (p.tech = {}); tech[t.id] = 1; if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== t.id && tech[o.id] !== 1) tech[o.id] = -1; }
+    const L = G.LANG;
+    // the little maps (campaign, «Änderungen») last a few minutes: there a nation holds what is open
+    if (this.lv && !this.lv.def.natStages) {
+      for (const t of G.TECH) if (!this.techWhy(p, t.id)) this.techDone(p, t.id);
+      return;
+    }
+    if ((((this.ticks / 10) | 0) + p.id) % 10) return;   // every 10 s
+    const e = this.ticks - this.playStart + this.langEarly, sea = p.cnt[UT.PORT] > 0, lists = NAT_LIST[this.natKind(p)];
+    for (let s = 0; s < 5 && e >= L.natFrom[s]; s++) {
+      let all = 0, have = 0;
+      for (const t of lists[s]) if (sea || t.br !== 'Marine') { all++; if (this.has(p, t.id)) have++; }
+      const due = Math.min(all, 1 + Math.floor((e - L.natFrom[s]) / L.natSpan * all));
+      for (const t of lists[s]) { if (have >= due) break; if ((sea || t.br !== 'Marine') && !this.techWhy(p, t.id)) { this.techDone(p, t.id); have++; } }
+    }
   };
   // ---------- Paket 9: mass alone does not win (doku/langes-spiel.md) ----------
   // Order: research money, level 0 (off) to 4.
@@ -11759,7 +11819,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       p.gold += u.gold; q.gold += u.gold;
       this.tradePaid = (this.tradePaid || 0) + u.gold;
       const h = this.human;
-      this.fx.push({ k: 'coin', x: u.dx, y: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });
+      this.fx.push({ k: 'coin', x: p === h ? u.sx : u.dx, y: p === h ? u.sy : u.dy, gx: u.dx, gy: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });   // (over the own airfield that sent it, 26.12.2026)
       if (this.fx.length > 300) this.fx.splice(0, 150);
       if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.airTotal = (h.airTotal || 0) + u.gold; }
     }
@@ -22630,7 +22690,7 @@ void main() {
   }
   function levelText(type, lv, cls) {
     if (type === UT.SAM && game.lang && reOn()) return samText(cls || 0, lv);
-    if (type === UT.CITY) return 'Truppen-Limit +' + 25 * lv + 'K';
+    if (type === UT.CITY) return 'Truppen-Limit +' + (game.lang ? fmtT(G.LANG.cityTroops * lv) : 25 * lv + 'K');
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO && cls === 1) return lv + (lv === 1 ? ' Flug' : ' Flüge') + ' gleichzeitig, ' + (lv < G.LANG.jagdFrom ? 'noch keine Jäger (ab Stufe ' + G.LANG.jagdFrom + ')' : 'Jäger gegen Marschflugkörper' + (lv < G.LANG.srbmFrom ? '' : ' und Kurzstreckenraketen'));
     if (type === UT.SILO) return lv === 1 ? '1 Rakete pro Ladung' : lv + ' Raketen pro Ladung';
@@ -23855,6 +23915,11 @@ void main() {
       const ws = game.warsOf(p).filter(function (q) { return q !== h || me; });
       if (ws.length) notes.push((me ? 'Du bist im Krieg mit ' : 'Im Krieg mit ') + ws.map(function (q) { return esc(q.name); }).join(', '));
     }
+    // 26.12.2026: the nations get their research by the clock (langNationTech): how far this one is
+    if (game.lang && p.type === PT.NATION && p.alive) {
+      const n = G.TECH.filter(function (t) { return game.has(p, t.id); }).length, nx = !game.lv && G.LANG.natFrom.find(function (f) { return f > T - game.playStart; });
+      notes.push('Forschung: ' + n + (n === 1 ? ' Schritt' : ' Schritte') + (nx ? ', nächste Etappe ab Minute ' + Math.round(nx / 600) : ''));
+    }
     if (notes.length) s += '<p class="notes">' + notes.join(' · ') + '</p>';
     if (!me && p.alive && h.alive && game.phase === 'play') {
       if (game.lang && game.atWar(h, p)) s += '<button class="btn" data-act="peace" type="button">' + (p.peace && p.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten') + '</button>';
@@ -24335,6 +24400,7 @@ void main() {
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
         '<div class="sinfo"><b>' + G.UNAME[near.type] + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
         '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
+        goldLine(near) +
         (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + btns + '</div>';
     }
     const cell = function (b, key) {
@@ -26593,17 +26659,34 @@ void main() {
   function railCoin(f) {
     if (!game || !game.structAt || !game.railAdj) return;
     if (railLogG !== game) { railLogG = game; railLog.clear(); firstTown.clear(); }
-    const st = game.structAt.get(f.y * game.W + f.x);
+    const src = game.structAt.get(f.y * game.W + f.x);   // the building that earned it: factory, port, airfield
+    const st = f.gx === undefined ? src : game.structAt.get(f.gy * game.W + f.gx);
+    if (src) logGold(src, f.amt || 0);
     if (!st || !game.railAdj.has(st.id)) return;   // (a port's ship trade: not the railway)
-    let a = railLog.get(st.id);
-    if (!a) railLog.set(st.id, a = []);
-    a.push(game.ticks, f.amt || 0);
-    while (a.length > 2 && game.ticks - a[0] > 600) a.splice(0, 2);
     if (st.type === UT.CITY && st.owner === game.human && !firstTown.has(st.id)) {
       firstTown.add(st.id);
       toast('Erster Zug in ' + townName(st) + '!');
       snd('train');
     }
+  }
+  function logGold(st, amt) {
+    let a = railLog.get(st.id);
+    if (!a) railLog.set(st.id, a = []);
+    a.push(game.ticks, amt);
+    while (a.length > 2 && game.ticks - a[0] > 600) a.splice(0, 2);
+  }
+  // 26.12.2026: what one own building brought over the last minute: what it earned by trains, ships or
+  // planes (railLog) and what every level of a city or factory pays by itself
+  function goldOf(u) {
+    const a = railLogG === game ? railLog.get(u.id) : null, L = G.LANG;
+    let v = 0;
+    if (a) for (let i = 0; i < a.length; i += 2) if (game.ticks - a[i] <= 600) v += a[i + 1];
+    return Math.round(v + (u.type === UT.CITY ? L.cityGold : u.type === UT.FACTORY ? L.fabGold : 0) * u.level * 600);
+  }
+  // the line for the card of a building
+  function goldLine(u) {
+    if (!game.lang || !(u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || (u.type === UT.SILO && u.cls === 1))) return '';
+    return '<small class="earn">Bringt ' + fmt(goldOf(u)) + ' Gold pro Minute' + (u.type === UT.CITY ? ', das Zuggold zählt bei der Fabrik' : u.type === UT.FACTORY ? ' mit ihren Zügen' : '') + '</small>';
   }
   // a town has no name in the game: its number among the player's towns, in the order they were founded
   function townName(st) {
@@ -26614,13 +26697,14 @@ void main() {
   // over an own station or track: what it took in over the last minute and how many trains run on it
   let railTiles = null, railTilesN = -1, railTilesL = null;
   function railPeek(t) {
-    if (t < 0 || !game.rails || !game.rails.length || !game.railAdj) return '';
+    if (t < 0 || !game.rails || !game.railAdj) return '';
     const h = game.human, W = game.W, x = t % W, y = (t / W) | 0;
     let st = null, best = 10;
-    for (const u of h.units) if (u.built && G.isStation(u.type) && game.railAdj.has(u.id)) { const d = Math.max(Math.abs(u.x - x), Math.abs(u.y - y)); if (d < best) { best = d; st = u; } }
+    for (const u of h.units) if (u.built && G.isStation(u.type)) { const d = Math.max(Math.abs(u.x - x), Math.abs(u.y - y)); if (d < best) { best = d; st = u; } }
     let edges = [];
     if (st && best <= 3) edges = game.rails.filter(function (r) { return r.a === st || r.b === st; });
     else {
+      if (!game.rails.length) return '';
       if (railTilesN !== game.rails.length || railTilesL !== game.rails[game.rails.length - 1]) {
         railTilesN = game.rails.length; railTilesL = game.rails[railTilesN - 1]; railTiles = new Map();
         for (const r of game.rails) if (r.a.owner === h) { const c = r.path.pts || r.path; for (let i = 0; i < c.length; i++) railTiles.set(c[i], r); }
@@ -26629,13 +26713,12 @@ void main() {
       if (!r) return '';
       edges = [r]; st = null;
     }
-    if (!edges.length) return '';
-    const T = game.ticks, sum = function (u) { const a = railLog.get(u.id); let v = 0; if (a) for (let i = 0; i < a.length; i += 2) if (T - a[i] <= 600) v += a[i + 1]; return v; };
-    const inc = st ? sum(st) : sum(edges[0].a) + sum(edges[0].b);
+    if (!edges.length && !st) return '';
+    const inc = st ? goldOf(st) : edges.reduce(function (v, e) { return v + (e.a.type === UT.FACTORY ? goldOf(e.a) : 0) + (e.b.type === UT.FACTORY ? goldOf(e.b) : 0); }, 0);
     let n = 0;
     for (const u of game.units) if (u.active && u.type === UT.TRAIN && edges.indexOf(u.edge) >= 0) n++;
-    return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) + ': Bahnhof' : G.UNAME[st.type].replace('\u00AD', '')) : 'Bahnstrecke') + '</b></div>' +
-      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + fmt(Math.round(inc)) + ' letzte Minute</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>';
+    return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) : G.UNAME[st.type].replace('\u00AD', '')) : 'Bahnstrecke') + '</b></div>' +
+      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + fmt(Math.round(inc)) + ' pro Minute</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>';
   }
   G.onFx = function (f, seen) {
     if (f.k === 'boom') { if (f.big) snd('hydro', 0.3); else if (seen || !f.head) snd(f.head ? 'head' : 'boom', 0.12); }

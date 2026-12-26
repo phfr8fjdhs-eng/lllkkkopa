@@ -80,12 +80,12 @@
     if (f.k !== 'coin' || !f.mine || !f.amt) return;
     for (let i = gone.length - 1; i >= 0; i--) {
       const o = gone[i], t = o.t;
-      if (o.k === 0 && t.goal && t.goal.x === f.x && t.goal.y === f.y) {
+      if (o.k === 0 && t.goal && t.goal.x === (f.gx === undefined ? f.x : f.gx) && t.goal.y === (f.gy === undefined ? f.y : f.gy)) {
         gone.splice(i, 1);
         for (let w = 0; w < t.way.length; w++) book(edgeGold, t.way[w], g.ticks, f.amt);
         return;
       }
-      if (o.k === 1 && t.dst && t.dst.x === f.x && t.dst.y === f.y) { gone.splice(i, 1); book(routeGold, routeKey(t.path), g.ticks, f.amt); return; }
+      if (o.k === 1 && t.dst && t.dst.x === (f.gx === undefined ? f.x : f.gx) && t.dst.y === (f.gy === undefined ? f.y : f.gy)) { gone.splice(i, 1); book(routeGold, routeKey(t.path), g.ticks, f.amt); return; }
     }
   };
 

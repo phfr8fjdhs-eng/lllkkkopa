@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Nationen forschen in Etappen, Zuggold bei der Fabrik, Fabriken etwas weniger (26.12.2026, Szenen 289 und 290, Langes Spiel)
+Blackout: Nationen sollen die Forschung nicht ab Start geschenkt haben, «ab 10 Minuten die erste Etappe, dann ab Minute 20 weiter». «Man sollte sehen, wie viel Geld die Fabrik einnimmt», «die Fabriken ein bisschen weniger Geld». Das Truppen-Geschenk (Grundstock) bleibt, wie es ist.
+- **Nationen:** `langNationTech` nach der Uhr, siehe `doku/langes-spiel.md`. Gemessen (Europa, Startwert 7): Limit der Nationen im Mittel in Minute 5 38 200 statt 45 400, Minute 21 56 300 statt 67 700, Minute 30 gleich (76 800 zu 77 000). Dänemark in Minute 21 47 500 statt 102 200. Grösstes Reich in Minute 30 14,5 statt 22,9 % (ein Startwert).
+- **Anzeige:** Das Gold erscheint über dem Gebäude, das es verdient: Fabrik (Züge), eigener Hafen (eigene Schiffe), eigener Flugplatz (`gx`, `gy` im Effekt: wo es ankam). In der Karte und unter dem Mauszeiger steht «Gold pro Minute» (`goldOf`, letzte Minute und das feste Einkommen pro Stufe). Bei Zügen eines Verbündeten zählt nur noch der eigene Anteil. In der Info einer Nation steht ihr Stand der Forschung. Die Karte der Stadt nannte noch 25K Truppen pro Stufe, richtig sind im Langen Spiel 6K.
+- **Fabriken:** `railGold` 2,4 statt 2,8 (Züge bringen ein Siebtel weniger).
+- **Was sich lohnt** (Testkarte, 10 bis 20 min, 3 bis 4 Startwerte, Gold pro Minute): Flugplätze 1, 2, 4, 8 zusammen 843K, 1,80M, 3,68M, 6,68M; Fabriken Stufe 1 mit 3 Städten 1, 2, 4, 8 zusammen 298K, 600K, 1,22M, 2,64M; Hafen Stufe 1 (150 Felder) 17K, Stufe 3 (330) 500K, Stufe 8 (650) 1,49M. Kleine Häfen lohnen sich also weiter kaum: Frachter kommen nicht weit, und kurze Wege zahlen fast nichts.
+
 ## Angriffe kosten dreimal so viel, immer gleich, gross angezeigt (26.12.2026, Szene 288, Langes Spiel)
 Blackout: «die Kosten für den Angriff sollten viel teurer werden, und es sollte nicht im Spiel weiter raufgehen», «sagen wir dreimal so teuer», «die Zahl sollte relativ gross sein».
 - `G.LANG.warGold` 30 statt 10: 300 Gold pro 1000 Truppen und Sekunde. `warRamp` ist weg, der Aufschlag für grosse Reiche beim Gold auch. Früh ist Krieg damit dreimal so teuer, ab etwa Minute 19 eher billiger als vorher (bis 400, für grosse Reiche mehr). Bots die Hälfte, freies Land nichts. Mehr Verluste und langsameres Vorrücken für grosse Reiche und spät im Spiel (`warMul`) bleiben.

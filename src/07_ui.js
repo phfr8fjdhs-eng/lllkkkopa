@@ -138,7 +138,7 @@
   }
   function levelText(type, lv, cls) {
     if (type === UT.SAM && game.lang && reOn()) return samText(cls || 0, lv);
-    if (type === UT.CITY) return 'Truppen-Limit +' + 25 * lv + 'K';
+    if (type === UT.CITY) return 'Truppen-Limit +' + (game.lang ? fmtT(G.LANG.cityTroops * lv) : 25 * lv + 'K');
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO && cls === 1) return lv + (lv === 1 ? ' Flug' : ' Flüge') + ' gleichzeitig, ' + (lv < G.LANG.jagdFrom ? 'noch keine Jäger (ab Stufe ' + G.LANG.jagdFrom + ')' : 'Jäger gegen Marschflugkörper' + (lv < G.LANG.srbmFrom ? '' : ' und Kurzstreckenraketen'));
     if (type === UT.SILO) return lv === 1 ? '1 Rakete pro Ladung' : lv + ' Raketen pro Ladung';
@@ -1363,6 +1363,11 @@
       const ws = game.warsOf(p).filter(function (q) { return q !== h || me; });
       if (ws.length) notes.push((me ? 'Du bist im Krieg mit ' : 'Im Krieg mit ') + ws.map(function (q) { return esc(q.name); }).join(', '));
     }
+    // 26.12.2026: the nations get their research by the clock (langNationTech): how far this one is
+    if (game.lang && p.type === PT.NATION && p.alive) {
+      const n = G.TECH.filter(function (t) { return game.has(p, t.id); }).length, nx = !game.lv && G.LANG.natFrom.find(function (f) { return f > T - game.playStart; });
+      notes.push('Forschung: ' + n + (n === 1 ? ' Schritt' : ' Schritte') + (nx ? ', nächste Etappe ab Minute ' + Math.round(nx / 600) : ''));
+    }
     if (notes.length) s += '<p class="notes">' + notes.join(' · ') + '</p>';
     if (!me && p.alive && h.alive && game.phase === 'play') {
       if (game.lang && game.atWar(h, p)) s += '<button class="btn" data-act="peace" type="button">' + (p.peace && p.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten') + '</button>';
@@ -1843,6 +1848,7 @@
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
         '<div class="sinfo"><b>' + G.UNAME[near.type] + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
         '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
+        goldLine(near) +
         (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + btns + '</div>';
     }
     const cell = function (b, key) {
@@ -4101,17 +4107,34 @@
   function railCoin(f) {
     if (!game || !game.structAt || !game.railAdj) return;
     if (railLogG !== game) { railLogG = game; railLog.clear(); firstTown.clear(); }
-    const st = game.structAt.get(f.y * game.W + f.x);
+    const src = game.structAt.get(f.y * game.W + f.x);   // the building that earned it: factory, port, airfield
+    const st = f.gx === undefined ? src : game.structAt.get(f.gy * game.W + f.gx);
+    if (src) logGold(src, f.amt || 0);
     if (!st || !game.railAdj.has(st.id)) return;   // (a port's ship trade: not the railway)
-    let a = railLog.get(st.id);
-    if (!a) railLog.set(st.id, a = []);
-    a.push(game.ticks, f.amt || 0);
-    while (a.length > 2 && game.ticks - a[0] > 600) a.splice(0, 2);
     if (st.type === UT.CITY && st.owner === game.human && !firstTown.has(st.id)) {
       firstTown.add(st.id);
       toast('Erster Zug in ' + townName(st) + '!');
       snd('train');
     }
+  }
+  function logGold(st, amt) {
+    let a = railLog.get(st.id);
+    if (!a) railLog.set(st.id, a = []);
+    a.push(game.ticks, amt);
+    while (a.length > 2 && game.ticks - a[0] > 600) a.splice(0, 2);
+  }
+  // 26.12.2026: what one own building brought over the last minute: what it earned by trains, ships or
+  // planes (railLog) and what every level of a city or factory pays by itself
+  function goldOf(u) {
+    const a = railLogG === game ? railLog.get(u.id) : null, L = G.LANG;
+    let v = 0;
+    if (a) for (let i = 0; i < a.length; i += 2) if (game.ticks - a[i] <= 600) v += a[i + 1];
+    return Math.round(v + (u.type === UT.CITY ? L.cityGold : u.type === UT.FACTORY ? L.fabGold : 0) * u.level * 600);
+  }
+  // the line for the card of a building
+  function goldLine(u) {
+    if (!game.lang || !(u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || (u.type === UT.SILO && u.cls === 1))) return '';
+    return '<small class="earn">Bringt ' + fmt(goldOf(u)) + ' Gold pro Minute' + (u.type === UT.CITY ? ', das Zuggold zählt bei der Fabrik' : u.type === UT.FACTORY ? ' mit ihren Zügen' : '') + '</small>';
   }
   // a town has no name in the game: its number among the player's towns, in the order they were founded
   function townName(st) {
@@ -4122,13 +4145,14 @@
   // over an own station or track: what it took in over the last minute and how many trains run on it
   let railTiles = null, railTilesN = -1, railTilesL = null;
   function railPeek(t) {
-    if (t < 0 || !game.rails || !game.rails.length || !game.railAdj) return '';
+    if (t < 0 || !game.rails || !game.railAdj) return '';
     const h = game.human, W = game.W, x = t % W, y = (t / W) | 0;
     let st = null, best = 10;
-    for (const u of h.units) if (u.built && G.isStation(u.type) && game.railAdj.has(u.id)) { const d = Math.max(Math.abs(u.x - x), Math.abs(u.y - y)); if (d < best) { best = d; st = u; } }
+    for (const u of h.units) if (u.built && G.isStation(u.type)) { const d = Math.max(Math.abs(u.x - x), Math.abs(u.y - y)); if (d < best) { best = d; st = u; } }
     let edges = [];
     if (st && best <= 3) edges = game.rails.filter(function (r) { return r.a === st || r.b === st; });
     else {
+      if (!game.rails.length) return '';
       if (railTilesN !== game.rails.length || railTilesL !== game.rails[game.rails.length - 1]) {
         railTilesN = game.rails.length; railTilesL = game.rails[railTilesN - 1]; railTiles = new Map();
         for (const r of game.rails) if (r.a.owner === h) { const c = r.path.pts || r.path; for (let i = 0; i < c.length; i++) railTiles.set(c[i], r); }
@@ -4137,13 +4161,12 @@
       if (!r) return '';
       edges = [r]; st = null;
     }
-    if (!edges.length) return '';
-    const T = game.ticks, sum = function (u) { const a = railLog.get(u.id); let v = 0; if (a) for (let i = 0; i < a.length; i += 2) if (T - a[i] <= 600) v += a[i + 1]; return v; };
-    const inc = st ? sum(st) : sum(edges[0].a) + sum(edges[0].b);
+    if (!edges.length && !st) return '';
+    const inc = st ? goldOf(st) : edges.reduce(function (v, e) { return v + (e.a.type === UT.FACTORY ? goldOf(e.a) : 0) + (e.b.type === UT.FACTORY ? goldOf(e.b) : 0); }, 0);
     let n = 0;
     for (const u of game.units) if (u.active && u.type === UT.TRAIN && edges.indexOf(u.edge) >= 0) n++;
-    return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) + ': Bahnhof' : G.UNAME[st.type].replace('\u00AD', '')) : 'Bahnstrecke') + '</b></div>' +
-      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + fmt(Math.round(inc)) + ' letzte Minute</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>';
+    return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) : G.UNAME[st.type].replace('\u00AD', '')) : 'Bahnstrecke') + '</b></div>' +
+      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + fmt(Math.round(inc)) + ' pro Minute</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>';
   }
   G.onFx = function (f, seen) {
     if (f.k === 'boom') { if (f.big) snd('hydro', 0.3); else if (seen || !f.head) snd(f.head ? 'head' : 'boom', 0.12); }

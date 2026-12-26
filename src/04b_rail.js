@@ -337,8 +337,12 @@
     p.gold += pay;
     if (q !== p) q.gold += Math.round(pay / G.BAHN.ally / 2);
     this.railPaid = (this.railPaid || 0) + pay;
-    if (h && (p === h || q === h)) { h.trainGold = (h.trainGold || 0) + pay; h.trainTotal = (h.trainTotal || 0) + pay; }
-    this.fx.push({ k: 'coin', x: st.x, y: st.y, t: this.ticks, mine: p === h || q === h, amt: pay });
+    // 26.12.2026: the gold shows over the factory that sent the train, since the factory earns it (before, over
+    // the town, which itself brings next to nothing); gx, gy: where the train arrived. A train of an
+    // ally shows over the own station, with the own share.
+    const got = p === h ? pay : q === h ? Math.round(pay / G.BAHN.ally / 2) : 0, from = p === h && u.at && u.at.active ? u.at : st;
+    if (h && got) { h.trainGold = (h.trainGold || 0) + got; h.trainTotal = (h.trainTotal || 0) + got; }
+    this.fx.push({ k: 'coin', x: from.x, y: from.y, gx: st.x, gy: st.y, t: this.ticks, mine: got > 0, amt: got || pay });
     if (this.fx.length > 300) this.fx.splice(0, 150);
     if (st.type === UT.PORT && this.hafen) this.portCargo(st, pay);      // goods for the sea trade
     this.removeUnit(u);

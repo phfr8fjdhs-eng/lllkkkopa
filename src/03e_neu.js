@@ -228,6 +228,22 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 290, date: '26.12.2026', title: 'Langes Spiel: Das Zuggold steht bei der Fabrik', lang: true, fog: false,
+      text: 'Das Gold der Züge erscheint jetzt über der Fabrik, die sie losgeschickt hat, nicht mehr über der Stadt. Bei Schiffen ist es der eigene Hafen, bei Flugzeugen der eigene Flugplatz. Tippe auf eine Fabrik, eine Stadt oder einen Hafen: Dort steht, wie viel Gold das Gebäude pro Minute bringt. Fabriken verdienen mit Zügen etwa ein Siebtel weniger als vorher.',
+      map: { w: 240, h: 160, seed: 990, shapes: [rect(8, 8, 232, 152)] },
+      me: { x: 120, y: 80, box: [0, 0, 240, 160], troops: 300000, gold: 2000000, build: [[UT.FACTORY, 95, 80, 3], [UT.CITY, 145, 70, 3], [UT.CITY, 105, 110, 2]] },
+      foes: [], allow: ALL, quest: none, cam: [105, 85, 14]
+    },
+    {
+      n: 289, date: '26.12.2026', title: 'Langes Spiel: Nationen forschen in Etappen', lang: true, fog: false, natStages: true,
+      text: 'Nationen haben nicht mehr von Anfang an alles erforscht. Die erste Etappe beginnt in Minute 10, dann kommt alle 10 Minuten eine weitere, Schritt für Schritt. Manche setzen auf Angriff, manche auf Abwehr, manche mit Hafen auf Schiffe. Hier läuft gerade die erste Etappe von Varnholm.',
+      map: { w: 300, h: 160, seed: 989, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 60, y: 80, box: [0, 0, 120, 160], troops: 400000, gold: 2000000, build: [[UT.CITY, 60, 80, 3]] },
+      foes: [{ name: 'Varnholm', x: 210, y: 80, box: [120, 0, 300, 160], troops: 400000, build: [[UT.CITY, 200, 60, 4], [UT.FACTORY, 235, 100, 2]] }],
+      allow: ALL, quest: none, cam: [150, 80, 4],
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.natFrom[0]; }]]
+    },
+    {
       n: 288, date: '26.12.2026', title: 'Langes Spiel: Angriffe kosten dreimal so viel, gross angezeigt', lang: true, zellen: true, fog: false,
       text: 'Ein Angriff kostet jetzt 300 statt 100 Gold pro 1000 Truppen und Sekunde, dafür das ganze Spiel gleich viel. Vorher stieg der Preis mit der Zeit bis auf 400. Gegen Bots gilt die Hälfte, freies Land kostet nichts. Zwei grosse Zahlen bei deiner Armee zeigen, wie viele Truppen angreifen und was das pro Sekunde kostet.',
       map: { w: 300, h: 180, seed: 988, shapes: [rect(6, 8, 130, 172), rect(130, 60, 170, 120), rect(170, 8, 294, 172)] },

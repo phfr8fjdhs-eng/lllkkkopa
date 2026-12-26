@@ -339,5 +339,25 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   const silo = g.cost(A, UT.SILO), s0 = Math.round(3e6 * Math.pow(L.siloUp, 5));
   check('Flugplatz bis Stufe 5 unter 12 Mio., macht das Silo nicht teurer', sum + L.fieldCost < 12e6 && silo === s0, G.fmt(sum + L.fieldCost) + ', Silo ' + G.fmt(silo));
 }
+{
+  // 26.12.2026: the nations get their research in stages (langNationTech)
+  const g = make(true), L = G.LANG, B = g.players.find((p) => p && p.type === G.PT.NATION);
+  g.phase = 'play'; B.tech = {};
+  const id0 = B.id, at = (min) => { for (let i = 0; i < 10; i++) { g.ticks = g.playStart + min * 600 + i * 10; g.langNationTech(B); } return G.TECH.filter((t) => g.has(B, t.id)).length; };
+  const n = [0, 9, 10, 17, 19, 27, 37, 47, 57].map(at);
+  check('Nationen forschen in Etappen: nichts vor Minute 10, dann immer mehr', n[0] === 0 && n[1] === 0 && n[2] > 0 && n[2] < n[3] && n[3] === n[4] && n[4] < n[5] && n[5] < n[6] && n[6] < n[7] && n[7] < n[8], n.join(' '));
+  let ok = true, two = true; const txt = [];
+  for (const k of [0, 1, 2]) for (const port of [0, 1]) {
+    B.id = 300 + k; B.tech = {}; B.cnt[G.UT.PORT] = port;
+    for (let m = 10; m < 60; m += 0.5) at(m);
+    const have = G.TECH.filter((t) => g.has(B, t.id));
+    const miss = G.TECH.filter((t) => !g.has(B, t.id) && !g.techWhy(B, t.id) && (port || t.br !== 'Marine'));
+    if (miss.length || (!port && have.some((t) => t.br === 'Marine'))) ok = false;
+    for (const t of have) if (t.or && have.some((o) => o !== t && o.or === t.or)) two = false;
+    txt.push(have.length);
+  }
+  B.id = id0;
+  check('Jede Art Nation bekommt bis Minute 60 alles, was geht, Schiffe nur mit Hafen, nie zwei Wege', ok && two, txt.join(' '));
+}
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 290 | 26.12. | Langes Spiel: Das Zuggold steht bei der Fabrik | Ein Zug kommt an, das Gold steigt über der Fabrik auf; die Karte der Fabrik zeigt Gold pro Minute |
+| 289 | 26.12. | Langes Spiel: Nationen forschen in Etappen | Varnholm bekommt gerade seine erste Etappe; die Info des Landes zählt die Schritte |
 | 288 | 26.12. | Langes Spiel: Angriffe kosten dreimal so viel, gross angezeigt | Ein Angriff läuft, im Truppenfeld stehen gross die Truppen im Angriff und die Kosten pro Sekunde |
 | 287 | 26.12. | Langes Spiel: Flugplatz und Flugabwehr billiger | Flugplatz, Flugabwehr und Silo stehen da; die Karte zeigt die neuen Preise |
 | 286 | 26.12. | Langes Spiel: Raketen und Bomber zerstören Gebäude nicht mehr ganz | Alle 80 s Marschflugkörper auf zwei Fabriken: eine ist kurz ausser Betrieb, die andere bekommt ihre Stufen zurück |

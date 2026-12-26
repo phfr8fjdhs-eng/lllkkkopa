@@ -667,7 +667,7 @@
     if (!u.active || !dst.active || !u.owner.alive || !dst.owner.alive || u.owner === dst.owner) return;
     if (!this.canTrade(u.owner, dst.owner) || this.tradeCount >= this.tradeMax()) return;
     const ship = this.newUnit(UT.TRADE, u.owner, u.water);
-    ship.path = path; ship.pi = 0; ship.dstPort = dst; ship.captured = false;
+    ship.path = path; ship.pi = 0; ship.home = u.tile; ship.dstPort = dst; ship.captured = false;
     // OpenFront's payout: short hops pay little, from about 300 tiles on a ship is worth its while
     const dist = (Math.abs(u.x - dst.x) + Math.abs(u.y - dst.y)) / this.S;
     ship.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (dist - 300))) + 50 * dist) * (this.lang ? G.LANG.tradeGold : 1));
@@ -741,7 +741,9 @@
     const q = d.owner, h = this.human;
     p.gold += u.gold;
     this.tradePaid = (this.tradePaid || 0) + u.gold;
-    this.fx.push({ k: 'coin', x: d.x, y: d.y, t: this.ticks, mine: p === h || (q === h && !u.captured), amt: u.gold });
+    // 26.12.2026: the player's own ship: its gold shows over the port that sent it (gx, gy: where it arrived)
+    const from = p === h && !u.captured && u.home !== undefined && this.owner[u.home] === p.id ? u.home : d.tile;
+    this.fx.push({ k: 'coin', x: from % this.W, y: (from / this.W) | 0, gx: d.x, gy: d.y, t: this.ticks, mine: p === h || (q === h && !u.captured), amt: u.gold });
     if (this.fx.length > 300) this.fx.splice(0, 150);
     if (u.captured) {
       if (p === h) this.say('Gekapertes Handelsschiff bringt ' + fmt(u.gold) + ' Gold', 'good');
