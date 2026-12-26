@@ -484,13 +484,18 @@
       }
     }
     for (let i = m.players.length; i < msg.np; i++) this.player(i);
+    const discs = [], posts = [];
     if (msg.players) {
       const a = msg.players;
       for (let i = 0; i < a.length; i += 2) {
         const p = this.player(a[i]), ch = a[i + 1];
         if (ch.post !== undefined) { this.post(p, ch.post); delete ch.post; }
         if (ch.border !== undefined) { p.border = new Set(ch.border); delete ch.border; }
+        // «Rework»: the posts of another realm come a few messages after the ground round them was marked
+        // (REALM above), so its border was painted without them and stayed so; paint both discs again below
+        if (ch.dposts && m.eco) for (const u of p.dposts || []) discs.push(u.tile);
         this.patch(p, ch);
+        if (ch.dposts && m.eco) posts.push(p);
       }
     }
     let unitsChanged = false;
@@ -525,6 +530,8 @@
       Object.assign(this.Q, q);
       m.lv.Q = this.Q;
     }
+    for (const p of posts) for (const u of p.dposts) discs.push(u.tile);
+    for (const t of discs) if (t !== undefined) m.dirtyDisc(t);
     if (msg.events) for (const e of this.dec(msg.events)) m.events.push(e);
     if (msg.fx) for (const f of this.dec(msg.fx)) m.fx.push(f);
   };
@@ -548,7 +555,7 @@
   };
   G.mapUnpack = function (o) { return G.addClimate(o, o.rowLat); };
 
-  G.SyncIn = In;
+  G.SyncIn = In; G.SyncOut = Out;
 
   // ---------- the worker ----------
   // Messages from the page, carried out in the order they come:

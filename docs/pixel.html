@@ -447,6 +447,10 @@ body.mk #land { top: 96px; }
 body.pix #bSound, body.pix #bFull { display: none; }
 #hov.pin button { pointer-events: auto; }
 #hov .wbtns { margin-top: 8px; }
+#hov .wb { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 38px; padding: 6px 12px; border: 1px solid #4f83b5; background: #1f5c94; color: #fff; font: 700 14px "Barlow Condensed", sans-serif; cursor: pointer; }
+#hov .wb:hover { background: #2a71b1; }
+#hov .wb:disabled { background: #232c40; border-color: #3a455c; color: #8e99ad; cursor: default; }
+#hov .notes { display: block; margin-top: 6px; color: var(--muted); }
 #hov.pin { border-color: #f4d35e; box-shadow: 0 0 0 1px #f4d35e, 0 6px 22px rgba(0, 0, 0, 0.45); }
 #peek { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 7px 12px 8px; min-width: 230px; max-width: min(92vw, 420px); pointer-events: none; }
 .pkTop { display: flex; align-items: center; gap: 8px; }
@@ -16024,13 +16028,18 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
     }
     for (let i = m.players.length; i < msg.np; i++) this.player(i);
+    const discs = [], posts = [];
     if (msg.players) {
       const a = msg.players;
       for (let i = 0; i < a.length; i += 2) {
         const p = this.player(a[i]), ch = a[i + 1];
         if (ch.post !== undefined) { this.post(p, ch.post); delete ch.post; }
         if (ch.border !== undefined) { p.border = new Set(ch.border); delete ch.border; }
+        // «Rework»: the posts of another realm come a few messages after the ground round them was marked
+        // (REALM above), so its border was painted without them and stayed so; paint both discs again below
+        if (ch.dposts && m.eco) for (const u of p.dposts || []) discs.push(u.tile);
         this.patch(p, ch);
+        if (ch.dposts && m.eco) posts.push(p);
       }
     }
     let unitsChanged = false;
@@ -16065,6 +16074,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       Object.assign(this.Q, q);
       m.lv.Q = this.Q;
     }
+    for (const p of posts) for (const u of p.dposts) discs.push(u.tile);
+    for (const t of discs) if (t !== undefined) m.dirtyDisc(t);
     if (msg.events) for (const e of this.dec(msg.events)) m.events.push(e);
     if (msg.fx) for (const f of this.dec(msg.fx)) m.fx.push(f);
   };
@@ -16088,7 +16099,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   G.mapUnpack = function (o) { return G.addClimate(o, o.rowLat); };
 
-  G.SyncIn = In;
+  G.SyncIn = In; G.SyncOut = Out;
 
   // ---------- the worker ----------
   // Messages from the page, carried out in the order they come:
@@ -41598,7 +41609,7 @@ G.OBEN_FNS[1]();
     el.hidden = false;
     const runs = h.lab || [];
     const rate = techRate(h), r1 = (Math.round(rate * 10) / 10).toLocaleString('de-CH');
-    if (!runs.length) { $('sTech').textContent = h.units.some(function (u) { return u.uni; }) ? 'frei' : 'keine Uni'; $('sTechSub').textContent = r1 + ' Punkte/s'; el.title = 'Forschung'; return; }
+    if (!runs.length) { $('sTech').textContent = h.units.some(function (u) { return u.uni; }) ? 'frei' : 'keine Uni'; $('sTechSub').textContent = game.eco ? (h.units.some(function (u) { return u.uni; }) ? 'nichts läuft' : 'Forschung') : r1 + ' Punkte/s'; el.title = 'Forschung'; return; }
     const a = runs[0], cost = game.techCost(a.id);
     $('sTech').textContent = Math.floor(a.pts) + ' / ' + cost;
     $('sTechSub').textContent = Math.floor(100 * a.pts / cost) + ' % · ' + r1 + ' Punkte/s' + (runs.length > 1 ? ' · +' + (runs.length - 1) : '');
@@ -42060,6 +42071,7 @@ G.OBEN_FNS[1]();
   function levelGold(type, cls, tile, lv, u) { return game.goldGuess(game.human, type, cls, tile, lv, u); }
   function setGhost(t) {
     ghost = t === null ? null : { t: t };
+    if (ghost && pinU) { pinU = null; if ($('hov')) $('hov').hidden = true; }
     ghostKey = '';
     if (view) view.ghost = null;
     document.body.classList.toggle('placing', !!ghost);
@@ -42265,6 +42277,7 @@ G.OBEN_FNS[1]();
       if (i && i.later >= 1) t += ' · ' + fmtT(i.now) + ' sofort, ' + fmtT(i.later) + ' unterwegs (ca. ' + Math.max(1, Math.round(i.eta)) + ' s)';
       return t;
     }
+    const o = game.owner[tile], q = o ? game.players[o] : null;
     // «Rework»: an attack the home guard would grind down (src/04d_welt.js, guardOf), and what a serious one needs
     if (game.eco && o && game.players[o].alive && !game.friendly(h, game.players[o])) {
       const e = game.players[o], W = G.WELT; let all = h.troops * ratio;
@@ -42274,7 +42287,6 @@ G.OBEN_FNS[1]();
     // the whole front: a warning when what goes against the other (this click and what already
     // runs against him) is small against his whole army; then every tile costs up to twice as much
     // (OpenFront: within(army / attack, 0.6, 2), tileLoss)
-    const o = game.owner[tile], q = o ? game.players[o] : null;
     const wh = q && q.alive && !game.friendly(h, q) ? warHint(q) : '';
     // «Langes Spiel»: a whole front against a country costs more and more with time (warMul); say so
     const fr = game.lang && q && q.alive && q.type !== PT.BOT && !game.friendly(h, q) ? game.langRamp() : 0;
@@ -43296,7 +43308,7 @@ G.OBEN_FNS[1]();
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
     });
-    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.pointAt(-1, -1); if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
+    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.pointAt(-1, -1); if (view) view.hoverUnit = null; if ($('hov') && !(pinU && game && game.eco)) $('hov').hidden = true; } });
     cv.addEventListener('contextmenu', function (e) {
       e.preventDefault();
       // the menu waits for the button to come up, so that a drag can become a thrust instead;

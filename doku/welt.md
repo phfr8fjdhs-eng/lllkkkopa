@@ -81,7 +81,8 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 
 ## Waffen und Antworten (`src/04f_waffen.js`, Zahlen `G.WAFFEN`, Plan 8, Schritt 2)
 - **Ausrüstung der Schiffe** (`G.FIT`, `u.fit`, `setFit`): im Hafen, für jedes Schiff oder für alle neuen. Zerstörer: Geschütze, Flugabwehr, U-Jagd, Landziel-Raketen, Laser. Schlachtschiff: Geschütze, Landziel-Raketen. U-Boot: Torpedos, Marschflugkörper, Atomraketen.
-- **Jäger greifen an** (`raid`): Schiffe und Gebäude aus der Ferne. Schiffe in der Nähe eines Flugplatzes oder Trägers greifen sie von selbst an (`autoStrike`, am Flugplatz abschaltbar). Zwei Jäger, die sich treffen, kämpfen (`duelOdds`): jedes Modell schlägt das vorherige etwa 1,35 zu 1, der Verteidiger ist leicht im Vorteil.
+- **Jäger greifen an** (`raid`): Schiffe und Gebäude aus der Ferne. Auf Befehl; von selbst nur zur Abwehr (siehe «Jäger, Patrouillen, Luftkämpfe»). Zwei Jäger, die sich treffen, kämpfen (`duelOdds`): jedes Modell schlägt das vorherige etwa 1,5 zu 1, der Verteidiger ist leicht im Vorteil.
+- **Schiffe gegen Land** (`fireAt`, `land`): Mit Landziel-Raketen treffen Zerstörer und Schlachtschiff Städte und Gebäude bis 90 Felder weit. Schiff wählen, Ziel antippen; sie schiessen alle 15 s, bis das Ziel weg ist. Heranfahren muss man selber, sonst sagt das Spiel «Zu weit weg». Eine Rakete kostet 120 000 Gold, die Flugabwehr kann sie abfangen. Nur Nationen wählen ihr Ziel von selbst.
 - **Verband:** Ein Träger mit Begleitern ist viel stärker als allein, weil die Schiffe fremde Raketen mit abfangen (`shipFlak`, `guarded`).
 - **Tarnung gegen Radar:** Tarnbomber und Tarnjäger sieht nur, wer Tiefenradar hat oder AWACS in der Nähe (`spots`).
 - **Flugabwehrkanone** (Flugabwehr-Klasse 3, Vorbild Skyranger und Skynex von Rheinmetall): reicht nicht weit, steht in 6 Sekunden, lässt sich einsammeln. Mit «Iron Beam» schiesst sie mit Laser und holt auch Hyperschall.
@@ -94,7 +95,7 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 | Tarnbomber gegen Flugabwehr | kommt immer durch, mit Tiefenradar nie |
 | Marschflugkörper gegen zwei Kanonen | 67 % kommen durch, mit Airburst 25 %; Hyperschall immer, gegen Laser nie |
 
-### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szene 315)
+### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szenen 315 und 317)
 Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht». Zahlen in `G.WAFFEN.jet`, `dog`, `cap`.
 
 | Modell | Reichweite | Wendigkeit | Vorbild |
@@ -106,7 +107,9 @@ Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht».
 | F-47 | 1,6 | 1 | laut US-Luftwaffe rund 1000 Seemeilen Einsatzradius ([TWZ](https://www.twz.com/air/f-47-now-has-an-officially-stated-combat-radius-of-1000-nautical-miles)) |
 
 - Die Reichweite gilt beim Abfangen, Angreifen und auf Patrouille, die Kreise am Flugplatz zeigen sie. Die Verhältnisse sind gerundet und fürs Spiel gewählt.
-- **Patrouille:** Ein Platz mit mindestens 4 Jägern schickt im Krieg von selbst alle 110 s ein Paar zum nächsten feindlichen Flugplatz, höchstens bis zur Mitte. Sie kreisen 13 s und greifen an, was sie sehen. Am Flugplatz schaltet «Jäger bleiben am Boden, bis du sie schickst» das aus.
+- **Angreifen:** Jäger wählen, Ziel antippen (oder das Schiff antippen und «Jäger schicken»). Schiffe trifft jeder, auch Truppenboote und Händler. Gebäude erst mit der Forschung «JDAM» und nur bis 70 % der Reichweite (`deep`), also an Küste und Grenze. Bomber fliegen 1,7-mal so weit (`bomb`).
+- **Kreisen** (`setPost`, `f.post`): Auf eine freie Stelle getippt, kreist dort immer ein Paar, solange Krieg ist. Bis 45 Felder darum herum (`cap.sup`) halten feindliche Gräben 30 % weniger, der eigene Angriff geht 12 % schneller, der des Gegners 12 % langsamer (`air`, `airOver`). Das Paar bekämpft Flugzeuge und sieht dort auch Tarnflugzeuge.
+- **Verteidigen, von selbst:** Höchstens zwei Jäger steigen auf (`guard`), wenn etwas auf eigenes Land, ein Schiff oder einen Flugplatz zufliegt, dazu ein Paar gegen ein Kriegsschiff näher als 45 Felder oder ein Truppenboot, das zu uns will (`autoStrike`). Am Flugplatz abschaltbar. Sonst startet nie etwas ohne Befehl.
 - **Luftkampf:** 30 % entscheidet die erste Rakete von weitem, sonst kurven die beiden 5,5 bis 11 s umeinander, dann stürzt einer ab. Wer gewinnt, steht am Anfang fest (`duelOdds`).
 - **Schiffe wehren sich** gegen anfliegende Raketen: ohne Ausrüstung mit der Kanone, mit «luft» mit eigenen Raketen, mit «laser» mit dem Laser. Die Abwehrrakete braucht Flugzeit, erst dann ist die andere weg. Vorbilder: [Phalanx](https://en.wikipedia.org/wiki/Phalanx_CIWS) und [SeaRAM](https://www.navy.mil/resources/fact-files/display-factfiles/article/2167555/searam-close-in-weapon-system-ciws-anti-ship-missile-defense-system/).
 - Schiffe auf Posten liegen still, Begleiter fahren keine Runden mehr.

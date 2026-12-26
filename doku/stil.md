@@ -320,6 +320,8 @@ Regel: Was sich bewegt, sagt etwas über den Ort. Nichts läuft nur zur Zierde �
 | Baustelle | Kies, Betonmischer, Schweissen, Stahl | je nach Baustand |
 | erobertes Gebäude | alte Fahne herunter, neue hinauf | Besitzer wechselt |
 | Front | Einschläge, Schüsse, Trupps, Rauch; Haubitzen und Raketenwerfer schiessen im Bogen hinüber (Forschung «Geschütze» 1 und 3, auf der Seite dessen, der sie hat); Panzer, ein Panzerduell (beide haben Panzer) oder eine Panzerabwehrrakete (nur der Angreifer hat welche) | ein Angriff läuft dort |
+| Raketen von Jägern und Schiffen | gegen Schiffe tief über dem Wasser; JDAM fällt steil; JASSM fliegt tief und steigt am Schluss; vom Schiff senkrecht hoch und dann im Bogen. Jede trifft anders | jeder Schuss (`F.shot`, `R.shot`, `R.strike`) |
+| Luftunterstützung | das Paar kreist und schiesst auf Land des Gegners | es hat dort einen Posten und davor läuft ein Angriff |
 | Luftkampf | zwei Jäger kurven umeinander, Täuschkörper, Kanone, Raketen, der Verlierer stürzt ab | so lange, wie er im Spiel dauert |
 | Land und Meer | ein Vogelschwarm, Delfine | selten, höchstens ein paar im Bild |
 

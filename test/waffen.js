@@ -96,4 +96,10 @@ const pct = (v) => Math.round(v * 100) + ' %';
     ok(o.g.isShut(port) && port.shutBy === o.foe.id, 'ihre Flotte blockiert den Hafen des Gegners'); o.g.makePeace(o.foe, o.me); a.blockAt = 0; a.fleet(); ok(!o.foe.units.some((u) => u.block), 'nach dem Frieden zieht sie ab'); }
   { const o = start(7, '', ''), a = brain(o); o.g.attack(o.foe, o.me.id, 20000, -1); o.foe.income = 1; for (let i = 0; i < 12 && !o.foe.kw; i++) { a.pressT = 0; a.warK = 1; a.press(); } ok(o.foe.kw === 1, 'ein teurer Krieg bringt die Kriegswirtschaft'); }
 }
+{ // ---------- the page paints the ground round a new post of another realm (its posts cross later than the ground)
+  require(path.join(src, '05b_sync.js')); const o = start(8, '', ''), W = o.g.W, out = new G.SyncOut(o.g), inn = new G.SyncIn(G.mapUnpack(G.mapPack(o.g.map, true))), m = inn.m; let miss = 0, n = 0;
+  const send = () => inn.apply(structuredClone(out.step().msg)), seen = new Set(), flush = () => { for (let i = 0; i < m.dirtyN; i++) { seen.add(m.dirty[i]); m.dirtyFlag.set(m.dirty[i], 0); } m.dirtyN = 0; }; send(); flush();
+  for (let k = 0; k < 8; k++) { const d = o.g.levelPlace(o.foe, UT.DEFENSE, 30 + k * 32, 172, 1); seen.clear(); const had = () => (m.players[o.foe.id].dposts || []).some((u) => u.tile === d.tile); let i = 0; for (; i < 40 && !had(); i++) { run(o.g, 1); seen.clear(); send(); flush(); } if (!had()) { miss++; continue; } n++; if (!seen.has(d.tile + 5 * W + 3)) miss++; }
+  ok(n > 5 && !miss, 'ein Posten eines anderen Reichs: die Seite malt seinen Boden neu, sobald er drüben ist (' + n + ', verpasst ' + miss + ')');
+}
 console.log(bad ? bad + ' Fehler' : 'alles gut'); process.exit(bad ? 1 : 0);

@@ -15,6 +15,7 @@ export default [{
     'no-unreachable': 'error', 'no-unsafe-finally': 'error', 'no-self-assign': 'error', 'no-compare-neg-zero': 'error',
     'use-isnan': 'error', 'valid-typeof': 'error', 'no-unsafe-negation': 'error', 'no-loss-of-precision': 'error',
     'no-constant-binary-expression': 'error', 'no-sparse-arrays': 'error', 'no-empty-pattern': 'error',
+    'no-use-before-define': ['error', { functions: false, classes: true, variables: false }],
     'getter-return': 'error', 'no-setter-return': 'error', 'no-import-assign': 'error'
   }
 }];

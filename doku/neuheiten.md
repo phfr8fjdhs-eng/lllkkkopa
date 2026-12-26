@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 317 | 26.12. | Rework: Du sagst Jets und Schiffen, was sie tun | Ein Paar Jäger kreist über der Front, ein Paar greift ein Schiff an, ein Zerstörer schiesst auf die Stadt, zwei Jäger verteidigen |
 | 316 | 26.12. | Rework: Jede Fabrik sieht nach dem aus, was sie macht | Neun Fabriken nebeneinander: Raffinerie, Stahlwerk, Chipwerk, Kornsilos, Goldmine, Gewächshäuser, Autowerk, Chemiewerk, Panzerwerk |
 | 315 | 26.12. | Rework: Luftkämpfe, und jede Waffe startet, wehrt sich und trifft anders | Alle 11 s etwas anderes: Luftkampf, Marschflugkörper und Kurzstreckenrakete, Angriff auf den Verband, Bomber, Atomrakete |
 | 314 | 26.12. | Rework: An der Front kämpft jetzt, was die beiden wirklich haben | Abwechselnd greift einer an: Haubitzen, Raketenwerfer, Panzerduelle; in der Stadt löscht die Feuerwehr |

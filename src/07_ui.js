@@ -2024,7 +2024,7 @@
     el.hidden = false;
     const runs = h.lab || [];
     const rate = techRate(h), r1 = (Math.round(rate * 10) / 10).toLocaleString('de-CH');
-    if (!runs.length) { $('sTech').textContent = h.units.some(function (u) { return u.uni; }) ? 'frei' : 'keine Uni'; $('sTechSub').textContent = r1 + ' Punkte/s'; el.title = 'Forschung'; return; }
+    if (!runs.length) { $('sTech').textContent = h.units.some(function (u) { return u.uni; }) ? 'frei' : 'keine Uni'; $('sTechSub').textContent = game.eco ? (h.units.some(function (u) { return u.uni; }) ? 'nichts läuft' : 'Forschung') : r1 + ' Punkte/s'; el.title = 'Forschung'; return; }
     const a = runs[0], cost = game.techCost(a.id);
     $('sTech').textContent = Math.floor(a.pts) + ' / ' + cost;
     $('sTechSub').textContent = Math.floor(100 * a.pts / cost) + ' % · ' + r1 + ' Punkte/s' + (runs.length > 1 ? ' · +' + (runs.length - 1) : '');
@@ -2486,6 +2486,7 @@
   function levelGold(type, cls, tile, lv, u) { return game.goldGuess(game.human, type, cls, tile, lv, u); }
   function setGhost(t) {
     ghost = t === null ? null : { t: t };
+    if (ghost && pinU) { pinU = null; if ($('hov')) $('hov').hidden = true; }
     ghostKey = '';
     if (view) view.ghost = null;
     document.body.classList.toggle('placing', !!ghost);
@@ -2691,6 +2692,7 @@
       if (i && i.later >= 1) t += ' · ' + fmtT(i.now) + ' sofort, ' + fmtT(i.later) + ' unterwegs (ca. ' + Math.max(1, Math.round(i.eta)) + ' s)';
       return t;
     }
+    const o = game.owner[tile], q = o ? game.players[o] : null;
     // «Rework»: an attack the home guard would grind down (src/04d_welt.js, guardOf), and what a serious one needs
     if (game.eco && o && game.players[o].alive && !game.friendly(h, game.players[o])) {
       const e = game.players[o], W = G.WELT; let all = h.troops * ratio;
@@ -2700,7 +2702,6 @@
     // the whole front: a warning when what goes against the other (this click and what already
     // runs against him) is small against his whole army; then every tile costs up to twice as much
     // (OpenFront: within(army / attack, 0.6, 2), tileLoss)
-    const o = game.owner[tile], q = o ? game.players[o] : null;
     const wh = q && q.alive && !game.friendly(h, q) ? warHint(q) : '';
     // «Langes Spiel»: a whole front against a country costs more and more with time (warMul); say so
     const fr = game.lang && q && q.alive && q.type !== PT.BOT && !game.friendly(h, q) ? game.langRamp() : 0;
@@ -3722,7 +3723,7 @@
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
     });
-    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.pointAt(-1, -1); if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
+    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.pointAt(-1, -1); if (view) view.hoverUnit = null; if ($('hov') && !(pinU && game && game.eco)) $('hov').hidden = true; } });
     cv.addEventListener('contextmenu', function (e) {
       e.preventDefault();
       // the menu waits for the button to come up, so that a drag can become a thrust instead;

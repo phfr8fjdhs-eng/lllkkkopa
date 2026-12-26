@@ -49,6 +49,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 | `schiene.js [ordner]` | «Rework», Schienen (`src/06s_schiene.js`), im Browser auf der Erde (nach dem Build): Vorschau gleich wie gebaut, Gleis auf dem Weg des Spiels, kein Sprung und kein Knick, Brücke über jedem Wasser |
 | `welt.js` | «Rework», Wirtschaft und Krieg (`doku/welt.md`): Preise, Güter, Verträge, Heimatabwehr, Panzer, Kapitulation, Flugzeuge, Flugabwehr, Ausrüstung; 10 s. Dazu `det.js welt` (Gleichlauf) und `fuzz.js welt` (unsinnige Befehle) |
 | `nationen.js` | «Rework»: geben Nationen ihr Gold klug aus (viele Arten statt viele gleiche, Ausbau, kein Horten, Träger, Flotte zusammen, im Frieden keine Schläge), 2 s |
+| `waffen.js [zahl]` | «Rework»: jede Waffe gegen ihre Antwort, Luftkampf, Ausrüstung, Aufgaben der Jäger (nichts startet ohne Befehl, kreisen, höchstens zwei zur Abwehr), Schiffe auf Gebäude, Antworten der Nationen, Posten anderer Reiche richtig gemalt |
 | `verband.js` | «Langes Spiel»: Abfangjäger gegen Bomber (nur im Umkreis, nur mit Forschung, wieder nach Hause), Schiffe folgen einem Schiff (Abstand, neuer Führer, kein Kreis, Führer weg, unsinnige Befehle) |
 | `schiffe.js` | «Langes Spiel», wie Schiffe fahren: kein Hin und Her auf Posten, Träger und U-Boot liegen still, Abstand im Verband, acht Schiffe an einem Ziel nebeneinander, gezeigt nie seitwärts |
 | `seegang.js` | «Rework», wie die gezeigten Schiffe fahren, sechs Lagen: ineinander, seitwärts, auf der Stelle, Schwanken, pro Schiff und Minute |
