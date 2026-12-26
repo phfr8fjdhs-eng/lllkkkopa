@@ -30,7 +30,9 @@ const Z = +(process.argv[2] || 14), N = +(process.argv[3] || 240), OUT = process
     const PW = G.PixWorld, end = PW.glEnd, rows = []; let k = 0;
     { const g = G.debug.game, h = g.human; let sx = 0, m = 0; for (const b of h.border) { const x = b % g.W, y = (b / g.W) | 0; if (x > 60 && Math.abs(y - 50) < 12) { sx += x; m++; } } if (m) window.__cx = sx / m + 1; }
     // (25.12.2026: the own line is the own colour mixed 42 % to white, FS_OVER in src/06j_pixworld.js)
-    const me = G.debug.game.human, C = [me.r, me.g, me.b].map((c) => c + (255 - c) * 0.42);
+    const me = G.debug.game.human, st = G.PIX_STYLE, pale = st.pale || 0;
+    // (with «Rework» the realms are paler; without it the line is nearly white)
+    const C = st.rework ? [me.r, me.g, me.b].map((c) => Math.round(c + (255 - c) * pale)).map((c) => c + (255 - c) * 0.42) : [250, 248, 244];
     let wait = 8;
     PW.glEnd = function () {
       end.call(PW);

@@ -11,6 +11,8 @@ Lenno: langsamer Start, dann immer schneller, mehr zu tun in der Wirtschaft, Kri
 - **Luft:** Flugzeuge kauft man und kann sie verlegen, verkaufen und schenken; sie fliegen langsamer und weniger weit, Jäger schiessen weiter. Flugabwehr holt jeden Marschflugkörper in ihrem Kreis herunter, solange sie Schüsse hat.
 - **Forschung neu** (`src/04e_stufen.js`): Der erste Versuch (Baum für Fähigkeiten, eigene Seite «Ausrüstung») gefiel Lenno nicht. Jetzt 24 Linien mit bis zu 5 Stufen. Modelle (F-16, Bismarck, Abrams …) werden erforscht, dann am Flugplatz, im Hafen oder in der Fabrik gekauft oder umgerüstet.
 - **Fabriken:** Man klickt sie an und wählt das Produkt. Was sich lohnt, hängt von den eigenen Gebieten, der Marke und dem Weltpreis ab.
+- **Gemessen** (`test/land.js`, Erde, Startwerte 7 und 9, Einkommen pro Minute eines mittleren Reichs): Minute 8 0,5 Mio, Minute 24 4,2 bis 4,7, Minute 32 6,8 bis 8,9, Minute 56 bis 60 20 bis 22. Das reichste Reich hat dann 65 bis 69 Mio, noch 30 Reiche leben, etwa 136 haben kapituliert. Offen: Die fünf grössten halten am Schluss 46 bis 51 % des Landes, etwas viel.
+- **Im Browser** (40 Minuten, 4×): keine Fehler, kein kaputter Text.
 - **Anzeige:** gleiche Länderfarben auf jeder Zoomstufe, die Front springt nicht mehr zurück, das Ausrufezeichen steht am Einbruch, der Preis für «+5» stimmt.
 
 ## Nationen geben ihr Gold klüger aus (25.12.2026, Szene 292, nur mit «Rework»)
