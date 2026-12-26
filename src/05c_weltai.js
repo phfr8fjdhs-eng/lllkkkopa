@@ -37,6 +37,13 @@
     troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target, g, p) * G.AI_WAR_SECS));
     if (target.type === PT.BOT) troops = Math.min(troops, target.troops * 3 + 2000);
     if (troops < 1 || this.tooFew(target, troops)) return false;
+    // before a new blow against a realm it gathers its troops at the border, and who looks sees it (src/04g_front.js)
+    if (target.type !== PT.BOT && !p.out.some(function (a) { return a.active && a.tid === target.id; }) && !p.inc.some(function (a) { return a.active && a.a === target; })) {
+      const e = p.gath;
+      if (!e || e.q !== target.id || g.ticks > e.at + 600) { if (g.gather(p, target)) return true; }
+      else if (g.ticks < e.at) return true;
+      p.gath = null;
+    }
     // a planned blow against a realm that holds: two in three attacks go for a city as a wedge
     if (target.type !== PT.BOT && g.rng.int(0, 3)) {
       let best = null, bd = Infinity; const c = (p.x0 + p.x1) / 2, e = (p.y0 + p.y1) / 2;
@@ -115,9 +122,21 @@
     for (const s of g.map.sites) if (g.owner[s.t] === p.id) this.sitesL.push(s);
     return this.sitesL;
   };
+  // Trenches (src/04g_front.js): against whoever attacks, gathers or is much stronger next door, towns first
+  A.digIn = function () {
+    const g = this.g, p = this.p, T = g.ticks;
+    if (T < (this.digT || 0)) return; this.digT = T + 300 + g.rng.int(0, 200);
+    const free = g.trenchRoom(p) - (p.gr ? p.gr.length / 3 : 0); if (free < 1 || T - g.playStart < 3000) return;
+    let q = null; for (const a of p.inc) if (a.active && a.a.type !== PT.BOT && !g.guardOf(a, p) && (!q || a.a.troops > q.troops)) q = a.a;
+    if (!q) { const ids = g.neighbors(p).ids; for (const id of ids) { const o = g.players[id]; if (o.type === PT.BOT || g.friendly(p, o)) continue; if ((o.gath && o.gath.q === p.id && o.gath.by) || g.atWar(p, o) || (o.troops > p.troops * 1.3 && T - g.playStart > 7200)) if (!q || o.troops > q.troops) q = o; } }
+    if (!q) return;
+    const n = Math.min(free, 12, Math.floor(p.gold * 0.3 / Math.max(1, g.trenchCost(p, 1)))); if (n < 2) return;
+    const l = g.trenchLine(p, q, n); if (l.length) g.trench(p, l);
+  };
   A.plan = function () {
     const g = this.g, p = this.p, r = g.rng, T = g.ticks, self = this, d = g.opts.difficulty;
     if (!g.eco) return plan0.call(this);
+    this.digIn();
     if (this.lean === undefined) { this.lean = r.int(0, P_.lean.length); this.skip = {}; this.armsG = 0; this.planT = T; }
     const inc = (p.income || 0) * 60, min = (T - g.playStart) / 600, war = this.atWar(), lean = P_.lean[this.lean];
     const share = war ? P_.war : min < 8 ? P_.arms[0] : P_.arms[0] + (P_.arms[1] - P_.arms[0]) * within((min - 8) / 12, 0, 1) + (P_.arms[2] - P_.arms[1]) * within((min - 20) / 25, 0, 1);

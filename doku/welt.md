@@ -84,6 +84,25 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 | Tarnbomber gegen Flugabwehr | kommt immer durch, mit Tiefenradar nie |
 | Marschflugkörper gegen zwei Kanonen | 67 % kommen durch, mit Airburst 25 %; Hyperschall immer, gegen Laser nie |
 
+## Der Krieg an Land (`src/04g_front.js`, Zahlen `G.FRONT`, Plan 8, Schritt 3)
+Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`) und die Dichte zählen hier nicht mehr.
+- **Gräben** (`p.gr`, Taste V, «Graben ziehen»): gezeichnet auf eigenem Land, 4 × 4 Felder pro Stück, 20 Sekunden bis fertig. Ein fertiger Graben kostet den Angreifer 1,6-mal mehr Verluste dazu und bremst ihn auf etwa ein Fünftel, das Feld daneben etwas weniger. Erlaubt sind 30 plus 0,8 pro Stadtstufe (`trenchRoom`), das Stück kostet 12 000 Gold und wird mit der Zahl teurer. «Grenze zu … sichern» zieht die Linie selber, zuerst bei den Städten (`trenchLine`). Wer den Boden erobert, ebnet den Graben ein.
+- **Gegen Gräben** helfen Haubitzen und Raketenwerfer (Forschung «Geschütze»), A-10, Panzer und Bomben (`trenchHit`; ein getroffener Graben flickt sich in etwa vier Minuten).
+- **Städte** ab Stufe 5 bremsen in einem Kreis um sich: je höher, desto länger (`townR`). Eine bombardierte Stadt hat weniger Stufen und fällt schneller.
+- **Form des Angriffs** (`warMul`): Keil und Abschnitt sind normal. Die ganze Front kostet bis 90 % mehr Verluste und Zeit, ausser über die Hälfte der Armee geht mit. Ein Keil unterwegs bleibt nicht mehr stehen, solange er Truppen hat.
+- **Weniger Tote:** auf beiden Seiten 45 % von vorher, dafür dauert der Angriff auf der ganzen Front länger.
+- **A-10** (`p.cas`): verteilen sich von selbst auf die eigenen Angriffe. Flugabwehr und Kanonen in Reichweite schwächen sie und schiessen sie ab.
+- **Truppen sammeln** (`gather`): Eine Nation wartet 25 bis 45 Sekunden, bevor sie einen neuen Krieg oder Angriff beginnt. Mit Grenzspähern, Radar oder Spion sieht man wo (`sees`).
+- **Statistik** (`p.wst`, Fenster «Krieg»): Verluste beider Seiten mit Verlauf, Gold, Land, Wille, und ein Satz, was fehlt (`G.Krieg.tip`).
+
+| Gemessen (`test/graben.js`, zwei gleich starke Reiche, Keil mit halber Armee, 73 Felder weit) | Zeit bis ans Ziel |
+| --- | --- |
+| offenes Land | 59 s |
+| Graben | 86 s |
+| Graben mit Haubitzen / mit A-10 / vorher bombardiert | 72 s / 75 s / 61 s |
+
+Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 70 Meter am Tag voran ([CSIS](https://www.csis.org/analysis/russias-battlefield-woes-ukraine), nur die Zusammenfassung gelesen), im offenen Land viel schneller. Im Spiel ist der Unterschied kleiner, damit ein Reich zu besiegen bleibt.
+
 ## Was eine Fabrik herstellt (`G.PROD`)
 Klick auf die Fabrik: Man wählt ein Produkt. Daneben steht, was es pro Minute bringt, nach Abzug des Materials.
 

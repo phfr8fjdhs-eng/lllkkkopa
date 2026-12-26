@@ -228,6 +228,34 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 309, date: '26.12.2026', title: 'Rework: Späher melden, wenn sich Truppen sammeln', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Ein Land greift nicht mehr aus dem Nichts an: Es sammelt vorher 25 bis 45 Sekunden lang Truppen. Mit den Grenzspähern (Forschung, Raketen und Abwehr), einem Radar oder einem Spion siehst du ein rotes Zeichen an der Stelle und hast Zeit, dort Gräben zu ziehen. Hier sammelt Varnholm im Osten.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 500000, gold: 60000000, build: [[UT.CITY, 80, 80, 12], [UT.CITY, 120, 60, 8], [UT.FACTORY, 60, 110, 6]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 600000, gold: 60000000, build: [[UT.CITY, 210, 80, 12], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [140, 80, 5],
+      loop: [3, 1, function (Q, k) {
+        const g = Q.g, p = Q.foe[0], e = p.gath;
+        if (k === 1) g.techDone(Q.me, 'Lspaeh1');
+        if (k % 75 === 1) g.gather(p, Q.me); else if (e && g.ticks >= e.at) { p.gath = null; g.attack(p, Q.me.id, p.troops * 0.4, -1, 80 * g.W + 118, 2); }
+      }]
+    },
+    {
+      n: 308, date: '26.12.2026', title: 'Rework: Gräben zeichnen, statt überall ein unsichtbarer Schild', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Der Krieg an Land ist neu. Offenes Land fällt zügig, langsam wird es nur dort, wo jemand verteidigt: in Gräben und in grossen Städten. Drück V oder «Graben ziehen» und zeichne eine Linie. Mit Forschung stehen Geschütze darin. Haubitzen, Bomben und A-10 brechen Gräben auf. Auf beiden Seiten sterben weniger Truppen. Ein Angriff auf der ganzen Front mit wenig Truppen kostet viel, ein Keil ist besser. Klick oben links auf die Kriegskosten: Dort steht, wie der Krieg läuft und was dir fehlt.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 80, 80, 14], [UT.CITY, 120, 50, 10], [UT.FACTORY, 60, 110, 8], [3.5, 110, 100, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 700000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [150, 80, 6],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], w = 75, l = [], m = []; p.tech = {}; f.tech = {};
+        for (const k of ['Lwehr1', 'Lartil1', 'Lerdk1', 'Langriff1']) g.techDone(p, k); for (const k of ['Lwehr1', 'Lartil1']) g.techDone(f, k);
+        for (let i = 0; i < 15; i++) { l.push((12 + i) * w + 39 + (i > 4 && i < 10 ? 1 : 0)); m.push((13 + i) * w + 35 - (i > 8 ? 1 : 0)); }
+        g.trench(f, l); g.trench(p, m); p.cas = 10; p.tank = 10; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+      }]],
+      loop: [25, 70, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 900000); p.cas = 10; p.tank = 10; g.attack(p, f.id, p.troops * 0.45, -1, 82 * g.W + 192, 2, 82 * g.W + 147); }]
+    },
+    {
       n: 307, date: '26.12.2026', title: 'Rework: Gegen jede Waffe gibt es eine Antwort', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Schiffe bekommen im Hafen eine Ausrüstung: Geschütze, Flugabwehr, U-Jagd, Landziel-Raketen oder Laser. Jäger greifen Schiffe und Gebäude aus der Ferne an und kämpfen gegeneinander. Tarnflugzeuge sieht nur, wer Tiefenradar oder AWACS hat. Neu ist auch die Flugabwehrkanone: schnell aufgestellt und wieder einzusammeln. Hier greifen Jäger aus dem Süden deinen Träger an, und seine Begleiter wehren sich.',
       map: STRAIT,

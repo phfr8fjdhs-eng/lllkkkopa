@@ -6,7 +6,7 @@
   const $ = function (id) { return document.getElementById(id); }, UT = G.UT, PT = G.PT;
   const fmt = function (v) { return G.fmt(v); }, STOCK = ['oel', 'stahl', 'elek'];
   const FONT = '"Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
-  const PAGES = [['fin', 'Finanzen', 'gold'], ['gut', 'Güter', 'factory'], ['handel', 'Handel', 'port'], ['armee', 'Armee', 'sword']];
+  const PAGES = [['fin', 'Finanzen', 'gold'], ['gut', 'Güter', 'factory'], ['handel', 'Handel', 'port'], ['armee', 'Armee', 'troops'], ['krieg', 'Krieg', 'sword']];
   let page = 'fin', sign = 'oel';
   const mio = function (v) { return (v < 0 ? '−' : '+') + fmt(Math.abs(Math.round(v))); };
   const esc = function (s) { return G.ui.esc(s); };
@@ -242,7 +242,7 @@
       [['', 'Normal'], ['band', 'Fliessband <small>25 % mehr, auch mehr Material</small>'], ['spar', 'Sparsam <small>45 % weniger Material</small>']].map(function (o) { return btn('opt:' + u.id + ':' + o[0], o[1]).replace('<button', '<button aria-pressed="' + ((u.opt || '') === o[0]) + '"'); }).join('')) + '</div>';
     return s + '<small class="notes">Je mehr du von einem Produkt machst, desto bekannter wird deine Marke (bis +30 %). Machen alle dasselbe, fällt der Preis. Ab Stufe ' + S.fine[0] + ' und ' + S.fine[1] + ' kommen bessere Produkte.</small>';
   }
-  const VIEW = { fin: fin, gut: gut, handel: handel, armee: armee };
+  const VIEW = { fin: fin, gut: gut, handel: handel, armee: armee, krieg: function (g, h) { return G.Krieg.page(g, h); } };
   function html(g) {
     return '<div id="weCard"><button type="button" class="tx" data-act="close" aria-label="Schliessen">' + G.ui.svg('close', 18) + '</button><div class="wtabs">' + PAGES.map(function (p) {
       return '<button type="button" data-act="we:page:' + p[0] + '" aria-pressed="' + (page === p[0]) + '">' + G.ui.svg(p[2], 16) + p[1] + '</button>'; }).join('') + '</div>' + VIEW[page](g, g.human) + '</div>';
@@ -261,6 +261,8 @@
   function act(what) {
     const a = what.split(':'), g = G.ui.game; if (!g) return;
     switch (a[1]) {
+      case 'dig': G.ui.closeModal(); G.Krieg.tool(true); return;
+      case 'line': order({ k: 'grl', q: +a[2], say: 'Die Grenze wird gesichert' }); break;
       case 'page': page = a[2]; moving = null; refresh(true); $('modalCard').scrollTop = 0; return;
       case 'sign': sign = a[2]; refresh(true); return;
       case 'see': { const s = g.map.sites.find(function (x) { return x.good === a[2] && g.owner[x.t] === g.human.id && !(g.siteLv[x.id] > 0); }); if (s) { G.ui.closeModal(); G.ui.view.flyTo(s.x, s.y, Math.max(G.ui.view.cam.z, 3)); } return; }

@@ -1056,6 +1056,7 @@ body.pix #peek { top: var(--peekTop, 8px); }
         <div id="incLine" hidden></div>
         <label class="ratio" for="ratio" data-key="T Y"><span>Angriff<b id="ratioPct">20%</b></span><input id="ratio" type="range" min="1" max="100" value="20"><span id="ratioTroops">0</span></label>
         <div id="modes" data-key="F" class="modes" role="group" aria-label="Angriffsart" title="Taste F wechselt"><span class="mlab">Rechts ziehen</span><button type="button" data-w="0" class="touchOnly">Ganze Front</button><button type="button" data-w="2">Keil</button><button type="button" data-w="1">Abschnitt</button><button type="button" data-w="3" id="mPunkt" hidden>Richtung</button></div>
+        <button id="bDig" data-key="V" class="btn ghost" type="button" aria-pressed="false" hidden>Graben ziehen</button>
         <button id="bPlan" data-key="M" class="btn ghost" type="button" aria-pressed="false" hidden>Planansicht</button>
         <button id="bGo" data-key="Enter" class="btn" type="button" hidden>Angreifen</button>
         <div id="commit" aria-live="off"></div>
@@ -3382,7 +3383,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           const mag0 = mag, speed0 = speed;   // «Langes Spiel»: the ground alone, the brakes on top are capped (as tickAttack)
           if (dp && dp.length) for (let i = 0; i < dp.length; i++) { const dx = dp[i].x - x, dy = dp[i].y - y; if (dx * dx + dy * dy <= dr2) { mag *= this.postMag(dp[i].level, t); speed *= this.postSpd(dp[i].level); inPost = true; break; } }
           let dk = pc ? Math.min(CB.densMax, dens) : 1;
-          if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
+          if (this.eco) { const e = this.groundFor(p, t, tile, null); dk = 1; mag *= e.loss; speed *= e.time; }
+          else if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
           if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
           const D = dAvg * Math.pow(dk, CB.dFall);
           const R = tT / Math.max(1, left);
@@ -3390,12 +3392,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           used = this.tileTime(speed, R, dk, traitor, front.size * thin);
           if (mom0 > 0) {
             const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
-            mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / Math.max(4, width) * fade;
+            mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / Math.max(4, width) * fade * (this.eco ? G.FRONT.mom[0] : 1);
             const k = Math.max(mom, MO.slow);
             loss /= Math.sqrt(k); used /= Math.min(1.25, k);
           }
-          loss *= WAR.loss; used *= WAR.time;
-          const gone = Math.min(tT, D);
+          loss *= WAR.loss * (this.eco ? G.FRONT.die : 1); used *= WAR.time;
+          const gone = Math.min(tT, D * (this.eco ? G.FRONT.die : 1));
           tT -= gone; tN--;
           if (cs) { cs.c = Math.max(0, cs.c - gone); cs.n--; }
         } else {
@@ -3408,6 +3410,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (start > 0 && dt !== undefined) reach = Math.max(reach, 1 - dt / start);
         if (left < 1) { left = 0; done = true; break; }
         if (tile === route.goal) { won = true; done = true; break; }
+        if (this.eco) mom = Math.max(mom, MO.stop);
         if (mom0 > 0 && mom < MO.stop) { done = true; break; }          // out of momentum: it halts here
         add(tile);
       }
@@ -3683,7 +3686,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // halts like one out of momentum, its troops stay as defenders. Before 23.11.2026 it could sit
     // there for minutes paying off one dear tile, with its troops tied up and nothing to see.
     if (at.want > 0) at.took = this.ticks;   // troops still marching up: not stuck
-    if (at.mom !== undefined && this.ticks - (at.took !== undefined ? at.took : at.start) > G.MOMENTUM.stall) {
+    if (at.mom !== undefined && this.ticks - (at.took !== undefined ? at.took : at.start) > G.MOMENTUM.stall * (this.eco ? 3 : 1)) {
       if (a === this.human) this.say('Der Angriff auf ' + t.name + ' steckt fest und hält an', 'warn');
       this.endAttack(at, true);
       return;
@@ -3717,7 +3720,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     at.next = undefined;
     const headLimit = aimed ? at.limit : 0;
     const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
-    const WAR = this.warMul(a, t, narrow, at.prep || 0);
+    const WAR = this.warMul(a, t, narrow, at.prep || 0, at);
     let guard = 0;
     while (budget > 0) {
       if (room && t.lossN >= room) { budget = 0; break; }
@@ -3801,7 +3804,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         // well, then came cheap, and land swung to and fro.)
         let dk = pc ? Math.min(CB.densMax, this.postDens(t, pc)) : 1;
         // «Langes Spiel»: a post holds its ground even when thin, a quiet cell digs in (src/04c_lang.js)
-        if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
+        if (this.eco) { const e = this.groundFor(a, t, tile, at); dk = 1; mag *= e.loss; speed *= e.time; }   // «Rework»: trenches and towns (src/04g_front.js)
+        else if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
         if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
         const R = t.troops / Math.max(1, at.troops);
         loss = this.tileLoss(mag, R, dAvg, dk, pc ? this.postHold(pc) : 1, a.type !== PT.BOT && t.type === PT.BOT, traitor);
@@ -3819,14 +3823,17 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           // («Langes Spiel», 24.12.2026: once at the goal the thrust has broken through and rolls up the land round it on
           // its whole front, which tires it less the longer that is; before, it lay down after some 400 tiles more)
           const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
-          at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
+          at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1) * (this.eco ? G.FRONT.mom[aimed ? 0 : 1] : 1);
           const k = Math.max(at.mom, MO.slow);   // at most half as fast (until 23.11.2026 down to a quarter: a tired wedge froze)
           loss /= Math.sqrt(k); used /= Math.min(1.25, k);
         }
         loss *= WAR.loss; used *= WAR.time;
         if (at.wl !== undefined) { loss *= at.wl; used *= at.wt; }   // «Rework»: tanks, planes, the will to go on (ecoFront)
-        if (pc) this.postTake(t, pc, kc * dAvg * Math.pow(dk, CB.dFall));
-        else t.troops = Math.max(0, t.troops - kc * dAvg);
+        const die = this.eco ? G.FRONT.die : 1, fall = dAvg * die;   // («Rework»: fewer die on both sides)
+        loss *= die;
+        if (pc) this.postTake(t, pc, kc * fall * Math.pow(dk, CB.dFall));
+        else t.troops = Math.max(0, t.troops - kc * fall);
+        if (this.eco) this.ecoLost(t, a, kc, kc * loss, kc * fall);
       } else {
         loss = a.type === PT.BOT ? mag / 10 : mag / 5;
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
@@ -3834,7 +3841,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
       if (room) t.lossN += kc;
       at.taken = (at.taken || 0) + kc;
-      if (t && this.eco) this.ecoLost(t, a, kc);
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
       if (cc >= 0) {
@@ -3845,6 +3851,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       } else this.conquer(a, tile);
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;   // (with cells: the nearest tile of the whole cell)
       if (t && t.tiles < 100) { this.finishOff(a, t); this.endAttack(at, true); return; }
+      if (this.eco && aimed && at.mom < G.MOMENTUM.stop) at.mom = G.MOMENTUM.stop;   // («Rework»: a wedge under way goes on as long as it has troops)
       if (at.mom !== undefined && at.mom < G.MOMENTUM.stop) {
         // out of momentum: the attack halts, and those still in it stay as defenders of what they took
         if (a === this.human) this.say('Der Angriff auf ' + t.name + ' hat keinen Schwung mehr', 'warn');
@@ -4517,7 +4524,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'gr': case 'grl': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -5780,6 +5787,34 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 309, date: '26.12.2026', title: 'Rework: Späher melden, wenn sich Truppen sammeln', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Ein Land greift nicht mehr aus dem Nichts an: Es sammelt vorher 25 bis 45 Sekunden lang Truppen. Mit den Grenzspähern (Forschung, Raketen und Abwehr), einem Radar oder einem Spion siehst du ein rotes Zeichen an der Stelle und hast Zeit, dort Gräben zu ziehen. Hier sammelt Varnholm im Osten.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 500000, gold: 60000000, build: [[UT.CITY, 80, 80, 12], [UT.CITY, 120, 60, 8], [UT.FACTORY, 60, 110, 6]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 600000, gold: 60000000, build: [[UT.CITY, 210, 80, 12], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [140, 80, 5],
+      loop: [3, 1, function (Q, k) {
+        const g = Q.g, p = Q.foe[0], e = p.gath;
+        if (k === 1) g.techDone(Q.me, 'Lspaeh1');
+        if (k % 75 === 1) g.gather(p, Q.me); else if (e && g.ticks >= e.at) { p.gath = null; g.attack(p, Q.me.id, p.troops * 0.4, -1, 80 * g.W + 118, 2); }
+      }]
+    },
+    {
+      n: 308, date: '26.12.2026', title: 'Rework: Gräben zeichnen, statt überall ein unsichtbarer Schild', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Der Krieg an Land ist neu. Offenes Land fällt zügig, langsam wird es nur dort, wo jemand verteidigt: in Gräben und in grossen Städten. Drück V oder «Graben ziehen» und zeichne eine Linie. Mit Forschung stehen Geschütze darin. Haubitzen, Bomben und A-10 brechen Gräben auf. Auf beiden Seiten sterben weniger Truppen. Ein Angriff auf der ganzen Front mit wenig Truppen kostet viel, ein Keil ist besser. Klick oben links auf die Kriegskosten: Dort steht, wie der Krieg läuft und was dir fehlt.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 80, 80, 14], [UT.CITY, 120, 50, 10], [UT.FACTORY, 60, 110, 8], [3.5, 110, 100, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 700000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [150, 80, 6],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], w = 75, l = [], m = []; p.tech = {}; f.tech = {};
+        for (const k of ['Lwehr1', 'Lartil1', 'Lerdk1', 'Langriff1']) g.techDone(p, k); for (const k of ['Lwehr1', 'Lartil1']) g.techDone(f, k);
+        for (let i = 0; i < 15; i++) { l.push((12 + i) * w + 39 + (i > 4 && i < 10 ? 1 : 0)); m.push((13 + i) * w + 35 - (i > 8 ? 1 : 0)); }
+        g.trench(f, l); g.trench(p, m); p.cas = 10; p.tank = 10; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+      }]],
+      loop: [25, 70, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 900000); p.cas = 10; p.tank = 10; g.attack(p, f.id, p.troops * 0.45, -1, 82 * g.W + 192, 2, 82 * g.W + 147); }]
+    },
     {
       n: 307, date: '26.12.2026', title: 'Rework: Gegen jede Waffe gibt es eine Antwort', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Schiffe bekommen im Hafen eine Ausrüstung: Geschütze, Flugabwehr, U-Jagd, Landziel-Raketen oder Laser. Jäger greifen Schiffe und Gebäude aus der Ferne an und kämpfen gegeneinander. Tarnflugzeuge sieht nur, wer Tiefenradar oder AWACS hat. Neu ist auch die Flugabwehrkanone: schnell aufgestellt und wieder einzusammeln. Hier greifen Jäger aus dem Süden deinen Träger an, und seine Begleiter wehren sich.',
@@ -12646,7 +12681,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN']);
+  const SKIP_PLAYER = new Set(['tw', 'twT', 'lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
   const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'finM']));
@@ -16141,6 +16176,7 @@ void main() {
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
     PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
+    if (g.eco && G.Krieg) G.Krieg.ground(ctx, g, z, ox, oy, this, now, this.dpr);   // «Rework»: trenches (src/07g_krieg.js)
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (G.Anlagen && PIXV && (g.res || g.markt) && z >= G.RES.ZOOM) G.Anlagen.draw(ctx, g, z, ox, oy, this.cw, this.ch, this.dpr, now);   // 25.12.2026: the plants as pictures (src/06w_anlagen.js)
@@ -16153,6 +16189,7 @@ void main() {
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
+    if (g.eco && G.Krieg) G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr);
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
@@ -23282,6 +23319,7 @@ void main() {
     if (RES && !game.res && !game.markt && !opts.level) setTimeout(function () { addMsg(opts.res || opts.markt ? 'Rohstoffe gibt es nur auf der Erde. Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
     if (G.Markt) G.Markt.shown(game);
     if (G.Welt) G.Welt.hide();
+    if (G.Krieg) G.Krieg.reset();
     view.cam.z = within(Math.max(view.cw / map.W, view.ch / map.H) * 0.5, view.cam.z, 4);
     $('modal').hidden = true; modalKind = '';
     $('hud').hidden = false; $('spawnBar').hidden = false; $('ctrl').hidden = true; $('lb').hidden = true; $('aimBar').hidden = true;
@@ -23631,6 +23669,7 @@ void main() {
     }
     $('clock').textContent = clock((T - game.playStart) / 10);
     if (game.markt && G.Markt) G.Markt.hud(game);
+    if (G.Krieg) G.Krieg.hud(game);
     if (G.Welt) { if (game.eco) G.Welt.hud(game); else G.Welt.hide(); }   // «Rework»: goods, money, planes (src/07e_welt.js)
     renderHotbar();
     if (game.lang) showEvac();
@@ -23731,7 +23770,7 @@ void main() {
     if (!(sum > 0) && !(rate > 0)) { if (!box.hidden) { box.hidden = true; warShown = ''; } return rate; }
     const on = T - (h.warLast || 0) <= G.LANG.warReset, dry = T - (h.warDry || -1e9) <= 20;
     const now = on ? (dry ? 'Kein Gold: der Angriff schrumpft' : 'Krieg −' + fmt(h.warNow || 0) + (rate > 0 ? ' · −' + fmt(rate) + '/s' : '')) : '';
-    const tot = 'Kriegskosten gesamt ' + fmt(sum);
+    const tot = 'Kriegskosten gesamt ' + fmt(sum) + (game.eco ? ' · mehr' : '');
     const key = now + '|' + tot;
     if (key !== warShown) {
       warShown = key; box.hidden = false;
@@ -25647,7 +25686,7 @@ void main() {
       row('+ / −', 'Rechts am Rand: einmal ziehen, lange drücken bleibt an') + row('2× tippen', 'und halten: verdichten') + row(K('N'), 'Aufstellung mit allem');
     h += '<h4>Bauen</h4>' + row(K('U'), 'Gebäude unter der Maus ausbauen') + row(K('Shift') + K('1') + '–' + K('6'), 'Nächstes dieser Art ausbauen') + row(K('Strg') + ' Klick', 'Baumenü') +
       (game && game.lang ? row(K('R'), 'Nächste Gruppe: Gebäude, Raketen, Schiffe, Flugzeuge') + row(K('Shift') + K('R'), 'Gruppe zurück') + row(K('1') + '–' + K('0'), 'In der Gruppe wählen') +
-        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), '«Los»: Pfeile und Schläge zusammen') + (PIX ? row(K('M'), 'Planansicht mit Höhenlinien') : '') : '') +
+        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), '«Los»: Pfeile und Schläge zusammen') + (PIX ? row(K('M'), 'Planansicht mit Höhenlinien') + (game.eco ? row(K('V'), 'Gräben ziehen') : '') : '') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
       (PIX ? row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
@@ -26179,6 +26218,7 @@ void main() {
       if (k === 'n') { if (game.netz && handOk()) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
       if (k === 'm') { if (!e.repeat) planToggle(); return; }
+      if (k === 'v' && G.Krieg && game.eco) { if (!e.repeat) G.Krieg.tool(); return; }
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz && handOk()) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
@@ -26335,6 +26375,8 @@ void main() {
     });
     $('ratio').addEventListener('input', function () { setRatio(+this.value); });
     $('bGo').addEventListener('click', function () { launchPlans(); });
+    $('bDig').addEventListener('click', function () { if (G.Krieg) G.Krieg.tool(); });
+    $('warBox').addEventListener('click', function () { if (game && game.eco && G.Welt) G.Welt.open('krieg'); });
     $('bPlan').addEventListener('click', function () { planToggle(); });
     $('modes').addEventListener('click', function (e) { const b = e.target.closest('button[data-w]'); if (b) { setThrust(+b.dataset.w); snd('ui'); } });
     $('thrustCard').addEventListener('click', function (e) {

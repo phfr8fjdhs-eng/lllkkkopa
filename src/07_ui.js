@@ -878,6 +878,7 @@
     if (RES && !game.res && !game.markt && !opts.level) setTimeout(function () { addMsg(opts.res || opts.markt ? 'Rohstoffe gibt es nur auf der Erde. Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
     if (G.Markt) G.Markt.shown(game);
     if (G.Welt) G.Welt.hide();
+    if (G.Krieg) G.Krieg.reset();
     view.cam.z = within(Math.max(view.cw / map.W, view.ch / map.H) * 0.5, view.cam.z, 4);
     $('modal').hidden = true; modalKind = '';
     $('hud').hidden = false; $('spawnBar').hidden = false; $('ctrl').hidden = true; $('lb').hidden = true; $('aimBar').hidden = true;
@@ -1227,6 +1228,7 @@
     }
     $('clock').textContent = clock((T - game.playStart) / 10);
     if (game.markt && G.Markt) G.Markt.hud(game);
+    if (G.Krieg) G.Krieg.hud(game);
     if (G.Welt) { if (game.eco) G.Welt.hud(game); else G.Welt.hide(); }   // «Rework»: goods, money, planes (src/07e_welt.js)
     renderHotbar();
     if (game.lang) showEvac();
@@ -1327,7 +1329,7 @@
     if (!(sum > 0) && !(rate > 0)) { if (!box.hidden) { box.hidden = true; warShown = ''; } return rate; }
     const on = T - (h.warLast || 0) <= G.LANG.warReset, dry = T - (h.warDry || -1e9) <= 20;
     const now = on ? (dry ? 'Kein Gold: der Angriff schrumpft' : 'Krieg −' + fmt(h.warNow || 0) + (rate > 0 ? ' · −' + fmt(rate) + '/s' : '')) : '';
-    const tot = 'Kriegskosten gesamt ' + fmt(sum);
+    const tot = 'Kriegskosten gesamt ' + fmt(sum) + (game.eco ? ' · mehr' : '');
     const key = now + '|' + tot;
     if (key !== warShown) {
       warShown = key; box.hidden = false;
@@ -3243,7 +3245,7 @@
       row('+ / −', 'Rechts am Rand: einmal ziehen, lange drücken bleibt an') + row('2× tippen', 'und halten: verdichten') + row(K('N'), 'Aufstellung mit allem');
     h += '<h4>Bauen</h4>' + row(K('U'), 'Gebäude unter der Maus ausbauen') + row(K('Shift') + K('1') + '–' + K('6'), 'Nächstes dieser Art ausbauen') + row(K('Strg') + ' Klick', 'Baumenü') +
       (game && game.lang ? row(K('R'), 'Nächste Gruppe: Gebäude, Raketen, Schiffe, Flugzeuge') + row(K('Shift') + K('R'), 'Gruppe zurück') + row(K('1') + '–' + K('0'), 'In der Gruppe wählen') +
-        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), '«Los»: Pfeile und Schläge zusammen') + (PIX ? row(K('M'), 'Planansicht mit Höhenlinien') : '') : '') +
+        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), '«Los»: Pfeile und Schläge zusammen') + (PIX ? row(K('M'), 'Planansicht mit Höhenlinien') + (game.eco ? row(K('V'), 'Gräben ziehen') : '') : '') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
       (PIX ? row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
@@ -3775,6 +3777,7 @@
       if (k === 'n') { if (game.netz && handOk()) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
       if (k === 'm') { if (!e.repeat) planToggle(); return; }
+      if (k === 'v' && G.Krieg && game.eco) { if (!e.repeat) G.Krieg.tool(); return; }
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz && handOk()) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
@@ -3931,6 +3934,8 @@
     });
     $('ratio').addEventListener('input', function () { setRatio(+this.value); });
     $('bGo').addEventListener('click', function () { launchPlans(); });
+    $('bDig').addEventListener('click', function () { if (G.Krieg) G.Krieg.tool(); });
+    $('warBox').addEventListener('click', function () { if (game && game.eco && G.Welt) G.Welt.open('krieg'); });
     $('bPlan').addEventListener('click', function () { planToggle(); });
     $('modes').addEventListener('click', function (e) { const b = e.target.closest('button[data-w]'); if (b) { setThrust(+b.dataset.w); snd('ui'); } });
     $('thrustCard').addEventListener('click', function (e) {

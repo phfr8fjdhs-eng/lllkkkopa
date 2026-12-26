@@ -1291,7 +1291,8 @@
           const mag0 = mag, speed0 = speed;   // «Langes Spiel»: the ground alone, the brakes on top are capped (as tickAttack)
           if (dp && dp.length) for (let i = 0; i < dp.length; i++) { const dx = dp[i].x - x, dy = dp[i].y - y; if (dx * dx + dy * dy <= dr2) { mag *= this.postMag(dp[i].level, t); speed *= this.postSpd(dp[i].level); inPost = true; break; } }
           let dk = pc ? Math.min(CB.densMax, dens) : 1;
-          if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
+          if (this.eco) { const e = this.groundFor(p, t, tile, null); dk = 1; mag *= e.loss; speed *= e.time; }
+          else if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
           if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
           const D = dAvg * Math.pow(dk, CB.dFall);
           const R = tT / Math.max(1, left);
@@ -1299,12 +1300,12 @@
           used = this.tileTime(speed, R, dk, traitor, front.size * thin);
           if (mom0 > 0) {
             const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
-            mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / Math.max(4, width) * fade;
+            mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / Math.max(4, width) * fade * (this.eco ? G.FRONT.mom[0] : 1);
             const k = Math.max(mom, MO.slow);
             loss /= Math.sqrt(k); used /= Math.min(1.25, k);
           }
-          loss *= WAR.loss; used *= WAR.time;
-          const gone = Math.min(tT, D);
+          loss *= WAR.loss * (this.eco ? G.FRONT.die : 1); used *= WAR.time;
+          const gone = Math.min(tT, D * (this.eco ? G.FRONT.die : 1));
           tT -= gone; tN--;
           if (cs) { cs.c = Math.max(0, cs.c - gone); cs.n--; }
         } else {
@@ -1317,6 +1318,7 @@
         if (start > 0 && dt !== undefined) reach = Math.max(reach, 1 - dt / start);
         if (left < 1) { left = 0; done = true; break; }
         if (tile === route.goal) { won = true; done = true; break; }
+        if (this.eco) mom = Math.max(mom, MO.stop);
         if (mom0 > 0 && mom < MO.stop) { done = true; break; }          // out of momentum: it halts here
         add(tile);
       }
@@ -1592,7 +1594,7 @@
     // halts like one out of momentum, its troops stay as defenders. Before 23.11.2026 it could sit
     // there for minutes paying off one dear tile, with its troops tied up and nothing to see.
     if (at.want > 0) at.took = this.ticks;   // troops still marching up: not stuck
-    if (at.mom !== undefined && this.ticks - (at.took !== undefined ? at.took : at.start) > G.MOMENTUM.stall) {
+    if (at.mom !== undefined && this.ticks - (at.took !== undefined ? at.took : at.start) > G.MOMENTUM.stall * (this.eco ? 3 : 1)) {
       if (a === this.human) this.say('Der Angriff auf ' + t.name + ' steckt fest und hält an', 'warn');
       this.endAttack(at, true);
       return;
@@ -1626,7 +1628,7 @@
     at.next = undefined;
     const headLimit = aimed ? at.limit : 0;
     const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
-    const WAR = this.warMul(a, t, narrow, at.prep || 0);
+    const WAR = this.warMul(a, t, narrow, at.prep || 0, at);
     let guard = 0;
     while (budget > 0) {
       if (room && t.lossN >= room) { budget = 0; break; }
@@ -1710,7 +1712,8 @@
         // well, then came cheap, and land swung to and fro.)
         let dk = pc ? Math.min(CB.densMax, this.postDens(t, pc)) : 1;
         // «Langes Spiel»: a post holds its ground even when thin, a quiet cell digs in (src/04c_lang.js)
-        if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
+        if (this.eco) { const e = this.groundFor(a, t, tile, at); dk = 1; mag *= e.loss; speed *= e.time; }   // «Rework»: trenches and towns (src/04g_front.js)
+        else if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
         if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
         const R = t.troops / Math.max(1, at.troops);
         loss = this.tileLoss(mag, R, dAvg, dk, pc ? this.postHold(pc) : 1, a.type !== PT.BOT && t.type === PT.BOT, traitor);
@@ -1728,14 +1731,17 @@
           // («Langes Spiel», 24.12.2026: once at the goal the thrust has broken through and rolls up the land round it on
           // its whole front, which tires it less the longer that is; before, it lay down after some 400 tiles more)
           const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
-          at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
+          at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1) * (this.eco ? G.FRONT.mom[aimed ? 0 : 1] : 1);
           const k = Math.max(at.mom, MO.slow);   // at most half as fast (until 23.11.2026 down to a quarter: a tired wedge froze)
           loss /= Math.sqrt(k); used /= Math.min(1.25, k);
         }
         loss *= WAR.loss; used *= WAR.time;
         if (at.wl !== undefined) { loss *= at.wl; used *= at.wt; }   // «Rework»: tanks, planes, the will to go on (ecoFront)
-        if (pc) this.postTake(t, pc, kc * dAvg * Math.pow(dk, CB.dFall));
-        else t.troops = Math.max(0, t.troops - kc * dAvg);
+        const die = this.eco ? G.FRONT.die : 1, fall = dAvg * die;   // («Rework»: fewer die on both sides)
+        loss *= die;
+        if (pc) this.postTake(t, pc, kc * fall * Math.pow(dk, CB.dFall));
+        else t.troops = Math.max(0, t.troops - kc * fall);
+        if (this.eco) this.ecoLost(t, a, kc, kc * loss, kc * fall);
       } else {
         loss = a.type === PT.BOT ? mag / 10 : mag / 5;
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
@@ -1743,7 +1749,6 @@
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
       if (room) t.lossN += kc;
       at.taken = (at.taken || 0) + kc;
-      if (t && this.eco) this.ecoLost(t, a, kc);
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
       if (cc >= 0) {
@@ -1754,6 +1759,7 @@
       } else this.conquer(a, tile);
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;   // (with cells: the nearest tile of the whole cell)
       if (t && t.tiles < 100) { this.finishOff(a, t); this.endAttack(at, true); return; }
+      if (this.eco && aimed && at.mom < G.MOMENTUM.stop) at.mom = G.MOMENTUM.stop;   // («Rework»: a wedge under way goes on as long as it has troops)
       if (at.mom !== undefined && at.mom < G.MOMENTUM.stop) {
         // out of momentum: the attack halts, and those still in it stay as defenders of what they took
         if (a === this.human) this.say('Der Angriff auf ' + t.name + ' hat keinen Schwung mehr', 'warn');
@@ -2426,7 +2432,7 @@
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'gr': case 'grl': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {

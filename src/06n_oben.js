@@ -371,7 +371,7 @@ G.OBEN_FNS.push(function () {
   p.crane = function (x, y, len) { this.at(x, y, 0, () => { this.rect(-5, -5, 1.6, 10, K.yel, 9); this.rect(3.4, -5, 1.6, 10, K.yel, 9); this.rect(-5, -4, 10, 1.6, tone(K.yel, -0.1), 10); this.rect(-1.6, -len * 0.42, 3.2, len, (u, v) => Math.floor((v + 99) / 3) % 2 ? K.yel : 0x3b3b46, 16); this.rect(-2.6, -len * 0.42, 5.2, 4, K.white, 17); }); };
   // ---------------------------------------------------------------- the moving ones: ships and planes of the game, bow or nose at +x
   // their length in picture pixels (24 per tile of OpenFront's map: as long as they are drawn, 06m_real.js LEN)
-  const U = O.UNITS = { boat: 46, trade0: 65, trade1: 84, trade2: 112, war0: 79, war1: 122, war2: 81, war3: 144, war4: 86, war5: 81, fighter: 45, bomber: 96, stealth: 55, recon: 46, cargo: 91, dozer: 12 };
+  const U = O.UNITS = { boat: 46, trade0: 65, trade1: 84, trade2: 112, war0: 79, war1: 122, war2: 81, war3: 144, war4: 86, war5: 81, fighter: 45, bomber: 96, stealth: 55, recon: 46, cargo: 91, cas: 48, dozer: 12 };
   // the models of «Rework» (src/04e_stufen.js): fighter1 … stealth3, each its own shape at the scale of its kind
   for (const e of [['fighter', 5], ['bomber', 4], ['stealth', 3]]) for (let i = 1; i <= e[1]; i++) U[e[0] + i] = U[e[0]];
   const HL = 0x9aa6b6, DK = 0x7c8899;
@@ -434,6 +434,14 @@ G.OBEN_FNS.push(function () {
   const jetPipe = function (q, x, y, r, z) { q.rect(x - 1.4, y - r, 3, 2 * r, K.black, z); q.rect(x - 1.8, y - r * 0.5, 1, r, 0x7a4a3a, z + 0.1); };
   const engine = function (q, x, y, l, w, c, z) { for (const sd of [-1, 1]) { q.rect(x - l, sd * y - w / 2, l, w, tone(c, -0.2), z); q.rect(x - 1.6, sd * y - w / 2, 1.6, w, K.black, z + 0.1); q.rect(x - l, sd * y - w / 2, 1, w, K.navy, z + 0.1); } };
   Object.assign(UNIT, {
+    // A-10 Warthog: long straight wings, two round engines high at the back, a twin tail, the gun in the nose
+    cas: function (q) {
+      const c = 0x7d8791, h = 3;
+      pair(q, [4, 2.6, 3, 24, -3, 24.6, -5, 2.6], c, h); pair(q, [2.900, 20.6, 2.8, 24, -3, 24.6, -3, 20.6], OWNER, h + 0.1); for (const sd of [-1, 1]) q.rect(-3, sd * 9 - 1.2, 9, 2.4, tone(c, -0.22), h + 0.4);
+      pair(q, [-17, 1, -17.6, 9.6, -21.4, 9.6, -21.4, 1], c, h, -0.08);
+      trunk(q, [22, 0, 20, 1.7, 13, 2.6, -8, 2.6, -21, 1.2, -22, 0], c, h + 1.4); q.line(20, 0.5, 24.4, 0.5, 1.2, K.black, h + 1.6); canopy(q, 9.5, 16, 1.7, h + 2.4);
+      for (const sd of [-1, 1]) { q.rect(-15, sd * 4.2 - 2.2, 9.6, 4.4, tone(c, 0.06), h + 3); q.rect(-6.4, sd * 4.2 - 1.8, 1.2, 3.6, K.black, h + 3.1); q.rect(-15.6, sd * 4.2 - 1.4, 1.2, 2.8, K.black, h + 3.1); q.line(-17, sd * 9.6, -21.6, sd * 9.6, 1.6, tone(c, -0.34), h + 5); }
+    },
     // F-4 Phantom: heavy, olive in patches, clipped wings, the tailplane far back, a black nose, one fin
     fighter1: function (q) {
       const c = 0x76804f, h = 3;

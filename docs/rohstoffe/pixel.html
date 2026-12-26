@@ -1056,6 +1056,7 @@ body.pix #peek { top: var(--peekTop, 8px); }
         <div id="incLine" hidden></div>
         <label class="ratio" for="ratio" data-key="T Y"><span>Angriff<b id="ratioPct">20%</b></span><input id="ratio" type="range" min="1" max="100" value="20"><span id="ratioTroops">0</span></label>
         <div id="modes" data-key="F" class="modes" role="group" aria-label="Angriffsart" title="Taste F wechselt"><span class="mlab">Rechts ziehen</span><button type="button" data-w="0" class="touchOnly">Ganze Front</button><button type="button" data-w="2">Keil</button><button type="button" data-w="1">Abschnitt</button><button type="button" data-w="3" id="mPunkt" hidden>Richtung</button></div>
+        <button id="bDig" data-key="V" class="btn ghost" type="button" aria-pressed="false" hidden>Graben ziehen</button>
         <button id="bPlan" data-key="M" class="btn ghost" type="button" aria-pressed="false" hidden>Planansicht</button>
         <button id="bGo" data-key="Enter" class="btn" type="button" hidden>Angreifen</button>
         <div id="commit" aria-live="off"></div>
@@ -3383,7 +3384,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           const mag0 = mag, speed0 = speed;   // «Langes Spiel»: the ground alone, the brakes on top are capped (as tickAttack)
           if (dp && dp.length) for (let i = 0; i < dp.length; i++) { const dx = dp[i].x - x, dy = dp[i].y - y; if (dx * dx + dy * dy <= dr2) { mag *= this.postMag(dp[i].level, t); speed *= this.postSpd(dp[i].level); inPost = true; break; } }
           let dk = pc ? Math.min(CB.densMax, dens) : 1;
-          if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
+          if (this.eco) { const e = this.groundFor(p, t, tile, null); dk = 1; mag *= e.loss; speed *= e.time; }
+          else if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
           if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
           const D = dAvg * Math.pow(dk, CB.dFall);
           const R = tT / Math.max(1, left);
@@ -3391,12 +3393,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           used = this.tileTime(speed, R, dk, traitor, front.size * thin);
           if (mom0 > 0) {
             const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
-            mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / Math.max(4, width) * fade;
+            mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / Math.max(4, width) * fade * (this.eco ? G.FRONT.mom[0] : 1);
             const k = Math.max(mom, MO.slow);
             loss /= Math.sqrt(k); used /= Math.min(1.25, k);
           }
-          loss *= WAR.loss; used *= WAR.time;
-          const gone = Math.min(tT, D);
+          loss *= WAR.loss * (this.eco ? G.FRONT.die : 1); used *= WAR.time;
+          const gone = Math.min(tT, D * (this.eco ? G.FRONT.die : 1));
           tT -= gone; tN--;
           if (cs) { cs.c = Math.max(0, cs.c - gone); cs.n--; }
         } else {
@@ -3409,6 +3411,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (start > 0 && dt !== undefined) reach = Math.max(reach, 1 - dt / start);
         if (left < 1) { left = 0; done = true; break; }
         if (tile === route.goal) { won = true; done = true; break; }
+        if (this.eco) mom = Math.max(mom, MO.stop);
         if (mom0 > 0 && mom < MO.stop) { done = true; break; }          // out of momentum: it halts here
         add(tile);
       }
@@ -3684,7 +3687,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // halts like one out of momentum, its troops stay as defenders. Before 23.11.2026 it could sit
     // there for minutes paying off one dear tile, with its troops tied up and nothing to see.
     if (at.want > 0) at.took = this.ticks;   // troops still marching up: not stuck
-    if (at.mom !== undefined && this.ticks - (at.took !== undefined ? at.took : at.start) > G.MOMENTUM.stall) {
+    if (at.mom !== undefined && this.ticks - (at.took !== undefined ? at.took : at.start) > G.MOMENTUM.stall * (this.eco ? 3 : 1)) {
       if (a === this.human) this.say('Der Angriff auf ' + t.name + ' steckt fest und hält an', 'warn');
       this.endAttack(at, true);
       return;
@@ -3718,7 +3721,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     at.next = undefined;
     const headLimit = aimed ? at.limit : 0;
     const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
-    const WAR = this.warMul(a, t, narrow, at.prep || 0);
+    const WAR = this.warMul(a, t, narrow, at.prep || 0, at);
     let guard = 0;
     while (budget > 0) {
       if (room && t.lossN >= room) { budget = 0; break; }
@@ -3802,7 +3805,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         // well, then came cheap, and land swung to and fro.)
         let dk = pc ? Math.min(CB.densMax, this.postDens(t, pc)) : 1;
         // «Langes Spiel»: a post holds its ground even when thin, a quiet cell digs in (src/04c_lang.js)
-        if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
+        if (this.eco) { const e = this.groundFor(a, t, tile, at); dk = 1; mag *= e.loss; speed *= e.time; }   // «Rework»: trenches and towns (src/04g_front.js)
+        else if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
         if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
         const R = t.troops / Math.max(1, at.troops);
         loss = this.tileLoss(mag, R, dAvg, dk, pc ? this.postHold(pc) : 1, a.type !== PT.BOT && t.type === PT.BOT, traitor);
@@ -3820,14 +3824,17 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           // («Langes Spiel», 24.12.2026: once at the goal the thrust has broken through and rolls up the land round it on
           // its whole front, which tires it less the longer that is; before, it lay down after some 400 tiles more)
           const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
-          at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
+          at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1) * (this.eco ? G.FRONT.mom[aimed ? 0 : 1] : 1);
           const k = Math.max(at.mom, MO.slow);   // at most half as fast (until 23.11.2026 down to a quarter: a tired wedge froze)
           loss /= Math.sqrt(k); used /= Math.min(1.25, k);
         }
         loss *= WAR.loss; used *= WAR.time;
         if (at.wl !== undefined) { loss *= at.wl; used *= at.wt; }   // «Rework»: tanks, planes, the will to go on (ecoFront)
-        if (pc) this.postTake(t, pc, kc * dAvg * Math.pow(dk, CB.dFall));
-        else t.troops = Math.max(0, t.troops - kc * dAvg);
+        const die = this.eco ? G.FRONT.die : 1, fall = dAvg * die;   // («Rework»: fewer die on both sides)
+        loss *= die;
+        if (pc) this.postTake(t, pc, kc * fall * Math.pow(dk, CB.dFall));
+        else t.troops = Math.max(0, t.troops - kc * fall);
+        if (this.eco) this.ecoLost(t, a, kc, kc * loss, kc * fall);
       } else {
         loss = a.type === PT.BOT ? mag / 10 : mag / 5;
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
@@ -3835,7 +3842,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
       if (room) t.lossN += kc;
       at.taken = (at.taken || 0) + kc;
-      if (t && this.eco) this.ecoLost(t, a, kc);
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
       if (cc >= 0) {
@@ -3846,6 +3852,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       } else this.conquer(a, tile);
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;   // (with cells: the nearest tile of the whole cell)
       if (t && t.tiles < 100) { this.finishOff(a, t); this.endAttack(at, true); return; }
+      if (this.eco && aimed && at.mom < G.MOMENTUM.stop) at.mom = G.MOMENTUM.stop;   // («Rework»: a wedge under way goes on as long as it has troops)
       if (at.mom !== undefined && at.mom < G.MOMENTUM.stop) {
         // out of momentum: the attack halts, and those still in it stay as defenders of what they took
         if (a === this.human) this.say('Der Angriff auf ' + t.name + ' hat keinen Schwung mehr', 'warn');
@@ -4518,7 +4525,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'gr': case 'grl': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -6425,6 +6432,34 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 309, date: '26.12.2026', title: 'Rework: Späher melden, wenn sich Truppen sammeln', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Ein Land greift nicht mehr aus dem Nichts an: Es sammelt vorher 25 bis 45 Sekunden lang Truppen. Mit den Grenzspähern (Forschung, Raketen und Abwehr), einem Radar oder einem Spion siehst du ein rotes Zeichen an der Stelle und hast Zeit, dort Gräben zu ziehen. Hier sammelt Varnholm im Osten.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 500000, gold: 60000000, build: [[UT.CITY, 80, 80, 12], [UT.CITY, 120, 60, 8], [UT.FACTORY, 60, 110, 6]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 600000, gold: 60000000, build: [[UT.CITY, 210, 80, 12], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [140, 80, 5],
+      loop: [3, 1, function (Q, k) {
+        const g = Q.g, p = Q.foe[0], e = p.gath;
+        if (k === 1) g.techDone(Q.me, 'Lspaeh1');
+        if (k % 75 === 1) g.gather(p, Q.me); else if (e && g.ticks >= e.at) { p.gath = null; g.attack(p, Q.me.id, p.troops * 0.4, -1, 80 * g.W + 118, 2); }
+      }]
+    },
+    {
+      n: 308, date: '26.12.2026', title: 'Rework: Gräben zeichnen, statt überall ein unsichtbarer Schild', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Der Krieg an Land ist neu. Offenes Land fällt zügig, langsam wird es nur dort, wo jemand verteidigt: in Gräben und in grossen Städten. Drück V oder «Graben ziehen» und zeichne eine Linie. Mit Forschung stehen Geschütze darin. Haubitzen, Bomben und A-10 brechen Gräben auf. Auf beiden Seiten sterben weniger Truppen. Ein Angriff auf der ganzen Front mit wenig Truppen kostet viel, ein Keil ist besser. Klick oben links auf die Kriegskosten: Dort steht, wie der Krieg läuft und was dir fehlt.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 80, 80, 14], [UT.CITY, 120, 50, 10], [UT.FACTORY, 60, 110, 8], [3.5, 110, 100, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 700000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [150, 80, 6],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], w = 75, l = [], m = []; p.tech = {}; f.tech = {};
+        for (const k of ['Lwehr1', 'Lartil1', 'Lerdk1', 'Langriff1']) g.techDone(p, k); for (const k of ['Lwehr1', 'Lartil1']) g.techDone(f, k);
+        for (let i = 0; i < 15; i++) { l.push((12 + i) * w + 39 + (i > 4 && i < 10 ? 1 : 0)); m.push((13 + i) * w + 35 - (i > 8 ? 1 : 0)); }
+        g.trench(f, l); g.trench(p, m); p.cas = 10; p.tank = 10; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+      }]],
+      loop: [25, 70, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 900000); p.cas = 10; p.tank = 10; g.attack(p, f.id, p.troops * 0.45, -1, 82 * g.W + 192, 2, 82 * g.W + 147); }]
+    },
     {
       n: 307, date: '26.12.2026', title: 'Rework: Gegen jede Waffe gibt es eine Antwort', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Schiffe bekommen im Hafen eine Ausrüstung: Geschütze, Flugabwehr, U-Jagd, Landziel-Raketen oder Laser. Jäger greifen Schiffe und Gebäude aus der Ferne an und kämpfen gegeneinander. Tarnflugzeuge sieht nur, wer Tiefenradar oder AWACS hat. Neu ist auch die Flugabwehrkanone: schnell aufgestellt und wieder einzusammeln. Hier greifen Jäger aus dem Süden deinen Träger an, und seine Begleiter wehren sich.',
@@ -13825,6 +13860,229 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
 (function (G) {
   'use strict';
+  // «Rework», plan 8 step 3: the war on land (26.12.2026, doku/welt.md, «Der Krieg an Land»). Only with game.eco.
+  // It is slow where somebody defends, and nowhere else:
+  //   trenches  drawn by hand (p.gr), a limited number, dug in 20 s; with artillery (research) guns stand in them.
+  //             Bombs, A-10s and artillery wear them down, whoever takes the ground levels them
+  //   towns     the higher, the longer the fight for its streets; a bombed town falls faster
+  //   the rest  open land: quicker than before, and fewer die on both sides. No digging in by itself, no density
+  //   shape     a wedge or a section is the normal attack; the whole front costs dear unless nearly all go along
+  //   A-10      circle over the own attacks (p.cas): trenches hold less; flak and guns bring them down
+  //   record    p.wst: losses, gold and land of every war of a person, for the window «Krieg»
+  //   warning   a nation gathers its troops before it strikes (p.gath); border scouts, radar or a spy see it
+  const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within;
+  const F_ = G.FRONT = {
+    cell: 4, ticks: 200, price: 12000, more: 40, room: 30, city: 0.8, back: 120,   // tiles of a side, digging, price (+100 % every `more`), how many, tiles behind the front
+    loss: 1.6, time: 3.6, near: 0.75,        // a finished trench: losses x (1 + loss), time x (1 + time); the cells beside it
+    wire: 0.15, guns: 0.15, how: 0.25,       // research: barbed wire, guns in the trenches, howitzers against them
+    heal: 0.04, bomb: 0.9,     // strength back every 10 s; a bomb takes so much
+    town: [4, 0.25, 14], tLoss: [0.012, 0.7], tTime: [0.045, 2.6],   // reach by level, losses and time per level, at most
+    open: [1.7, 0.9], die: 0.45, wedge: 0.8, mom: [0.6, 1.3],   // open land (whole front and rolling up, a wedge on its way); how many die; «Bewegungskrieg»; how fast a wedge tires
+    all: 0.55, wide: [0.9, 0.7],             // the whole front: with that share of the army no penalty, else up to (losses, time)
+    cas: [8000, 0.45, 0.12], gather: [250, 200], calm: 2400
+  };
+  const lv = function (g, p, id) { return p ? g.lineLv(p, id) : 0; };
+  // ---------- trenches ----------
+  // p.gr: [cell, tick it was begun, strength 0 to 1, …]; never changed in place, so the page and the look-up see a new one
+  const gridW = function (g) { return Math.ceil(g.W / F_.cell); };
+  Game.prototype.trenchCell = function (t) { const x = t % this.W, C = F_.cell; return Math.floor((t - x) / this.W / C) * gridW(this) + Math.floor(x / C); };
+  // the tile in the middle of a trench cell
+  Game.prototype.trenchTile = function (c) { const w = gridW(this), C = F_.cell, x = Math.min(this.W - 1, (c % w) * C + 2), y = Math.min(this.H - 1, Math.floor(c / w) * C + 2); return y * this.W + x; };
+  Game.prototype.trenchRoom = function (p) { return Math.floor((F_.room + F_.city * p.cityLv) * (lv(this, p, 'ldokb') ? 1.5 : 1)); };
+  Game.prototype.trenchCost = function (p, n) {   // n more
+    const k = lv(this, p, 'ldokb') ? 0.5 : 1, have = p.gr ? p.gr.length / 3 : 0; let s = 0;
+    for (let i = 0; i < n; i++) s += F_.price * (1 + (have + i) / F_.more) * k;
+    return Math.round(s);
+  };
+  const LOOK = new WeakMap();
+  const look = function (p) { let m = LOOK.get(p.gr); if (!m) { m = new Map(); for (let i = 0; i < p.gr.length; i += 3) m.set(p.gr[i], i); LOOK.set(p.gr, m); } return m; };
+  const ready = function (g, a, i) { return within((g.ticks - a[i + 1]) / F_.ticks, 0, 1) * a[i + 2]; };
+  Game.prototype.trenchHas = function (p, c) { return !!(p.gr && p.gr.length && look(p).has(c)); };
+  // how strong the trench is that covers this tile, 0 to 1
+  Game.prototype.trenchAt = function (p, t) {
+    if (!p.gr || !p.gr.length) return 0;
+    const m = look(p), w = gridW(this), c = this.trenchCell(t); let i = m.get(c), s = i === undefined ? 0 : ready(this, p.gr, i);
+    if (s < F_.near) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) { i = m.get(c + dy * w + dx); if (i !== undefined) s = Math.max(s, F_.near * ready(this, p.gr, i)); }
+    return s;
+  };
+  // Order gr: dig at these cells, or fill them in (x)
+  Game.prototype.trench = function (p, cells, off) {
+    if (!Array.isArray(cells) || !cells.length || cells.length > 400) return 'Nicht möglich';
+    if (off) { if (!p.gr) return ''; const cut = new Set(cells), out = []; for (let i = 0; i < p.gr.length; i += 3) if (!cut.has(p.gr[i])) out.push(p.gr[i], p.gr[i + 1], p.gr[i + 2]); p.gr = out; return ''; }
+    const out = (p.gr || []).slice(), have = new Set(), room = this.trenchRoom(p), max = gridW(this) * Math.ceil(this.H / F_.cell); let n = 0, why = '';
+    for (let i = 0; i < out.length; i += 3) have.add(out[i]);
+    for (const e of cells) {
+      const c = Math.floor(+e); if (!(c >= 0 && c < max) || have.has(c)) continue;
+      if (this.owner[this.trenchTile(c)] !== p.id) { why = why || 'Gräben gehen nur auf eigenem Land'; continue; }
+      if (out.length / 3 >= room) { why = 'Mehr Gräben gehen nicht: Städte ausbauen oder alte zuschütten'; break; }
+      const cost = Math.round(F_.price * (1 + out.length / 3 / F_.more) * (lv(this, p, 'ldokb') ? 0.5 : 1));
+      if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) { if (p.gold < cost) { why = 'Zu wenig Gold'; break; } this.spend(p, 'arms', cost); }
+      have.add(c); out.push(c, this.ticks, 1); n++;
+    }
+    if (n) p.gr = out;
+    return n ? '' : why || 'Dort ist schon ein Graben';
+  };
+  // A line one cell behind the border to q, towns first: for nations and for the button «Grenze sichern»
+  Game.prototype.trenchLine = function (p, q, max) {
+    const own = this.owner, W = this.W, H = this.H, w = gridW(this), edge = new Set();
+    for (const t of p.border) { const x = t % W; if ((x > 0 && own[t - 1] === q.id) || (x < W - 1 && own[t + 1] === q.id) || (t >= W && own[t - W] === q.id) || (t < W * (H - 1) && own[t + W] === q.id)) edge.add(this.trenchCell(t)); }
+    const ring = new Set();
+    for (const c of edge) for (const d of [1, -1, w, -w]) { const n = c + d; if (n >= 0 && !edge.has(n) && !ring.has(n) && !this.trenchHas(p, n) && own[this.trenchTile(n)] === p.id) ring.add(n); }
+    if (ring.size <= max) return Array.from(ring);
+    const towns = p.units.filter(function (u) { return u.type === UT.CITY; }), C = F_.cell, l = [];
+    for (const c of ring) { const x = (c % w) * C, y = Math.floor(c / w) * C; let b = 1e12; for (const u of towns) b = Math.min(b, ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y)) / (1 + u.level)); l.push([b, c]); }
+    l.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    return l.slice(0, max).map(function (e) { return e[1]; });
+  };
+  // Something hit the ground at (x, y): the trenches within r tiles lose `hit` of their strength
+  Game.prototype.trenchHit = function (x, y, r, hit) {
+    const w = gridW(this), C = F_.cell, ps = this.players;
+    for (let i = 1; i < ps.length; i++) {
+      const p = ps[i], a = p.gr; if (!p.alive || !a || !a.length) continue;
+      let out = null;
+      for (let k = 0; k < a.length; k += 3) { const dx = (a[k] % w) * C + 2 - x, dy = Math.floor(a[k] / w) * C + 2 - y; if (dx * dx + dy * dy <= r * r) { if (!out) out = a.slice(); out[k + 2] = Math.max(0.05, Math.round((a[k + 2] - hit) * 100) / 100); } }
+      if (out) p.gr = out;
+    }
+  };
+  const boom0 = Game.prototype.detonate;
+  Game.prototype.detonate = function (u) {
+    if (this.eco) this.trenchHit(u.dx, u.dy, Math.max(G.blastR(this.R, u.type)[1], F_.cell), F_.bomb);
+    return boom0.call(this, u);
+  };
+  // every second: trenches on lost ground are gone, damaged ones are mended
+  Game.prototype.trenchTick = function () {
+    const ps = this.players, T = this.ticks;
+    for (let i = 1; i < ps.length; i++) {
+      const p = ps[i], a = p.gr; if (!a || !a.length) continue;
+      if (!p.alive) { p.gr = []; continue; }
+      const heal = (T + i * 10) % 100 < 10; let lost = false, hurt = false;
+      for (let k = 0; k < a.length; k += 3) { if (this.owner[this.trenchTile(a[k])] !== p.id) lost = true; else if (heal && a[k + 2] < 1) hurt = true; }
+      if (!lost && !hurt) continue;
+      const out = [];
+      for (let k = 0; k < a.length; k += 3) if (this.owner[this.trenchTile(a[k])] === p.id) out.push(a[k], a[k + 1], heal ? Math.min(1, Math.round((a[k + 2] + F_.heal) * 100) / 100) : a[k + 2]);
+      p.gr = out;
+    }
+  };
+
+  // ---------- what the ground does to an attack of a on t (tickAttack, thrustEstimate) ----------
+  const E = { loss: 1, time: 1, trench: 0, town: 0 };
+  Game.prototype.townR = function (level) { return within(F_.town[0] + F_.town[1] * level, 0, F_.town[2]) * Math.max(0.6, this.S || 1); };
+  const towns = function (g, t) {   // t's towns, looked up once a second
+    if (t.twT === g.ticks - g.ticks % 10 && t.tw) return t.tw;
+    t.twT = g.ticks - g.ticks % 10; t.tw = [];
+    for (const u of t.units) if (u.type === UT.CITY && u.built && u.level > 4) t.tw.push(u);
+    return t.tw;
+  };
+  Game.prototype.groundFor = function (a, t, tile, at) {
+    E.loss = 1; E.trench = E.town = 0; const k = t.type === PT.BOT ? 0.75 : F_.open[at && (at.goal < 0 || at.reached) ? 0 : 1]; E.time = k;
+    if (t.type === PT.BOT) return E;
+    let s = this.trenchAt(t, tile);
+    if (s > 0) {
+      const how = within(lv(this, a, 'artil') - 1, 0, 2), air = at && at.cas || 0, ka = at && at.ka || 0;
+      s *= (1 - F_.how * how) * (1 - F_.cas[1] * air) * (1 - 0.25 * ka) * (1 + F_.wire * Math.min(1, lv(this, t, 'wehr')));
+      E.trench = s; E.loss += (F_.loss + F_.guns * Math.min(1, lv(this, t, 'artil'))) * s; E.time += k * F_.time * s;
+    }
+    const x = tile % this.W, y = (tile - x) / this.W;
+    for (const u of towns(this, t)) {
+      const r = this.townR(u.level), dx = u.x - x, dy = u.y - y;
+      if (dx * dx + dy * dy <= r * r) { E.town = u.level; E.loss += Math.min(F_.tLoss[1], F_.tLoss[0] * u.level); E.time += k * Math.min(F_.tTime[1], F_.tTime[0] * u.level); break; }
+    }
+    return E;
+  };
+  // the shape of an attack: the whole front costs dear, unless nearly the whole army goes along
+  const mul0 = Game.prototype.warMul, M = { loss: 1, time: 1 };
+  Game.prototype.warMul = function (a, t, narrow, prep, at) {
+    if (!this.eco || !t) return mul0.call(this, a, t, narrow, prep);
+    const o = mul0.call(this, a, t, true, prep); M.loss = o.loss; M.time = o.time;
+    if (t.type === PT.BOT) return M;
+    if (narrow) { if (lv(this, a, 'ldoka')) M.time *= F_.wedge; return M; }
+    const r = 0.4 + 0.6 * this.langRamp(), q = r * within(1 - (at ? at.part === undefined ? 0.5 : at.part : 0.2) / F_.all, 0, 1);
+    M.loss *= 1 + F_.wide[0] * q; M.time *= 1 + F_.wide[1] * q;
+    return M;
+  };
+  // ---------- once a second for every attack on a realm: its share of the army, the A-10s over it ----------
+  const front0 = Game.prototype.ecoFront;
+  Game.prototype.ecoFront = function (at) {
+    front0.call(this, at);
+    const a = at.a, t = this.players[at.tid]; if (!t || !a.alive || !t.alive) return;
+    let sum = 0; for (const o of a.out) if (o.active && o.tid) sum += o.troops;
+    at.part = Math.round(100 * at.troops / Math.max(1, a.troops + sum)) / 100;
+    { const c = at.goal >= 0 && !at.reached ? this.headOf(at) : this.anyFront(at); if (c >= 0) { at.cx = c % this.W; at.cy = (c / this.W) | 0; } }
+    at.ka = Math.round(100 * within((at.tk || 0) * G.WELT.tankPer / Math.max(1, at.troops), 0, 1)) / 100;
+    if (!(a.cas >= 1) || this.dry(a) || t.type === PT.BOT) { at.cas = 0; return; }
+    at.cas = Math.round(100 * within(a.cas * at.troops / Math.max(1, sum) * F_.cas[0] / Math.max(1, at.troops), 0, 1)) / 100;
+    // what stands below and shoots: one more flak or gun, more of them lost (guns are made for it)
+    if (at.cx === undefined) return;
+    const x = at.cx, y = at.cy; let flak = 0;
+    for (const u of t.units) if (u.type === UT.SAM && u.built && (!u.cls || u.cls === 3)) { const r = this.samRange(u) * (u.cls ? 1.5 : 1); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) flak += u.cls ? 2 : 1; }
+    if (flak) {
+      const share = at.troops / Math.max(1, sum), n = Math.min(a.cas * share, F_.cas[2] * flak * share * (lv(this, a, 'erdk') > 1 ? 0.5 : 1) / 10);
+      at.cas = Math.round(100 * at.cas / (1 + 0.25 * flak)) / 100; a.cas = Math.max(0, a.cas - n); a.casOut = (a.casOut || 0) + n;
+      if (a.casOut >= 1) { a.casOut -= 1; if (a === this.human) this.say('Eine A-10 ist über ' + t.name + ' abgeschossen worden', 'warn'); this.emit({ k: 'cas', x: x, y: y, p: a.id }); }
+    }
+  };
+  // the tip of a wedge on its way
+  Game.prototype.headOf = function (at) { const P = at.path; if (P) for (let i = P.length - 1; i >= 0; i--) if (this.owner[P[i]] === at.a.id) return P[i]; return this.anyFront(at); };
+  Game.prototype.anyFront = function (at) { if (at.front) for (const t of at.front) return t; return -1; };
+
+  // ---------- the record of a war ----------
+  // p.wst[enemy] = { t: begun, at: last fight, lost, kill, gold, won, gone, h: [tick, lost, kill, land won, …] every 10 s }
+  Game.prototype.warRec = function (p, q) {
+    if (p.type !== PT.HUMAN || q.type === PT.BOT) return null;
+    const m = p.wst || (p.wst = {}); let r = m[q.id];
+    if (!r || this.ticks - r.at > F_.calm) r = m[q.id] = { t: this.ticks, at: this.ticks, lost: 0, kill: 0, gold: 0, won: 0, gone: 0, h: [] };
+    r.at = this.ticks; return r;
+  };
+  const lost0 = Game.prototype.ecoLost;
+  Game.prototype.ecoLost = function (t, a, n, dead, kill) {
+    lost0.call(this, t, a, n);
+    if (!(dead >= 0)) return;
+    const ra = this.warRec(a, t), rt = this.warRec(t, a);
+    if (ra) { ra.lost += dead; ra.kill += kill; ra.won += n; }
+    if (rt) { rt.lost += kill; rt.kill += dead; rt.gone += n; }
+  };
+  Game.prototype.warTick = function () {
+    for (const p of this.players) if (p && p.wst) for (const id in p.wst) { const r = p.wst[id]; if (this.ticks - r.at < 300) r.h = r.h.concat([this.ticks, Math.round(r.lost), Math.round(r.kill), r.won - r.gone]).slice(-480); }
+  };
+  const pay0 = Game.prototype.warPay;
+  Game.prototype.warPay = function (at, a, t) {
+    if (!this.eco) return pay0.call(this, at, a, t);
+    const g0 = a.gold; pay0.call(this, at, a, t);
+    if (a.type === PT.HUMAN) { const r = this.warRec(a, t); if (r) r.gold += Math.max(0, g0 - a.gold); }
+  };
+
+  // ---------- a nation gathers before it strikes ----------
+  // p.gath = { q, at: when it strikes, x, y: where }. Who can see it: border scouts, a spy or a radar in reach.
+  Game.prototype.gather = function (p, q) {
+    let n = 0, sx = 0, sy = 0; const W = this.W, own = this.owner;
+    for (const t of q.border) { const x = t % W; if (own[t - 1] === p.id || own[t + 1] === p.id || own[t - W] === p.id || own[t + W] === p.id) { n++; if (n === 1 || this.rng.chance(n)) { sx = x; sy = (t - x) / W; } } }
+    if (!n) return false;
+    p.gath = { q: q.id, at: this.ticks + F_.gather[0] + this.rng.int(0, F_.gather[1]), x: sx, y: sy, by: this.sees(q, p, sx, sy) ? 1 : 0 };
+    if (q === this.human && p.gath.by) { this.say(p.name + ' sammelt Truppen an deiner Grenze', 'warn'); this.emit({ k: 'mass', p: q.id, q: p.id, x: sx, y: sy }); }
+    return true;
+  };
+  Game.prototype.sees = function (p, q, x, y) {
+    if (lv(this, p, 'spaeh') || (this.knows && this.knows(p, q))) return true;
+    for (const u of p.units) if (u.type === UT.SAM && u.cls === 2 && u.built) { const r = this.radarRange(u); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) return true; }
+    return false;
+  };
+
+  const tick0 = Game.prototype.ecoTick;
+  Game.prototype.ecoTick = function () {
+    tick0.call(this);
+    if (this.ticks % 10 === 3) this.trenchTick();
+    if (this.ticks % 100 === 47) this.warTick();
+  };
+  const exec0 = Game.prototype.ecoExec;
+  Game.prototype.ecoExec = function (p, c, q) {
+    if (c.k === 'gr') return this.trench(p, c.c, !!c.x);
+    if (c.k === 'grl') { const e = this.players[c.q | 0]; if (!e || e === p || !e.alive) return 'Nicht möglich'; const l = this.trenchLine(p, e, Math.max(0, this.trenchRoom(p) - (p.gr ? p.gr.length / 3 : 0))); return l.length ? this.trench(p, l) : 'Keine gemeinsame Grenze ohne Graben'; }
+    return exec0.call(this, p, c, q);
+  };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
   const Math = G.M;   // same results on every device, see 00_util.js
   G.AI_REACT = 40;    // ticks before a nation answers an attack on it (strikeBack)
   const PT = G.PT, UT = G.UT;
@@ -14697,6 +14955,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target, g, p) * G.AI_WAR_SECS));
     if (target.type === PT.BOT) troops = Math.min(troops, target.troops * 3 + 2000);
     if (troops < 1 || this.tooFew(target, troops)) return false;
+    // before a new blow against a realm it gathers its troops at the border, and who looks sees it (src/04g_front.js)
+    if (target.type !== PT.BOT && !p.out.some(function (a) { return a.active && a.tid === target.id; }) && !p.inc.some(function (a) { return a.active && a.a === target; })) {
+      const e = p.gath;
+      if (!e || e.q !== target.id || g.ticks > e.at + 600) { if (g.gather(p, target)) return true; }
+      else if (g.ticks < e.at) return true;
+      p.gath = null;
+    }
     // a planned blow against a realm that holds: two in three attacks go for a city as a wedge
     if (target.type !== PT.BOT && g.rng.int(0, 3)) {
       let best = null, bd = Infinity; const c = (p.x0 + p.x1) / 2, e = (p.y0 + p.y1) / 2;
@@ -14775,9 +15040,21 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const s of g.map.sites) if (g.owner[s.t] === p.id) this.sitesL.push(s);
     return this.sitesL;
   };
+  // Trenches (src/04g_front.js): against whoever attacks, gathers or is much stronger next door, towns first
+  A.digIn = function () {
+    const g = this.g, p = this.p, T = g.ticks;
+    if (T < (this.digT || 0)) return; this.digT = T + 300 + g.rng.int(0, 200);
+    const free = g.trenchRoom(p) - (p.gr ? p.gr.length / 3 : 0); if (free < 1 || T - g.playStart < 3000) return;
+    let q = null; for (const a of p.inc) if (a.active && a.a.type !== PT.BOT && !g.guardOf(a, p) && (!q || a.a.troops > q.troops)) q = a.a;
+    if (!q) { const ids = g.neighbors(p).ids; for (const id of ids) { const o = g.players[id]; if (o.type === PT.BOT || g.friendly(p, o)) continue; if ((o.gath && o.gath.q === p.id && o.gath.by) || g.atWar(p, o) || (o.troops > p.troops * 1.3 && T - g.playStart > 7200)) if (!q || o.troops > q.troops) q = o; } }
+    if (!q) return;
+    const n = Math.min(free, 12, Math.floor(p.gold * 0.3 / Math.max(1, g.trenchCost(p, 1)))); if (n < 2) return;
+    const l = g.trenchLine(p, q, n); if (l.length) g.trench(p, l);
+  };
   A.plan = function () {
     const g = this.g, p = this.p, r = g.rng, T = g.ticks, self = this, d = g.opts.difficulty;
     if (!g.eco) return plan0.call(this);
+    this.digIn();
     if (this.lean === undefined) { this.lean = r.int(0, P_.lean.length); this.skip = {}; this.armsG = 0; this.planT = T; }
     const inc = (p.income || 0) * 60, min = (T - g.playStart) / 600, war = this.atWar(), lean = P_.lean[this.lean];
     const share = war ? P_.war : min < 8 ? P_.arms[0] : P_.arms[0] + (P_.arms[1] - P_.arms[0]) * within((min - 8) / 12, 0, 1) + (P_.arms[2] - P_.arms[1]) * within((min - 20) / 25, 0, 1);
@@ -14905,7 +15182,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN']);
+  const SKIP_PLAYER = new Set(['tw', 'twT', 'lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
   const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'finM']));
@@ -27618,7 +27895,7 @@ G.OBEN_FNS.push(function () {
   p.crane = function (x, y, len) { this.at(x, y, 0, () => { this.rect(-5, -5, 1.6, 10, K.yel, 9); this.rect(3.4, -5, 1.6, 10, K.yel, 9); this.rect(-5, -4, 10, 1.6, tone(K.yel, -0.1), 10); this.rect(-1.6, -len * 0.42, 3.2, len, (u, v) => Math.floor((v + 99) / 3) % 2 ? K.yel : 0x3b3b46, 16); this.rect(-2.6, -len * 0.42, 5.2, 4, K.white, 17); }); };
   // ---------------------------------------------------------------- the moving ones: ships and planes of the game, bow or nose at +x
   // their length in picture pixels (24 per tile of OpenFront's map: as long as they are drawn, 06m_real.js LEN)
-  const U = O.UNITS = { boat: 46, trade0: 65, trade1: 84, trade2: 112, war0: 79, war1: 122, war2: 81, war3: 144, war4: 86, war5: 81, fighter: 45, bomber: 96, stealth: 55, recon: 46, cargo: 91, dozer: 12 };
+  const U = O.UNITS = { boat: 46, trade0: 65, trade1: 84, trade2: 112, war0: 79, war1: 122, war2: 81, war3: 144, war4: 86, war5: 81, fighter: 45, bomber: 96, stealth: 55, recon: 46, cargo: 91, cas: 48, dozer: 12 };
   // the models of «Rework» (src/04e_stufen.js): fighter1 … stealth3, each its own shape at the scale of its kind
   for (const e of [['fighter', 5], ['bomber', 4], ['stealth', 3]]) for (let i = 1; i <= e[1]; i++) U[e[0] + i] = U[e[0]];
   const HL = 0x9aa6b6, DK = 0x7c8899;
@@ -27681,6 +27958,14 @@ G.OBEN_FNS.push(function () {
   const jetPipe = function (q, x, y, r, z) { q.rect(x - 1.4, y - r, 3, 2 * r, K.black, z); q.rect(x - 1.8, y - r * 0.5, 1, r, 0x7a4a3a, z + 0.1); };
   const engine = function (q, x, y, l, w, c, z) { for (const sd of [-1, 1]) { q.rect(x - l, sd * y - w / 2, l, w, tone(c, -0.2), z); q.rect(x - 1.6, sd * y - w / 2, 1.6, w, K.black, z + 0.1); q.rect(x - l, sd * y - w / 2, 1, w, K.navy, z + 0.1); } };
   Object.assign(UNIT, {
+    // A-10 Warthog: long straight wings, two round engines high at the back, a twin tail, the gun in the nose
+    cas: function (q) {
+      const c = 0x7d8791, h = 3;
+      pair(q, [4, 2.6, 3, 24, -3, 24.6, -5, 2.6], c, h); pair(q, [2.900, 20.6, 2.8, 24, -3, 24.6, -3, 20.6], OWNER, h + 0.1); for (const sd of [-1, 1]) q.rect(-3, sd * 9 - 1.2, 9, 2.4, tone(c, -0.22), h + 0.4);
+      pair(q, [-17, 1, -17.6, 9.6, -21.4, 9.6, -21.4, 1], c, h, -0.08);
+      trunk(q, [22, 0, 20, 1.7, 13, 2.6, -8, 2.6, -21, 1.2, -22, 0], c, h + 1.4); q.line(20, 0.5, 24.4, 0.5, 1.2, K.black, h + 1.6); canopy(q, 9.5, 16, 1.7, h + 2.4);
+      for (const sd of [-1, 1]) { q.rect(-15, sd * 4.2 - 2.2, 9.6, 4.4, tone(c, 0.06), h + 3); q.rect(-6.4, sd * 4.2 - 1.8, 1.2, 3.6, K.black, h + 3.1); q.rect(-15.6, sd * 4.2 - 1.4, 1.2, 2.8, K.black, h + 3.1); q.line(-17, sd * 9.6, -21.6, sd * 9.6, 1.6, tone(c, -0.34), h + 5); }
+    },
     // F-4 Phantom: heavy, olive in patches, clipped wings, the tailplane far back, a black nose, one fin
     fighter1: function (q) {
       const c = 0x76804f, h = 3;
@@ -28753,7 +29038,7 @@ G.OBEN_FNS[1]();
     const cv = document.createElement('canvas'); cv.width = e.cv.width; cv.height = e.cv.height; const c = cv.getContext('2d'); c.drawImage(e.cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#1c183e'; c.fillRect(0, 0, cv.width, cv.height);
     return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a });
   }
-  const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
+  const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1, cas: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
     const l = O.UNITS[kind]; if (!l) return false;
     if (sh === 1) return true;   // on the water: in the picture
@@ -28992,7 +29277,7 @@ G.OBEN_FNS[1]();
     const n = 5, sw = w / n; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
     for (let i = 0; i < n; i++) { const d = Math.sin(now / 330 - i * 1.05) * h * 0.028 * (i + 0.4), a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h); }
   }
-  W.banner = banner;
+  W.banner = banner; W.thing = thing; W.skin = skin;   // (for src/07g_krieg.js)
   // everything that moves on a place. Models: a Patriot battery's launchers standing about their radar, an
   // S-400's turning one, a Minuteman's lid sliding off, a Topol's container rising while it is armed, quay
   // cranes with their trolleys, a lighthouse, a submarine slipping out of its pen, helicopters on their pads
@@ -31811,6 +32096,7 @@ G.OBEN_FNS[1]();
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
     PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
+    if (g.eco && G.Krieg) G.Krieg.ground(ctx, g, z, ox, oy, this, now, this.dpr);   // «Rework»: trenches (src/07g_krieg.js)
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (G.Anlagen && PIXV && (g.res || g.markt) && z >= G.RES.ZOOM) G.Anlagen.draw(ctx, g, z, ox, oy, this.cw, this.ch, this.dpr, now);   // 25.12.2026: the plants as pictures (src/06w_anlagen.js)
@@ -31823,6 +32109,7 @@ G.OBEN_FNS[1]();
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
+    if (g.eco && G.Krieg) G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr);
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
@@ -38952,6 +39239,7 @@ G.OBEN_FNS[1]();
     if (RES && !game.res && !game.markt && !opts.level) setTimeout(function () { addMsg(opts.res || opts.markt ? 'Rohstoffe gibt es nur auf der Erde. Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
     if (G.Markt) G.Markt.shown(game);
     if (G.Welt) G.Welt.hide();
+    if (G.Krieg) G.Krieg.reset();
     view.cam.z = within(Math.max(view.cw / map.W, view.ch / map.H) * 0.5, view.cam.z, 4);
     $('modal').hidden = true; modalKind = '';
     $('hud').hidden = false; $('spawnBar').hidden = false; $('ctrl').hidden = true; $('lb').hidden = true; $('aimBar').hidden = true;
@@ -39301,6 +39589,7 @@ G.OBEN_FNS[1]();
     }
     $('clock').textContent = clock((T - game.playStart) / 10);
     if (game.markt && G.Markt) G.Markt.hud(game);
+    if (G.Krieg) G.Krieg.hud(game);
     if (G.Welt) { if (game.eco) G.Welt.hud(game); else G.Welt.hide(); }   // «Rework»: goods, money, planes (src/07e_welt.js)
     renderHotbar();
     if (game.lang) showEvac();
@@ -39401,7 +39690,7 @@ G.OBEN_FNS[1]();
     if (!(sum > 0) && !(rate > 0)) { if (!box.hidden) { box.hidden = true; warShown = ''; } return rate; }
     const on = T - (h.warLast || 0) <= G.LANG.warReset, dry = T - (h.warDry || -1e9) <= 20;
     const now = on ? (dry ? 'Kein Gold: der Angriff schrumpft' : 'Krieg −' + fmt(h.warNow || 0) + (rate > 0 ? ' · −' + fmt(rate) + '/s' : '')) : '';
-    const tot = 'Kriegskosten gesamt ' + fmt(sum);
+    const tot = 'Kriegskosten gesamt ' + fmt(sum) + (game.eco ? ' · mehr' : '');
     const key = now + '|' + tot;
     if (key !== warShown) {
       warShown = key; box.hidden = false;
@@ -41317,7 +41606,7 @@ G.OBEN_FNS[1]();
       row('+ / −', 'Rechts am Rand: einmal ziehen, lange drücken bleibt an') + row('2× tippen', 'und halten: verdichten') + row(K('N'), 'Aufstellung mit allem');
     h += '<h4>Bauen</h4>' + row(K('U'), 'Gebäude unter der Maus ausbauen') + row(K('Shift') + K('1') + '–' + K('6'), 'Nächstes dieser Art ausbauen') + row(K('Strg') + ' Klick', 'Baumenü') +
       (game && game.lang ? row(K('R'), 'Nächste Gruppe: Gebäude, Raketen, Schiffe, Flugzeuge') + row(K('Shift') + K('R'), 'Gruppe zurück') + row(K('1') + '–' + K('0'), 'In der Gruppe wählen') +
-        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), '«Los»: Pfeile und Schläge zusammen') + (PIX ? row(K('M'), 'Planansicht mit Höhenlinien') : '') : '') +
+        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), '«Los»: Pfeile und Schläge zusammen') + (PIX ? row(K('M'), 'Planansicht mit Höhenlinien') + (game.eco ? row(K('V'), 'Gräben ziehen') : '') : '') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
       (PIX ? row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
@@ -41849,6 +42138,7 @@ G.OBEN_FNS[1]();
       if (k === 'n') { if (game.netz && handOk()) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
       if (k === 'm') { if (!e.repeat) planToggle(); return; }
+      if (k === 'v' && G.Krieg && game.eco) { if (!e.repeat) G.Krieg.tool(); return; }
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz && handOk()) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
@@ -42005,6 +42295,8 @@ G.OBEN_FNS[1]();
     });
     $('ratio').addEventListener('input', function () { setRatio(+this.value); });
     $('bGo').addEventListener('click', function () { launchPlans(); });
+    $('bDig').addEventListener('click', function () { if (G.Krieg) G.Krieg.tool(); });
+    $('warBox').addEventListener('click', function () { if (game && game.eco && G.Welt) G.Welt.open('krieg'); });
     $('bPlan').addEventListener('click', function () { planToggle(); });
     $('modes').addEventListener('click', function (e) { const b = e.target.closest('button[data-w]'); if (b) { setThrust(+b.dataset.w); snd('ui'); } });
     $('thrustCard').addEventListener('click', function (e) {
@@ -42799,7 +43091,7 @@ G.OBEN_FNS[1]();
   const $ = function (id) { return document.getElementById(id); }, UT = G.UT, PT = G.PT;
   const fmt = function (v) { return G.fmt(v); }, STOCK = ['oel', 'stahl', 'elek'];
   const FONT = '"Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
-  const PAGES = [['fin', 'Finanzen', 'gold'], ['gut', 'Güter', 'factory'], ['handel', 'Handel', 'port'], ['armee', 'Armee', 'sword']];
+  const PAGES = [['fin', 'Finanzen', 'gold'], ['gut', 'Güter', 'factory'], ['handel', 'Handel', 'port'], ['armee', 'Armee', 'troops'], ['krieg', 'Krieg', 'sword']];
   let page = 'fin', sign = 'oel';
   const mio = function (v) { return (v < 0 ? '−' : '+') + fmt(Math.abs(Math.round(v))); };
   const esc = function (s) { return G.ui.esc(s); };
@@ -43035,7 +43327,7 @@ G.OBEN_FNS[1]();
       [['', 'Normal'], ['band', 'Fliessband <small>25 % mehr, auch mehr Material</small>'], ['spar', 'Sparsam <small>45 % weniger Material</small>']].map(function (o) { return btn('opt:' + u.id + ':' + o[0], o[1]).replace('<button', '<button aria-pressed="' + ((u.opt || '') === o[0]) + '"'); }).join('')) + '</div>';
     return s + '<small class="notes">Je mehr du von einem Produkt machst, desto bekannter wird deine Marke (bis +30 %). Machen alle dasselbe, fällt der Preis. Ab Stufe ' + S.fine[0] + ' und ' + S.fine[1] + ' kommen bessere Produkte.</small>';
   }
-  const VIEW = { fin: fin, gut: gut, handel: handel, armee: armee };
+  const VIEW = { fin: fin, gut: gut, handel: handel, armee: armee, krieg: function (g, h) { return G.Krieg.page(g, h); } };
   function html(g) {
     return '<div id="weCard"><button type="button" class="tx" data-act="close" aria-label="Schliessen">' + G.ui.svg('close', 18) + '</button><div class="wtabs">' + PAGES.map(function (p) {
       return '<button type="button" data-act="we:page:' + p[0] + '" aria-pressed="' + (page === p[0]) + '">' + G.ui.svg(p[2], 16) + p[1] + '</button>'; }).join('') + '</div>' + VIEW[page](g, g.human) + '</div>';
@@ -43054,6 +43346,8 @@ G.OBEN_FNS[1]();
   function act(what) {
     const a = what.split(':'), g = G.ui.game; if (!g) return;
     switch (a[1]) {
+      case 'dig': G.ui.closeModal(); G.Krieg.tool(true); return;
+      case 'line': order({ k: 'grl', q: +a[2], say: 'Die Grenze wird gesichert' }); break;
       case 'page': page = a[2]; moving = null; refresh(true); $('modalCard').scrollTop = 0; return;
       case 'sign': sign = a[2]; refresh(true); return;
       case 'see': { const s = g.map.sites.find(function (x) { return x.good === a[2] && g.owner[x.t] === g.human.id && !(g.siteLv[x.id] > 0); }); if (s) { G.ui.closeModal(); G.ui.view.flyTo(s.x, s.y, Math.max(G.ui.view.cam.z, 3)); } return; }
@@ -43343,6 +43637,262 @@ G.OBEN_FNS[1]();
     document.head.appendChild(e);
   }
   G.Baum = { html: html, act: act, strong: strong, show: function (id) { act('bm:g:' + id); }, areas: AREAS };
+})(globalThis.G = globalThis.G || {});
+
+// «Rework», plan 8 step 3: the war on land on the screen (rules: src/04g_front.js, doku/welt.md). The tool to draw
+// trenches, the trenches with their guns and soldiers, the A-10s over an attack, the sign where a neighbour gathers its
+// troops, and the page «Krieg» of the window (losses, gold, land, what is missing). Reads the game, never changes it.
+(function (G) {
+  'use strict';
+  const $ = function (id) { return document.getElementById(id); }, UT = G.UT, PT = G.PT, TAU = Math.PI * 2;
+  const fmt = function (v) { return G.fmt(Math.round(v)); }, esc = function (s) { return G.ui.esc(s); };
+  const K = G.Krieg = { on: false };
+  const C = G.FRONT.cell;
+  const rnd = function (a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+
+  // ---------------------------------------------------------------- the tool: draw trenches
+  let off = false, draft = null, bar = null, last = null, down = null, shownBar = '', two = null, nearAt = -1e9, nearL = [];
+  const fingers = new Map();
+  const game = function () { return G.ui && G.ui.game; };
+  K.can = function () { const g = game(); return !!(g && g.eco && g.phase === 'play' && g.human && g.human.alive); };
+  let styled = false;
+  function css() {
+    if (styled) return; styled = true;
+    const st = document.createElement('style');
+    st.textContent = '#digBar{position:absolute;left:50%;bottom:calc(var(--uiPad,10px) + 6px);transform:translateX(-50%);z-index:30;width:min(620px,calc(100% - 20px));padding:10px 12px;display:grid;gap:8px}#digBar[hidden]{display:none}' +
+      '#digBar p{margin:0;font:600 14px var(--display);color:var(--ink)}#digBar p small{color:var(--muted);font-size:12.5px}#digBar div{display:flex;gap:6px;flex-wrap:wrap}' +
+      '#digBar button{min-height:40px;padding:4px 13px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.05);color:var(--ink);font:600 14px var(--display);cursor:pointer}#digBar button small{color:var(--muted)}' +
+      '#digBar button[aria-pressed=true]{border-color:var(--accent);background:rgba(244,183,64,.2)}#digBar .dgo{margin-left:auto;background:var(--accent);color:#1b1405;border-color:transparent}' +
+      'body.digging #ctrl,body.digging #hotbar,body.digging #techFab{visibility:hidden!important}body.digging #cv{cursor:crosshair}' +
+      '.kwBars{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font:600 13.500px var(--display);margin:6px 0}.kwBars i{display:block;height:10px;border-radius:5px;background:var(--c)}.kwBars b{font-variant-numeric:tabular-nums}' +
+      '.kwNum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:8px 0}.kwNum span{padding:6px 9px;border-radius:9px;background:rgba(255,255,255,.05);font:600 12px var(--display);color:var(--muted)}.kwNum b{display:block;font-size:18px;color:var(--ink)}' +
+      '.kwTip{margin:8px 0 2px;padding:7px 10px;border-left:3px solid var(--accent);background:rgba(244,183,64,.1);font-size:13.500px;border-radius:0 8px 8px 0}.kwBox svg.kwLine{display:block;width:100%;height:90px;margin:6px 0}' +
+      '.kwLeg{display:flex;gap:14px;font:600 12px var(--display);color:var(--muted)}.kwLeg i{display:inline-block;width:12px;height:3px;border-radius:2px;background:var(--c);margin-right:5px;vertical-align:middle}';
+    document.head.appendChild(st);
+  }
+  function makeBar() {
+    if (bar) return; css();
+    bar = document.createElement('div'); bar.id = 'digBar'; bar.className = 'panel'; bar.hidden = true; $('cv').parentNode.appendChild(bar);
+    bar.addEventListener('click', function (e) {
+      const b = e.target.closest('button'); if (!b) return; const a = b.dataset.d;
+      if (a === 'end') K.tool(false); else if (a === 'dig') { off = false; paintBar(); } else if (a === 'fill') { off = true; paintBar(); }
+      else if (a[0] === 'l') { G.ui.order({ k: 'grl', q: +a.slice(1), say: 'Die Grenze wird gesichert' }); }
+    });
+    const cv = $('cv');
+    cv.addEventListener('pointerdown', function (e) {
+      if (!K.on || (e.pointerType === 'mouse' && e.button !== 0) || e.shiftKey) return;
+      e.stopImmediatePropagation(); e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ }
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size > 1) { draft = null; last = null; two = null; return; }   // two fingers move the map
+      down = e.pointerId; draft = new Set(); last = null; stroke(e);
+    }, true);
+    cv.addEventListener('pointermove', function (e) {
+      if (!K.on || !fingers.has(e.pointerId)) return;
+      e.stopImmediatePropagation(); fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size > 1) { const p = Array.from(fingers.values()), v = G.ui.view, x = (p[0][0] + p[1][0]) / 2, y = (p[0][1] + p[1][1]) / 2, d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); if (two) { v.pan(x - two[0], y - two[1]); if (Math.abs(d / two[2] - 1) > 0.02) { const r = cv.getBoundingClientRect(), sx = x - r.left, sy = y - r.top; v.zoomTo((sx - v.cw / 2) / v.cam.z + v.cam.x, (sy - v.ch / 2) / v.cam.z + v.cam.y, sx, sy, v.cam.z * d / two[2]); } } two = [x, y, d]; return; }
+      if (e.pointerId === down && draft) stroke(e);
+    }, true);
+    const up = function (e) {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.delete(e.pointerId); if (!K.on) return; e.stopImmediatePropagation();
+      if (e.pointerId !== down) return; down = null;
+      const d = draft; draft = null; last = null; if (e.type !== 'pointerup' || !d || !d.size) return;
+      const g = game(), l = Array.from(d).filter(function (c) { return g.trenchHas(g.human, c) === off; }).slice(0, 400);
+      if (l.length) G.ui.order({ k: 'gr', c: l, x: off ? 1 : 0 });
+    };
+    cv.addEventListener('pointerup', up, true); cv.addEventListener('pointercancel', up, true);
+    document.addEventListener('keydown', function (e) { if (K.on && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); K.tool(false); } }, true);
+  }
+  function stroke(e) {
+    const g = game(), v = G.ui.view, r = $('cv').getBoundingClientRect(), x = (e.clientX - r.left - v.cw / 2) / v.cam.z + v.cam.x, y = (e.clientY - r.top - v.ch / 2) / v.cam.z + v.cam.y;
+    const a = last || [x, y], n = Math.max(1, Math.ceil(Math.hypot(x - a[0], y - a[1]) / (C / 2)));
+    for (let i = 0; i <= n; i++) { const X = Math.floor(a[0] + (x - a[0]) * i / n), Y = Math.floor(a[1] + (y - a[1]) * i / n); if (X >= 0 && Y >= 0 && X < g.W && Y < g.H) { const c = g.trenchCell(Y * g.W + X); if (g.owner[g.trenchTile(c)] === g.human.id) draft.add(c); } }
+    last = [x, y]; paintBar();
+  }
+  function paintBar() {
+    if (!bar || !K.on) return;
+    const g = game(), h = g.human, have = h.gr ? h.gr.length / 3 : 0, room = g.trenchRoom(h);
+    let n = 0; if (draft && !off) for (const c of draft) if (!g.trenchHas(h, c)) n++;
+    if (performance.now() - nearAt > 1500) { nearAt = performance.now(); const nb = g.neighbors(h).ids; nearL = g.players.filter(function (q) { return q && q !== h && q.alive && q.type !== PT.BOT && nb.has(q.id) && !g.friendly(h, q); }); }
+    const near = nearL.filter(function (q) { return q.alive; });
+    near.sort(function (a, b) { return g.atWar(h, b) - g.atWar(h, a) || b.troops - a.troops; });
+    const s = '<p>' + (off ? 'Über Gräben ziehen, um sie zuzuschütten.' : 'Ziehe eine Linie über dein Land. Nur dort wird der Gegner langsam.') + ' <small>' + (have + n) + ' von ' + room + ' Gräben · ' + (n ? 'kostet ' + fmt(g.trenchCost(h, Math.min(n, room - have))) : fmt(g.trenchCost(h, 1)) + ' pro Stück') + '</small></p>' +
+      '<div><button type="button" data-d="dig" aria-pressed="' + !off + '">Graben ziehen</button><button type="button" data-d="fill" aria-pressed="' + off + '">Zuschütten</button>' +
+      near.slice(0, 2).map(function (q) { return '<button type="button" data-d="l' + q.id + '">Grenze zu ' + esc(q.name) + ' sichern</button>'; }).join('') + '<button type="button" class="dgo" data-d="end">Fertig</button></div>';
+    if (s !== shownBar) { shownBar = s; bar.innerHTML = s; }
+  }
+  K.tool = function (on) {
+    if (on === undefined) on = !K.on;
+    if (on && !K.can()) return;
+    if (on) makeBar(); if (!bar) return;
+    K.on = !!on; off = false; draft = null; last = null; down = null; fingers.clear(); shownBar = ''; nearAt = -1e9;
+    bar.hidden = !K.on; document.body.classList.toggle('digging', K.on);
+    if ($('bDig')) $('bDig').setAttribute('aria-pressed', K.on ? 'true' : 'false');
+    paintBar();
+  };
+  K.reset = function () { if (K.on) K.tool(false); SHAPE.clear(); };
+  K.hud = function (g) { if ($('bDig')) $('bDig').hidden = !(g.eco && g.phase === 'play' && g.human.alive); if (K.on) { if (K.can()) paintBar(); else K.tool(false); } };
+
+  // ---------------------------------------------------------------- trenches on the map
+  // Per p.gr (always a new array when something changed): the links between neighbouring cells, as zigzag lines in tiles
+  const SHAPE = new Map();
+  function shape(g, p) {
+    let s = SHAPE.get(p.id); if (s && s.src === p.gr && s.g === g) return s;
+    const w = Math.ceil(g.W / C), at = new Map(), seg = [], gun = [];
+    for (let i = 0; i < p.gr.length; i += 3) at.set(p.gr[i], i);
+    const X = function (c) { return (c % w) * C + 2 + (rnd(c, 1) - 0.5) * 1.1; }, Y = function (c) { return Math.floor(c / w) * C + 2 + (rnd(c, 2) - 0.5) * 1.1; };
+    for (const e of at) {
+      const c = e[0], x = X(c), y = Y(c); let any = false;
+      for (const d of [1, w, w + 1, w - 1, -1, -w, -w - 1, -w + 1]) {
+        if (!at.has(c + d)) continue;
+        if (Math.abs(d) !== 1 && Math.abs(d) !== w && (at.has(c + (d > 0 ? w : -w)) || at.has(c + d - (d > 0 ? w : -w)))) continue;   // (a corner cell joins them already)
+        any = true; if (d > 0) seg.push([x, y, X(c + d), Y(c + d), e[1], c]);
+      }
+      if (!any) seg.push([x - 1.7, y, x + 1.7, y, e[1], c]);
+      if ((c % w + 2 * Math.floor(c / w)) % 3 === 0) gun.push([x, y, c, e[1]]);
+    }
+    s = { src: p.gr, g: g, seg: seg, gun: gun, w: w, X: X, Y: Y }; SHAPE.set(p.id, s); return s;
+  }
+  function zig(ctx, a, z, ox, oy, k) {
+    const dx = a[2] - a[0], dy = a[3] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * k, ny = dx / l * k, P = function (f, s, m) { ctx[m || 'lineTo']((a[0] + dx * f + nx * s) * z + ox, (a[1] + dy * f + ny * s) * z + oy); };
+    P(0, 0, 'moveTo'); if (k > 0) { P(0.2, 1); P(0.42, 1); P(0.58, -1); P(0.8, -1); } P(1, 0);
+  }
+  // who fights at a trench: an enemy tile close by with an attack under way (looked at twice a second)
+  const HOT = new Map();
+  function hot(g, p, c, x, y, now) {
+    let e = HOT.get(c); if (e && now - e.at < 500) return e; if (HOT.size > 3000) HOT.clear();
+    e = { at: now, a: null }; HOT.set(c, e);
+    for (let i = 0; i < 16; i++) { const a = i / 8 * TAU, r = i < 8 ? 5 : 8, X = Math.round(x + Math.cos(a) * r), Y = Math.round(y + Math.sin(a) * r); if (X < 0 || Y < 0 || X >= g.W || Y >= g.H) continue; const o = g.owner[Y * g.W + X]; if (!o || o === p.id) continue; if (g.attacks.some(function (t) { return t.active && ((t.tid === p.id && t.a.id === o) || (t.a === p && t.tid === o)); })) { e.a = a; break; } }
+    return e;
+  }
+  K.ground = function (ctx, g, z, ox, oy, v, now, dpr) {
+    if (!g.eco || z < 0.5) return;
+    const cw = v.cw, ch = v.ch, m = 4 * z, near = z >= 7, RL = G.Rework && G.Rework.on ? G.Rework : null;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const p of g.players) {
+      if (!p || !p.alive || !p.gr || !p.gr.length) continue;
+      const s = shape(g, p), own = p === g.human, full = [], young = [], hurt = [];
+      for (const a of s.seg) {
+        const x = a[0] * z + ox, y = a[1] * z + oy; if (x < -m || y < -m || x > cw + m || y > ch + m) continue;
+        if (!own && !g.friendly(p, g.human) && !G.fogSeen(g, g.trenchTile(a[5]))) continue;
+        const k = (g.ticks - p.gr[a[4] + 1]) / G.FRONT.ticks; (k < 1 ? young : p.gr[a[4] + 2] < 0.6 ? hurt : full).push(a);
+      }
+      if (!full.length && !young.length && !hurt.length) continue;
+      const col = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')', kz = near ? 0.5 : 0, line = function (l, w, c, dash) { if (!l.length) return; ctx.beginPath(); for (const a of l) zig(ctx, a, z, ox, oy, kz); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.setLineDash(dash || []); ctx.stroke(); };
+      const all = full.concat(hurt);
+      if (!near) {   // from far: a dark line with short bars, in the colour of its owner
+        const w = Math.max(3, Math.min(6, z * 1.1));
+        line(all, w + 2, 'rgba(20,16,12,.9)'); line(all, w - 0.5, col); line(hurt, w - 0.5, 'rgba(20,16,12,.55)', [2, 5]); line(young, w, 'rgba(20,16,12,.55)', [3, 5]);
+        continue;
+      }
+      line(young, 1.5 * z, 'rgba(120,88,56,.45)'); line(young, 0.5 * z, 'rgba(48,34,24,.6)', [z * 0.8, z * 0.9]);
+      line(all, 1.9 * z, 'rgba(92,66,42,.55)'); line(all, 1.45 * z, '#a98558'); line(all, 1.1 * z, '#7a5a3a'); line(all, 0.75 * z, '#33251a'); line(all, 0.3 * z, '#4d3a29');
+      line(hurt, 1.5 * z, 'rgba(120,96,66,.85)', [z * 0.7, z * 2.1]);
+      // sandbags, wire posts and soldiers
+      if (z >= 14) for (const a of all) {
+        const dx = a[2] - a[0], dy = a[3] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+        for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) { const f = (i + 0.5) / 5, o = (f > 0.2 && f < 0.45 ? 0.5 : f > 0.55 && f < 0.8 ? -0.5 : 0) + sd * 0.72; ctx.beginPath(); ctx.ellipse((a[0] + dx * f + nx * o) * z + ox, (a[1] + dy * f + ny * o) * z + oy, z * 0.26, z * 0.17, Math.atan2(dy, dx), 0, TAU); ctx.fillStyle = i % 2 ? '#cbb78c' : '#bba578'; ctx.fill(); ctx.lineWidth = Math.max(0.6, z * 0.03); ctx.strokeStyle = 'rgba(60,44,28,.7)'; ctx.stroke(); }
+        const t = now / 1000, h = hot(g, p, a[5], a[0], a[1], now);
+        for (let i = 0; i < 2; i++) { const f = 0.15 + 0.7 * rnd(a[5], 5 + i) + Math.sin(t * 0.35 + i * 3 + a[5]) * 0.12, o = f > 0.2 && f < 0.45 ? 0.45 : f > 0.55 && f < 0.8 ? -0.45 : 0, x = (a[0] + dx * f + nx * o) * z + ox, y = (a[1] + dy * f + ny * o) * z + oy; ctx.beginPath(); ctx.arc(x, y, z * 0.17, 0, TAU); ctx.fillStyle = '#4b5a37'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, z * 0.085, 0, TAU); ctx.fillStyle = col; ctx.fill();
+          if (h.a !== null && rnd(Math.floor(now / 130) + i * 7, a[5]) > 0.72) { const q = h.a + (rnd(Math.floor(now / 130), i) - 0.5) * 0.7, e = 2.5 + 3 * rnd(Math.floor(now / 130), a[5] + i); ctx.beginPath(); ctx.moveTo(x + Math.cos(q) * z * 0.3, y + Math.sin(q) * z * 0.3); ctx.lineTo(x + Math.cos(q) * z * e, y + Math.sin(q) * z * e); ctx.lineWidth = Math.max(1, z * 0.06); ctx.strokeStyle = 'rgba(255,226,140,.75)'; ctx.stroke(); } }
+      }
+      // guns stand in the trenches once they are researched
+      if (RL && RL.thing && g.lineLv(p, 'artil')) for (const q of s.gun) {
+        const x = q[0] * z + ox, y = q[1] * z + oy; if (x < -m || y < -m || x > cw + m || y > ch + m || !all.some(function (a) { return a[5] === q[2] || a[4] === q[3]; })) continue;
+        const h = hot(g, p, q[2], q[0], q[1], now), a = h.a === null ? -1.57 + Math.sin(now / 5200 + q[2]) * 0.5 : h.a, per = 2600 + 900 * rnd(q[2], 3), t = (now + per * rnd(q[2], 9)) % per, rec = h.a !== null && t < 260 ? (1 - t / 260) * z * 0.35 : 0;
+        ctx.beginPath(); ctx.arc(x, y, z * 1.15, 0, TAU); ctx.fillStyle = '#8d6d48'; ctx.fill(); ctx.lineWidth = z * 0.28; ctx.strokeStyle = '#bba578'; ctx.stroke();
+        RL.thing(ctx, 'how', x - Math.cos(a) * rec, y - Math.sin(a) * rec, a, 48, p, z * 0.12, dpr);
+        if (h.a !== null && t < 900) puffs(ctx, x + Math.cos(a) * z * 1.7, y + Math.sin(a) * z * 1.7, a, t / 900, z);
+      }
+    }
+    if (K.on && draft && draft.size) { ctx.setLineDash([]); for (const c of draft) { const t = g.trenchTile(c), x = (t % g.W - 2) * z + ox, y = (Math.floor(t / g.W) - 2) * z + oy; ctx.fillStyle = off ? 'rgba(230,80,60,.45)' : 'rgba(244,183,64,.55)'; ctx.fillRect(x, y, C * z, C * z); } }
+    ctx.restore();
+  };
+  // a shot: a flash at once, then smoke that drifts away
+  function puffs(ctx, x, y, a, k, z) {
+    if (k < 0.12) { ctx.beginPath(); ctx.arc(x, y, z * 0.55, 0, TAU); ctx.fillStyle = 'rgba(255,214,120,.95)'; ctx.fill(); }
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + Math.cos(a + (i - 1) * 0.4) * k * z * 1.6, y + Math.sin(a + (i - 1) * 0.4) * k * z * 1.6, z * (0.3 + 0.6 * k), 0, TAU); ctx.fillStyle = 'rgba(214,206,192,' + (0.5 * (1 - k)).toFixed(3) + ')'; ctx.fill(); }
+  }
+
+  // ---------------------------------------------------------------- over the map: A-10s, who gathers
+  K.above = function (ctx, g, z, ox, oy, v, now, dpr) {
+    if (!g.eco) return;
+    const h = g.human, RL = G.Rework && G.Rework.on ? G.Rework : null;
+    if (RL && RL.skin && z >= 2) for (const at of g.attacks) {
+      if (!at.active || !(at.cas > 0.02) || at.cx === undefined) continue;
+      if (at.a !== h && !G.fogSeen(g, at.cy * g.W + at.cx)) continue;
+      const S = at.vis || (at.vis = { x: at.cx, y: at.cy, t: now }), f = 1 - Math.exp(-Math.min(500, now - S.t) / 1800); S.t = now; S.x += (at.cx - S.x) * f; S.y += (at.cy - S.y) * f;
+      const n = Math.min(3, Math.max(1, Math.round((at.a.cas || 1) / 4))), L = Math.max(24, z * 2.6);
+      for (let i = 0; i < n; i++) {
+        // a figure of eight over the front: in the middle, where it dives, the gun fires
+        const w = now / 9000 * TAU + i * TAU / n + at.id, R = Math.max(9, 60 / z), P = function (q) { return [S.x + Math.cos(q) * R, S.y + Math.sin(2 * q) * R * 0.42]; }, a = P(w), b = P(w + 0.02);
+        const x = a[0] * z + ox, y = a[1] * z + oy; if (x < -80 || y < -80 || x > v.cw + 80 || y > v.ch + 80) continue;
+        const A = Math.atan2(b[1] - a[1], b[0] - a[0]), dip = Math.abs(Math.cos(w)), low = dip < 0.45;
+        if (low) {
+          const e = 7 * z, tx = x + Math.cos(A) * e, ty = y + Math.sin(A) * e; ctx.save(); ctx.setLineDash([z * 0.5, z * 0.7]); ctx.lineDashOffset = -now * 0.05 * z; ctx.lineWidth = Math.max(1.2, z * 0.12); ctx.strokeStyle = 'rgba(255,220,120,.9)'; ctx.beginPath(); ctx.moveTo(x + Math.cos(A) * L * 0.45, y + Math.sin(A) * L * 0.45); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+          for (let j = 0; j < 4; j++) { const t = (now / 420 + j * 0.25) % 1; ctx.beginPath(); ctx.arc(tx + (rnd(j, Math.floor(now / 420 + j * 0.25)) - 0.5) * z * 2.4, ty + (rnd(j, 3 + Math.floor(now / 420 + j * 0.25)) - 0.5) * z * 2.4, z * (0.2 + 0.6 * t), 0, TAU); ctx.fillStyle = 'rgba(190,164,126,' + (0.7 * (1 - t)).toFixed(3) + ')'; ctx.fill(); }
+          ctx.restore();
+        }
+        const hi = low ? 0.5 : 1; ctx.save(); ctx.globalAlpha = 0.3; RL.skin(ctx, 'cas', at.a, x + L * 0.35 * hi, y + L * 0.45 * hi, L, A, dpr, 2); ctx.restore();
+        RL.skin(ctx, 'cas', at.a, x, y, L, A, dpr);
+      }
+    }
+    for (const q of g.players) {
+      const e = q && q.alive && q.gath; if (!e || e.q !== h.id || !e.by || g.ticks > e.at) continue;
+      const x = e.x * z + ox, y = e.y * z + oy, k = (now / 900) % 1; if (x < -40 || y < -40 || x > v.cw + 40 || y > v.ch + 40) continue;
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, 16 + 16 * k, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,106,84,' + (0.9 * (1 - k)).toFixed(3) + ')'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y - 15); ctx.lineTo(x + 14, y + 10); ctx.lineTo(x - 14, y + 10); ctx.closePath(); ctx.fillStyle = '#ff6a54'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#2a0f0b'; ctx.stroke();
+      ctx.fillStyle = '#2a0f0b'; ctx.fillRect(x - 1.7, y - 6, 3.4, 9); ctx.fillRect(x - 1.7, y + 5, 3.4, 3);
+      const s = 'Truppen sammeln sich: ' + Math.max(1, Math.ceil((e.at - g.ticks) / 10)) + ' s'; ctx.font = '700 13px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(12,18,28,.9)'; ctx.strokeText(s, x, y + 27); ctx.fillStyle = '#ffd9d2'; ctx.fillText(s, x, y + 27); ctx.restore();
+    }
+  };
+
+  // ---------------------------------------------------------------- the page «Krieg»
+  const clock = function (t) { t = Math.max(0, Math.floor(t / 10)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); };
+  function chart(r) {
+    const n = r.h.length / 4; if (n < 2) return '';
+    let top = 1; for (let i = 0; i < n; i++) top = Math.max(top, r.h[i * 4 + 1], r.h[i * 4 + 2]);
+    const t0 = r.h[0], t1 = r.h[(n - 1) * 4], P = function (k) { let s = ''; for (let i = 0; i < n; i++) s += (i ? 'L' : 'M') + (600 * (r.h[i * 4] - t0) / Math.max(1, t1 - t0)).toFixed(1) + ' ' + (84 - 78 * r.h[i * 4 + k] / top).toFixed(1); return s; };
+    return '<svg class="kwLine" viewBox="0 0 600 90" preserveAspectRatio="none" role="img" aria-label="Verluste im Verlauf"><path d="M0 84H600" stroke="rgba(255,255,255,.15)" fill="none"/><path d="' + P(2) + '" fill="none" stroke="#63d391" stroke-width="2.500" vector-effect="non-scaling-stroke"/><path d="' + P(1) + '" fill="none" stroke="#ff8a80" stroke-width="2.500" vector-effect="non-scaling-stroke"/></svg>' +
+      '<div class="kwLeg"><span><i style="--c:#ff8a80"></i>deine Verluste</span><span><i style="--c:#63d391"></i>Verluste des Gegners</span></div>';
+  }
+  // one sentence on what is missing most
+  K.tip = function (g, h, q, r) {
+    const out = h.out.filter(function (a) { return a.active && a.tid === q.id; }), inc = h.inc.filter(function (a) { return a.active && a.a === q; }), min = (h.income || 0) * 60, war = r ? r.gold / Math.max(1, (r.at - r.t) / 600) : 0;
+    if (inc.length && !out.length) {
+      if (!(h.gr && h.gr.length)) return ['Er greift an, und du hast keine Gräben. Zieh eine Linie hinter die Grenze.', 'dig'];
+      if (inc.some(function (a) { return a.cas > 0; })) return ['Über der Front kreisen A-10. Eine Flugabwehrkanone nahe der Front holt sie herunter.'];
+      return ['Deine Front hält besser mit Geschützen in den Gräben (Forschung, Land) und Panzern.'];
+    }
+    if (out.length) {
+      const wide = out.some(function (a) { return a.goal < 0 && a.spot < 0 && (a.part || 0) < G.FRONT.all * 0.8; }), air = Math.min.apply(null, out.map(function (a) { return a.air || 0; }));
+      if (h.gold < min * 0.1 && war > min) return ['Der Krieg kostet mehr, als du verdienst. Kürzere Angriffe oder Frieden.'];
+      if (wide) return ['Du greifst auf der ganzen Front mit wenig Truppen an: viele Verluste. Zieh lieber einen Keil (rechts ziehen).'];
+      if (air < -0.25) return ['Er beherrscht die Luft. Mehr Jäger auf Flugplätzen nahe der Front.'];
+      if (q.gr && q.gr.length > 9 && !g.lineLv(h, 'artil') && !(h.cas >= 1)) return ['Er hat Gräben. Haubitzen (Forschung, Land), A-10 oder Bomben brechen sie auf.'];
+      if ((h.tank || 0) < 1) return ['Ohne Panzer verlierst du viel mehr Truppen. Fenster «Armee».'];
+      if (q.will !== undefined && q.will < 45) return ['Er ist fast am Ende. Seine Hauptstadt entscheidet.'];
+      return ['Es läuft. Bomben auf seine Städte schwächen Nachschub und Willen.'];
+    }
+    return ['Gerade kein Angriff. Ein geplanter Pfeil (Planansicht) reift und trifft härter.'];
+  };
+  K.page = function (g, h) {
+    css();
+    const m = h.wst || {}, ids = Object.keys(m).map(Number).sort(function (a, b) { return m[b].at - m[a].at; }), wars = g.warsOf(h).filter(function (q) { return q.type !== PT.BOT && q.alive; });
+    for (const q of wars) if (ids.indexOf(q.id) < 0) ids.push(q.id);
+    let s = '<div class="wbtns"><button type="button" class="wb" data-act="we:dig">' + G.ui.svg('defense', 16) + 'Gräben ziehen</button></div>';
+    if (!ids.length) return s + '<p class="notes">Noch kein Krieg. Hier siehst du dann Verluste, Kosten, gewonnenes Land und was dir fehlt.</p>';
+    for (const id of ids.slice(0, 8)) {
+      const q = g.players[id], r = m[id], live = wars.indexOf(q) >= 0, top = r ? Math.max(1, r.lost, r.kill) : 1, mins = r ? Math.max(0.5, (r.at - r.t) / 600) : 1, tip = live ? K.tip(g, h, q, r) : null;
+      const land = r ? Math.round(1000 * (r.won - r.gone) / Math.max(1, g.map.landTiles)) / 10 : 0;
+      s += '<div class="wbox kwBox"><div class="whd">' + G.ui.svg('sword', 16) + esc(q.name) + ' <small>' + (!q.alive ? 'besiegt' : live ? 'Krieg' + (r ? ' seit ' + clock(g.ticks - r.t) : '') : 'vorbei') + '</small></div>';
+      if (r) s += '<div class="kwBars"><span>Du verloren</span><i style="--c:#ff8a80;width:' + (100 * r.lost / top).toFixed(1) + '%"></i><b>' + fmt(r.lost) + '</b><span>Er verloren</span><i style="--c:#63d391;width:' + (100 * r.kill / top).toFixed(1) + '%"></i><b>' + fmt(r.kill) + '</b></div>' + chart(r) +
+        '<div class="kwNum"><span><b>' + fmt(r.gold / mins) + '</b>Gold pro Minute</span><span><b>' + fmt(r.gold) + '</b>Gold bisher</span><span><b class="' + (land < 0 ? 'neg' : 'pos') + '">' + (land > 0 ? '+' : land < 0 ? '−' : '') + String(Math.abs(land)).replace('.', ',') + ' %</b>Land der Welt</span>' + (live && q.will !== undefined ? '<span><b>' + Math.round(q.will) + ' %</b>sein Wille</span>' : '') + '</div>';
+      if (tip) s += '<div class="kwTip">' + tip[0] + '</div>' + (tip[1] ? '<div class="wbtns"><button type="button" class="wb" data-act="we:line:' + q.id + '">Grenze zu ' + esc(q.name) + ' sichern <small>' + fmt(g.trenchCost(h, Math.min(20, g.trenchRoom(h)))) + ' für 20</small></button></div>' : '');
+      s += '</div>';
+    }
+    return s;
+  };
 })(globalThis.G = globalThis.G || {});
 
 // Mode «Markt» of the version «Rohstoffe» on the screen (doku/markt.md): the market bar at the top

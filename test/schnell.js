@@ -21,6 +21,7 @@ const TESTS = [
   ['det welt', ['test/det.js', 'welt'], false],
   ['welt', ['test/welt.js'], false],
   ['waffen', ['test/waffen.js'], false],
+  ['graben', ['test/graben.js'], false],
   ['schalter', ['test/schalter.js'], false],
   ['det zellen', ['test/det.js', 'zellen'], false],
   ['seen', ['test/seen.js'], false],

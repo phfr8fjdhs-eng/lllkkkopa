@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 309 | 26.12. | Rework: Späher melden, wenn sich Truppen sammeln | Varnholm sammelt Truppen (rotes Zeichen mit Zeit) und greift dann mit einem Keil an |
+| 308 | 26.12. | Rework: Gräben zeichnen, statt überall ein unsichtbarer Schild | Zwei Linien mit Geschützen; alle 70 s ein Keil auf Varnholm, darüber drei A-10 |
 | 307 | 26.12. | Rework: Gegen jede Waffe gibt es eine Antwort | Jäger aus dem Süden greifen abwechselnd deinen Träger und deine Fabrik an; Begleitschiffe und zwei Kanonen wehren sich |
 | 306 | 26.12. | Rework: Die Forschung ist ein grosser Baum auf dem ganzen Bildschirm | Eine Uni, ein paar Schritte erforscht, die Südküste als Gegner: Taste R öffnet den Baum |
 | 305 | 26.12. | Rework: Jedes Flugzeug-Modell sieht anders aus | Bomber und Tarnbomber aller Modelle kommen aus dem Süden, Jäger jedes Modells fangen sie ab |
