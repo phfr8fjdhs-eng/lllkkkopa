@@ -8,8 +8,8 @@ const path = require('path');
   page.on('pageerror', (e) => errs.push(e.message));
   await page.goto('file://' + path.join(__dirname, '..', 'build', 'pixel.html') + '?worker=0&rework=1');
   await page.waitForTimeout(500);
-  await page.evaluate(() => G.Neuheiten.start(314));
-  await page.waitForFunction(() => G.debug.game && G.debug.game.attacks.some((a) => a.active && a.tid), null, { timeout: 90000 });
+  await page.evaluate(() => G.Neuheiten.start(311));
+  await page.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 90000 });
   await page.waitForTimeout(3000);
   const R = await page.evaluate(() => {
     const g = G.debug.game, L = G.Leben, p = g.human, bad = [], cost = {}; g.tick = function () {};
@@ -35,12 +35,6 @@ const path = require('path');
       }
       cost[kind] = Math.max(cost[kind] || 0, +(t0 / 121).toFixed(3));
     }
-    // the front and the birds over a whole screen
-    const at = g.attacks.find((a) => a.active && a.tid), z = 30, bx = at.cx === undefined ? 149 : at.cx, by = at.cy === undefined ? 80 : at.cy, ox = 450 - bx * z, oy = 350 - by * z; const seen = new Set();
-    L.k = 0; calls = 0; for (let i = 0; i < 50; i++) { L.front(ctx, g, z, ox, oy, 900, 700, 1e6 + i * 16, 1, 0.5); L.wild(ctx, g, z, ox, oy, 900, 700, 1e6 + i * 16, 0.5); } if (calls) bad.push('front or birds draw while far away');
-    L.k = 1; let a0 = performance.now(); for (let i = 0; i < 1500; i++) { G.Rework.frame(); L.front(ctx, g, z, ox, oy, 900, 700, 2e6 + i * 33, 1, 0.5); for (const s of L.spots) seen.add(s.k); if (L.spots.length > 30) bad.push('too many spots'); } cost.front = +((performance.now() - a0) / 1500).toFixed(3);
-    a0 = performance.now(); for (let i = 0; i < 1500; i++) L.wild(ctx, g, z, ox, oy, 900, 700, 2e6 + i * 33, 0.5); cost.birds = +((performance.now() - a0) / 1500).toFixed(3);
-    for (const k of ['shell', 'rifle', 'run', 'smoke', 'tank', 'how', 'mlrs', 'duel']) if (!seen.has(k)) bad.push('never at the front: ' + k);
     // the flag: down, up, then still
     const S = {}, f = g.lv.foes[0]; L.flag(S, f, 0); let low = 1, w = null; for (let t = 100; t < 4000; t += 50) { w = L.flag(S, p, t); low = Math.min(low, w[1]); } if (low > 0.05 || w[0] !== p || w[1] !== 1) bad.push('the flag does not change');
     return { bad: bad, cost: cost };

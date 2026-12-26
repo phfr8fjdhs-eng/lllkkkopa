@@ -11,7 +11,6 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 322 | 26.12. | Rework: Panzerkeile, Krater und Wracks an der Front | Abwechselnd greift eine Seite an, Panzer rollen im Keil, Soldaten dahinter |
 | 321 | 26.12. | Rework: Radar sieht weit übers Meer, neu mit Radarschiff | Mit Nebel: eine Station sieht die Schiffe im Süden, ein Radarschiff schaut ins fremde Land |
 | 320 | 26.12. | Rework: Sanktionen und gesperrte Seewege | Vier Zerstörer lauern vor Selvia, dann macht Ostmark bei den Sanktionen mit |
 | 319 | 26.12. | Rework: Echte Preise und zwanzig grosse Investitionen | Nacheinander werden Nationalbank, Kohlekraftwerk, Autobahnen und Universitäten gebaut |
@@ -19,7 +18,6 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 317 | 26.12. | Rework: Du sagst Jets und Schiffen, was sie tun | Ein Paar Jäger kreist über der Front, ein Paar greift ein Schiff an, ein Zerstörer schiesst auf die Stadt, zwei Jäger verteidigen |
 | 316 | 26.12. | Rework: Jede Fabrik sieht nach dem aus, was sie macht | Neun Fabriken nebeneinander: Raffinerie, Stahlwerk, Chipwerk, Kornsilos, Goldmine, Gewächshäuser, Autowerk, Chemiewerk, Panzerwerk |
 | 315 | 26.12. | Rework: Luftkämpfe, und jede Waffe startet, wehrt sich und trifft anders | Alle 11 s etwas anderes: Luftkampf, Marschflugkörper und Kurzstreckenrakete, Angriff auf den Verband, Bomber, Atomrakete |
-| 314 | 26.12. | Rework: An der Front kämpft jetzt, was die beiden wirklich haben | Abwechselnd greift einer an: Haubitzen, Raketenwerfer, Panzerduelle; in der Stadt löscht die Feuerwehr |
 | 313 | 26.12. | Rework: Keine Zeitsperren mehr, nur noch der Preis zählt | Schon in der ersten Minute fliegt eine Atombombe: Forschung, Silo und Gold genügen |
 | 312 | 26.12. | Rework: Schiffe fahren sauber nebeneinander, ihre Ausrüstung ist zu sehen | Zwei Gruppen fahren aneinander vorbei, jede Ausrüstung auf dem Deck, Jäger greifen den Träger an |
 | 311 | 26.12. | Rework: Krieg tut weh, und du reparierst per Klick | Varnholm bombardiert Gleise und Städte: gelber Hammer, Krater auf den Gleisen, Fenster «Krieg» mit Kriegsmüdigkeit |

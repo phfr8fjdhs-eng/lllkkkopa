@@ -6444,18 +6444,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 322, date: '26.12.2026', title: 'Rework: Panzerkeile, Krater und Wracks an der Front', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Hast du mindestens zwei Panzer, rollen sie bei einem Angriff im Keil über die Grenze, Soldaten laufen dahinter. Krater, Kettenspuren und ausgebrannte Panzer bleiben eine Weile liegen. Zoome nahe an die Front.',
-      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 172)] },
-      me: { x: 80, y: 90, box: [0, 0, 150, 180], troops: 900000, gold: 900000000, build: [[UT.CITY, 80, 60, 12], [UT.CITY, 120, 110, 10]] },
-      foes: [{ name: 'Varnholm', x: 220, y: 90, box: [150, 0, 300, 180], troops: 700000, gold: 900000000, build: [[UT.CITY, 220, 60, 12], [UT.CITY, 190, 120, 10]] }],
-      allow: ALL, quest: none, cam: [150, 90, 16],
-      events: [[1, function (Q) {
-        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 9e6, stahl: 9e6, elek: 9e6 }; q.tank = 8; q.tmk = 2; q.tech = q.tech || {}; g.techDone(q, 'Lartil1'); } g.declareWar(p, f);
-      }]],
-      loop: [3, 20, function (Q, k) { const p = Q.me, f = Q.foe[0]; p.tank = f.tank = 8; p.troops = Math.max(p.troops, 7e5); f.troops = Math.max(f.troops, 6e5); if (k % 2) f.troops = Math.max(f.troops, 7e5); Q.g.attack(k % 2 ? f : p, (k % 2 ? p : f).id, 500000, -1); }]
-    },
-    {
       n: 321, date: '26.12.2026', title: 'Rework: Radar sieht weit übers Meer, neu mit Radarschiff', lang: true, rework: true, pixel: true, eco: true, fog: true,
       text: 'Eine Radarstation sieht über dem Meer fast doppelt so weit wie über Land, und die Flugabwehr in ihrem Kreis schiesst 25 % weiter. Neu gibt es das Radarschiff: Es schaut von der Küste aus tief ins fremde Land. Bewaffnet ist es nicht, also schick ein Kriegsschiff mit.',
       map: STRAIT,
@@ -6571,19 +6559,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         else if (n === 2) { const t = W.find(function (u) { return u.cls === 3; }) || W[0]; if (t) for (let i = 0; i < 6; i++) g.raid(f, B, t, i); }
         else if (n === 3) { Q.fire(f, UT.BOMBER, 200, 26); g.raid(p, A, f.units.find(function (u) { return u.type === UT.FACTORY; }) || B, 0); }
         else Q.fire(p, UT.ATOM, 220, 178);
-      }]
-    },
-    {
-      n: 314, date: '26.12.2026', title: 'Rework: An der Front kämpft jetzt, was die beiden wirklich haben', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Ganz nah sieht man, womit gekämpft wird. Hast du Haubitzen erforscht, stehen sie hinter der Front und schiessen im Bogen hinüber. Raketenwerfer leeren ihre Rohre auf einmal. Haben beide Panzer, duellieren sie sich, hat der andere keine, wehrt er sich mit Panzerabwehrraketen. In beschädigten Städten löscht die Feuerwehr. Zoomst du weg, blendet alles weich aus und kostet nichts mehr.',
-      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
-      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 141, 84, 30], [UT.CITY, 128, 76, 7], [UT.FACTORY, 127, 90, 8], [UT.DEFENSE, 143, 74, 5]] },
-      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 900000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.FACTORY, 240, 110, 6]] }],
-      allow: ALL, quest: none, cam: [140, 82, 30],
-      events: [[1, function (Q) { const p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }), c = p.units.find(function (u) { return u.type === UT.CITY; }); f.prod = 'auto'; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tank = 10; Q.foe[0].tank = 10; for (const q of [p, Q.foe[0]]) for (let i = 1; i <= 3; i++) Q.g.techDone(q, 'Lartil' + i); Q.g.cityHurt(c, 4); }]],
-      loop: [4, 24, function (Q, k) {
-        const g = Q.g, p = Q.me, f = Q.foe[0], a = k % 2 ? p : f, d = k % 2 ? f : p; p.tank = 10; f.tank = k % 3 ? 10 : 0; a.troops = 1400000; d.troops = 1000000;   // in turn one of them pushes
-        g.attack(a, d.id, 700000, -1);
       }]
     },
     {
@@ -15813,6 +15788,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const Math = G.M, UT = G.UT, PT = G.PT, Game = G.Game, AI = G.AI, W_ = G.WELT, A = AI.prototype, within = G.within;
   G.AI_WELT = {
     pause: [2400, 450],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
+    bold: [9, 20],                      // its first own war: with an economy as at these minutes (G.WELT.era)
     ahead: [1.3, 1.8],                        // it starts one only against a realm with fewer than so many times its own troops
     // a realm with that share of the world is everyone's business: the first while the economies of the world are small, the
     // second once they are large (eraN from topEra[0] to topEra[1]). So nobody runs away early, and late one can win
@@ -15894,6 +15870,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(P_.gang)) return o;
     // a war of its own choice: one at a time, with time to build up between two of them
     if (this.nextWar === undefined) this.nextWar = T + g.rng.int(0, P_.pause[0] * 3);   // (first when it may at all, langWarOpen; not all in the same minute)
+    // first the economy: with a small one it takes only bots and defends itself (no clock: its own income decides, and each
+    // nation has its own mark). So the first minutes belong to building (Lenno, 26.12.2026)
+    if (this.bold === undefined) this.bold = P_.bold[0] + (P_.bold[1] - P_.bold[0]) * g.rng.next();
+    if (this.age() < this.bold) return null;
     if (T < this.nextWar || q.troops > p.troops * (P_.ahead[0] + (P_.ahead[1] - P_.ahead[0]) * within(this.age() / 60, 0, 1))) return null;
     if (g.warsOf(p).some(function (o) { return o.type !== PT.BOT && o.alive; }) && !g.rng.chance(4)) return null;
     const k = within(this.age() / 60, 0, 1);
@@ -31569,9 +31549,9 @@ G.OBEN_FNS[1]();
 // Pixel version, «Rework»: life on the map (26.12.2026, Lenno: «more animations, not always the same ones, only when
 // near, with a soft transition, and each must make sense»). What is shown says something about the place: a hurt town
 // has its fire brigade out, every kind of factory works in its own way, a blockaded port stands still,
-// a flak battery is loaded again after it has fired, at the front they fight with what the two sides have.
+// a flak battery is loaded again after it has fired. No birds, no small soldiers and guns at the front (Lenno, 26.12.2026).
 // Only looks: everything comes from the clock and the numbers of the place, nothing is written into the game.
-// Called by src/06p_rework.js (`moving`) for a place and by src/06_view.js for the front and the birds. Nothing here
+// Called by src/06p_rework.js (`moving`) for a place. Nothing here
 // runs while L.k is 0 (zoomed out): L.step follows the zoom, so all of it fades in and out with the wheel.
 (function (G) {
   'use strict';
@@ -31642,7 +31622,6 @@ G.OBEN_FNS[1]();
       // a tug goes round in the harbour
       const F = M.freight; if (F && !shut) { const a = t / 9 + id, r = 9, x = F[0] - F[2] / 2 - 16 + Math.cos(a) * r, y = F[1] + 20 + Math.sin(a) * r * 0.7; for (let i = 1; i < 5; i++) soft(ctx, 'foam', H.X(x + Math.sin(a) * i * 3.4, y - Math.cos(a) * i * 2.4), H.Y(x + Math.sin(a) * i * 3.4, y - Math.cos(a) * i * 2.4), (1.6 + i * 0.7) * H.U, 0.3 - i * 0.05); H.T('tug', x, y, a + Math.PI / 2, 32, undefined, false, 0.7); }
     }
-    gulls(ctx, H.X(0, 30), H.Y(0, 30), 46 * H.U, H.U, t, id, 4);
   }
   // what a factory sells is what leaves its gate; its yard shows how it is made
   const LOAD = { auto: 'ctruck', panzer: 'tank', geraet: 'van', plast: 'tanker', oel: 'tanker', stahl: 'steel', elek: 'van', food: 'corn', lux: 'van' };
@@ -31760,197 +31739,6 @@ G.OBEN_FNS[1]();
     return FLAG;
   };
 
-  // ---------------------------------------------------------------- birds
-  function bird(ctx, x, y, s, f) { ctx.moveTo(x - s, y - s * f); ctx.quadraticCurveTo(x - s * 0.4, y - s * 0.45 * f, x, y); ctx.quadraticCurveTo(x + s * 0.4, y - s * 0.45 * f, x + s, y - s * f); }
-  function gulls(ctx, x, y, R, U, t, id, n) {
-    const s = Math.max(2, 2.4 * U); ctx.lineWidth = Math.max(1, 0.8 * U); ctx.lineCap = 'round';
-    for (const sh of [1, 0]) { ctx.globalAlpha = (sh ? 0.18 : 0.95) * L.k; ctx.strokeStyle = sh ? '#1c183e' : '#ffffff'; ctx.beginPath(); for (let i = 0; i < n; i++) { const w = t * (0.28 + 0.12 * rnd(i, id)) * (i % 2 ? 1 : -1) + i * 1.9 + id, r = R * (0.45 + 0.55 * rnd(id, i)), glide = Math.sin(t * 0.6 + i * 2) > 0.1; bird(ctx, x + Math.cos(w) * r + sh * 7 * U, y + Math.sin(w) * r * 0.7 + sh * 9 * U, s, glide ? 0.35 : 0.2 + 0.55 * Math.sin(t * 9 + i)); } ctx.stroke(); }
-    ctx.lineCap = 'butt';
-  }
-  // Over the land now and then a flock on its way, in its wedge; near the sea dolphins. One or two in the picture, no more
-  L.wild = function (ctx, g, z, ox, oy, cw, ch, now, U) {
-    if (L.k <= 0) return; G.Real.soften(); const t = now / 1000, W = g.W, cell = 46;
-    const x0 = Math.floor(-ox / z / cell) - 1, y0 = Math.floor(-oy / z / cell) - 1, x1 = Math.floor((cw - ox) / z / cell) + 1, y1 = Math.floor((ch - oy) / z / cell) + 1, a0 = ctx.globalAlpha;
-    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
-      const id = cx * 71 + cy * 193, T = 26, q = t / T + rnd(id, 4), n = Math.floor(q), k = q - n; if (rnd(n, id) < 0.45) continue;
-      const bx = (cx + 0.2 + 0.6 * rnd(id, n)) * cell, by = (cy + 0.2 + 0.6 * rnd(n, id + 1)) * cell, tx = Math.floor(bx), ty = Math.floor(by); if (tx < 0 || ty < 0 || tx >= W || ty >= g.H) continue;
-      if (g.map.land[ty * W + tx]) {
-        const a = rnd(id, n + 2) * TAU, d = (k - 0.5) * 34, X = (bx + Math.cos(a) * d) * z + ox, Y = (by + Math.sin(a) * d) * z + oy, f = within(Math.min(k, 1 - k) * 7, 0, 1), s = Math.max(1.8, 2.2 * U), c = Math.cos(a), si = Math.sin(a), m = 5 + Math.floor(rnd(n, 9) * 5) * 2; if (X < -60 || Y < -60 || X > cw + 60 || Y > ch + 60) continue;
-        ctx.lineWidth = Math.max(1, 0.8 * U); for (const sh of [1, 0]) { ctx.globalAlpha = (sh ? 0.16 : 0.85) * f * L.k; ctx.strokeStyle = sh ? '#1c183e' : '#2b2c38'; ctx.beginPath(); for (let i = 0; i < m; i++) { const r = Math.ceil(i / 2), e = (i % 2 ? 1 : -1) * r; bird(ctx, X + (-c * r * 1.6 - si * e * 1.5) * s * 1.4 + sh * 10 * U, Y + (-si * r * 1.6 + c * e * 1.5) * s * 1.4 + sh * 13 * U, s, 0.15 + 0.6 * Math.sin(t * 7 + i)); } ctx.stroke(); }
-      } else if (rnd(id, n + 5) > 0.5 && sea(g, tx, ty)) {   // dolphins: up, a bow over the water, down in a little foam
-        const a = rnd(id, n) > 0.5 ? 0 : Math.PI, d = (k - 0.5) * 9, f = within(Math.min(k, 1 - k) * 6, 0, 1), r = 5 * U; ctx.lineCap = 'round';
-        for (let i = 0; i < 3; i++) { const v = (t * 0.7 + i * 0.3) % 1.6; if (v > 1) continue; const X = (bx + (a ? -1 : 1) * d) * z + ox + (i * 9 - 9) * U, Y = by * z + oy + (i % 2) * 8 * U, h = Math.sin(v * Math.PI), dir = a ? -1 : 1; if (v < 0.22 || v > 0.8) soft(ctx, 'foam', X + dir * (v - 0.5) * 3 * r, Y, r * 0.7, 0.5 * f); ctx.globalAlpha = f * h * L.k; ctx.lineWidth = Math.max(1.2, 2.3 * U); ctx.strokeStyle = '#55697f'; ctx.beginPath(); const m = X + dir * (v - 0.5) * 3 * r; ctx.moveTo(m - r * 0.8 * dir, Y - h * r * 0.5 + (v > 0.5 ? -1 : 1) * r * 0.35); ctx.quadraticCurveTo(m, Y - h * r - r * 0.4, m + r * 0.8 * dir, Y - h * r * 0.5 + (v > 0.5 ? 1 : -1) * r * 0.35); ctx.stroke(); }
-        ctx.lineCap = 'butt';
-      }
-    }
-    ctx.globalAlpha = a0;
-  };
-  function sea(g, x, y) { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, X = Math.round(x + Math.cos(a) * 7), Y = Math.round(y + Math.sin(a) * 7); if (X < 0 || Y < 0 || X >= g.W || Y >= g.H || g.map.land[Y * g.W + X]) return false; } return true; }
-
-  // ---------------------------------------------------------------- the front
-  // Where two realms fight, spots along their border come alive, each for a few seconds: shells, rifle fire over the
-  // line, soldiers running forward, tanks that fire (only if the attacker has some), a column of smoke. They are found
-  // by looking at random fields in the picture, so the cost does not grow with the map or the border
-  const SPOTS = [], ROOM = 30;
-  // what is fought with there: only what the two really have. Guns stand on the side of the one who owns them
-  const armed = function (g, a, b) { const K = ['shell', 'rifle', 'rifle', 'run', 'smoke']; if (a.tank >= 2) K.push('push', 'push', 'push'); if (a.tank >= 1) K.push('tank', b.tank >= 1 ? 'duel' : 'atgm', b.tank >= 1 ? 'duel' : 'atgm'); for (const q of [a, b]) { const n = g.lineLv ? g.lineLv(q, 'artil') : 0, i = q === a ? 0 : 1; if (n >= 1) K.push('how' + i, 'how' + i); if (n >= 3) K.push('mlrs' + i, 'mlrs' + i); } return K; };
-  const LAST = { tank: 6500, smoke: 7000, shell: 3200, rifle: 3000, run: 3000, how: 9000, mlrs: 7500, duel: 7500, atgm: 5200, push: 10500 }, BIG = { tank: 1, how: 1, mlrs: 1, duel: 1, push: 1 };   // how long each lasts, in ms; the big ones keep apart
-  let fOf = null, seq = 1;
-  // what the fighting leaves on the ground for a while: craters and burnt out tanks. Never more than `most`, the oldest go first
-  const MARKS = [], AT = { z: 1, ox: 0, oy: 0, now: 0 }, most = 80, stays = 45000;
-  function mark(x, y, z, k, a) {   // at a place of the picture; the same hit asks for several frames
-    const X = (x - AT.ox) / AT.z, Y = (y - AT.oy) / AT.z;
-    for (const m of MARKS) if (m.k === k && AT.now - m.at < 700 && Math.abs(m.x - X) < 0.35 && Math.abs(m.y - Y) < 0.35) return;
-    if (MARKS.length >= most) MARKS.shift();
-    MARKS.push({ x: X, y: Y, r: z / AT.z, k: k, a: a || 0, at: AT.now, id: seq++ });
-  }
-  L.mark = mark;
-  function scars(ctx, cw, ch, now) {
-    for (let i = MARKS.length - 1; i >= 0; i--) {
-      const m = MARKS[i], k = (now - m.at) / stays; if (k >= 1 || k < 0) { MARKS.splice(i, 1); continue; }
-      const x = m.x * AT.z + AT.ox, y = m.y * AT.z + AT.oy, r = m.r * AT.z; if (x < -20 || y < -20 || x > cw + 20 || y > ch + 20) continue;
-      const f = Math.min(1, (1 - k) * 3) * within(k * 60, 0, 1);
-      if (m.k) {   // a wreck: burnt ground, a dark hull with its turret askew, a thread of smoke at first
-        soft(ctx, 'dark' + m.id % 3, x, y, r * 1.1, 0.5 * f); ctx.save(); ctx.translate(x, y); ctx.rotate(m.a); ctx.globalAlpha = 0.9 * f * L.k; ctx.fillStyle = '#26232b'; ctx.fillRect(-r * 0.62, -r * 0.4, r * 1.24, r * 0.8); ctx.fillStyle = '#3a343a'; ctx.fillRect(-r * 0.5, -r * 0.24, r * 0.95, r * 0.48); ctx.rotate(0.7); ctx.fillStyle = '#1b1920'; ctx.fillRect(-r * 0.26, -r * 0.24, r * 0.5, r * 0.48); ctx.fillRect(0, -r * 0.05, r * 0.95, r * 0.1); ctx.restore();
-        if (k < 0.4) for (let j = 0; j < 3; j++) { const v = (now / 3400 + j / 3 + m.id * 0.37) % 1; soft(ctx, 'dark' + j, x + v * r * 1.5, y - v * r * 1.9, r * (0.2 + 0.5 * v), 0.45 * f * (1 - k / 0.4) * Math.min(1, v * 5) * (1 - v)); }
-      } else { soft(ctx, 'dark' + m.id % 3, x, y, r, 0.5 * f); soft(ctx, 'dark' + (m.id + 1) % 3, x, y, r * 0.5, 0.55 * f); }
-    }
-  }
-  // a soldier from above: shadow, helmet in the colour of his country, his rifle
-  function trooper(ctx, X, Y, a, r, p, f) {
-    ctx.globalAlpha = 0.3 * f * L.k; ctx.fillStyle = '#1c183e'; ctx.beginPath(); ctx.arc(X + r * 0.7, Y + r * 0.8, r, 0, TAU); ctx.fill(); ctx.globalAlpha = f * L.k;
-    ctx.strokeStyle = '#23211f'; ctx.lineWidth = Math.max(1, r * 0.5); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a + 0.12) * r * 2.3, Y + Math.sin(a + 0.12) * r * 2.3); ctx.stroke();
-    ctx.fillStyle = '#4b5a37'; ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')'; ctx.beginPath(); ctx.arc(X, Y, r * 0.55, 0, TAU); ctx.fill();
-  }
-  L.spots = SPOTS;
-  L.front = function (ctx, g, z, ox, oy, cw, ch, now, dpr, U, seen) {   // U: as in the pictures of the buildings; men and tanks twice as large as theirs, so one sees them
-    if (fOf !== g) { fOf = g; SPOTS.length = MARKS.length = 0; }
-    if (L.k <= 0) { SPOTS.length = 0; return; }
-    AT.z = z; AT.ox = ox; AT.oy = oy; AT.now = now;
-    const W = g.W, own = g.owner;
-    if (g.phase === 'play' && SPOTS.length < ROOM && g.attacks.length) {
-      const room = Math.min(ROOM, 10 + Math.round(cw * ch / 32000));
-      for (let i = 0; i < 220 && SPOTS.length < room; i++) {
-        const x = Math.floor((Math.random() * cw - ox) / z), y = Math.floor((Math.random() * ch - oy) / z); if (x < 2 || y < 2 || x >= W - 2 || y >= g.H - 2) continue;
-        const t = y * W + x, o = own[t]; if (!o) continue; let e = 0, nx = 0, ny = 0; for (const d of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const q = own[t + d[1] * W + d[0]]; if (q && q !== o && (!e || q === e)) { e = q; nx += d[0]; ny += d[1]; } } if (!e || (!nx && !ny)) continue;
-        const at = g.attacks.find(function (a) { return a.active && a.tid && ((a.a.id === o && a.tid === e) || (a.a.id === e && a.tid === o)) && (!(a.goal >= 0 || a.spot >= 0) || a.cx === undefined || Math.hypot(a.cx - x, a.cy - y) < 24); }); if (!at || (seen && !seen(t))) continue;
-        const mine = at.a.id === o, a = Math.atan2(ny, nx) + (mine ? 0 : Math.PI); const foe = g.players[at.tid] || at.a, KD = armed(g, at.a, foe); let k = KD[Math.floor(Math.random() * KD.length)], p = at.a, turn = 0; if (k.slice(0, 3) === 'how' || k.slice(0, 4) === 'mlrs') { if (k.slice(-1) === '1') { p = foe; turn = Math.PI; } k = k.slice(0, -1); }
-        const big = k === 'how' || k === 'mlrs' || k === 'duel' || k === 'push'; if (big && SPOTS.filter(function (s) { return s.k === k; }).length > 2) k = 'shell';
-        const gun = k === 'how' || k === 'mlrs', A = a + turn, own0 = turn ? !mine : mine, back = gun ? (own0 ? 3.4 : 5) : !mine && (k === 'tank' || k === 'push' || k === 'run' || k === 'duel' || k === 'atgm') ? 2 : 0, X = x + 0.5 - Math.cos(A) * back, Y = y + 0.5 - Math.sin(A) * back;   // (men, tanks and guns stand on their own side)
-        if (SPOTS.some(function (s) { return Math.hypot(s.x - X, s.y - Y) < (BIG[k] && BIG[s.k] ? 5 : 1.6); })) continue;
-        if (gun && own[Math.floor(Y) * W + Math.floor(X)] !== p.id) continue;
-        SPOTS.push({ x: X, y: Y, a: A, k: k, at: now + Math.random() * 700, T: LAST[k], p: p, q: foe, id: seq++ });
-      }
-    }
-    if (!SPOTS.length && !MARKS.length) return;
-    const a0 = ctx.globalAlpha, s0 = ctx.imageSmoothingEnabled; G.Real.soften(); ctx.imageSmoothingEnabled = true;
-    scars(ctx, cw, ch, now);
-    for (let i = SPOTS.length - 1; i >= 0; i--) {
-      const s = SPOTS[i], t = (now - s.at) / 1000, k = (now - s.at) / s.T; if (k >= 1) { SPOTS.splice(i, 1); continue; } if (k < 0) continue;
-      const x = s.x * z + ox, y = s.y * z + oy; if (x < -60 || y < -60 || x > cw + 60 || y > ch + 60) { SPOTS.splice(i, 1); continue; }
-      s.px = z; s.g = g; if (BIG[s.k] && !s.lost && own[Math.floor(s.y) * W + Math.floor(s.x)] !== s.p.id) { s.lost = 1; s.T = Math.min(s.T, now - s.at + 700); }   // overrun: it is gone
-      SPOT[s.k](ctx, s, x, y, Math.max(10, 21 * U), t, k, within(Math.min(k * 6, (1 - k) * 5), 0, 1), dpr, now); ctx.globalAlpha = a0;
-    }
-    ctx.imageSmoothingEnabled = s0;
-  };
-  const SPOT = {
-    shell: function (ctx, s, x, y, z0, t, k, f) { const z = z0 * 1.35;   // earth thrown up, dust that drifts off, a crater that fades
-      if (t > 0.1 && !s.md) { s.md = 1; mark(x, y, z * 0.5); } if (t < 0.14) soft(ctx, 'flash', x, y, z * 1.1, 1 - t / 0.14); if (t < 0.4) soft(ctx, 'fire1', x, y, z * 0.55, 1 - t / 0.4);
-      const e = 1 - Math.pow(1 - within(t / 1.4, 0, 1), 2); for (let i = 0; i < 4; i++) { const w = rnd(i, s.id) * TAU; soft(ctx, 'grey' + i % 3, x + Math.cos(w) * z * 0.7 * e + t * z * 0.12, y + Math.sin(w) * z * 0.5 * e - e * z * 0.5, z * (0.3 + 0.65 * e), 0.6 * within(t * 5, 0, 1) * Math.pow(1 - within(t / 2.4, 0, 1), 1.4)); }
-      if (t < 0.9) { ctx.fillStyle = '#6b5338'; ctx.globalAlpha = L.k; const q = Math.max(1.2, z * 0.13), v = t / 0.9; for (let i = 0; i < 9; i++) { const w = rnd(s.id, i) * TAU, d = z * (0.5 + 1.1 * rnd(i, s.id)) * v; ctx.fillRect(x + Math.cos(w) * d, y + Math.sin(w) * d - 4 * v * (1 - v) * z * 1.1, q, q); } }
-    },
-    rifle: function (ctx, s, x, y, z, t, k, f) {   // both sides fire over the line, in short bursts
-      const n = Math.floor(t * 11), c = Math.cos(s.a), si = Math.sin(s.a); ctx.lineWidth = Math.max(1, z * 0.055); ctx.strokeStyle = '#ffe28c';
-      for (const v of [1, -1]) { if (rnd(Math.floor(t * 2.2) + v, s.id) < 0.4) continue; const o = (rnd(s.id, v + 3) - 0.5) * z * 1.5, X = x - c * v * z * 1.1 - si * o, Y = y - si * v * z * 1.1 + c * o, w = s.a + (v < 0 ? Math.PI : 0) + (rnd(n, s.id + v) - 0.5) * 0.4, r0 = z * (0.3 + 1.4 * rnd(n, s.id)), r1 = r0 + z * 0.7; if (n % 2) { soft(ctx, 'glow', X, Y, z * 0.3, 0.9 * f); continue; } ctx.globalAlpha = 0.85 * f * L.k; ctx.beginPath(); ctx.moveTo(X + Math.cos(w) * r0, Y + Math.sin(w) * r0); ctx.lineTo(X + Math.cos(w) * r1, Y + Math.sin(w) * r1); ctx.stroke(); }
-    },
-    run: function (ctx, s, x, y, z, t, k, f) {   // a squad runs forward, one after the other
-      const c = Math.cos(s.a), si = Math.sin(s.a), r = Math.max(1, z * 0.1);
-      for (let i = 0; i < 6; i++) { const v = ease(within((t - i * 0.16) / 2, 0, 1)), d = (-1.9 + 2.4 * v) * z, o = (i - 2.5) * z * 0.34 + Math.sin(t * 3 + i) * z * 0.05, X = x + c * d - si * o, Y = y + si * d + c * o; trooper(ctx, X, Y, s.a, r, s.p, f); }
-    },
-    smoke: function (ctx, s, x, y, z, t, k, f) {   // something burns
-      const w = 0.8 + 0.2 * Math.sin(t * 17); soft(ctx, 'glow', x, y, z * 0.9 * w, 0.4 * f); soft(ctx, 'fire' + s.id % 3, x, y, z * 0.38 * w, 0.9 * f); for (let i = 0; i < 5; i++) { const v = (t * 0.28 + i / 5) % 1; soft(ctx, 'dark' + i % 3, x + v * z * 1.9, y - v * z * 2.1, z * (0.28 + 0.75 * v), 0.6 * f * Math.min(1, v * 6) * (1 - v)); }
-    },
-    tank: function (ctx, s, x, y, z, t, k, f, dpr, now) {   // it rolls up, halts, fires twice, goes on
-      const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), d = (-2.4 + 1.2 * ease(t / 2) + 0.8 * ease((t - 4.6) / 1.9)) * z, X = x + c * d, Y = y + si * d, U = z * 0.115, tw = s.a + Math.sin(t * 0.8 + s.id) * 0.25; let sh = 9; for (const q of [2.5, 3.9]) if (t >= q) sh = t - q;
-      if (t < 2 || t > 4.6) for (let i = 0; i < 3; i++) { const v = (t * 1.3 + i / 3) % 1; soft(ctx, 'grey' + i, X - c * z * (0.8 + v), Y - si * z * (0.8 + v), z * (0.2 + 0.35 * v), 0.3 * f * (1 - v)); }
-      ctx.globalAlpha = f * L.k; RL.thing(ctx, 'tankh', X, Y, s.a, 32, s.p, U, dpr); const r = sh < 0.3 ? (1 - sh / 0.3) * z * 0.16 : 0; RL.thing(ctx, 'tankt', X - Math.cos(tw) * r, Y - Math.sin(tw) * r, tw, 32, s.p, U, dpr); ctx.imageSmoothingEnabled = true;
-      const mx = X + Math.cos(tw) * z * 1.45, my = Y + Math.sin(tw) * z * 1.45; if (sh < 0.16) { soft(ctx, 'flash', mx, my, z * 0.7, f); soft(ctx, 'fire0', mx, my, z * 0.4, f); } if (sh < 1.2) for (let i = 0; i < 3; i++) soft(ctx, 'white' + i, mx + Math.cos(tw + i - 1) * sh * z * 0.6, my + Math.sin(tw + i - 1) * sh * z * 0.6, z * (0.2 + 0.45 * sh), 0.55 * f * (1 - sh / 1.2));
-      const hit = sh - 0.25; if (hit > 0 && hit < 0.9) { const hx = X + Math.cos(tw) * z * 4.4, hy = Y + Math.sin(tw) * z * 4.4; if (hit < 0.2) soft(ctx, 'fire1', hx, hy, z * 0.6, f); soft(ctx, 'grey1', hx, hy - hit * z * 0.5, z * (0.4 + 0.6 * hit), 0.65 * f * (1 - hit / 0.9)); }
-    }
-  };
-  // how far a gun shoots, in pixels: to where the other's land begins and a bit into it. Asked once per shot (i), the
-  // front moves on
-  function far(s, i, z, e) {
-    const H = s.hit || (s.hit = []); if (H[i] === undefined) { let d = 1; for (; d < 14; d++) { const x = Math.floor(s.x + Math.cos(s.a) * d), y = Math.floor(s.y + Math.sin(s.a) * d); if (x < 0 || y < 0 || x >= s.g.W || y >= s.g.H || s.g.owner[y * s.g.W + x] !== s.p.id) break; } H[i] = d; }
-    return H[i] * s.px + z * e;
-  }
-  // one shell or rocket goes in: flash, earth, dust (h: seconds since)
-  function hit(ctx, x, y, z, h, i) {
-    if (h < 0 || h > 1.6) return; if (h < 0.1) mark(x, y, z * 0.36); if (h < 0.12) soft(ctx, 'flash', x, y, z * 0.9, 1); if (h < 0.35) soft(ctx, 'fire1', x, y, z * 0.5, 1 - h / 0.35); const e = 1 - Math.pow(1 - within(h / 0.8, 0, 1), 2);
-    soft(ctx, 'dark' + i % 3, x, y, z * 0.4, 0.5 * (1 - h / 1.6)); soft(ctx, 'grey' + i % 3, x + h * z * 0.15, y - e * z * 0.55, z * (0.25 + 0.6 * e), 0.7 * (1 - h / 1.6)); soft(ctx, 'grey' + (i + 1) % 3, x - e * z * 0.4, y - e * z * 0.15, z * (0.2 + 0.4 * e), 0.5 * (1 - h / 1.6));
-  }
-  // guns behind the line: two howitzers fire in turn, kick back, the shells climb over the front and come down
-  SPOT.how = function (ctx, s, x, y, z, t, k, f, dpr) {
-    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), U = z * 0.1;
-    for (let i = 0; i < 2; i++) {
-      const o = (i - 0.5) * z * 2.3, d0 = (i ? -0.4 : 0) * z, w = s.a + (i - 0.5) * 0.1; let sh = 99, n = 0; for (let j = 0; j < 4; j++) { const q = 0.7 + j * 1.9 + i * 0.95; if (t >= q) { sh = t - q; n = j; } }
-      const kick = sh < 0.5 ? (1 - sh / 0.5) * z * 0.28 : 0, X = x + c * (d0 - kick) - si * o, Y = y + si * (d0 - kick) + c * o; ctx.globalAlpha = f * L.k; RL.thing(ctx, 'how', X, Y, w, 32, s.p, U, dpr); ctx.imageSmoothingEnabled = true;
-      const mx = X + Math.cos(w) * z * 1.5, my = Y + Math.sin(w) * z * 1.5; if (sh < 0.16) { soft(ctx, 'flash', mx, my, z * 0.9, f); soft(ctx, 'fire0', mx, my, z * 0.5, f); } if (sh < 1.4) for (let j = 0; j < 4; j++) soft(ctx, 'white' + j % 3, mx + Math.cos(w + (j - 1.5) * 0.5) * sh * z * 0.9, my + Math.sin(w + (j - 1.5) * 0.5) * sh * z * 0.9, z * (0.25 + 0.5 * sh), 0.6 * f * (1 - sh / 1.4));
-      const D = far(s, n * 2 + i, z, 1.5 + 4 * rnd(s.id + i, n)), side = (rnd(n, s.id + i) - 0.5) * z * 2.4, tx = x + c * D - si * (o * 0.5 + side), ty = y + si * D + c * (o * 0.5 + side), v = sh / 1.15;
-      if (v < 1) { const h = 4 * v * (1 - v) * z * 2.2, px = mx + (tx - mx) * v, py = my + (ty - my) * v; ctx.globalAlpha = 0.3 * f * L.k; ctx.fillStyle = '#1c183e'; const r = Math.max(1, z * 0.09); ctx.fillRect(px - r, py - r, 2 * r, 2 * r); ctx.globalAlpha = f * L.k; ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(px, py - h, r * (1 + 0.5 * (h / z / 2.2)), 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,130,.55)'; ctx.lineWidth = r; const v2 = Math.max(0, v - 0.09), h2 = 4 * v2 * (1 - v2) * z * 2.2; ctx.beginPath(); ctx.moveTo(px, py - h); ctx.lineTo(mx + (tx - mx) * v2, my + (ty - my) * v2 - h2); ctx.stroke(); }
-      else hit(ctx, tx, ty, z * 1.25, sh - 1.15, n);
-    }
-  };
-  // a rocket launcher empties its tubes in one go: twelve trails over the front, a carpet of hits, then it drives off
-  SPOT.mlrs = function (ctx, s, x, y, z, t, k, f, dpr) {
-    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), off = t > 4.6 ? ease((t - 4.6) / 2.6) * z * 3 : 0, X = x - c * off, Y = y - si * off, N = 12; ctx.globalAlpha = f * L.k; RL.thing(ctx, 'mlrs', X, Y, s.a, 32, s.p, z * 0.12, dpr); ctx.imageSmoothingEnabled = true;
-    const last = t - 0.8 - (N - 1) * 0.19; if (t > 0.8 && last < 2.4) for (let i = 0; i < 5; i++) soft(ctx, 'white' + i % 3, x - c * z * (1.2 + i * 0.35) - si * (rnd(i, s.id) - 0.5) * z, y - si * z * (1.2 + i * 0.35) + c * (rnd(i, s.id) - 0.5) * z, z * (0.5 + 0.14 * i + 0.2 * Math.max(0, last)), 0.6 * f * within((t - 0.8) * 3, 0, 1) * (1 - within(last / 2.4, 0, 1)));
-    for (let i = 0; i < N; i++) {
-      const h = t - 0.8 - i * 0.19; if (h < 0) break; const D = far(s, i, z, 0.8 + 5 * rnd(i, s.id)), o = (rnd(s.id, i) - 0.5) * z * 5, tx = x + c * D - si * o, ty = y + si * D + c * o, v = h / 1.25, at = function (q) { q = within(q, 0, 1); return [x + (tx - x) * q, y + (ty - y) * q - 4 * q * (1 - q) * z * 1.5]; };
-      if (h < 0.14) soft(ctx, 'fire0', x + c * z * 0.9, y + si * z * 0.9, z * 0.6, f);
-      if (v < 1.5) { const a = at(v), n = 13; for (let j = 0; j < n; j++) { const q = v * j / n, p = at(q), age = (v - q) * 1.25; soft(ctx, 'white' + (i + j) % 3, p[0], p[1], z * (0.13 + 0.24 * age), 0.6 * f * within(1.2 - age * 0.8, 0, 1) * within((1.5 - v) * 2, 0, 1)); } if (v < 1) { const b = at(v + 0.04); ctx.globalAlpha = f * L.k; ctx.lineWidth = Math.max(1.2, z * 0.13); ctx.strokeStyle = '#4b5162'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); soft(ctx, 'fire1', a[0], a[1], z * 0.24, f); } }
-      if (v >= 1) hit(ctx, tx, ty, z, h - 1.25, i);
-    }
-  };
-  // the point of an attack: a wedge of three tanks (five, if he has many) rolls over the line, men behind it, the tanks
-  // fire in turn, their tracks stay in the ground
-  const WEDGE = [[0, 0], [-1.9, -1.5], [-1.9, 1.5], [-3.8, -3], [-3.8, 3]];
-  SPOT.push = function (ctx, s, x, y, z, t, k, f, dpr) {
-    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), U = z * 0.115, n = s.p.tank >= 5 ? 5 : 3, go = function (q) { return (-4.2 + 7.4 * ease(within(q / 9.4, 0, 1))) * z; };
-    ctx.lineWidth = Math.max(1, z * 0.13); ctx.strokeStyle = '#3b2c22'; ctx.globalAlpha = 0.28 * f * L.k; ctx.beginPath();
-    for (let i = 0; i < n; i++) { const w = WEDGE[i], d0 = go(0) + w[0] * z, d1 = go(t - i * 0.12) + (w[0] - 0.6) * z; for (const e of [-0.3, 0.3]) { const o = (w[1] + e) * z; ctx.moveTo(x + c * d0 - si * o, y + si * d0 + c * o); ctx.lineTo(x + c * d1 - si * o, y + si * d1 + c * o); } }
-    ctx.stroke();
-    for (let i = 0; i < 8; i++) { const d = go(t - 0.5 - 0.1 * (i % 3)) - (3.2 + 0.9 * (i >> 2) + 0.35 * rnd(i, s.id)) * z, o = ((i % 4) - 1.5) * z * 0.8 + Math.sin(t * 2.4 + i * 1.7) * z * 0.06; trooper(ctx, x + c * d - si * o, y + si * d + c * o, s.a, Math.max(1, z * 0.1), s.p, f); }
-    for (let i = n - 1; i >= 0; i--) {
-      const w = WEDGE[i], d = go(t - i * 0.12) + w[0] * z, o = w[1] * z, X = x + c * d - si * o, Y = y + si * d + c * o, tw = s.a + Math.sin(t * 0.7 + i * 2.1 + s.id) * 0.18, v0 = t < 8.6; let sh = 9; for (let j = 0; j < 3; j++) { const q = 1.6 + i * 0.75 + j * 2.6; if (t >= q) sh = t - q; }
-      if (v0) for (let j = 0; j < 2; j++) { const v = (t * 1.1 + j / 2 + i * 0.3) % 1; soft(ctx, 'grey' + j, X - c * z * (0.8 + v), Y - si * z * (0.8 + v), z * (0.2 + 0.4 * v), 0.32 * f * (1 - v)); }
-      const r = sh < 0.3 ? (1 - sh / 0.3) * z * 0.16 : 0; ctx.globalAlpha = f * L.k; RL.thing(ctx, 'tankh', X, Y, s.a, 32, s.p, U, dpr); RL.thing(ctx, 'tankt', X - Math.cos(tw) * r, Y - Math.sin(tw) * r, tw, 32, s.p, U, dpr); ctx.imageSmoothingEnabled = true;
-      const mx = X + Math.cos(tw) * z * 1.45, my = Y + Math.sin(tw) * z * 1.45; if (sh < 0.16) { soft(ctx, 'flash', mx, my, z * 0.7, f); soft(ctx, 'fire0', mx, my, z * 0.4, f); } if (sh < 1) soft(ctx, 'white' + i % 3, mx + Math.cos(tw) * sh * z * 0.5, my + Math.sin(tw) * sh * z * 0.5, z * (0.2 + 0.45 * sh), 0.5 * f * (1 - sh));
-      if (sh > 0.25 && sh < 1.85) hit(ctx, mx + Math.cos(tw) * z * 3.6, my + Math.sin(tw) * z * 3.6, z * 0.8, sh - 0.25, i);
-    }
-  };
-  // two tanks meet: they roll up, fire at each other, one is hit and burns
-  SPOT.duel = function (ctx, s, x, y, z, t, k, f, dpr) {
-    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), U = z * 0.115, lose = rnd(s.id, 3) < 0.5 ? 0 : 1, end = 4.7, mid = 2.4 * z, cx = x + c * mid, cy = y + si * mid;
-    for (let i = 0; i < 2; i++) {
-      const g1 = i ? -1 : 1, dead = i === lose && t > end, a = s.a + (i ? Math.PI : 0), e = -5.4 + 2.1 * ease(t / 1.8) + (dead || t < 5.2 || i === lose ? 0 : 1.4 * ease((t - 5.2) / 2)), o = (i ? 0.45 : -0.45) * z * ease(t / 2.4), X = cx + c * g1 * e * z - si * o, Y = cy + si * g1 * e * z + c * o, P = i ? s.q : s.p; let sh = 99; for (const q of i === lose ? [2.1, 3.7] : [2.9, end - 0.22]) if (t >= q) sh = t - q;
-      if (t < 1.8) for (let j = 0; j < 3; j++) { const v = (t * 1.3 + j / 3) % 1; soft(ctx, 'grey' + j, X - Math.cos(a) * z * (0.8 + v), Y - Math.sin(a) * z * (0.8 + v), z * (0.2 + 0.35 * v), 0.35 * f * (1 - v)); }
-      ctx.globalAlpha = f * L.k; const r = sh < 0.3 ? (1 - sh / 0.3) * z * 0.16 : 0, tw = a + (dead ? 0.7 : 0.05 * Math.sin(t * 2 + i)); if (dead && k > 0.93 && !s.md) { s.md = 1; mark(X, Y, z, 1, a); } RL.thing(ctx, 'tankh', X, Y, a, 32, P, U, dpr); RL.thing(ctx, 'tankt', X - Math.cos(tw) * r, Y - Math.sin(tw) * r, tw, 32, P, U, dpr); ctx.imageSmoothingEnabled = true;
-      if (dead) { const h = t - end, w = 0.8 + 0.2 * Math.sin(t * 19); if (h < 0.18) soft(ctx, 'flash', X, Y, z * 1.8, 1); if (h < 0.5) soft(ctx, 'fire2', X, Y, z * (0.8 + h), 1 - h / 0.5); soft(ctx, 'dark0', X, Y, z * 0.9, 0.75 * f); soft(ctx, 'glow', X, Y, z * 1.2 * w, 0.5 * f); soft(ctx, 'fire1', X, Y, z * 0.5 * w, 0.95 * f); for (let j = 0; j < 5; j++) { const v = (t * 0.35 + j / 5) % 1; if (v < h * 0.35) soft(ctx, 'dark' + j % 3, X + v * z * 1.7, Y - v * z * 2, z * (0.3 + 0.7 * v), 0.7 * f * (1 - v)); } }
-      else if (sh < 1.1) { const mx = X + Math.cos(tw) * z * 1.45, my = Y + Math.sin(tw) * z * 1.45; if (sh < 0.14) { soft(ctx, 'flash', mx, my, z * 0.7, f); soft(ctx, 'fire0', mx, my, z * 0.4, f); ctx.globalAlpha = 0.9 * L.k; ctx.strokeStyle = '#fff0b0'; ctx.lineWidth = Math.max(1.2, z * 0.09); const q = sh / 0.14 * 4.4 * z; ctx.beginPath(); ctx.moveTo(mx + Math.cos(tw) * Math.max(0, q - z), my + Math.sin(tw) * Math.max(0, q - z)); ctx.lineTo(mx + Math.cos(tw) * q, my + Math.sin(tw) * q); ctx.stroke(); } for (let j = 0; j < 3; j++) soft(ctx, 'white' + j, mx + Math.cos(tw + j - 1) * sh * z * 0.6, my + Math.sin(tw + j - 1) * sh * z * 0.6, z * (0.2 + 0.4 * sh), 0.5 * f * (1 - sh / 1.1)); if (!(i !== lose && t > end - 0.3)) hit(ctx, X + Math.cos(a) * 5.2 * z, Y + Math.sin(a) * 5.2 * z + (i ? 1 : -1) * z * 0.9, z * 0.7, sh - 0.14, i); }
-    }
-  };
-  // he has no tanks: a man with a guided missile stops one; it weaves in, the tank burns
-  SPOT.atgm = function (ctx, s, x, y, z, t, k, f, dpr) {
-    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), U = z * 0.115, end = 2.5, d = -2.6 + 1.7 * ease(Math.min(t, end) / 2.6), X = x + c * d * z, Y = y + si * d * z, bx = x + c * 4.6 * z, by = y + si * 4.6 * z, dead = t > end, r = Math.max(1, z * 0.1);
-    ctx.globalAlpha = f * L.k; ctx.fillStyle = '#4b5a37'; ctx.beginPath(); ctx.arc(bx, by, r * 1.1, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgb(' + s.q.r + ',' + s.q.g + ',' + s.q.b + ')'; ctx.beginPath(); ctx.arc(bx, by, r * 0.6, 0, TAU); ctx.fill();
-    if (!dead) for (let j = 0; j < 3; j++) { const v = (t * 1.3 + j / 3) % 1; soft(ctx, 'grey' + j, X - c * z * (0.8 + v), Y - si * z * (0.8 + v), z * (0.2 + 0.35 * v), 0.35 * f * (1 - v)); }
-    ctx.globalAlpha = f * L.k; RL.thing(ctx, 'tankh', X, Y, s.a, 32, s.p, U, dpr); RL.thing(ctx, 'tankt', X, Y, s.a + (dead ? 0.8 : 0.2 * Math.sin(t)), 32, s.p, U, dpr); ctx.imageSmoothingEnabled = true;
-    const m = (t - 1.2) / (end - 1.2), at = function (q) { const w = Math.sin(q * 15) * z * 0.22 * (1 - q); return [bx + (X - bx) * q - si * w, by + (Y - by) * q + c * w]; }; if (m > 0 && m < 1.9) { for (let j = 0; j < 14; j++) { const q = j / 14; if (q > m) break; const p = at(q), age = m - q; soft(ctx, 'white' + j % 3, p[0], p[1], z * (0.12 + 0.2 * age), 0.6 * f * within(1.5 - age, 0, 1)); } if (m < 1) { const p = at(m); soft(ctx, 'glow', p[0], p[1], z * 0.5, 0.9); soft(ctx, 'fire0', p[0], p[1], z * 0.22, 1); } if (m < 0.12) soft(ctx, 'flash', bx, by, z * 0.6, 1); }
-    if (dead && k > 0.93 && !s.md) { s.md = 1; mark(X, Y, z, 1, s.a); }
-    if (dead) { const h = t - end, w = 0.8 + 0.2 * Math.sin(t * 19); if (h < 0.18) soft(ctx, 'flash', X, Y, z * 1.8, 1); if (h < 0.5) soft(ctx, 'fire2', X, Y, z * (0.8 + h), 1 - h / 0.5); soft(ctx, 'dark0', X, Y, z * 0.9, 0.75 * f); soft(ctx, 'glow', X, Y, z * 1.2 * w, 0.5 * f); soft(ctx, 'fire1', X, Y, z * 0.5 * w, 0.95 * f); for (let j = 0; j < 5; j++) { const v = (t * 0.35 + j / 5) % 1; if (v < h * 0.35) soft(ctx, 'dark' + j % 3, X + v * z * 1.7, Y - v * z * 2, z * (0.3 + 0.7 * v), 0.7 * f * (1 - v)); } }
-  };
-  L.SPOT = SPOT;
   void PT; void UT;
 })(globalThis.G = globalThis.G || {});
 
@@ -33985,9 +33773,7 @@ G.OBEN_FNS[1]();
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
-    if (RL && G.Leben.k > 0) G.Leben.front(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr, PW_U / G.Oben.SP, (t) => fogSeen(g, t));
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
-    if (RL && G.Leben.k > 0) G.Leben.wild(ctx, g, z, ox, oy, this.cw, this.ch, now, PW_U / G.Oben.SP);
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);

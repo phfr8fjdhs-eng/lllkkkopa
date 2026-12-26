@@ -10,7 +10,6 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  322: (g, s) => { for (const a of g.attacks) if (a.active && a.a.tank >= 2) s.a = 1; return !!s.a && (g.lineLv(g.human, 'artil') >= 1); },   // (the picture on the page only: src/06y_leben.js)
   321: (g) => g.human.units.some((u) => u.type === UT.WARSHIP && u.cls === 5) && g.human.units.some((u) => u.type === UT.SAM && u.cls === 2 && u.built) && g.human.units.some((u) => u.type === UT.SAM && !u.cls && u.rad > 0),
   320: (g, s) => { const f = g.lv.foes[0]; if (f.sanK > 0.1) s.k = 1; if (g.units.some((u) => u.type === UT.TRADE && u.captured) || f.shutK > 0) s.c = 1; return !!s.k && !!s.c; },
   319: (g) => g.human.inv && ['geld', 'energie', 'handel', 'technik'].filter((l) => g.human.inv[l] > 0).length >= 2,
@@ -19,7 +18,6 @@ const SEEN = {
   318: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { s.t.add(u.type); if (u.dogE) s.dog = 1; } return !!s.dog && s.t.has(G.UT.ATOM) && s.t.has(G.UT.HYDRO) && s.t.has(G.UT.SRBM); },
   317: (g, s) => { s.w = s.w || new Set(); for (const u of g.nukes || []) { if (u.w && !u.delay) s.w.add(u.w); if (u.job === 'cap' && u.loit > 0) s.cap = 1; } return !!s.cap && s.w.has(1) && s.w.has(2) && s.w.has(3) && s.w.has(4); },
   315: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { if (u.dogE) s.dog = 1; if (!G.isPlane(u.type)) s.t.add(u.type); if (u.doomT) s.doom = 1; } for (const f of g.fx) if (f.k === 'burst') s.fl = 1; return !!s.dog && s.fl && s.t.has(G.UT.CRUISE) && s.t.has(G.UT.SRBM); },
-  314: (g, s) => { s.b = s.b || g.human.units.some((u) => u.type === UT.CITY && u.repLv > 0); s.a = s.a || g.attacks.some((a) => a.active && a.a === g.human); return s.b && s.a && g.lineLv(g.human, 'artil') === 3 && g.human.tank >= 1; },
   316: (g) => new Set(g.human.units.filter((u) => u.type === UT.FACTORY).map((u) => g.goodOf(u))).size >= 8,
   313: (g, s) => { s.m = s.m || g.nukes.some((u) => u.type === UT.ATOM); return s.m && g.langEarly === 0 && g.tierOpen(5) && g.ticks < 18000; },
   312: (g, s) => { s.m = s.m || new Set(); for (const f of g.fx || []) if (f.k === 'burst' && f.u) s.m.add(f.beam ? 'beam' : 'flak'); return s.m.size > 0 && new Set(g.human.units.filter((u) => u.type === UT.WARSHIP && u.fit).map((u) => u.fit)).size === 4; },

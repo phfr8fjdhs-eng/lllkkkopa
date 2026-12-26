@@ -83,7 +83,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `06r_fahrt.js` | 95 | «Rework», gezeigte Fahrt der Schiffe: `G.Fahrt` (`even` glättet den Weg, `pose` Lage und Bug, `behind` für das Kielwasser, `spread` schiebt Schiffe auseinander, die übereinander lägen); nur Anzeige |
 | `06s_schiene.js` | 215 | «Rework», Schienen: `G.Schiene` (`geo` Linie aus dem Weg des Spiels, `bridges`, `tracks`, `station`, `stationTop`, `plan` und `trace` für die Vorschau); nur Anzeige |
 | `06t_treffer.js` | 130 | «Rework», Einschläge pro Gebäudeart: `G.Treffer` (`see`, `boom`, `draw`, `KIND`), Trümmer und Rauch; nur Anzeige |
-| `06y_leben.js` | 330 | «Rework», Leben auf der Karte, nur nah: `G.Leben` (`at` Übergang mit dem Zoom, `place` pro Ort in `PLACE`, `WORK` Bewegung jeder Fabrikart, `look` welche Art, `front` Kämpfe in `SPOT`, `wild` Vögel und Delfine, `flag`, `hot`, `load` was eine Fabrik verlädt); nur Anzeige |
+| `06y_leben.js` | 190 | «Rework», Leben auf der Karte, nur nah: `G.Leben` (`at` Übergang mit dem Zoom, `place` pro Ort in `PLACE`, `WORK` Bewegung jeder Fabrikart, `look` welche Art, `flag`, `hot`, `load` was eine Fabrik verlädt); nur Anzeige |
 | `06u_zeichen.js` | 190 | Pixel-Version, Zeichen der Gebäude in Bauleiste und Menü, schwarz-weiss (auf der Karte die alten): `G.Zeichen` (`layers`, `svg`, `draw`, `groundOf`) |
 | `06v_flaggen.js` | 100 | Pixel-Version, Flaggen: `G.Flaggen` (`MADE` Rezepte der Länder, `PATTERNS`, `SIGNS`, `pic`, `html`); Kürzel im Feld `flag`, geprüft mit `G.flagOk` (`00_util.js`); Auswahl beim Namen: `flagField` in `07_ui.js` |
 | `06w_einheiten.js` | 80 | Pixel-Version, Zeichen der Flugzeuge, Raketen und Schiffe weit weg: `G.UnitSign` (`HALF` Umrisse, `MARK` Merkmale), mit und ohne «Rework» |

@@ -4,14 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Echte Preise, Investitionen, Sanktionen, Radar (26.12.2026, Szenen 319 bis 322, nur mit «Rework»)
+## Echte Preise, Investitionen, Sanktionen, Radar (26.12.2026, Szenen 319 bis 321, nur mit «Rework»)
 Lenno: «Mach einfach geile Zahlen, wie in Real Life», am Anfang knapp, später steil, und das Geld soll nicht nur in Städte gehen. Regeln und Quellen in `welt.md` («Geld», «Investitionen»), Messung in `plan-8-eskalation.md`.
 - **Geld:** alles 20-mal grösser, Waffen etwa zum echten Preis, Städte werden immer schneller teurer.
 - **Investitionen** (`src/04i_invest.js`, `src/07i_invest.js`): 20 Projekte, die vermehren, was man hat. Ohne sie war das Einkommen ab Minute 44 flach.
 - **Forschung der Nationen** hat ein Budget. Vorher ging zwischen Minute 36 und 48 ein Drittel des Geldes in die Forschung und nichts in die Wirtschaft.
 - **Handel:** Sanktionen und «Seewege sperren».
 - **Radar:** sieht über See 1,8-mal so weit, Flugabwehr im Kreis schiesst 25 % weiter; neu das Radarschiff (Klasse 5).
-- **Front** (`SPOT.push`, `scars` in `src/06y_leben.js`): Panzerkeile, Soldaten mit Gewehr, Krater und Wracks (höchstens 80, nach 45 s weg).
+- **Front:** Panzerkeile, Soldaten, Geschütze und Krater waren kurz drin und sind auf Lennos Wunsch wieder draussen, auch die Vögel (Szenen 314 und 322 gelöscht).
 - Neue Tests: `test/geldkurve.js` (Kurve aus ganzen Partien), `test/staerker.js` (schlägt der Stärkere den Schwächeren).
 
 ## Plan 8: Forschungsbaum, Waffen und Antworten (26.12.2026, Szenen 306 und 307, nur mit «Rework»)

@@ -5,6 +5,7 @@
   const Math = G.M, UT = G.UT, PT = G.PT, Game = G.Game, AI = G.AI, W_ = G.WELT, A = AI.prototype, within = G.within;
   G.AI_WELT = {
     pause: [2400, 450],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
+    bold: [9, 20],                      // its first own war: with an economy as at these minutes (G.WELT.era)
     ahead: [1.3, 1.8],                        // it starts one only against a realm with fewer than so many times its own troops
     // a realm with that share of the world is everyone's business: the first while the economies of the world are small, the
     // second once they are large (eraN from topEra[0] to topEra[1]). So nobody runs away early, and late one can win
@@ -86,6 +87,10 @@
     for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(P_.gang)) return o;
     // a war of its own choice: one at a time, with time to build up between two of them
     if (this.nextWar === undefined) this.nextWar = T + g.rng.int(0, P_.pause[0] * 3);   // (first when it may at all, langWarOpen; not all in the same minute)
+    // first the economy: with a small one it takes only bots and defends itself (no clock: its own income decides, and each
+    // nation has its own mark). So the first minutes belong to building (Lenno, 26.12.2026)
+    if (this.bold === undefined) this.bold = P_.bold[0] + (P_.bold[1] - P_.bold[0]) * g.rng.next();
+    if (this.age() < this.bold) return null;
     if (T < this.nextWar || q.troops > p.troops * (P_.ahead[0] + (P_.ahead[1] - P_.ahead[0]) * within(this.age() / 60, 0, 1))) return null;
     if (g.warsOf(p).some(function (o) { return o.type !== PT.BOT && o.alive; }) && !g.rng.chance(4)) return null;
     const k = within(this.age() / 60, 0, 1);

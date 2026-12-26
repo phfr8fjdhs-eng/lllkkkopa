@@ -312,20 +312,20 @@ Regel: Was sich bewegt, sagt etwas über den Ort. Nichts läuft nur zur Zierde �
 | Mine | Laster fahren aus der Grube, Erz auf dem Band, ab und zu eine Sprengung | Gold und Edelsteine |
 | Gewächshäuser | Lampen gehen reihum an, Springbrunnen | andere Luxusgüter |
 | Autowerk, Panzerwerk, Chemiewerk | Autos auf der Teststrecke; ein Panzer fährt über Hügel und schiesst; Kessel dampfen | je nach Produkt |
-| Hafen | Stapler, Schlepper, Möwen; gesperrt steht alles still, rote Lampen | Blockade |
+| Hafen | Stapler, Schlepper; gesperrt steht alles still, rote Lampen | Blockade |
 | Flugplatz | Windsack, Leute auf dem Vorfeld; die Feuerwehr wartet an der Bahn | nach einer Landung |
 | Silo | Wachen; gelbe Lichter und ein Tanklaster | eine Atomwaffe wird scharf gemacht |
 | Flugabwehr | Soldaten rennen auf ihre Plätze, danach bringt ein Laster neue Raketen | nach einem Schuss |
 | Posten | Geschütze drehen sich zum Gegner und schiessen | ein Angriff läuft davor |
 | Baustelle | Kies, Betonmischer, Schweissen, Stahl | je nach Baustand |
 | erobertes Gebäude | alte Fahne herunter, neue hinauf | Besitzer wechselt |
-| Front | Einschläge, Schüsse, Trupps, Rauch; Haubitzen und Raketenwerfer schiessen im Bogen hinüber (Forschung «Geschütze» 1 und 3, auf der Seite dessen, der sie hat); Panzer, ein Panzerduell (beide haben Panzer) oder eine Panzerabwehrrakete (nur der Angreifer hat welche) | ein Angriff läuft dort |
 | Raketen von Jägern und Schiffen | gegen Schiffe tief über dem Wasser; JDAM fällt steil; JASSM fliegt tief und steigt am Schluss; vom Schiff senkrecht hoch und dann im Bogen. Jede trifft anders | jeder Schuss (`F.shot`, `R.shot`, `R.strike`) |
 | Luftunterstützung | das Paar kreist und schiesst auf Land des Gegners | es hat dort einen Posten und davor läuft ein Angriff |
 | Luftkampf | zwei Jäger fliegen einen grossen Kreis (etwa 9 s pro Runde), einer holt auf, wenige Täuschkörper, eine Rakete oder ein Feuerstoss am Schluss, der Verlierer stürzt ab | 9 bis 14 s, so lange wie im Spiel |
-| Land und Meer | ein Vogelschwarm, Delfine | selten, höchstens ein paar im Bild |
+
+**Kein Kleinkram** (Lenno, 26.12.2026, 21:18: «die Vögel und die kleinen Kanonen beim Angriff, mach die raus»): keine Vögel, Möwen und Delfine, und an der Front keine kleinen Soldaten, Panzer, Geschütze, Krater und Wracks. Nicht wieder einbauen.
 
 **Ruhe** (Lenno, 26.12.2026: «ruhigere, grössere Bögen, viel zu hektisch»): Leistung kommt zuerst, dann das Aussehen. Pro Waffe eine klare Bewegung, kein Flackern, nichts schneller als ein Blick folgen kann. Raketen steigen senkrecht aus dem Silo und legen sich langsam um; ihre Grösse passt zum Loch. Die A-10 kommt einmal gerade an, feuert, geht. Ein Laser ist ein stiller, dünner Strahl, pro Waffe immer nur einer. Jede Änderung im Video ansehen und die Zeit pro Bild vorher und nachher messen.
 
 - **Nur nah, mit Übergang:** `L.at` blendet alles mit dem Zoom ein, vom ersten beweglichen Bild (0,35 Gerätepixel pro Bildpixel) bis zum ersten Halt (0,5). Weiter weg wird nichts davon gerechnet oder gezeichnet. Bei Schiffen blenden Türme und Geräte in 0,3 s ein und aus.
-- **Kosten** hängen am Bild, nicht an der Karte: höchstens 30 Stellen an der Front, gesucht an zufälligen Feldern im Bild. Gemessen ohne Grafikkarte, während drei andere Messungen liefen: eine Stadt mit allem zugleich 0,8 ms, die Front 1,1 ms, andere Orte unter 0,4 ms pro Bild. Mit echter Grafikkarte nicht gemessen.
+- **Kosten** hängen am Bild, nicht an der Karte: Gemessen ohne Grafikkarte, während drei andere Messungen liefen: eine Stadt mit allem zugleich 0,8 ms, die Front 1,1 ms, andere Orte unter 0,4 ms pro Bild. Mit echter Grafikkarte nicht gemessen.
