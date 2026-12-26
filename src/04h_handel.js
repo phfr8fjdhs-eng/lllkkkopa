@@ -30,7 +30,7 @@
     sank: { ask: 1800, run: 4800, like: 12, buy: 0.8, sell: 0.4, press: 45 },
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    win: [0.25, 0.15], winEra: [80, 100]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
+    win: [0.25, 0.15], winEra: [78, 94]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };

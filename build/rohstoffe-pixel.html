@@ -12736,7 +12736,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ready: 12e6,                   // a nation goes to war against realms once its economy carries it: income a minute
     // how far an economy is, as minutes of a usual match (measured with test/land.js): instead of the clock, which
     // decides nothing any more (Lenno, 26.12.2026)
-    era: [[0, 0], [10e6, 8], [35e6, 16], [100e6, 24], [220e6, 32], [500e6, 42], [1.2e9, 58], [2.6e9, 76], [7e9, 100]],
+    era: [[0, 0], [15e6, 8], [65e6, 16], [150e6, 24], [270e6, 32], [590e6, 40], [980e6, 48], [1.6e9, 56], [2.4e9, 66], [3.5e9, 74], [6e9, 84], [12e9, 98]],
     warShare: 0.6, warMin: 200, warBot: 0.5, incomeSecs: 90,
     guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
@@ -14529,7 +14529,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     sank: { ask: 1800, run: 4800, like: 12, buy: 0.8, sell: 0.4, press: 45 },
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    win: [0.25, 0.15], winEra: [80, 100]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
+    win: [0.25, 0.15], winEra: [78, 94]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
@@ -14888,7 +14888,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     all: [0.08, 0.12, 0.18, 0.25, 0.35],       // the line «Technik»: to every kind of income
     tech: 0.1,                                // and so much off the price of research, a project
     ticks: [450, 600, 900, 1200, 1500],       // building
-    size: [0.5, 0.5, 60, 1.5],                // a larger country pays more: a + b x levels / n, at most the last
+    size: [0.5, 0.5, 60, 2.5],                // a larger country pays more: a + b x levels / n, at most the last
     less: 0.05, min: 0.45                    // every country that has it already makes it cheaper, down to min
   };
   // id, name, sign, what it raises, [[project, price], …]

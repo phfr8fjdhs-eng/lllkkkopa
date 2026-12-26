@@ -17,7 +17,7 @@ const M = function (n) { return n >= 1e9 ? (n / 1e9).toFixed(n < 1e10 ? 1 : 0) +
 let bad = 0; const ok = function (name, is, more) { console.log((is ? 'gut     ' : 'SCHLECHT') + ' ' + name + ': ' + more); if (!is) bad++; };
 console.log('Minute  Arme   Mitte   Reiche   Reichster  Kriege'); for (const p of P) if (p.m % 8 === 0) console.log(String(p.m).padStart(4), M(p.low).padStart(9), M(p.mid).padStart(9), M(p.high).padStart(9), M(p.top).padStart(9), String(p.wars).padStart(6));
 const e = near(8), k = near(24), h = near(Math.min(60, last)), z = near(last);
-ok('Am Anfang ist Geld knapp', e.mid < 12e6, M(e.mid) + ' pro Minute bei Minute ' + e.m);
+ok('Am Anfang ist Geld knapp', e.mid < 20e6, 'eine Minute reicht nicht für einen Panzer (20 Mio), ' + M(e.mid) + ' pro Minute bei Minute ' + e.m);
 ok('Danach geht es steil hoch', k.mid / e.mid > 6, 'mal ' + (k.mid / e.mid).toFixed(1) + ' von Minute ' + e.m + ' bis ' + k.m);
 ok('Und es hört nicht auf', h.mid / k.mid > 5, 'mal ' + (h.mid / k.mid).toFixed(1) + ' von Minute ' + k.m + ' bis ' + h.m);
 ok('Am Anfang wenig Krieg', e.wars < 25, e.wars + ' Reiche im Krieg bei Minute ' + e.m + ', am meisten ' + Math.max.apply(null, P.map(function (p) { return p.wars; })));

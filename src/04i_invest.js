@@ -11,7 +11,7 @@
     all: [0.08, 0.12, 0.18, 0.25, 0.35],       // the line «Technik»: to every kind of income
     tech: 0.1,                                // and so much off the price of research, a project
     ticks: [450, 600, 900, 1200, 1500],       // building
-    size: [0.5, 0.5, 60, 1.5],                // a larger country pays more: a + b x levels / n, at most the last
+    size: [0.5, 0.5, 60, 2.5],                // a larger country pays more: a + b x levels / n, at most the last
     less: 0.05, min: 0.45                    // every country that has it already makes it cheaper, down to min
   };
   // id, name, sign, what it raises, [[project, price], …]

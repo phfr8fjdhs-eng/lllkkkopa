@@ -50,7 +50,7 @@
     ready: 12e6,                   // a nation goes to war against realms once its economy carries it: income a minute
     // how far an economy is, as minutes of a usual match (measured with test/land.js): instead of the clock, which
     // decides nothing any more (Lenno, 26.12.2026)
-    era: [[0, 0], [10e6, 8], [35e6, 16], [100e6, 24], [220e6, 32], [500e6, 42], [1.2e9, 58], [2.6e9, 76], [7e9, 100]],
+    era: [[0, 0], [15e6, 8], [65e6, 16], [150e6, 24], [270e6, 32], [590e6, 40], [980e6, 48], [1.6e9, 56], [2.4e9, 66], [3.5e9, 74], [6e9, 84], [12e9, 98]],
     warShare: 0.6, warMin: 200, warBot: 0.5, incomeSecs: 90,
     guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,

@@ -47,7 +47,7 @@ Fenster «Wirtschaft», Seite «Investieren» (oder der Hammer in der Leiste). V
 | Technik | alles ein wenig, Forschung 10 % billiger pro Projekt | Universitäten 50 Mio, Forschungspark 320 Mio, Satelliten 1 Mrd, Chipfabrik 4 Mrd, KI-Rechenzentrum 14 Mrd |
 
 - Die Schritte einer Linie bringen 40, 60, 90, 130 und 180 % mehr (Technik 8 bis 35 % auf alles). Sie bauen 45 bis 150 Sekunden.
-- Grosse Länder zahlen mehr (bis das 1,5-Fache). Jedes Land, das ein Projekt schon hat, macht es für die andern 5 % billiger, höchstens 55 %: Wer hinten liegt, holt so auf.
+- Grosse Länder zahlen mehr (bis das 2,5-Fache). Jedes Land, das ein Projekt schon hat, macht es für die andern 5 % billiger, höchstens 55 %: Wer hinten liegt, holt so auf.
 - Die Seite zeigt zu jedem Projekt, was es dir jetzt bringt und nach wie vielen Minuten es bezahlt ist. Seite «Finanzen»: die Kurve deines Einkommens.
 - Nationen legen für Forschung ein Viertel der Einnahmen zur Seite (`S_.nat`), für Waffen 10 bis 45 %, und sparen auf ein Projekt, wenn es schneller zurückzahlt als zwei Stufen.
 
@@ -173,7 +173,7 @@ Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder �
 - **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten), Angriffe verbrauchen Stahl (ein Viertel ihrer Kosten; ohne Stahl und Gold 20 % mehr Verluste). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, halb so viel Stahl, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
 - **Reparieren:** Gebäude eines Menschen warten auf den Klick (`u.repWait`, 40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte), oder von selbst (`p.autoRep`). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
 - **Preise der Raketen:** Kurzstrecke 30 bis 60 Mio, Atombombe 2 Mrd, Wasserstoffbombe 6 Mrd, MIRV 25 Mrd (`G.WELT.arms`).
-- **Ende:** keine Uhr. Wer 25 % des Landes hat, gewinnt; ist die Wirtschaft der Welt gross (`eraN` 80 bis 100, im Mittel 34 bis 60 Mio pro Minute und Reich), sinkt das bis auf 15 % (`winAt`, `G.HANDEL.win`, `winEra`). Die Zahl steht über der Rangliste. Auf ein grosses Reich gehen alle los, zuerst ab 11 %, mit grosser Wirtschaft erst ab 24 % (`G.AI_WELT.top`, `topEra`).
+- **Ende:** keine Uhr. Wer 25 % des Landes hat, gewinnt; ist die Wirtschaft der Welt gross (`eraN` 78 bis 94, im Mittel 4,5 bis 10 Mrd pro Minute und Reich), sinkt das bis auf 15 % (`winAt`, `G.HANDEL.win`, `winEra`). Die Zahl steht über der Rangliste. Auf ein grosses Reich gehen alle los, zuerst ab 11 %, mit grosser Wirtschaft erst ab 24 % (`G.AI_WELT.top`, `topEra`).
 - **Vorbilder:** Konvois und Blockade aus Victoria 3 und Hearts of Iron, dort mit vielen Zahlen; hier ein Schiff vor dem Hafen und ein Balken. Kriegswirtschaft ist in Hearts of Iron ein Gesetz mit sechs Stufen, hier ein Schalter.
 
 ## Was eine Fabrik herstellt (`G.PROD`)
