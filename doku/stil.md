@@ -298,3 +298,26 @@ Weg vom Pixelbild: Alles ausser Landschaft und Städten ist mit Formen gemalt (`
 - **Über dem Truppenfeld:** keine Knöpfe «Verdichten» und «Ausdünnen» mehr (vorerst auch keine Taste V, kein Doppeltippen: kein Verdichten von Hand); die Angriffe stehen direkt darüber, ab drei eigenen als eine Zeile, die beim Antippen aufgeht. Szenen 210 und 215.
 - **Forschung:** Knopf «Forschung» unten rechts und das Feld «keine Uni / Punkte/s» im Truppenfeld öffnen den Forschungsbaum (vier Karten im Querformat, `doku/langes-spiel.md`, B2); kein Platz «Uni» mehr in der Bauleiste. Szenen 208, 209 und 215.
 - Die klassische Version und das normale Lange Spiel behalten ihre Bedienung; nur der Forschungsbaum ist in beiden gleich.
+
+## Leben auf der Karte (26.12.2026, nur «Rework», `src/06y_leben.js`)
+Regel: Was sich bewegt, sagt etwas über den Ort. Nichts läuft nur zur Zierde überall gleich.
+
+| Ort | Was man sieht | Wann |
+| --- | --- | --- |
+| Stadt | Häuser brennen, Feuerwehr löscht, Ambulanz fährt | sie ist beschädigt |
+| | Menschen mit Schildern auf der Hauptstrasse | Kriegsmüdigkeit über 35 |
+| | Feuerwerk | sie ist eine Stufe grösser geworden |
+| | Polizei mit Blaulicht, Schneepflug (Schnee), Heissluftballon | ab und zu, im Frieden der Stadt |
+| Fabrik | im Hof und auf der Strasse steht, was sie baut; Gasfackel bei Öl und Kunststoff, Schweissen bei Autos und Panzern, glühender Stahl | je nach Produkt |
+| Hafen | Stapler, Schlepper, Möwen; gesperrt steht alles still, rote Lampen | Blockade |
+| Flugplatz | Windsack, Leute auf dem Vorfeld; die Feuerwehr wartet an der Bahn | nach einer Landung |
+| Silo | Wachen; gelbe Lichter und ein Tanklaster | eine Atomwaffe wird scharf gemacht |
+| Flugabwehr | Soldaten rennen auf ihre Plätze, danach bringt ein Laster neue Raketen | nach einem Schuss |
+| Posten | Geschütze drehen sich zum Gegner und schiessen | ein Angriff läuft davor |
+| Baustelle | Kies, Betonmischer, Schweissen, Stahl | je nach Baustand |
+| erobertes Gebäude | alte Fahne herunter, neue hinauf | Besitzer wechselt |
+| Front | Einschläge, Schüsse, Trupps, Rauch; Panzer nur, wenn der Angreifer welche hat | ein Angriff läuft dort |
+| Land und Meer | ein Vogelschwarm, Delfine | selten, höchstens ein paar im Bild |
+
+- **Nur nah, mit Übergang:** `L.at` blendet alles mit dem Zoom ein, vom ersten beweglichen Bild (0,35 Gerätepixel pro Bildpixel) bis zum ersten Halt (0,5). Weiter weg wird nichts davon gerechnet oder gezeichnet. Bei Schiffen blenden Türme und Geräte in 0,3 s ein und aus.
+- **Kosten** hängen am Bild, nicht an der Karte: höchstens 30 Stellen an der Front, gesucht an zufälligen Feldern im Bild. Gemessen ohne Grafikkarte, während drei andere Messungen liefen: eine Stadt mit allem zugleich 0,8 ms, die Front 1,1 ms, andere Orte unter 0,4 ms pro Bild. Mit echter Grafikkarte nicht gemessen.

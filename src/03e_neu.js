@@ -228,8 +228,21 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 314, date: '26.12.2026', title: 'Rework: Mehr Leben auf der Karte, wenn man nah ist', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Ganz nah sieht man jetzt, was an einem Ort los ist. Brennt eine Stadt, kommt die Feuerwehr. Ist dein Volk kriegsmüde, wird protestiert. Wächst eine Stadt, gibt es Feuerwerk. Vor der Fabrik steht, was sie baut, ein blockierter Hafen steht still, und an der Front wird gekämpft. Zoomst du weg, blendet alles weich aus und kostet nichts mehr.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 141, 84, 30], [UT.CITY, 128, 76, 7], [UT.FACTORY, 127, 90, 8], [UT.DEFENSE, 143, 74, 5]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 900000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [140, 82, 30],
+      events: [[1, function (Q) { const p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }), c = p.units.find(function (u) { return u.type === UT.CITY; }); f.prod = 'auto'; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tank = 10; Q.g.cityHurt(c, 4); }]],
+      loop: [4, 24, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], c = p.units.filter(function (u) { return u.type === UT.CITY; }); p.tireN = 70; p.tank = 10; p.troops = Math.max(p.troops, 900000); f.troops = Math.max(f.troops, 900000);
+        if (c[1]) c[1].level = k % 2 ? 7 : 16; g.attack(p, f.id, p.troops * 0.3, -1); g.attack(f, p.id, f.troops * 0.3, -1);
+      }]
+    },
+    {
       n: 313, date: '26.12.2026', title: 'Rework: Keine Zeitsperren mehr, nur noch der Preis zählt', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 30 % des Landes hat, gewinnt.',
+      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 25 % des Landes hat, gewinnt.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 300000000, build: [[UT.CITY, 110, 26, 8], [UT.FACTORY, 80, 26, 5], [UT.SILO, 150, 26, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 150, 180, 8], [UT.FACTORY, 200, 176, 5]] }],

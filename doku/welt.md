@@ -107,9 +107,9 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 
 | Gemessen (`test/graben.js`, zwei gleich starke Reiche, Keil mit halber Armee, 73 Felder weit) | Zeit bis ans Ziel |
 | --- | --- |
-| offenes Land | 49 s |
-| Graben | 70 s |
-| Graben mit Haubitzen / mit A-10 / vorher bombardiert | 59 s / 60 s / 49 s |
+| offenes Land | 50 s |
+| Graben | 75 s |
+| Graben mit Haubitzen / mit A-10 / vorher bombardiert | 65 s / 64 s / 52 s |
 
 Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 70 Meter am Tag voran ([CSIS](https://www.csis.org/analysis/russias-battlefield-woes-ukraine), nur die Zusammenfassung gelesen), im offenen Land viel schneller. Im Spiel ist der Unterschied kleiner, damit ein Reich zu besiegen bleibt.
 
@@ -121,7 +121,7 @@ Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder �
 - **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten), Angriffe verbrauchen Stahl (ein Viertel ihrer Kosten; ohne Stahl und Gold 20 % mehr Verluste). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, halb so viel Stahl, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
 - **Reparieren:** Gebäude eines Menschen warten auf den Klick (`u.repWait`, 40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte), oder von selbst (`p.autoRep`). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
 - **Preise:** Marschflugkörper 1,2 Mio, Atombombe 40, Wasserstoffbombe 110, MIRV 400. Die letzten Jäger kosten 84 und 225 Mio (`G.STUFEN.mk`).
-- **Ende:** keine Uhr. Wer 30 % des Landes hat, gewinnt (`winAt`, `G.HANDEL.win`).
+- **Ende:** keine Uhr. Wer 25 % des Landes hat, gewinnt (`winAt`, `G.HANDEL.win`).
 - **Vorbilder:** Konvois und Blockade aus Victoria 3 und Hearts of Iron, dort mit vielen Zahlen; hier ein Schiff vor dem Hafen und ein Balken. Kriegswirtschaft ist in Hearts of Iron ein Gesetz mit sechs Stufen, hier ein Schalter.
 
 ## Was eine Fabrik herstellt (`G.PROD`)
@@ -153,7 +153,7 @@ Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
 
 ## Nationen (`src/05c_weltai.js`)
 - Zuerst Stadt, dann Fabriken in Gebiete, dann Häfen. Ein Teil des Einkommens geht in Waffen: 10 % am Anfang, mit wachsender Wirtschaft bis 45 %, im Krieg 60 %.
-- Eine Nation greift andere Reiche erst an, wenn ihre Wirtschaft einen Krieg trägt (600 000 Gold pro Minute und 3 Stadtstufen). Danach beginnt jede nur einen Krieg aufs Mal, mit Pause dazwischen (4 Minuten, mit grosser Wirtschaft gut 1) und nur gegen Reiche bis zum 1,3-Fachen der eigenen Truppen.
+- Eine Nation greift andere Reiche erst an, wenn ihre Wirtschaft einen Krieg trägt (600 000 Gold pro Minute und 3 Stadtstufen). Danach beginnt jede nur einen Krieg aufs Mal, mit Pause dazwischen (4 Minuten, mit grosser Wirtschaft eine Dreiviertelminute) und nur gegen Reiche bis zum 1,3-Fachen der eigenen Truppen, mit grosser Wirtschaft bis zum 1,8-Fachen.
 - **Antworten** (`threat`, `needLine`, `fitOut` in `src/05c_weltai.js`): Was der Gegner hat, bestimmt Forschung und Ausrüstung. Gegen Flugzeuge Flugabwehr und Kanonen, gegen Tarnbomber Tiefenradar, gegen U-Boote U-Jagd, gegen Gräben Haubitzen und A-10.
 - **Druck:** Ihre Flotte blockiert die Häfen des Gegners, wenn sie stark genug ist. Jäger greifen Gebäude aus der Ferne an. Frieden gegen Tribut nehmen sie nur, wenn sie müde sind oder selber angegriffen werden. Frisst der Krieg viel vom Einkommen, stellen sie auf Kriegswirtschaft um. Wer gegen einen Riesen kämpft, bekommt Gold geschickt.
 - Besitzt ein Reich mehr als 10 % der Welt, gehen die Nachbarn gemeinsam gegen es los (`giant`).

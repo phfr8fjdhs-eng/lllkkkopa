@@ -4,8 +4,8 @@
   // same prices as a person. What is not here they do as before (src/05_ai.js).
   const Math = G.M, UT = G.UT, PT = G.PT, Game = G.Game, AI = G.AI, W_ = G.WELT, A = AI.prototype, within = G.within;
   G.AI_WELT = {
-    pause: [2400, 700],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
-    ahead: 1.3,                        // it starts one only against a realm with fewer than so many times its own troops
+    pause: [2400, 450],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
+    ahead: [1.3, 1.8],                        // it starts one only against a realm with fewer than so many times its own troops
     top: 0.1, strongTop: 3.5,          // a realm with that share of the world is everyone's business
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
@@ -83,7 +83,7 @@
     for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(P_.gang)) return o;
     // a war of its own choice: one at a time, with time to build up between two of them
     if (this.nextWar === undefined) this.nextWar = T + g.rng.int(0, P_.pause[0] * 3);   // (first when it may at all, langWarOpen; not all in the same minute)
-    if (T < this.nextWar || q.troops > p.troops * P_.ahead) return null;
+    if (T < this.nextWar || q.troops > p.troops * (P_.ahead[0] + (P_.ahead[1] - P_.ahead[0]) * within(this.age() / 60, 0, 1))) return null;
     if (g.warsOf(p).some(function (o) { return o.type !== PT.BOT && o.alive; }) && !g.rng.chance(4)) return null;
     const k = within(this.age() / 60, 0, 1);
     this.nextWar = T + Math.round((P_.pause[0] + (P_.pause[1] - P_.pause[0]) * k) * (0.7 + 0.6 * g.rng.next()));

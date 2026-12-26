@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 314 | 26.12. | Rework: Mehr Leben auf der Karte, wenn man nah ist | Eine Stadt brennt und die Feuerwehr löscht, daneben Protest, Feuerwerk, Kampf an der Front, Autos vor der Fabrik |
 | 313 | 26.12. | Rework: Keine Zeitsperren mehr, nur noch der Preis zählt | Schon in der ersten Minute fliegt eine Atombombe: Forschung, Silo und Gold genügen |
 | 312 | 26.12. | Rework: Schiffe fahren sauber nebeneinander, ihre Ausrüstung ist zu sehen | Zwei Gruppen fahren aneinander vorbei, jede Ausrüstung auf dem Deck, Jäger greifen den Träger an |
 | 311 | 26.12. | Rework: Krieg tut weh, und du reparierst per Klick | Varnholm bombardiert Gleise und Städte: gelber Hammer, Krater auf den Gleisen, Fenster «Krieg» mit Kriegsmüdigkeit |

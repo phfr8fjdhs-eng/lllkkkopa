@@ -1581,6 +1581,7 @@
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     RL = PIXV && G.Rework && G.Rework.on ? G.Rework : null;   // 25.12.2026: with the switch «Rework» everything seen from above (src/06p_rework.js on 06m_real.js), without it the pixel pictures as before
     if (RL) { RL.frame(); RL.free = !!this.zFree; RL.near = PW_U > 0; }
+    if (G.Leben) G.Leben.step(RL && PW_U ? PW_U * dpr / G.Oben.SP : 0);   // what lives on the map (src/06y_leben.js): only near, fading with the zoom
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
     PIXEL = !!g.lang && !!PD && (PWK && RL ? this.lodZoom(RL.model = G.PixWorld.modelBlend(g, z, dpr)) : PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
@@ -1600,7 +1601,9 @@
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
+    if (RL && G.Leben.k > 0) G.Leben.front(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr, (t) => fogSeen(g, t));
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    if (RL && G.Leben.k > 0) G.Leben.wild(ctx, g, z, ox, oy, this.cw, this.ch, now, PW_U / G.Oben.SP);
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);

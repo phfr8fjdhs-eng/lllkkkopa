@@ -559,6 +559,21 @@ G.OBEN_FNS.push(function () {
     ciws: [16, (q) => { q.rect(1, -1.8, 6, 1.1, K.navy, 5); q.rect(1, 0.7, 6, 1.1, K.navy, 5); q.disc(0, 0, 3.4, 0xc3ccd6, 5); q.dome(-0.6, 0, 1.8, 6, K.white); }],
     box: [12, (q) => q.rect(-4, -1.8, 8, 3.6, (u) => Math.floor(u) % 2 ? 0xc94b36 : 0xb23f2d, 9)], sub: [50, (q) => q.submarine(0, 0, 0, 40)], tug: [20, (q) => q.boat(0, 0, 0, 16, K.roofO)], cabin: [6, (q) => q.rect(-1.4, -1.4, 2.8, 2.8, OWNER, 4)], sky: [34, (q) => { q.rect(3.4, -0.9, 11.5, 1.8, 0x39424d, 8); q.rect(12.6, -1.4, 2.4, 2.8, 0x2a313a, 8); q.poly([5, -3.6, 5, 3.6, -4.4, 4, -6, 2.4, -6, -2.4, -4.4, -4], K.oliveD, 8); q.rect(-3.6, 2.2, 6, 2.6, 0xdfe3e6, 9); q.disc(-3, -1, 1.7, 0xeef1f3, 9.6); q.rect(1.6, -1.8, 1.8, 1.8, 0x6fc3ea, 9.4); }], turret1: [22, (q) => q.turret(0, 0, 0, 0.8, 1)], turret3: [30, (q) => q.turret(0, 0, 0, 1.15, 3)], bar: [14, (q) => { q.rect(-1, -5, 2, 10, 0xeef1f3, 6); q.rect(-1.8, -5, 0.8, 10, K.steelD, 6); }], gate: [16, (q) => q.rect(-5, -1, 10, 2, K.white, 4)]
   };
+  // for src/06y_leben.js: what drives about in towns, works and yards
+  const load = (n, l, fn) => { SMALL[n] = [l, fn]; };
+  load('fire', 17, (q) => { q.truck(0, 0, 0, K.red, 13); q.rect(-6, -0.7, 10, 1.4, (u) => Math.floor(u + 40) % 2 ? K.steelL : K.white, 5); });
+  load('ambul', 14, (q) => { q.truck(0, 0, 0, K.white, 10); q.rect(-3.4, -0.5, 4, 1, K.red, 4); q.rect(-1.9, -1.8, 1, 3.6, K.red, 4); });
+  load('police', 10, (q) => { q.car(0, 0, 0, 0x2f4f8f); q.rect(-2.5, -1.3, 1.6, 2.6, K.white, 1.8); });
+  load('plough', 18, (q) => { q.truck(0, 0, 0, K.roofO, 12); q.poly([6.4, -3.4, 7.8, -3, 7.2, 3.4, 5.8, 3], K.yel, 3); });
+  load('van', 12, (q) => q.truck(0, 0, 0, K.white, 9));
+  load('tanker', 18, (q) => { q.truck(0, 0, 0, K.steelD, 14); q.rect(-7, -2, 9.4, 4, (u, v) => Math.abs(v) < 0.6 ? K.white : Math.abs(v) < 1.5 ? K.steelL : K.steel, 4.5); });
+  load('ctruck', 21, (q) => { q.truck(0, 0, 0, K.steelD, 17); for (let i = 0; i < 2; i++) q.car(-5.6 + i * 5.7, 0, 0, i ? K.yel : K.red); });
+  load('steel', 20, (q) => { q.truck(0, 0, 0, K.navy, 16); for (const y of [-1.2, 0, 1.2]) q.line(-7.5, y, 2.6, y, 0.8, 0xc7d0da, 4); });
+  load('corn', 17, (q) => { q.truck(0, 0, 0, K.woodD, 13); q.rect(-5.8, -1.4, 8, 2.8, (u, v) => (Math.floor(u * 2) + Math.floor(v * 2)) % 3 ? K.yel : 0xc99b3c, 4); });
+  load('mixer', 17, (q) => { q.truck(0, 0, 0, K.concD, 13); q.disc(-1.8, 0, 2.7, K.roofO, 5); q.disc(-2.6, 0, 1.4, K.white, 6); });
+  load('reload', 24, (q) => { q.truck(0, 0, 0, K.oliveD, 19); for (const y of [-1.3, 0.1, 1.5]) q.rect(-8.6, y - 0.5, 11, 1, K.white, 5); });
+  load('balloon', 22, (q) => { q.disc(0, 0, 8.6, (dx, dy) => Math.floor((Math.atan2(dy, dx) + Math.PI) / TAU * 12) % 2 ? K.white : OWNER, (dx, dy, d) => 8 + (8.6 - d) * 0.8); q.disc(0, 0, 1.8, K.yel, 16); });
+  SMALL.fork = [10, (q, full) => { q.rect(-3, -1.4, 4.2, 2.8, K.yel, 2); q.rect(-2, -1, 1.8, 2, K.navy, 3); q.rect(1.2, -1.2, 2.6, 0.5, K.navy, 1); q.rect(1.2, 0.7, 2.6, 0.5, K.navy, 1); if (full) q.rect(1.4, -2.2, 3, 4.4, 0xc94b36, 3); }];
   // a tower crane from above: the jib with its trolley, the ballast behind
   SMALL.jib = [76, (q) => { q.rect(-9, -1.6, 40, 3.2, (u) => Math.floor((u + 60) / 3) % 2 ? K.yel : 0x3b3b46, 15); q.rect(-12, -3, 6, 6, K.concD, 14); q.rect(-2.4, -2.4, 4.8, 4.8, K.yel, 18); q.rect(20, -2, 4, 4, K.white, 16); }];
   p.carousel = function (x, y, r, turn) { this.disc(x, y, r, (dx, dy, d) => d > r - 1.3 ? K.white : Math.floor((Math.atan2(dy, dx) + Math.PI + turn) / TAU * 12) % 2 ? K.white : OWNER, (dx, dy, d) => 5 + (r - d) * 0.5); this.disc(x, y, 1.6, K.yel, 5 + r * 0.6); };

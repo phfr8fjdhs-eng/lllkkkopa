@@ -484,7 +484,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     if (s >= 4) { const m = s < 7 ? 1 : 2; M.steam = []; for (let i = 0; i < m; i++) { const x = hw - 30, y = -U + 18 + i * 30; P.disc(x, y, 12.5, 0xdcdad3, 10); P.disc(x, y, 10.5, 0xc7c5be, 18); P.disc(x, y, 7.4, 0x7d7f88, 14); M.steam.push([x, y, 8]); } }
     if (s >= 1) for (let i = 0; i < Math.min(4, s); i++) P.tank(hw - 12 - (i % 2) * 13, D - 24 - (i >> 1) * 13, 5.6, 7, i ? K.white : OWNER);
     // what is made here, waiting in rows; crates
-    const nT = Math.min(12, 2 + s); M.line = [-hw + 14, D - 24]; for (let i = 0; i < nT; i++) { const x = -hw + 14 + (i % 6) * 12.5, y = D - 22 - Math.floor(i / 6) * 13; if (x < hw * 0.02 - 8) P.tankV(x, y, -Math.PI / 2, 11, K.olive, 0); }
+    const nT = Math.min(12, 2 + s); M.line = [-hw + 14, D - 24]; for (let i = 0; i < nT; i++) { const x = -hw + 14 + (i % 6) * 12.5, y = D - 22 - Math.floor(i / 6) * 13; if (x < hw * 0.02 - 8) { if (!o.made || o.made === 'tank') P.tankV(x, y, -Math.PI / 2, 11, K.olive, 0); else if (o.made === 'ctruck') { P.car(x - 2.5, y, -Math.PI / 2, [K.red, K.white, K.yel, 0x3f7fd0][i % 4]); P.car(x + 2.5, y, -Math.PI / 2, [K.white, 0x3f7fd0, K.red, K.navy][i % 4]); } else if (o.made === 'steel') { P.rect(x - 4, y - 4, 8, 8, (u, v) => Math.floor(v + 90) % 2 ? 0xc7d0da : K.steelD, 3); } else if (o.made === 'tanker') { P.disc(x, y, 3.8, i % 2 ? K.white : K.steelL, 5); } else P.boxes(x - 4, y - 3, 1, 2, 7 + i); } }
     if (s >= 2) P.boxes(hw * 0.12, D - 24, Math.min(4, 1 + (s >> 1)), 2, 5 + s);
     if (s >= 6) { P.rect(hw * 0.1, -2, hw * 0.5, 2.4, K.yel, 12); P.rect(hw * 0.1, -14, hw * 0.5, 10, (u, v) => Math.floor(u) % 5 < 2 ? K.steelD : 0x8a7a66, 2); M.gantry = [hw * 0.1, -14, hw * 0.5, 12]; }
     if (s >= 8) P.pad(-hw * 0.02 + 13, -U + 48, 8); if (s >= 7) saw(-hw + 6, -U + 86, lw, 28, 10, K.roofR);
@@ -635,6 +635,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     const marks = (f, a, b, no) => { for (let t = Math.ceil(a / 6) * 6; t + 3 < b; t += 6) { if (no.some((c) => Math.abs(t + 1.5 - c) < 6.5)) continue; const p = f(t), q = f(t + 3); P.line(p[0], p[1], q[0], q[1], 1.1, K.white, 0); } };
     if (s >= 4) { marks(fu, ua, ub, cu); marks(fv, va, vb, cv); }
     // cars only where a town is large enough for traffic (Lenno: «small towns need no cars»)
+    M.main = { way: WU, w: my.w };   // (its fire brigade needs a street all the same: src/06y_leben.js)
     if (s >= 6) { M.cars.push({ way: WU, w: my.w }, { way: WV, w: mx.w }); if (s >= 9) for (const l of LY) if (l !== my && l.w > 6) { let a = 1e9, b = -1e9; for (const q of segs) if (q[0] === l) { a = Math.min(a, q[3]); b = Math.max(b, q[4]); } if (b - a > 60 && !wetPart(a, l.p, b, l.p)) M.cars.push({ way: along(a, b, l.p), w: l.w }); } }
 
     // what each block is: the square first, then the great things, the quarter of high houses, the works, the gardens

@@ -6433,8 +6433,21 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 314, date: '26.12.2026', title: 'Rework: Mehr Leben auf der Karte, wenn man nah ist', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Ganz nah sieht man jetzt, was an einem Ort los ist. Brennt eine Stadt, kommt die Feuerwehr. Ist dein Volk kriegsmüde, wird protestiert. Wächst eine Stadt, gibt es Feuerwerk. Vor der Fabrik steht, was sie baut, ein blockierter Hafen steht still, und an der Front wird gekämpft. Zoomst du weg, blendet alles weich aus und kostet nichts mehr.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 141, 84, 30], [UT.CITY, 128, 76, 7], [UT.FACTORY, 127, 90, 8], [UT.DEFENSE, 143, 74, 5]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 900000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [140, 82, 30],
+      events: [[1, function (Q) { const p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }), c = p.units.find(function (u) { return u.type === UT.CITY; }); f.prod = 'auto'; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tank = 10; Q.g.cityHurt(c, 4); }]],
+      loop: [4, 24, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], c = p.units.filter(function (u) { return u.type === UT.CITY; }); p.tireN = 70; p.tank = 10; p.troops = Math.max(p.troops, 900000); f.troops = Math.max(f.troops, 900000);
+        if (c[1]) c[1].level = k % 2 ? 7 : 16; g.attack(p, f.id, p.troops * 0.3, -1); g.attack(f, p.id, f.troops * 0.3, -1);
+      }]
+    },
+    {
       n: 313, date: '26.12.2026', title: 'Rework: Keine Zeitsperren mehr, nur noch der Preis zählt', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 30 % des Landes hat, gewinnt.',
+      text: 'Nichts öffnet mehr erst nach 15, 30 oder 45 Minuten. Jede Forschung ist frei, sobald die Stufe davor fertig ist und du sie bezahlen kannst. Wer eine hohe Stufe als Erster forscht, zahlt am meisten. Jedes Land, das sie hat, macht sie für dich billiger. Atomwaffen brauchen nur Forschung, ein Silo und Gold. Verbündete teilen Sicht und Radar sofort, und das Ende hängt nicht mehr an der Uhr: Wer 25 % des Landes hat, gewinnt.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 300000000, build: [[UT.CITY, 110, 26, 8], [UT.FACTORY, 80, 26, 5], [UT.SILO, 150, 26, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 150, 180, 8], [UT.FACTORY, 200, 176, 5]] }],
@@ -14189,7 +14202,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // (kw.move: changing over costs so many seconds of the income)
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    win: 0.3                         // the share of the land that wins
+    win: 0.25                        // the share of the land that wins
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
@@ -15306,8 +15319,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // same prices as a person. What is not here they do as before (src/05_ai.js).
   const Math = G.M, UT = G.UT, PT = G.PT, Game = G.Game, AI = G.AI, W_ = G.WELT, A = AI.prototype, within = G.within;
   G.AI_WELT = {
-    pause: [2400, 700],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
-    ahead: 1.3,                        // it starts one only against a realm with fewer than so many times its own troops
+    pause: [2400, 450],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
+    ahead: [1.3, 1.8],                        // it starts one only against a realm with fewer than so many times its own troops
     top: 0.1, strongTop: 3.5,          // a realm with that share of the world is everyone's business
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
@@ -15385,7 +15398,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(P_.gang)) return o;
     // a war of its own choice: one at a time, with time to build up between two of them
     if (this.nextWar === undefined) this.nextWar = T + g.rng.int(0, P_.pause[0] * 3);   // (first when it may at all, langWarOpen; not all in the same minute)
-    if (T < this.nextWar || q.troops > p.troops * P_.ahead) return null;
+    if (T < this.nextWar || q.troops > p.troops * (P_.ahead[0] + (P_.ahead[1] - P_.ahead[0]) * within(this.age() / 60, 0, 1))) return null;
     if (g.warsOf(p).some(function (o) { return o.type !== PT.BOT && o.alive; }) && !g.rng.chance(4)) return null;
     const k = within(this.age() / 60, 0, 1);
     this.nextWar = T + Math.round((P_.pause[0] + (P_.pause[1] - P_.pause[0]) * k) * (0.7 + 0.6 * g.rng.next()));
@@ -28555,6 +28568,21 @@ G.OBEN_FNS.push(function () {
     ciws: [16, (q) => { q.rect(1, -1.8, 6, 1.1, K.navy, 5); q.rect(1, 0.7, 6, 1.1, K.navy, 5); q.disc(0, 0, 3.4, 0xc3ccd6, 5); q.dome(-0.6, 0, 1.8, 6, K.white); }],
     box: [12, (q) => q.rect(-4, -1.8, 8, 3.6, (u) => Math.floor(u) % 2 ? 0xc94b36 : 0xb23f2d, 9)], sub: [50, (q) => q.submarine(0, 0, 0, 40)], tug: [20, (q) => q.boat(0, 0, 0, 16, K.roofO)], cabin: [6, (q) => q.rect(-1.4, -1.4, 2.8, 2.8, OWNER, 4)], sky: [34, (q) => { q.rect(3.4, -0.9, 11.5, 1.8, 0x39424d, 8); q.rect(12.6, -1.4, 2.4, 2.8, 0x2a313a, 8); q.poly([5, -3.6, 5, 3.6, -4.4, 4, -6, 2.4, -6, -2.4, -4.4, -4], K.oliveD, 8); q.rect(-3.6, 2.2, 6, 2.6, 0xdfe3e6, 9); q.disc(-3, -1, 1.7, 0xeef1f3, 9.6); q.rect(1.6, -1.8, 1.8, 1.8, 0x6fc3ea, 9.4); }], turret1: [22, (q) => q.turret(0, 0, 0, 0.8, 1)], turret3: [30, (q) => q.turret(0, 0, 0, 1.15, 3)], bar: [14, (q) => { q.rect(-1, -5, 2, 10, 0xeef1f3, 6); q.rect(-1.8, -5, 0.8, 10, K.steelD, 6); }], gate: [16, (q) => q.rect(-5, -1, 10, 2, K.white, 4)]
   };
+  // for src/06y_leben.js: what drives about in towns, works and yards
+  const load = (n, l, fn) => { SMALL[n] = [l, fn]; };
+  load('fire', 17, (q) => { q.truck(0, 0, 0, K.red, 13); q.rect(-6, -0.7, 10, 1.4, (u) => Math.floor(u + 40) % 2 ? K.steelL : K.white, 5); });
+  load('ambul', 14, (q) => { q.truck(0, 0, 0, K.white, 10); q.rect(-3.4, -0.5, 4, 1, K.red, 4); q.rect(-1.9, -1.8, 1, 3.6, K.red, 4); });
+  load('police', 10, (q) => { q.car(0, 0, 0, 0x2f4f8f); q.rect(-2.5, -1.3, 1.6, 2.6, K.white, 1.8); });
+  load('plough', 18, (q) => { q.truck(0, 0, 0, K.roofO, 12); q.poly([6.4, -3.4, 7.8, -3, 7.2, 3.4, 5.8, 3], K.yel, 3); });
+  load('van', 12, (q) => q.truck(0, 0, 0, K.white, 9));
+  load('tanker', 18, (q) => { q.truck(0, 0, 0, K.steelD, 14); q.rect(-7, -2, 9.4, 4, (u, v) => Math.abs(v) < 0.6 ? K.white : Math.abs(v) < 1.5 ? K.steelL : K.steel, 4.5); });
+  load('ctruck', 21, (q) => { q.truck(0, 0, 0, K.steelD, 17); for (let i = 0; i < 2; i++) q.car(-5.6 + i * 5.7, 0, 0, i ? K.yel : K.red); });
+  load('steel', 20, (q) => { q.truck(0, 0, 0, K.navy, 16); for (const y of [-1.2, 0, 1.2]) q.line(-7.5, y, 2.6, y, 0.8, 0xc7d0da, 4); });
+  load('corn', 17, (q) => { q.truck(0, 0, 0, K.woodD, 13); q.rect(-5.8, -1.4, 8, 2.8, (u, v) => (Math.floor(u * 2) + Math.floor(v * 2)) % 3 ? K.yel : 0xc99b3c, 4); });
+  load('mixer', 17, (q) => { q.truck(0, 0, 0, K.concD, 13); q.disc(-1.8, 0, 2.7, K.roofO, 5); q.disc(-2.6, 0, 1.4, K.white, 6); });
+  load('reload', 24, (q) => { q.truck(0, 0, 0, K.oliveD, 19); for (const y of [-1.3, 0.1, 1.5]) q.rect(-8.6, y - 0.5, 11, 1, K.white, 5); });
+  load('balloon', 22, (q) => { q.disc(0, 0, 8.6, (dx, dy) => Math.floor((Math.atan2(dy, dx) + Math.PI) / TAU * 12) % 2 ? K.white : OWNER, (dx, dy, d) => 8 + (8.6 - d) * 0.8); q.disc(0, 0, 1.8, K.yel, 16); });
+  SMALL.fork = [10, (q, full) => { q.rect(-3, -1.4, 4.2, 2.8, K.yel, 2); q.rect(-2, -1, 1.8, 2, K.navy, 3); q.rect(1.2, -1.2, 2.6, 0.5, K.navy, 1); q.rect(1.2, 0.7, 2.6, 0.5, K.navy, 1); if (full) q.rect(1.4, -2.2, 3, 4.4, 0xc94b36, 3); }];
   // a tower crane from above: the jib with its trolley, the ballast behind
   SMALL.jib = [76, (q) => { q.rect(-9, -1.6, 40, 3.2, (u) => Math.floor((u + 60) / 3) % 2 ? K.yel : 0x3b3b46, 15); q.rect(-12, -3, 6, 6, K.concD, 14); q.rect(-2.4, -2.4, 4.8, 4.8, K.yel, 18); q.rect(20, -2, 4, 4, K.white, 16); }];
   p.carousel = function (x, y, r, turn) { this.disc(x, y, r, (dx, dy, d) => d > r - 1.3 ? K.white : Math.floor((Math.atan2(dy, dx) + Math.PI + turn) / TAU * 12) % 2 ? K.white : OWNER, (dx, dy, d) => 5 + (r - d) * 0.5); this.disc(x, y, 1.6, K.yel, 5 + r * 0.6); };
@@ -29064,7 +29092,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     if (s >= 4) { const m = s < 7 ? 1 : 2; M.steam = []; for (let i = 0; i < m; i++) { const x = hw - 30, y = -U + 18 + i * 30; P.disc(x, y, 12.5, 0xdcdad3, 10); P.disc(x, y, 10.5, 0xc7c5be, 18); P.disc(x, y, 7.4, 0x7d7f88, 14); M.steam.push([x, y, 8]); } }
     if (s >= 1) for (let i = 0; i < Math.min(4, s); i++) P.tank(hw - 12 - (i % 2) * 13, D - 24 - (i >> 1) * 13, 5.6, 7, i ? K.white : OWNER);
     // what is made here, waiting in rows; crates
-    const nT = Math.min(12, 2 + s); M.line = [-hw + 14, D - 24]; for (let i = 0; i < nT; i++) { const x = -hw + 14 + (i % 6) * 12.5, y = D - 22 - Math.floor(i / 6) * 13; if (x < hw * 0.02 - 8) P.tankV(x, y, -Math.PI / 2, 11, K.olive, 0); }
+    const nT = Math.min(12, 2 + s); M.line = [-hw + 14, D - 24]; for (let i = 0; i < nT; i++) { const x = -hw + 14 + (i % 6) * 12.5, y = D - 22 - Math.floor(i / 6) * 13; if (x < hw * 0.02 - 8) { if (!o.made || o.made === 'tank') P.tankV(x, y, -Math.PI / 2, 11, K.olive, 0); else if (o.made === 'ctruck') { P.car(x - 2.5, y, -Math.PI / 2, [K.red, K.white, K.yel, 0x3f7fd0][i % 4]); P.car(x + 2.5, y, -Math.PI / 2, [K.white, 0x3f7fd0, K.red, K.navy][i % 4]); } else if (o.made === 'steel') { P.rect(x - 4, y - 4, 8, 8, (u, v) => Math.floor(v + 90) % 2 ? 0xc7d0da : K.steelD, 3); } else if (o.made === 'tanker') { P.disc(x, y, 3.8, i % 2 ? K.white : K.steelL, 5); } else P.boxes(x - 4, y - 3, 1, 2, 7 + i); } }
     if (s >= 2) P.boxes(hw * 0.12, D - 24, Math.min(4, 1 + (s >> 1)), 2, 5 + s);
     if (s >= 6) { P.rect(hw * 0.1, -2, hw * 0.5, 2.4, K.yel, 12); P.rect(hw * 0.1, -14, hw * 0.5, 10, (u, v) => Math.floor(u) % 5 < 2 ? K.steelD : 0x8a7a66, 2); M.gantry = [hw * 0.1, -14, hw * 0.5, 12]; }
     if (s >= 8) P.pad(-hw * 0.02 + 13, -U + 48, 8); if (s >= 7) saw(-hw + 6, -U + 86, lw, 28, 10, K.roofR);
@@ -29215,6 +29243,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     const marks = (f, a, b, no) => { for (let t = Math.ceil(a / 6) * 6; t + 3 < b; t += 6) { if (no.some((c) => Math.abs(t + 1.5 - c) < 6.5)) continue; const p = f(t), q = f(t + 3); P.line(p[0], p[1], q[0], q[1], 1.1, K.white, 0); } };
     if (s >= 4) { marks(fu, ua, ub, cu); marks(fv, va, vb, cv); }
     // cars only where a town is large enough for traffic (Lenno: «small towns need no cars»)
+    M.main = { way: WU, w: my.w };   // (its fire brigade needs a street all the same: src/06y_leben.js)
     if (s >= 6) { M.cars.push({ way: WU, w: my.w }, { way: WV, w: mx.w }); if (s >= 9) for (const l of LY) if (l !== my && l.w > 6) { let a = 1e9, b = -1e9; for (const q of segs) if (q[0] === l) { a = Math.min(a, q[3]); b = Math.max(b, q[4]); } if (b - a > 60 && !wetPart(a, l.p, b, l.p)) M.cars.push({ way: along(a, b, l.p), w: l.w }); } }
 
     // what each block is: the square first, then the great things, the quarter of high houses, the works, the gardens
@@ -29489,7 +29518,7 @@ G.OBEN_FNS[1]();
     ASK.clear();
   }
   // the ways of a town's cars get their lengths once
-  function ready(M) { for (const c of M.cars || []) { const q = c.way || c.loop, l = [0]; for (let i = 2; i < q.length; i += 2) l.push(l[l.length - 1] + Math.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1])); c.q = q; c.l = l; c.len = l[l.length - 1]; } return M; }
+  function ready(M) { for (const c of (M.cars || []).concat(M.main || [])) { const q = c.way || c.loop, l = [0]; for (let i = 2; i < q.length; i += 2) l.push(l[l.length - 1] + Math.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1])); c.q = q; c.l = l; c.len = l[l.length - 1]; } return M; }
   function place(kind, s, o, ok, p, lv) {
     const still = lv >= 2, base = kind + s + '/' + ok + (still ? 's' : ''), key = base + '/' + lv + '/' + (G.PIX_STYLE.fill ? 'F' : '') + ownKey(p), e = KEEP.get(key);
     if (e) return touch(key, e);
@@ -29542,6 +29571,7 @@ G.OBEN_FNS[1]();
   function puff(ctx, x, y, r, al, k, U, dpr) { if (al <= 0.02) return; const g = ctx.globalAlpha; ctx.globalAlpha = g * Math.min(1, al); thing(ctx, 'pf' + k, x, y, 0, 1, null, U, dpr, Math.max(2, Math.round(r)), true); ctx.globalAlpha = g; }
   const rnd = function (a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
   function state(u) { let s = STATE.get(u); if (!s) { s = { last: null, tur: [], tw: [], turAt: 0, fired: -1e9, gun: 0, aim: 0 }; STATE.set(u, s); } return s; }
+  W.stateOf = state;   // (test/leben.js)
   function turnTo(a, b, k) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * k; }
 
   // ---------------------------------------------------------------- far out: signs as on a radar screen
@@ -29583,7 +29613,9 @@ G.OBEN_FNS[1]();
     const far = farOf(zz), al0 = ctx.globalAlpha;
     if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
     const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u), l = O.UNITS[kind], U = L / l, d = U * dpr;
-    if (d < 0.35 || u.type !== UT.WARSHIP) return L;
+    if (u.type !== UT.WARSHIP) return L;
+    const S0 = state(u), up0 = d > (S0.up ? 0.33 : 0.37); if (up0 !== S0.up) { S0.up = up0; S0.upAt = now; }   // what moves on it fades in and out, it does not pop up
+    const lf = up0 ? Math.min(1, (now - S0.upAt) / 300) : 1 - (now - S0.upAt) / 300; if (!(lf > 0)) return L; ctx.globalAlpha *= lf;
     const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = O.TURRETS[kind];
     if (T) {
       // the turrets turn to the enemy, not through their own superstructure, and come back; the one that fires recoils
@@ -29717,7 +29749,8 @@ G.OBEN_FNS[1]();
     if (kind === 'city') { const s = G.pixStage(u), m = midOf(u, s, L); return place('city', s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l }, 'g' + l.id + '.' + m, p, lv); }
     const s = O.stage(u.level), t = Math.max(0, ty | 0), m = midOf(u, s, L);   // (the trees of the land it stands in)
     if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return null; return place('port', s, { dir: d, reach: r, type: t, seed: sd, mid: m, land: l, wet: wet ? { R: wet.R, m: wet.m } : null }, 'g' + l.id + '.' + m + '.' + r, p, lv); }
-    return place(kind, s, { type: t, seed: sd, mid: m, land: l }, 'g' + l.id + '.' + m, p, lv);
+    const mk = kind === 'factory' && g.eco ? G.Leben.load(g, u) : undefined;   // (what stands in its yard is what it makes)
+    return place(kind, s, { type: t, seed: sd, mid: m, land: l, made: mk }, 'g' + l.id + '.' + m + (mk ? '.' + mk : ''), p, lv);
   }
   // where the tracks begin at a town: its last houses to the east, south, west and north, in art pixels
   const RIM = new Map();
@@ -29729,9 +29762,10 @@ G.OBEN_FNS[1]();
   // u at (x, y); unit: CSS pixels per art pixel. The top of the picture, null while there is none yet
   W.building = function (ctx, g, u, kind, st, x, y, unit, dpr, now, ty, wet) {
     const U = unit / O.SP, S = state(u); let e = want(g, u, kind, U, dpr, ty, wet);
-    if (e) { S.last = e; S.by = u.owner; } else if (S.last && S.by === u.owner && KEEP.size && alive(S.last)) { e = S.last; e.seen = FRAME; } else return null;
+    const kd = u.built ? kind : 'site';
+    if (e) { S.last = e; S.by = u.owner; S.kd = kd; } else if (S.last && S.by === u.owner && KEEP.size && alive(S.last)) { e = S.last; e.seen = FRAME; } else return null;
     blit(ctx, e, x, y, U, dpr);
-    if (e.meta && (e.f <= 2 || kind === 'airfield' || kind === 'port')) { const g0 = ctx.globalAlpha; moving(ctx, g, u, u.built ? kind : 'site', e.meta, x, y, U, dpr, now, S, e); ctx.globalAlpha = g0; }
+    if (e.meta && S.kd === kd && (e.f <= 2 || kind === 'airfield' || kind === 'port')) { const g0 = ctx.globalAlpha; moving(ctx, g, u, kd, e.meta, x, y, U, dpr, now, S, e); ctx.globalAlpha = g0; }
     ctx.imageSmoothingEnabled = false;
     const q = kind === 'city' ? G.PixMap.cityR(st) * O.SP : e.h / 2 - 14; W.h = 2 * q * U;
     return y - q * U;
@@ -29767,19 +29801,20 @@ G.OBEN_FNS[1]();
 
   // a small flag on its pole, seen a little from the side: the cloth in five strips that wave; the country's own flag,
   // else the owner's colour
-  function banner(ctx, p, x, y, U, dpr, now) {
+  function banner(ctx, p, x, y, U, dpr, now, up) {
     if (!p) return; const h = Math.max(4.5, Math.min(13, 7.5 * U)), w = h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
+    const low = up === undefined ? 0 : (1 - up) * h * 1.1;   // (being hauled down or up: src/06y_leben.js)
     ctx.globalAlpha = g0 * 0.3; ctx.strokeStyle = '#1c183e'; ctx.lineWidth = Math.max(px, h * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h * 0.9, y + h * 0.8); ctx.stroke(); ctx.globalAlpha = g0;
     ctx.strokeStyle = '#eef1f4'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, top); ctx.stroke();
     const n = 5, sw = w / n; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
-    for (let i = 0; i < n; i++) { const d = Math.sin(now / 330 - i * 1.05) * h * 0.028 * (i + 0.4), a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h); }
+    for (let i = 0; i < n; i++) { const d = Math.sin(now / 330 - i * 1.05) * h * 0.028 * (i + 0.4) + low, a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h); }
   }
   W.banner = banner; W.thing = thing; W.skin = skin;   // (for src/07g_krieg.js)
   // everything that moves on a place. Models: a Patriot battery's launchers standing about their radar, an
   // S-400's turning one, a Minuteman's lid sliding off, a Topol's container rising while it is armed, quay
   // cranes with their trolleys, a lighthouse, a submarine slipping out of its pen, helicopters on their pads
   function moving(ctx, g, u, kind, M, x, y, U, dpr, now, S, e0) {
-    const p = u.owner, mx = M.mx || 1, my = M.my || 1, D = (M.dir || 0) * Math.PI / 2 + (M.rot || 0), c = Math.cos(D), s = Math.sin(D), near = U * dpr > 0.45, id = u.id, px = Math.max(1 / dpr, U);
+    const p = u.owner, mx = M.mx || 1, my = M.my || 1, D = (M.dir || 0) * Math.PI / 2 + (M.rot || 0), c = Math.cos(D), s = Math.sin(D), near = U * dpr > 0.35, id = u.id, px = Math.max(1 / dpr, U);
     const X = function (a, b) { return x + mx * (c * a - s * b) * U; }, Y = function (a, b) { return y + my * (s * a + c * b) * U; };
     // an angle in the place's own frame as it is on the screen (mx, my: the picture turned over), and back
     const AN = function (a) { return mx < 0 ? Math.PI - a - D : my < 0 ? -a - D : a + D; }, IN = function (a) { return (mx < 0 ? Math.PI - a : my < 0 ? -a : a) - D; };
@@ -29787,12 +29822,13 @@ G.OBEN_FNS[1]();
     const dot = function (a, b, col, w) { ctx.fillStyle = col; const q = px * (w || 1); ctx.fillRect(Math.round((X(a, b) - q / 2) * dpr) / dpr, Math.round((Y(a, b) - q / 2) * dpr) / dpr, q, q); };
     const smoke = function (a, b, r, k, ms, al) { for (let i = 0; i < 4; i++) { const t = (now / ms + i / 4 + id * 0.37 + a * 0.13) % 1; puff(ctx, X(a, b) + t * t * 26 * U, Y(a, b) - t * 13 * U, r * (0.5 + t * 1.5), al * Math.min(1, t * 6) * (1 - t), k, U, dpr); } };
     if (kind === 'airfield') planes(); else if (kind === 'port' && M.berths) ships();
-    if (e0.f > 2) return;   // (far off: only what is there, nothing that moves)
-    if (M.flag && U > 0.3) banner(ctx, p, x + M.flag[0] * U, y + M.flag[1] * U, U, dpr, now + id * 311);
+    const lf = e0.f > 2 ? 0 : G.Leben.at(U * dpr); if (lf <= 0) return;   // (far off: only what is there, nothing that moves; it fades in with the zoom)
+    ctx.globalAlpha *= lf;
+    if (M.flag && U > 0.3) { const w = G.Leben.flag(S, p, now); banner(ctx, w[0], x + M.flag[0] * U, y + M.flag[1] * U, U, dpr, now + id * 311, w[1]); }
+    const fd = FIELD.get(id), live = function () { G.Leben.place(ctx, g, u, kind, M, { X: X, Y: Y, T: T, dot: dot, smoke: smoke, U: U, dpr: dpr, now: now, S: S, id: id, p: p, land: fd && fd.land, shot: SHOT.get(u.x + ',' + u.y), put: function (n, a, b, k) { thing(ctx, n, a, b, 0, 1, p, U * k, dpr, undefined, true); } }); };
     if (kind === 'site') {
       if (M.crane) T('jib', M.crane[0], M.crane[1], Math.sin(now / 3100 + id) * 1.3 + 2.6, 48);
-      if (near) smoke(-8, 4, 3.4, 1, 3800, 0.3);
-      return;
+      live(); return;
     }
     if (M.launch) {
       const f = SHOT.get(u.x + ',' + u.y), t = f ? now - f.at : 1e9, n = M.launch.length;
@@ -29813,9 +29849,16 @@ G.OBEN_FNS[1]();
       for (let i = 0; i < M.sky.length; i++) { const q = M.sky[i], w = t < 2600 ? IN(f.a) : -1.57 + Math.sin(now / 3300 + i * 2.3 + id) * 1.2, k = 1 - Math.exp(-Math.min(120, now - (S.skyAt || now)) / 110); S.sky = S.sky || []; if (S.sky[i] === undefined) S.sky[i] = w; S.sky[i] = turnTo(S.sky[i], w, k); T('sky', q[0], q[1], S.sky[i]); }
       S.skyAt = now;
     }
-    if (M.guns) for (let i = 0; i < M.guns.length; i++) { const q = M.guns[i], out = Math.hypot(q[0], q[1]) > 20 && M.s >= 4 || kind !== 'defense' ? Math.atan2(q[1], q[0]) : -1.57; T(kind === 'defense' ? 'how' : 'ciws', q[0], q[1], out + Math.sin(now / (kind === 'defense' ? 6100 : 2300) + i * 2.1 + id) * (kind === 'defense' ? 0.35 : 1.1)); }
+    const hot = kind === 'defense' && M.guns ? G.Leben.hot(g, u, now) : null;
+    if (hot !== null) for (let i = 0; i < M.guns.length; i++) {   // there is fighting before it: the guns turn there, fire in turn, recoil
+      const q = M.guns[i], per = 2300 + 700 * rnd(i, id), t = (now + per * rnd(id, i)) % per, w = IN(hot) + Math.sin(now / 1900 + i) * 0.12, a = AN(w), rc = t < 260 ? (1 - t / 260) * 3 : 0;
+      T('how', q[0] - Math.cos(w) * rc, q[1] - Math.sin(w) * rc, w);
+      if (t < 1100) { const v = t / 1100, mx1 = X(q[0], q[1]) + Math.cos(a) * 15 * U, my1 = Y(q[0], q[1]) + Math.sin(a) * 15 * U; if (t < 110) puff(ctx, mx1, my1, 5, 1, 3, U, dpr); for (let j = 0; j < 3; j++) puff(ctx, mx1 + Math.cos(a + j - 1) * v * 9 * U, my1 + Math.sin(a + j - 1) * v * 9 * U, 2.5 + 5 * v, 0.7 * (1 - v), 0, U, dpr); }
+    }
+    else if (M.guns) for (let i = 0; i < M.guns.length; i++) { const q = M.guns[i], out = Math.hypot(q[0], q[1]) > 20 && M.s >= 4 || kind !== 'defense' ? Math.atan2(q[1], q[0]) : -1.57; T(kind === 'defense' ? 'how' : 'ciws', q[0], q[1], out + Math.sin(now / (kind === 'defense' ? 6100 : 2300) + i * 2.1 + id) * (kind === 'defense' ? 0.35 : 1.1)); }
     if (M.tanks) for (let i = 0; i < M.tanks.length; i++) { const q = M.tanks[i]; T('tankh', q[0], q[1], q[2]); T('tankt', q[0], q[1], q[2] + Math.sin(now / 4700 + i * 1.9 + id) * 0.8); }
 
+    live();
     if (kind === 'airfield') {
       const f = FIELD.get(id), hd = f && f.hold; if (hd) { const zf = U * O.SP * G.PixWorld.K(g), off = G.PixWorld.placeOf(u); parked(ctx, g, f, x + hd.x * zf - (off ? off[0] * O.SP * U : 0), y + hd.y * zf - (off ? off[1] * O.SP * U : 0), hd.a, zf * (g.S || 1), dpr, now); }
       const busy = f && (now - f.go < 9000 || now - f.land < 9000), R0 = M.run;
@@ -29825,7 +29868,7 @@ G.OBEN_FNS[1]();
       }
       if (M.tower) T('bar', M.tower[0], M.tower[1], now / 800 + id, 16);
     } else if (kind === 'port') {
-      if (M.cranes) for (let i = 0; i < M.cranes.length; i++) { const q = M.cranes[i], t = (now / 7600 + i * 0.37 + id * 0.21) % 1, v = t < 0.1 ? 0 : t < 0.5 ? (t - 0.1) / 0.4 : t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4, b = q[1] - 10 + 30 * v * v * (3 - 2 * v); T('box', q[0], b, t < 0.55 ? 0.001 : 0, 16, undefined, false, t > 0.55 ? 0.55 : 1); }
+      if (M.cranes) for (let i = 0; i < M.cranes.length; i++) { const q = M.cranes[i], t = (now / 7600 + i * 0.37 + id * 0.21) % 1 * (u.shut > 0 ? 0 : 1), v = t < 0.1 ? 0 : t < 0.5 ? (t - 0.1) / 0.4 : t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4, b = q[1] - 10 + 30 * v * v * (3 - 2 * v); T('box', q[0], b, t < 0.55 ? 0.001 : 0, 16, undefined, false, t > 0.55 ? 0.55 : 1); }
       if (M.light) {   // the beam of the lighthouse
         const a = now / 2300 + id, gA = ctx.globalAlpha, lx = X(M.light[0], M.light[1]), ly = Y(M.light[0], M.light[1]); ctx.fillStyle = '#fff6c8';
         for (const v of [0, Math.PI]) for (const [w, r, al] of [[0.16, 62, 0.13], [0.07, 74, 0.2]]) { ctx.globalAlpha = gA * al; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, r * U, a + v - w, a + v + w); ctx.closePath(); ctx.fill(); }
@@ -29847,7 +29890,7 @@ G.OBEN_FNS[1]();
     } else if (kind === 'defense') heli(M.pads && M.pads[0]);
     else if (kind === 'factory') {
       if (M.gantry) { const q = M.gantry, a = q[0] + 5 + (Math.sin(now / 4600 + id) * 0.5 + 0.5) * (q[2] - 10); T('bar', a, q[1] + 5, 0.001, 16, undefined, false, 1.3); T('box', a, q[1] + 5 + Math.sin(now / 1900 + id) * 4, 1.57, 16, undefined, false, 0.7); }
-      if (near && M.road) { const q = M.road, l = q[2] - q[0], t = (now / 1000 * 8 + id * 23) % (l * 1.6); if (t < l) T(Math.floor((now / 1000 * 8 + id * 23) / (l * 1.6)) % 3 === 2 ? 'truck' : 'tank', q[0] + t, q[1] + 1.6, 0); }
+      if (near && M.road) { const q = M.road, l = q[2] - q[0], t = (now / 1000 * 8 + id * 23) % (l * 1.6); if (t < l) T(Math.floor((now / 1000 * 8 + id * 23) / (l * 1.6)) % 4 === 3 ? 'truck' : G.Leben.load(g, u), q[0] + t, q[1] + 1.6, 0); }
       if (M.steam) for (const q of M.steam) smoke(q[0], q[1], 7, 0, 5200, 0.6);
       if (M.smoke) for (const q of M.smoke) smoke(q[0], q[1], 4.6, 1, 4300, 0.62);
     } else if (kind === 'cloak' && M.wave) {
@@ -30600,6 +30643,268 @@ G.OBEN_FNS[1]();
       (KIND[o.kind] || KIND.site)(o); ctx.globalAlpha = 1;
     }
   };
+})(globalThis.G = globalThis.G || {});
+
+// Pixel version, «Rework»: life on the map (26.12.2026, Lenno: «more animations, not always the same ones, only when
+// near, with a soft transition, and each must make sense»). What is shown says something about the place: a hurt town
+// has its fire brigade out, a tired one its protest, a factory sends off what it makes, a blockaded port stands still,
+// a flak battery is loaded again after it has fired, a town that grows has its fireworks, at the front there is fighting.
+// Only looks: everything comes from the clock and the numbers of the place, nothing is written into the game.
+// Called by src/06p_rework.js (`moving`) for a place and by src/06_view.js for the front and the birds. Nothing here
+// runs while L.k is 0 (zoomed out): L.step follows the zoom, so all of it fades in and out with the wheel.
+(function (G) {
+  'use strict';
+  const L = G.Leben = {}, UT = G.UT, PT = G.PT, TAU = Math.PI * 2, within = G.within;
+  const rnd = function (a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const ease = function (k) { k = within(k, 0, 1); return k * k * (3 - 2 * k); };
+  L.k = 0;
+  // d: device pixels per pixel of a building's picture. Its pictures move from 0.35 on (sizeFor in 06p_rework.js)
+  L.at = function (d) { return ease((d - 0.35) / 0.13); };
+  L.step = function (d) { L.k = L.at(d); };
+  const soft = function (ctx, n, x, y, r, al) { const a0 = ctx.globalAlpha; G.Real.soft(ctx, n, x, y, r, al * L.k); ctx.globalAlpha = a0; };
+
+  // ---------------------------------------------------------------- one place
+  // a point on a street: [x, y, direction], v 1 or -1 the way it goes, on its right
+  function on(w, t, v) {
+    if (v < 0) t = w.len - t; let j = 1; while (j < w.l.length - 1 && w.l[j] < t) j++;
+    const f = (t - w.l[j - 1]) / Math.max(0.01, w.l[j] - w.l[j - 1]), ax = w.q[2 * j - 2], ay = w.q[2 * j - 1], bx = w.q[2 * j], by = w.q[2 * j + 1], a = Math.atan2(by - ay, bx - ax) + (v < 0 ? Math.PI : 0), s = w.w / 4 + 0.2;
+    return [ax + (bx - ax) * f - Math.sin(a) * s, ay + (by - ay) * f + Math.cos(a) * s, a];
+  }
+  const longest = function (C) { let b = null; for (const w of C || []) if (!b || w.len > b.len) b = w; return b; };
+  // H: what `moving` hands over: X, Y, T, dot, smoke, AN, U, dpr, now, S (the state of the place), id, p
+  L.place = function (ctx, g, u, kind, M, H) {
+    const f = PLACE[kind]; if (!f || L.k <= 0) return;
+    G.Real.soften(); const a0 = ctx.globalAlpha, s0 = ctx.imageSmoothingEnabled; f(ctx, g, u, M, H, H.now / 1000, H.id); ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = s0;
+  };
+  // blue lights on a car, in turn
+  function blue(ctx, H, x, y, t) { const on = Math.floor(t * 6) % 2; H.dot(x + (on ? 0.8 : -0.8), y + (on ? -0.8 : 0.8), on ? '#6fc3ff' : '#2f7dff', 1.7); soft(ctx, 'glow', H.X(x, y), H.Y(x, y), 5 * H.U, 0.25); }
+  // the bright flicker of welding: bursts with pauses, now here, now there
+  function weld(ctx, H, L0, t, id) {
+    const n = Math.floor(t / 2.3 + id * 0.37), q = L0[Math.floor(rnd(n, id) * L0.length)], b = (t / 2.3 + id * 0.37) % 1; if (b > 0.62 || rnd(Math.floor(t * 21), id) < 0.35) return;
+    H.dot(q[0], q[1], '#eefaff', 1.8); soft(ctx, 'flash', H.X(q[0], q[1]), H.Y(q[0], q[1]), 7 * H.U, 0.5);
+    for (let i = 0; i < 3; i++) { const v = (t * 2.6 + i / 3) % 1, a = rnd(i, Math.floor(t * 2.6 + i / 3)) * TAU; H.dot(q[0] + Math.cos(a) * v * 6, q[1] + Math.sin(a) * v * 6, '#ffd27a', 0.8); }
+  }
+  // somebody: a shadow, the shoulders in the colour of what he is, the head
+  function man(H, x, y, col) { H.dot(x + 0.7, y + 0.8, 'rgba(28,24,62,.45)', 1.9); H.dot(x, y, col, 1.9); H.dot(x, y, '#f0c9a0', 0.9); }
+  // somebody on foot between two points of a list, stops, goes on
+  function walk(H, P, t, id, col) { const n = t / 6 + id * 0.61, i = Math.floor(n), k = within((n - i) * 1.5, 0, 1), a = P[Math.floor(rnd(i, id) * P.length)], b = P[Math.floor(rnd(i + 1, id) * P.length)]; man(H, a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, col); }
+
+  // something burns: flames, the glow, black smoke that drifts off
+  function fire(ctx, H, x, y, r, t, i) {
+    const X = H.X(x, y), Y = H.Y(x, y), q = r * H.U, w = 0.8 + 0.2 * Math.sin(t * 17 + i) * Math.sin(t * 11); soft(ctx, 'glow', X, Y, q * 2 * w, 0.45);
+    soft(ctx, 'fire' + i % 3, X, Y, q * 0.9 * w, 0.95); soft(ctx, 'fire' + (i + 1) % 3, X + q * 0.3 * Math.sin(t * 9 + i), Y - q * 0.3, q * 0.6, 1); soft(ctx, 'fire0', X - q * 0.25 * Math.sin(t * 7 + i), Y - q * 0.1, q * 0.5, 0.9);
+    for (let j = 0; j < 5; j++) { const v = (t * 0.3 + j / 5 + i * 0.17) % 1; soft(ctx, 'dark' + (i + j) % 3, X + v * q * 5, Y - v * q * 4.4, q * (0.6 + 1.9 * v), 0.6 * Math.min(1, v * 6) * (1 - v)); }
+  }
+
+  // fireworks: a town that has just become a larger one, a war that is won
+  function fireworks(ctx, H, R, t, id) {
+    const C = ['#ffd34d', '#ff6a5a', '#7fd4ff', '#9df08a', '#e79bff'];
+    for (let i = 0; i < 7; i++) {
+      const v = t - i * 0.62; if (v < 0 || v > 2) continue; const a = rnd(i, id) * TAU, d = R * 0.55 * rnd(id, i), x = H.X(0, 0) + Math.cos(a) * d * H.U, y = H.Y(0, 0) + Math.sin(a) * d * H.U - 12 * H.U, c = C[Math.floor(rnd(i, id + 4) * 5)], r = R * 0.36 * H.U * (1 - Math.pow(1 - within((v - 0.35) / 1.1, 0, 1), 3));
+      const q = Math.max(1, 1.3 * H.U);
+      if (v < 0.35) { ctx.globalAlpha = 0.9 * L.k; ctx.fillStyle = '#fff3c4'; ctx.fillRect(x, y + (0.35 - v) * 60 * H.U, q, 4 * H.U); continue; }
+      const f = v < 1.1 ? 1 : 1 - (v - 1.1) / 0.9; if (v < 0.6) soft(ctx, 'flash', x, y, R * 0.34 * H.U * (1 - (v - 0.35) * 2), 0.9); soft(ctx, 'glow', x, y, r * 1.3, 0.35 * f);
+      ctx.globalAlpha = f * L.k; ctx.strokeStyle = c; ctx.fillStyle = '#fffbe6'; ctx.lineWidth = q * 1.1; ctx.beginPath(); const fall = (v - 0.35) * (v - 0.35) * 7 * H.U;
+      for (let j = 0; j < 22; j++) { const w = j / 22 * TAU + i, k = j % 2 ? 1 : 0.58, a1 = Math.max(0, k - 0.3 * (2 - v)); ctx.moveTo(x + Math.cos(w) * r * a1, y + Math.sin(w) * r * a1 + fall * 0.6); ctx.lineTo(x + Math.cos(w) * r * k, y + Math.sin(w) * r * k + fall); } ctx.stroke();
+      for (let j = 0; j < 22; j++) if (v < 1.1 || (Math.floor(t * 18) + j) % 3 === 0) { const w = j / 22 * TAU + i, k = j % 2 ? 1 : 0.58; ctx.fillRect(x + Math.cos(w) * r * k - q * 0.7, y + Math.sin(w) * r * k + fall - q * 0.7, q * 1.4, q * 1.4); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // a hot-air balloon, high up: its shadow lies far beside it
+  function balloon(ctx, H, R, t, id) {
+    const T = 70, k = (t / T + rnd(id, 7)) % 1, n = Math.floor(t / T + rnd(id, 7)); if (rnd(n, id) < 0.55) return;
+    const a = rnd(id, n) * TAU, d = (k - 0.5) * 2.4 * R, e = (rnd(n, 3) - 0.5) * R * 0.7, x = H.X(0, 0) + (Math.cos(a) * d - Math.sin(a) * e) * H.U, y = H.Y(0, 0) + (Math.sin(a) * d + Math.cos(a) * e) * H.U, f = within(Math.min(k, 1 - k) * 9, 0, 1) * L.k;
+    ctx.globalAlpha = 0.2 * f; ctx.fillStyle = '#1c183e'; ctx.beginPath(); ctx.ellipse(x + 26 * H.U, y + 30 * H.U, 8 * H.U, 8 * H.U, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = f; H.put('balloon', x, y, 1.7);
+  }
+  // what a town does: the state it is in decides
+  function city(ctx, g, u, M, H, t, id) {
+    const S = H.S, p = u.owner, hurt = (u.repLv | 0) > 0 || (u.repC || 0) > 0, st = G.pixStage(u), R = G.PixMap.cityR(st) * G.Oben.SP, w = longest(M.cars) || M.main, big = M.cars && M.cars.length > 0, ty = G.pixCityType(u);
+    if (S.lst !== undefined && st > S.lst && S.lo === p) S.fw = H.now; S.lst = st; S.lo = p;
+    if (w && w.len > 40) {
+      if (hurt) {   // houses burn beside the main street, the fire engine stands before them with its jet, an ambulance goes to and fro
+        const q = on(w, w.len * (0.24 + 0.1 * rnd(id, 5)), 1), sd = rnd(id, 6) > 0.5 ? 1 : -1, nx = -Math.sin(q[2]) * sd, ny = Math.cos(q[2]) * sd, fx = q[0] + nx * 13, fy = q[1] + ny * 13;
+        fire(ctx, H, fx, fy, 7.5, t, id); fire(ctx, H, fx + ny * 13, fy - nx * 13, 5, t, id + 3);
+        H.T('fire', q[0], q[1], q[2], 16); blue(ctx, H, q[0], q[1], t); for (let i = 0; i < 9; i++) { const v = (t * 1.7 + i / 9) % 1, u1 = 4 * v * (1 - v); H.dot(q[0] + nx * (3 + 9 * v) + (rnd(i, 1) - 0.5) * 3 * v, q[1] + ny * (3 + 9 * v) - u1 * 4 + (rnd(i, 2) - 0.5) * 3 * v, i % 3 ? '#bfe9ff' : '#ffffff', 1.3); }
+        for (let i = 0; i < 2; i++) man(H, q[0] + nx * 5 + Math.cos(q[2]) * (i * 7 - 3.5), q[1] + ny * 5 + Math.sin(q[2]) * (i * 7 - 3.5), '#ffd23a');
+        const a = (t / 15 + rnd(id, 8)) % 1, am = on(w, w.len * (a < 0.5 ? 0.98 - 0.58 * ease(a * 2.4) : 0.4 + 0.58 * ease((a - 0.5) * 2.4)), 1); H.T('ambul', am[0], am[1], am[2] + (a < 0.5 ? Math.PI : 0), 16); blue(ctx, H, am[0], am[1], t + 0.1);
+      }
+      else if (ty === 2) { const q = on(w, (t * 6 + id * 13) % w.len, 1); H.T('plough', q[0], q[1], q[2], 16); if (Math.floor(t * 2.4) % 2) H.dot(q[0], q[1], '#ffb02e', 1.4); }   // a snow town: the plough
+      else if (big) { const T = 24, n = Math.floor(t / T + id * 0.31), k = (t / T + id * 0.31) % 1 * T * 24; if (k < w.len && rnd(n, id) > 0.4) { const v = rnd(id, n) > 0.5 ? 1 : -1, q = on(w, k, v); H.T('police', q[0], q[1], q[2], 16); blue(ctx, H, q[0], q[1], t); } }
+      if ((p.tireN || 0) > 35) {   // tired of the war: people with their signs in the street
+        const n = 12 + Math.round(p.tireN / 5), at = w.len * (0.62 + 0.12 * rnd(id, 2)), C = ['#d9524a', '#4c86c6', '#e9e4d6', '#7a5cd6', '#e0a13a'];
+        for (let i = 0; i < n; i++) { const q = on(w, within(at + (Math.floor(i / 3) - n / 6) * 3.4 + Math.sin(t * 0.35 + id) * 9, 0, w.len), 1), s1 = (i % 3 - 1) * 2.6 - w.w / 4, x = q[0] - Math.sin(q[2]) * s1, y = q[1] + Math.cos(q[2]) * s1 + (Math.floor(t * 3 + i * 0.7) % 2) * 0.5; man(H, x, y, C[i % 5]); if (i % 4 === 1) { if (H.U * H.dpr > 0.7) { H.dot(x + 0.5, y - 3, '#ffffff', 3); H.dot(x + 0.5, y - 3, '#d9524a', 1.2); } else H.dot(x + 0.5, y - 3, '#ffffff', 1.6); } }
+      }
+    }
+    if (!hurt && ty !== 2 && st >= 2) balloon(ctx, H, R, t, id);
+    if (S.fw !== undefined) { const v = (H.now - S.fw) / 1000; if (v < 6.5) fireworks(ctx, H, R, v, id); else S.fw = undefined; }
+  }
+  function port(ctx, g, u, M, H, t, id) {
+    const C = M.cranes && M.cranes[0], shut = u.shut > 0;
+    if (C) {   // fork-lifts between the crane and the stacks; at a closed port they stand
+      const q = C[1] + 4, x0 = M.cranes[M.cranes.length - 1][0] + 12, l = 34;
+      for (let i = 0; i < Math.min(2, M.cranes.length); i++) { const k = shut ? 0.2 + i * 0.3 : (t / (9 + i * 2.3) + i * 0.4 + rnd(id, i)) % 1, go = k < 0.5, e = ease(go ? k * 2 : 2 - k * 2), y = q - 15 - i * 5; H.T('fork', x0 - 6 - l * e, y, go ? Math.PI : 0, 16, go ? 1 : 0); }
+      if (shut) for (let i = 0; i < 3; i++) if (Math.floor(t * 1.4) % 2) H.dot(x0 - 20 + i * 14, q - 1, '#ff4a36', 2);
+      // a tug goes round in the harbour
+      const F = M.freight; if (F && !shut) { const a = t / 9 + id, r = 9, x = F[0] - F[2] / 2 - 16 + Math.cos(a) * r, y = F[1] + 20 + Math.sin(a) * r * 0.7; for (let i = 1; i < 5; i++) soft(ctx, 'foam', H.X(x + Math.sin(a) * i * 3.4, y - Math.cos(a) * i * 2.4), H.Y(x + Math.sin(a) * i * 3.4, y - Math.cos(a) * i * 2.4), (1.6 + i * 0.7) * H.U, 0.3 - i * 0.05); H.T('tug', x, y, a + Math.PI / 2, 32, undefined, false, 0.7); }
+    }
+    gulls(ctx, H.X(0, 30), H.Y(0, 30), 46 * H.U, H.U, t, id, 4);
+  }
+  // what a factory sells is what leaves its gate; its yard shows how it is made
+  const LOAD = { auto: 'ctruck', panzer: 'tank', geraet: 'van', plast: 'tanker', oel: 'tanker', stahl: 'steel', elek: 'van', food: 'corn', lux: 'van' };
+  L.load = function (g, u) { return LOAD[g.eco && g.goodOf ? g.goodOf(u) : ''] || 'truck'; };
+  function factory(ctx, g, u, M, H, t, id) {
+    const k = g.eco && g.goodOf ? g.goodOf(u) : 'panzer', c = M.smoke && M.smoke[M.smoke.length - 1], Q = M.gantry ? [[M.gantry[0] + 12, M.gantry[1] + 4], [M.gantry[0] + M.gantry[2] * 0.7, M.gantry[1] + 6]] : M.line ? [[M.line[0] + 6, M.line[1] - 12], [M.line[0] + 24, M.line[1] - 12]] : [[0, 0]];
+    if (k === 'auto' || k === 'panzer' || k === 'stahl') weld(ctx, H, Q, t, id);
+    if ((k === 'oel' || k === 'plast') && c) {   // the gas is burnt off over the chimney
+      const x = H.X(c[0], c[1]), y = H.Y(c[0], c[1]), w = 1 + 0.18 * Math.sin(t * 19 + id) + 0.1 * Math.sin(t * 31); soft(ctx, 'glow', x, y, 13 * H.U * w, 0.55); soft(ctx, 'fire1', x + 2 * H.U, y - 2 * H.U, 5.5 * H.U * w, 0.95); soft(ctx, 'fire0', x + 4 * H.U * w, y - 4.5 * H.U * w, 3.4 * H.U, 0.8);
+    }
+    if (k === 'stahl') { const q = Q[Q.length - 1], w = 0.5 + 0.5 * Math.sin(t * 0.9 + id); soft(ctx, 'glow', H.X(q[0], q[1]), H.Y(q[0], q[1]), 12 * H.U, 0.25 + 0.45 * w); soft(ctx, 'fire2', H.X(q[0], q[1]), H.Y(q[0], q[1]), 3.6 * H.U, 0.4 + 0.5 * w); }   // the steel is tapped
+    if (M.road) { const r = M.road, l = r[2] - r[0], y = r[1] - 21; H.T('fork', r[0] + 16 + l * 0.32 * ease(0.5 + 0.5 * Math.sin(t / 3.1 + id)), y, Math.cos(t / 3.1 + id) > 0 ? 0 : Math.PI, 16, Math.cos(t / 3.1 + id) > 0 ? 1 : 0); }
+  }
+  function airfield(ctx, g, u, M, H, t, id) {
+    const A = M.apron, land = H.land, d = land === undefined ? 1e9 : (H.now - land) / 1000;
+    if (M.tower) {   // the windsock: the wind turns slowly, the sock flutters
+      const x = M.tower[0] - 12, y = M.tower[1] + 9, w = 0.6 + Math.sin(t / 17 + id) * 0.5; H.dot(x, y, '#f4f3ec', 1.2); for (let i = 0; i < 4; i++) { const a = w + Math.sin(t * 5 - i) * 0.09 * i; H.dot(x + Math.cos(a) * (1.5 + i * 1.9), y + Math.sin(a) * (1.5 + i * 1.9), i % 2 ? '#ffffff' : '#ff6a35', 2.1 - i * 0.25); }
+    }
+    if (A) for (let i = 0; i < 3; i++) walk(H, [[A[0] + 14, A[3] - 8], [(A[0] + A[2]) / 2, A[1] + 12], [A[2] - 16, A[3] - 9], [(A[0] + A[2]) / 2 + 9, A[3] - 5]], t, id + i * 17, ['#ffd23a', '#5fd06a', '#ff5b45'][i]);
+    if (d < 14 && M.run && A) {   // someone has just landed: the fire engine waits beside the runway
+      const k = ease(Math.min(d / 3, (14 - d) / 3)), x = A[2] - 14 - 26 * k; H.T('fire', x, A[3] - 2, d < 11 ? Math.PI : 0, 16); blue(ctx, H, x, A[3] - 2, t);
+    }
+  }
+  function silo(ctx, g, u, M, H, t, id) {
+    const hw = M.road ? M.road[0][2] : 30, y = M.gate ? M.gate[1] - 6 : 30;
+    if (u.arm) {   // a warhead is being mounted: yellow lights turn at every hole, a tanker stands beside
+      const a = t * 4; for (const q of M.silos || []) for (const v of [-1, 1]) { const x = q[0] + v * (M.r + 4), z = q[1] + M.r; H.dot(x, z, '#ffb02e', 1.8); soft(ctx, 'glow', H.X(x + Math.cos(a) * 4, z + Math.sin(a) * 4), H.Y(x + Math.cos(a) * 4, z + Math.sin(a) * 4), 4.5 * H.U, 0.5); }
+      if (M.silos && M.silos[0]) { const q = M.silos[0], k = ease(Math.min(1, (g.ticks - u.arm.from) / 40)); H.T('tanker', q[0] + 26 * (1 - k), q[1] + M.r + 9, Math.PI, 16); }
+    } else for (let i = 0; i < 2; i++) walk(H, [[-hw, y], [hw * 0.3, y], [hw, y], [hw, 0], [-hw, 4]], t * 0.7, id + i * 9, '#4b5a37');   // the guards on their round
+  }
+  // after it has fired: a lorry brings new missiles to the launcher that is empty
+  function sam(ctx, g, u, M, H, t, id) {
+    const f = H.shot, d = f ? (H.now - f.at) / 1000 : 1e9;
+    if (f && M.launch && d > 5 && d < 17) { const q = M.launch[H.S.sam === undefined ? f.n % M.launch.length : H.S.sam], r = Math.hypot(q[0], q[1]) || 1, ax = q[0] / r, ay = q[1] / r, k = ease(Math.min((d - 5) / 3, (17 - d) / 3)), e = 44 - 26 * k, al = ctx.globalAlpha; ctx.globalAlpha = al * within(k * 4, 0, 1); H.T('reload', q[0] + ax * e, q[1] + ay * e, Math.atan2(-ay, -ax), 32); ctx.globalAlpha = al; if (k > 0.99 && Math.floor(t * 3) % 2) H.dot(q[0] + ax * 14, q[1] + ay * 14, '#ffb02e', 1.6); }
+    for (let i = 0; i < 2; i++) if (d > 4) walk(H, [[-22, 20], [20, 24], [24, -8], [-18, -16]], t * 0.8, id + i * 31, '#4b5a37'); else { const w = i * 2.4 + id, r = 26 - 12 * within(d / 1.5, 0, 1); H.dot(Math.cos(w) * r, Math.sin(w) * r, '#4b5a37', 1.5); }   // (an alarm: they run to their places)
+  }
+  function radar(ctx, g, u, M, H, t, id) {
+    const q = M.big || M.dish || [0, 0], T = 19, k = (t / T + rnd(id, 1)) % 1, a = k * TAU; H.T('van', q[0] + Math.cos(a) * 34, q[1] + Math.sin(a) * 27, a + Math.PI / 2, 32);   // (the technicians' round)
+    if (Math.floor(t * 0.8 + id) % 2) H.dot(q[0], q[1], '#ff4a36', 1.7);
+  }
+  function defense(ctx, g, u, M, H, t, id) { for (let i = 0; i < 3; i++) { const a = Math.sin(t * 0.11 + i * 2.1 + id) * 1.4 + i * 2.1 + id, r = 25 + i * 3; H.dot(Math.cos(a) * r, Math.sin(a) * r, i ? '#4b5a37' : '#6b7a4c', 1.5); } }
+  // a building site: every stage its work. Lorries tip gravel, then the mixer, the steel is welded, the crane lifts the roof
+  function site(ctx, g, u, M, H, t, id) {
+    const s = Math.min(3, Math.floor(4 * (g.ticks - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart))), k = (t / 11 + rnd(id, 2)) % 1, x = k < 0.35 ? -34 + 40 * ease(k / 0.35) : k < 0.65 ? 6 : 6 + 40 * ease((k - 0.65) / 0.35), al = ctx.globalAlpha; ctx.globalAlpha = al * within(Math.min(k, 1 - k) * 12, 0, 1);
+    H.T(s === 1 ? 'mixer' : s === 0 ? 'truck' : 'steel', x, 20, 0, 16); ctx.globalAlpha = al;
+    if (s >= 2) weld(ctx, H, [[-12, -9], [12, -11], [11, 6], [-13, 5]], t, id);
+    if (s === 1 && k > 0.38 && k < 0.62) for (let i = 0; i < 3; i++) { const v = (t * 1.6 + i / 3) % 1; H.dot(4 - v * 3, 17 - v * 9, '#c9c9c6', 1.6); }
+    if (s === 0 && k > 0.38 && k < 0.6) H.smoke(-4, 12, 4, 1, 1500, 0.35);
+    for (let i = 0; i < 3; i++) walk(H, [[-13, -12], [14, -8], [10, 9], [-12, 8], [-26, 12]], t, id + i * 7, i ? '#ffb02e' : '#f4f3ec');   // (helmets)
+  }
+  const PLACE = { city: city, port: port, factory: factory, airfield: airfield, silo: silo, sam0: sam, sam1: sam, radar: radar, defense: defense, site: site };
+  L.PLACE = PLACE;
+
+  // Is there fighting before this place? The direction to it, null when not; looked at twice a second
+  const HOT = new Map();
+  L.hot = function (g, u, now) {
+    let e = HOT.get(u.id); if (e && now - e.at < 500) return e.a; if (HOT.size > 800) HOT.clear(); e = { at: now, a: null }; HOT.set(u.id, e);
+    const p = u.owner, inc = p.inc; if (!inc || !inc.length) return null;
+    for (let i = 0; i < 24 && e.a === null; i++) { const a = i / 8 * TAU, r = i < 8 ? 6 : i < 16 ? 11 : 16, x = Math.round(u.x + Math.cos(a) * r), y = Math.round(u.y + Math.sin(a) * r); if (x < 0 || y < 0 || x >= g.W || y >= g.H) continue; const o = g.owner[y * g.W + x]; if (o && o !== p.id && inc.some(function (t) { return t.active && t.a.id === o; })) e.a = a; }
+    return e.a;
+  };
+
+  // The flag over a place that has been taken: the old one comes down, the new one goes up. [player, height 0 to 1]
+  const FLAG = [null, 1];
+  L.flag = function (S, p, now) {
+    if (S.fOf === undefined) S.fOf = p; if (S.fOf !== p && S.fTo !== p) { S.fTo = p; S.fAt = now; }
+    FLAG[0] = p; FLAG[1] = 1; if (S.fTo !== p) return FLAG;
+    const k = (now - S.fAt) / 1000; if (k < 1.1) { FLAG[0] = S.fOf; FLAG[1] = 1 - ease(k / 1.1); } else if (k < 3) FLAG[1] = ease((k - 1.2) / 1.8); else { S.fOf = p; S.fTo = undefined; }
+    return FLAG;
+  };
+
+  // ---------------------------------------------------------------- birds
+  function bird(ctx, x, y, s, f) { ctx.moveTo(x - s, y - s * f); ctx.quadraticCurveTo(x - s * 0.4, y - s * 0.45 * f, x, y); ctx.quadraticCurveTo(x + s * 0.4, y - s * 0.45 * f, x + s, y - s * f); }
+  function gulls(ctx, x, y, R, U, t, id, n) {
+    const s = Math.max(2, 2.4 * U); ctx.lineWidth = Math.max(1, 0.8 * U); ctx.lineCap = 'round';
+    for (const sh of [1, 0]) { ctx.globalAlpha = (sh ? 0.18 : 0.95) * L.k; ctx.strokeStyle = sh ? '#1c183e' : '#ffffff'; ctx.beginPath(); for (let i = 0; i < n; i++) { const w = t * (0.28 + 0.12 * rnd(i, id)) * (i % 2 ? 1 : -1) + i * 1.9 + id, r = R * (0.45 + 0.55 * rnd(id, i)), glide = Math.sin(t * 0.6 + i * 2) > 0.1; bird(ctx, x + Math.cos(w) * r + sh * 7 * U, y + Math.sin(w) * r * 0.7 + sh * 9 * U, s, glide ? 0.35 : 0.2 + 0.55 * Math.sin(t * 9 + i)); } ctx.stroke(); }
+    ctx.lineCap = 'butt';
+  }
+  // Over the land now and then a flock on its way, in its wedge; near the sea dolphins. One or two in the picture, no more
+  L.wild = function (ctx, g, z, ox, oy, cw, ch, now, U) {
+    if (L.k <= 0) return; G.Real.soften(); const t = now / 1000, W = g.W, cell = 46;
+    const x0 = Math.floor(-ox / z / cell) - 1, y0 = Math.floor(-oy / z / cell) - 1, x1 = Math.floor((cw - ox) / z / cell) + 1, y1 = Math.floor((ch - oy) / z / cell) + 1, a0 = ctx.globalAlpha;
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+      const id = cx * 71 + cy * 193, T = 26, q = t / T + rnd(id, 4), n = Math.floor(q), k = q - n; if (rnd(n, id) < 0.45) continue;
+      const bx = (cx + 0.2 + 0.6 * rnd(id, n)) * cell, by = (cy + 0.2 + 0.6 * rnd(n, id + 1)) * cell, tx = Math.floor(bx), ty = Math.floor(by); if (tx < 0 || ty < 0 || tx >= W || ty >= g.H) continue;
+      if (g.map.land[ty * W + tx]) {
+        const a = rnd(id, n + 2) * TAU, d = (k - 0.5) * 34, X = (bx + Math.cos(a) * d) * z + ox, Y = (by + Math.sin(a) * d) * z + oy, f = within(Math.min(k, 1 - k) * 7, 0, 1), s = Math.max(1.8, 2.2 * U), c = Math.cos(a), si = Math.sin(a), m = 5 + Math.floor(rnd(n, 9) * 5) * 2; if (X < -60 || Y < -60 || X > cw + 60 || Y > ch + 60) continue;
+        ctx.lineWidth = Math.max(1, 0.8 * U); for (const sh of [1, 0]) { ctx.globalAlpha = (sh ? 0.16 : 0.85) * f * L.k; ctx.strokeStyle = sh ? '#1c183e' : '#2b2c38'; ctx.beginPath(); for (let i = 0; i < m; i++) { const r = Math.ceil(i / 2), e = (i % 2 ? 1 : -1) * r; bird(ctx, X + (-c * r * 1.6 - si * e * 1.5) * s * 1.4 + sh * 10 * U, Y + (-si * r * 1.6 + c * e * 1.5) * s * 1.4 + sh * 13 * U, s, 0.15 + 0.6 * Math.sin(t * 7 + i)); } ctx.stroke(); }
+      } else if (rnd(id, n + 5) > 0.5 && sea(g, tx, ty)) {   // dolphins: up, a bow over the water, down in a little foam
+        const a = rnd(id, n) > 0.5 ? 0 : Math.PI, d = (k - 0.5) * 9, f = within(Math.min(k, 1 - k) * 6, 0, 1), r = 5 * U; ctx.lineCap = 'round';
+        for (let i = 0; i < 3; i++) { const v = (t * 0.7 + i * 0.3) % 1.6; if (v > 1) continue; const X = (bx + (a ? -1 : 1) * d) * z + ox + (i * 9 - 9) * U, Y = by * z + oy + (i % 2) * 8 * U, h = Math.sin(v * Math.PI), dir = a ? -1 : 1; if (v < 0.22 || v > 0.8) soft(ctx, 'foam', X + dir * (v - 0.5) * 3 * r, Y, r * 0.7, 0.5 * f); ctx.globalAlpha = f * h * L.k; ctx.lineWidth = Math.max(1.2, 2.3 * U); ctx.strokeStyle = '#55697f'; ctx.beginPath(); const m = X + dir * (v - 0.5) * 3 * r; ctx.moveTo(m - r * 0.8 * dir, Y - h * r * 0.5 + (v > 0.5 ? -1 : 1) * r * 0.35); ctx.quadraticCurveTo(m, Y - h * r - r * 0.4, m + r * 0.8 * dir, Y - h * r * 0.5 + (v > 0.5 ? 1 : -1) * r * 0.35); ctx.stroke(); }
+        ctx.lineCap = 'butt';
+      }
+    }
+    ctx.globalAlpha = a0;
+  };
+  function sea(g, x, y) { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, X = Math.round(x + Math.cos(a) * 7), Y = Math.round(y + Math.sin(a) * 7); if (X < 0 || Y < 0 || X >= g.W || Y >= g.H || g.map.land[Y * g.W + X]) return false; } return true; }
+
+  // ---------------------------------------------------------------- the front
+  // Where two realms fight, spots along their border come alive, each for a few seconds: shells, rifle fire over the
+  // line, soldiers running forward, tanks that fire (only if the attacker has some), a column of smoke. They are found
+  // by looking at random fields in the picture, so the cost does not grow with the map or the border
+  const SPOTS = [], ROOM = 30, KINDS = ['shell', 'shell', 'rifle', 'rifle', 'run', 'smoke', 'tank', 'tank'];
+  let fOf = null, seq = 1;
+  L.spots = SPOTS;
+  L.front = function (ctx, g, z, ox, oy, cw, ch, now, dpr, seen) {
+    if (fOf !== g) { fOf = g; SPOTS.length = 0; }
+    if (L.k <= 0) { SPOTS.length = 0; return; }
+    const W = g.W, own = g.owner;
+    if (g.phase === 'play' && SPOTS.length < ROOM && g.attacks.length) {
+      const room = Math.min(ROOM, 8 + Math.round(cw * ch / 45000));
+      for (let i = 0; i < 90 && SPOTS.length < room; i++) {
+        const x = Math.floor((Math.random() * cw - ox) / z), y = Math.floor((Math.random() * ch - oy) / z); if (x < 2 || y < 2 || x >= W - 2 || y >= g.H - 2) continue;
+        const t = y * W + x, o = own[t]; if (!o) continue; let e = 0, nx = 0, ny = 0; for (const d of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const q = own[t + d[1] * W + d[0]]; if (q && q !== o && (!e || q === e)) { e = q; nx += d[0]; ny += d[1]; } } if (!e || (!nx && !ny)) continue;
+        const at = g.attacks.find(function (a) { return a.active && a.tid && ((a.a.id === o && a.tid === e) || (a.a.id === e && a.tid === o)) && (!(a.goal >= 0 || a.spot >= 0) || a.cx === undefined || Math.hypot(a.cx - x, a.cy - y) < 24); }); if (!at || (seen && !seen(t))) continue;
+        const mine = at.a.id === o, a = Math.atan2(ny, nx) + (mine ? 0 : Math.PI); let k = KINDS[Math.floor(Math.random() * KINDS.length)]; if (k === 'tank' && !(at.a.tank >= 1)) k = 'rifle';
+        if (SPOTS.some(function (s) { return Math.hypot(s.x - x, s.y - y) < (k === 'tank' && s.k === 'tank' ? 4 : 1.6); })) continue;
+        const back = !mine && (k === 'tank' || k === 'run') ? 2 : 0;   // (his men and tanks stand on his own side)
+        SPOTS.push({ x: x + 0.5 - Math.cos(a) * back, y: y + 0.5 - Math.sin(a) * back, a: a, k: k, at: now + Math.random() * 700, T: k === 'tank' ? 6500 : k === 'smoke' ? 7000 : k === 'shell' ? 3200 : 3000, p: at.a, id: seq++ });
+      }
+    }
+    if (!SPOTS.length) return;
+    const a0 = ctx.globalAlpha, s0 = ctx.imageSmoothingEnabled; G.Real.soften(); ctx.imageSmoothingEnabled = true;
+    for (let i = SPOTS.length - 1; i >= 0; i--) {
+      const s = SPOTS[i], t = (now - s.at) / 1000, k = (now - s.at) / s.T; if (k >= 1) { SPOTS.splice(i, 1); continue; } if (k < 0) continue;
+      const x = s.x * z + ox, y = s.y * z + oy; if (x < -60 || y < -60 || x > cw + 60 || y > ch + 60) { SPOTS.splice(i, 1); continue; }
+      SPOT[s.k](ctx, s, x, y, z * Math.sqrt(g.S || 1), t, k, within(Math.min(k * 6, (1 - k) * 5), 0, 1), dpr, now); ctx.globalAlpha = a0;
+    }
+    ctx.imageSmoothingEnabled = s0;
+  };
+  const SPOT = {
+    shell: function (ctx, s, x, y, z0, t, k, f) { const z = z0 * 1.35;   // earth thrown up, dust that drifts off, a crater that fades
+      soft(ctx, 'dark' + s.id % 3, x, y, z * 0.6, 0.55 * within(t * 4, 0, 1) * (1 - k)); if (t < 0.14) soft(ctx, 'flash', x, y, z * 1.1, 1 - t / 0.14); if (t < 0.4) soft(ctx, 'fire1', x, y, z * 0.55, 1 - t / 0.4);
+      const e = 1 - Math.pow(1 - within(t / 1.4, 0, 1), 2); for (let i = 0; i < 4; i++) { const w = rnd(i, s.id) * TAU; soft(ctx, 'grey' + i % 3, x + Math.cos(w) * z * 0.7 * e + t * z * 0.12, y + Math.sin(w) * z * 0.5 * e - e * z * 0.5, z * (0.3 + 0.65 * e), 0.6 * within(t * 5, 0, 1) * Math.pow(1 - within(t / 2.4, 0, 1), 1.4)); }
+      if (t < 0.9) { ctx.fillStyle = '#6b5338'; ctx.globalAlpha = L.k; const q = Math.max(1.2, z * 0.13), v = t / 0.9; for (let i = 0; i < 9; i++) { const w = rnd(s.id, i) * TAU, d = z * (0.5 + 1.1 * rnd(i, s.id)) * v; ctx.fillRect(x + Math.cos(w) * d, y + Math.sin(w) * d - 4 * v * (1 - v) * z * 1.1, q, q); } }
+    },
+    rifle: function (ctx, s, x, y, z, t, k, f) {   // both sides fire over the line, in short bursts
+      const n = Math.floor(t * 11), c = Math.cos(s.a), si = Math.sin(s.a); ctx.lineWidth = Math.max(1, z * 0.055); ctx.strokeStyle = '#ffe28c';
+      for (const v of [1, -1]) { if (rnd(Math.floor(t * 2.2) + v, s.id) < 0.4) continue; const o = (rnd(s.id, v + 3) - 0.5) * z * 1.5, X = x - c * v * z * 1.1 - si * o, Y = y - si * v * z * 1.1 + c * o, w = s.a + (v < 0 ? Math.PI : 0) + (rnd(n, s.id + v) - 0.5) * 0.4, r0 = z * (0.3 + 1.4 * rnd(n, s.id)), r1 = r0 + z * 0.7; if (n % 2) { soft(ctx, 'glow', X, Y, z * 0.3, 0.9 * f); continue; } ctx.globalAlpha = 0.85 * f * L.k; ctx.beginPath(); ctx.moveTo(X + Math.cos(w) * r0, Y + Math.sin(w) * r0); ctx.lineTo(X + Math.cos(w) * r1, Y + Math.sin(w) * r1); ctx.stroke(); }
+    },
+    run: function (ctx, s, x, y, z, t, k, f) {   // a squad runs forward, one after the other
+      const c = Math.cos(s.a), si = Math.sin(s.a), r = Math.max(1, z * 0.1);
+      for (let i = 0; i < 6; i++) { const v = ease(within((t - i * 0.16) / 2, 0, 1)), d = (-1.9 + 2.4 * v) * z, o = (i - 2.5) * z * 0.34 + Math.sin(t * 3 + i) * z * 0.05, X = x + c * d - si * o, Y = y + si * d + c * o; ctx.globalAlpha = 0.3 * f * L.k; ctx.fillStyle = '#1c183e'; ctx.beginPath(); ctx.arc(X + r * 0.7, Y + r * 0.8, r, 0, TAU); ctx.fill(); ctx.globalAlpha = f * L.k; ctx.fillStyle = '#4b5a37'; ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgb(' + s.p.r + ',' + s.p.g + ',' + s.p.b + ')'; ctx.beginPath(); ctx.arc(X, Y, r * 0.55, 0, TAU); ctx.fill(); }
+    },
+    smoke: function (ctx, s, x, y, z, t, k, f) {   // something burns
+      const w = 0.8 + 0.2 * Math.sin(t * 17); soft(ctx, 'glow', x, y, z * 0.9 * w, 0.4 * f); soft(ctx, 'fire' + s.id % 3, x, y, z * 0.38 * w, 0.9 * f); for (let i = 0; i < 5; i++) { const v = (t * 0.28 + i / 5) % 1; soft(ctx, 'dark' + i % 3, x + v * z * 1.9, y - v * z * 2.1, z * (0.28 + 0.75 * v), 0.6 * f * Math.min(1, v * 6) * (1 - v)); }
+    },
+    tank: function (ctx, s, x, y, z, t, k, f, dpr, now) {   // it rolls up, halts, fires twice, goes on
+      const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), d = (-2.4 + 1.2 * ease(t / 2) + 0.8 * ease((t - 4.6) / 1.9)) * z, X = x + c * d, Y = y + si * d, U = z * 0.115, tw = s.a + Math.sin(t * 0.8 + s.id) * 0.25; let sh = 9; for (const q of [2.5, 3.9]) if (t >= q) sh = t - q;
+      if (t < 2 || t > 4.6) for (let i = 0; i < 3; i++) { const v = (t * 1.3 + i / 3) % 1; soft(ctx, 'grey' + i, X - c * z * (0.8 + v), Y - si * z * (0.8 + v), z * (0.2 + 0.35 * v), 0.3 * f * (1 - v)); }
+      ctx.globalAlpha = f * L.k; RL.thing(ctx, 'tankh', X, Y, s.a, 32, s.p, U, dpr); const r = sh < 0.3 ? (1 - sh / 0.3) * z * 0.16 : 0; RL.thing(ctx, 'tankt', X - Math.cos(tw) * r, Y - Math.sin(tw) * r, tw, 32, s.p, U, dpr); ctx.imageSmoothingEnabled = true;
+      const mx = X + Math.cos(tw) * z * 1.45, my = Y + Math.sin(tw) * z * 1.45; if (sh < 0.16) { soft(ctx, 'flash', mx, my, z * 0.7, f); soft(ctx, 'fire0', mx, my, z * 0.4, f); } if (sh < 1.2) for (let i = 0; i < 3; i++) soft(ctx, 'white' + i, mx + Math.cos(tw + i - 1) * sh * z * 0.6, my + Math.sin(tw + i - 1) * sh * z * 0.6, z * (0.2 + 0.45 * sh), 0.55 * f * (1 - sh / 1.2));
+      const hit = sh - 0.25; if (hit > 0 && hit < 0.9) { const hx = X + Math.cos(tw) * z * 4.4, hy = Y + Math.sin(tw) * z * 4.4; if (hit < 0.2) soft(ctx, 'fire1', hx, hy, z * 0.6, f); soft(ctx, 'grey1', hx, hy - hit * z * 0.5, z * (0.4 + 0.6 * hit), 0.65 * f * (1 - hit / 0.9)); }
+    }
+  };
+  L.SPOT = SPOT;
+  void PT; void UT;
 })(globalThis.G = globalThis.G || {});
 
 // Pixel version: the signs of the building bar and the menus (27.12.2026). Drawn for 24 pixels; the outline alone must say
@@ -32611,6 +32916,7 @@ G.OBEN_FNS[1]();
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     RL = PIXV && G.Rework && G.Rework.on ? G.Rework : null;   // 25.12.2026: with the switch «Rework» everything seen from above (src/06p_rework.js on 06m_real.js), without it the pixel pictures as before
     if (RL) { RL.frame(); RL.free = !!this.zFree; RL.near = PW_U > 0; }
+    if (G.Leben) G.Leben.step(RL && PW_U ? PW_U * dpr / G.Oben.SP : 0);   // what lives on the map (src/06y_leben.js): only near, fading with the zoom
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
     PIXEL = !!g.lang && !!PD && (PWK && RL ? this.lodZoom(RL.model = G.PixWorld.modelBlend(g, z, dpr)) : PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
@@ -32630,7 +32936,9 @@ G.OBEN_FNS[1]();
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
+    if (RL && G.Leben.k > 0) G.Leben.front(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr, (t) => fogSeen(g, t));
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    if (RL && G.Leben.k > 0) G.Leben.wild(ctx, g, z, ox, oy, this.cw, this.ch, now, PW_U / G.Oben.SP);
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);

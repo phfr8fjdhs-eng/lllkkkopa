@@ -13,6 +13,10 @@ Schritt 4 (Szenen 310 und 311): Seite «Handel» neu (Land wählen, dann handeln
 
 Schritt 5 (Szene 312): Schiffe werden nicht mehr übereinander gezeichnet (`spread` in `src/06r_fahrt.js`), die Ausrüstung steht sichtbar auf dem Deck (`fitted` in `src/06p_rework.js`), kleine Flugzeuge auf dem Träger, A-10 schiessen nur noch auf Land des Gegners.
 
+Schritt 6 und Zeitsperren (Szene 313): Nichts öffnet mehr ab einer Minute, nur noch Gold und Land zählen (`welt.md`, «Keine Zeitsperren»). Nationen antworten auf die Waffen ihres Gegners, blockieren Häfen und machen Druck (`src/05c_weltai.js`). Messwerte in `plan-8-eskalation.md`, «Stand».
+
+Leben auf der Karte (Szene 314, `src/06y_leben.js`, `test/leben.js`): Lenno will mehr und verschiedene Animationen, nur nah, mit weichem Übergang, und jede soll Sinn machen. Jede zeigt darum etwas, das im Spiel gerade so ist. Regeln in `stil.md`, «Leben auf der Karte». Dabei gefunden und behoben: Vor jeder Fabrik standen Panzer, egal was sie baut; ein Gebäude konnte im Augenblick nach dem Bau noch das Bild der Baustelle bewegen wollen.
+
 ## Jedes Flugzeug-Modell sieht anders aus (26.12.2026, Szene 305, nur mit «Rework»)
 Lenno fragte, wie der F-47 aussieht: gleich wie alle Jäger. Und der Tarnbomber war eine Mischung aus Nighthawk und B-2. Jetzt haben 5 Jäger, 4 Bomber und 3 Tarnbomber eigene Formen (`src/06n_oben.js`, `doku/stil.md`). Zu sehen in der Luft, beim Absturz, auf Träger und Flugplatz (dort stehen genau die Flugzeuge, die man hat), beim Kaufen und in der Forschung. Nur Anzeige, die Regeln sind gleich.
 
