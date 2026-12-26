@@ -148,11 +148,10 @@
   // doku/plan-4-wirtschaft.md, «Umbau 24.12.»; ideas: Civilization and Stellaris (each further city and tile
   // dearer), Hearts of Iron (planning bonus, attacks worn out by size), upkeep of wars as in Supremacy 1914):
   //   cityUp    the ladder of cities (and ports with factories) goes on after 1M: x cityUp per level owned
-  //   lvUp      a level more in one building: x lvUp per level it has already
+  //   lvUp      a level more in one factory or port: x lvUp per level it has already (not for a city: upCost)
   //   siloUp, samUp   the same for silos and air defences; bombUp: every bomb of a kind you fired makes
   //             your next one dearer; arsUp: price of the other weapons against before
   //   rampFrom, rampSpan  the war gets hard between these ticks of play (langRamp 0 to 1)
-  //   warRamp   the gold of an attack: x 1 to 1 + warRamp with the ramp
   //   frontLoss, frontPace  a whole-front attack on a nation or player at full ramp: losses x (1 + frontLoss),
   //             pace x (1 - frontPace); a wedge or section is spared
   //   gross     share of the world's land at which a realm's attacks run at half pace (langGross)
@@ -161,8 +160,8 @@
   //   breakWide  a thrust through to its goal tires by its whole front (x this), not by its narrow width
   //   prepTicks, prepLoss, prepTime, prepMom  a planned arrow ripens for prepTicks: losses, time less, more momentum
   G.LANG = {
-    cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.15, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
-    rampFrom: 4800, rampSpan: 9600, warRamp: 3, frontLoss: 1, frontPace: 0.4, gross: 0.12,
+    cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.12, samCost: 1200000, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
+    rampFrom: 4800, rampSpan: 9600, frontLoss: 1, frontPace: 0.4, gross: 0.12,
     prepTicks: 600, prepLoss: 0.35, prepTime: 0.25, prepMom: 0.4, breakWide: 1, breakR: 0.6, breakPrep: 0.6,
     world: 0.5, pixSea: 0.6, reSea: 0.45, reTrade: 0.75, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
@@ -178,6 +177,8 @@
     // lost level (at most repMax); each lost level costs repShare of its price, at least repMin, all together
     // at most repCap ticks of the base income; until then the city adds only 1 - repGrow of its troops
     repBase: 450, repLv: 150, repMax: 1800, repShare: 0.05, repMin: 10000, repCap: 450, repGrow: 0.5,
+    // repOut: how long a building of level 1 is out of use after a conventional hit (knockOut)
+    repOut: 600,
     // Paket 2: nuclear weapons deter, conventional ones fight the war
     nukeCost: { 13: 12, 14: 12, 15: 8 }, nukeFrom: { 13: 18000, 14: 27000, 15: 36000 }, arm: { 13: 300, 14: 450, 15: 600 },
     outlaw: 6000, outlawHit: 1.25,
@@ -189,13 +190,16 @@
     allyTicks: 4800, allySight: 1800, allyRadar: 3600, rent: 100, baseLeave: 300,
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
+    natFrom: [6000, 12000, 18000, 24000, 30000], natSpan: 3600,   // research of the nations: a stage every 10 minutes, its steps one by one over 6 (langNationTech)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
     uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUp: 3, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     // 25.12.2026: fighters go up by themselves, without research: from level jagdFrom of the airfield against cruise
     // missiles (and bombers), from srbmFrom against short-range missiles; a carrier always counts as jagdFrom
     jagdFrom: 3, srbmFrom: 5,
-    fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 1200000, 24: 4000000, 25: 300000 },
+    // 26.12.2026 (Blackout: «an airfield of level 5 for 20 million, that cannot be»): airfields have a ladder of
+    // their own, fieldCost x fieldUp per airfield level owned; before, they shared the ladder of the rocket silos
+    fieldCost: 1500000, fieldUp: 1.2, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 1200000, 24: 4000000, 25: 300000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150, fighterR: 0.35, fighterShot: 5,
     // Paket 6: the navy (doku/langes-spiel.md)
     // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
@@ -211,7 +215,7 @@
     // Plan 3, step 3 (16.12.2026): land brings few troops: tileK 1000 -> 250, the base troopBase
     // 50000 -> 150000 so a realm of about 3500 tiles keeps its old limit (the start stays as fast)
     troopBase: 150000,
-    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.3, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 60000, gold: 1.5, cityGold: 3,
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.3, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 60000, gold: 1.5, cityGold: 250 / 3, cityNew: 125000, cityStep: 100000, 
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80,
     // 29.11.2026, second test game (doku/langes-spiel.md, «Zweites Testspiel»):
@@ -233,7 +237,11 @@
     //   cargoGold 6.3, railGold 2.25, fabGold 4 -> 6
     // 25.12.2026 (wish: trade pays a bit more, war costs a bit more): trade x 1.25: tradeGold 2.35, cargoGold 7.9,
     //   railGold 2.8; warGold 8 -> 10; fabGold stays
-    cargoMax: 24, cargoEvery: 450, cargoGold: 7.9, railGold: 2.8, cargoR: 900, cargoSpeed: 0.7,
+    // 26.12.2026: cityGold 3 -> 250/3: every level of a city brings 50 000 gold a minute (was 1 800: cities paid only in troops).
+    //   Prices one can reckon in the head: the n-th city level of a realm costs n x cityStep as an upgrade, n x cityNew as a
+    //   new city (one more station for the trains). Before: doubling up to 1M, then x 1.12 each and x 1.2 per level of the building
+    // 26.12.2026: railGold 2.8 -> 2.4 (a little less: only factories paid, nobody built ports)
+    cargoMax: 24, cargoEvery: 450, cargoGold: 7.9, railGold: 2.4, cargoR: 900, cargoSpeed: 0.7,
     tradeMax: 100, tradeSlow: 3, fabGold: 6, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
     radarUp: 500000, radarUpR: 30,
     // Plan 3, step 1 (15.12.2026, doku/plan-3-spielregeln.md): an attack on a realm (a player's land,
@@ -252,12 +260,12 @@
     // gone almost at once
     pocketShare: 0.05, pocketAll: 200,
     // Plan 4, step 1 (16.12.2026, doku/plan-4-wirtschaft.md): war costs gold. A running attack on a realm
-    // costs warGold gold per 1000 of its troops a second (counted as inside, 100 per 1000 shown; 25.12.2026: 10, was 8, until 17.12.2026 5) (on a bot warBot of it, free land nothing);
+    // costs warGold gold per 1000 of its troops a second (counted as inside, 300 per 1000 shown; the same the whole game and for every size of realm; 26.12.2026: 30, was 10 and rose to 40 with the time of play, until 25.12.2026 8, until 17.12.2026 5) (on a bot warBot of it, free land nothing);
     // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
-    warGold: 10, warBot: 0.5, warStarve: 0.05, warReset: 200,
+    warGold: 30, warBot: 0.5, warStarve: 0.05, warReset: 200,
     // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
     // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
     // defence factor a cell keeps (cDef)
@@ -267,7 +275,11 @@
     // structDist apart (isleMass: Lenno decides, 400 for a start)
     buildGap: 1, isleMass: 400, isleStruct: 0.5,
     // with cells, the front on free land counts this share of its tiles (a front of cells is longer)
-    cellFront: 0.9
+    cellFront: 0.9,
+    // 26.12.2026 (Blackout: «it says 23 000 troops and simply stands still»): a cell is paid at once for all its 16
+    // tiles, so a narrow or weak attack stood for seconds, later for far longer, before the next one. One cell holds
+    // an attack for at most cellWait ticks against a realm, cellFree on free land; its losses stay the full ones
+    cellWait: 15, cellFree: 4
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -1564,7 +1576,9 @@
     // (OpenFront, tileTime); on free land a few tiles per tile of front. A tile that costs more
     // than is left is paid off over the following ticks (`carry`).
     const pace = this.paceOf(t);
-    let budget = (t ? 1 : n * (a.type === PT.BOT ? 1.9 : 2)) * pace + (at.carry || 0);
+    const per = (t ? 1 : n * (a.type === PT.BOT ? 1.9 : 2)) * pace;
+    let budget = per + (at.carry || 0);
+    if (this.zell) budget = Math.max(budget, -(t ? G.LANG.cellWait : G.LANG.cellFree) * per + per);   // (a cell's debt, never longer than this)
     // «Langes Spiel»: what this attack may still take of a large realm this tick (capOf); a share of a
     // tile left over is kept for the next tick
     let cap = this.capOf(t);

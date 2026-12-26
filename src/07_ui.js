@@ -50,7 +50,9 @@
   ];
   // (27.12.2026: in the pixel version the air defences say what they really stop, with today's research)
   const reOn = function () { return !!G.Rework && G.Rework.on; };   // the switch «Rework»
+  const num = function (v) { return Math.round(v).toLocaleString('de-CH'); };   // the whole number, 50’000
   const noteOf = function (b) {
+    if (game && game.lang && b.t === UT.CITY) return '+' + num(G.LANG.cityGold * 600) + ' Gold pro Minute, +' + num(G.LANG.cityTroops / 10) + ' Truppen';
     if (!reOn() || !game || !game.lang || !game.human) return b.note;
     if (b.t === UT.SAM) return 'Fängt Marschflugkörper und Kurzstreckenraketen ab, keine Atombomben';
     if (b.t === 4.5) return samText(1, 1);
@@ -117,7 +119,7 @@
   function real(t) { return t === BS ? { u: UT.WARSHIP, cls: 1 } : t === 7.2 ? { u: UT.WARSHIP, cls: 2 } : t === 7.3 ? { u: UT.WARSHIP, cls: 4 } : t === 7.4 ? { u: UT.WARSHIP, cls: 5 } : t === 7.7 ? { u: UT.WARSHIP, cls: 3 } : t === 7.9 ? { u: UT.MINE, cls: 0 } : t === ABM ? { u: UT.SAM, cls: 1 } : t === RADAR ? { u: UT.SAM, cls: 2 } : t === 3.5 ? { u: UT.SILO, cls: 1 } : t === BOMB2 ? { u: UT.BOMBER, cls: 1 } : { u: t, cls: 0 }; }
   function costOf(h, t) { const r = real(t), c = game.cost(h, r.u); if (game.lang && h.gifts && h.gifts[r.u] > 0) return 0;   // (from an ally, command arms)
     if (r.u === UT.MINE) return game.opts.infiniteGold ? 0 : G.LANG.mineCost; if (r.u === UT.SAM && r.cls === 2) return game.opts.infiniteGold ? 0 : G.LANG.radarCost;
-    if (r.u === UT.SILO && r.cls) return game.opts.infiniteGold ? 0 : G.LANG.fieldCost;
+    if (r.u === UT.SILO && r.cls) return game.fieldPrice(game.human);
     if (r.u === UT.STEALTH) return c + game.cost(h, game.has(h, 'hydro') ? UT.HYDRO : UT.ATOM);
     if (r.u === UT.BOMBER) return c;   // explosive or cluster, the same price
     if (r.u === UT.WARSHIP && game.lang) return Math.round(Math.round(c * (r.cls ? G.SHIP_CLASS[r.cls].cost : 1)) * G.LANG.shipCost[r.cls] * (game.has(h, 'werft') ? 0.85 : 1));   // as buildCheck
@@ -138,7 +140,7 @@
   }
   function levelText(type, lv, cls) {
     if (type === UT.SAM && game.lang && reOn()) return samText(cls || 0, lv);
-    if (type === UT.CITY) return 'Truppen-Limit +' + 25 * lv + 'K';
+    if (type === UT.CITY) return 'Truppen-Limit +' + (game.lang ? fmtT(G.LANG.cityTroops * lv) : 25 * lv + 'K');
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO && cls === 1) return lv + (lv === 1 ? ' Flug' : ' Flüge') + ' gleichzeitig, ' + (lv < G.LANG.jagdFrom ? 'noch keine Jäger (ab Stufe ' + G.LANG.jagdFrom + ')' : 'Jäger gegen Marschflugkörper' + (lv < G.LANG.srbmFrom ? '' : ' und Kurzstreckenraketen'));
     if (type === UT.SILO) return lv === 1 ? '1 Rakete pro Ladung' : lv + ' Raketen pro Ladung';
@@ -1218,6 +1220,7 @@
       $('sGold').textContent = game.opts.infiniteGold ? '∞' : fmt(h.gold);
       // mode «Markt»: what the factories buy goes off at once each second; the line shows what is left
       const war = game.lang ? showWar(h) : 0;
+      if (game.lang) showAtk(h, out); else $('atkBox').hidden = true;
       const net = game.goldRate(h) * 10 - (game.markt ? h.mkBuy | 0 : 0) - war;
       $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
@@ -1262,9 +1265,33 @@
   }
   function warRate(h) {
     if (game.opts.infiniteGold) return 0;
+    return atkRate(h) + repRate(h);
+  }
+  function atkRate(h) {
     let r = 0;
-    for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid], game, h);
-    return r + repRate(h);
+    if (!game.opts.infiniteGold) for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid]);
+    return r;
+  }
+  // 26.12.2026: the two big numbers over the army (long game, always there): the troops out in attacks
+  // (boats too, as in the bar) and what the attacks cost a second. With nothing out the right one says
+  // what an attack with the share now picked would cost. Read only from the mirror.
+  let atkShown = '';
+  function showAtk(h, out) {
+    const box = $('atkBox'), on = out >= 1, free = game.opts.infiniteGold;
+    let lost = 0;
+    for (const a of h.out) if (a.active && a.sum > a.troops) lost += a.sum - a.troops;
+    const rate = on ? atkRate(h) : free ? 0 : Math.max(0, h.troops * ratio) * G.LANG.warGold / 1000;
+    const dry = on && game.ticks - (h.warDry || -1e9) <= 20;
+    const t = fmtT(on ? out : 0), g = (rate >= 1 ? '−' : '') + fmt(rate);
+    const ts = 'im Angriff' + (lost >= 10 ? ' · ' + fmtT(lost) + ' gefallen' : '');
+    const gs = dry ? 'kein Gold, Angriff schrumpft' : on ? (rate >= 1 ? 'Gold/s kostet der Angriff' : 'Gold/s, kostet nichts') : 'Gold/s würden ' + fmtT(h.troops * ratio) + ' kosten';
+    const key = t + '|' + g + '|' + ts + '|' + gs;
+    box.hidden = false;
+    if (key === atkShown) return;
+    atkShown = key;
+    box.classList.toggle('on', on); box.classList.toggle('dry', dry);
+    $('atkTroops').textContent = t; $('atkTroopsSub').textContent = ts;
+    $('atkGold').textContent = g; $('atkGoldSub').textContent = gs;
   }
   function showWar(h) {
     const box = $('warBox');
@@ -1286,7 +1313,7 @@
   // what one more second of war against q costs at the share now picked (for the strip at the top)
   function warHint(q) {
     if (!game.lang || game.opts.infiniteGold || !q) return '';
-    const c = G.warCost(game.human.troops * ratio, q, game, game.human);
+    const c = G.warCost(game.human.troops * ratio, q);
     return c >= 1 ? 'kostet ' + fmt(c) + ' Gold/s' : '';
   }
 
@@ -1337,6 +1364,11 @@
       if (!me && game.atWar(h, p)) notes.push('<b class="war">⚔ Im Krieg mit dir</b>' + (p.peace && p.peace[h.id] > T ? ', bietet dir Frieden an' : h.peace && h.peace[p.id] > T ? ', dein Friedensangebot steht' : ''));
       const ws = game.warsOf(p).filter(function (q) { return q !== h || me; });
       if (ws.length) notes.push((me ? 'Du bist im Krieg mit ' : 'Im Krieg mit ') + ws.map(function (q) { return esc(q.name); }).join(', '));
+    }
+    // 26.12.2026: the nations get their research by the clock (langNationTech): how far this one is
+    if (game.lang && p.type === PT.NATION && p.alive) {
+      const n = G.TECH.filter(function (t) { return game.has(p, t.id); }).length, nx = !game.lv && G.LANG.natFrom.find(function (f) { return f > T - game.playStart; });
+      notes.push('Forschung: ' + n + (n === 1 ? ' Schritt' : ' Schritte') + (nx ? ', nächste Etappe ab Minute ' + Math.round(nx / 600) : ''));
     }
     if (notes.length) s += '<p class="notes">' + notes.join(' · ') + '</p>';
     if (!me && p.alive && h.alive && game.phase === 'play') {
@@ -1812,13 +1844,14 @@
         } else { const un = game.uniNeed(h); btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= un.lv && (rich || h.gold >= un.cost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < un.lv ? ' (ab Stufe ' + un.lv + ')' : '') + '</span>' + coin(un.cost) + '</button></div>'; }
       }
       if (game.lang && near.type === UT.PORT) btns += '<div class="uprow"><button class="upbtn" type="button" data-fleet="1"><span>Liste aller Schiffe und Flugzeuge</span></button></div>';
-      if (near.repLv) btns += '<div class="uprow"><small>Beschädigt: wird von selbst repariert, noch etwa ' + Math.ceil(near.repT / 10) + ' s und ' + (rich ? 0 : fmt(near.repC)) + ' Gold. Danach wieder +' + near.repLv + (near.repLv === 1 ? ' Stufe' : ' Stufen') + '; bis dahin wachsen hier nur halb so viele Truppen.' + (!rich && h.gold < 1 ? ' Kein Gold: die Reparatur wartet.' : '') + '</small></div>';
+      if (near.repLv) btns += '<div class="uprow"><small>Beschädigt: wird von selbst repariert, noch etwa ' + Math.ceil(near.repT / 10) + ' s und ' + (rich ? 0 : fmt(near.repC)) + ' Gold. Danach wieder +' + near.repLv + (near.repLv === 1 ? ' Stufe' : ' Stufen') + '' + (near.type === UT.CITY ? '; bis dahin wachsen hier nur halb so viele Truppen.' : '.') + (!rich && h.gold < 1 ? ' Kein Gold: die Reparatur wartet.' : '') + '</small></div>';
       if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume: halb so viele Tote, halb so viele verlorene Stufen bei einem Treffer</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
         '<div class="sinfo"><b>' + G.UNAME[near.type] + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
         '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + btns + '</div>';
+        goldLine(near) +
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + levelTable(h, near) + btns + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && G.isPlane(real(b.t).u), nuke = b.t >= UT.ATOM && !plane;
@@ -2374,8 +2407,8 @@
     if (game.bahn) {
       // deliveries: a city or port shows whether it joins the network, a factory what it brings
       const r = game.railGuess(game.human, type === undefined ? UT.FACTORY : type, tile);
-      if (type === UT.CITY || type === UT.PORT) return r.factories.length ? ' · verbunden, ca. +' + fmt(Math.round(r.perMin)) + '/min' : ' · nicht verbunden (keine Fabrik in Reichweite)';
-      return r.stations ? ' · ' + r.stations + (r.stations === 1 ? ' Stadt oder Hafen' : ' Städte und Häfen') + ', ca. +' + fmt(Math.round(r.perMin)) + '/min' : ' · keine Stadt in Reichweite';
+      if (type === UT.CITY || type === UT.PORT) return r.factories.length ? ' · mit Fabrik verbunden' : ' · keine Fabrik in Reichweite';
+      return r.stations ? ' · ' + r.stations + (r.stations === 1 ? ' Stadt oder Hafen' : ' Städte und Häfen') + (game.lang ? '' : ', ca. +' + fmt(Math.round(r.perMin)) + '/min') : ' · keine Stadt in Reichweite';
     }
     const h = game.human, W = game.W, x = tile % W, y = (tile / W) | 0, rr = game.R.rail * game.R.rail;
     let n = 0;
@@ -2383,6 +2416,22 @@
     if (!n) return ' · keine Station in Reichweite';
     return ' · ' + n + (n === 1 ? ' Station' : ' Stationen') + ', ca. +' + fmt(Math.round(2.6 * Math.min(4, n) * 10000)) + '/min';
   }
+  // 26.12.2026, «Langes Spiel»: what a building brings a second, said before it is built (the pill under the
+  // cursor, View.drawGhost). `up`: the building that would get one more level. A city brings a fixed sum;
+  // trains, ships and planes depend on the way, so there it is an estimate for this very place.
+  function earnText(type, cls, tile, up) {
+    if (!game.lang || tile < 0) return '';
+    const L = G.LANG, lv = up ? up.level : 0;
+    if (type === UT.CITY) return '+' + num(L.cityGold * 600) + ' Gold/min (' + num(L.cityGold * 10) + '/s) · +' + num(L.cityTroops / 10) + ' Truppen';
+    if (!(type === UT.FACTORY || type === UT.PORT || (type === UT.SILO && cls === 1))) return '';
+    const one = levelGold(type, cls, tile, lv + 1, up);
+    if (type === UT.FACTORY && one <= L.fabGold * 10 * (lv + 1)) return 'Ohne Stadt oder Hafen in der Nähe fast kein Gold';
+    if (!one) return type === UT.PORT ? 'Noch kein Handel: kein fremder Hafen in Reichweite' : 'Noch kein Handel: kein Ziel in Reichweite';
+    let v = one - (up ? levelGold(type, cls, tile, lv, up) : 0);
+    v = Math.max(0, v); return 'ca. +' + fmt(v * 60) + ' Gold/min (' + fmt(v) + '/s)';
+  }
+  // gold a second of one building of level lv at this place (Game.goldGuess); u: the building, if it stands
+  function levelGold(type, cls, tile, lv, u) { return game.goldGuess(game.human, type, cls, tile, lv, u); }
   function setGhost(t) {
     ghost = t === null ? null : { t: t };
     ghostKey = '';
@@ -2404,14 +2453,15 @@
       // over one of your own buildings of this kind the click upgrades it
       const top = up.level >= G.maxLevel(up.type), cost = game.upCost(h, up), poor = !game.opts.infiniteGold && h.gold < cost;
       view.ghost = { type: ghost.t, icon: 'up', tile: up.tile, ok: !top && !poor,
-        text: top ? 'Höchste Stufe erreicht' : 'Ausbauen auf Stufe ' + (up.level + 1) + ' · ' + G.fmt(cost) };   // too little gold: same text, shown in red
+        text: top ? 'Höchste Stufe erreicht' : 'Ausbauen auf Stufe ' + (up.level + 1) + ' · ' + G.fmt(cost), earn: top ? '' : earnText(up.type, up.cls || 0, up.tile, up) };   // too little gold: same text, shown in red
       return;
     }
     const c = game.buildCheck(h, real(ghost.t).u, tile, real(ghost.t).cls, false, siloSel);
     // for a bomb: the silo it would start from (or, while all are reloading, any silo), so the flight path can be shown
     const silo = ghost.t >= UT.ATOM ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
-      text: c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich' };   // too little gold: the price stays, in red
+      text: c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich',
+      earn: c.ok || c.why === 'Zu wenig Gold' ? earnText(real(ghost.t).u, real(ghost.t).cls || 0, tile, null) : '' };   // too little gold: the price stays, in red
   }
   // The player's own finished building of the kind being placed, if the pointer is on it.
   function ghostUpgrade(tile) {
@@ -2973,7 +3023,7 @@
     const row = function (icon, name, v, hint) { return '<div class="grow' + (v < 0 ? ' minus' : '') + '"><span>' + svg(icon, 16) + name + '</span><b>' + (v < 0 ? '−' : '+') + fmt(Math.abs(v)) + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; };
     let s = '<div id="goldCard"><h2>Gold pro Minute</h2><p class="big">' + (inc - out >= 0 ? '+' : '−') + fmt(Math.abs(inc - out)) + ' <small>pro Minute</small></p>';
     s += '<h3>Einnahmen</h3>' + row('gold', 'Grundeinkommen', base, 'für alle gleich') +
-      row('city', 'Städte (' + h.cityLv + ' Stufen)', cities, 'jede Stadtstufe +' + fmt(L.cityGold * 600) + ' pro Minute: Städte ausbauen lohnt sich') +
+      row('city', 'Städte (' + h.cityLv + ' Stufen)', cities, 'jede Stadtstufe +' + num(L.cityGold * 600) + ' pro Minute') +
       row('factory', 'Fabriken (' + (h.cnt[UT.FACTORY] | 0) + ' Stufen)', fabs, 'jede Fabrikstufe +' + fmt(L.fabGold * 600) + ' pro Minute, auch ohne Schienen') +
       (game.res ? row('gold', 'Rohstoffe', dug, 'aus deinen fertigen Anlagen') + row('factory', 'Fabrikwaren', made, 'pro Land zählen ' + G.RES.FACTORY_CAP + ' Fabrikstufen') : '') +
       (game.markt ? row('gold', 'Weltmarkt', sold, 'Verkauf deiner Güter zum heutigen Preis') : '') +
@@ -2981,7 +3031,7 @@
       row('factory', 'Züge', trains, trains ? 'Fabrik mit Schienen zu deinen Städten und Häfen' : 'noch nichts: eine Fabrik verbindet Städte und Häfen mit Schienen') +
       row('sword', 'Eroberung', loot, 'Beute, wenn du ein Land ganz einnimmst (letzte Minute)');
     s += '<h3>Ausgaben</h3>' + row('warship', 'Kriegsschiffe auf See', -Math.round(ships), 'im Hafen kosten sie nichts') +
-      row('flask', 'Unis', -unis, '') + (research ? row('flask', 'Forschungsgeld', -research, 'im Forschungsfenster einstellbar') : '') + (rent ? row('port', 'Pacht für Stützpunkte', -rent, '') : '') + (fix ? row('city', 'Reparatur beschädigter Städte', -fix, 'nach einem Treffer, bis die Stadt wieder ganz ist') : '') + (bought ? row('factory', 'Zutaten vom Weltmarkt', -bought, 'für deine Fabriken') : '');
+      row('flask', 'Unis', -unis, '') + (research ? row('flask', 'Forschungsgeld', -research, 'im Forschungsfenster einstellbar') : '') + (rent ? row('port', 'Pacht für Stützpunkte', -rent, '') : '') + (fix ? row('city', 'Reparatur beschädigter Gebäude', -fix, 'nach einem Treffer, bis die Stadt wieder ganz ist') : '') + (bought ? row('factory', 'Zutaten vom Weltmarkt', -bought, 'für deine Fabriken') : '');
     s += '<p class="hint">Seehandel, Züge und Eroberung gemessen über die letzte Minute.</p><button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
     openModal(s, 'gold');
   }
@@ -4076,17 +4126,51 @@
   function railCoin(f) {
     if (!game || !game.structAt || !game.railAdj) return;
     if (railLogG !== game) { railLogG = game; railLog.clear(); firstTown.clear(); }
-    const st = game.structAt.get(f.y * game.W + f.x);
+    const src = game.structAt.get(f.y * game.W + f.x);   // the building that earned it: factory, port, airfield
+    const st = f.gx === undefined ? src : game.structAt.get(f.gy * game.W + f.gx);
+    if (src) logGold(src, f.amt || 0);
     if (!st || !game.railAdj.has(st.id)) return;   // (a port's ship trade: not the railway)
-    let a = railLog.get(st.id);
-    if (!a) railLog.set(st.id, a = []);
-    a.push(game.ticks, f.amt || 0);
-    while (a.length > 2 && game.ticks - a[0] > 600) a.splice(0, 2);
     if (st.type === UT.CITY && st.owner === game.human && !firstTown.has(st.id)) {
       firstTown.add(st.id);
       toast('Erster Zug in ' + townName(st) + '!');
       snd('train');
     }
+  }
+  function logGold(st, amt) {
+    let a = railLog.get(st.id);
+    if (!a) railLog.set(st.id, a = []);
+    a.push(game.ticks, amt);
+    while (a.length > 2 && game.ticks - a[0] > 600) a.splice(0, 2);
+  }
+  // 26.12.2026: what one own building brought over the last minute: what it earned by trains, ships or
+  // planes (railLog) and what every level of a city or factory pays by itself
+  function goldOf(u) {
+    const a = railLogG === game ? railLog.get(u.id) : null, L = G.LANG;
+    let v = 0;
+    if (a) for (let i = 0; i < a.length; i += 2) if (game.ticks - a[i] <= 600) v += a[i + 1];
+    return Math.round(v + (u.type === UT.CITY ? L.cityGold : u.type === UT.FACTORY ? L.fabGold : 0) * u.level * 600);
+  }
+  // 26.12.2026: the card of a building says level by level what it brings and what each level costs
+  function levelTable(h, u) {
+    if (!game.lang) return '';
+    const L = G.LANG, city = u.type === UT.CITY, pays = city || u.type === UT.FACTORY || u.type === UT.PORT || (u.type === UT.SILO && u.cls === 1);
+    const top = Math.min(G.maxLevel(u.type), u.level + 5);
+    if (top <= u.level) return '';
+    let s = '<table class="lvtab"><tr><th>Stufe</th>' + (pays ? '<th>Gold/min' + (city ? '' : ' ca.') + '</th><th>Gold/s</th>' : '') + (city ? '<th>Truppen</th>' : '') + '<th>Preis</th></tr>';
+    for (let l = u.level; l <= top; l++) {
+      const g = pays ? levelGold(u.type, u.cls || 0, u.tile, l, u) : 0, txt = city ? num : fmt;
+      s += '<tr' + (l === u.level ? ' class="now"' : '') + '><td>' + l + '</td>' + (pays ? '<td class="g">+' + txt(g * 60) + '</td><td class="g">+' + txt(g) + '</td>' : '') +
+        (city ? '<td>+' + num(L.cityTroops / 10 * l) + '</td>' : '') + '<td>' + (l === u.level ? 'jetzt' : fmt(game.upCost(h, u, l - u.level - 1))) + '</td></tr>';
+    }
+    s += '</table>';
+    if (pays && !city && levelGold(u.type, u.cls || 0, u.tile, u.level, u) <= (u.type === UT.FACTORY ? L.fabGold * 10 * u.level : 0)) s += '<small class="hint">' + (u.type === UT.FACTORY ? 'Keine Stadt und kein Hafen in Reichweite: es fahren keine Züge.' : 'Kein Handelspartner in Reichweite.') + '</small>';
+    return s;
+  }
+  // the line for the card of a building
+  function goldLine(u) {
+    if (!game.lang || !(u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || (u.type === UT.SILO && u.cls === 1))) return '';
+    if (u.type === UT.CITY) return '<small class="earn">Bringt ' + num(goldOf(u)) + ' Gold pro Minute</small>';
+    return '<small class="earn">In der letzten Minute verdient: ' + fmt(goldOf(u)) + ' Gold</small>';
   }
   // a town has no name in the game: its number among the player's towns, in the order they were founded
   function townName(st) {
@@ -4097,13 +4181,14 @@
   // over an own station or track: what it took in over the last minute and how many trains run on it
   let railTiles = null, railTilesN = -1, railTilesL = null;
   function railPeek(t) {
-    if (t < 0 || !game.rails || !game.rails.length || !game.railAdj) return '';
+    if (t < 0 || !game.rails || !game.railAdj) return '';
     const h = game.human, W = game.W, x = t % W, y = (t / W) | 0;
     let st = null, best = 10;
-    for (const u of h.units) if (u.built && G.isStation(u.type) && game.railAdj.has(u.id)) { const d = Math.max(Math.abs(u.x - x), Math.abs(u.y - y)); if (d < best) { best = d; st = u; } }
+    for (const u of h.units) if (u.built && (G.isStation(u.type) || (u.type === UT.SILO && u.cls === 1))) { const d = Math.max(Math.abs(u.x - x), Math.abs(u.y - y)); if (d < best) { best = d; st = u; } }
     let edges = [];
     if (st && best <= 3) edges = game.rails.filter(function (r) { return r.a === st || r.b === st; });
     else {
+      if (!game.rails.length) return '';
       if (railTilesN !== game.rails.length || railTilesL !== game.rails[game.rails.length - 1]) {
         railTilesN = game.rails.length; railTilesL = game.rails[railTilesN - 1]; railTiles = new Map();
         for (const r of game.rails) if (r.a.owner === h) { const c = r.path.pts || r.path; for (let i = 0; i < c.length; i++) railTiles.set(c[i], r); }
@@ -4112,13 +4197,18 @@
       if (!r) return '';
       edges = [r]; st = null;
     }
-    if (!edges.length) return '';
-    const T = game.ticks, sum = function (u) { const a = railLog.get(u.id); let v = 0; if (a) for (let i = 0; i < a.length; i += 2) if (T - a[i] <= 600) v += a[i + 1]; return v; };
-    const inc = st ? sum(st) : sum(edges[0].a) + sum(edges[0].b);
+    if (!edges.length && !st) return '';
+    const inc = st ? goldOf(st) : edges.reduce(function (v, e) { return v + (e.a.type === UT.FACTORY ? goldOf(e.a) : 0) + (e.b.type === UT.FACTORY ? goldOf(e.b) : 0); }, 0);
     let n = 0;
     for (const u of game.units) if (u.active && u.type === UT.TRAIN && edges.indexOf(u.edge) >= 0) n++;
-    return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) + ': Bahnhof' : G.UNAME[st.type].replace('\u00AD', '')) : 'Bahnstrecke') + '</b></div>' +
-      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + fmt(Math.round(inc)) + ' letzte Minute</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>';
+    return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) : st.type === UT.SILO ? 'Flugplatz' : G.UNAME[st.type].replace('\u00AD', '')) + ' · Stufe ' + st.level : 'Bahnstrecke') + '</b></div>' +
+      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + (st && st.type === UT.CITY ? num(inc) + ' pro Minute' : fmt(Math.round(inc)) + ' in der letzten Minute') + '</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>' + nextLine(st);
+  }
+  // under the pointer over an own building (26.12.2026): what the next level costs and brings
+  function nextLine(u) {
+    if (!u || !game.lang || u.level >= G.maxLevel(u.type)) return '';
+    const more = (levelGold(u.type, u.cls || 0, u.tile, u.level + 1, u) - levelGold(u.type, u.cls || 0, u.tile, u.level, u)) * 60;
+    return '<div class="pkNum"><span>Stufe ' + (u.level + 1) + ' kostet ' + fmt(game.upCost(game.human, u)) + ', bringt ' + (u.type === UT.CITY ? '+' + num(more) : 'ca. +' + fmt(Math.round(more))) + ' pro Minute</span></div>';
   }
   G.onFx = function (f, seen) {
     if (f.k === 'boom') { if (f.big) snd('hydro', 0.3); else if (seen || !f.head) snd(f.head ? 'head' : 'boom', 0.12); }

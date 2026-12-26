@@ -2064,6 +2064,15 @@
     if (ctx.roundRect) ctx.roundRect(x - tw / 2, ty - 11, tw, 22, 11); else ctx.rect(x - tw / 2, ty - 11, tw, 22);
     ctx.fillStyle = bad ? 'rgba(150,24,18,.95)' : 'rgba(13,20,27,.9)'; ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillText(gh.text, x, ty + 0.5);
+    if (gh.earn) {   // what it will bring a second (26.12.2026), on a pill of its own, larger
+      ctx.font = '700 16px ' + FONT;
+      const ew = ctx.measureText(gh.earn).width + 22, ey = ty + 27;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x - ew / 2, ey - 14, ew, 28, 14); else ctx.rect(x - ew / 2, ey - 14, ew, 28);
+      ctx.fillStyle = 'rgba(13,20,27,.92)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffd23f'; ctx.stroke();
+      ctx.fillStyle = '#ffd95a'; ctx.fillText(gh.earn, x, ey + 0.5);
+    }
   };
 
   // Railways: a gravel bed, sleepers and two rails once you are close enough; a plain line from far away.

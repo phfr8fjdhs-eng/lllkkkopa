@@ -215,8 +215,8 @@
     if (p === this.human) this.say((L1 <= 0 ? 'Stadt zerstört' : 'Stadt verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n')) + ', ' + G.fmtTroops(dead) + ' Tote' + (evac ? ' (evakuiert)' : '') + this.repSay(u), 'bad');
   };
   Game.prototype.shelterF = function (p) { return this.has(p, 'schutz2') ? G.LANG.shelter2 : G.LANG.shelter; };
-  // ---------- a bombed city repairs itself (25.12.2026) ----------
-  // City u has just lost `lost` levels and still stands: they come back one after the other, for gold.
+  // ---------- a bombed building repairs itself (25.12.2026 cities, 26.12.2026 all) ----------
+  // Building u (often a city) has just lost `lost` levels and still stands: they come back one after the other, for gold.
   // On the city: repLv levels still to come, repT ticks left, repE ticks a level, repA ticks in all, repC gold still to pay.
   // Another hit adds to what is left. Conquered, the repair ends (dropRepair in captureUnit).
   Game.prototype.cityHurt = function (u, lost) {
@@ -229,11 +229,29 @@
   };
   Game.prototype.dropRepair = function (u) { delete u.repLv; delete u.repT; delete u.repE; delete u.repA; delete u.repC; };
   Game.prototype.repSay = function (u) { return u.active && u.repLv ? '. Reparatur läuft' + (u.repC > 0 && !(u.owner.type === PT.HUMAN && this.opts.infiniteGold) ? ', kostet ' + G.fmt(u.repC) + ' Gold' : '') : ''; };
+  // A conventional hit on a building of level 1 (Blackout, 26.12.2026: «only an atom bomb should destroy it all»): it is
+  // out of use, a building site again for repOut ticks, and works on its own afterwards. While it is one, nothing
+  // conventional hits it; whoever takes the land, or an atom bomb, finishes it. True when it stands (not a post).
+  const NAME = function (u) { return (u.type === UT.SILO && u.cls === 1 ? 'Flugplatz' : u.type === UT.SAM && u.cls === 1 ? 'Raketenabwehr' : u.type === UT.SAM && u.cls === 2 ? 'Radar' : G.UNAME[u.type]).replace('\u00AD', ''); };
+  Game.prototype.knockOut = function (u) {
+    const p = u.owner, L = G.LANG;
+    if (!this.lang) return false;
+    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.min(Math.max(0, p.gold), L.repMin), T = this.ticks;
+    if (u.type === UT.CITY) p.cityLv -= u.level;
+    u.built = false; u.buildStart = T; u.buildEnd = T + L.repOut;
+    if (u.type === UT.DEFENSE) { this.refreshPosts(p); this.dirtyDisc(u.tile); }
+    else if (u.type === UT.PORT) this.portList = null;
+    if (u.type === UT.SAM) this.samSig = (this.samSig | 0) + 1;
+    if (G.isStation(u.type)) this.railDirty = true;
+    if (c > 0) { p.gold -= c; p.warSum = (p.warSum || 0) + c; }
+    if (p === this.human) this.say(NAME(u) + ' ausser Betrieb, in ' + Math.round(L.repOut / 10) + ' s wieder da' + (c > 0 ? ' (' + G.fmt(c) + ' Gold)' : ''), 'bad');
+    return true;
+  };
   // How much of the growth p's damaged cities hold back (p.repW), and how many there are (p.rep).
   Game.prototype.repWeigh = function (p) {
     const L = G.LANG, max = this.langMax(p), up = 1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops;
     let w = 0, n = 0;
-    for (const u of p.units) if (u.repLv && u.active) { n++; w += L.cityTroops * u.level * up; }
+    for (const u of p.units) if (u.repLv && u.active) { n++; if (u.type === UT.CITY) w += L.cityTroops * u.level * up; }
     p.rep = n; p.repW = n && max > 0 ? L.repGrow * within(w / max, 0, 1) : 0;
   };
   // Every 5 s, only for realms with a damaged city: pay a part, go on as far as it was paid. Without gold
@@ -241,7 +259,7 @@
   Game.prototype.langRepair = function (p) {
     const free = p.type === PT.HUMAN && this.opts.infiniteGold, T = this.ticks;
     for (const u of p.units) {
-      if (!u.repLv || !u.active) continue;
+      if (!u.repLv || !u.active || !u.built) continue;
       const step = Math.min(EVERY, u.repT), due = free ? 0 : u.repC * step / u.repT, paid = Math.min(due, Math.max(0, p.gold));
       if (paid > 0) {
         p.gold -= paid; u.repC -= paid;
@@ -251,9 +269,14 @@
       u.repT -= due > 0 ? step * paid / due : step;
       while (u.repLv > 0 && u.repT <= (u.repLv - 1) * u.repE + 0.001) {
         u.repLv--;
-        if (u.level < G.maxLevel(UT.CITY)) { u.level++; p.cnt[UT.CITY]++; p.cityLv++; }
+        if (u.level < G.maxLevel(u.type)) {
+          u.level++; p.cnt[u.type]++;
+          if (u.type === UT.CITY) p.cityLv++;
+          else if (u.type === UT.DEFENSE) this.dirtyDisc(u.tile);
+          else if (u.ready) { u.ready.push(T); if (u.type === UT.SAM) this.samSlots(u); }
+        }
       }
-      if (u.repLv <= 0) { this.dropRepair(u); if (p === this.human) this.say('Stadt repariert, wieder Stufe ' + u.level, 'good'); }
+      if (u.repLv <= 0) { this.dropRepair(u); if (p === this.human) this.say(NAME(u) + ' repariert, wieder Stufe ' + u.level, 'good'); }
     }
     this.repWeigh(p);
   };
@@ -358,7 +381,7 @@
     const T = this.ticks, list = this.armed;
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i], a = s.arm;
-      if (!s.active || !a) { if (s.active) s.arm = null; list.splice(i, 1); continue; }
+      if (!s.active || !s.built || !a) { if (s.active) s.arm = null; list.splice(i, 1); continue; }
       if (a.fab && (!a.fab.active || a.fab.owner !== s.owner)) {
         // the factory that made it is gone: the work is set back
         const late = Math.round(a.len * G.LANG.armLost);
@@ -490,12 +513,13 @@
     let f = share || (by && this.has(by, 'rakA2') ? 0.5 : by && this.has(by, 'rakA1') ? 0.35 : G.LANG.share);
     if (v.shelter) f *= this.shelterF(o);
     const lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
-    if (lost >= L0) { this.removeUnit(v); return; }
+    if (lost >= L0) { if (!this.knockOut(v)) this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
-    if (v.type === UT.CITY) { o.cityLv -= lost; this.cityHurt(v, lost); }
+    if (v.type === UT.CITY) o.cityLv -= lost;
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
-    if (o === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + this.repSay(v), 'bad');
+    this.cityHurt(v, lost);
+    if (o === this.human) this.say(NAME(v) + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + this.repSay(v), 'bad');
   };
 
   // ---------- who shot it down (27.11.2026) ----------
@@ -652,8 +676,8 @@
   // university with nothing to do brings nothing. From 29.11.2026 up to 4 ran with any number of
   // universities, the points shared out among them. Steps cost points, not gold.
   // Tiers 1 and 2 from the start, 3 from minute 15, 4 from 30, 5 from 45 (G.LANG.tierFrom). Steps
-  // with the same `or` exclude each other for the whole game. Nations get every step of their
-  // tier when it opens (the first of an `or`), so they keep working; they do not use the choice.
+  // with the same `or` exclude each other for the whole game. Nations get theirs
+  // by the clock, stage by stage from minute 10 (langNationTech, 26.12.2026; before every step of a tier when it opened).
   //   id, branch, tier, name, what it does (said on screen), needs (ids), or (group)
   // 29.11.2026: a tree read from top to bottom. A step stands under the step it needs first in its
   // own branch (G.techParent), so what a step opens follows below it (U-Boot: Sonar, Torpedos,
@@ -764,7 +788,7 @@
   // What a step costs in points, and from when its tier can be researched.
   Game.prototype.techCost = function (id) { const t = TECH[id]; return Math.round(G.LANG.tierCost[t.tier - 1] * t.w); };
   Game.prototype.tierOpen = function (tier) { return this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
-  // Has p researched id? Bots have nothing; nations everything of the tiers open (src: langNationTech).
+  // Has p researched id? Bots have nothing; nations get theirs by the clock (langNationTech).
   Game.prototype.has = function (p, id) { return !!p && !!p.tech && p.tech[id] === 1; };
   // Can p start on id now: open tier, what it needs done, not done, not shut out by an `or`.
   Game.prototype.techWhy = function (p, id) {
@@ -807,11 +831,10 @@
   // ---------- plan 4, step 1: war costs gold ----------
   // What an attack of `troops` on t costs a second (G.LANG.warGold per 1000 troops; on a bot warBot).
   // Read by the page too (the counter top left, the estimate before an attack).
-  // With the game and the attacker (24.12.2026) also by the time of play (langRamp: early wars are cheap,
-  // later ones dear) and the size of the attacker (langGross).
-  G.warCost = function (troops, t, g, a) {
+  // 26.12.2026: one price the whole game (no more by the time of play or the size of the attacker).
+  G.warCost = function (troops, t) {
     const L = G.LANG;
-    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) * (g ? (1 + L.warRamp * g.langRamp()) * (1 + 2 * (a ? g.langGross(a) : 0)) : 1) : 0;
+    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) : 0;
   };
   // 0 while wars are easy (the early game), 1 from G.LANG.rampFrom + rampSpan ticks of play on.
   Game.prototype.langRamp = function () {
@@ -911,7 +934,7 @@
   // on (starts over after G.LANG.warReset ticks without paying), p.warSum for the whole game.
   Game.prototype.warPay = function (at, a, t) {
     if (a.type === PT.HUMAN && this.opts.infiniteGold) return;
-    const L = G.LANG, c = G.warCost(at.troops, t, this, a) / 10;
+    const L = G.LANG, c = G.warCost(at.troops, t) / 10;
     if (!(c > 0)) return;
     const paid = Math.min(c, Math.max(0, a.gold));
     a.gold -= paid;
@@ -1066,8 +1089,43 @@
       if (p.queue && p.queue.length) this.langQueue(p);
     }
   };
+  // 26.12.2026: nations no longer hold every open step from the start. Stage by stage: tier 1 from
+  // minute 10, tier 2 from 20, 3 from 30, 4 from 40, 5 from 50 (G.LANG.natFrom), and within a stage one
+  // step after the other over natSpan ticks. What comes first depends on the kind of nation (natKind):
+  // 0 army, 1 defence, 2 navy (only with a port); without a port it researches nothing for ships.
+  const NAT_ORDER = [
+    ['Doktrin', 'Heer', 'Raketen', 'Luftwaffe', 'Abwehr', 'Aufklärung', 'Marine', 'Atomwaffen'],
+    ['Doktrin', 'Abwehr', 'Heer', 'Aufklärung', 'Luftwaffe', 'Raketen', 'Marine', 'Atomwaffen'],
+    ['Doktrin', 'Marine', 'Abwehr', 'Raketen', 'Luftwaffe', 'Aufklärung', 'Heer', 'Atomwaffen']
+  ];
+  // of steps that exclude each other the defenders take these, the others the first one
+  const NAT_PICK = { doktrin: 'tief', heer3: 'heer3b', abw3: 'abw3b' };
+  // NAT_LIST[kind][tier - 1]: the steps of a tier in the order that kind of nation takes them
+  const NAT_LIST = NAT_ORDER.map(function (order, kind) {
+    const out = [[], [], [], [], []], seen = {};
+    for (const br of order) for (const t of G.TECH) {
+      if (t.br !== br) continue;
+      if (t.or) { if (kind === 1 ? NAT_PICK[t.or] !== t.id : seen[t.or]) continue; seen[t.or] = 1; }
+      out[t.tier - 1].push(t);
+    }
+    return out;
+  });
+  Game.prototype.natKind = function (p) { const k = p.id % 3; return k === 2 && !(p.cnt[UT.PORT] > 0) ? 0 : k; };
   Game.prototype.langNationTech = function (p) {
-    for (const t of G.TECH) if (!this.techWhy(p, t.id) && (!t.gold || (p.gold >= t.gold * 1.5 && (p.gold -= t.gold, true))) && !(t.or && G.TECH.some((o) => o.or === t.or && o.id !== t.id && this.has(p, o.id)))) { const tech = p.tech || (p.tech = {}); tech[t.id] = 1; if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== t.id && tech[o.id] !== 1) tech[o.id] = -1; }
+    const L = G.LANG;
+    // the little maps (campaign, «Änderungen») last a few minutes: there a nation holds what is open
+    if (this.lv && !this.lv.def.natStages) {
+      for (const t of G.TECH) if (!this.techWhy(p, t.id)) this.techDone(p, t.id);
+      return;
+    }
+    if ((((this.ticks / 10) | 0) + p.id) % 10) return;   // every 10 s
+    const e = this.ticks - this.playStart + this.langEarly, sea = p.cnt[UT.PORT] > 0, lists = NAT_LIST[this.natKind(p)];
+    for (let s = 0; s < 5 && e >= L.natFrom[s]; s++) {
+      let all = 0, have = 0;
+      for (const t of lists[s]) if (sea || t.br !== 'Marine') { all++; if (this.has(p, t.id)) have++; }
+      const due = Math.min(all, 1 + Math.floor((e - L.natFrom[s]) / L.natSpan * all));
+      for (const t of lists[s]) { if (have >= due) break; if ((sea || t.br !== 'Marine') && !this.techWhy(p, t.id)) { this.techDone(p, t.id); have++; } }
+    }
   };
   // ---------- Paket 9: mass alone does not win (doku/langes-spiel.md) ----------
   // Order: research money, level 0 (off) to 4.
@@ -1278,6 +1336,46 @@
     u.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (d - 300))) + 50 * d) * L.cargoGold * Math.sqrt(Math.max(1, f.level)));
     this.addUnit(u);
   };
+  // 26.12.2026: what one building of level lv brings p a second at this place, shown before it is built and
+  // for every level (07_ui.js); reads the game only. u: the building itself, if it stands already. A city
+  // is exact; trains, ships and planes are the mean over their goals, by the rules of tickDeliveries,
+  // tickPort and tickCargoField (without the limits on how many sail and fly in the whole world).
+  Game.prototype.goldGuess = function (p, type, cls, tile, lv, u) {
+    const L = G.LANG, W = this.W, x = tile % W, y = (tile / W) | 0;
+    if (type === UT.CITY) return L.cityGold * 10 * lv;
+    if (type === UT.FACTORY) {
+      let pay = 0, n = 0;
+      if (u) { for (const t of this.railTargets(u)) { pay += this.deliveryPay(p, t.st, t.len); n++; } }
+      else { const g = this.railGuess(p, type, tile); pay = g.stations ? g.perMin * G.BAHN.every / 600 : 0; n = g.stations ? 1 : 0; }
+      // (a train leaves every `every` / sqrt(level) ticks and up to 20 more, looked at every 10: 15 on the mean)
+      return L.fabGold * 10 * lv + (n ? pay / n * 10 / (G.BAHN.every / Math.sqrt(lv) + 15) : 0);
+    }
+    const port = type === UT.PORT;
+    if (!port && !(type === UT.SILO && cls === 1)) return 0;
+    const top = port && this.hafen ? this.shipTop(lv) : 0, reach = (port ? (this.hafen ? this.portRange(lv, top) : 1e9) : L.cargoR) * this.S * (this.reach || 1);
+    const wc = this.map.wcomp, comp = port && u ? wc[u.water] : -1, to = [];
+    let ports = port && !u ? 1 : 0;
+    for (const v of this.units) {
+      if (!v.active || !v.built) continue;
+      if (v.type === UT.PORT) ports++;
+      if (port ? v.type !== UT.PORT : !(v.type === UT.CITY || (v.type === UT.SILO && v.cls === 1))) continue;
+      if (v.owner === p || !v.owner.alive || !this.canTrade(p, v.owner) || (!port && this.atWar(p, v.owner))) continue;
+      if (comp >= 0 && wc[v.water] !== comp) continue;
+      const d = Math.hypot(v.x - x, v.y - y);
+      if (d > reach || (!port && d < 20 * this.S)) continue;
+      to.push([Math.abs(v.x - x) + Math.abs(v.y - y), v.type === UT.SILO ? 2 : 1, d]);
+    }
+    if (!to.length) return 0;
+    to.sort(function (a, b) { return a[0] - b[0]; });
+    let sum = 0, n = 0;
+    for (let i = 0; i < to.length; i++) {
+      const w = port ? (i < to.length / 2 ? 2 : 1) : to[i][1], way = to[i][0] / this.S;
+      const ship = port && this.hafen ? G.HAFEN.ships[this.shipFor(to[i][2] / (this.S * (this.reach || 1)), top)].gold : 1;
+      sum += w * ship * (75000 / (1 + Math.exp(-0.03 * (way - 300))) + 50 * way); n += w;
+    }
+    const every = port ? Math.min(25, Math.round(5 * Math.pow(Math.max(1, ports), 0.6))) * L.tradeSlow : L.cargoEvery / 10;   // seconds between two trips
+    return sum / n * (port ? L.tradeGold : L.cargoGold) * Math.sqrt(lv) / every;
+  };
   // A cargo plane flies straight; on landing both sides are paid, as for a merchant ship.
   Game.prototype.tickCargo = function (u) {
     u.prog += u.speed / u.dist;
@@ -1290,7 +1388,7 @@
       p.gold += u.gold; q.gold += u.gold;
       this.tradePaid = (this.tradePaid || 0) + u.gold;
       const h = this.human;
-      this.fx.push({ k: 'coin', x: u.dx, y: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });
+      this.fx.push({ k: 'coin', x: p === h ? u.sx : u.dx, y: p === h ? u.sy : u.dy, gx: u.dx, gy: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });   // (over the own airfield that sent it, 26.12.2026)
       if (this.fx.length > 300) this.fx.splice(0, 150);
       if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.airTotal = (h.airTotal || 0) + u.gold; }
     }

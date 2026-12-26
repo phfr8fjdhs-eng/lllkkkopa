@@ -35,6 +35,7 @@ check('Obergrenze pro Sekunde ab ' + G.LANG.capFrom + ' Feldern', near(b.capOf(b
   const PT = G.PT, L = G.LANG, nat = { type: PT.NATION }, bot = { type: PT.BOT };
   check('Krieg kostet Gold pro Truppe', near(G.warCost(1e6, nat), L.warGold * 1000) && near(G.warCost(1e6, bot), L.warGold * 1000 * L.warBot) && G.warCost(1e6, null) === 0, G.fmt(G.warCost(1e6, nat)) + ' Gold/s für 1M Truppen (angezeigt 100K)');
   const p = { type: PT.NATION, gold: 1e6, tiles: 0 }, at = { troops: 1e6 }, T0 = b.ticks;
+  { const T1 = b.ticks, was = G.warCost(1e6, nat); b.ticks = T1 + 60000; check('Krieg kostet spät gleich viel wie früh', G.warCost(1e6, nat, b, p) === was && L.warGold === 30, G.fmt(was)); b.ticks = T1; }
   for (let i = 0; i < 10; i++) b.warPay(at, p, nat);
   check('eine Sekunde Krieg', near(p.gold, 1e6 - L.warGold * 1000) && near(p.warNow, L.warGold * 1000) && near(p.warSum, p.warNow) && at.troops === 1e6, G.fmt(1e6 - p.gold) + ' Gold');
   p.warLast = T0 - L.warReset - 1; b.warPay(at, p, nat);
@@ -317,6 +318,55 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   check('Danach wieder ganz, der Preis ist bezahlt', c.level === 10 && A.cityLv === 10 && A.cnt[G.UT.CITY] === 10 && !A.rep && A.repW === 0 && Math.abs(gold - A.gold - cost) < 1 && k * 50 >= at, (k * 5) + ' s');
   g.cityHit(c, G.UT.HYDRO, true);
   check('Wasserstoffbombe: Stadt ganz weg', !c.active);
+}
+{
+  // 26.12.2026: nothing conventional wipes a building out; prices of airfields and air defence on ladders of their own
+  const g = make(true), A = g.human, UT = G.UT, L = G.LANG; g.phase = 'play'; A.gold = 1e9;
+  const put = (t, x, lv, cls) => { const u = g.newUnit(t, A, 100 * g.W + x); u.level = lv; u.cls = cls || 0; u.built = false; g.addUnit(u); g.finishBuild(u); return u; };
+  for (const [t, cls] of [[UT.FACTORY, 0], [UT.PORT, 0], [UT.SAM, 0], [UT.SILO, 0], [UT.SILO, 1], [UT.CITY, 0], [UT.DEFENSE, 0]]) {
+    const u = put(t, 60 + t * 12 + cls * 6, 1, cls), n = A.cnt[t], c = A.cityLv;
+    g.structHitBy(u, null);
+    const out = u.active && !u.built && A.cnt[t] === n;
+    for (let i = 0; i < L.repOut + 2; i++) { g.ticks++; g.tickUnit ? g.tickUnit(u) : (!u.built && g.ticks >= u.buildEnd && g.finishBuild(u)); }
+    check(G.UNAME[t].replace('\u00AD', '') + (cls ? ' (Flugplatz)' : '') + ' Stufe 1 getroffen: ausser Betrieb, danach wieder da', out && u.active && u.built && A.cityLv === c && A.cnt[t] === n);
+    g.removeUnit(u);
+  }
+  const f = put(UT.FACTORY, 300, 8); g.structHitBy(f, null); const low = f.level, lost = f.repLv; let k = 0; while (f.repLv && k++ < 200) g.langRepair(A);
+  check('Fabrik Stufe 8 getroffen: Stufen kommen zurück', low === 8 - lost && lost > 0 && f.level === 8 && A.cnt[UT.FACTORY] === 8, '8 -> ' + low + ' -> ' + f.level);
+  g.removeUnit(f);
+  put(UT.SILO, 200, 5); const a = put(UT.SILO, 230, 1, 1); let sum = 0;
+  for (let i = 0; i < 4; i++) sum += g.upCost(A, a, i);
+  const silo = g.cost(A, UT.SILO), s0 = Math.round(3e6 * Math.pow(L.siloUp, 5));
+  check('Flugplatz bis Stufe 5 unter 12 Mio., macht das Silo nicht teurer', sum + L.fieldCost < 12e6 && silo === s0, G.fmt(sum + L.fieldCost) + ', Silo ' + G.fmt(silo));
+}
+{
+  // 26.12.2026: straight prices for cities, the n-th level n x 100K (new city n x 125K), 50 000 gold a minute each
+  const g = make(true), A = g.human, UT = G.UT, u = g.newUnit(UT.CITY, A, 100 * g.W + 100);
+  u.level = 1; g.addUnit(u); const r0 = g.goldRate(A); A.cityLv++; const more = (g.goldRate(A) - r0) * 600; A.cityLv--;
+  let ok = true; const txt = [];
+  for (let n = 2; n <= 40; n++) { if (Math.abs(g.upCost(A, u) - n * 100000) > 0.5 || Math.abs(g.cost(A, UT.CITY) - n * 125000) > 0.5) ok = false; if (n % 10 === 0) txt.push(n + ': ' + G.fmt(g.upCost(A, u)) + ' / ' + G.fmt(g.cost(A, UT.CITY))); u.level++; A.cnt[UT.CITY]++; }
+  if (Math.round(g.goldGuess(A, UT.CITY, 0, u.tile, 3) * 60) !== 150000) ok = false;
+  check('Stadt: die n-te Stufe kostet n x 100K, als neue Stadt n x 125K, und bringt 50K pro Minute', ok && Math.round(more) === 50000, txt.join(', '));
+}
+{
+  // 26.12.2026: the nations get their research in stages (langNationTech)
+  const g = make(true), L = G.LANG, B = g.players.find((p) => p && p.type === G.PT.NATION);
+  g.phase = 'play'; B.tech = {};
+  const id0 = B.id, at = (min) => { for (let i = 0; i < 10; i++) { g.ticks = g.playStart + min * 600 + i * 10; g.langNationTech(B); } return G.TECH.filter((t) => g.has(B, t.id)).length; };
+  const n = [0, 9, 10, 17, 19, 27, 37, 47, 57].map(at);
+  check('Nationen forschen in Etappen: nichts vor Minute 10, dann immer mehr', n[0] === 0 && n[1] === 0 && n[2] > 0 && n[2] < n[3] && n[3] === n[4] && n[4] < n[5] && n[5] < n[6] && n[6] < n[7] && n[7] < n[8], n.join(' '));
+  let ok = true, two = true; const txt = [];
+  for (const k of [0, 1, 2]) for (const port of [0, 1]) {
+    B.id = 300 + k; B.tech = {}; B.cnt[G.UT.PORT] = port;
+    for (let m = 10; m < 60; m += 0.5) at(m);
+    const have = G.TECH.filter((t) => g.has(B, t.id));
+    const miss = G.TECH.filter((t) => !g.has(B, t.id) && !g.techWhy(B, t.id) && (port || t.br !== 'Marine'));
+    if (miss.length || (!port && have.some((t) => t.br === 'Marine'))) ok = false;
+    for (const t of have) if (t.or && have.some((o) => o !== t && o.or === t.or)) two = false;
+    txt.push(have.length);
+  }
+  B.id = id0;
+  check('Jede Art Nation bekommt bis Minute 60 alles, was geht, Schiffe nur mit Hafen, nie zwei Wege', ok && two, txt.join(' '));
 }
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

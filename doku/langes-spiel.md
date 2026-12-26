@@ -101,7 +101,7 @@ Im klassischen Spiel gibt jede Stufe einer Flugabwehr einen Abfangschuss mehr: E
 
 - **Abnehmender Schutz:** Steht eine eigene Flugabwehr derselben Art schon in Reichweite, lädt die neuere halb so schnell nach, bei zwei älteren ein Viertel so schnell und so weiter (`abmStack` 0.5). Gerechnet nur, wenn eine gebaut, zerstört oder erobert wird (`samSig`).
 - Bauleiste: Die Zahl auf der Flugabwehr zeigt die Abwehrschüsse dieser Art zusammen. Auf der Karte ist die Raketenabwehr ein Sechseck mit zwei Raketen, die kleine bleibt die Raute.
-- Nationen bauen im Modus zuerst eine Raketenabwehr, dann eine kleine. Mit «Rework» planen sie alles anders (`AI.prototype.plan`, `doku/aenderungen.md`, Szene 284): Flugabwehr früh, Raketenabwehr erst 5 Minuten vor den Atomwaffen.
+- Nationen bauen im Modus zuerst eine Raketenabwehr, dann eine kleine. Mit «Rework» planen sie alles anders (`AI.prototype.plan`, `doku/aenderungen.md`, Szene 292): Flugabwehr früh, Raketenabwehr erst 5 Minuten vor den Atomwaffen.
 - Szene 124.
 
 ## 1f. Bomben auf Städte, Evakuieren, Schutzräume (26.11.2026)
@@ -114,7 +114,7 @@ Eine Stadt trägt die Bevölkerung: Truppen-Limit und Wachstum. Ihre **Bevölker
 | Atombombe | ½ |
 | Wasserstoffbombe | alle (Stadt weg) |
 
-- **Reparatur** (seit 25.12.2026, `cityHurt`, `langRepair`, Szene 278): Steht die Stadt nach einem Treffer noch (Bombe, Marschflugkörper, Kurzstreckenrakete, Bomber), repariert sie sich von selbst. Die verlorenen Stufen kommen eine nach der anderen zurück, in 45 s + 15 s pro Stufe, höchstens 3 Minuten (`repBase`, `repLv`, `repMax`). Preis: pro Stufe 5 % ihres Kaufpreises, mindestens 10K, zusammen höchstens 45 s Grundeinkommen (`repShare`, `repMin`, `repCap`), laufend abgezogen und in den Kriegskosten gezählt. Bis alles fertig ist, trägt die Stadt halb so viel zum Wachstum der Truppen bei (`repGrow`, `p.repW`). Ohne Gold wartet die Reparatur. Wird die Stadt erobert, bleibt sie, wie sie ist. Gilt für alle, auch Nationen und Bots.
+- **Reparatur** (seit 25.12.2026, `cityHurt`, `langRepair`, Szene 278): Steht die Stadt nach einem Treffer noch (Bombe, Marschflugkörper, Kurzstreckenrakete, Bomber), repariert sie sich von selbst. Die verlorenen Stufen kommen eine nach der anderen zurück, in 45 s + 15 s pro Stufe, höchstens 3 Minuten (`repBase`, `repLv`, `repMax`). Preis: pro Stufe 5 % ihres Kaufpreises, mindestens 10K, zusammen höchstens 45 s Grundeinkommen (`repShare`, `repMin`, `repCap`), laufend abgezogen und in den Kriegskosten gezählt. Bis alles fertig ist, trägt die Stadt halb so viel zum Wachstum der Truppen bei (`repGrow`, `p.repW`). Ohne Gold wartet die Reparatur. Wird die Stadt erobert, bleibt sie, wie sie ist. Gilt für alle, auch Nationen und Bots. Seit 26.12.2026 für jedes Gebäude; eines der Stufe 1 ist nach einem Treffer ohne Atomwaffe 60 s ausser Betrieb statt weg (`knockOut`, `repOut`).
 - **Evakuieren:** Fliegt eine feindliche Atombombe, Wasserstoffbombe, ein MIRV oder Sprengkopf auf eine eigene Stadt, erscheint oben eine Zeile mit «Evakuieren» und den Sekunden bis zum Einschlag (`cityThreat`, Befehl `{k:'evac', t}`). Evakuiert sterben nur 33 % der Bevölkerung der Stufe nach dem Treffer (`evacDie`). Dafür trägt die Stadt 60 s nichts zum Wachstum bei (`evacStop`) und kommt danach über 3 Minuten langsam zurück (`evacBack`); gerechnet alle 5 s als Anteil am Wachstum (`langEvacW`, `p.evacW`). Ein Befehl gilt 90 s (`evacHold`).
 - **Schutzräume:** ein Ausbau der Stadt in ihrer Ausbaukarte, einmalig 250K (`shelterCost`, Befehl `{k:'shelter', t}`), kein eigenes Gebäude. Halbieren verlorene Stufen und Tote.
 - Beispiel (Szene 125, Stadt Stufe 10, Atombombe genau darauf): evakuiert Stufe 10 → 5 und 4.6K Tote; mit Schutzräumen, nicht evakuiert, Stufe 10 → 7 und 15.5K Tote.
@@ -199,7 +199,7 @@ Code: `G.TECH`, `research`, `langResearch`, `techWhy`, `techOffer` in `src/04c_l
 - Bei **«oder»** schliesst die Wahl die andere für das ganze Spiel aus (`techDone`).
 - **Sichtbar:** In der Info eines Nachbarn, Verbündeten oder Reichs unter Spionage steht «Forscht an: …».
 - **Technik weitergeben:** In der Info eines Verbündeten Stufe und Preis wählen («schenken», 500K, 1M, 3M). Geschenktes gilt sofort; ein Verkauf ist 2 Minuten lang ein Angebot, das der Käufer im Forschungsfenster annimmt. Nationen kaufen, wenn sie das Doppelte an Gold haben.
-- **Nationen** erhalten jede Stufe, sobald ihre Zeit da ist (bei «oder» die erste), damit sie weiter Flugabwehr und Waffen haben. Sie wählen nicht klug.
+- **Nationen** forschen seit dem 26.12.2026 nach der Uhr (`langNationTech`, `G.LANG.natFrom`, `natSpan`): Stufe 1 ab Minute 10, Stufe 2 ab 20, 3 ab 30, 4 ab 40, 5 ab 50, in jeder Etappe ein Schritt nach dem anderen über 6 Minuten. Drei Arten (`natKind`, nach der Nummer): Heer (Blitzkrieg, Heer, Raketen zuerst), Abwehr (Tiefenverteidigung, Abwehr, Heer zuerst), Marine (Schiffe zuerst, nur mit Hafen). Ohne Hafen keine Marine-Schritte. Gold kostet es sie nicht. In Levels und Szenen haben sie weiter alles, was offen ist (ausser `natStages`). Vorher hatten sie jede Stufe sofort, also 19 Schritte und 19 % mehr Truppenlimit ab dem Start.
 - In den Szenen von «Änderungen» ist alles erforscht, ausser in der Szene zur Forschung (`research: true`).
 
 ### Was die Forschung freischaltet oder verbessert
@@ -244,7 +244,7 @@ Ohne Forschung baut man im Modus kein Radar (die Flugabwehr seit 28.11.2026 scho
 ## Paket 5: Luftwaffe (26.11.2026)
 Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPlane`, `tickPlane`, `tickField`, `tickFighter`, `stealthLocked`), Zeichnen `drawPlane` in `src/06_view.js`. Zahlen in `G.LANG` (`fieldCost`, `airR`, `planeSpeed`, `planeCost`, `stealth*`, `recon*`).
 
-- **Flugplatz** (Taste `9` in der Bauleiste, 2M, seit 25.12.2026 ohne Forschung): im Spiel ein Silo der Klasse 1 (`u.cls` = 1, auf der Seite 3.5), weil im Spielkern keine Gebäudenummer mehr frei ist; gezeichnet als Quadrat mit Flugzeug. Er schickt so viele Flüge gleichzeitig, wie er Stufen hat. Reichweite 500 Felder der Erde (bis 29.11.2026 250), wie die Waffen auf die Karte umgerechnet, +5 % pro Stufe, mit «Luftbetankung» × 1.5 (`airRange`). Kann als Stützpunkt bei einem Verbündeten stehen (3d).
+- **Flugplatz** (Taste `9` in der Bauleiste, 1,5M, jede Stufe × 1,2, eigene Preisleiter, seit 25.12.2026 ohne Forschung): im Spiel ein Silo der Klasse 1 (`u.cls` = 1, auf der Seite 3.5), weil im Spielkern keine Gebäudenummer mehr frei ist; gezeichnet als Quadrat mit Flugzeug. Er schickt so viele Flüge gleichzeitig, wie er Stufen hat. Reichweite 500 Felder der Erde (bis 29.11.2026 250), wie die Waffen auf die Karte umgerechnet, +5 % pro Stufe, mit «Luftbetankung» × 1.5 (`airRange`). Kann als Stützpunkt bei einem Verbündeten stehen (3d).
 - **Flugzeuge fliegen selbst** hin und zurück (`tickPlane`); niemand steuert sie. Nach der Landung braucht der Flugplatz den Hin- und Rückflug plus 20 s, bis derselbe Platz wieder startet. Fällt der Flugplatz, ist das Flugzeug bei der Rückkehr weg.
 - **Bomber** (Waffenleiste `9`, 600K, Forschung «Bomber»): wirft am Ziel eine Streubombe (Truppen, kein Land, keine Gebäude), oder Sprengbomben gegen Gebäude (seit 27.11.2026, A4). Auf ihn schiesst nur die Raketenabwehr ab Stufe 3, sobald sie ihn in Reichweite hat, dazu Abwehrschiffe und Abfangjäger (seit 27.11.2026; vorher die kleine Flugabwehr).
 - **Tarnbomber** (Waffenleiste `0`, 2M plus der Preis der Bombe, Forschung «Tarnbomber», erst ab Minute 30): trägt eine Atombombe, mit der Forschung «Wasserstoffbombe» eine Wasserstoffbombe (feste Nutzlast). Wirkt wie die Bombe aus dem Silo, auf Truppen und Gebäude, mit Ächtung. Reicht doppelt so weit wie der Flugplatz. **Schutz gegen das Abschiessen** (deine Vorgabe: nicht von einer Flugabwehr der Stufe 2 sofort weg):
@@ -554,9 +554,10 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 
 ## Krieg kostet Gold (16.12.2026, Plan 4 Schritt 1)
 Wunsch aus dem Gespräch: Truppen wachsen gratis nach, darum ist Angreifen immer die einfachste Lösung. Jetzt kostet der Krieg selbst.
-- Ein laufender Angriff auf ein Reich kostet 100 Gold pro 1000 Truppen (wie angezeigt) und Sekunde (bis 25.12.2026: 80, bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
+- Ein laufender Angriff auf ein Reich kostet 300 Gold pro 1000 Truppen (wie angezeigt) und Sekunde, das ganze Spiel und für jede Grösse gleich (bis 26.12.2026: 100, mit der Zeit bis 400, für grosse Reiche noch mehr; bis 25.12.2026: 80, bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
 - Beute: Wer ein Reich ganz erobert, bekommt nur das Gold, das es noch hat (bei Bots und Spielern die Hälfte), keine Prämie pro Feld mehr (`bounty` gibt 0; zuerst ein Drittel davon, seit 16.12.2026 Szene 232 nichts). Land bringt kein Gold: Am 16.12.2026 brachte es zuerst 0,09 · Felder^0,75 pro Tick; am selben Tag wieder entfernt (Szene 230), weil es die Kosten des Kriegs nur ausgleichen würde.
 - Nationen schicken nur, was sie 30 Sekunden lang bezahlen können (`G.AI_WAR_SECS`).
+- Zwei grosse Zahlen bei der Armee (`#atkBox`, `showAtk`): Truppen im Angriff mit den Gefallenen und Gold pro Sekunde. Ohne Angriff steht dort, was die gewählten Prozent kosten würden.
 - Oben links über der Rangliste: was die Angriffe gerade kosten (zählt weiter, wenn man innert 20 s wieder angreift, sonst beginnt es neu) und «Kriegskosten gesamt»; dieselbe Summe im Endfenster.
 - Zahlen, Messung und die nächsten Schritte: `doku/plan-4-wirtschaft.md`. Szene «Änderungen» 226. Prüfung in `test/lang.js`.
 
@@ -604,7 +605,7 @@ Wunsch Lenno: weniger truppenlastig, alles teurer und nach oben steigend, kleine
 | Atombombe, Wasserstoffbombe | | 9M, 60M, jede weitere eigene x 1.25, x 1.35 (`bombUp`) |
 | übrige Raketen | | doppelt (`arsUp`, `price`) |
 | dritte Uni | 1M | 3M (`uniUp`) |
-| Gold für einen Angriff | | steigt von Minute 8 bis 24 auf das Vierfache (`warRamp`) |
+| Gold für einen Angriff | | bleibt gleich (bis 26.12.2026 stieg es von Minute 8 bis 24 auf das Vierfache) |
 | ganze Front gegen ein Land | | in derselben Zeit bis doppelte Verluste, 40 % langsamer (`frontLoss`, `frontPace`) |
 | grosses Reich | | mehr Verluste, langsamer, teurer; halbes Tempo bei 12 % der Welt (`gross`) |
 | Tempo gegen ein Land | 0.6 | 0.5 (`attackPace`) |

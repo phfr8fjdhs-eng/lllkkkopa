@@ -228,7 +228,7 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 284, date: '25.12.2026', title: 'Pixel-Version: Nationen geben ihr Gold klüger aus', lang: true, rework: true, pixel: true, fog: false,
+      n: 292, date: '25.12.2026', title: 'Pixel-Version: Nationen geben ihr Gold klüger aus', lang: true, rework: true, pixel: true, fog: false,
       text: 'Mit «Rework» planen Nationen, was sie bauen: Sie wägen ab, was ihnen fehlt, sparen auf ein grosses Ziel und bauen öfter aus. Statt vieler gleicher Städte und Schiffe gibt es Flugplätze, Radar, Flugabwehr, U-Boote und ab Minute 30 Träger. Ihre Schiffe fahren zusammen, im Krieg vor deine Häfen. Jede Nation hat eine Vorliebe: Land, Meer, Luft, Raketen oder Handel. Hier liebt Selvia im Süden das Meer. Schau zu, was sie baut.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 30000000, build: [[UT.CITY, 60, 24, 8], [UT.CITY, 230, 24, 6], [UT.PORT, 150, 43, 4], [UT.SAM, 90, 24, 2]] },
@@ -236,6 +236,72 @@
       allow: ALL, quest: none, cam: [150, 100, 2],
       events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; const a = Q.foe[0].ai; a.lean = 1; a.skip = {}; }]],
       loop: [3, 10, function (Q) { const p = Q.foe[0], a = p.ai; if (p.gold < 12e6) { p.gold += 4e6; a.purseG += 4e6; } a.foe = Q.me.id; a.foeT = Q.g.ticks; }]
+    },
+    {
+      n: 291, date: '26.12.2026', title: 'Langes Spiel: Städte mit klaren Zahlen', lang: true, fog: false,
+      text: 'Jede Stadtstufe bringt 50 000 Gold pro Minute (vorher 1800) und 6000 Truppen. Die Preise steigen gerade: Deine 10. Stufe kostet als Ausbau 1 Million, die 20. kostet 2 Millionen, eine neue Stadt ein Viertel mehr. Drück 1 und fahr über die Karte: Vor dem Bauen steht da, was das Gebäude bringt. Tippe auf eine Stadt für die Liste aller Stufen.',
+      map: { w: 240, h: 160, seed: 991, shapes: [rect(8, 8, 232, 152)] },
+      me: { x: 120, y: 80, box: [0, 0, 240, 160], troops: 300000, gold: 20000000, build: [[UT.CITY, 80, 80, 5], [UT.CITY, 150, 60, 2], [UT.FACTORY, 115, 85, 1]] },
+      foes: [], allow: ALL, quest: none, cam: [110, 82, 6]
+    },
+    {
+      n: 290, date: '26.12.2026', title: 'Langes Spiel: Das Zuggold steht bei der Fabrik', lang: true, fog: false,
+      text: 'Das Gold der Züge erscheint jetzt über der Fabrik, die sie losgeschickt hat, nicht mehr über der Stadt. Bei Schiffen ist es der eigene Hafen, bei Flugzeugen der eigene Flugplatz. Tippe auf eine Fabrik, eine Stadt oder einen Hafen: Dort steht, wie viel Gold das Gebäude pro Sekunde bringt. Fabriken verdienen mit Zügen etwa ein Siebtel weniger als vorher.',
+      map: { w: 240, h: 160, seed: 990, shapes: [rect(8, 8, 232, 152)] },
+      me: { x: 120, y: 80, box: [0, 0, 240, 160], troops: 300000, gold: 2000000, build: [[UT.FACTORY, 95, 80, 3], [UT.CITY, 145, 70, 3], [UT.CITY, 105, 110, 2]] },
+      foes: [], allow: ALL, quest: none, cam: [105, 85, 14]
+    },
+    {
+      n: 289, date: '26.12.2026', title: 'Langes Spiel: Nationen forschen in Etappen', lang: true, fog: false, natStages: true,
+      text: 'Nationen haben nicht mehr von Anfang an alles erforscht. Die erste Etappe beginnt in Minute 10, dann kommt alle 10 Minuten eine weitere, Schritt für Schritt. Manche setzen auf Angriff, manche auf Abwehr, manche mit Hafen auf Schiffe. Hier läuft gerade die erste Etappe von Varnholm.',
+      map: { w: 300, h: 160, seed: 989, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 60, y: 80, box: [0, 0, 120, 160], troops: 400000, gold: 2000000, build: [[UT.CITY, 60, 80, 3]] },
+      foes: [{ name: 'Varnholm', x: 210, y: 80, box: [120, 0, 300, 160], troops: 400000, build: [[UT.CITY, 200, 60, 4], [UT.FACTORY, 235, 100, 2]] }],
+      allow: ALL, quest: none, cam: [150, 80, 4],
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.natFrom[0]; }]]
+    },
+    {
+      n: 288, date: '26.12.2026', title: 'Langes Spiel: Angriffe kosten dreimal so viel, gross angezeigt', lang: true, zellen: true, fog: false,
+      text: 'Ein Angriff kostet jetzt 300 statt 100 Gold pro 1000 Truppen und Sekunde, dafür das ganze Spiel gleich viel. Vorher stieg der Preis mit der Zeit bis auf 400. Gegen Bots gilt die Hälfte, freies Land kostet nichts. Zwei grosse Zahlen bei deiner Armee zeigen, wie viele Truppen angreifen und was das pro Sekunde kostet.',
+      map: { w: 300, h: 180, seed: 988, shapes: [rect(6, 8, 130, 172), rect(130, 60, 170, 120), rect(170, 8, 294, 172)] },
+      me: { x: 60, y: 90, box: [0, 0, 150, 180], troops: 600000, gold: 5000000 },
+      foes: [{ name: 'Varnholm', x: 230, y: 90, box: [150, 0, 300, 180], troops: 700000 }],
+      allow: ALL, quest: none, cam: [150, 90, 4],
+      loop: [4, 30, function (Q) { Q.g.immuneUntil = 0; Q.me.troops = Math.max(Q.me.troops, 500000); Q.me.gold = Math.max(Q.me.gold, 3000000); if (Q.foe[0]) Q.g.attack(Q.me, Q.foe[0].id, 230000, -1, -1, 0); }]
+    },
+    {
+      n: 287, date: '26.12.2026', title: 'Langes Spiel: Flugplatz und Flugabwehr billiger', lang: true,
+      text: 'Ein Flugplatz bis Stufe 5 kostet zusammen 11 statt 24 Millionen, eine Flugabwehr bis Stufe 5 noch 13 statt 17 Millionen. Flugplätze machen Raketensilos nicht mehr teurer und umgekehrt, Radare die Flugabwehr auch nicht. Öffne die Karte des Flugplatzes und schau die Preise an.',
+      map: { w: 240, h: 160, seed: 987, shapes: [circ(120, 80, 70)] },
+      me: { x: 120, y: 80, r: 64, troops: 120000, gold: 20000000, build: [[UT.CITY, 95, 60, 6], [3.5, 135, 85, 2], [UT.SAM, 100, 105, 2], [UT.SILO, 150, 55, 1]] },
+      foes: [], allow: ALL, quest: none
+    },
+    {
+      n: 286, date: '26.12.2026', title: 'Langes Spiel: Raketen und Bomber zerstören Gebäude nicht mehr ganz', lang: true, fog: false,
+      text: 'Trifft eine Rakete oder ein Bomber ein Gebäude der Stufe 1, ist es eine Minute ausser Betrieb statt weg. Höhere Stufen kommen bei jedem Gebäude von selbst zurück, auch bei Fabrik, Hafen und Flugplatz. Das kostet ein wenig Gold, und solange bringt es weniger. Ganz zerstören können nur Atomwaffen, oder wer das Land erobert.',
+      map: { w: 320, h: 200, seed: 986, shapes: [circ(80, 100, 60), circ(235, 100, 72)] },
+      me: { x: 80, y: 100, r: 64, troops: 200000, gold: 3000000, build: [[UT.FACTORY, 70, 70, 1], [UT.FACTORY, 90, 130, 6], [UT.CITY, 60, 105, 4]] },
+      foes: [{ name: 'Vellmar', x: 235, y: 100, r: 76, troops: 200000, build: [[UT.SILO, 176, 100, 4]] }],
+      allow: ALL, quest: none, cam: [85, 100, 5],
+      loop: [4, 80, function (Q) { Q.g.immuneUntil = 0; for (const u of Q.me.units.slice()) if (u.type === UT.FACTORY && u.built) Q.fire(Q.foe[0], UT.CRUISE, u.x, u.y); }]
+    },
+    {
+      n: 285, date: '26.12.2026', title: 'Langes Spiel: Angriffe stehen nicht mehr still', lang: true, zellen: true, fog: false,
+      text: 'Mit «Stücke 4×4» stand ein Angriff oft mehrere Sekunden still, obwohl er noch Truppen hatte: Jedes Stück wurde auf einmal bezahlt. Jetzt geht es beim Ausbreiten nach höchstens 0,4 Sekunden weiter, gegen ein Land nach höchstens 1,5. Die Verluste bleiben gleich, auf breiter Front auch das Tempo.',
+      map: { w: 300, h: 180, seed: 985, shapes: [rect(6, 8, 130, 172), rect(130, 74, 170, 106), rect(170, 8, 294, 172)] },
+      me: { x: 60, y: 90, box: [0, 0, 150, 180], troops: 230000, gold: 50000000 },
+      foes: [{ name: 'Varnholm', x: 230, y: 90, box: [150, 0, 300, 180], troops: 600000 }],
+      allow: ALL, quest: none, cam: [150, 90, 5],
+      loop: [3, 30, function (Q) { Q.g.immuneUntil = 0; Q.me.troops = Math.max(Q.me.troops, 460000); if (Q.foe[0]) Q.g.attack(Q.me, Q.foe[0].id, 230000, -1, -1, 0); }]
+    },
+    {
+      n: 284, date: '25.12.2026', title: 'Pixel-Version: Ausbreiten reagiert sofort (Rework)', lang: true, rework: true, pixel: true, zellen: true, fog: false,
+      text: 'Klickst du mit «Rework» auf freies Land, färbt sich das neue Land gleich um. Vorher zog das Bild dem Klick mehr als eine halbe Sekunde hinterher. Am Tempo des Angriffs ändert sich nichts. Klicke selbst ins freie Land.',
+      map: { w: 240, h: 160, seed: 984, shapes: [rect(6, 8, 234, 152)] },
+      me: { x: 70, y: 80, r: 26, troops: 200000, gold: 1000000 },
+      foes: [{ name: 'Varnholm', x: 215, y: 80, r: 12, troops: 60000 }],
+      allow: ALL, quest: none, cam: [85, 80, 5],
+      loop: [3, 6, function (Q) { Q.me.troops = Math.max(Q.me.troops, 150000); Q.g.attack(Q.me, 0, Q.me.troops * 0.15, -1, -1, 0); }]
     },
     {
       n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,

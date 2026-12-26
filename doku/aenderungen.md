@@ -4,7 +4,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Nationen geben ihr Gold klüger aus (25.12.2026, Szene 284, nur mit «Rework»)
+## Nationen geben ihr Gold klüger aus (25.12.2026, Szene 292, nur mit «Rework»)
 Lenno: «Sie sollen ihr Geld ausgeben und nicht dumm: Flugzeugträger und all diese Features, nicht einfach 100 Schlachtschiffe oder 100 Städte, auch mehr upgraden.» Preise, Einkommen, Beute und Bots sind unverändert.
 - **Plan** (`AI.prototype.plan` in `src/05_ai.js`, Zahlen `G.AI_PLAN`): Bei jedem Zug wägt die Nation ab: Wie sehr will sie eine Art (`want`), wie viel hat sie davon, was kostet das Nächste. Sie spart auf das, was sie am meisten will, höchstens 4 Minuten Einkommen lang (Träger und Atombombe 12). Im Krieg bleibt eine Kasse für Truppen und Raketen.
 - **Fünf Vorlieben** (`lean`, zufällig pro Nation): Land, Meer, Luft, Raketen, Handel.
@@ -12,6 +12,41 @@ Lenno: «Sie sollen ihr Geld ausgeben und nicht dumm: Flugzeugträger und all di
 - **Flotte** (`fleet`): Das schwerste Schiff führt, die anderen folgen, ein Zerstörer bleibt daheim, U-Boote jagen allein. Im Krieg fährt sie vor den nächsten Hafen des Gegners, wenn sie nicht klar schwächer ist.
 - **Schläge aus der Ferne** (`blows`): Bomber, Kurzstreckenrakete und Marschflugkörper gemischt, bis zu drei zugleich. Auch über das Meer, aber nur gegen ein Reich, mit dem schon Krieg ist.
 - **Gemessen** (`test/land.js`, Erde, Minute 44): alle Nationen zusammen, Startwert 5. Vorher: Träger 0, Radar 0, Flugplätze 64 (Stufen 81), Flugabwehr 55, Silos 86 (Stufen 141), Städte 687 (Stufen 912), Fabriken 292, Häfen 271 (Stufen 570), Gold in der Mitte 1.58 Mio., Top 5 mit 32.6 % Land. Nachher: Träger 30, Radar 91, Flugplätze 127 (Stufen 202), Flugabwehr 117 (Stufen 131), Silos 109 (Stufen 137), Städte 498 (Stufen 1078), Fabriken 295 (Stufen 503), Häfen 290 (Stufen 384), Gold in der Mitte 1.70 Mio., Top 5 mit 32.5 % Land. Das Gold in der Mitte sinkt also nicht: Es ist jetzt etwa eine Minute Einkommen, mit der sie auf ein Silo, einen Flugplatz oder einen Träger sparen. Teure Preise zwingen dazu.
+## Städte mit klaren Zahlen, Gold und Preis vor dem Bauen (26.12.2026, Szene 291, Langes Spiel)
+Blackout: «pro Stadt 50.000», «wenn man ein Level rauf macht, dann 50, dann 100.000», «wenn man eine Stadt baut, sollte man schon direkt sehen, wie viel macht die Stadt», «nicht ein bisschen eine random Zahl».
+- **Gold:** jede Stadtstufe 50 000 pro Minute (`cityGold` 250/3 pro Takt, vorher 1800 pro Minute). Gilt auch für Nationen.
+- **Preis:** gerade Linie statt Verdoppeln. Die n-te Stadtstufe des Reichs kostet als Ausbau n · 100K (`cityStep`), als neue Stadt n · 125K (`cityNew`). Der Aufschlag pro Stufe im Gebäude (`lvUp`) gilt nur noch für Fabriken und Häfen. Zusammen: 10 Stufen 5,5 bis 6,9 Mio. (vorher 11), 30 Stufen 47 bis 58 Mio. (vorher 170). Ein Ausbau ist nach 2 · n Minuten bezahlt.
+- **Anzeige:** Unter dem Zeiger steht vor dem Bauen und vor dem Ausbauen eine zweite Zeile mit Gold pro Minute und Sekunde (`earnText`). Die Karte jedes Gebäudes hat eine Liste der nächsten 5 Stufen mit Preis, bei Städten auch Truppen, bei Fabrik, Hafen und Flugplatz das geschätzte Gold (`levelTable`). Zeigt man auf ein eigenes Gebäude, stehen Verdienst und nächste Stufe oben.
+- **Geprüft** (`Game.goldGuess` gegen das echte Spiel, 4 Startwerte, 20 min): Städte genau, Fabriken 0 bis 1 % daneben, Häfen 4 bis 8 %, Flugplätze 15 % (wenige, grosse Beträge). Die Obergrenze für Schiffe und Flugzeuge auf der ganzen Welt ist nicht drin.
+- Gemessen (Europa, Startwerte 7 und 3, Nationen): Einnahmen ohne Handel in Minute 30 643K bis 729K statt 118K pro Minute, 11 bis 12 statt 9 Stadtstufen, Truppenlimit im Mittel 94 000 bis 102 000 statt 83 000, grösstes Reich 18 bis 19 statt 14 %.
+
+## Nationen forschen in Etappen, Zuggold bei der Fabrik, Fabriken etwas weniger (26.12.2026, Szenen 289 und 290, Langes Spiel)
+Blackout: Nationen sollen die Forschung nicht ab Start geschenkt haben, «ab 10 Minuten die erste Etappe, dann ab Minute 20 weiter». «Man sollte sehen, wie viel Geld die Fabrik einnimmt», «die Fabriken ein bisschen weniger Geld». Das Truppen-Geschenk (Grundstock) bleibt, wie es ist.
+- **Nationen:** `langNationTech` nach der Uhr, siehe `doku/langes-spiel.md`. Gemessen (Europa, Startwert 7): Limit der Nationen im Mittel in Minute 5 38 200 statt 45 400, Minute 21 56 300 statt 67 700, Minute 30 gleich (76 800 zu 77 000). Dänemark in Minute 21 47 500 statt 102 200. Grösstes Reich in Minute 30 14,5 statt 22,9 % (ein Startwert).
+- **Anzeige:** Das Gold erscheint über dem Gebäude, das es verdient: Fabrik (Züge), eigener Hafen (eigene Schiffe), eigener Flugplatz (`gx`, `gy` im Effekt: wo es ankam). In der Karte und unter dem Mauszeiger steht «Gold pro Minute» (`goldOf`, letzte Minute und das feste Einkommen pro Stufe). Bei Zügen eines Verbündeten zählt nur noch der eigene Anteil. In der Info einer Nation steht ihr Stand der Forschung. Die Karte der Stadt nannte noch 25K Truppen pro Stufe, richtig sind im Langen Spiel 6K.
+- **Fabriken:** `railGold` 2,4 statt 2,8 (Züge bringen ein Siebtel weniger).
+- **Was sich lohnt** (Testkarte, 10 bis 20 min, 3 bis 4 Startwerte, Gold pro Minute): Flugplätze 1, 2, 4, 8 zusammen 843K, 1,80M, 3,68M, 6,68M; Fabriken Stufe 1 mit 3 Städten 1, 2, 4, 8 zusammen 298K, 600K, 1,22M, 2,64M; Hafen Stufe 1 (150 Felder) 17K, Stufe 3 (330) 500K, Stufe 8 (650) 1,49M. Kleine Häfen lohnen sich also weiter kaum: Frachter kommen nicht weit, und kurze Wege zahlen fast nichts.
+
+## Angriffe kosten dreimal so viel, immer gleich, gross angezeigt (26.12.2026, Szene 288, Langes Spiel)
+Blackout: «die Kosten für den Angriff sollten viel teurer werden, und es sollte nicht im Spiel weiter raufgehen», «sagen wir dreimal so teuer», «die Zahl sollte relativ gross sein».
+- `G.LANG.warGold` 30 statt 10: 300 Gold pro 1000 Truppen und Sekunde. `warRamp` ist weg, der Aufschlag für grosse Reiche beim Gold auch. Früh ist Krieg damit dreimal so teuer, ab etwa Minute 19 eher billiger als vorher (bis 400, für grosse Reiche mehr). Bots die Hälfte, freies Land nichts. Mehr Verluste und langsameres Vorrücken für grosse Reiche und spät im Spiel (`warMul`) bleiben.
+- Raketen, Bomber und Schiffe kosten gleich viel wie vorher.
+- Gemessen (Europa, Startwert 7, Nationen): Kriegsgold pro Nation nach 10 Minuten 389K statt 246K, nach 20 Minuten 1,27 statt 1,10 Mio., nach 30 Minuten 2,35 statt 3,23 Mio. Das grösste Reich hatte nach 30 Minuten 23 statt 11 % des Landes (Startwert 3: 17 %, ohne Vergleich). Beobachten: der Aufschlag fürs Gold bremste grosse Reiche.
+- Zwei grosse Zahlen bei der Armee (`#atkBox`).
+- `claude/festive-newton-ucdtri` ändert `G.warCost` auch (Kosten nach Einkommen): beim Zusammenführen diese Regel behalten oder neu entscheiden.
+
+## Kein Stillstand mehr, Gebäude nur noch kaputt, billigere Flugplätze (26.12.2026, Szenen 285 bis 287, Langes Spiel)
+Drei Wünsche von Blackout.
+- **Stillstand** («dann steht 23 000 Truppen, und es ist einfach Stillstand»): lag an «Stücke 4×4». Ein Stück wurde auf einmal für 16 Felder bezahlt, danach wartete der Angriff die Schuld ab. Gemessen (23 000 Truppen, schmale und breite Front, längster Halt): gegen ein Land 4,7 bis 5,7 s (ohne Stücke 1,3 bis 3,2 s), freies Land 1,8 bis 3,0 s (0,1 s). Neu ist die Schuld begrenzt: `G.LANG.cellWait` 15 Takte, `cellFree` 4 Takte (`tickAttack`). Danach 1,5 s und 0,4 s. `test/kampf.js zellen`: Tempo auf breiter Front höchstens 3 % neben Feldern, Verluste gleich. An schmalen Stellen fällt das Land dadurch etwa 12 bis 14 % früher.
+- **Gebäude** («ausser mit der Atombombe sollten sie nicht komplett zerstört werden»): Marschflugkörper, Kurzstreckenraketen und Bomber setzen ein Gebäude der Stufe 1 nur noch 60 s ausser Betrieb (`knockOut`, `repOut`; es ist so lange wieder Baustelle). Verlorene Stufen kommen jetzt bei jedem Gebäude zurück, nicht nur bei Städten (`cityHurt`, `langRepair`). Wer das Land erobert, solange ein Gebäude ausser Betrieb ist, reisst es ab.
+- **Preise:** Der Flugplatz teilte die Preisleiter mit den Raketensilos: Stufe 5 kostete zusammen 23,6 Mio., mit Silos daneben viel mehr. Er hat jetzt eine eigene (`fieldCost` 1,5 Mio., `fieldUp` 1,2): 11,2 Mio. Flugabwehr `samCost` 1,2 Mio., `samUp` 1,12: Stufe 5 zusammen 12,7 statt 16,5 Mio. Radare zählen dort nicht mehr mit. Schiffe, Städte und Atomwaffen sind unverändert.
+- Nationen zahlen dieselben Preise.
+
+## Ausbreiten reagiert sofort (25.12.2026, Szene 284, nur mit «Rework»)
+Blackout: «wenn man drückt und sich ausbreiten will beim Modus Rework, dann kommt das viel zu verspätet».
+- **Gemessen:** Im Spiel gehört das erste Stück meist innert 0,1 s dir. Das Bild liess jedes Stück aber 550 ms (das erste) bis 1500 ms umfärben, dazu kam die neue Front auf langsamen Geräten nur alle 256 ms.
+- **Neu, nur mit «Rework»** (`Q_FIRST`, `Q_MIN`, `Q_MAX` in `06a_front.js`): das erste Stück 160 ms, die weiteren im Takt der Front, 130 bis 600 ms. Die Front wird höchstens alle 64 ms statt 256 ms neu gezeichnet (`L.every`, `06j_pixworld.js`). `test/front.js` mit `Q='&live=1&rework=1'`: weiter Feld für Feld, grösster Schritt 1,1 Felder.
+- Ohne «Rework» und im Handy-Sparmodus bleibt der Takt der Front wie bisher. Spielregeln gleich.
 
 ## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
 Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»

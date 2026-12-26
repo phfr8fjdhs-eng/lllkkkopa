@@ -10,7 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  284: (g) => { const p = g.lv.foes[0], n = [0, 0, 0, 0]; for (const u of p.units) if (u.type === UT.WARSHIP) n[u.cls]++; return n[3] === 1 && n[0] >= 1 && p.units.some((u) => u.fol); },   // (25.12.2026: a nation with a plan has a carrier and a ship that goes with it)
+  292: (g) => { const p = g.lv.foes[0], n = [0, 0, 0, 0]; for (const u of p.units) if (u.type === UT.WARSHIP) n[u.cls]++; return n[3] === 1 && n[0] >= 1 && p.units.some((u) => u.fol); },   // (25.12.2026: a nation with a plan has a carrier and a ship that goes with it)
   283: (g) => g.lv.foes.every((f) => f.tiles > 1000),   // (25.12.2026: land colours in the fog, on the page only)
   282: (g, s) => { const o = g.human.out.find((x) => x.active && x.goal >= 0); if (o && (o.taken || 0) > 60) s.on = 1; else if (s.on && !o) s.off = 1; return !!s.off; },   // (25.12.2026: cut off, a wedge goes home, test/keil.js)
   281: (g) => g.units.some((u) => u.active && u.type === UT.TRANSPORT && u.path && u.path.length > 180),   // (25.12.2026: a long way, shown calmer; on the page only, test/fahrt.js)
@@ -140,11 +140,19 @@ const SEEN = {
   164: (g) => SEEN[163](g),
   163: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [1, 3, 7, 15, 40].every((lv) => g.human.units.some((u) => u.type === UT.CITY && u.level === lv)) && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)) && g.players.some((p) => p && p !== g.human && p.units && p.units.some((u) => u.type === UT.CITY)),
   162: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),
+  291: (g, s) => Math.round(G.LANG.cityGold * 600) === 50000 && g.goldRate(g.human) > 400,
+  290: (g) => G.LANG.railGold === 2.4 && (g.human.trainTotal || 0) > 0,   // (where it shows: test/lang.js)
+  289: (g) => { const f = g.players.find((p) => p && p.name === 'Varnholm'); const n = G.TECH.filter((t) => g.has(f, t.id)).length; return n > 0 && n < 12; },
+  288: (g) => G.LANG.warGold === 30 && g.human.warSum > 0,   // (one price the whole game: test/lang.js)
+  287: (g) => G.LANG.fieldUp === 1.2 && g.human.units.some((u) => u.type === UT.SILO && u.cls === 1),   // (prices: test/lang.js)
+  286: (g, s) => { for (const u of g.human.units) if (u.type === UT.FACTORY && (!u.built || u.repLv)) s.hurt = (s.hurt || 0) | (u.built ? 1 : 2); return s.hurt === 3; },
+  285: (g, s) => g.human.tiles > s.tiles0 + 150,
+  284: (g, s) => g.human.tiles > s.tiles0 * 1.2,   // (25.12.2026: how fast the picture follows shows on the page only)
   280: (g) => !G.TECH_BY.luft1 && !G.TECH_BY.luft2 && g.nukes.some((n) => n.active && n.type === UT.FIGHTER && n.owner === g.human),
   279: (g, s) => SEEN[269](g, s),   // (25.12.2026: the signs show on the page only; same map as 269)
   278: (g, s) => { for (const u of g.human.units) if (u.type === UT.CITY && u.repLv) s.hurt = 1; return !!s.hurt; },
   277: (g) => SEEN[178](g),   // (25.12.2026: the gold number shows on the page only; same map as 178)
-  275: (g) => G.LANG.warGold === 10 && g.human.warSum > 0 && (g.human.trainTotal || 0) > 0 && (g.human.shipTotal || 0) > 0,   // (25.12.2026: trade x 1.25, war 100 per 1000 shown)
+  275: (g) => G.LANG.warGold >= 10 && g.human.warSum > 0 && (g.human.trainTotal || 0) > 0 && (g.human.shipTotal || 0) > 0,   // (25.12.2026: trade x 1.25, war 100 per 1000 shown)
   274: (g) => !!g.res && g.human.resRaw > 0 && Array.from(g.dg.lv).filter((v) => v > 0).length === 8 && g.ticks > g.dg.at[0],   // (25.12.2026: the plants; pictures: test/anlagen.js)
   272: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!g.lang && !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0; },
   161: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0 && g.mk.hold[4] === g.lv.foes[0].id; },
