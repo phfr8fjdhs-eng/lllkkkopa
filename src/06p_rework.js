@@ -423,7 +423,7 @@
     const T = function (name, a, b, ang, n, arg, flat, k) { return thing(ctx, name, X(a, b), Y(a, b), AN(ang), n || 32, p, U * (k || 1), dpr, arg, flat); };
     const dot = function (a, b, col, w) { ctx.fillStyle = col; const q = px * (w || 1); ctx.fillRect(Math.round((X(a, b) - q / 2) * dpr) / dpr, Math.round((Y(a, b) - q / 2) * dpr) / dpr, q, q); };
     const smoke = function (a, b, r, k, ms, al) { for (let i = 0; i < 4; i++) { const t = (now / ms + i / 4 + id * 0.37 + a * 0.13) % 1; puff(ctx, X(a, b) + t * t * 26 * U, Y(a, b) - t * 13 * U, r * (0.5 + t * 1.5), al * Math.min(1, t * 6) * (1 - t), k, U, dpr); } };
-    if (kind === 'airfield') planes(); else if (kind === 'port' && M.berths) ships();
+    if (kind === 'airfield') { freighter(); planes(); } else if (kind === 'port' && M.berths) ships();
     const lf = e0.f > 2 ? 0 : G.Leben.at(U * dpr); if (lf <= 0) return;   // (far off: only what is there, nothing that moves; it fades in with the zoom)
     ctx.globalAlpha *= lf;
     if (M.flag && U > 0.3) { const w = G.Leben.flag(S, p, now); banner(ctx, w[0], x + M.flag[0] * U, y + M.flag[1] * U, U, dpr, now + id * 311, w[1]); }
@@ -508,6 +508,15 @@
     // The planes standing ready: every slot of the airfield that is free is one of them. One that flies is missing, one
     // that has come home is looked after in the hangar and rolls out again when it is ready. The kinds are those the
     // owner has: fighters, with their research bombers and scouts; of a stranger only that there is one.
+    // the field's own freighter stands on its apron (27.12.2026, Lenno: «the standard plane should park there too»); while
+    // it flies its stand is empty
+    function freighter() {
+      const q = M.freight; if (!q || !u.built || !g.eco) return;
+      const F = S.fr || (S.fr = { a: 1, at: 0, out: false });
+      if (g.ticks !== F.t && now - F.at > 400) { F.at = now; F.t = g.ticks; F.out = false; for (const v of p.units) if (v.type === UT.CARGO && v.active && v.sx === u.x && v.sy === u.y) { F.out = true; break; } }
+      const dt = Math.min(0.2, Math.max(0, (now - (F.l || 0)) / 1000)); F.l = now; F.a = Math.max(0, Math.min(1, F.a + (F.out ? -dt : dt) * 1.5));
+      if (F.a > 0) { const gA = ctx.globalAlpha; ctx.globalAlpha = gA * F.a; T('cargo', q[0], q[1], Math.PI / 2, 32, 'full', false, 29 / O.UNITS.cargo); ctx.globalAlpha = gA; }
+    }
     function planes() {
       const st = M.stand, r = u.ready; if (!st || !st.length || !r || !u.built) return;
       if (g.eco && u.air) return owned(st, u.air);

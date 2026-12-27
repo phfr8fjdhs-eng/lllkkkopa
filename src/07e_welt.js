@@ -164,6 +164,20 @@
   const onIt = function (g, u) { let n = u.airOut | 0; if (u.air) for (const k of G.AIR_KINDS) n += u.air[k] | 0; return n; };   // (reads only: airCount would lay the hangar out)
   // one word for a model: «F-15», «B-1B»
   const shortModel = function (g, type, mk) { const l = G.modelLine(type); return l ? G.modelName(l, mk).split(' ')[0] : NAME[type]; };
+  // the freight of an airfield (27.12.2026, Lenno: «tie the airfield to the economy, with range and rails»): what it earns,
+  // whether the railway feeds it, whom it reaches. Looked up every three seconds only
+  const FR = new Map();
+  function freight(g, h, u) {
+    let e = FR.get(u.id); if (!e || g.ticks < e.t || g.ticks - e.t > 30 || e.lv !== u.level) {
+      const r = G.LANG.cargoR * g.S * (g.reach || 1), who = new Map();
+      for (const v of g.structAt.values()) { if (!v.built || v.owner === h || !v.owner.alive || v.owner.type === G.PT.BOT || v.type !== UT.SILO || v.cls !== 1) continue; if ((v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r && g.canTrade(h, v.owner)) who.set(v.owner.id, v.owner.name); }
+      let rail = false; for (const q of g.railAdj ? g.railAdj.get(u.id) || [] : []) if (g.railOpen(h, q)) rail = true;
+      FR.set(u.id, e = { t: g.ticks, lv: u.level, rail: rail, who: Array.from(who.values()), gold: 60 * g.goldGuess(h, UT.SILO, 1, u.tile, u.level, u) });
+    }
+    const n = e.who.length;
+    return '<div class="wbox"><div class="whd">' + sv('airfield') + 'Fracht <small>ca. +' + fmt(e.gold) + '/min</small></div><div class="wr"><span>Bahn</span><b class="' + (e.rail ? 'pos' : 'neg') + '">' + (e.rail ? 'verbunden, bringt mehr Fracht' : 'nicht verbunden: bau eine Fabrik in der Nähe') + '</b></div>' +
+      '<div class="wr"><span>Verträge möglich mit</span><b>' + (n ? esc(e.who.slice(0, 4).join(', ')) + (n > 4 ? ' und ' + (n - 4) + ' weiteren' : '') : 'niemandem, kein fremder Flugplatz in Reichweite') + '</b></div></div>';
+  }
   function field(g, h, u) {
     const n = onIt(g, u), cap = g.airSlots(u), rich = g.opts.infiniteGold; let rows = '', none = '';
     for (const k of G.AIR_KINDS) {
@@ -436,7 +450,7 @@
   }
   // the card of an own building in the build menu: what belongs to it
   function card(g, h, u) {
-    if (G.isField(u)) return field(g, h, u) + '<div class="wbtns">' + btn('open:hangar', 'Hangar: alle Flugplätze') + '</div>';
+    if (G.isField(u)) return (u.type === UT.SILO ? freight(g, h, u) : '') + field(g, h, u) + '<div class="wbtns">' + btn('open:hangar', 'Hangar: alle Flugplätze') + '</div>';
     if (u.type === UT.FACTORY && u.built) return works(g, h, u) + ((h.tank || 0) >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '');
     if (u.type === UT.PORT) return dock(g, h, u);
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';

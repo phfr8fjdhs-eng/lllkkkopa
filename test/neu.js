@@ -18,6 +18,7 @@ const SEEN = {
   332: (g, s) => { for (const u of g.human.units) if (u.type === UT.WARSHIP && u.fit === 'luft') s.f = 1; return !!s.f; },
   331: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.owner === g.human && u.auto) s.j = 1; return !!s.j; },
   330: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.job === 'streu') s.c = 1; for (const a of g.attacks) if (a.cutT > g.ticks) s.d = 1; return !!(s.c && s.d); },
+  334: (g, s) => { const p = g.human, f = p.units.find(G.isField); if (f && (g.railAdj.get(f.id) || []).length) s.r = 1; if (p.units.some((u) => u.type === UT.CARGO)) s.c = 1; return !!(s.r && s.c); },
   329: (g, s) => { const p = g.human; if (!p.st) return false; if (s.o === undefined) s.o = p.st.oel; if (p.st.oel > s.o * 1.05) s.b = 1; const f = p.units.find((u) => u.type === UT.FACTORY && g.prodOf(u) === 'elek'); if (f && f.lk === 3) s.l = 1; return !!(s.b && s.l); },
   325: (g, s) => { const p = g.human; if (p.units.some((u) => G.isField(u) && g.planesAt(u, UT.FIGHTER)[1] && g.planesAt(u, UT.FIGHTER)[3])) s.b = 1; for (const u of g.nukes) if (u.type === UT.STEALTH && u.mk === 1) s.t = 1; if ((p.finM && p.finM.mob || p.fin && p.fin.mob) < 0) s.m = 1; if ((p.finM && p.finM.shot || p.fin && p.fin.shot) < 0) s.s = 1; return !!(s.b && s.t && s.m && s.s); },
   324: (g, s) => { s.w = s.w || new Set(); for (const u of g.nukes) { if (u.type === UT.BOMBER && u.leg !== 1) s.w.add('b' + u.owner.id); if (u.w && !u.delay) s.w.add(u.w); if (u.type === UT.FIGHTER && u.auto) s.w.add('i'); } return s.w.size >= 5; },

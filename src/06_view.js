@@ -1882,6 +1882,11 @@
       if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
       ringStroke(ctx, false);
     }
+    // «Rework»: how far an airfield's freighters fly, and with that who can be traded with (27.12.2026)
+    { const f = !g.eco ? null : sel && sel.type === UT.SILO && sel.cls === 1 ? sel : gh && gh.type === 3.5 ? { x: gh.tile % g.W, y: (gh.tile / g.W) | 0 } : null; if (f) {
+      const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, r = G.LANG.cargoR * g.S * (g.reach || 1) * z; ctx.setLineDash([12, 7]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,200,255,0.75)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ringStroke(ctx, true);
+      const a = r > ch / 2 ? Math.asin(within((ch * 0.5 - y) / r, -1, 1)) : -1.57, tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r; ctx.setLineDash([]); ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,18,30,.75)'; ctx.strokeText('Fracht bis hier', tx, ty - 6); ctx.fillStyle = '#bfe0ff'; ctx.fillText('Fracht bis hier', tx, ty - 6);
+    } }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
     { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && (g.eco ? f.air && f.air[UT.FIGHTER] > 0 : f.level >= G.LANG.jagdFrom)) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, (g.eco ? g.jetRange(f) * G.WELT.hunt : g.airRange(f) * G.LANG.fighterR) * z, 0, 6.2832); ringStroke(ctx, true); } }
     ctx.setLineDash([]);

@@ -5870,6 +5870,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }]
     },
     {
+      n: 334, date: '27.12.2026', title: 'Rework: Der Flugplatz verdient mit', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Auf jedem Flugplatz steht jetzt ein Frachtflugzeug. Es fliegt zu fremden Flugplätzen und Städten im blauen Kreis und bringt Gold heim. Ist der Flugplatz an die Bahn angeschlossen, bringt ihm die Fabrik mehr Fracht. Tippe ihn an: Dort steht, was er verdient, ob die Bahn ihn erreicht und mit wem er dich für Verträge verbindet. Beim Bauen siehst du Kreis und Anschluss schon vorher.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [3.5, 130, 172, 8]] }],
+      allow: ALL, quest: none, cam: [165, 24, 8],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
+      loop: [2, 8, function (Q) { const f = Q.me.units.find(G.isField); if (f) { f.acc = Math.max(f.acc || 0, 3e6); f.due = !Q.g.units.some(function (u) { return u.type === UT.CARGO; }); } }]
+    },
+    {
       n: 329, date: '27.12.2026', title: 'Rework: Stahl, Öl, Gold und Technik, und Handel nur mit Verbindung', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Es gibt nur noch drei Rohstoffe. Stahl baut Häuser, Schiffe und Panzer, Öl treibt Schiffe, Jets und Panzer an, Gold ist sofort Geld. Verbindest du ein Stahlwerk und eine Goldmine mit einem Technikwerk, macht es Technik für Jets, Raketen und Forschung. Eine Fabrik ohne Gebiet macht einfach Güter zum Verkaufen. Fehlt dir etwas, kauf es im Fenster «Wirtschaft» unter «Güter» direkt. Verträge gehen nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht.',
       map: STRAIT, sites: [[84, 22, 'eisen', 3], [120, 30, 'gold', 3], [220, 26, 'oel', 3]],
@@ -11806,7 +11816,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.tickCargoField = function (f) {
     const L = G.LANG;
     if ((this.ticks + f.id) % 10 !== 0 || (this.cargoCount | 0) >= L.cargoMax || this.ticks < this.immuneUntil) return;
-    if (!this.rng.chance(L.cargoEvery / 10)) return;
+    if (f.due) f.due = false; else if (!this.rng.chance(L.cargoEvery / 10)) return;   // (due: one for a scene)
     const p = f.owner, r = L.cargoR * this.S * (this.reach || 1), r2 = r * r, cand = [];
     for (const v of this.units) {
       if (!v.active || !v.built || v.owner === p || !v.owner.alive) continue;
@@ -16936,6 +16946,11 @@ void main() {
       if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
       ringStroke(ctx, false);
     }
+    // «Rework»: how far an airfield's freighters fly, and with that who can be traded with (27.12.2026)
+    { const f = !g.eco ? null : sel && sel.type === UT.SILO && sel.cls === 1 ? sel : gh && gh.type === 3.5 ? { x: gh.tile % g.W, y: (gh.tile / g.W) | 0 } : null; if (f) {
+      const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, r = G.LANG.cargoR * g.S * (g.reach || 1) * z; ctx.setLineDash([12, 7]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,200,255,0.75)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ringStroke(ctx, true);
+      const a = r > ch / 2 ? Math.asin(within((ch * 0.5 - y) / r, -1, 1)) : -1.57, tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r; ctx.setLineDash([]); ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,18,30,.75)'; ctx.strokeText('Fracht bis hier', tx, ty - 6); ctx.fillStyle = '#bfe0ff'; ctx.fillText('Fracht bis hier', tx, ty - 6);
+    } }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
     { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && (g.eco ? f.air && f.air[UT.FIGHTER] > 0 : f.level >= G.LANG.jagdFrom)) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, (g.eco ? g.jetRange(f) * G.WELT.hunt : g.airRange(f) * G.LANG.fighterR) * z, 0, 6.2832); ringStroke(ctx, true); } }
     ctx.setLineDash([]);
@@ -25522,6 +25537,7 @@ void main() {
     if (game.bahn) {
       // deliveries: a city or port shows whether it joins the network, a factory what it brings
       const r = game.railGuess(game.human, type === undefined ? UT.FACTORY : type, tile);
+      if (type === UT.SILO) return r.factories.length ? ' · mit Fabrik verbunden, die Bahn bringt Fracht' : ' · keine Fabrik in Reichweite, weniger Fracht';
       if (type === UT.CITY || type === UT.PORT) return r.factories.length ? ' · mit Fabrik verbunden' : ' · keine Fabrik in Reichweite';
       return r.stations ? ' · ' + r.stations + (r.stations === 1 ? ' Stadt oder Hafen' : ' Städte und Häfen') + (game.lang ? '' : ', ca. +' + fmt(Math.round(r.perMin)) + '/min') : ' · keine Stadt in Reichweite';
     }
@@ -25607,7 +25623,7 @@ void main() {
       return;
     }
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
-      text: game.eco && G.isPlane(real(ghost.t).u) && c.silo && (c.ok || c.why === 'Zu wenig Gold') ? planeSays(c, real(ghost.t).u) + ' · ' + G.fmt(c.cost) : c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : real(ghost.t).u === UT.SAM && game.eco ? highHint(tile) : '') : c.why || 'Hier nicht möglich',
+      text: game.eco && G.isPlane(real(ghost.t).u) && c.silo && (c.ok || c.why === 'Zu wenig Gold') ? planeSays(c, real(ghost.t).u) + ' · ' + G.fmt(c.cost) : c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) || (game.eco && real(ghost.t).u === UT.SILO && real(ghost.t).cls === 1) ? railHint(tile, ghost.t) : real(ghost.t).u === UT.SAM && game.eco ? highHint(tile) : '') : c.why || 'Hier nicht möglich',
       earn: c.ok || c.why === 'Zu wenig Gold' ? earnText(real(ghost.t).u, real(ghost.t).cls || 0, tile, null) : '' };   // too little gold: the price stays, in red
   }
   // air defence and radar on high ground (src/04f_waffen.js, highMul)

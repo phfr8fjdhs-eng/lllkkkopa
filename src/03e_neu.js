@@ -284,6 +284,16 @@
       }]
     },
     {
+      n: 334, date: '27.12.2026', title: 'Rework: Der Flugplatz verdient mit', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Auf jedem Flugplatz steht jetzt ein Frachtflugzeug. Es fliegt zu fremden Flugplätzen und Städten im blauen Kreis und bringt Gold heim. Ist der Flugplatz an die Bahn angeschlossen, bringt ihm die Fabrik mehr Fracht. Tippe ihn an: Dort steht, was er verdient, ob die Bahn ihn erreicht und mit wem er dich für Verträge verbindet. Beim Bauen siehst du Kreis und Anschluss schon vorher.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [3.5, 130, 172, 8]] }],
+      allow: ALL, quest: none, cam: [165, 24, 8],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
+      loop: [2, 8, function (Q) { const f = Q.me.units.find(G.isField); if (f) { f.acc = Math.max(f.acc || 0, 3e6); f.due = !Q.g.units.some(function (u) { return u.type === UT.CARGO; }); } }]
+    },
+    {
       n: 329, date: '27.12.2026', title: 'Rework: Stahl, Öl, Gold und Technik, und Handel nur mit Verbindung', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Es gibt nur noch drei Rohstoffe. Stahl baut Häuser, Schiffe und Panzer, Öl treibt Schiffe, Jets und Panzer an, Gold ist sofort Geld. Verbindest du ein Stahlwerk und eine Goldmine mit einem Technikwerk, macht es Technik für Jets, Raketen und Forschung. Eine Fabrik ohne Gebiet macht einfach Güter zum Verkaufen. Fehlt dir etwas, kauf es im Fenster «Wirtschaft» unter «Güter» direkt. Verträge gehen nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht.',
       map: STRAIT, sites: [[84, 22, 'eisen', 3], [120, 30, 'gold', 3], [220, 26, 'oel', 3]],

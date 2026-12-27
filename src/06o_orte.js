@@ -252,7 +252,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     strip(0, rw, s === 0); if (two) strip(y2, 20);
     if (s >= 2) tline(-hw, ty, hw, ty); for (const x of cx) { tline(x, ty, x, -rw / 2); if (two) tline(x, rw / 2, x, y2 - 10); }
     // the apron, the hangars behind it
-    const ax0 = -hw * (s < 2 ? 0.1 : 0.72), ax1 = hw * (s < 2 ? 0.72 : 0.86), ay0 = s < 1 ? -44 : s < 4 ? -66 : -72, ay1 = s < 2 ? -20 : -31;
+    const ax0 = -hw * (s < 2 ? 0.46 : 0.72), ax1 = hw * (s < 2 ? 0.72 : 0.86), ay0 = s < 1 ? -44 : s < 4 ? -66 : -72, ay1 = s < 2 ? -20 : -31;
     if (s > 0) apron(P, ax0, ay0, ax1, ay1, 14, 9 + s, true); else P.rect(ax0, ay0 + 6, ax1 - ax0, 24, (u, v) => noise(u * 0.2, v * 0.2, 5) < 0.35 ? -1 : 0xb69a6c, 0, { occ: 1 });
     const nH = [1, 1, 2, 3, 3, 4, 4, 5, 5, 5][s], cols = [K.steel, OWNER, K.steel, K.olive, K.steel], hs = s < 1 ? [20, 14] : s < 4 ? [24, 20] : [28, 24];
     for (let i = 0; i < nH; i++) P.hangar(ax0 + hs[0] / 2 + 2 + i * (hs[0] + 6), ay0 - hs[1] / 2 - 3, hs[0], hs[1], 9, s < 1 ? OWNER : cols[(i + (s < 2 ? 1 : 0)) % 5]);
@@ -261,10 +261,11 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     // the tower, the terminal with its skylights
     if (s >= 1) { const x = s < 3 ? hx + 12 : ax1 - 8, y = ay0 - 16; if (s >= 3) { const w = Math.max(26, Math.min(48, x - 14 - hx)); P.flat(x - 14 - w / 2, y, w, 17, 6, K.conc, { rim: K.white }); for (let i = 0; i < Math.floor((w - 6) / 8); i++) P.rect(x - 14 - w + 4 + i * 8, y - 5, 5, 10, i % 4 === 3 ? K.glassD : K.glass, 6); } P.disc(x, y, 6.5, K.white, 22); P.ring(x, y, 4.4, 5.8, K.navy, 22); P.disc(x, y, 2.6, K.red, 25); M.tower = [x, y]; }
     // planes on the apron
-    const nJ = [2, 3, 4, 5, 6, 7, 8, 10, 12, 12][s], nB = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3][s], bx = ax0 + 22, jx = ax0 + 12 + nB * 38 + (nB ? 6 : 0), two2 = s >= 4;
+    const nJ = [2, 3, 4, 5, 6, 7, 8, 10, 12, 12][s], nB = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3][s], CW = 32, bx = ax0 + 22 + CW, jx = ax0 + 12 + CW + nB * 38 + (nB ? 6 : 0), two2 = s >= 4;
     // (27.12.2026, Lenno: «only the planes one has»: here are only the stands, painted on the concrete; the planes that
     // stand there now are drawn over it by 06p_rework.js) M.stand: [x, y, 1 for a big plane]
     M.stand = []; const bay = (x, y, w, h) => { if (s < 1) return; P.rect(x - w / 2, y - h / 2, 1, h, K.yel, 0); P.rect(x + w / 2 - 1, y - h / 2, 1, h, K.yel, 0); P.rect(x - 0.5, y + h * 0.1, 1, h * 0.4, K.yel, 0); };
+    M.freight = [ax0 + 17, (ay0 + ay1) / 2 + (s < 1 ? 2 : 0)]; bay(M.freight[0], M.freight[1], 32, 28);   // the freighter of the field (27.12.2026)
     for (let i = 0; i < nB; i++) { M.stand.push([bx + i * 38, ay0 + 21, 1]); bay(bx + i * 38, ay0 + 21, 36, 34); }
     const per = two2 ? Math.ceil(nJ / 2) : nJ, room = (s >= 7 ? ax1 - 44 : ax1 - 8) - jx, st = Math.min(19, room / per);
     for (let i = 0; i < nJ; i++) { const x = jx + (i % per) * st + 3, y = ay0 + (two2 ? 11 + Math.floor(i / per) * 19 : (ay1 - ay0) / 2 + 2); M.stand.push([x, y, 0]); bay(x, y, st - 1.4, 17); }

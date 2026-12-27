@@ -6175,6 +6175,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }]
     },
     {
+      n: 334, date: '27.12.2026', title: 'Rework: Der Flugplatz verdient mit', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Auf jedem Flugplatz steht jetzt ein Frachtflugzeug. Es fliegt zu fremden Flugplätzen und Städten im blauen Kreis und bringt Gold heim. Ist der Flugplatz an die Bahn angeschlossen, bringt ihm die Fabrik mehr Fracht. Tippe ihn an: Dort steht, was er verdient, ob die Bahn ihn erreicht und mit wem er dich für Verträge verbindet. Beim Bauen siehst du Kreis und Anschluss schon vorher.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [3.5, 130, 172, 8]] }],
+      allow: ALL, quest: none, cam: [165, 24, 8],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
+      loop: [2, 8, function (Q) { const f = Q.me.units.find(G.isField); if (f) { f.acc = Math.max(f.acc || 0, 3e6); f.due = !Q.g.units.some(function (u) { return u.type === UT.CARGO; }); } }]
+    },
+    {
       n: 329, date: '27.12.2026', title: 'Rework: Stahl, Öl, Gold und Technik, und Handel nur mit Verbindung', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Es gibt nur noch drei Rohstoffe. Stahl baut Häuser, Schiffe und Panzer, Öl treibt Schiffe, Jets und Panzer an, Gold ist sofort Geld. Verbindest du ein Stahlwerk und eine Goldmine mit einem Technikwerk, macht es Technik für Jets, Raketen und Forschung. Eine Fabrik ohne Gebiet macht einfach Güter zum Verkaufen. Fehlt dir etwas, kauf es im Fenster «Wirtschaft» unter «Güter» direkt. Verträge gehen nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht.',
       map: STRAIT, sites: [[84, 22, 'eisen', 3], [120, 30, 'gold', 3], [220, 26, 'oel', 3]],
@@ -12111,7 +12121,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.tickCargoField = function (f) {
     const L = G.LANG;
     if ((this.ticks + f.id) % 10 !== 0 || (this.cargoCount | 0) >= L.cargoMax || this.ticks < this.immuneUntil) return;
-    if (!this.rng.chance(L.cargoEvery / 10)) return;
+    if (f.due) f.due = false; else if (!this.rng.chance(L.cargoEvery / 10)) return;   // (due: one for a scene)
     const p = f.owner, r = L.cargoR * this.S * (this.reach || 1), r2 = r * r, cand = [];
     for (const v of this.units) {
       if (!v.active || !v.built || v.owner === p || !v.owner.alive) continue;
@@ -29934,7 +29944,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     strip(0, rw, s === 0); if (two) strip(y2, 20);
     if (s >= 2) tline(-hw, ty, hw, ty); for (const x of cx) { tline(x, ty, x, -rw / 2); if (two) tline(x, rw / 2, x, y2 - 10); }
     // the apron, the hangars behind it
-    const ax0 = -hw * (s < 2 ? 0.1 : 0.72), ax1 = hw * (s < 2 ? 0.72 : 0.86), ay0 = s < 1 ? -44 : s < 4 ? -66 : -72, ay1 = s < 2 ? -20 : -31;
+    const ax0 = -hw * (s < 2 ? 0.46 : 0.72), ax1 = hw * (s < 2 ? 0.72 : 0.86), ay0 = s < 1 ? -44 : s < 4 ? -66 : -72, ay1 = s < 2 ? -20 : -31;
     if (s > 0) apron(P, ax0, ay0, ax1, ay1, 14, 9 + s, true); else P.rect(ax0, ay0 + 6, ax1 - ax0, 24, (u, v) => noise(u * 0.2, v * 0.2, 5) < 0.35 ? -1 : 0xb69a6c, 0, { occ: 1 });
     const nH = [1, 1, 2, 3, 3, 4, 4, 5, 5, 5][s], cols = [K.steel, OWNER, K.steel, K.olive, K.steel], hs = s < 1 ? [20, 14] : s < 4 ? [24, 20] : [28, 24];
     for (let i = 0; i < nH; i++) P.hangar(ax0 + hs[0] / 2 + 2 + i * (hs[0] + 6), ay0 - hs[1] / 2 - 3, hs[0], hs[1], 9, s < 1 ? OWNER : cols[(i + (s < 2 ? 1 : 0)) % 5]);
@@ -29943,10 +29953,11 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     // the tower, the terminal with its skylights
     if (s >= 1) { const x = s < 3 ? hx + 12 : ax1 - 8, y = ay0 - 16; if (s >= 3) { const w = Math.max(26, Math.min(48, x - 14 - hx)); P.flat(x - 14 - w / 2, y, w, 17, 6, K.conc, { rim: K.white }); for (let i = 0; i < Math.floor((w - 6) / 8); i++) P.rect(x - 14 - w + 4 + i * 8, y - 5, 5, 10, i % 4 === 3 ? K.glassD : K.glass, 6); } P.disc(x, y, 6.5, K.white, 22); P.ring(x, y, 4.4, 5.8, K.navy, 22); P.disc(x, y, 2.6, K.red, 25); M.tower = [x, y]; }
     // planes on the apron
-    const nJ = [2, 3, 4, 5, 6, 7, 8, 10, 12, 12][s], nB = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3][s], bx = ax0 + 22, jx = ax0 + 12 + nB * 38 + (nB ? 6 : 0), two2 = s >= 4;
+    const nJ = [2, 3, 4, 5, 6, 7, 8, 10, 12, 12][s], nB = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3][s], CW = 32, bx = ax0 + 22 + CW, jx = ax0 + 12 + CW + nB * 38 + (nB ? 6 : 0), two2 = s >= 4;
     // (27.12.2026, Lenno: «only the planes one has»: here are only the stands, painted on the concrete; the planes that
     // stand there now are drawn over it by 06p_rework.js) M.stand: [x, y, 1 for a big plane]
     M.stand = []; const bay = (x, y, w, h) => { if (s < 1) return; P.rect(x - w / 2, y - h / 2, 1, h, K.yel, 0); P.rect(x + w / 2 - 1, y - h / 2, 1, h, K.yel, 0); P.rect(x - 0.5, y + h * 0.1, 1, h * 0.4, K.yel, 0); };
+    M.freight = [ax0 + 17, (ay0 + ay1) / 2 + (s < 1 ? 2 : 0)]; bay(M.freight[0], M.freight[1], 32, 28);   // the freighter of the field (27.12.2026)
     for (let i = 0; i < nB; i++) { M.stand.push([bx + i * 38, ay0 + 21, 1]); bay(bx + i * 38, ay0 + 21, 36, 34); }
     const per = two2 ? Math.ceil(nJ / 2) : nJ, room = (s >= 7 ? ax1 - 44 : ax1 - 8) - jx, st = Math.min(19, room / per);
     for (let i = 0; i < nJ; i++) { const x = jx + (i % per) * st + 3, y = ay0 + (two2 ? 11 + Math.floor(i / per) * 19 : (ay1 - ay0) / 2 + 2); M.stand.push([x, y, 0]); bay(x, y, st - 1.4, 17); }
@@ -31023,7 +31034,7 @@ G.OBEN_FNS[1]();
     const T = function (name, a, b, ang, n, arg, flat, k) { return thing(ctx, name, X(a, b), Y(a, b), AN(ang), n || 32, p, U * (k || 1), dpr, arg, flat); };
     const dot = function (a, b, col, w) { ctx.fillStyle = col; const q = px * (w || 1); ctx.fillRect(Math.round((X(a, b) - q / 2) * dpr) / dpr, Math.round((Y(a, b) - q / 2) * dpr) / dpr, q, q); };
     const smoke = function (a, b, r, k, ms, al) { for (let i = 0; i < 4; i++) { const t = (now / ms + i / 4 + id * 0.37 + a * 0.13) % 1; puff(ctx, X(a, b) + t * t * 26 * U, Y(a, b) - t * 13 * U, r * (0.5 + t * 1.5), al * Math.min(1, t * 6) * (1 - t), k, U, dpr); } };
-    if (kind === 'airfield') planes(); else if (kind === 'port' && M.berths) ships();
+    if (kind === 'airfield') { freighter(); planes(); } else if (kind === 'port' && M.berths) ships();
     const lf = e0.f > 2 ? 0 : G.Leben.at(U * dpr); if (lf <= 0) return;   // (far off: only what is there, nothing that moves; it fades in with the zoom)
     ctx.globalAlpha *= lf;
     if (M.flag && U > 0.3) { const w = G.Leben.flag(S, p, now); banner(ctx, w[0], x + M.flag[0] * U, y + M.flag[1] * U, U, dpr, now + id * 311, w[1]); }
@@ -31108,6 +31119,15 @@ G.OBEN_FNS[1]();
     // The planes standing ready: every slot of the airfield that is free is one of them. One that flies is missing, one
     // that has come home is looked after in the hangar and rolls out again when it is ready. The kinds are those the
     // owner has: fighters, with their research bombers and scouts; of a stranger only that there is one.
+    // the field's own freighter stands on its apron (27.12.2026, Lenno: «the standard plane should park there too»); while
+    // it flies its stand is empty
+    function freighter() {
+      const q = M.freight; if (!q || !u.built || !g.eco) return;
+      const F = S.fr || (S.fr = { a: 1, at: 0, out: false });
+      if (g.ticks !== F.t && now - F.at > 400) { F.at = now; F.t = g.ticks; F.out = false; for (const v of p.units) if (v.type === UT.CARGO && v.active && v.sx === u.x && v.sy === u.y) { F.out = true; break; } }
+      const dt = Math.min(0.2, Math.max(0, (now - (F.l || 0)) / 1000)); F.l = now; F.a = Math.max(0, Math.min(1, F.a + (F.out ? -dt : dt) * 1.5));
+      if (F.a > 0) { const gA = ctx.globalAlpha; ctx.globalAlpha = gA * F.a; T('cargo', q[0], q[1], Math.PI / 2, 32, 'full', false, 29 / O.UNITS.cargo); ctx.globalAlpha = gA; }
+    }
     function planes() {
       const st = M.stand, r = u.ready; if (!st || !st.length || !r || !u.built) return;
       if (g.eco && u.air) return owned(st, u.air);
@@ -34741,6 +34761,11 @@ G.OBEN_FNS[1]();
       if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
       ringStroke(ctx, false);
     }
+    // «Rework»: how far an airfield's freighters fly, and with that who can be traded with (27.12.2026)
+    { const f = !g.eco ? null : sel && sel.type === UT.SILO && sel.cls === 1 ? sel : gh && gh.type === 3.5 ? { x: gh.tile % g.W, y: (gh.tile / g.W) | 0 } : null; if (f) {
+      const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, r = G.LANG.cargoR * g.S * (g.reach || 1) * z; ctx.setLineDash([12, 7]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,200,255,0.75)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ringStroke(ctx, true);
+      const a = r > ch / 2 ? Math.asin(within((ch * 0.5 - y) / r, -1, 1)) : -1.57, tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r; ctx.setLineDash([]); ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,18,30,.75)'; ctx.strokeText('Fracht bis hier', tx, ty - 6); ctx.fillStyle = '#bfe0ff'; ctx.fillText('Fracht bis hier', tx, ty - 6);
+    } }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
     { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && (g.eco ? f.air && f.air[UT.FIGHTER] > 0 : f.level >= G.LANG.jagdFrom)) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, (g.eco ? g.jetRange(f) * G.WELT.hunt : g.airRange(f) * G.LANG.fighterR) * z, 0, 6.2832); ringStroke(ctx, true); } }
     ctx.setLineDash([]);
@@ -43327,6 +43352,7 @@ G.OBEN_FNS[1]();
     if (game.bahn) {
       // deliveries: a city or port shows whether it joins the network, a factory what it brings
       const r = game.railGuess(game.human, type === undefined ? UT.FACTORY : type, tile);
+      if (type === UT.SILO) return r.factories.length ? ' · mit Fabrik verbunden, die Bahn bringt Fracht' : ' · keine Fabrik in Reichweite, weniger Fracht';
       if (type === UT.CITY || type === UT.PORT) return r.factories.length ? ' · mit Fabrik verbunden' : ' · keine Fabrik in Reichweite';
       return r.stations ? ' · ' + r.stations + (r.stations === 1 ? ' Stadt oder Hafen' : ' Städte und Häfen') + (game.lang ? '' : ', ca. +' + fmt(Math.round(r.perMin)) + '/min') : ' · keine Stadt in Reichweite';
     }
@@ -43412,7 +43438,7 @@ G.OBEN_FNS[1]();
       return;
     }
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
-      text: game.eco && G.isPlane(real(ghost.t).u) && c.silo && (c.ok || c.why === 'Zu wenig Gold') ? planeSays(c, real(ghost.t).u) + ' · ' + G.fmt(c.cost) : c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : real(ghost.t).u === UT.SAM && game.eco ? highHint(tile) : '') : c.why || 'Hier nicht möglich',
+      text: game.eco && G.isPlane(real(ghost.t).u) && c.silo && (c.ok || c.why === 'Zu wenig Gold') ? planeSays(c, real(ghost.t).u) + ' · ' + G.fmt(c.cost) : c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) || (game.eco && real(ghost.t).u === UT.SILO && real(ghost.t).cls === 1) ? railHint(tile, ghost.t) : real(ghost.t).u === UT.SAM && game.eco ? highHint(tile) : '') : c.why || 'Hier nicht möglich',
       earn: c.ok || c.why === 'Zu wenig Gold' ? earnText(real(ghost.t).u, real(ghost.t).cls || 0, tile, null) : '' };   // too little gold: the price stays, in red
   }
   // air defence and radar on high ground (src/04f_waffen.js, highMul)
@@ -45828,6 +45854,20 @@ G.OBEN_FNS[1]();
   const onIt = function (g, u) { let n = u.airOut | 0; if (u.air) for (const k of G.AIR_KINDS) n += u.air[k] | 0; return n; };   // (reads only: airCount would lay the hangar out)
   // one word for a model: «F-15», «B-1B»
   const shortModel = function (g, type, mk) { const l = G.modelLine(type); return l ? G.modelName(l, mk).split(' ')[0] : NAME[type]; };
+  // the freight of an airfield (27.12.2026, Lenno: «tie the airfield to the economy, with range and rails»): what it earns,
+  // whether the railway feeds it, whom it reaches. Looked up every three seconds only
+  const FR = new Map();
+  function freight(g, h, u) {
+    let e = FR.get(u.id); if (!e || g.ticks < e.t || g.ticks - e.t > 30 || e.lv !== u.level) {
+      const r = G.LANG.cargoR * g.S * (g.reach || 1), who = new Map();
+      for (const v of g.structAt.values()) { if (!v.built || v.owner === h || !v.owner.alive || v.owner.type === G.PT.BOT || v.type !== UT.SILO || v.cls !== 1) continue; if ((v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r && g.canTrade(h, v.owner)) who.set(v.owner.id, v.owner.name); }
+      let rail = false; for (const q of g.railAdj ? g.railAdj.get(u.id) || [] : []) if (g.railOpen(h, q)) rail = true;
+      FR.set(u.id, e = { t: g.ticks, lv: u.level, rail: rail, who: Array.from(who.values()), gold: 60 * g.goldGuess(h, UT.SILO, 1, u.tile, u.level, u) });
+    }
+    const n = e.who.length;
+    return '<div class="wbox"><div class="whd">' + sv('airfield') + 'Fracht <small>ca. +' + fmt(e.gold) + '/min</small></div><div class="wr"><span>Bahn</span><b class="' + (e.rail ? 'pos' : 'neg') + '">' + (e.rail ? 'verbunden, bringt mehr Fracht' : 'nicht verbunden: bau eine Fabrik in der Nähe') + '</b></div>' +
+      '<div class="wr"><span>Verträge möglich mit</span><b>' + (n ? esc(e.who.slice(0, 4).join(', ')) + (n > 4 ? ' und ' + (n - 4) + ' weiteren' : '') : 'niemandem, kein fremder Flugplatz in Reichweite') + '</b></div></div>';
+  }
   function field(g, h, u) {
     const n = onIt(g, u), cap = g.airSlots(u), rich = g.opts.infiniteGold; let rows = '', none = '';
     for (const k of G.AIR_KINDS) {
@@ -46100,7 +46140,7 @@ G.OBEN_FNS[1]();
   }
   // the card of an own building in the build menu: what belongs to it
   function card(g, h, u) {
-    if (G.isField(u)) return field(g, h, u) + '<div class="wbtns">' + btn('open:hangar', 'Hangar: alle Flugplätze') + '</div>';
+    if (G.isField(u)) return (u.type === UT.SILO ? freight(g, h, u) : '') + field(g, h, u) + '<div class="wbtns">' + btn('open:hangar', 'Hangar: alle Flugplätze') + '</div>';
     if (u.type === UT.FACTORY && u.built) return works(g, h, u) + ((h.tank || 0) >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '');
     if (u.type === UT.PORT) return dock(g, h, u);
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';

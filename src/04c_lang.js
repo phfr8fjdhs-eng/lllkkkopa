@@ -1333,7 +1333,7 @@
   Game.prototype.tickCargoField = function (f) {
     const L = G.LANG;
     if ((this.ticks + f.id) % 10 !== 0 || (this.cargoCount | 0) >= L.cargoMax || this.ticks < this.immuneUntil) return;
-    if (!this.rng.chance(L.cargoEvery / 10)) return;
+    if (f.due) f.due = false; else if (!this.rng.chance(L.cargoEvery / 10)) return;   // (due: one for a scene)
     const p = f.owner, r = L.cargoR * this.S * (this.reach || 1), r2 = r * r, cand = [];
     for (const v of this.units) {
       if (!v.active || !v.built || v.owner === p || !v.owner.alive) continue;
