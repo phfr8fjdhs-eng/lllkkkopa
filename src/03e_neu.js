@@ -289,12 +289,12 @@
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.PORT, 150, 45, 20], [UT.CITY, 110, 24, 10]] },
       foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, build: [[UT.CITY, 120, 170, 10], [UT.PORT, 160, 157, 20]] }],
-      allow: ALL, quest: none, cam: [146, 66, 24],
+      allow: ALL, quest: none, cam: [146, 74, 40],
       events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }],
         [1, function (Q) {
           const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
-          for (let i = 0; i < 5; i++) { const u = Q.ship(p, 130 + i * 6, 74, 0), v = Q.ship(p, 130 + i * 8, 82, 1); if (u) { u.mk = i + 1; u.hp = g.shipFull(u); } if (v) { v.mk = i + 1; v.hp = g.shipFull(v); } }
-          const c = Q.ship(p, 136, 66, 3); if (c) { c.mk = 2; c.hp = g.shipFull(c); }
+          for (let i = 0; i < 5; i++) { const u = Q.ship(p, 140 + i * 5, 72, 0), v = Q.ship(p, 140 + i * 5, 76, 1); if (u) { u.mk = i + 1; u.hp = g.shipFull(u); } if (v) { v.mk = i + 1; v.hp = g.shipFull(v); } }
+          for (let i = 0; i < 3; i++) { const c = Q.ship(p, 142 + i * 6, 67, 3); if (c) { c.mk = i + 1; c.hp = g.shipFull(c); } }
         }]],
       loop: [2, 4, function (Q, k) {
         const g = Q.g, P = Q.me.units.find(function (u) { return u.type === UT.PORT; }), F = Q.foe[0].units.find(function (u) { return u.type === UT.PORT; }); if (!P || !F || g.units.filter(function (u) { return u.type === UT.TRADE; }).length > 7) return;
