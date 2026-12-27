@@ -11,6 +11,8 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   321: (g) => g.human.units.some((u) => u.type === UT.WARSHIP && u.cls === 5) && g.human.units.some((u) => u.type === UT.SAM && u.cls === 2 && u.built) && g.human.units.some((u) => u.type === UT.SAM && !u.cls && u.rad > 0),
+  328: (g, s) => { const W = g.human.units.filter((u) => u.type === UT.WARSHIP); s.m = Math.max(s.m || 0, new Set(W.map((u) => u.cls + ':' + u.mk)).size); if (W.some((u) => u.storing && u.path)) s.d = 1; return s.m >= 10 && s.d; },
+  327: (g, s) => { if (g.human.inc.some((a) => a.active && a.troops > 1000)) s.i = 1; if (g.human.out.some((a) => a.active && a.tid)) s.o = 1; return s.i && s.o; },
   326: (g) => g.shipTop(1) === 0 && g.shipTop(2) === 1 && g.shipTop(4) === 2 && g.portRange(2) === 525 && g.portRange(7) === 1400 && g.portRange(20) === 1400 && g.goldGuess(g.human, G.UT.PORT, 0, g.human.units.find((u) => u.type === G.UT.PORT).tile, 2) > 0,
   325: (g, s) => { const p = g.human; if (p.units.some((u) => G.isField(u) && g.planesAt(u, UT.FIGHTER)[1] && g.planesAt(u, UT.FIGHTER)[3])) s.b = 1; for (const u of g.nukes) if (u.type === UT.STEALTH && u.mk === 1) s.t = 1; if ((p.finM && p.finM.mob || p.fin && p.fin.mob) < 0) s.m = 1; if ((p.finM && p.finM.shot || p.fin && p.fin.shot) < 0) s.s = 1; return !!(s.b && s.t && s.m && s.s); },
   324: (g, s) => { s.w = s.w || new Set(); for (const u of g.nukes) { if (u.type === UT.BOMBER && u.leg !== 1) s.w.add('b' + u.owner.id); if (u.w && !u.delay) s.w.add(u.w); if (u.type === UT.FIGHTER && u.auto) s.w.add('i'); } return s.w.size >= 5; },

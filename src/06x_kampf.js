@@ -5,7 +5,7 @@
 // hits, src/07_ui.js). Display only; stands in for View.drawRaids and View.drawFronts.
 (function () {
   'use strict';
-  const G = globalThis.G, K = G.Kampf = { hits: [] }, STEP = 56, LOOK = 250, MAXN = 24000, OUT = 'rgba(9,15,22,0.7)';
+  const G = globalThis.G, K = G.Kampf = { hits: [], low: null }, STEP = 56, LOOK = 250, MAXN = 24000, OUT = 'rgba(9,15,22,0.7)';
   const FONT = '"Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
   let game = null, sides = new Map(), at0 = 0, last = 0;
   const within = G.within;
@@ -74,7 +74,7 @@
     const L = s.lab, fl = s.foe && G.Flaggen && G.Flaggen.has(s.foe.flag) ? G.Flaggen.pic(s.foe.flag, 11 * dpr) : null, fw = fl ? fl.width / dpr + 5 : 0;
     ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const t1 = (edge ? L.name + ' greift an' : (s.inc || !L.name ? '' : '→ ') + L.name) + (L.name ? '  ' : ''), w1 = ctx.measureText(t1).width, w2 = ctx.measureText(L.num).width, w3 = L.more ? ctx.measureText(L.more).width + 8 : 0, w = 16 + fw + w1 + w2 + w3, hh = 22;
-    const top = 58, rim = edge ? 28 : 6, px = within(x - w / 2, rim, Math.max(rim, cw - w - rim)), py = edge ? within(y - hh / 2, top + 24, ch - hh - 90) : Math.max(top, y - hh - 16), age = now - s.born, hot = s.inc && age < 6000 ? 0.5 + 0.5 * Math.cos(age / 260) : 0;
+    const top = 58, rim = edge ? 28 : 6, px = within(x - w / 2, rim, Math.max(rim, cw - w - rim)), low = K.low, py = edge ? within(y - hh / 2, top + 24, low && px < low[0] + 8 ? Math.max(top + 24, low[1] - hh - 14) : ch - hh - 90) : Math.max(top, y - hh - 16), age = now - s.born, hot = s.inc && age < 6000 ? 0.5 + 0.5 * Math.cos(age / 260) : 0;
     if (hot > 0) { ctx.beginPath(); ctx.roundRect(px - 4 - 3 * hot, py - 4 - 3 * hot, w + 8 + 6 * hot, hh + 8 + 6 * hot, 10); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,74,58,' + (0.75 * hot).toFixed(2) + ')'; ctx.stroke(); }
     ctx.fillStyle = s.inc ? 'rgba(150,26,18,.95)' : 'rgba(13,20,27,.93)';
     if (!edge) { const X = within(x, px + 10, px + w - 10); ctx.beginPath(); ctx.moveTo(X - 5, py + hh - 0.5); ctx.lineTo(X, py + hh + 6); ctx.lineTo(X + 5, py + hh - 0.5); ctx.closePath(); ctx.fill(); }
@@ -92,11 +92,11 @@
     for (const s of sides.values()) {
       const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt); if (!s.live || !s.any) continue;
       // where the plate stands: the stretch it stood at, as long as that is well in the picture, else the one nearest the middle
-      let b = null, bd = 1e18; for (const q of seen) { if (q[0] < 30 || q[1] < 84 || q[0] > cw - 30 || q[1] > ch - 90) continue; const d = q[2] === s.at ? -1 : Math.hypot(q[0] - cw / 2, q[1] - ch / 2); if (d < bd) { bd = d; b = q; } }
+      let b = null, bd = 1e18; for (const q of seen) { if (K.low && q[0] < K.low[0] + 40 && q[1] > K.low[1]) continue; if (q[0] < 30 || q[1] < 84 || q[0] > cw - 30 || q[1] > ch - 90) continue; const d = q[2] === s.at ? -1 : Math.hypot(q[0] - cw / 2, q[1] - ch / 2); if (d < bd) { bd = d; b = q; } }
       if (b) { s.at = b[2]; if (n++ < 8) sign(ctx, s, b[0], b[1], cw, ch, now, dpr, false); continue; }
-      s.at = undefined; if (!s.inc || seen.length || m++ >= 4) continue;
+      s.at = undefined; if (!s.inc || m >= 4) continue;
       // outside: at the edge, where the line from the middle to it leaves the picture
-      const x = (s.bx + 0.5) * z + ox, y = (s.by + 0.5) * z + oy, dx = x - cw / 2, dy = y - ch / 2, f = Math.min((cw / 2 - 26) / Math.max(1, Math.abs(dx)), (ch / 2 - 110) / Math.max(1, Math.abs(dy))); if (f >= 1) continue;
+      const x = (s.bx + 0.5) * z + ox, y = (s.by + 0.5) * z + oy, dx = x - cw / 2, dy = y - ch / 2, f = Math.min((cw / 2 - 26) / Math.max(1, Math.abs(dx)), (ch / 2 - 110) / Math.max(1, Math.abs(dy))); if (f >= 1) continue; m++;
       const X = cw / 2 + dx * f, Y = ch / 2 + dy * f, a = Math.atan2(dy, dx), c = Math.cos(a), q = Math.sin(a), r = sign(ctx, s, X, Y, cw, ch, now, dpr, true);
       // the pointer sits at the plate, on the side of the attack, and nods that way
       const W2 = r[2] / 2, H2 = r[3] / 2, l = Math.min(W2 / Math.max(1e-3, Math.abs(c)), H2 / Math.max(1e-3, Math.abs(q))) + 9 + 2.5 * Math.sin(now / 320), tx = r[0] + W2 + c * l, ty = r[1] + H2 + q * l;

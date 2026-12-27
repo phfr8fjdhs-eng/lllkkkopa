@@ -6115,6 +6115,37 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 328, date: '27.12.2026', title: 'Rework: Schiffe fahren sauber, und jedes Modell sieht anders aus', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Jedes Schiffsmodell hat jetzt sein eigenes Bild, vom Fletcher bis zum Zumwalt und vom Dreadnought bis zum Arsenalschiff. Schiffe kommen mit dem Bug voran aus dem Hafen, fahren echte Bögen, drehen zügig und laufen beim Heimruf bis an den Kai ein.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.PORT, 150, 45, 8], [UT.CITY, 110, 24, 10], [UT.CITY, 190, 24, 10]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, build: [[UT.CITY, 120, 170, 10]] }],
+      allow: ALL, quest: none, cam: [150, 57, 28],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+        for (let i = 0; i < 5; i++) { const u = Q.ship(p, 133 + i * 5, 53, 0), v = Q.ship(p, 132 + i * 9, 60, 1); if (u) { u.mk = i + 1; u.hp = g.shipFull(u); } if (v) { v.mk = i + 1; v.hp = g.shipFull(v); } }
+        for (let i = 0; i < 4; i++) { const u = Q.ship(p, 158 + i * 4, 53, 2); if (u) { u.mk = i + 1; u.hp = g.shipFull(u); } }
+      }]],
+      loop: [4, 14, function (Q, k) {   // one after the other comes in; the next time one of them goes out again
+        const g = Q.g, p = Q.me, P = p.units.find(function (u) { return u.type === UT.PORT; }), W = p.units.filter(function (u) { return u.type === UT.WARSHIP && !u.storing; }); if (!P) return; p.gold = 5e9;
+        if (k % 2 === 0 && W.length) g.exec(p.id, { k: 'dock', s: W[(k >> 1) % W.length].id, t: P.tile });
+        else { const u = Q.ship(p, P.water % g.W, (P.water / g.W) | 0, k % 4 === 1 ? 0 : 1); if (u) { u.mk = 1 + (k >> 1) % 5; u.hp = g.shipFull(u); g.exec(p.id, { k: 'ship', s: u.id, t: g.levelTile(136 + (k * 7) % 30, 66) }); } }
+      }]
+    },
+    {
+      n: 327, date: '27.12.2026', title: 'Rework: Du siehst, wer dich angreift, und die Front ist sauber', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Wo gekämpft wird, laufen Pfeile an der Front: rot, wenn du angegriffen wirst, hell in deiner Farbe, wenn du angreifst. Ein Schild zeigt Flagge, Name und Truppen. Ist der Angriff nicht im Bild, zeigt ein rotes Schild am Rand die Richtung: Tippe darauf, und du bist dort. Die Grenze rückt Feld für Feld vor, ohne Klumpen und leere Vierecke, und jeder Bot hat einen eigenen Farbton.',
+      map: { w: 300, h: 140, seed: 981, shapes: [rect(4, 4, 296, 136)] },
+      me: { x: 150, y: 70, box: [100, 0, 200, 140], troops: 260000, gold: 5000000, build: [[UT.CITY, 150, 70, 6]] },
+      foes: [{ name: 'Westland', x: 50, y: 70, box: [0, 0, 100, 140], troops: 420000, flag: 'fr', build: [[UT.CITY, 40, 70, 6]] }, { name: 'Ostland', x: 250, y: 70, box: [200, 0, 300, 140], troops: 120000, flag: 'jp', build: [[UT.CITY, 260, 70, 4]] }],
+      allow: ALL, quest: none, cam: [150, 70, 6],
+      loop: [3, 9, function (Q) {
+        const g = Q.g, p = Q.me, A = Q.foe[0], B = Q.foe[1]; A.troops = Math.max(A.troops, 300000); p.troops = Math.max(p.troops, 160000); B.troops = Math.min(B.troops, 90000);
+        if (!g.atWar(p, A)) g.declareWar(A, p); if (!g.atWar(p, B)) g.declareWar(p, B);
+        g.attack(A, p.id, 90000, -1); g.attack(p, B.id, 60000, -1);
+      }]
+    },
+    {
       n: 326, date: '27.12.2026', title: 'Schiffe fahren mit jeder Hafenstufe weiter', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Jede Hafenstufe lässt die Handelsschiffe 50 % weiter fahren: Stufe 2 plus 50 %, Stufe 3 plus 100 %, bis plus 300 % ab Stufe 7. Weite Fahrten bringen mehr Gold. Wähle den Hafen und fahr an die Küste: Dort steht, was er bringt und ab welcher Stufe er Partner erreicht.',
       map: { w: 420, h: 170, seed: 992, shapes: [rect(8, 8, 412, 90)] },
@@ -31643,7 +31674,7 @@ G.OBEN_FNS[1]();
 // hits, src/07_ui.js). Display only; stands in for View.drawRaids and View.drawFronts.
 (function () {
   'use strict';
-  const G = globalThis.G, K = G.Kampf = { hits: [] }, STEP = 56, LOOK = 250, MAXN = 24000, OUT = 'rgba(9,15,22,0.7)';
+  const G = globalThis.G, K = G.Kampf = { hits: [], low: null }, STEP = 56, LOOK = 250, MAXN = 24000, OUT = 'rgba(9,15,22,0.7)';
   const FONT = '"Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
   let game = null, sides = new Map(), at0 = 0, last = 0;
   const within = G.within;
@@ -31712,7 +31743,7 @@ G.OBEN_FNS[1]();
     const L = s.lab, fl = s.foe && G.Flaggen && G.Flaggen.has(s.foe.flag) ? G.Flaggen.pic(s.foe.flag, 11 * dpr) : null, fw = fl ? fl.width / dpr + 5 : 0;
     ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const t1 = (edge ? L.name + ' greift an' : (s.inc || !L.name ? '' : '→ ') + L.name) + (L.name ? '  ' : ''), w1 = ctx.measureText(t1).width, w2 = ctx.measureText(L.num).width, w3 = L.more ? ctx.measureText(L.more).width + 8 : 0, w = 16 + fw + w1 + w2 + w3, hh = 22;
-    const top = 58, rim = edge ? 28 : 6, px = within(x - w / 2, rim, Math.max(rim, cw - w - rim)), py = edge ? within(y - hh / 2, top + 24, ch - hh - 90) : Math.max(top, y - hh - 16), age = now - s.born, hot = s.inc && age < 6000 ? 0.5 + 0.5 * Math.cos(age / 260) : 0;
+    const top = 58, rim = edge ? 28 : 6, px = within(x - w / 2, rim, Math.max(rim, cw - w - rim)), low = K.low, py = edge ? within(y - hh / 2, top + 24, low && px < low[0] + 8 ? Math.max(top + 24, low[1] - hh - 14) : ch - hh - 90) : Math.max(top, y - hh - 16), age = now - s.born, hot = s.inc && age < 6000 ? 0.5 + 0.5 * Math.cos(age / 260) : 0;
     if (hot > 0) { ctx.beginPath(); ctx.roundRect(px - 4 - 3 * hot, py - 4 - 3 * hot, w + 8 + 6 * hot, hh + 8 + 6 * hot, 10); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,74,58,' + (0.75 * hot).toFixed(2) + ')'; ctx.stroke(); }
     ctx.fillStyle = s.inc ? 'rgba(150,26,18,.95)' : 'rgba(13,20,27,.93)';
     if (!edge) { const X = within(x, px + 10, px + w - 10); ctx.beginPath(); ctx.moveTo(X - 5, py + hh - 0.5); ctx.lineTo(X, py + hh + 6); ctx.lineTo(X + 5, py + hh - 0.5); ctx.closePath(); ctx.fill(); }
@@ -31730,11 +31761,11 @@ G.OBEN_FNS[1]();
     for (const s of sides.values()) {
       const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt); if (!s.live || !s.any) continue;
       // where the plate stands: the stretch it stood at, as long as that is well in the picture, else the one nearest the middle
-      let b = null, bd = 1e18; for (const q of seen) { if (q[0] < 30 || q[1] < 84 || q[0] > cw - 30 || q[1] > ch - 90) continue; const d = q[2] === s.at ? -1 : Math.hypot(q[0] - cw / 2, q[1] - ch / 2); if (d < bd) { bd = d; b = q; } }
+      let b = null, bd = 1e18; for (const q of seen) { if (K.low && q[0] < K.low[0] + 40 && q[1] > K.low[1]) continue; if (q[0] < 30 || q[1] < 84 || q[0] > cw - 30 || q[1] > ch - 90) continue; const d = q[2] === s.at ? -1 : Math.hypot(q[0] - cw / 2, q[1] - ch / 2); if (d < bd) { bd = d; b = q; } }
       if (b) { s.at = b[2]; if (n++ < 8) sign(ctx, s, b[0], b[1], cw, ch, now, dpr, false); continue; }
-      s.at = undefined; if (!s.inc || seen.length || m++ >= 4) continue;
+      s.at = undefined; if (!s.inc || m >= 4) continue;
       // outside: at the edge, where the line from the middle to it leaves the picture
-      const x = (s.bx + 0.5) * z + ox, y = (s.by + 0.5) * z + oy, dx = x - cw / 2, dy = y - ch / 2, f = Math.min((cw / 2 - 26) / Math.max(1, Math.abs(dx)), (ch / 2 - 110) / Math.max(1, Math.abs(dy))); if (f >= 1) continue;
+      const x = (s.bx + 0.5) * z + ox, y = (s.by + 0.5) * z + oy, dx = x - cw / 2, dy = y - ch / 2, f = Math.min((cw / 2 - 26) / Math.max(1, Math.abs(dx)), (ch / 2 - 110) / Math.max(1, Math.abs(dy))); if (f >= 1) continue; m++;
       const X = cw / 2 + dx * f, Y = ch / 2 + dy * f, a = Math.atan2(dy, dx), c = Math.cos(a), q = Math.sin(a), r = sign(ctx, s, X, Y, cw, ch, now, dpr, true);
       // the pointer sits at the plate, on the side of the attack, and nods that way
       const W2 = r[2] / 2, H2 = r[3] / 2, l = Math.min(W2 / Math.max(1e-3, Math.abs(c)), H2 / Math.max(1e-3, Math.abs(q))) + 9 + 2.5 * Math.sin(now / 320), tx = r[0] + W2 + c * l, ty = r[1] + H2 + q * l;
@@ -41402,6 +41433,7 @@ G.OBEN_FNS[1]();
   let outOpen = false;   // the folded list of own attacks is open (pixel version)
   function live() {
     const h = game.human, seen = new Set(), box = $('feedLive');
+    if (G.Kampf) { const a = box.getBoundingClientRect(), b = $('ctrl').getBoundingClientRect(); G.Kampf.low = [Math.max(b.right, a.height ? Math.min(a.right, 330) : 0), a.height ? Math.min(a.top, b.top) : b.top]; }   // what the panel at the lower left covers (src/06x_kampf.js)
     const put = function (key, cls, text, action) {
       seen.add(key);
       let el = chips.get(key);

@@ -1058,6 +1058,7 @@
   let outOpen = false;   // the folded list of own attacks is open (pixel version)
   function live() {
     const h = game.human, seen = new Set(), box = $('feedLive');
+    if (G.Kampf) { const a = box.getBoundingClientRect(), b = $('ctrl').getBoundingClientRect(); G.Kampf.low = [Math.max(b.right, a.height ? Math.min(a.right, 330) : 0), a.height ? Math.min(a.top, b.top) : b.top]; }   // what the panel at the lower left covers (src/06x_kampf.js)
     const put = function (key, cls, text, action) {
       seen.add(key);
       let el = chips.get(key);

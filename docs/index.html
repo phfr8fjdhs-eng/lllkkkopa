@@ -5810,6 +5810,37 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 328, date: '27.12.2026', title: 'Rework: Schiffe fahren sauber, und jedes Modell sieht anders aus', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Jedes Schiffsmodell hat jetzt sein eigenes Bild, vom Fletcher bis zum Zumwalt und vom Dreadnought bis zum Arsenalschiff. Schiffe kommen mit dem Bug voran aus dem Hafen, fahren echte Bögen, drehen zügig und laufen beim Heimruf bis an den Kai ein.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.PORT, 150, 45, 8], [UT.CITY, 110, 24, 10], [UT.CITY, 190, 24, 10]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, build: [[UT.CITY, 120, 170, 10]] }],
+      allow: ALL, quest: none, cam: [150, 57, 28],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+        for (let i = 0; i < 5; i++) { const u = Q.ship(p, 133 + i * 5, 53, 0), v = Q.ship(p, 132 + i * 9, 60, 1); if (u) { u.mk = i + 1; u.hp = g.shipFull(u); } if (v) { v.mk = i + 1; v.hp = g.shipFull(v); } }
+        for (let i = 0; i < 4; i++) { const u = Q.ship(p, 158 + i * 4, 53, 2); if (u) { u.mk = i + 1; u.hp = g.shipFull(u); } }
+      }]],
+      loop: [4, 14, function (Q, k) {   // one after the other comes in; the next time one of them goes out again
+        const g = Q.g, p = Q.me, P = p.units.find(function (u) { return u.type === UT.PORT; }), W = p.units.filter(function (u) { return u.type === UT.WARSHIP && !u.storing; }); if (!P) return; p.gold = 5e9;
+        if (k % 2 === 0 && W.length) g.exec(p.id, { k: 'dock', s: W[(k >> 1) % W.length].id, t: P.tile });
+        else { const u = Q.ship(p, P.water % g.W, (P.water / g.W) | 0, k % 4 === 1 ? 0 : 1); if (u) { u.mk = 1 + (k >> 1) % 5; u.hp = g.shipFull(u); g.exec(p.id, { k: 'ship', s: u.id, t: g.levelTile(136 + (k * 7) % 30, 66) }); } }
+      }]
+    },
+    {
+      n: 327, date: '27.12.2026', title: 'Rework: Du siehst, wer dich angreift, und die Front ist sauber', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Wo gekämpft wird, laufen Pfeile an der Front: rot, wenn du angegriffen wirst, hell in deiner Farbe, wenn du angreifst. Ein Schild zeigt Flagge, Name und Truppen. Ist der Angriff nicht im Bild, zeigt ein rotes Schild am Rand die Richtung: Tippe darauf, und du bist dort. Die Grenze rückt Feld für Feld vor, ohne Klumpen und leere Vierecke, und jeder Bot hat einen eigenen Farbton.',
+      map: { w: 300, h: 140, seed: 981, shapes: [rect(4, 4, 296, 136)] },
+      me: { x: 150, y: 70, box: [100, 0, 200, 140], troops: 260000, gold: 5000000, build: [[UT.CITY, 150, 70, 6]] },
+      foes: [{ name: 'Westland', x: 50, y: 70, box: [0, 0, 100, 140], troops: 420000, flag: 'fr', build: [[UT.CITY, 40, 70, 6]] }, { name: 'Ostland', x: 250, y: 70, box: [200, 0, 300, 140], troops: 120000, flag: 'jp', build: [[UT.CITY, 260, 70, 4]] }],
+      allow: ALL, quest: none, cam: [150, 70, 6],
+      loop: [3, 9, function (Q) {
+        const g = Q.g, p = Q.me, A = Q.foe[0], B = Q.foe[1]; A.troops = Math.max(A.troops, 300000); p.troops = Math.max(p.troops, 160000); B.troops = Math.min(B.troops, 90000);
+        if (!g.atWar(p, A)) g.declareWar(A, p); if (!g.atWar(p, B)) g.declareWar(p, B);
+        g.attack(A, p.id, 90000, -1); g.attack(p, B.id, 60000, -1);
+      }]
+    },
+    {
       n: 326, date: '27.12.2026', title: 'Schiffe fahren mit jeder Hafenstufe weiter', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Jede Hafenstufe lässt die Handelsschiffe 50 % weiter fahren: Stufe 2 plus 50 %, Stufe 3 plus 100 %, bis plus 300 % ab Stufe 7. Weite Fahrten bringen mehr Gold. Wähle den Hafen und fahr an die Küste: Dort steht, was er bringt und ab welcher Stufe er Partner erreicht.',
       map: { w: 420, h: 170, seed: 992, shapes: [rect(8, 8, 412, 90)] },
@@ -23959,6 +23990,7 @@ void main() {
   let outOpen = false;   // the folded list of own attacks is open (pixel version)
   function live() {
     const h = game.human, seen = new Set(), box = $('feedLive');
+    if (G.Kampf) { const a = box.getBoundingClientRect(), b = $('ctrl').getBoundingClientRect(); G.Kampf.low = [Math.max(b.right, a.height ? Math.min(a.right, 330) : 0), a.height ? Math.min(a.top, b.top) : b.top]; }   // what the panel at the lower left covers (src/06x_kampf.js)
     const put = function (key, cls, text, action) {
       seen.add(key);
       let el = chips.get(key);
