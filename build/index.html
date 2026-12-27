@@ -21595,10 +21595,7 @@ void main() {
       for (let k = 0; k < boxes.length; k += 4) if (x + 5 > boxes[k] && x - 5 < boxes[k + 2] && y + 5 > boxes[k + 1] && y - 5 < boxes[k + 3]) { hit = true; break; }
       if (hit) continue;
       nm++;
-      if (RL && G.Flaggen && G.Flaggen.has(p.flag)) {   // its flag, small, in a rim of its colour
-        const e = G.Flaggen.pic(p.flag, (p.type === PT.HUMAN ? 10 : 8) * this.dpr), ew = e.width / this.dpr, eh = e.height / this.dpr, X = Math.round(x - ew / 2), Y = Math.round(y - eh / 2);
-        ctx.fillStyle = p.css; ctx.fillRect(X - 1.5, Y - 1.5, ew + 3, eh + 3); ctx.drawImage(e, X, Y, ew, eh); continue;
-      }
+      // 27.12.2026 (Blackout): from afar a dot again, no flag (too many flags on the map); the flag stays before the name
       const r = p.type === PT.HUMAN ? 4.5 : 3.5;
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 2.5, 0, 6.2832); ctx.fillStyle = 'rgba(242,244,254,0.85)'; ctx.fill();
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 1.2, 0, 6.2832); ctx.fillStyle = '#16273b'; ctx.fill();

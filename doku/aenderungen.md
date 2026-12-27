@@ -8,6 +8,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Blackout: Das Rework soll das offizielle Spiel sein, «wie bisher» gibt es nicht mehr, und der Nebel ist immer drin.
 - Auf dem Startbildschirm der Pixel-Version ist die Wahl «Wie bisher / Rework (Test)» weg, ebenso das Häkchen «Rework (Test)» in den Einstellungen. Die Pixel-Version startet immer mit «Rework» (`src/07_ui.js`, gleich nach dem Laden der Einstellungen).
 - Das Häkchen «Nebel» ist weg, der Nebel ist in der Pixel-Version immer an.
+- **Weniger Flaggen** (`src/06_view.js`, Namen auf der Karte): Länder, die für einen Namen zu klein sind, haben von weit weg wieder einen Punkt in ihrer Farbe statt einer kleinen Flagge. Blackout: Es waren zu viele Flaggen, man sah die Namen erst beim Hineinzoomen. Neben dem Namen bleibt die Flagge.
 - Der alte Code bleibt drin: Tests und Fehlersuche kommen mit `?rework=0` und `?fog=0` in der Adresse an das alte Spiel. Für Spieler gibt es keinen Weg mehr dorthin.
 
 ## Hangar, Kosten des Krieges, ruhige Jäger, Schiffe an der Küste (27.12.2026, Szenen 323 bis 325, nur mit «Rework»)
