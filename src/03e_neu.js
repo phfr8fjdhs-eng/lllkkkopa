@@ -228,6 +228,14 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 326, date: '27.12.2026', title: 'Schiffe fahren mit jeder Hafenstufe weiter', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Jede Hafenstufe lässt die Handelsschiffe 50 % weiter fahren: Stufe 2 plus 50 %, Stufe 3 plus 100 %, bis plus 300 % ab Stufe 7. Weite Fahrten bringen mehr Gold. Wähle den Hafen und fahr an die Küste: Dort steht, was er bringt und ab welcher Stufe er Partner erreicht.',
+      map: { w: 420, h: 170, seed: 992, shapes: [rect(8, 8, 412, 90)] },
+      me: { x: 60, y: 45, box: [0, 0, 160, 170], troops: 300000, gold: 50000000, build: [[UT.CITY, 60, 40, 2], [UT.PORT, 120, 89, 2]] },
+      foes: [{ name: 'Seeland', x: 330, y: 45, box: [160, 0, 420, 170], troops: 300000, build: [[UT.CITY, 330, 40, 3], [UT.PORT, 218, 89, 2]] }],
+      allow: ALL, quest: none, cam: [180, 80, 3.4], lock: true
+    },
+    {
       n: 325, date: '27.12.2026', title: 'Rework: Krieg kostet laufend, und du kaufst auch ältere Jets', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Im Hangar kaufst du jedes Modell, das du erforscht hast: Der F-4 ist billig, auch im Unterhalt, der F-15 trägt Bomben tief ins Land, der F-117 kommt an der Flugabwehr vorbei. Krieg kostet jede Sekunde Geld, und jede Abfangrakete kostet auch. Das Geschütz schiesst am billigsten und holt einfache Raketen herunter, aber nicht alle, und Hyperschall nie. Auf Hügeln und Bergen reichen Flugabwehr und Radar weiter.',
       map: STRAIT,

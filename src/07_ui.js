@@ -150,11 +150,15 @@
     const Z = game.samZones(u);
     return Z.length ? 'Fängt ' + Z.map(function (q) { return q.types.map(function (t) { return SAMVS[t]; }).join(', ') + ' bis ' + Math.round(q.r) + ' Felder'; }).join('; ') : 'Fängt noch nichts: erforsche «' + G.TECH_BY.abm3.name + '»';
   }
+  // how much further than at level 1 the ships of a port sail, in percent («Langes Spiel», Game.portRange)
+  const portMore = function (lv) { return Math.round((game.portRange(lv) / game.portRange(1) - 1) * 100); };
+  const portText = function (lv) { const m = portMore(lv); return m ? 'Schiffe fahren ' + m + ' % weiter' + (portMore(lv + 1) > m ? '' : ' (weiter geht es nicht)') : 'Schiffe fahren kurze Wege, jede Stufe 50 % weiter'; };
   function levelText(type, lv, cls) {
     if (type === UT.SAM && game.lang && reOn()) return samText(cls || 0, lv);
     if (game.eco && type === UT.SILO && cls === 1) return G.WELT.slots * lv + ' Plätze für Flugzeuge';
-    if (game.eco && type === UT.PORT) return 'Schickt Handelsschiffe, ' + G.WELT.berth * lv + ' Liegeplätze';
+    if (game.eco && type === UT.PORT) return (game.hafen ? portText(lv) : 'Schickt Handelsschiffe') + ', ' + G.WELT.berth * lv + ' Liegeplätze';
     if (type === UT.CITY) return 'Truppen-Limit +' + (game.lang ? fmtT((game.eco ? G.WELT.cityTroops : G.LANG.cityTroops) * lv) : 25 * lv + 'K');
+    if (type === UT.PORT && game.lang && game.hafen) return portText(lv);
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO && cls === 1) return lv + (lv === 1 ? ' Flug' : ' Flüge') + ' gleichzeitig, ' + (lv < G.LANG.jagdFrom ? 'noch keine Jäger (ab Stufe ' + G.LANG.jagdFrom + ')' : 'Jäger gegen Marschflugkörper' + (lv < G.LANG.srbmFrom ? '' : ' und Kurzstreckenraketen'));
     if (type === UT.SILO) return lv === 1 ? '1 Rakete pro Ladung' : lv + ' Raketen pro Ladung';
@@ -2479,6 +2483,11 @@
     if (!(type === UT.FACTORY || type === UT.PORT || (type === UT.SILO && cls === 1))) return '';
     const one = levelGold(type, cls, tile, lv + 1, up);
     if (type === UT.FACTORY && !game.eco && one <= L.fabGold * 10 * (lv + 1)) return 'Ohne Stadt oder Hafen in der Nähe fast kein Gold';
+    // (a new port: say from which level on it pays, if this place needs further ships)
+    if (type === UT.PORT && !up && game.hafen) for (let at = 2; at <= 7; at++) {
+      const big = levelGold(type, cls, tile, at);
+      if (big > one * 3 * at) return (one ? 'ca. +' + fmt(one * 60) + ' Gold/min' : 'Noch kein Handel') + ', ab Stufe ' + at + ' ca. +' + fmt(big * 60);
+    }
     if (!one) return type === UT.PORT ? 'Noch kein Handel: kein fremder Hafen in Reichweite' : 'Noch kein Handel: kein Ziel in Reichweite';
     let v = one - (up ? levelGold(type, cls, tile, lv, up) : 0);
     v = Math.max(0, v); return 'ca. +' + fmt(v * 60) + ' Gold/min (' + fmt(v) + '/s)';
@@ -4272,11 +4281,11 @@
     const L = G.LANG, city = u.type === UT.CITY, pays = city || u.type === UT.FACTORY || u.type === UT.PORT || (u.type === UT.SILO && u.cls === 1);
     const top = Math.min(G.maxLevel(u.type), u.level + 5);
     if (top <= u.level) return '';
-    let s = '<table class="lvtab"><tr><th>Stufe</th>' + (pays ? '<th>Gold/min' + (city ? '' : ' ca.') + '</th><th>Gold/s</th>' : '') + (city ? '<th>Truppen</th>' : '') + '<th>Preis</th></tr>';
+    let s = '<table class="lvtab"><tr><th>Stufe</th>' + (pays ? '<th>Gold/min' + (city ? '' : ' ca.') + '</th><th>Gold/s</th>' : '') + (city ? '<th>Truppen</th>' : '') + (u.type === UT.PORT ? '<th>Weite</th>' : '') + '<th>Preis</th></tr>';
     for (let l = u.level; l <= top; l++) {
       const g = pays ? levelGold(u.type, u.cls || 0, u.tile, l, u) : 0, txt = city ? num : fmt;
       s += '<tr' + (l === u.level ? ' class="now"' : '') + '><td>' + l + '</td>' + (pays ? '<td class="g">+' + txt(g * 60) + '</td><td class="g">+' + txt(g) + '</td>' : '') +
-        (city ? '<td>+' + (game.eco ? fmtT(G.WELT.cityTroops * l) : num(L.cityTroops / 10 * l)) + '</td>' : '') + '<td>' + (l === u.level ? 'jetzt' : fmt(game.upCost(h, u, l - u.level - 1))) + '</td></tr>';
+        (city ? '<td>+' + (game.eco ? fmtT(G.WELT.cityTroops * l) : num(L.cityTroops / 10 * l)) + '</td>' : '') + (u.type === UT.PORT ? '<td>' + (l > 1 ? '+' + portMore(l) + ' %' : 'kurz') + '</td>' : '') + '<td>' + (l === u.level ? 'jetzt' : fmt(game.upCost(h, u, l - u.level - 1))) + '</td></tr>';
     }
     s += '</table>';
     if (pays && !city && levelGold(u.type, u.cls || 0, u.tile, u.level, u) <= (u.type === UT.FACTORY && !game.eco ? L.fabGold * 10 * u.level : 0)) s += '<small class="hint">' + (u.type === UT.FACTORY ? 'Keine Stadt und kein Hafen in Reichweite: es fahren keine Züge.' : 'Kein Handelspartner in Reichweite.') + '</small>';

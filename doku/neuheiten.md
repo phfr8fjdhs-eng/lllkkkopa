@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 326 | 27.12. | Schiffe fahren mit jeder Hafenstufe weiter | Ein Hafen der Stufe 2 handelt mit Seeland; an der Küste steht das Gold, die Karte des Hafens zeigt die Weite pro Stufe |
 | 325 | 27.12. | Rework: Krieg kostet laufend, und du kaufst auch ältere Jets | F-4, F-15 und F-117 werden gekauft, eine Rakete kommt und wird abgewehrt, der F-117 fliegt los |
 | 324 | 27.12. | Rework: Bomben fallen aus dem Flugzeug, Abfangjäger fliegen ruhig | Bomber, Jäger und Zerstörer greifen an, dazwischen starten Abfangjäger gegen einen Bomber |
 | 323 | 27.12. | Rework: Hangar, du siehst, welcher Jet wo steht | Ein F-16 zieht auf den anderen Flugplatz um und zurück, dann startet ein gewählter Bomber |

@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Schiffe fahren mit jeder Hafenstufe 50 % weiter (27.12.2026, Szene 326, Langes Spiel und Rework)
+Blackout: «50 % geht er weiter, dann 100 % eine Stufe höher, dann 150 und dann 200, 250, 300».
+- `portRange` im Langen Spiel: Stufe 1 wie bisher, jede Stufe + 50 % (`G.LANG.portStep`), höchstens + 300 % ab Stufe 7 (die Weite des Containerschiffs). Vorher doppelt so weit erst ab Stufe 3, viermal ab Stufe 8. Welche Klasse fährt, sagt weiter die Strecke (`shipFor`), Massengutfrachter ab Hafenstufe 2, Containerschiffe ab 4 (`hafenFrom`).
+- Anzeige: Spalte «Weite» in der Liste der Stufen, «Schiffe fahren 50 % weiter» in der Karte des Hafens; vor dem Bauen steht, ab welcher Stufe es sich an dieser Stelle lohnt.
+- Gemessen (`test/land.js`, Erde, 40 min, Startwert 5, vorher und nachher): Das mittlere Reich verdient fast gleich viel (Minute 8 12,6 statt 12,5 Mio, Minute 24 113 statt 114, Minute 40 467 statt 489), Seehandel aller Reiche in Minute 8 261 statt 212 Mio, in Minute 40 4,8 statt 5,0 Mrd. Kriege 74 statt 73.
+- **Nicht dabei:** der Schutz «12 Minuten Aufbauphase» (Zweig `claude/haefen-stufe-2`, auf dem alten Stand). Er widerspricht «Keine Zeitsperren» in `welt.md`; seit `ripe` fangen Nationen ohnehin erst mit genug Wirtschaft eigene Kriege an.
+
 ## «Rework» ist das Spiel, Nebel immer an (27.12.2026, Pixel-Version)
 Blackout: Das Rework soll das offizielle Spiel sein, «wie bisher» gibt es nicht mehr, und der Nebel ist immer drin.
 - Auf dem Startbildschirm der Pixel-Version ist die Wahl «Wie bisher / Rework (Test)» weg, ebenso das Häkchen «Rework (Test)» in den Einstellungen. Die Pixel-Version startet immer mit «Rework» (`src/07_ui.js`, gleich nach dem Laden der Einstellungen).
