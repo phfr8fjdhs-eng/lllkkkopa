@@ -4,6 +4,17 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Rework: Front, wer wen angreift, Schiffe, Raketen (27.12.2026, Szenen 327 und 328)
+Lenno: Die Grenze soll aussehen wie bei OpenFront, ohne leere Vierecke und Klumpen; man merkt nicht, dass man angegriffen wird; Schiffe hängen am Hafen, springen, drehen zu langsam; Raketen kommen irgendwo heraus; Ausbauten der Schiffe soll man sehen. Die Verteidigung bleibt vorerst.
+- **Front** (`src/06a_front.js`, `ROUGH`): Kanten genau den Feldern entlang, rückt Feld für Feld vor. Reste, um die die Front herumgeht, verschwinden sofort. Ohne Grafikkarte bleibt der alte, runde Weg.
+- **Wer wen angreift** (`src/06x_kampf.js`, neu): Pfeile entlang der Front (rot: ich werde angegriffen, hell: ich greife an), pro Gegner ein Schild mit Flagge, Name und Truppen. Liegt der Angriff ausserhalb des Bilds, steht am Rand «X greift an»; antippen fliegt hin.
+- **Bots** haben im Rework eigene, matte Farbtöne (`addPlayer`). Vorher waren alle gleich grau, eine Grenze zwischen zwei Bots sah aus wie ein Strich im selben Land.
+- **Schiffe** (`src/06r_fahrt.js`, neu geschrieben): Das gezeigte Schiff fährt immer auf einem gezeichneten Kurs mit echten Bögen. Es kommt mit dem Bug voran aus dem Hafen und wird bis an den Kai gezeigt. Nur Anzeige, das Spiel rechnet wie vorher.
+- **Raketen** (`src/06q_flug.js`): starten genau am Schiff oder Jet, der schiesst (`u.by`), auch wenn dieser gerade nicht im Bild war.
+- **Schiffsmodelle** (`src/06n_oben.js`, `O.model`): jedes Modell hat sein eigenes Bild, 17 insgesamt.
+- Geprüft: `seegang.js`, `fahrt.js`, `kueste.js`, `front.js`, `frontstand.js`, `gl.js`, `worker.js`, `oben.js`, `schnell.js`. Mit `?rework=0` sind die Bilder gleich wie auf `main` (`pixgleich.js`). Nicht geprüft: ein echter PC mit Grafikkarte.
+- `test/forschung.js` brach auch auf `main` ab, seit Rework immer an ist; der Test prüft die alte Forschung und öffnet die Seite jetzt mit `rework=0`.
+
 ## Schiffe fahren mit jeder Hafenstufe 50 % weiter (27.12.2026, Szene 326, Langes Spiel und Rework)
 Blackout: «50 % geht er weiter, dann 100 % eine Stufe höher, dann 150 und dann 200, 250, 300».
 - `portRange` im Langen Spiel: Stufe 1 wie bisher, jede Stufe + 50 % (`G.LANG.portStep`), höchstens + 300 % ab Stufe 7 (die Weite des Containerschiffs). Vorher doppelt so weit erst ab Stufe 3, viermal ab Stufe 8. Welche Klasse fährt, sagt weiter die Strecke (`shipFor`), Massengutfrachter ab Hafenstufe 2, Containerschiffe ab 4 (`hafenFrom`).

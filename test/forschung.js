@@ -18,7 +18,7 @@ const must = (ok, what) => { if (!ok) { fails.push(what); console.log('FEHLER', 
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(() => { const c = JSON.parse(localStorage.getItem('grenzland.v1') || '{}'); c.mode = 'lang'; localStorage.setItem('grenzland.v1', JSON.stringify(c)); });
-    await page.goto('file://' + path.join(__dirname, '..', 'build', file) + '?karte=welt&worker=0');
+    await page.goto('file://' + path.join(__dirname, '..', 'build', file) + '?karte=welt&worker=0&rework=0');
     await page.waitForTimeout(800);
     await page.click('#fStart');
     await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 60000 });

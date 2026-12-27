@@ -16849,7 +16849,7 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
   // and leaves hardly any loose tiles. And a cell of the loser the front ran past for a moment grew to 5.5 times its weight as its last
   // neighbour fell: a square that popped up. A cell among others weighs more now only if it lies there for good (LONE
   // ms), or if it was taken there (a landing): the flags ALONE (its owner now) and WAS (the one before) in the duration
-  const ROUGH = { r: 1, a: 1.5, p: 6 }, LONE = 2500, ALONE = 0x8000, WAS = 0x4000, DUR = 0x3fff;
+  const ROUGH = { r: 1, a: 1.2, p: 6 }, LONE = 2500, ALONE = 0x8000, WAS = 0x4000, DUR = 0x3fff;
   const rework = function () { return !!(G.PIX_STYLE && G.PIX_STYLE.rework); };
 
   // The state on the page. cells: per cell owner now, owner before, start (ms & 65535), duration (0: at rest)
@@ -31679,7 +31679,7 @@ G.OBEN_FNS[1]();
   let game = null, sides = new Map(), at0 = 0, last = 0;
   const within = G.within;
   // one side of the war: all attacks of `from` on `to` as one
-  const side = function (key) { let s = sides.get(key); if (!s) { s = { key: key, foe: null, inc: false, troops: 0, want: 0, spots: new Map(), born: 0, bx: 0, by: 0, any: false, lab: null }; sides.set(key, s); } return s; };
+  const side = function (key) { let s = sides.get(key); if (!s) { s = { key: key, foe: null, inc: false, troops: 0, want: 0, spots: new Map(), born: 0, bx: 0, by: 0, any: false, lab: null, live: false, list: [] }; sides.set(key, s); } return s; };
   function gather(g, h, z, now) {
     for (const s of sides.values()) { s.live = false; s.troops = s.want = 0; s.list = []; }
     const add = function (at, inc) {

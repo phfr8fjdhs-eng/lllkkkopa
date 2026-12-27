@@ -13807,7 +13807,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // and leaves hardly any loose tiles. And a cell of the loser the front ran past for a moment grew to 5.5 times its weight as its last
   // neighbour fell: a square that popped up. A cell among others weighs more now only if it lies there for good (LONE
   // ms), or if it was taken there (a landing): the flags ALONE (its owner now) and WAS (the one before) in the duration
-  const ROUGH = { r: 1, a: 1.5, p: 6 }, LONE = 2500, ALONE = 0x8000, WAS = 0x4000, DUR = 0x3fff;
+  const ROUGH = { r: 1, a: 1.2, p: 6 }, LONE = 2500, ALONE = 0x8000, WAS = 0x4000, DUR = 0x3fff;
   const rework = function () { return !!(G.PIX_STYLE && G.PIX_STYLE.rework); };
 
   // The state on the page. cells: per cell owner now, owner before, start (ms & 65535), duration (0: at rest)

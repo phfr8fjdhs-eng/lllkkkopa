@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 328 | 27.12. | Rework: Schiffe fahren sauber, und jedes Modell sieht anders aus | Alle Modelle nebeneinander, dazwischen fahren Schiffe aus dem Hafen und zurück |
+| 327 | 27.12. | Rework: Du siehst, wer dich angreift, und die Front ist sauber | Westland greift an (rote Pfeile, rotes Schild), du greifst Ostland an (helle Pfeile, dunkles Schild) |
 | 326 | 27.12. | Schiffe fahren mit jeder Hafenstufe weiter | Ein Hafen der Stufe 2 handelt mit Seeland; an der Küste steht das Gold, die Karte des Hafens zeigt die Weite pro Stufe |
 | 325 | 27.12. | Rework: Krieg kostet laufend, und du kaufst auch ältere Jets | F-4, F-15 und F-117 werden gekauft, eine Rakete kommt und wird abgewehrt, der F-117 fliegt los |
 | 324 | 27.12. | Rework: Bomben fallen aus dem Flugzeug, Abfangjäger fliegen ruhig | Bomber, Jäger und Zerstörer greifen an, dazwischen starten Abfangjäger gegen einen Bomber |

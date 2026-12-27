@@ -10,7 +10,7 @@
   let game = null, sides = new Map(), at0 = 0, last = 0;
   const within = G.within;
   // one side of the war: all attacks of `from` on `to` as one
-  const side = function (key) { let s = sides.get(key); if (!s) { s = { key: key, foe: null, inc: false, troops: 0, want: 0, spots: new Map(), born: 0, bx: 0, by: 0, any: false, lab: null }; sides.set(key, s); } return s; };
+  const side = function (key) { let s = sides.get(key); if (!s) { s = { key: key, foe: null, inc: false, troops: 0, want: 0, spots: new Map(), born: 0, bx: 0, by: 0, any: false, lab: null, live: false, list: [] }; sides.set(key, s); } return s; };
   function gather(g, h, z, now) {
     for (const s of sides.values()) { s.live = false; s.troops = s.want = 0; s.list = []; }
     const add = function (at, inc) {
