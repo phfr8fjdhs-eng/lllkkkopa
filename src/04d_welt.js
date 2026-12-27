@@ -30,7 +30,7 @@
     // ---------- goods ----------
     share: 0.35,                     // so much of the price of arms is material (steel or electronics)
     buy: 1.25, sell: 0.8, deal: 1,   // world market: buying, selling; a contract, times the price of the good
-    store: 30e6, storeMin: 5,     // room: store + so many minutes of the own yield
+    store: 30e6, storeMin: 5,     // room: store + so many minutes of what is made or used (the larger one): a big fleet has a big store
     dealTicks: 6000,                 // a contract runs ten minutes, then again by itself
     // ---------- running costs (gold value of oil a minute, share of the price) ----------
     keep: 0.01,                      // a plane costs a hundredth of its price a minute: crew, parts, hangar
@@ -309,7 +309,7 @@
       }
     }
   };
-  Game.prototype.storeOfGood = function (p, k) { return (W_.store + flow(p)[k] * W_.storeMin) * (this.has(p, 'lager') ? 2 : 1); };
+  Game.prototype.storeOfGood = function (p, k) { const f = flow(p); return (W_.store + Math.max(f[k], f['u' + k]) * W_.storeMin) * (this.has(p, 'lager') ? 2 : 1); };
   // burn oil worth n (0: nothing left and no gold for more)
   Game.prototype.burnOil = function (p, n) {
     if (p.type === PT.HUMAN && this.opts.infiniteGold) return true;

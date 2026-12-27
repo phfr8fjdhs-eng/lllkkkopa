@@ -96,7 +96,7 @@ Lenno: «jetzt ist egal, was man hat». Darum wirkt, was im Lager liegt (`p.vorr
 ### Handel nur mit Verbindung
 Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht. Der **Flugplatz** (Szene 334) schickt Frachtflugzeuge zu fremden Flugplätzen und Städten in seinem blauen Kreis. Hängt er an der Bahn, bringt ihm die Fabrik mehr Fracht.
 
-- **Lager:** Was nicht hineinpasst, wird zu 80 % des Weltpreises verkauft. Automatisch gekauft wird zu 125 %.
+- **Lager:** Platz für 30 Mio und 5 Minuten von dem, was man macht oder braucht (das Grössere). Wer eine grosse Flotte hat, kann also auch viel auf einmal kaufen. Was nicht hineinpasst, wird zu 80 % des Weltpreises verkauft. Automatisch gekauft wird zu 125 %.
 - **Weltpreis** (`ecoMarket`, alle 10 s): steigt, wenn mehr gebraucht als gemacht wird, zwischen 0,6 und 2,5. Auch die Städte der Welt brauchen jedes Gut ein wenig (`civil`).
 - **Vertrag** (`makeDeal`): Zwei Reiche handeln ein Gut direkt zum Weltpreis, ohne Auf- und Abschlag. Er läuft 10 Minuten und verlängert sich von selbst. Bei Krieg oder Embargo platzt er. Nationen fragen von sich aus an.
 

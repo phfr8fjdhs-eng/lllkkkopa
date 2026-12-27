@@ -5902,7 +5902,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       allow: ALL, quest: none, cam: [146, 74, 40],
       events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }],
         [1, function (Q) {
-          const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+          const g = Q.g, p = Q.me; p.autoB = 1; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
           for (let i = 0; i < 5; i++) { const u = Q.ship(p, 140 + i * 5, 72, 0), v = Q.ship(p, 140 + i * 5, 76, 1); if (u) { u.mk = i + 1; u.hp = g.shipFull(u); } if (v) { v.mk = i + 1; v.hp = g.shipFull(v); } }
           for (let i = 0; i < 3; i++) { const c = Q.ship(p, 142 + i * 6, 67, 3); if (c) { c.mk = i + 1; c.hp = g.shipFull(c); } }
         }]],
