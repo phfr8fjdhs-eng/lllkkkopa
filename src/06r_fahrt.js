@@ -81,7 +81,8 @@
     const path = u.path, S = g.S || 1, war = u.type === UT.WARSHIP, R = (war ? CIRCLE[u.cls || 0] || 4 : u.type === UT.TRADE ? 3.4 : 1.8) * S; let x, y, want, run = false;
     if (path && path.length > 1 && path[u.pi] === u.tile) {
       const n = path.length - 1, dir = u.retreat ? -1 : 1, f0 = u.pi + dir * ((u.mv || 0) + (u.st === g.ticks ? alpha * (u.sr || g.pace) : 0)), f = f0 < 0 ? 0 : f0 > n ? n : f0;
-      if (s.path !== path) { s.path = path; s.p = way(g, u); }
+      if (s.path !== path) { s.path = path; s.p = way(g, u); s.f = undefined; }
+      s.to = f; s.dir = dir;
       F.at(s.p, f, A); x = A.x; y = A.y; run = dir > 0 ? f < n - 0.01 : f > 0.01;
       F.at(s.p, f - 1.5, A); F.at(s.p, f + 1.5, B); if (Math.abs(B.x - A.x) + Math.abs(B.y - A.y) > 0.05) want = Math.atan2((B.y - A.y) * dir, (B.x - A.x) * dir);
       const k = R * 3 + 4 * S, e = f + dir * k, over = dir > 0 ? Math.max(0, e - n) : Math.max(0, -e), h = want === undefined ? s.a : want; F.at(s.p, e, GO); if (over > 0) { GO.x += Math.cos(h) * over; GO.y += Math.sin(h) * over; }
@@ -93,6 +94,8 @@
     if (want === undefined) want = s.a;
     if (fresh || gone || Math.hypot(s.x - x, s.y - y) > 60 * S) { s.x = x; s.y = y; s.a = want; s.w = 0; s.v = s.tv = 0; s.go = run ? 1 : 0; s.hn = 0; s.av = s.wav = 0; s.sl = s.wsl = 1; s.first = true; }
     else if (dt > 0) {
+      if (shore(g, s, R, S)) { along(s, x, y, S, dt, run); s.run = run; s.tx = x; s.ty = y; trail(u, s, S); return; }
+      s.f = undefined;
       const v0 = Math.min(Math.hypot(x - s.tx, y - s.ty) / dt, 30 * S); if (s.first && run) { s.v = s.tv = v0; s.first = false; } else s.tv += (v0 - s.tv) * (1 - Math.exp(-dt * 1.6));
       s.av += (s.wav - s.av) * (1 - Math.exp(-dt * (Math.abs(s.wav) > Math.abs(s.av) ? 1.5 : 0.5))); s.sl += (s.wsl - s.sl) * (1 - Math.exp(-dt * 2));
       const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n, k3 = 1 - Math.exp(-h * 2.6);
@@ -112,13 +115,45 @@
       ashore(g, s, x, y, dt, S);
     }
     s.run = run; s.tx = x; s.ty = y;
-    if (!s.hn || Math.hypot(s.x - s.h[2 * s.hi], s.y - s.h[2 * s.hi + 1]) > 0.5 * S) { s.hi = (s.hi + 1) % HN; s.h[2 * s.hi] = s.x; s.h[2 * s.hi + 1] = s.y; if (s.hn < HN) s.hn++; } u.va = s.a; u.vx = s.x; u.vy = s.y;
+    trail(u, s, S);
   };
+  // where it is shown, and the points it has passed
+  function trail(u, s, S) {
+    if (!s.hn || Math.hypot(s.x - s.h[2 * s.hi], s.y - s.h[2 * s.hi + 1]) > 0.5 * S) { s.hi = (s.hi + 1) % HN; s.h[2 * s.hi] = s.x; s.h[2 * s.hi + 1] = s.y; if (s.hn < HN) s.hn++; } u.va = s.a; u.vx = s.x; u.vy = s.y;
+  }
+  // 27.12.2026 (Lenno: «newly bought ships teleport about, above all near the coast»; test/kueste.js): with land so near that
+  // its turning circle does not fit, a ship steered freely ran ashore and was pulled back by up to 46 fields a second. There
+  // it now keeps to its way like a train to its rails, at its own pace: a new course is turned to first, almost lying still
+  // (as with tugs in a harbour), then it makes up for what it lost. In open water it is steered freely as before
+  const shore = function (g, s, R, S) {
+    const m = g.map && g.map.mag, L = g.map && g.map.land; if (!m || !s.p) return s.rail = false;
+    const t = Math.round(s.y) * g.W + Math.round(s.x), d = L[t] > 0 ? 0 : m[t];
+    return s.rail = d < (s.rail ? 1 : 0.6) * R + 2 * S;
+  };
+  function along(s, x, y, S, dt, run) {
+    const p = s.p, n = p.length / 2 - 1, to = s.to;
+    // where on its way it is: the nearest point to where it is shown, looked for once per way
+    if (s.f === undefined) {
+      let b = 1e18; const i0 = Math.max(0, Math.floor(to - 160 * S)), i1 = Math.min(n, Math.ceil(to + 160 * S));
+      for (let i = i0; i <= i1; i++) { const d = (p[2 * i] - s.x) * (p[2 * i] - s.x) + (p[2 * i + 1] - s.y) * (p[2 * i + 1] - s.y); if (d < b) { b = d; s.f = i; } }
+    }
+    const v0 = Math.min(Math.hypot(x - s.tx, y - s.ty) / dt, 30 * S); s.tv += (v0 - s.tv) * (1 - Math.exp(-dt * 1.6)); s.first = false;
+    F.at(p, s.f, A); let ox = s.x - A.x, oy = s.y - A.y;   // beside its way: it closes in slowly
+    const q = 3 * S, i0 = Math.max(0, s.f - q), i1 = Math.min(n, s.f + q); F.at(p, i0, A); F.at(p, i1, B); const gx = B.x - A.x, gy = B.y - A.y, one = Math.max(0.5, Math.hypot(gx, gy) / Math.max(0.1, i1 - i0));
+    const left = to - s.f, sg = Math.abs(left) > 0.5 ? Math.sign(left) : s.dir, lag = Math.abs(left) * one;
+    let d = lag > 0.6 * S || run ? norm(Math.atan2(gy * sg, gx * sg) - s.a) : 0; d = d > 0.05 ? d - 0.05 : d < -0.05 ? d + 0.05 : 0; const face = Math.max(0, Math.cos(d));
+    const w = Math.max(-0.6, Math.min(0.6, d * 1.3)); s.w += (w - s.w) * (1 - Math.exp(-dt * 2.6));
+    const ask = Math.min(lag * 0.8, Math.min(s.tv * 1.7 + 0.8 * S + Math.max(0, lag - 12 * S) * 0.15, s.tv + lag * 0.25)) * face * face * s.sl;
+    s.v += (ask - s.v) * (1 - Math.exp(-dt * (ask > s.v ? 1.3 : 2.4))); s.sl += (s.wsl - s.sl) * (1 - Math.exp(-dt * 2));
+    s.a = norm(s.a + s.w * dt); s.f += sg * Math.min(Math.abs(left), s.v * dt / one);
+    const o = Math.hypot(ox, oy), k = o > 0 ? Math.max(0, 1 - Math.min(o * 0.8, 0.6 * S + 0.5 * s.v) * dt / o) : 0; F.at(p, s.f, A); s.x = A.x + ox * k; s.y = A.y + oy * k;
+    s.go += ((s.v > 0.4 * S ? 1 : 0) - s.go) * (1 - Math.exp(-dt * 1.6));
+  }
   // never over land: back towards the simulation's place, which is at sea
   function ashore(g, s, x, y, dt, S) {
     const L = g.map && g.map.land, W = g.W; if (!L) return; const dry = function (x, y) { return L[Math.round(y) * W + Math.round(x)] > 0; };
     if (dry(x, y) || (!dry(s.x, s.y) && !dry(s.x + Math.cos(s.a) * 1.3 * S, s.y + Math.sin(s.a) * 1.3 * S))) return;
-    let e = 1 - Math.exp(-dt * 3); if (dry(s.x, s.y)) e = Math.max(e, 0.12); s.x += (x - s.x) * e; s.y += (y - s.y) * e;
+    const l = Math.hypot(x - s.x, y - s.y) || 1, e = Math.min(1 - Math.exp(-dt * 3), (4 * S + s.v) * dt / l); s.x += (x - s.x) * e; s.y += (y - s.y) * e;
   }
   // how much it is under way (0 lying, 1 at speed: eased, for the wake)
   F.speed = function (u) { const s = ST.get(u); return s ? s.go : 0; };

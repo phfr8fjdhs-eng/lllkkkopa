@@ -2263,7 +2263,7 @@
 
   // ---------- sea routes, worked on a little every step ----------
   Game.prototype.requestPath = function (src, dst, cb, urgent, shy, near) {
-    const job = { src: src, dst: dst, cb: cb, shy: !!shy }, q = near ? this.nearQ : this.pathQ;
+    const job = { src: src, dst: dst, cb: cb, shy: !!shy, urgent: !!urgent }, q = near ? this.nearQ : this.pathQ;
     if (urgent) q.unshift(job); else q.push(job);
   };
   // Sea routes are worked out a slice per tick, in two lanes. A merchant's route across an ocean
@@ -2341,6 +2341,10 @@
         const job = this[slot];
         this[slot] = null;
         if (pf.state === 1) job.cb(pf.result());
+        // («Rework», 27.12.2026, Lenno: «calling ships home over a long way does not work»: the short lane searches a
+        // window round both ends. Where the way leads out of it, round Spain from Hamburg to Istanbul, the search ran
+        // dry and said «no way», for good; now the long lane takes it, an order of the player's first)
+        else if (this.rework && pf.cap) { if (job.urgent) this.pathQ.unshift(job); else this.pathQ.push(job); }
         else if (pf.gaveUp) this.pathQ.push(job);   // not a short hop: the long lane takes it
         else job.cb(null);
       }
