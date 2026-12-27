@@ -245,7 +245,9 @@
   F.mouth = function (g, u) {
     let v = null; for (const e of g.units) if (e.id === u.by) { v = e; break; } if (!v) return null;
     if (v.type === UT.WARSHIP) return G.Rework && G.Rework.boxAt ? G.Rework.boxAt(g, v) : v.vx === undefined ? null : { x: v.vx, y: v.vy };
-    const s = P.get(v); return s && s.x !== undefined ? s : null;
+    // (27.12.2026: a plane outside the picture is not posed: then its missile came out of where it was seen last)
+    let s = P.get(v); if (G.isPlane(v.type) && F.now !== undefined && (!s || F.now - (s.seenAt || 0) > 120)) { F.plane(g, v, 0, F.now); s = P.get(v); }
+    return s && s.x !== undefined ? s : null;
   };
   const bump = function (p, a, b, c) { return p <= a || p >= c ? 0 : p < b ? smooth((p - a) / (b - a)) : 1 - smooth((p - b) / (c - b)); };
   F.shotAt = function (g, u, p, o) {
@@ -278,8 +280,12 @@
   F.rocket = function (g, u, away) {
     let m = M.get(u); if (m && !(m.hold && away < m.hold)) return m;
     if (m || !(g.structAt && g.structAt.get(Math.round(u.sy) * g.W + Math.round(u.sx)))) {   // out of a submarine: up first, a hatch opens, then it comes
-      if (!m && u.owner && u.owner.units && G.Rework.tube) for (const w of u.owner.units) if (w.type === UT.WARSHIP && w.active && Math.abs(w.x - u.sx) + Math.abs(w.y - u.sy) < 12 * (g.S || 1)) { m = { x: 0, y: 0, silo: true, hold: Math.min(1.3, 0.045 * u.dist / u.speed), ship: w }; M.set(u, m); break; }
-      if (m) { const q = G.Rework.tube(g, m.ship, u, away); m.x = q.x - u.sx; m.y = q.y - u.sy; return m; }
+      if (!m && u.owner && u.owner.units && G.Rework.tube) {
+        // the very boat that fired (u.by), else the nearest (until 27.12.2026 the first ship round about: it came out of an escort)
+        let v = null, b = 12 * (g.S || 1); for (const w of u.owner.units) if (w.type === UT.WARSHIP && w.active) { if (w.id === u.by) { v = w; break; } const d = Math.abs(w.x - u.sx) + Math.abs(w.y - u.sy) + (w.cls === 2 ? 0 : 6); if (d < b) { b = d; v = w; } }
+        if (v) { m = { x: 0, y: 0, silo: true, hold: Math.min(1.3, 0.045 * u.dist / u.speed), ship: v }; M.set(u, m); }
+      }
+      if (m) { const q = m.ship.cls === 2 ? G.Rework.tube(g, m.ship, u, away) : G.Rework.boxAt(g, m.ship) || m.ship; m.x = q.x - u.sx; m.y = q.y - u.sy; return m; }
     }
     const v = g.structAt && g.structAt.get(Math.round(u.sy) * g.W + Math.round(u.sx)), q = v && v.type === UT.SILO && !v.cls && G.Rework.hole ? G.Rework.hole(g, v, u) : null;
     if (q || !v || !G.Rework.near) { m = { x: q ? q[0] : 0, y: q ? q[1] : 0, silo: !!q }; M.set(u, m); return m; }

@@ -443,21 +443,22 @@
   }
   const SURF = new WeakMap();   // a submarine: how far it has come up (0 dived, 1 at the surface) and when that was worked out
   // a ship at (x, y) heading a; h: the player at the screen
+  R.dim = 1;
   R.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
     soften();
     const kind = R.kind(u), L = R.len(kind, zz), near = L > 26, run = !!(u.path && u.pi < u.path.length - 1);
     ctx.imageSmoothingEnabled = true;
-    let up = 1;
+    let up = 1; const D = R.dim;   // (fading in or out at its quay)
     if (kind === 'war2') {
       const want = u.shown > g.ticks || u.repair || !run ? 1 : 0; let s = SURF.get(u);
       if (!s) { s = { v: want, t: now }; SURF.set(u, s); }
       const dt = within(now - s.t, 0, 100); s.t = now; s.v = want > s.v ? Math.min(1, s.v + dt / 1000) : Math.max(0, s.v - dt / 2200); up = s.v;
       if (near && up > 0.02 && up < 0.98) { const q = Math.sin(Math.PI * up); soft(ctx, 'foam', x, y, L * (0.5 + 0.25 * up), 0.75 * q); for (let i = 0; i < 7; i++) soft(ctx, 'white' + i % 3, x + Math.cos(a) * L * (rnd(u.id, i) - 0.5) * 0.9 + (rnd(i, 3) - 0.5) * L * 0.16, y + Math.sin(a) * L * (rnd(u.id, i) - 0.5) * 0.9, L * 0.07 * (1 + rnd(i, now >> 7)), 0.5 * q); }
     }
-    if (L > 13 && up > 0.1) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
+    if (L > 13 && up > 0.1) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * D * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
     const p = u.owner;
-    if (up < 1) { ctx.globalAlpha = 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = 0.3 + 0.7 * up; }
-    else { ctx.globalAlpha = 0.3; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = 1; }
+    if (up < 1) { ctx.globalAlpha = D * 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = D * (0.3 + 0.7 * up); }
+    else { ctx.globalAlpha = 0.3 * D; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = D; }
     show(ctx, kind, p, x, y, L, a, dpr);
     ctx.globalAlpha = 1;
     // the jets waiting on the carrier's deck, as many as could start now

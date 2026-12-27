@@ -1236,6 +1236,7 @@
     const u = this.newUnit(type, p, silo.tile);
     u.dst = tile; u.sx = u.x; u.sy = u.y; u.dx = tile % W; u.dy = (tile / W) | 0;
     u.dist = Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy));
+    if (this.eco) u.by = silo.id;   // (for the picture: which boat it leaves)
     u.prog = 0; u.speed = this.R.nukeSpeed * (type === UT.SRBM ? G.LANG.srbmSpeed : G.lowFly(type) ? 1.6 : 1) * (this.lang ? this.weaponPace(p, type) : 1); u.tid = this.owner[tile]; u.sam = false; u.delay = 0;
     this.addUnit(u);
     this.fx.push({ k: 'launch', x: u.x, y: u.y, mine: p === this.human });

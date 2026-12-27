@@ -1568,7 +1568,7 @@
     const g = this.game;
     if (!g) return;
     if (g.lang) { this.fogScan(now); if (G.PixWorld) this.fogShow(now); else this.drawFog(ctx, g, z, ox, oy); } else { FOG = null; this.fogGrid = null; }
-    NOW = now;
+    NOW = now; if (G.Flug) G.Flug.now = now;
     // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
     // with the landscape (src/06j_pixworld.js): one art pixel for map, buildings and ships (z / K
     // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
@@ -1604,6 +1604,7 @@
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
@@ -4743,6 +4744,7 @@
     // their tile; when they come into sight they take their heading at once, without easing in.
     // Troop boats that concern you always get it, their whole course is drawn.
     const h = g.human, m = 30 + 12 * shipPx(zz) + 4 * z;
+    if (RL && G.Fahrt) G.Fahrt.frame(g);
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || (ty !== UT.WARSHIP && ty !== UT.TRANSPORT && ty !== UT.TRADE)) continue;
@@ -4984,7 +4986,9 @@
     L.sort(byVy);
     for (let i = 0; i < L.length; i++) {
       const u = L[i];
+      if (G.Fahrt) G.Real.dim = G.Fahrt.fade(u, now);
       RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, zz, dpr, now);
+      G.Real.dim = 1;
       HULL.add(u);
     }
     ctx.imageSmoothingEnabled = false;

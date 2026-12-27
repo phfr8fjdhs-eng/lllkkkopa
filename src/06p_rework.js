@@ -130,8 +130,9 @@
     return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a });
   }
   const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1, cas: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
+  let GAME = null, MK = 0;   // the model of the warship that is just being drawn (u.mk), 0: the common picture
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
-    const l = O.UNITS[kind]; if (!l) return false;
+    const l = O.UNITS[kind]; if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
     if (sh === 1) return true;   // on the water: in the picture
     const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeFor(U * dpr), undefined, !!FLY[kind]);
     if (!e) return false;
@@ -141,10 +142,10 @@
   // the picture of a model for the windows (nose up), w pixels wide: an <img>; '' where there is none
   const ART = { jaeger: 'fighter', bomber: 'bomber', tarnb: 'stealth' }, HULL = { zerst: 'war0', schlacht: 'war1', uboot: 'war2', traeger: 'war3', wtower: 'war4' }, PIC = new Map();
   W.pic = function (line, mk, p, w) {
-    const ship = HULL[line], k = ship ? ship : (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
+    const ship = HULL[line], k = ship ? O.model(ship, mk) : (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
     const id = k + ownKey(p); let u = PIC.get(id);
     if (!u) {
-      const q = O.unit(k, ship ? -Math.PI / 5 : -Math.PI / 2, true), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ship ? Math.round(O.UNITS[k] * 0.92) : ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
+      const q = O.unit(k, ship ? -Math.PI / 5 : -Math.PI / 2, !ship), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ship ? Math.round(O.UNITS[k] * 0.92) : ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
       m.getContext('2d').drawImage(cv, Math.round((n - q.w) / 2), Math.round((n - q.h) / 2)); if (PIC.size > 60) PIC.clear(); PIC.set(id, u = m.toDataURL());
     }
     return '<img class="mpic" alt="" width="' + w + '" height="' + w + '" src="' + u + '">';
@@ -193,14 +194,15 @@
     if (u.fit === 'jagd') thing(ctx, 'rotor', X(q[0], q[1]), Y(q[0], q[1]), u.target ? now / 38 : 0.4, 12, null, U * q[2] * 0.85, dpr, undefined, true);
   }
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
+  const turretsOf = function (g, u, kind) { return g && g.eco && u.cls < 4 && O.TURRETS[O.model(kind, u.mk)] || O.TURRETS[kind]; };
   W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
-    const far = farOf(zz), al0 = ctx.globalAlpha;
+    GAME = g; const far = farOf(zz), al0 = ctx.globalAlpha;
     if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
-    const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u), l = O.UNITS[kind], U = L / l, d = U * dpr;
+    MK = g.eco && u.type === UT.WARSHIP && u.cls < 4 ? u.mk || 1 : 0; const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u); MK = 0; const l = O.UNITS[kind], U = L / l, d = U * dpr;
     if (u.type !== UT.WARSHIP) return L;
     const S0 = state(u), up0 = d > (S0.up ? 0.33 : 0.37); if (up0 !== S0.up) { S0.up = up0; S0.upAt = now; }   // what moves on it fades in and out, it does not pop up
-    const lf = up0 ? Math.min(1, (now - S0.upAt) / 300) : 1 - (now - S0.upAt) / 300; if (!(lf > 0)) return L; ctx.globalAlpha *= lf;
-    const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = O.TURRETS[kind];
+    const lf = up0 ? Math.min(1, (now - S0.upAt) / 300) : 1 - (now - S0.upAt) / 300; if (!(lf > 0)) return L; ctx.globalAlpha *= lf * R.dim;
+    const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = turretsOf(g, u, kind);
     if (T) {
       // the turrets turn to the enemy, not through their own superstructure, and come back; the one that fires recoils
       const tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, dt = Math.min(0.1, Math.max(0, (now - S.turAt) / 1000)), ft = now - S.fired; S.turAt = now;
@@ -226,7 +228,7 @@
   // Where a ship's shot leaves it, from its middle, in lengths of the ship turned with it: the muzzle of the turret
   // that bears, the battleship's launchers, the submarine's bow. out: { x, y } (screen, from the middle), a: aim
   W.gunAt = function (u, L, aim, out) {
-    const k = R.kind(u), a = u.va || 0, l = O.UNITS[k], T = O.TURRETS[k], S = state(u), U = L / l; let px = l * 0.45, py = 0;
+    const k = R.kind(u), a = u.va || 0, l = O.UNITS[k], T = turretsOf(GAME, u, k), S = state(u), U = L / l; let px = l * 0.45, py = 0;
     if (k === 'war1') { const q = O.BOX[S.box ? 1 : 0]; px = q[0]; py = q[1]; }
     else if (T) { let d = aim - a; d -= TAU * Math.round(d / TAU); S.gun = T.length > 1 && Math.abs(d) > 1.8 ? T.length - 1 : 0; const t = T[S.gun]; out.x = (Math.cos(a) * t[0] + Math.cos(aim) * 9 * t[2]) * U; out.y = (Math.sin(a) * t[0] + Math.sin(aim) * 9 * t[2]) * U; return out; }
     out.x = (Math.cos(a) * px - Math.sin(a) * py) * U; out.y = (Math.sin(a) * px + Math.cos(a) * py) * U; return out;

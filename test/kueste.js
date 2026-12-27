@@ -8,7 +8,7 @@
 const fs = require('fs'), path = require('path'), root = path.resolve(process.env.ROOT || path.join(__dirname, '..')), src = path.join(root, 'src');
 for (const f of ['00_util', '01_map', '02_path', '03_game', '03c_res', '03b_posture', '04_units', '04b_rail', '04c_lang', '04d_welt', '04e_stufen', '04f_waffen', '04g_front', '04h_handel', '04i_invest', '05_ai', '05c_weltai']) require(path.join(src, f + '.js'));
 globalThis.G.Rework = { on: true };
-(0, eval)(fs.readFileSync(path.join(src, '06r_fahrt.js'), 'utf8'));
+(0, eval)(fs.readFileSync(path.join(src, '06q_flug.js'), 'utf8')); (0, eval)(fs.readFileSync(path.join(src, '06r_fahrt.js'), 'utf8'));
 const G = globalThis.G, UT = G.UT, F = G.Fahrt, FPS = 30, PRE = +(process.argv[2] || 1500);
 const sharp = require(process.env.SHARP || '/opt/npm-tools/node_modules/sharp');
 async function gray(b64) {

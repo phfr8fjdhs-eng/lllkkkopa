@@ -493,6 +493,9 @@
         this.palUsed = k;
       } else {
         c = [196, 196, 196];   // every bot is the same light grey: it recedes, and is easy to tell from nations; the border still parts two bots
+        // «Rework» (27.12.2026, Lenno: «sometimes you don't quite see whom you attack»): each a muted tone of its own, so
+        // that a border never runs through what looks like one country
+        if (this.eco) c = G.hsl(id * 137 % 360, 0.13 + 0.03 * (id % 3), 0.66 + 0.045 * (id * 7 % 5 - 2));
       }
     } else if (info.type === PT.HUMAN) {
       // Two people who picked the same colour: the later one is moved round the colour wheel.

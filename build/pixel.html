@@ -2594,6 +2594,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         this.palUsed = k;
       } else {
         c = [196, 196, 196];   // every bot is the same light grey: it recedes, and is easy to tell from nations; the border still parts two bots
+        // «Rework» (27.12.2026, Lenno: «sometimes you don't quite see whom you attack»): each a muted tone of its own, so
+        // that a border never runs through what looks like one country
+        if (this.eco) c = G.hsl(id * 137 % 360, 0.13 + 0.03 * (id % 3), 0.66 + 0.045 * (id * 7 % 5 - 2));
       }
     } else if (info.type === PT.HUMAN) {
       // Two people who picked the same colour: the later one is moved round the colour wheel.
@@ -9923,6 +9926,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const u = this.newUnit(type, p, silo.tile);
     u.dst = tile; u.sx = u.x; u.sy = u.y; u.dx = tile % W; u.dy = (tile / W) | 0;
     u.dist = Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy));
+    if (this.eco) u.by = silo.id;   // (for the picture: which boat it leaves)
     u.prog = 0; u.speed = this.R.nukeSpeed * (type === UT.SRBM ? G.LANG.srbmSpeed : G.lowFly(type) ? 1.6 : 1) * (this.lang ? this.weaponPace(p, type) : 1); u.tid = this.owner[tile]; u.sam = false; u.delay = 0;
     this.addUnit(u);
     this.fx.push({ k: 'launch', x: u.x, y: u.y, mine: p === this.human });
@@ -16808,10 +16812,14 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
   // keeps close to the game, the first cells after a click go over at once, the later ones in the pace of the front
   const Q_MIN = 130, Q_MAX = 600, Q_FIRST = 160;
 
-  // «Rework» (26.12.2026, Lenno: «the front sometimes jumps back», «not like a wave»): a cell that is ahead of the
-  // others was drawn up to 5.5 times as heavy (a bulge) and shrank again as soon as its neighbours followed, so the
-  // line ran forward and back. Now only a cell with none of its own beside it weighs more
-  const ISO = 0.12;
+  // «Rework» (27.12.2026, Lenno: «blobs», «empty squares like pixels», «it should look like OpenFront»). The wide
+  // kernel made round bulges out of the front; now it is narrower, and every tile asks a little beside its own place (a
+  // fixed grain about four tiles wide), so the line is rough and angular like one won tile by tile, never jumps back
+  // and leaves hardly any loose tiles. And a cell of the loser the front ran past for a moment grew to 5.5 times its weight as its last
+  // neighbour fell: a square that popped up. A cell among others weighs more now only if it lies there for good (LONE
+  // ms), or if it was taken there (a landing): the flags ALONE (its owner now) and WAS (the one before) in the duration
+  const ROUGH = { r: 1, a: 1.5, p: 6 }, LONE = 2500, ALONE = 0x8000, WAS = 0x4000, DUR = 0x3fff;
+  const rework = function () { return !!(G.PIX_STYLE && G.PIX_STYLE.rework); };
 
   // The state on the page. cells: per cell owner now, owner before, start (ms & 65535), duration (0: at rest)
   function Front(g) {
@@ -16827,7 +16835,33 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
     this.anim = []; this.band = new Uint8Array((BH + 7) >> 3).fill(1);   // running cells (cell, end, start); rows of 8 to load
     this.box = [0, 0, BW, BH];                                          // cells whose picture changed
     this.gpu = null;
+    this.late = []; this.re = rework();                                 // cells that look alone (cell, when)
+    if (this.re) for (let b = 0; b < BW * BH; b++) if (this.alone(b)) d[b * 4 + 3] = ALONE;
   }
+  // no cell of its realm round it, but land of others
+  Front.prototype.alone = function (b) {
+    const d = this.cells, BW = this.BW, bx = b % BW, by = (b - bx) / BW, o = d[b * 4]; let any = false;
+    if (o === NONE) return false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = bx + dx, ny = by + dy; if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH) continue;
+      const q = d[(ny * BW + nx) * 4]; if (q === o) return false; if (q !== NONE) any = true;
+    }
+    return any;
+  };
+  Front.prototype.flag = function (b, on) {
+    const i = b * 4 + 3, d = this.cells, v = on ? d[i] | ALONE : d[i] & ~ALONE; if (v === d[i]) return;
+    d[i] = v; const bx = b % this.BW, by = (b - bx) / this.BW; this.band[by >> 3] = 1; this.grow(bx, by);
+  };
+  // after cell b went from realm p to o: is it alone, and who round it is alone now, or no longer
+  Front.prototype.around = function (b, p, o, now) {
+    const d = this.cells, BW = this.BW, bx = b % BW, by = (b - bx) / BW;
+    if (this.alone(b)) this.flag(b, true);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = bx + dx, ny = by + dy; if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH) continue;
+      const c = ny * BW + nx, q = d[c * 4];
+      if (q === o) this.flag(c, false); else if (q === p && this.alone(c)) this.late.push(c, now + LONE);
+    }
+  };
   Front.prototype.grow = function (bx, by) { const b = this.box; if (bx < b[0]) b[0] = bx; if (by < b[1]) b[1] = by; if (bx >= b[2]) b[2] = bx + 1; if (by >= b[3]) b[3] = by + 1; };
   // tile t changed hands. True when its cell now begins to go over (all its tiles come in the same flush: once)
   Front.prototype.mark = function (t, now) {
@@ -16842,20 +16876,21 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
       const nx = bx + dx, ny = by + dy;
       if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH) continue;
       const j = (ny * BW + nx) * 4;
-      if (d[j] !== o || !d[j + 3]) continue;
+      if (d[j] !== o || !(d[j + 3] & DUR)) continue;
       const age = (st - d[j + 2] + 65536) & 65535;
       if (age < OLD) { dur += age; n++; }
     }
-    dur = G.PIX_STYLE && G.PIX_STYLE.rework ? (n ? Math.max(Q_MIN, Math.min(Q_MAX, dur / n)) : Q_FIRST) : n ? Math.max(MIN, Math.min(MAX, dur / n * 1.5)) : FIRST;
+    dur = this.re ? (n ? Math.max(Q_MIN, Math.min(Q_MAX, dur / n)) : Q_FIRST) : n ? Math.max(MIN, Math.min(MAX, dur / n * 1.5)) : FIRST;
     // taken again while it still goes over: from where it stands (back to the owner before), else from the
     // realm that has more of it
-    let p = 1;
-    if (d[i + 3]) p = Math.min(1, ((st - d[i + 2] + 65536) & 65535) / d[i + 3]);
+    let p = 1; const D = d[i + 3] & DUR, from = d[i], fl = d[i + 3] & ALONE ? WAS : 0;
+    if (D) p = Math.min(1, ((st - d[i + 2] + 65536) & 65535) / D);
     let s2 = st;
     if (p < 1 && d[i + 1] === o) { d[i + 1] = d[i]; s2 = (st - Math.round((1 - p) * dur) + 65536) & 65535; } else if (p >= 0.5) d[i + 1] = d[i];
-    d[i] = o; d[i + 2] = s2; d[i + 3] = Math.round(dur);
+    d[i] = o; d[i + 2] = s2; d[i + 3] = Math.round(dur) | fl;
     this.anim.push(b, now + dur - ((st - s2 + 65536) & 65535), s2);
     this.band[by >> 3] = 1; this.grow(bx, by);
+    if (this.re) this.around(b, from, o, now);
     return true;
   };
   // once a frame: cells that have arrived come to rest. each(bx, by) for every cell whose picture
@@ -16865,14 +16900,20 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
     let j = 0;
     for (let k = 0; k < a.length; k += 3) {
       const b = a[k], i = b * 4;
-      if (d[i + 2] !== a[k + 2] || !d[i + 3]) continue;   // (taken again since: the later entry goes on)
+      if (d[i + 2] !== a[k + 2] || !(d[i + 3] & DUR)) continue;   // (taken again since: the later entry goes on)
       const bx = b % BW, by = (b - bx) / BW;
       this.grow(bx, by);
       if (each) each(bx, by);
-      if (now >= a[k + 1]) { d[i + 1] = d[i]; d[i + 3] = 0; this.band[by >> 3] = 1; }
+      if (now >= a[k + 1]) { d[i + 1] = d[i]; d[i + 3] &= ALONE; this.band[by >> 3] = 1; }
       else { a[j] = b; a[j + 1] = a[k + 1]; a[j + 2] = a[k + 2]; j += 3; }
     }
     a.length = j;
+    const l = this.late;
+    if (l.length && now >= l[1]) {
+      let k = 0;
+      for (; k < l.length && now >= l[k + 1]; k += 2) if (this.alone(l[k]) && !(d[l[k] * 4 + 3] & ALONE)) { this.flag(l[k], true); if (each) each(l[k] % BW, (l[k] / BW) | 0); }
+      l.splice(0, k);
+    }
     return this.box[2] > this.box[0];
   };
 
@@ -16884,14 +16925,14 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
   // (0 several or moving, 65535 only water)
   const FS_CELL = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D;
-uniform usampler2D uRaw; uniform float uNow; uniform float uIso; uniform ivec2 uN;
+uniform usampler2D uRaw; uniform float uNow; uniform uint uDur; uniform ivec2 uN;
 layout(location = 0) out uvec4 outA; layout(location = 1) out uvec4 outU;
-float part(uvec4 c) { return c.a == 0u ? 1.0 : clamp(mod(uNow - float(c.b) + 65536.0, 65536.0) / float(c.a), 0.0, 1.0); }
+float part(uvec4 c) { c.a &= uDur; return c.a == 0u ? 1.0 : clamp(mod(uNow - float(c.b) + 65536.0, 65536.0) / float(c.a), 0.0, 1.0); }
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
   uvec4 c = texelFetch(uRaw, at, 0);
   float p = part(c), land = 0.0, sc = 0.0, sp = 0.0;
-  bool one = c.a == 0u; uint u = c.r;
+  bool one = (c.a & uDur) == 0u; uint u = c.r;
   for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
     if (dx == 0 && dy == 0) continue;
     uvec4 q = texelFetch(uRaw, clamp(at + ivec2(dx, dy), ivec2(0), uN - 1), 0);
@@ -16900,11 +16941,14 @@ void main() {
     land += 1.0;
     sc += (q.r == c.r ? r : 0.0) + (q.g == c.r ? 1.0 - r : 0.0);
     sp += (q.r == c.g ? r : 0.0) + (q.g == c.g ? 1.0 - r : 0.0);
-    if (q.a != 0u) one = false;
+    if ((q.a & uDur) != 0u) one = false;
     if (u == ${NONE}u) u = q.r; else if (q.r != u) one = false;
   }
   if (land > 0.0) { sc /= land; sp /= land; } else { sc = sp = 1.0; }
-  uint wc = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sc / uIso)) + 0.5), wp = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sp / uIso)) + 0.5);
+  uint wc = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sc / 0.35)) + 0.5), wp = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sp / 0.35)) + 0.5);
+  if (uDur != 65535u) {   // «Rework»: only what is flagged; a leftover the front has just gone round fades at once
+    wc = (c.a & ${ALONE}u) != 0u ? 88u : p >= 1.0 && sc < 0.01 ? 3u : 16u; wp = (c.a & ${WAS}u) != 0u ? 88u : sp < 0.01 ? 3u : 16u;
+  }
   outA = uvec4(c.r, c.g, uint(p * 1000.0 + 0.5), wc | (wp << 8u));
   outU = uvec4(!one ? 0u : u == ${NONE}u ? ${NONE}u : u + 1u, 0u, 0u, 1u);
 }`;
@@ -16925,12 +16969,15 @@ void main() {
 }`;
   // The realm at a place pc (in cells), asked at the middle of a tile: −1 water only
   Front.GLSL = `
-uniform highp usampler2D uFA; uniform highp usampler2D uFU; uniform ivec2 uFN;
-float fkern(float u) { u = abs(u) / 1.15; return u < 1.0 ? (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0 : u < 2.0 ? (2.0 - u) * (2.0 - u) * (2.0 - u) / 6.0 : 0.0; }
+uniform highp usampler2D uFA; uniform highp usampler2D uFU; uniform ivec2 uFN; uniform vec3 uFK;   // uFK: width of the kernel, the grain: how far (cells), how wide (tiles)
+float fhash(ivec2 p) { uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return float((h ^ (h >> 16)) >> 8) / 16777216.0; }
+float fgrain(vec2 p, int s) { ivec2 i = ivec2(floor(p)); vec2 f = p - vec2(i); i.x += s; return mix(mix(fhash(i), fhash(i + ivec2(1, 0)), f.x), mix(fhash(i + ivec2(0, 1)), fhash(i + 1), f.x), f.y) - 0.5; }
+float fkern(float u) { u = abs(u) / uFK.x; return u < 1.0 ? (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0 : u < 2.0 ? (2.0 - u) * (2.0 - u) * (2.0 - u) / 6.0 : 0.0; }
 int frontAt(vec2 pc) {
   uint one = texelFetch(uFU, clamp(ivec2(floor(pc)), ivec2(0), uFN - 1), 0).r;
   if (one != 0u) return one == ${NONE}u ? -1 : int(one) - 1;
   vec2 f = pc - 0.5;
+  if (uFK.y > 0.0) { vec2 t = floor(pc * ${G.CELL}.0) / uFK.z; f += uFK.y * vec2(fgrain(t, 0), fgrain(t, 4096)); }
   ivec2 b = ivec2(floor(f)); vec2 w = f - vec2(b);
   uint id[12]; float s[12]; int n = 0;
   for (int dy = -2; dy <= 3; dy++) {
@@ -17023,7 +17070,7 @@ int frontAt(vec2 pc) {
     const cut = function (r) { const x0 = Math.max(0, b[0] - r), y0 = Math.max(0, b[1] - r); gl.scissor(x0, y0, Math.min(w, b[2] + r) - x0, Math.min(h, b[3] + r) - y0); };
     gl.bindVertexArray(q.pr.vao); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.viewport(0, 0, w, h);
     gl.useProgram(q.pr.cell.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f1); cut(1);
-    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform1f(q.pr.cell.u.uIso, G.PIX_STYLE && G.PIX_STYLE.rework ? ISO : 0.35); gl.uniform2i(q.pr.cell.u.uN, w, h);
+    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform1ui(q.pr.cell.u.uDur, this.re ? DUR : 65535); gl.uniform2i(q.pr.cell.u.uN, w, h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindTexture(gl.TEXTURE_2D, q.u1);
     gl.useProgram(q.pr.wide.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f2); cut(4);
@@ -17037,6 +17084,7 @@ int frontAt(vec2 pc) {
     gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.gpu.a);
     gl.activeTexture(gl.TEXTURE0 + unit + 1); gl.bindTexture(gl.TEXTURE_2D, this.gpu.u2);
     gl.uniform1i(u.uFA, unit); gl.uniform1i(u.uFU, unit + 1); gl.uniform2i(u.uFN, this.BW, this.BH);
+    if (this.re) gl.uniform3f(u.uFK, ROUGH.r, ROUGH.a, ROUGH.p); else gl.uniform3f(u.uFK, 1.15, 0, 1);
   };
   Front.prototype.free = function () {
     const q = this.gpu; this.gpu = null;
@@ -28021,21 +28069,22 @@ void main() {
   }
   const SURF = new WeakMap();   // a submarine: how far it has come up (0 dived, 1 at the surface) and when that was worked out
   // a ship at (x, y) heading a; h: the player at the screen
+  R.dim = 1;
   R.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
     soften();
     const kind = R.kind(u), L = R.len(kind, zz), near = L > 26, run = !!(u.path && u.pi < u.path.length - 1);
     ctx.imageSmoothingEnabled = true;
-    let up = 1;
+    let up = 1; const D = R.dim;   // (fading in or out at its quay)
     if (kind === 'war2') {
       const want = u.shown > g.ticks || u.repair || !run ? 1 : 0; let s = SURF.get(u);
       if (!s) { s = { v: want, t: now }; SURF.set(u, s); }
       const dt = within(now - s.t, 0, 100); s.t = now; s.v = want > s.v ? Math.min(1, s.v + dt / 1000) : Math.max(0, s.v - dt / 2200); up = s.v;
       if (near && up > 0.02 && up < 0.98) { const q = Math.sin(Math.PI * up); soft(ctx, 'foam', x, y, L * (0.5 + 0.25 * up), 0.75 * q); for (let i = 0; i < 7; i++) soft(ctx, 'white' + i % 3, x + Math.cos(a) * L * (rnd(u.id, i) - 0.5) * 0.9 + (rnd(i, 3) - 0.5) * L * 0.16, y + Math.sin(a) * L * (rnd(u.id, i) - 0.5) * 0.9, L * 0.07 * (1 + rnd(i, now >> 7)), 0.5 * q); }
     }
-    if (L > 13 && up > 0.1) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
+    if (L > 13 && up > 0.1) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * D * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
     const p = u.owner;
-    if (up < 1) { ctx.globalAlpha = 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = 0.3 + 0.7 * up; }
-    else { ctx.globalAlpha = 0.3; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = 1; }
+    if (up < 1) { ctx.globalAlpha = D * 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = D * (0.3 + 0.7 * up); }
+    else { ctx.globalAlpha = 0.3 * D; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = D; }
     show(ctx, kind, p, x, y, L, a, dpr);
     ctx.globalAlpha = 1;
     // the jets waiting on the carrier's deck, as many as could start now
@@ -28893,6 +28942,11 @@ G.OBEN_FNS.push(function () {
   const U = O.UNITS = { boat: 46, trade0: 65, trade1: 84, trade2: 112, war0: 79, war1: 122, war2: 81, war3: 144, war4: 86, war5: 81, fighter: 45, bomber: 96, stealth: 55, recon: 46, cargo: 91, cas: 48, dozer: 12 };
   // the models of «Rework» (src/04e_stufen.js): fighter1 … stealth3, each its own shape at the scale of its kind
   for (const e of [['fighter', 5], ['bomber', 4], ['stealth', 3]]) for (let i = 1; i <= e[1]; i++) U[e[0] + i] = U[e[0]];
+  // 27.12.2026 (Lenno: «the ships, the different upgrades, should look a bit different»): the models of the warships, war0m1 …
+  // war3m3; the fourth destroyer, battleship and submarine and the second carrier are the common pictures. All as long as
+  // their class, so that guns, launchers and radar keep their places on the deck.
+  for (const e of [['war0', [1, 2, 3, 5]], ['war1', [1, 2, 3, 5]], ['war2', [1, 2, 3]], ['war3', [1, 3]]]) for (const i of e[1]) U[e[0] + 'm' + i] = U[e[0]];
+  O.model = function (kind, mk) { const k = kind + 'm' + (mk || 1); return U[k] ? k : kind; };
   const HL = 0x9aa6b6, DK = 0x7c8899;
   // a warship's hull: the rim in the owner's colour, the deck grey; b half its beam
   function hullOf(q, l, b, bow, st, deck) { q.poly(hullPts(l, b, bow, st), OWN + 176, 2); q.poly(hullPts(l - 1.6, b - 0.9, bow, st), OWNER, 2.1); q.poly(hullPts(l - 4.4, b - 2.3, bow - 1.4, st), deck || DK, 2.2); }
@@ -28936,6 +28990,77 @@ G.OBEN_FNS.push(function () {
     war4: function (q, bare) { hullOf(q, 86, 8.4, 28, 0.8); fore(q, 27, 3.4, 9); for (const sd of [-1, 1]) rhib(q, -10, sd * 6.2); padOf(q, -36, 4.4); cellsOf(q, -23, 11, 9, 3); q.rect(-14.6, -5, 9, 10, 0xaab5c2, 8); q.rect(-12.6, -2.4, 5, 4.8, K.black, 8.2); bridgeOf(q, 5, 15, 12); q.rect(-1.6, -5.4, 2, 10.8, OWNER, 12.2); cellsOf(q, 20, 11, 8.4, 3); for (const x of [-3.6, 14]) q.disc(x, 0, 1.8, K.white, 13); if (!bare) q.turret(32, 0, 0, 0.8, 1); },
     // a radar ship (Howard O. Lorenzen): the domes
     war5: function (q) { hullOf(q, 81, 8, 24, 0.86); padOf(q, -34, 4.4); q.rect(-25, -5, 26, 10, 0xaab5c2, 5); q.dome(-6, 0, 7.4, 6, 0xf4f5f4); q.dome(-20, 0, 4.6, 6, 0xf4f5f4); bridgeOf(q, 13, 14, 11); q.dome(23, 0, 2.6, 4, 0xf4f5f4); q.rect(9, -2, 2, 4, OWNER, 13); },
+    // Fletcher: narrow, five single guns, two thin funnels, torpedo tubes across the deck; no pad
+    war0m1: function (q, bare) {
+      hullOf(q, 79, 6.2, 30, 0.6, 0x6b7a8c); fore(q, 25, 2.6, 9); q.rect(-24, -2.6, 42, 5.2, 0x9aa7b5, 4.4);
+      for (const x of [5, -7]) { q.disc(x, 0, 2.3, 0xaab5c2, 11); q.disc(x, 0, 1.5, K.black, 11.3); } for (const x of [-1, -13.4]) for (let i = -2; i <= 2; i++) q.line(x - 0.6 + i * 0.95, -4.2, x + 0.6 + i * 0.95, 4.2, 0.6, i & 1 ? 0xc6cfd8 : 0x56616f, 7);
+      bridgeOf(q, 13.4, 7, 6.6); mastOf(q, 9.4, 7); q.rect(-21, -2.2, 4, 4.4, 0xc3ccd6, 8); for (const sd of [-1, 1]) { q.disc(8.6, sd * 4.2, 1, 0xd4dbe2, 6); q.disc(-16.8, sd * 3.8, 1, 0xd4dbe2, 6); }
+      if (!bare) for (const t of O.TURRETS.war0m1) q.turret(t[0], 0, t[1], t[2], 1);
+    },
+    // Forrest Sherman: a gun ahead and one aft, two wide funnels, the first dish on the mast
+    war0m2: function (q, bare) {
+      hullOf(q, 79, 6.9, 28, 0.7, 0x73818f); fore(q, 24, 3, 9); q.poly([-23, -4.4, 12, -4.4, 12, 4.4, -23, 4.4], 0xa1adba, 5);
+      for (const x of [2.4, -10]) { q.poly([x - 3, -2, x + 2.4, -2.4, x + 3, 0, x + 2.4, 2.4, x - 3, 2], 0x8995a5, 10); q.rect(x - 2, -1.3, 3.6, 2.6, K.black, 10.3); }
+      for (const sd of [-1, 1]) { rhib(q, -4, sd * 5.4); q.disc(-17, sd * 3, 1.1, 0xd4dbe2, 7); } bridgeOf(q, 11.4, 9, 8.2); mastOf(q, 7, 7); q.poly([-20.4, -2.6, -19.2, -2.8, -19.2, 2.8, -20.4, 2.6], K.white, 9);
+      if (!bare) for (const t of O.TURRETS.war0m2) q.turret(t[0], 0, t[1], t[2], 1);
+    },
+    // Spruance: one long block of a house, the two funnels set off to either side, a pad and a hangar
+    war0m3: function (q, bare) {
+      hullOf(q, 79, 7.2, 26, 0.84, 0x7a8797); fore(q, 24, 3.2, 9); padOf(q, -30.4, 4.2); q.rect(-25, -5.6, 38, 11.2, 0xaeb9c5, 7); q.rect(-25, -5.6, 38, 1, 0xcfd7df, 7.2); q.rect(-24.6, -3.8, 1, 7.6, 0x5a6473, 7.2);
+      for (const e of [[-13.6, 2.6], [0.6, -2.6]]) { q.rect(e[0] - 3.4, e[1] - 2.4, 7, 4.8, 0x8995a5, 11); for (let i = 0; i < 3; i++) q.rect(e[0] - 2.6 + i * 2, e[1] - 1.6, 1.3, 3.2, K.black, 11.3); }
+      bridgeOf(q, 10, 9, 10.6); mastOf(q, 5, 8); mastOf(q, -8, 6); cellsOf(q, 21.4, 7, 7, 2.6); if (!bare) q.turret(29, 0, 0, 0.8, 1);
+    },
+    // Zumwalt: a blade with a bow that cuts under, bare deck, one smooth house with slanting sides
+    war0m5: function (q, bare) {
+      const c = 0x8d9aa9; q.poly([39.5, 0, 20, -4, 0, -7.6, -38, -7.6, -39.5, -5.6, -39.5, 5.6, -38, 7.6, 0, 7.6, 20, 4], OWN + 176, 2); q.poly([38, 0, 20, -3.2, 0, -6.8, -38, -6.8, -38, 6.8, 0, 6.8, 20, 3.2], OWNER, 2.1); q.poly([33, 0, 19, -2.1, 0, -5.4, -36.6, -5.4, -36.6, 5.4, 0, 5.4, 19, 2.1], 0x64717f, 2.2);
+      padOf(q, -29.6, 4.4); for (const sd of [-1, 1]) for (let i = 0; i < 7; i++) q.rect(-20 + i * 5.2, sd * 4.7 - 0.6, 3.4, 1.2, 0x8895a4, 2.5);
+      q.poly([13, 0, 9, -3.4, -18, -4, -20.4, -2.6, -20.4, 2.6, -18, 4, 9, 3.4], c, 7); q.poly([9.6, 0, 6.6, -2.2, -13, -2.6, -13, 2.6, 6.6, 2.2], tone(c, 0.22), 12); q.poly([9.4, 0, 6.6, -2.2, 5.2, -2, 7.6, 0, 5.2, 2, 6.6, 2.2], K.navy, 12.3); q.rect(-11, -1.4, 5, 2.8, 0x6c7887, 12.4);
+      if (!bare) for (const t of O.TURRETS.war0m5) q.turret(t[0], 0, t[1], t[2], 1);
+    },
+    // Dreadnought: planked deck, two thin funnels, tripod masts, a turret on each beam
+    war1m1: function (q, bare) {
+      hullOf(q, 122, 10.4, 44, 0.6, (u) => Math.floor(u / 1.6) % 2 ? 0xa58d67 : 0x9c845f); fore(q, 45, 3, 10); q.rect(-24, -4.4, 42, 8.8, 0x93a0af, 5);
+      for (const x of [-12, 4.6]) { q.disc(x, 0, 3, 0xaab5c2, 13); q.disc(x, 0, 2.1, K.black, 13.4); q.ring(x, 0, 3, 3.5, OWNER, 13); } for (const x of [11.6, -20]) { q.line(x, 0, x - 5, -3.4, 0.7, K.white, 14); q.line(x, 0, x - 5, 3.4, 0.7, K.white, 14); q.disc(x, 0, 1.5, 0xdfe5ea, 16); }
+      bridgeOf(q, 15, 6, 7.4); for (const e of O.BOX) q.rect(e[0] - 2.4, e[1] - 1.6, 4.8, 3.2, 0xd4dbe2, 8); for (const sd of [-1, 1]) { q.turret(8, sd * 7.4, sd * 0.5, 0.72, 2); for (const x of [-4, -10, -17]) q.turret(x, sd * 8, sd * 1.5, 0.3, 1); } if (!bare) for (const t of O.TURRETS.war1) q.turret(t[0], 0, t[1], t[2], 3);
+    },
+    // Bismarck: broad, one large funnel, the catapult across the deck, a boat crane, dark ends
+    war1m2: function (q, bare) {
+      hullOf(q, 122, 12, 46, 0.7, (u) => u > 46 || u < -50 ? 0x55606e : Math.floor(u / 2) % 2 ? 0x8f8872 : 0x878069); fore(q, 44, 3.4, 11); q.poly([20, -7.4, 14, -8.8, -22, -8.8, -27, -5.6, -27, 5.6, -22, 8.8, 14, 8.8, 20, 7.4], 0x97a2b1, 5);
+      q.poly([-1.6, -3.8, 8, -3.8, 9.4, 0, 8, 3.8, -1.6, 3.8], 0x8995a5, 13); q.poly([0, -2.4, 6.8, -2.4, 7.8, 0, 6.8, 2.4, 0, 2.4], K.black, 13.4); q.rect(2, -3.8, 1.4, 7.6, OWNER, 13.6); q.rect(-12, -10.4, 2.6, 20.8, 0xc6cfd8, 8); q.rect(-11.2, -10, 1, 20, 0x56616f, 8.2);
+      for (const e of O.BOX) q.rect(e[0] - 2.4, e[1] - 1.6, 4.8, 3.2, 0xd4dbe2, 8); bridgeOf(q, 14.4, 10, 11.4); q.disc(15, 0, 2.6, 0xdfe5ea, 15); q.rect(14.4, -4.6, 1.2, 9.2, 0xb6c0cb, 15.2); mastOf(q, -18.6, 6); for (const x of [-17, -3, 9]) for (const sd of [-1, 1]) q.turret(x, sd * 8, sd * 1.2, 0.5, 2); if (!bare) for (const t of O.TURRETS.war1) q.turret(t[0], 0, t[1], t[2], 3);
+    },
+    // Yamato: the broadest, a tall tower like a pagoda, the funnel leaning aft, light guns all round it, seaplanes aft
+    war1m3: function (q, bare) {
+      hullOf(q, 122, 13.4, 50, 0.62, (u) => Math.floor(u / 1.8) % 2 ? 0xb39a70 : 0xa98f66); fore(q, 45, 4, 11); q.poly([20, -6, 16, -9.6, -20, -9.6, -27, -5, -27, 5, -20, 9.6, 16, 9.6, 20, 6], 0x8e9aaa, 5); q.rect(-20, -5, 36, 10, 0xa5b0bd, 8);
+      q.poly([-7, -3, 1, -3.4, 2.4, 0, 1, 3.4, -7, 3], 0x8995a5, 13); q.poly([-6.4, -2, -0.4, -2.2, 0.6, 0, -0.4, 2.2, -6.4, 2], K.black, 13.4); q.rect(1.2, -3.2, 1.2, 6.4, OWNER, 13.8);
+      q.disc(11, 0, 4.6, 0xb6c0cb, 11); q.disc(11, 0, 3.5, 0xc9d2db, 14); q.disc(11, 0, 2.3, 0xe3e8ec, 17); q.rect(10.2, -6, 1.6, 12, 0xdfe5ea, 17.4); mastOf(q, -11, 7); for (const e of O.BOX) q.rect(e[0] - 2, e[1] + (e[1] > 0 ? 2.2 : -4.4), 4, 2.2, 0xd4dbe2, 9);
+      for (const x of [-18, -12.4, -6.8, 0, 6]) for (const sd of [-1, 1]) q.turret(x, sd * 8.2, sd * 1.4, 0.36, 2); for (const sd of [-1, 1]) { q.line(-46, sd * 7, -56, sd * 7, 1, 0xdfe5ea, 4); q.rect(-52, sd * 7 - 3, 1.6, 6, OWNER, 5); q.rect(-55, sd * 7 - 0.6, 7, 1.2, K.white, 5); } if (!bare) for (const t of O.TURRETS.war1) q.turret(t[0], 0, t[1], t[2], 3);
+    },
+    // an arsenal ship: no guns, one field of launch cells beside the other, a low slanting house aft
+    war1m5: function (q) {
+      hullOf(q, 122, 11.6, 58, 0.9, 0x64717f); q.poly([44, 0, 36, -4.4, -22, -8.2, -22, 8.2, 36, 4.4], 0x73808f, 3); for (const x of [30, 18.6, 7.2, -4.2, -15.6]) for (const sd of x > 24 ? [0] : [-1, 1]) q.at(0, sd * (x > 12 ? 2.9 : 3.7), 0, () => cellsOf(q, x, 9.4, x > 24 ? 6.4 : x > 12 ? 4.6 : 6.2, 3.4));
+      q.poly([-22, 0, -25, -6.4, -42, -7.4, -45, -5, -45, 5, -42, 7.4, -25, 6.4], 0x93a0af, 8); q.poly([-26, 0, -28, -3.6, -39, -4.2, -39, 4.2, -28, 3.6], 0xb9c4cf, 13); q.poly([-26, 0, -28, -3.6, -29.6, -3.4, -27.8, 0, -29.6, 3.4, -28, 3.6], K.navy, 13.3); q.rect(-37, -1.8, 5, 3.6, 0x5a6473, 13.4); q.rect(-24, -6, 1.6, 12, OWNER, 8.4); padOf(q, -52.4, 4.4);
+      for (const e of O.BOX) { q.rect(e[0] - 2.6, e[1] - 1.7, 5.2, 3.4, 0xd4dbe2, 3.8); q.rect(e[0] - 1.8, e[1] - 1, 1.4, 2, 0x5a6473, 4); q.rect(e[0] + 0.5, e[1] - 1, 1.4, 2, 0x5a6473, 4); }
+    },
+    // Type VII: narrow with a wooden deck, bulges at the sides, a gun before the open tower
+    war2m1: function (q) {
+      q.poly([40, 0, 34, -2, 20, -3.2, -18, -3.2, -34, -1.6, -40.5, 0, -34, 1.6, -18, 3.2, 20, 3.2, 34, 2], tone(OWNER, -0.25), 2); q.poly([18, 0, 13, -5.2, -13, -5.2, -18, 0, -13, 5.2, 13, 5.2], 0x4b5566, 1.8); q.poly([38, 0, 30, -1.6, -32, -1.6, -38, 0, -32, 1.6, 30, 1.6], (u) => Math.floor(u / 1.4) % 2 ? 0x6e6250 : 0x645947, 2.4);
+      q.poly([6, 0, 3.6, -2.4, -3.6, -2.2, -7, -1.2, -7, 1.2, -3.6, 2.2, 3.6, 2.4], 0x7a8698, 6); q.rect(-2, -1.2, 4, 2.4, 0x3d4454, 6.4); q.rect(-6.4, -0.9, 2, 1.8, OWNER, 6.4); q.turret(12, 0, 0, 0.42, 1); q.rect(-36, -4, 2, 8, 0x4b5566, 2);
+    },
+    // Nautilus: a flat straight deck on a round hull, the sail well forward, planes at the bow
+    war2m2: function (q) {
+      q.poly([40, 0, 38, -3.4, 31, -4.8, -20, -4.8, -36, -1.6, -40.5, 0, -36, 1.6, -20, 4.8, 31, 4.8, 38, 3.4], (u, v) => Math.abs(v) > 3.6 ? tone(OWNER, -0.25) : 0x434c5c, 2); q.poly([36, 0, 32, -2.2, -26, -2.2, -30, 0, -26, 2.2, 32, 2.2], 0x5d6879, 2.4); for (let u = -24; u < 30; u += 6) q.rect(u, -2.2, 0.6, 4.4, 0x4a5464, 2.5);
+      q.poly([19, 0, 16, -2, 8.6, -1.8, 7, 0, 8.6, 1.8, 16, 2], 0x7a8698, 6); q.rect(9.4, -1, 2.4, 2, OWNER, 6.4); for (const sd of [-1, 1]) q.rect(30, sd * 6.4 - 1.6, 2.6, 3.2, 0x4b5566, 2.2); q.rect(-36.4, -6.6, 3.4, 13.2, 0x434c5c, 2);
+    },
+    // Los Angeles: a smooth black cigar, the slim sail with its planes, twelve hatches at the bow
+    war2m3: function (q) {
+      q.poly([40, 0, 39, -2.8, 34, -4.6, -24, -4.6, -38, -1.2, -40.5, 0, -38, 1.2, -24, 4.6, 34, 4.6, 39, 2.8], (u, v) => Math.abs(v) < 0.7 ? 0x4c5566 : Math.abs(v) > 3.5 ? tone(OWNER, -0.25) : 0x333a48, 2);
+      for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) q.disc(35 - i * 2.3, sd * 1.9, 0.8, 0x7a8598, 2.3); q.poly([17, 0, 14.6, -1.5, 7, -1.2, 6, 0, 7, 1.2, 14.6, 1.5], 0x5b6577, 6); q.rect(11.4, -4.6, 2, 9.2, 0x424b5a, 5); q.rect(8, -0.8, 2, 1.6, OWNER, 6.4); q.rect(-36.8, -7, 3.6, 14, 0x333a48, 2); q.rect(-36.2, -7, 2.4, 1.4, OWNER, 2.2); q.rect(-36.2, 5.6, 2.4, 1.4, OWNER, 2.2);
+    },
+    // Midway: a brown deck, no slanting edge of the flight deck ahead of the island, two lifts
+    war3m1: function (q) { deckOf(q, 0x736657, 0x7e7060, false); },
+    // Gerald R. Ford: a dark deck, the island small and far aft, a third catapult and wide lifts
+    war3m3: function (q) { deckOf(q, 0x3f434f, 0x4a4e5b, true); },
     fighter: function (q) { jetOf(q, 45, K.steel); },
     // a supersonic bomber (B-1): slim, the wings swept, four engines in two boxes
     bomber: function (q) { const c = 0x7d8a72, h = 3; for (const sd of [-1, 1]) { q.poly([14, sd * 4, -14, sd * 40, -21, sd * 40, -12, sd * 4], tone(c, q.lit(0, sd) * 0.12), h); q.poly([-12.6, sd * 34, -14, sd * 40, -21, sd * 40, -19.6, sd * 34], OWNER, h + 0.1); q.poly([-36, sd * 1.5, -45, sd * 14, -49, sd * 14, -46, sd * 1.5], tone(c, -0.1), h); q.rect(-24, sd * 8 - 3, 20, 6, tone(c, -0.35), h + 0.6); q.rect(-26, sd * 8 - 2.4, 2, 2, K.black, h + 0.6); q.rect(-26, sd * 8 + 0.4, 2, 2, K.black, h + 0.6); } q.poly([48, 0, 42, -2, 30, -3.8, 12, -5.6, -20, -5, -46, -1.8, -46, 1.8, -20, 5, 12, 5.6, 30, 3.8, 42, 2], (u, v) => Math.abs(v) < 1.2 ? tone(c, 0.24) : v < 0 ? tone(c, 0.06) : tone(c, -0.1), h + 1.6); q.rect(34, -1.8, 5, 3.6, K.navy, h + 2); q.rect(-44, -0.8, 12, 1.6, OWNER, h + 4); q.rect(2, -2.4, 12, 0.8, tone(c, -0.3), h + 1.7); q.rect(2, 1.6, 12, 0.8, tone(c, -0.3), h + 1.7); },
@@ -29049,9 +29174,18 @@ G.OBEN_FNS.push(function () {
       pair(q, [9, 6, 3, 10, -5, 7, -6, 4], tone(c, -0.08), h + 0.8); pair(q, [9, 6, 6, 8.2, 4, 7.6, 6, 5.4], K.navy, h + 1); trunk(q, [16.6, 0, 9, 5, -6, 4.4, -14, 0], c, h + 1.4, 1.4); pair(q, [13, 0.6, 11, 3, 9, 2.8, 10.4, 0.6], K.navy, h + 2);
     }
   });
-  O.TURRETS = { war0: [[29, 0, 0.8, 1]], war1: [[40, 0, 1.15, 3], [27, 0, 1.15, 3], [-37, Math.PI, 1.15, 3]], war4: [[32, 0, 0.8, 1]] };
+  O.TURRETS = { war0m1: [[30.4, 0, 0.7, 1], [22, 0, 0.7, 1], [-32, Math.PI, 0.7, 1]], war0m2: [[29, 0, 0.8, 1], [-31, Math.PI, 0.8, 1]], war0m5: [[21, 0, 0.7, 1]], war1m5: [], war0: [[29, 0, 0.8, 1]], war1: [[40, 0, 1.15, 3], [27, 0, 1.15, 3], [-37, Math.PI, 1.15, 3]], war4: [[32, 0, 0.8, 1]] };
   O.TUBES = []; for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) O.TUBES.push([3 - i * 3.4, sd * 2]);   // the submarine's
   O.BOX = [[-6.4, -3.2], [-6.4, 3.2]];   // the battleship's missile launchers
+  // the common carrier with a deck of another colour and its island elsewhere: planks or plates over the old markings, those anew
+  function deckOf(q, c, c2, ford) {
+    const k = 144 / 130; UNIT.war3(q); q.poly([62.4 * k, -2.6 * k, 62.4 * k, 4.6 * k, 52 * k, 7.6 * k, 30 * k, 9.4 * k, -57 * k, 9.4 * k, -62.4 * k, 7.4 * k, -63.4 * k, -5.6 * k, -52 * k, -8.6 * k, -34 * k, -15.4 * k, 12 * k, -15.4 * k, 25 * k, -7.4 * k, 52 * k, -6.6 * k], (u) => Math.floor(u / 3) % 2 ? c : c2, 7.4);
+    const L = function (a, b, d, e, w, f) { q.line(a * k, b * k, d * k, e * k, w, f, 7.6); };
+    L(-62, 2.4, 17, -13.4, 1, K.white); L(-60, -5.6, 9, -15.2, 1, K.white); q.dash(-60 * k, -1.6 * k, 13 * k, -14.6 * k, 1, ford ? K.yel : K.white, 5 * k, 3.4 * k, 7.6); for (let i = 0; i < (ford ? 3 : 5); i++) L(-46 + i * 4, -1.8 - i * 0.8, -48.4 + i * 4, -9.4 - i * 0.8, 0.8, 0xb4b2ac);
+    L(24, 4.6, 62, 2.6, 0.9, 0xc9c7c0); L(24, -4, 62, -1.4, 0.9, 0xc9c7c0); if (ford) L(-6, -12.6, 13, -14.8, 0.9, 0xc9c7c0);
+    for (const e of ford ? [6, -14] : [22, -40]) { q.rect(e * k, 5.4 * k, 12 * k, 5 * k, tone(c, 0.14), 7.7); q.rect(e * k, 5.4 * k, 12 * k, 0.8, 0xa5a39c, 7.8); }
+    const x = ford ? -38 : -17, l = ford ? 11 : 17; q.rect(x * k, 5.6 * k, l * k, 4.2 * k, K.hullL, 13); q.rect((x + 1) * k, 6 * k, 3 * k, 3.2 * k, OWNER, 14); q.rect((x + l - 4.6) * k, 6 * k, 3.4 * k, 3.4 * k, K.navy, 14); q.rect((x + 5) * k, 6.6 * k, 2 * k, 2 * k, ford ? K.white : K.black, 17);
+  }
   // a jet of today, larger than the parked ones: twin fins, the wing's leading edge cranked (an F-35, an F-22)
   function jetOf(q, l, c) {
     const k = l / 45, h = 3;
@@ -30169,8 +30303,9 @@ G.OBEN_FNS[1]();
     return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a });
   }
   const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1, cas: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
+  let GAME = null, MK = 0;   // the model of the warship that is just being drawn (u.mk), 0: the common picture
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
-    const l = O.UNITS[kind]; if (!l) return false;
+    const l = O.UNITS[kind]; if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
     if (sh === 1) return true;   // on the water: in the picture
     const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeFor(U * dpr), undefined, !!FLY[kind]);
     if (!e) return false;
@@ -30180,10 +30315,10 @@ G.OBEN_FNS[1]();
   // the picture of a model for the windows (nose up), w pixels wide: an <img>; '' where there is none
   const ART = { jaeger: 'fighter', bomber: 'bomber', tarnb: 'stealth' }, HULL = { zerst: 'war0', schlacht: 'war1', uboot: 'war2', traeger: 'war3', wtower: 'war4' }, PIC = new Map();
   W.pic = function (line, mk, p, w) {
-    const ship = HULL[line], k = ship ? ship : (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
+    const ship = HULL[line], k = ship ? O.model(ship, mk) : (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
     const id = k + ownKey(p); let u = PIC.get(id);
     if (!u) {
-      const q = O.unit(k, ship ? -Math.PI / 5 : -Math.PI / 2, true), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ship ? Math.round(O.UNITS[k] * 0.92) : ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
+      const q = O.unit(k, ship ? -Math.PI / 5 : -Math.PI / 2, !ship), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ship ? Math.round(O.UNITS[k] * 0.92) : ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
       m.getContext('2d').drawImage(cv, Math.round((n - q.w) / 2), Math.round((n - q.h) / 2)); if (PIC.size > 60) PIC.clear(); PIC.set(id, u = m.toDataURL());
     }
     return '<img class="mpic" alt="" width="' + w + '" height="' + w + '" src="' + u + '">';
@@ -30232,14 +30367,15 @@ G.OBEN_FNS[1]();
     if (u.fit === 'jagd') thing(ctx, 'rotor', X(q[0], q[1]), Y(q[0], q[1]), u.target ? now / 38 : 0.4, 12, null, U * q[2] * 0.85, dpr, undefined, true);
   }
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
+  const turretsOf = function (g, u, kind) { return g && g.eco && u.cls < 4 && O.TURRETS[O.model(kind, u.mk)] || O.TURRETS[kind]; };
   W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
-    const far = farOf(zz), al0 = ctx.globalAlpha;
+    GAME = g; const far = farOf(zz), al0 = ctx.globalAlpha;
     if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
-    const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u), l = O.UNITS[kind], U = L / l, d = U * dpr;
+    MK = g.eco && u.type === UT.WARSHIP && u.cls < 4 ? u.mk || 1 : 0; const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u); MK = 0; const l = O.UNITS[kind], U = L / l, d = U * dpr;
     if (u.type !== UT.WARSHIP) return L;
     const S0 = state(u), up0 = d > (S0.up ? 0.33 : 0.37); if (up0 !== S0.up) { S0.up = up0; S0.upAt = now; }   // what moves on it fades in and out, it does not pop up
-    const lf = up0 ? Math.min(1, (now - S0.upAt) / 300) : 1 - (now - S0.upAt) / 300; if (!(lf > 0)) return L; ctx.globalAlpha *= lf;
-    const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = O.TURRETS[kind];
+    const lf = up0 ? Math.min(1, (now - S0.upAt) / 300) : 1 - (now - S0.upAt) / 300; if (!(lf > 0)) return L; ctx.globalAlpha *= lf * R.dim;
+    const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = turretsOf(g, u, kind);
     if (T) {
       // the turrets turn to the enemy, not through their own superstructure, and come back; the one that fires recoils
       const tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, dt = Math.min(0.1, Math.max(0, (now - S.turAt) / 1000)), ft = now - S.fired; S.turAt = now;
@@ -30265,7 +30401,7 @@ G.OBEN_FNS[1]();
   // Where a ship's shot leaves it, from its middle, in lengths of the ship turned with it: the muzzle of the turret
   // that bears, the battleship's launchers, the submarine's bow. out: { x, y } (screen, from the middle), a: aim
   W.gunAt = function (u, L, aim, out) {
-    const k = R.kind(u), a = u.va || 0, l = O.UNITS[k], T = O.TURRETS[k], S = state(u), U = L / l; let px = l * 0.45, py = 0;
+    const k = R.kind(u), a = u.va || 0, l = O.UNITS[k], T = turretsOf(GAME, u, k), S = state(u), U = L / l; let px = l * 0.45, py = 0;
     if (k === 'war1') { const q = O.BOX[S.box ? 1 : 0]; px = q[0]; py = q[1]; }
     else if (T) { let d = aim - a; d -= TAU * Math.round(d / TAU); S.gun = T.length > 1 && Math.abs(d) > 1.8 ? T.length - 1 : 0; const t = T[S.gun]; out.x = (Math.cos(a) * t[0] + Math.cos(aim) * 9 * t[2]) * U; out.y = (Math.sin(a) * t[0] + Math.sin(aim) * 9 * t[2]) * U; return out; }
     out.x = (Math.cos(a) * px - Math.sin(a) * py) * U; out.y = (Math.sin(a) * px + Math.cos(a) * py) * U; return out;
@@ -30849,7 +30985,9 @@ G.OBEN_FNS[1]();
   F.mouth = function (g, u) {
     let v = null; for (const e of g.units) if (e.id === u.by) { v = e; break; } if (!v) return null;
     if (v.type === UT.WARSHIP) return G.Rework && G.Rework.boxAt ? G.Rework.boxAt(g, v) : v.vx === undefined ? null : { x: v.vx, y: v.vy };
-    const s = P.get(v); return s && s.x !== undefined ? s : null;
+    // (27.12.2026: a plane outside the picture is not posed: then its missile came out of where it was seen last)
+    let s = P.get(v); if (G.isPlane(v.type) && F.now !== undefined && (!s || F.now - (s.seenAt || 0) > 120)) { F.plane(g, v, 0, F.now); s = P.get(v); }
+    return s && s.x !== undefined ? s : null;
   };
   const bump = function (p, a, b, c) { return p <= a || p >= c ? 0 : p < b ? smooth((p - a) / (b - a)) : 1 - smooth((p - b) / (c - b)); };
   F.shotAt = function (g, u, p, o) {
@@ -30882,8 +31020,12 @@ G.OBEN_FNS[1]();
   F.rocket = function (g, u, away) {
     let m = M.get(u); if (m && !(m.hold && away < m.hold)) return m;
     if (m || !(g.structAt && g.structAt.get(Math.round(u.sy) * g.W + Math.round(u.sx)))) {   // out of a submarine: up first, a hatch opens, then it comes
-      if (!m && u.owner && u.owner.units && G.Rework.tube) for (const w of u.owner.units) if (w.type === UT.WARSHIP && w.active && Math.abs(w.x - u.sx) + Math.abs(w.y - u.sy) < 12 * (g.S || 1)) { m = { x: 0, y: 0, silo: true, hold: Math.min(1.3, 0.045 * u.dist / u.speed), ship: w }; M.set(u, m); break; }
-      if (m) { const q = G.Rework.tube(g, m.ship, u, away); m.x = q.x - u.sx; m.y = q.y - u.sy; return m; }
+      if (!m && u.owner && u.owner.units && G.Rework.tube) {
+        // the very boat that fired (u.by), else the nearest (until 27.12.2026 the first ship round about: it came out of an escort)
+        let v = null, b = 12 * (g.S || 1); for (const w of u.owner.units) if (w.type === UT.WARSHIP && w.active) { if (w.id === u.by) { v = w; break; } const d = Math.abs(w.x - u.sx) + Math.abs(w.y - u.sy) + (w.cls === 2 ? 0 : 6); if (d < b) { b = d; v = w; } }
+        if (v) { m = { x: 0, y: 0, silo: true, hold: Math.min(1.3, 0.045 * u.dist / u.speed), ship: v }; M.set(u, m); }
+      }
+      if (m) { const q = m.ship.cls === 2 ? G.Rework.tube(g, m.ship, u, away) : G.Rework.boxAt(g, m.ship) || m.ship; m.x = q.x - u.sx; m.y = q.y - u.sy; return m; }
     }
     const v = g.structAt && g.structAt.get(Math.round(u.sy) * g.W + Math.round(u.sx)), q = v && v.type === UT.SILO && !v.cls && G.Rework.hole ? G.Rework.hole(g, v, u) : null;
     if (q || !v || !G.Rework.near) { m = { x: q ? q[0] : 0, y: q ? q[1] : 0, silo: !!q }; M.set(u, m); return m; }
@@ -30961,7 +31103,7 @@ G.OBEN_FNS[1]();
   F.at = function (p, f, out) { const n = p.length / 2 - 1; if (f <= 0) { out.x = p[0]; out.y = p[1]; return out; } if (f >= n) { out.x = p[2 * n]; out.y = p[2 * n + 1]; return out; } const i = f | 0, k = f - i; out.x = p[2 * i] + (p[2 * i + 2] - p[2 * i]) * k; out.y = p[2 * i + 1] + (p[2 * i + 3] - p[2 * i + 1]) * k; return out; };
   const HN = 24;   // points kept of where it was, half a tile apart
   // the turning circle of a ship (its radius, fields of OpenFront's map): a carrier and a battleship the widest
-  const CIRCLE = [3.6, 5.4, 4.4, 6.4, 3.8, 3.8], GO = { x: 0, y: 0 };
+  const CIRCLE = [2.4, 3.6, 2.8, 4.2, 2.5, 2.5], WMAX = [1.15, 0.85, 1, 0.75, 1.1, 1.1];   // and how fast it turns at most (rad/s)
   const WAYS = new WeakMap(), ST = new WeakMap(), A = { x: 0, y: 0 }, B = { x: 0, y: 0 };
   // 25.12.2026 (Blackout: «the transport ship waves a bit too much on a long way; a little is good, it feels alive»):
   // the way of a transport or merchant ship is drawn taut (up to TAUT fields beside the game's) and evened over a longer
@@ -30970,92 +31112,140 @@ G.OBEN_FNS[1]();
   F.CALM = 9; F.TAUT = 5;
   function way(g, u) { const path = u.path; let p = WAYS.get(path); if (!p) { const S = g.S || 1, war = u.type === UT.WARSHIP; p = F.even(path, g.W, g.H, g.map && g.map.land, Math.max(3, Math.round((war && !G.Rework ? 4 : F.CALM) * S)), war && !G.Rework ? 0 : F.TAUT * S); WAYS.set(path, p); } return p; }
   F.wayOf = way;
-  // sets u.vx, u.vy (fields) and u.va (its heading)
-  // 26.12.2026, all new (Lenno: «they sail into each other, wobble and turn oddly»; measured by test/seegang.js): the shown
-  // ship is a vessel of its own that sails after the simulation's. It only ever moves where its bow points and turns only
-  // while it runs, in its circle; it is never set back onto its place, lies still where it came to rest, keeps to the
-  // right-hand side of its way (LANE), and gives way in time (F.spread) instead of being pushed aside.
   const LANE = [0.9, 1.6, 2.5];   // merchants, by size: fields beside the middle of the way, so that they meet and overtake side by side
-  F.pose = function (g, u, alpha, now) {
-    let s = ST.get(u); const fresh = !s; if (!s) { s = { h: new Float32Array(2 * HN), hn: 0, hi: 0, x: 0, y: 0, tx: 0, ty: 0, a: u.va || 0, w: 0, v: 0, tv: 0, t: now, path: null, p: null, go: 0, av: 0, sl: 1, wav: 0, wsl: 1, run: false }; ST.set(u, s); }
-    const dt = Math.max(0, now - s.t) / 1000, gone = dt > 0.5; s.t = now;
-    // where the simulation has it (x, y), the point of its way a little ahead (GO)
-    const path = u.path, S = g.S || 1, war = u.type === UT.WARSHIP, R = (war ? CIRCLE[u.cls || 0] || 4 : u.type === UT.TRADE ? 3.4 : 1.8) * S; let x, y, want, run = false;
-    if (path && path.length > 1 && path[u.pi] === u.tile) {
-      const n = path.length - 1, dir = u.retreat ? -1 : 1, f0 = u.pi + dir * ((u.mv || 0) + (u.st === g.ticks ? alpha * (u.sr || g.pace) : 0)), f = f0 < 0 ? 0 : f0 > n ? n : f0;
-      if (s.path !== path) { s.path = path; s.p = way(g, u); s.f = undefined; }
-      s.to = f; s.dir = dir;
-      F.at(s.p, f, A); x = A.x; y = A.y; run = dir > 0 ? f < n - 0.01 : f > 0.01;
-      F.at(s.p, f - 1.5, A); F.at(s.p, f + 1.5, B); if (Math.abs(B.x - A.x) + Math.abs(B.y - A.y) > 0.05) want = Math.atan2((B.y - A.y) * dir, (B.x - A.x) * dir);
-      const k = R * 3 + 4 * S, e = f + dir * k, over = dir > 0 ? Math.max(0, e - n) : Math.max(0, -e), h = want === undefined ? s.a : want; F.at(s.p, e, GO); if (over > 0) { GO.x += Math.cos(h) * over; GO.y += Math.sin(h) * over; }
-      if (u.type === UT.TRADE) {   // its lane, none at the quays
-        const q = LANE[u.kind || 0] * S * Math.min(1, f / (14 * S), (n - f) / (14 * S)), X = -Math.sin(h) * q, Y = Math.cos(h) * q, L = g.map && g.map.land;
-        if (!L || (!(L[Math.round(y + Y * 1.6) * g.W + Math.round(x + X * 1.6)] > 0) && !(L[Math.round(GO.y + Y * 1.6) * g.W + Math.round(GO.x + X * 1.6)] > 0))) { x += X; y += Y; GO.x += X; GO.y += Y; }
-      }
-    } else { x = u.px + (u.x - u.px) * alpha; y = u.py + (u.y - u.py) * alpha; if (u.x !== u.px || u.y !== u.py) { want = Math.atan2(u.y - u.py, u.x - u.px); run = true; } s.path = null; const h = want === undefined ? s.a : want; GO.x = x + Math.cos(h) * R; GO.y = y + Math.sin(h) * R; }
-    if (want === undefined) want = s.a;
-    if (fresh || gone || Math.hypot(s.x - x, s.y - y) > 60 * S) { s.x = x; s.y = y; s.a = want; s.w = 0; s.v = s.tv = 0; s.go = run ? 1 : 0; s.hn = 0; s.av = s.wav = 0; s.sl = s.wsl = 1; s.first = true; }
-    else if (dt > 0) {
-      if (shore(g, s, R, S)) { along(s, x, y, S, dt, run); s.run = run; s.tx = x; s.ty = y; trail(u, s, S); return; }
-      s.f = undefined;
-      const v0 = Math.min(Math.hypot(x - s.tx, y - s.ty) / dt, 30 * S); if (s.first && run) { s.v = s.tv = v0; s.first = false; } else s.tv += (v0 - s.tv) * (1 - Math.exp(-dt * 1.6));
-      s.av += (s.wav - s.av) * (1 - Math.exp(-dt * (Math.abs(s.wav) > Math.abs(s.av) ? 1.5 : 0.5))); s.sl += (s.wsl - s.sl) * (1 - Math.exp(-dt * 2));
-      const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n, k3 = 1 - Math.exp(-h * 2.6);
-      for (let i = 0; i < n; i++) {
-        const ex = x - s.x, ey = y - s.y, c = Math.cos(s.a), q = Math.sin(s.a), along = ex * c + ey * q, off = Math.hypot(ex, ey), rest = !run && off < 4.5 * S + R * 0.5;   // near enough: it lies still there
-        let ask, d;
-        if (run) { ask = Math.max(s.tv * 0.5, Math.min(s.tv * 1.7 + 0.3 * S + Math.max(0, off - 9 * S) * 0.6, s.tv + along * 0.6)); d = Math.atan2(GO.y - s.y, GO.x - s.x) - s.a; }
-        else if (rest) { ask = along > 0.3 * S ? Math.min(s.v, along * 0.8) : 0; d = 0; }
-        else { ask = Math.max(1.2 * S, Math.min(3 * S, off * 0.5)); d = Math.atan2(ey, ex) - s.a; }
-        d = norm(d); if (!rest) d += s.av; ask *= s.sl;
-        s.v += (ask - s.v) * (1 - Math.exp(-h * (ask > s.v ? 1.3 : 1.6)));
-        d = d > 0.05 ? d - 0.05 : d < -0.05 ? d + 0.05 : 0;
-        const mx = s.v / R; s.w += (Math.max(-mx, Math.min(mx, d * 0.8)) - s.w) * k3; if (s.w > mx) s.w = mx; else if (s.w < -mx) s.w = -mx;
-        s.a += s.w * h; s.x += Math.cos(s.a) * s.v * h; s.y += Math.sin(s.a) * s.v * h;
-      }
-      s.a = norm(s.a); s.go += ((s.v > 0.4 * S ? 1 : 0) - s.go) * (1 - Math.exp(-dt * (run ? 1.6 : 0.8)));
-      ashore(g, s, x, y, dt, S);
+  // 27.12.2026, all new once more (Lenno: «leaving and entering the port they get stuck, teleport, turn far too slowly»). Until
+  // then the shown ship was steered freely after the simulation's, near land on rails, and changed between the two. Now it
+  // always sails on a drawn course: from where it is shown, with a true turning circle onto its new way (join; the
+  // tighter, the narrower the water, at a quay almost on the spot), then along that way to its end. How far it is follows from
+  // how much of the way the simulation still has to go, so it always arrives, never jumps, and never lies across.
+  const RT = [1, 0.6, 0.38, 0.22], HOP = 0.5;
+  function lengths(p) { const n = p.length / 2, c = new Float32Array(n); for (let i = 1; i < n; i++) c[i] = c[i - 1] + Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]); return c; }
+  const CUM = new WeakMap(), cumOf = function (p) { let c = CUM.get(p); if (!c) CUM.set(p, c = lengths(p)); return c; };
+  const cumAt = function (c, f) { const n = c.length - 1; if (f <= 0) return 0; if (f >= n) return c[n]; const i = f | 0; return c[i] + (c[i + 1] - c[i]) * (f - i); };
+  // the point q fields along the way p
+  function onWay(p, c, q, out) {
+    const n = c.length - 1; if (q <= 0 || n < 1) { out.x = p[0]; out.y = p[1]; return out; } if (q >= c[n]) { out.x = p[2 * n]; out.y = p[2 * n + 1]; return out; }
+    let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (c[m] <= q) a = m; else b = m; }
+    const k = (q - c[a]) / (c[b] - c[a] || 1); out.x = p[2 * a] + (p[2 * b] - p[2 * a]) * k; out.y = p[2 * a + 1] + (p[2 * b + 1] - p[2 * a + 1]) * k; return out;
+  }
+  // the course of a ship (s.c): j: points every HOP fields of the curve onto the way (jl: its length), then the way p from q0 on,
+  // in direction dir, w fields long
+  function onCourse(c, d, out) {
+    if (d < 0) { out.x = c.x + Math.cos(c.h) * d; out.y = c.y + Math.sin(c.h) * d; return out; }
+    if (d < c.jl) { const f = d / c.st, i = Math.min(f | 0, c.j.length / 2 - 2), k = f - i, j = c.j; out.x = j[2 * i] + (j[2 * i + 2] - j[2 * i]) * k; out.y = j[2 * i + 1] + (j[2 * i + 3] - j[2 * i + 1]) * k; return out; }
+    return onWay(c.p, c.cum, c.q0 + c.dir * (d - c.jl), out);
+  }
+  const bow = function (c, d, e) { const T = c.jl + c.w; let b = Math.min(T, d + e); onCourse(c, d - e, A); onCourse(c, b, B); if (Math.abs(B.x - A.x) + Math.abs(B.y - A.y) < 0.02) { onCourse(c, T - 2 * e, A); onCourse(c, T, B); } return Math.atan2(B.y - A.y, B.x - A.x); };
+  const P0 = { x: 0, y: 0, h: 0 }, P1 = { x: 0, y: 0, h: 0 };
+  // samples a turn (G.Flug.dubins) into J; false where it would run over land
+  let J = new Float32Array(512);
+  function trace(g, a, d, r, n, st, check) {
+    if (J.length < 2 * n + 2) J = new Float32Array(4 * n + 4);
+    const L = g.map && g.map.land, W = g.W, H = g.H, l1 = d[1] * r, l2 = l1 + d[2] * r, C1 = a.x - d[0] * r * Math.sin(a.h), D1 = a.y + d[0] * r * Math.cos(a.h), h1 = a.h + d[0] * d[1], x1 = C1 + d[0] * r * Math.sin(h1), y1 = D1 - d[0] * r * Math.cos(h1), x2 = x1 + Math.cos(h1) * d[2] * r, y2 = y1 + Math.sin(h1) * d[2] * r;
+    for (let i = 0; i <= n; i++) {
+      const q = i * st; let x, y;
+      if (q <= l1) { const h = a.h + d[0] * q / r; x = C1 + d[0] * r * Math.sin(h); y = D1 - d[0] * r * Math.cos(h); }
+      else if (q <= l2) { x = x1 + Math.cos(h1) * (q - l1); y = y1 + Math.sin(h1) * (q - l1); }
+      else { const h = h1 + d[3] * (q - l2) / r; x = x2 + d[3] * r * (Math.sin(h) - Math.sin(h1)); y = y2 - d[3] * r * (Math.cos(h) - Math.cos(h1)); }
+      J[2 * i] = x; J[2 * i + 1] = y;
+      if (check && L && q > 1.5) { const X = Math.round(x), Y = Math.round(y); if (X < 0 || Y < 0 || X >= W || Y >= H || L[Y * W + X] > 0) return false; }
     }
-    s.run = run; s.tx = x; s.ty = y;
-    trail(u, s, S);
+    return true;
+  }
+  // a course from the pose (x, y, h) onto the way p, which it is to follow in direction dir; q: where on it the game has the ship
+  function join(g, s, p, dir, q, R, S) {
+    const cum = cumOf(p), T = cum[cum.length - 1], c = { x: s.x, y: s.y, h: s.a, j: null, jl: 0, st: HOP, p: p, cum: cum, q0: 0, dir: dir, w: 0, R: R };
+    // the nearest point of the way, not far from where the game has it
+    let b = 1e18, qn = q; for (let k = Math.max(0, q - 60 * S); k <= Math.min(T, q + 40 * S) + 0.01; k += 1) { onWay(p, cum, k, A); const d = (A.x - s.x) * (A.x - s.x) + (A.y - s.y) * (A.y - s.y) + 0.02 * Math.abs(k - q); if (d < b) { b = d; qn = k; } }
+    P0.x = s.x; P0.y = s.y; P0.h = s.a; const left = dir > 0 ? T - qn : qn; let best = null, bc = 1e18;
+    if (left > 0.2) for (const rf of RT) {
+      const r = R * rf;
+      for (const m of [0.6, 1.2, 2, 3, 4.5, 7, 11]) {
+        const k = Math.min(left, m * R), e = qn + dir * k; onWay(p, cum, e - dir * 1.2 * S, A); onWay(p, cum, e + dir * 1.2 * S, B); if (k >= left) onWay(p, cum, e, B);
+        P1.h = Math.atan2(B.y - A.y, B.x - A.x); onWay(p, cum, e, A); P1.x = A.x; P1.y = A.y;
+        const d = G.Flug.dubins(P0, P1, r); if (!d) continue; const cost = d[5] - k + (1 - rf) * 3.6 * R + 0.5 * R * (d[1] + d[4]); if (cost >= bc) { if (k >= left) break; continue; }
+        const n = Math.max(1, Math.ceil(d[5] / HOP)), st = d[5] / n;
+        if (trace(g, P0, d, r, n, st, true)) { bc = cost; best = { j: J.slice(0, 2 * n + 2), jl: d[5], st: st, q: e }; }
+        if (k >= left) break;
+      }
+    }
+    if (best) { c.j = best.j; c.jl = best.jl; c.st = best.st || HOP; c.q0 = best.q; }
+    else {   // no room for any turn: straight onto it
+      const e = qn + dir * Math.min(left, 2 * S); onWay(p, cum, e, A); c.j = new Float32Array([s.x, s.y, A.x, A.y]); c.jl = c.st = Math.max(0.01, Math.hypot(A.x - s.x, A.y - s.y)); c.q0 = e;
+    }
+    c.w = dir > 0 ? T - c.q0 : c.q0; return c;
+  }
+  // which way is out to sea at a tile (a new ship at the quay)
+  const seaward = function (g, x, y) { const m = g.map && g.map.mag, L = g.map && g.map.land; if (!m) return 0; let X = 0, Y = 0; for (let k = 0; k < 16; k++) { const a = k * TAU / 16, q = Math.round(y + Math.sin(a) * 4) * g.W + Math.round(x + Math.cos(a) * 4), d = L[q] > 0 ? -2 : Math.min(8, m[q] || 0); X += Math.cos(a) * d; Y += Math.sin(a) * d; } return Math.atan2(Y, X); };
+  // ships launched since the last picture (their number is higher than any seen so far): they come out of the port softly
+  let top = Infinity, topN = Infinity; F.frame = function (g) { const u = g.units[g.units.length - 1]; if (F.g !== g) { F.g = g; top = topN = u ? u.id : -1; LIVE.clear(); return; } top = topN; if (u && u.id > topN) topN = u.id; };
+  const LIVE = new Map();   // the ships shown at present, so that one that has arrived is still seen to the quay
+  const blank = function () { return { h: new Float32Array(2 * HN), hn: 0, hi: 0, x: 0, y: 0, a: 0, v: 0, tv: 0, rem: 0, t: 0, path: undefined, dir: 1, c: null, d: 0, go: 0, lat: 0, lv: 0, ox: 0, oy: 0, nav: 0, wnav: 0, sl: 1, wsl: 1, bornAt: 0, w: 0 }; };
+  // sets u.vx, u.vy (fields) and u.va (its heading)
+  F.pose = function (g, u, alpha, now) {
+    let s = ST.get(u); const fresh = !s; if (!s) { s = blank(); s.t = now; ST.set(u, s); if (u.id > top) s.bornAt = now; }
+    const gap = Math.max(0, now - s.t) / 1000, dt = Math.min(gap, 0.4); s.t = now;
+    const path = u.path, S = g.S || 1, war = u.type === UT.WARSHIP, cls = u.cls || 0, R = (war ? CIRCLE[cls] || 3.5 : u.type === UT.TRADE ? 3 : 1.6) * S; let x, y, rem = 0, run = false, p = null, q = 0, dir = 1;
+    if (path && path.length > 1 && path[u.pi] === u.tile) {
+      const n = path.length - 1; dir = u.retreat ? -1 : 1; const f0 = u.pi + dir * ((u.mv || 0) + (u.st === g.ticks ? alpha * (u.sr || g.pace) : 0)), f = f0 < 0 ? 0 : f0 > n ? n : f0;
+      p = way(g, u); const c = cumOf(p); q = cumAt(c, f); rem = dir > 0 ? c[n] - q : q; onWay(p, c, q, A); x = A.x; y = A.y; run = rem > 0.01;
+    } else { x = u.px + (u.x - u.px) * alpha; y = u.py + (u.y - u.py) * alpha; }
+    const born = s.bornAt && now - s.bornAt < 2500 && s.v < 0.1 && s.d < 0.1;   // still at the quay where it was launched
+    if (fresh || gap > 2 || Math.hypot(s.x - x, s.y - y) > 80 * S) {
+      s.x = x; s.y = y; s.v = s.tv = 0; s.hn = 0; s.lat = s.lv = s.ox = s.oy = 0; s.c = null; s.d = 0; s.rem = rem; s.path = path; s.dir = dir; s.first = run && !born;
+      if (p) {
+        const c = cumOf(p), T = c[c.length - 1]; s.c = { x: x, y: y, h: 0, j: null, jl: 0, st: HOP, p: p, cum: c, q0: q, dir: dir, w: rem, R: R };
+        if (T > 0.1) { onWay(p, c, q - dir * 1.5, A); onWay(p, c, q + dir * 1.5, B); s.a = Math.atan2(B.y - A.y, B.x - A.x); } s.c.h = s.a;
+      } else s.a = u.va !== undefined ? u.va : seaward(g, x, y);
+      s.go = run && !born ? 1 : 0; trail(u, s, S); s.run = run; LIVE.set(u.id, u); return;
+    }
+    if (born && p && !s.c) { const c = cumOf(p); onWay(p, c, q - dir * 1.5, A); onWay(p, c, q + dir * 1.5, B); if (c[c.length - 1] > 0.1) s.a = Math.atan2(B.y - A.y, B.x - A.x); }   // (its first way: it comes out with its bow already that way)
+    if (p && (s.path !== path || s.dir !== dir || !s.c)) { s.path = path; s.dir = dir; s.c = join(g, s, p, dir, q, R, S); s.d = 0; s.rem = rem; s.lat = s.lv = s.ox = s.oy = 0; }
+    else if (!p) {   // no way (yet): on to the end of its course; put elsewhere without one: over there
+      const c = s.c; let ex = s.x, ey = s.y; if (c) { onCourse(c, c.jl + c.w, A); ex = A.x; ey = A.y; }
+      if (Math.hypot(ex - x, ey - y) > 2.5 * S) { s.c = join(g, s, new Float32Array([ex = s.x, ey = s.y, (s.x + x) / 2, (s.y + y) / 2, x, y]), 1, 0, R, S); s.d = 0; s.rem = 0; s.lat = s.lv = s.ox = s.oy = 0; }
+      s.path = undefined;
+    }
+    sail(g, s, rem, run, dt, R, S, war ? WMAX[cls] || 1 : 1, u.type === UT.TRADE ? LANE[u.kind || 0] * S : 0);
+    s.run = run; trail(u, s, S); LIVE.set(u.id, u);
+  };
+  function sail(g, s, rem, run, dt, R, S, wm, lane) {
+    if (!(dt > 0) || !s.c) { s.rem = rem; if (dt > 0) { s.v = 0; s.go *= Math.exp(-dt); } return; }
+    const c = s.c, L = c.jl + c.w, v0 = Math.max(0, Math.min((s.rem - rem) / dt, 40 * S)); s.rem = rem; if (s.first) { s.v = s.tv = v0; s.first = false; } else s.tv += (v0 - s.tv) * (1 - Math.exp(-dt * 3));
+    const lag = L - s.d - rem, tv = s.tv;   // how far it is behind the game's ship (less than 0: ahead of it)
+    let ask = run ? Math.max(0.35 * tv, Math.min(tv + lag * 0.5, tv * 1.6 + 0.6 * S + Math.max(0, lag - 14 * S) * 0.25)) : Math.min(lag * 0.9, Math.max(s.v, 2.5 * S)); ask *= s.sl;
+    // no faster than it can turn: here and a little ahead
+    const wmax = Math.max(wm, 1.5 * tv / R), e = 0.6 * S, h0 = bow(c, s.d, e); let turn = Math.abs(norm(bow(c, Math.min(L, s.d + 0.8 * S), e) - h0)) / 0.8;
+    turn = Math.max(turn, 0.7 * Math.abs(norm(bow(c, Math.min(L, s.d + 0.8 * S + s.v * 0.5), e) - h0)) / (0.8 + s.v * 0.5 / S)) / S; if (turn > 0.02) ask = Math.min(ask, Math.max(0.35 * S, wmax / turn));
+    s.v += (ask - s.v) * (1 - Math.exp(-dt * (ask > s.v ? 2 : 3.5))); if (s.v < 0) s.v = 0;
+    s.d = Math.min(L, s.d + s.v * dt); s.sl += (s.wsl - s.sl) * (1 - Math.exp(-dt * 2));
+    onCourse(c, s.d, A); const X = A.x, Y = A.y, h = bow(c, s.d, e);
+    // beside its course, to starboard: a merchant's lane, and what it makes for others (spread)
+    const nx = -Math.sin(h), ny = Math.cos(h), land = g.map && g.map.land, dry = function (o) { return land && land[Math.round(Y + ny * o * 1.7 + s.oy) * g.W + Math.round(X + nx * o * 1.7 + s.ox)] > 0; };
+    s.nav += (s.wnav - s.nav) * (1 - Math.exp(-dt * (Math.abs(s.wnav) > Math.abs(s.nav) ? 1.5 : 0.35)));
+    let want = lane ? lane * Math.min(1, Math.max(0, s.d + (c.q0 - c.jl) * (c.dir > 0 ? 1 : 0)) / (14 * S), rem / (14 * S)) : 0; if (rem > 6 * S) want += s.nav * 2.2 * S; if (want && dry(want)) want = 0;
+    const lim = 0.28 * s.v, lv = s.lv += (Math.max(-lim, Math.min(lim, (want - s.lat) * 0.6)) - s.lv) * (1 - Math.exp(-dt * 1.8)); s.lat += lv * dt; if (s.lat && dry(s.lat * 0.6)) s.lat *= Math.exp(-dt * 5);
+    const o = Math.hypot(s.ox, s.oy); if (o > 0 && s.v > 0.3 * S) { const k = Math.max(0, 1 - Math.min(o * 0.5, 0.25 * s.v) * dt / o); s.ox *= k; s.oy *= k; }
+    s.x = X + nx * s.lat + s.ox; s.y = Y + ny * s.lat + s.oy;
+    const to = norm(h + (s.v > 0.3 * S ? Math.atan2(lv, s.v) : 0) - s.a), m = 1.6 * wmax * dt; s.w = Math.max(-m, Math.min(m, to * (1 - Math.exp(-dt * 14)))) / dt; s.a = norm(s.a + s.w * dt);
+    s.go += ((s.v > 0.4 * S ? 1 : 0) - s.go) * (1 - Math.exp(-dt * (run ? 1.6 : 0.9)));
+  }
+  // how clearly it is seen: a new ship comes out of its port, one that is laid up goes in there
+  F.fade = function (u, now) { const s = ST.get(u); if (!s) return 1; return s.bornAt ? Math.min(1, (now - s.bornAt) / 900) : 1; };
+  // The ships that have just arrived (the game takes them off its list at once): each is seen to its quay and fades there.
+  // draw(u, how clearly)
+  F.after = function (g, now, draw) {
+    for (const [id, u] of LIVE) {
+      if (u.active) { const s = ST.get(u); if (now - s.t > 2000) LIVE.delete(id); continue; } const s = ST.get(u);
+      if (s.endAt === undefined) { s.endAt = now; s.end = !!s.c && now - s.t < 500 && s.rem < 8 + 3 * (g.S || 1) && (u.type === UT.TRADE || !!u.storing); }
+      const c = s.c, left = c ? c.jl + c.w - s.d : 0, S = g.S || 1; if (!s.end || now - s.endAt > 9000) { LIVE.delete(id); continue; }
+      const dt = Math.min(0.1, Math.max(0, now - s.t) / 1000); s.t = now; sail(g, s, 0, false, dt, c.R, S, 1, 0); trail(u, s, S);
+      if (left < 2.2 * S && s.goAt === undefined) s.goAt = now; const k = s.goAt === undefined ? 1 : 1 - (now - s.goAt) / 900; if (k <= 0) { LIVE.delete(id); continue; } draw(u, k);
+    }
   };
   // where it is shown, and the points it has passed
   function trail(u, s, S) {
     if (!s.hn || Math.hypot(s.x - s.h[2 * s.hi], s.y - s.h[2 * s.hi + 1]) > 0.5 * S) { s.hi = (s.hi + 1) % HN; s.h[2 * s.hi] = s.x; s.h[2 * s.hi + 1] = s.y; if (s.hn < HN) s.hn++; } u.va = s.a; u.vx = s.x; u.vy = s.y;
-  }
-  // 27.12.2026 (Lenno: «newly bought ships teleport about, above all near the coast»; test/kueste.js): with land so near that
-  // its turning circle does not fit, a ship steered freely ran ashore and was pulled back by up to 46 fields a second. There
-  // it now keeps to its way like a train to its rails, at its own pace: a new course is turned to first, almost lying still
-  // (as with tugs in a harbour), then it makes up for what it lost. In open water it is steered freely as before
-  const shore = function (g, s, R, S) {
-    const m = g.map && g.map.mag, L = g.map && g.map.land; if (!m || !s.p) return s.rail = false;
-    const t = Math.round(s.y) * g.W + Math.round(s.x), d = L[t] > 0 ? 0 : m[t];
-    return s.rail = d < (s.rail ? 1 : 0.6) * R + 2 * S;
-  };
-  function along(s, x, y, S, dt, run) {
-    const p = s.p, n = p.length / 2 - 1, to = s.to;
-    // where on its way it is: the nearest point to where it is shown, looked for once per way
-    if (s.f === undefined) {
-      let b = 1e18; const i0 = Math.max(0, Math.floor(to - 160 * S)), i1 = Math.min(n, Math.ceil(to + 160 * S));
-      for (let i = i0; i <= i1; i++) { const d = (p[2 * i] - s.x) * (p[2 * i] - s.x) + (p[2 * i + 1] - s.y) * (p[2 * i + 1] - s.y); if (d < b) { b = d; s.f = i; } }
-    }
-    const v0 = Math.min(Math.hypot(x - s.tx, y - s.ty) / dt, 30 * S); s.tv += (v0 - s.tv) * (1 - Math.exp(-dt * 1.6)); s.first = false;
-    F.at(p, s.f, A); let ox = s.x - A.x, oy = s.y - A.y;   // beside its way: it closes in slowly
-    const q = 3 * S, i0 = Math.max(0, s.f - q), i1 = Math.min(n, s.f + q); F.at(p, i0, A); F.at(p, i1, B); const gx = B.x - A.x, gy = B.y - A.y, one = Math.max(0.5, Math.hypot(gx, gy) / Math.max(0.1, i1 - i0));
-    const left = to - s.f, sg = Math.abs(left) > 0.5 ? Math.sign(left) : s.dir, lag = Math.abs(left) * one;
-    let d = lag > 0.6 * S || run ? norm(Math.atan2(gy * sg, gx * sg) - s.a) : 0; d = d > 0.05 ? d - 0.05 : d < -0.05 ? d + 0.05 : 0; const face = Math.max(0, Math.cos(d));
-    const w = Math.max(-0.6, Math.min(0.6, d * 1.3)); s.w += (w - s.w) * (1 - Math.exp(-dt * 2.6));
-    const ask = Math.min(lag * 0.8, Math.min(s.tv * 1.7 + 0.8 * S + Math.max(0, lag - 12 * S) * 0.15, s.tv + lag * 0.25)) * face * face * s.sl;
-    s.v += (ask - s.v) * (1 - Math.exp(-dt * (ask > s.v ? 1.3 : 2.4))); s.sl += (s.wsl - s.sl) * (1 - Math.exp(-dt * 2));
-    s.a = norm(s.a + s.w * dt); s.f += sg * Math.min(Math.abs(left), s.v * dt / one);
-    const o = Math.hypot(ox, oy), k = o > 0 ? Math.max(0, 1 - Math.min(o * 0.8, 0.6 * S + 0.5 * s.v) * dt / o) : 0; F.at(p, s.f, A); s.x = A.x + ox * k; s.y = A.y + oy * k;
-    s.go += ((s.v > 0.4 * S ? 1 : 0) - s.go) * (1 - Math.exp(-dt * 1.6));
-  }
-  // never over land: back towards the simulation's place, which is at sea
-  function ashore(g, s, x, y, dt, S) {
-    const L = g.map && g.map.land, W = g.W; if (!L) return; const dry = function (x, y) { return L[Math.round(y) * W + Math.round(x)] > 0; };
-    if (dry(x, y) || (!dry(s.x, s.y) && !dry(s.x + Math.cos(s.a) * 1.3 * S, s.y + Math.sin(s.a) * 1.3 * S))) return;
-    const l = Math.hypot(x - s.x, y - s.y) || 1, e = Math.min(1 - Math.exp(-dt * 3), (4 * S + s.v) * dt / l); s.x += (x - s.x) * e; s.y += (y - s.y) * e;
   }
   // how much it is under way (0 lying, 1 at speed: eased, for the wake)
   F.speed = function (u) { const s = ST.get(u); return s ? s.go : 0; };
@@ -31066,7 +31256,7 @@ G.OBEN_FNS[1]();
   let offAt = 0; const half = function (l, a, x, y) { const c = Math.cos(a) * x + Math.sin(a) * y; return 0.5 * l * Math.sqrt(c * c + 0.07 * (1 - c * c)); };
   F.spread = function (g, L, len, z, now) {
     const dt = Math.min(0.1, Math.max(0, (now - offAt) / 1000)), S = g.S || 1; offAt = now; let m = 0;
-    for (const u of L) { const s = ST.get(u); if (!s) continue; s.l = len(u) / z; if (s.l > m) m = s.l; s.nav = 0; s.nsl = 1; s.px = s.py = 0; }
+    for (const u of L) { const s = ST.get(u); if (!s) continue; s.l = len(u) / z; if (s.l > m) m = s.l; s.nvs = 0; s.nsl = 1; s.px = s.py = 0; }
     const far = 2.2 * m + 3 * S; L.sort(function (a, b) { return a.vy - b.vy || a.id - b.id; });
     for (let i = 0; i < L.length; i++) {
       const u = L[i], a = ST.get(u); if (!a) continue;
@@ -31080,11 +31270,11 @@ G.OBEN_FNS[1]();
     }
     const land = g.map && g.map.land;
     for (const u of L) {
-      const s = ST.get(u); if (!s) continue; let q = Math.max(-0.9, Math.min(0.9, s.nav));
+      const s = ST.get(u); if (!s) continue; let q = Math.max(-1, Math.min(1, s.nvs));
       if (Math.abs(q) > 0.15) { const w = q > 0 ? 1 : -1; if (s.sd && w !== s.sd && now - s.sdAt < 5000) q = 0; else { s.sd = w; s.sdAt = now; } }   // (one side at a time, not to and fro)
-      s.wav = q; s.wsl = s.nsl; const l = Math.hypot(s.px, s.py); if (l < 1e-3) continue;
+      s.wnav = q; s.wsl = s.nsl; const l = Math.hypot(s.px, s.py); if (l < 1e-3) continue;
       const k = Math.min(l * (1 - Math.exp(-dt * 4)), dt * (0.42 * S + 0.4 * s.v)) / l, x = s.x + s.px * k, y = s.y + s.py * k;
-      if (land && land[Math.round(y) * g.W + Math.round(x)] > 0) continue; s.x = u.vx = x; s.y = u.vy = y;
+      if (land && land[Math.round(y) * g.W + Math.round(x)] > 0) continue; s.ox += s.px * k; s.oy += s.py * k; s.x = u.vx = x; s.y = u.vy = y;
     }
   };
   // what a makes of b, which lies d away in direction (dx, dy)
@@ -31092,10 +31282,10 @@ G.OBEN_FNS[1]();
     if (a.v < 0.3 * S) return; const c = Math.cos(a.a), q = Math.sin(a.a), on = dx * c + dy * q, side = dy * c - dx * q;   // (side > 0: to starboard)
     if (on < -0.2) return; const room = d - need, near = 1 - room / (0.9 * a.l + 1.5 * S + a.v * 1.2); if (near <= 0) return;
     const bc = Math.cos(b.a) * c + Math.sin(b.a) * q, still = b.v < 0.3 * S, n = Math.min(1, near), lat = Math.abs(side) * d, wide = 0.12 * (a.l + b.l) + 0.6 * S;
-    if (still) { if (lat < wide * 2.2 && on > 0.2) a.nav += (side > 0 ? -1 : 1) * 0.8 * n; return; }
-    if (bc < -0.5) { if (lat < wide * 2) a.nav += (side < -0.35 ? 0.2 : 0.7) * n; return; }   // towards each other: to starboard
-    if (bc > 0.6) { if (on > 0.35 && lat < wide * 1.6) { a.nsl = Math.min(a.nsl, 1 - 0.65 * n); } else if (room < 0.15 * a.l) a.nav += (side > 0 ? -0.25 : 0.25); return; }
-    if (side > 0) { a.nsl = Math.min(a.nsl, 1 - 0.75 * n); a.nav += 0.5 * n; }   // crossing: behind it
+    if (still) { if (lat < wide * 2.2 && on > 0.2) a.nvs += (side > 0 ? -1 : 1) * 0.8 * n; return; }
+    if (bc < -0.5) { if (lat < wide * 2) a.nvs += (side < -0.35 ? 0.2 : 0.7) * n; return; }   // towards each other: to starboard
+    if (bc > 0.6) { if (on > 0.35 && lat < wide * 1.6) { a.nsl = Math.min(a.nsl, 1 - 0.65 * n); } else if (room < 0.15 * a.l) a.nvs += (side > 0 ? -0.25 : 0.25); return; }
+    if (side > 0) { a.nsl = Math.min(a.nsl, 1 - 0.75 * n); a.nvs += 0.5 * n; }   // crossing: behind it
   }
   // The water it has passed: the point k fields behind it (out: { x, y }), from where it was really shown; false where
   // nothing is known any more. reach: how far back that goes
@@ -31445,6 +31635,116 @@ G.OBEN_FNS[1]();
     }
   };
 })(globalThis.G = globalThis.G || {});
+
+// «Rework» (27.12.2026, Lenno: «sometimes you don't see whom you attack», «I was attacked and did not even notice, when you
+// are zoomed in»): who attacks whom, on the map. Along the front calm pairs of chevrons run the way the attack goes: red
+// into the own land, in the own colour into that of the other; one plate per opponent with flag, name and troops, always at a part of
+// the front that is in the picture; and for an attack outside the picture a pointer at its edge (a tap flies there:
+// hits, src/07_ui.js). Display only; stands in for View.drawRaids and View.drawFronts.
+(function () {
+  'use strict';
+  const G = globalThis.G, K = G.Kampf = { hits: [] }, STEP = 56, LOOK = 250, MAXN = 24000, OUT = 'rgba(9,15,22,0.7)';
+  const FONT = '"Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
+  let game = null, sides = new Map(), at0 = 0, last = 0;
+  const within = G.within;
+  // one side of the war: all attacks of `from` on `to` as one
+  const side = function (key) { let s = sides.get(key); if (!s) { s = { key: key, foe: null, inc: false, troops: 0, want: 0, spots: new Map(), born: 0, bx: 0, by: 0, any: false, lab: null }; sides.set(key, s); } return s; };
+  function gather(g, h, z, now) {
+    for (const s of sides.values()) { s.live = false; s.troops = s.want = 0; s.list = []; }
+    const add = function (at, inc) {
+      if (!at.active || at.troops < 1 || !at.front || !at.front.size) return;
+      if (inc && g.eco && g.guardOf(at, h) > 0) return;   // (the home guard deals with it: no alarm, doku/welt.md)
+      const foe = inc ? at.a : at.tid ? g.players[at.tid] : null, s = side((inc ? 'i' : 'o') + (foe ? foe.id : 0));
+      if (!s.live) { s.live = true; if (!s.born) s.born = now; }
+      s.inc = inc; s.foe = foe; s.troops += at.troops; s.want += at.want || 0; s.list.push(at);
+    };
+    for (const at of h.inc) add(at, true);
+    for (const at of h.out) add(at, false);
+    // the front in stretches of about STEP pixels, bound to the map: where each lies and which way it goes
+    const W = g.W, own = g.owner; let B = 4; while (B * z < STEP) B *= 2;
+    for (const s of sides.values()) {
+      if (!s.live) { for (const q of s.spots.values()) q.on = false; continue; }
+      const from = s.inc ? s.foe.id : h.id, to = s.inc ? h.id : s.foe ? s.foe.id : 0, m = new Map(); let n = 0, sx = 0, sy = 0;
+      for (const at of s.list) {
+        const skip = Math.max(1, Math.ceil(at.front.size / MAXN)); let i = 0;
+        for (const t of at.front) {
+          if (i++ % skip || own[t] !== to) continue;
+          let dx = 0, dy = 0; if (own[t - 1] === from) dx++; if (own[t + 1] === from) dx--; if (own[t - W] === from) dy++; if (own[t + W] === from) dy--;
+          if (!dx && !dy) continue;
+          const x = t % W, y = (t / W) | 0, k = ((y / B) | 0) * 65536 + ((x / B) | 0); let c = m.get(k); if (!c) m.set(k, c = { n: 0, x: 0, y: 0, dx: 0, dy: 0 });
+          c.n++; c.x += x; c.y += y; c.dx += dx; c.dy += dy; n++; sx += x; sy += y;
+        }
+      }
+      if (s.B !== B) { s.spots.clear(); s.B = B; }
+      for (const q of s.spots.values()) q.on = false;
+      for (const [k, c] of m) {
+        const l = Math.hypot(c.dx, c.dy); if (c.n < B * 0.4 || l < c.n * 0.35) continue;   // (a shred, or a ring that points nowhere)
+        let q = s.spots.get(k); const x = c.x / c.n, y = c.y / c.n, a = Math.atan2(c.dy, c.dx);
+        if (!q) s.spots.set(k, q = { x: x, y: y, a: a, k: 0, tx: x, ty: y, ta: a }); q.tx = x; q.ty = y; q.ta = a; q.on = true;
+      }
+      s.any = n > 0; if (n) { s.bx = sx / n; s.by = sy / n; }
+      s.lab = plate(s);
+    }
+    for (const s of sides.values()) if (!s.live && !s.spots.size) sides.delete(s.key);
+  }
+  const plate = function (s) { return { name: s.foe ? s.foe.name : '', num: G.fmtTroops(s.troops), more: !s.inc && s.want >= 1 ? '+' + G.fmtTroops(s.want) + ' unterwegs' : '' }; };
+  function chevron(ctx, x, y, r) { ctx.moveTo(x - r * 0.55, y - r); ctx.lineTo(x + r * 0.45, y); ctx.lineTo(x - r * 0.55, y + r); }
+  function arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt) {
+    const seen = [], e = 1 - Math.exp(-dt * 5), r = within(6 + z * 0.3, 6.5, 10), go = (now / 1500) % 1, p = h, col = s.inc ? '#ff4a3a' : 'rgb(' + [p.r, p.g, p.b].map(function (c) { return Math.round(c + (255 - c) * 0.55); }).join(',') + ')';
+    for (const [k, q] of s.spots) {
+      q.k += ((q.on ? 1 : 0) - q.k) * (1 - Math.exp(-dt * 4)); if (!q.on && q.k < 0.03) { s.spots.delete(k); continue; }
+      q.x += (q.tx - q.x) * e; q.y += (q.ty - q.y) * e; q.a += Math.atan2(Math.sin(q.ta - q.a), Math.cos(q.ta - q.a)) * e;
+      const x = (q.x + 0.5) * z + ox, y = (q.y + 0.5) * z + oy; if (x < -20 || y < -20 || x > cw + 20 || y > ch + 20) continue;
+      if (q.on) seen.push([x, y, k]);
+      if (!s.foe) continue;   // (free land: nobody to point at)
+      ctx.save(); ctx.translate(x, y); ctx.rotate(q.a); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (let i = 0; i < 2; i++) {
+        const f = (go + i * 0.5) % 1, X = (f - 0.5) * 3.6 * r, al = q.k * Math.min(1, 1.5 * Math.sin(Math.PI * f)); if (al < 0.03) continue;
+        ctx.globalAlpha = al; ctx.beginPath(); chevron(ctx, X, 0, r); ctx.lineWidth = r * 0.95; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    return seen;
+  }
+  // a plate: [flag] name number; (x, y) the point it stands over
+  function sign(ctx, s, x, y, cw, ch, now, dpr, edge) {
+    const L = s.lab, fl = s.foe && G.Flaggen && G.Flaggen.has(s.foe.flag) ? G.Flaggen.pic(s.foe.flag, 11 * dpr) : null, fw = fl ? fl.width / dpr + 5 : 0;
+    ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const t1 = (edge ? L.name + ' greift an' : (s.inc || !L.name ? '' : '→ ') + L.name) + (L.name ? '  ' : ''), w1 = ctx.measureText(t1).width, w2 = ctx.measureText(L.num).width, w3 = L.more ? ctx.measureText(L.more).width + 8 : 0, w = 16 + fw + w1 + w2 + w3, hh = 22;
+    const top = 58, rim = edge ? 28 : 6, px = within(x - w / 2, rim, Math.max(rim, cw - w - rim)), py = edge ? within(y - hh / 2, top + 24, ch - hh - 90) : Math.max(top, y - hh - 16), age = now - s.born, hot = s.inc && age < 6000 ? 0.5 + 0.5 * Math.cos(age / 260) : 0;
+    if (hot > 0) { ctx.beginPath(); ctx.roundRect(px - 4 - 3 * hot, py - 4 - 3 * hot, w + 8 + 6 * hot, hh + 8 + 6 * hot, 10); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,74,58,' + (0.75 * hot).toFixed(2) + ')'; ctx.stroke(); }
+    ctx.fillStyle = s.inc ? 'rgba(150,26,18,.95)' : 'rgba(13,20,27,.93)';
+    if (!edge) { const X = within(x, px + 10, px + w - 10); ctx.beginPath(); ctx.moveTo(X - 5, py + hh - 0.5); ctx.lineTo(X, py + hh + 6); ctx.lineTo(X + 5, py + hh - 0.5); ctx.closePath(); ctx.fill(); }
+    ctx.beginPath(); ctx.roundRect(px, py, w, hh, 6); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = s.inc ? 'rgba(255,170,160,.85)' : 'rgba(255,255,255,.4)'; ctx.stroke();
+    if (fl) ctx.drawImage(fl, px + 8, py + (hh - fl.height / dpr) / 2, fl.width / dpr, fl.height / dpr);
+    ctx.fillStyle = '#fff'; ctx.fillText(t1, px + 8 + fw, py + hh / 2 + 0.5); ctx.fillStyle = s.inc ? '#ffd6cf' : '#cfe0ee'; ctx.fillText(L.num, px + 8 + fw + w1, py + hh / 2 + 0.5);
+    if (L.more) { ctx.fillStyle = '#ffd27a'; ctx.fillText(L.more, px + 16 + fw + w1 + w2, py + hh / 2 + 0.5); }
+    return [px, py, w, hh];
+  }
+  K.draw = function (ctx, g, z, ox, oy, cw, ch, now, dpr) {
+    const h = g.human; K.hits.length = 0; if (!h || !h.alive || g.phase !== 'play') return;
+    if (game !== g) { game = g; sides = new Map(); at0 = 0; }
+    if (now - at0 > LOOK || now < at0) { at0 = now; gather(g, h, z, now); }
+    const dt = within((now - last) / 1000, 0, 0.1); last = now; let n = 0, m = 0;
+    for (const s of sides.values()) {
+      const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt); if (!s.live || !s.any) continue;
+      // where the plate stands: the stretch it stood at, as long as that is well in the picture, else the one nearest the middle
+      let b = null, bd = 1e18; for (const q of seen) { if (q[0] < 30 || q[1] < 84 || q[0] > cw - 30 || q[1] > ch - 90) continue; const d = q[2] === s.at ? -1 : Math.hypot(q[0] - cw / 2, q[1] - ch / 2); if (d < bd) { bd = d; b = q; } }
+      if (b) { s.at = b[2]; if (n++ < 8) sign(ctx, s, b[0], b[1], cw, ch, now, dpr, false); continue; }
+      s.at = undefined; if (!s.inc || seen.length || m++ >= 4) continue;
+      // outside: at the edge, where the line from the middle to it leaves the picture
+      const x = (s.bx + 0.5) * z + ox, y = (s.by + 0.5) * z + oy, dx = x - cw / 2, dy = y - ch / 2, f = Math.min((cw / 2 - 26) / Math.max(1, Math.abs(dx)), (ch / 2 - 110) / Math.max(1, Math.abs(dy))); if (f >= 1) continue;
+      const X = cw / 2 + dx * f, Y = ch / 2 + dy * f, a = Math.atan2(dy, dx), c = Math.cos(a), q = Math.sin(a), r = sign(ctx, s, X, Y, cw, ch, now, dpr, true);
+      // the pointer sits at the plate, on the side of the attack, and nods that way
+      const W2 = r[2] / 2, H2 = r[3] / 2, l = Math.min(W2 / Math.max(1e-3, Math.abs(c)), H2 / Math.max(1e-3, Math.abs(q))) + 9 + 2.5 * Math.sin(now / 320), tx = r[0] + W2 + c * l, ty = r[1] + H2 + q * l;
+      ctx.beginPath(); ctx.moveTo(tx + c * 13, ty + q * 13); ctx.lineTo(tx - c * 3 - q * 8, ty - q * 3 + c * 8); ctx.lineTo(tx - c * 3 + q * 8, ty - q * 3 - c * 8); ctx.closePath(); ctx.fillStyle = '#ff4a3a'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      K.hits.push([r[0] - 18, r[1] - 18, r[0] + r[2] + 18, r[1] + r[3] + 18, s.bx, s.by]);
+    }
+  };
+  // a tap on a pointer at the edge: [x, y] in fields, or null
+  K.hit = function (x, y) { for (const q of K.hits) if (x >= q[0] && y >= q[1] && x <= q[2] && y <= q[3]) return [q[4], q[5]]; return null; };
+})();
 
 // Pixel version, «Rework»: life on the map (26.12.2026, Lenno: «more animations, not always the same ones, only when
 // near, with a soft transition, and each must make sense»). What is shown says something about the place: a hurt town
@@ -33638,7 +33938,7 @@ G.OBEN_FNS[1]();
     const g = this.game;
     if (!g) return;
     if (g.lang) { this.fogScan(now); if (G.PixWorld) this.fogShow(now); else this.drawFog(ctx, g, z, ox, oy); } else { FOG = null; this.fogGrid = null; }
-    NOW = now;
+    NOW = now; if (G.Flug) G.Flug.now = now;
     // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
     // with the landscape (src/06j_pixworld.js): one art pixel for map, buildings and ships (z / K
     // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
@@ -33674,6 +33974,7 @@ G.OBEN_FNS[1]();
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
@@ -33683,9 +33984,9 @@ G.OBEN_FNS[1]();
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
-    this.drawRaids(ctx, g, z, ox, oy, now);
+    if (RL && G.Kampf) G.Kampf.draw(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr); else this.drawRaids(ctx, g, z, ox, oy, now);   // (src/06x_kampf.js)
     this.drawThrusts(ctx, g, z, ox, oy, now);
-    this.drawFronts(ctx, g, z, ox, oy, now);
+    if (!RL || !G.Kampf) this.drawFronts(ctx, g, z, ox, oy, now);
     if (RL) greenScan(g, now);
     this.drawIncoming(ctx, g, z, ox, oy, alpha, now);
     if (RL && GREEN.size) this.drawGreen(ctx, g, z, ox, oy, now);
@@ -36813,6 +37114,7 @@ G.OBEN_FNS[1]();
     // their tile; when they come into sight they take their heading at once, without easing in.
     // Troop boats that concern you always get it, their whole course is drawn.
     const h = g.human, m = 30 + 12 * shipPx(zz) + 4 * z;
+    if (RL && G.Fahrt) G.Fahrt.frame(g);
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || (ty !== UT.WARSHIP && ty !== UT.TRANSPORT && ty !== UT.TRADE)) continue;
@@ -37054,7 +37356,9 @@ G.OBEN_FNS[1]();
     L.sort(byVy);
     for (let i = 0; i < L.length; i++) {
       const u = L[i];
+      if (G.Fahrt) G.Real.dim = G.Fahrt.fade(u, now);
       RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, zz, dpr, now);
+      G.Real.dim = 1;
       HULL.add(u);
     }
     ctx.imageSmoothingEnabled = false;
@@ -43548,6 +43852,8 @@ G.OBEN_FNS[1]();
   }
   function tap(sx, sy, menu, mouse) {
     if (!game) return;
+    const way = G.Kampf && !menu && !aim && !ghost && !fieldPick ? G.Kampf.hit(sx, sy) : null;   // «Rework»: the pointer to an attack outside the picture (src/06x_kampf.js)
+    if (way) { view.flyTo(way[0], way[1], Math.max(view.cam.z, 4)); snd('tap'); return; }
     const tile = view.tileAt(sx, sy);
     if (tile < 0) return;
     const h = game.human;

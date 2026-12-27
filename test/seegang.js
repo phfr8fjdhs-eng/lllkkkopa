@@ -6,7 +6,7 @@
 const path = require('path'), fs = require('fs'), src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 globalThis.G.Rework = { on: true };
-(0, eval)(fs.readFileSync(path.join(src, '06r_fahrt.js'), 'utf8'));
+(0, eval)(fs.readFileSync(path.join(src, '06q_flug.js'), 'utf8')); (0, eval)(fs.readFileSync(path.join(src, '06r_fahrt.js'), 'utf8'));
 const G = globalThis.G, UT = G.UT, F = G.Fahrt, FPS = 30, norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const LEN = { boat: 1.7, trade0: 2.6, trade1: 3.5, trade2: 4.7, war0: 3.3, war1: 5.1, war2: 3.4, war3: 6, war4: 3.6, war5: 3.4 }, MIN = { boat: 9, trade0: 7, trade1: 8, trade2: 9.5, war0: 16, war1: 22, war2: 15, war3: 26, war4: 17, war5: 16 };   // (as in src/06m_real.js)
 const kind = (u) => u.type === UT.WARSHIP ? 'war' + (u.cls || 0) : u.type === UT.TRADE ? 'trade' + (u.kind || 0) : 'boat', len = (u, zz) => Math.max(MIN[kind(u)], LEN[kind(u)] * zz);
@@ -34,10 +34,11 @@ function watch(name, o, secs, zz, step) {
       now += 1000 / FPS; const al = k / (FPS / 10), A = g.units.filter((u) => u.active && (u.type === UT.WARSHIP || u.type === UT.TRADE || u.type === UT.TRANSPORT));
       for (const u of A) F.pose(g, u, al, now); F.spread(g, A.slice(), (u) => len(u, zz), z, now);
       for (const u of A) {
-        let r = R.get(u); if (!r) { R.set(u, { x: u.vx, y: u.vy, a: u.va, w: 0, dir: 0, h: [], n: 0 }); tracks.set(u, []); continue; }
+        let r = R.get(u); if (!r) { R.set(u, { x: u.vx, y: u.vy, a: u.va, w: 0, dir: 0, sw: 0, was: 0, cnt: false, h: [], n: 0 }); tracks.set(u, []); continue; }
         const dx = (u.vx - r.x) / S * FPS, dy = (u.vy - r.y) / S * FPS, v = Math.hypot(dx, dy), w = norm(u.va - r.a) * FPS; r.x = u.vx; r.y = u.vy; r.a = u.va; m.min += 1 / FPS / 60;
         if (v > 60) m.jump++; if (v > 0.5 && Math.abs(norm(Math.atan2(dy, dx) - u.va)) > 0.5) m.slip += 1 / FPS; if (v < 0.25 && Math.abs(w) > 0.1) m.spin += 1 / FPS;
-        r.w += (w - r.w) * 0.2; const d = r.w > 0.06 ? 1 : r.w < -0.06 ? -1 : 0; if (d && d !== r.dir) { if (r.dir && now - r.at < 2500) m.wob++; r.dir = d; } if (d) r.at = now;
+        r.w += (w - r.w) * 0.2; const d = r.w > 0.06 ? 1 : r.w < -0.06 ? -1 : 0;   // (a swing counts from 8 degrees each way: less nobody sees)
+        if (d && d !== r.dir) { r.was = r.dir && now - r.at < 2500 ? Math.abs(r.sw) : 0; r.dir = d; r.sw = 0; r.cnt = false; } if (d) { r.at = now; r.sw += w / FPS; if (!r.cnt && r.was > 0.14 && Math.abs(r.sw) > 0.14) { m.wob++; r.cnt = true; } }
         if (++r.n % 10 === 0) { r.h.push(u.va); if (r.h.length > 12) r.h.shift(); let q = 0; for (let i = 1; i < r.h.length; i++) q += norm(r.h[i] - r.h[i - 1]); if (Math.abs(q) > 2.3) { m.about++; r.h.length = 0; } tracks.get(u).push([u.vx / S, u.vy / S]); }
       }
       if (t % 2 === 0 && !k) { for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j], q = (len(a, zz) + len(b, zz)) / 2 / z; if (Math.abs(a.vx - b.vx) < q && Math.abs(a.vy - b.vy) < q && (inside({ vx: a.vx / S, vy: a.vy / S, va: a.va, type: a.type, cls: a.cls, kind: a.kind }, { vx: b.vx / S, vy: b.vy / S, va: b.va, type: b.type, cls: b.cls, kind: b.kind }, zz) || inside({ vx: b.vx / S, vy: b.vy / S, va: b.va, type: b.type, cls: b.cls, kind: b.kind }, { vx: a.vx / S, vy: a.vy / S, va: a.va, type: a.type, cls: a.cls, kind: a.kind }, zz))) m.pair += 0.2; } }
@@ -46,7 +47,7 @@ function watch(name, o, secs, zz, step) {
   const q = (v) => (v / m.min).toFixed(2); console.log(name.padEnd(26) + 'Zoom ' + String(zz).padEnd(3) + ' pro Schiff und Minute: ineinander ' + q(m.pair) + ' s, seitwärts ' + q(m.slip) + ' s, auf der Stelle ' + q(m.spin) + ' s, schwabbelt ' + q(m.wob) + '-mal, Kehren ' + q(m.about) + ', Sprünge ' + m.jump + '  (' + R.size + ' Schiffe)');
   for (const k of Object.keys(total)) total[k] += m[k]; pics.push([name + ' ' + zz, [...tracks.values()]]);
 }
-for (const zz of [8, 2.5]) {
+for (const zz of (process.env.ZOOM ? [+process.env.ZOOM] : [8, 2.5])) {
   { const o = start(); for (let i = 0; i < 12; i++) ship(o, o.me, 100 + (i % 4) * 9, 75 + (i / 4 | 0) * 9, [0, 1, 4, 0, 2, 5][i % 6]); watch('ohne Befehl', o, 90, zz); }
   { const o = start(), A = []; for (let i = 0; i < 10; i++) A.push(ship(o, o.me, 60 + i * 8, 75 + (i % 3) * 9, [0, 1, 0, 4, 2][i % 5])); watch('alle an denselben Ort', o, 90, zz, (t) => { if (t === 20 || t === 450) for (const u of A) o.g.moveWarship(o.me, 100 * o.g.W + (t === 20 ? 200 : 90), u.id); }); }
   { const o = start(), A = []; for (let i = 0; i < 9; i++) A.push(ship(o, o.me, 80 + (i % 3) * 9, 75 + (i / 3 | 0) * 9, i === 4 ? 3 : [0, 1, 0, 2][i % 4])); o.g.followShip(o.me, A.map((u) => u.id), A[4].id); watch('Verband kehrt um', o, 120, zz, (t) => { if (t % 300 === 20) o.g.moveWarship(o.me, 95 * o.g.W + (t % 600 === 20 ? 200 : 90), A[4].id); }); }
