@@ -8,6 +8,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Lenno nach dem Spielen: Es ruckelt am Anfang, bei Jets ist nicht klar, welcher wo steht, Schiffe springen an der Küste, Abfangjäger sind zu schnell und regelmässig, Bomben kommen nicht aus den Flugzeugen. Regeln in `welt.md` («Luft», «Was ein Krieg kostet»).
 - **Hangar:** Modelle pro Flugplatz, losschicken, verlegen, jedes erforschte Modell kaufen, Unterhalt.
 - **Krieg:** Bereitschaft, Kosten pro Schuss, billiges Geschütz, Vorteil auf Bergen.
+- **Spieldauer nachgestellt:** Weil Krieg jetzt kostet, fand sich bis Minute 84 kein Sieger. Am Schluss reichen darum 14 % des Landes statt 15 %, und die Schwelle sinkt bei kleinerer Weltwirtschaft (`winEra`, `topEra`). Messung in `plan-8-eskalation.md`.
 - **Schiffe springen nicht mehr** (`src/06r_fahrt.js`, `shore`, `along`): Nahe an Land zog das Bild das Schiff mit bis zu 46 Feldern pro Sekunde zum Weg der Simulation. Jetzt fährt es dort seinem geglätteten Weg nach (`test/kueste.js`: höchstens etwa 5,5).
 - **Heimruf über weite Wege** (`pathLane` in `src/03_game.js`): Die schnelle Wegsuche fand auf weiten Strecken nichts und sagte für immer «kein Weg». Jetzt übernimmt dann die gründliche.
 - **Abfangjäger** (`src/06q_flug.js`): höchstens 8 % schneller als ihr Reisetempo, Bögen doppelt so weit, Abstand, Seite und Bogen bei jedem anders; die Rakete macht den Rest. Patrouillen fliegen lange Bahnen statt enger Kreise.
