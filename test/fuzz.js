@@ -37,7 +37,7 @@ function run(mode) {
   const J = () => junk[rnd(junk.length)];
   const kinds = ['strike', 'feed', 'ship', 'dock', 'folge', 'build', 'salvo', 'peace', 'spy', 'host', 'uni', 'fund', 'research', 'resstop', 'queue', 'unqueue', 'techoffer', 'techtake',
     'evac', 'shelter', 'up', 'mesh', 'even', 'ret', 'bret', 'ally', 'ans', 'renew', 'break', 'don', 'emb', 'nonsense'];
-  if (ECO) for (const k of ['tank', 'pbuy', 'pmove', 'deal', 'dealans', 'dealend', 'refit', 'prod', 'pbuy', 'deal', 'refit', 'prod']) kinds.push(k);
+  if (ECO) for (const k of ['tank', 'pbuy', 'pmove', 'deal', 'dealans', 'dealend', 'refit', 'prod', 'pbuy', 'deal', 'refit', 'prod', 'mkt', 'fit']) kinds.push(k);
   const types = Object.keys(UT).map((k) => UT[k]);
   let orders = 0, asked = 0;
   for (let i = 0; i < TICKS; i++) {
@@ -79,6 +79,7 @@ function run(mode) {
       if (ECO && !wild) {   // the orders of src/04d_welt.js
         const F = h.units.filter((u) => G.isField(u)), q = g.players[c.p], X = q ? q.units.filter((u) => G.isField(u)) : [];
         if (k === 'pbuy' || k === 'pmove') { c.u = 23 + rnd(4); if (F.length) c.s = F[rnd(F.length)].id; c.to = X.length ? X[0].id : 0; if (rnd(2)) delete c.p; }
+        if (k === 'mkt') { c.g = ['oel', 'stahl', 'elek', 'auto', 'lux'][rnd(5)]; c.r = [0.1, 0.5, -0.5, 1, 0, 9][rnd(6)]; }
         if (k === 'deal') { c.g = ['oel', 'stahl', 'elek'][rnd(3)]; c.sell = rnd(2); }
         if (k === 'refit' || k === 'prod') { const own = g.players[c.p0 || 1].units; const u = own.length ? own[rnd(own.length)] : null; c.s = u ? u.id : 0; c.u = [0, 23, 24, 26, 'tank'][rnd(5)]; c.g = ['raw'].concat(G.PRODS)[rnd(1 + G.PRODS.length)]; if (!rnd(3)) c.o = ['', 'band', 'spar', 'x'][rnd(4)]; }
         if (k === 'dealend' && g.deals.length) c.id = g.deals[rnd(g.deals.length)].id;

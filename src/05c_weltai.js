@@ -133,7 +133,7 @@
   // Every field with four fighters or more keeps a pair over the heaviest fighting in reach, else half way to the enemy's field
   A.airOrders = function () {
     const g = this.g, p = this.p, foes = g.warsOf(p).filter(function (q) { return q.type !== PT.BOT; });
-    if (foes.length) this.strikeBack();
+    if (foes.length) this.hitFront();
     for (const f of p.units) {
       if (!G.isField(f) || !f.built) continue;
       if (!foes.length || !f.air || (f.air[UT.FIGHTER] | 0) + (f.airOut | 0) < 4) { if (f.post >= 0) g.setPost(p, f, -1); continue; }
@@ -153,7 +153,7 @@
     }
   };
   // Attacked on the ground (src/04j_abwehr.js): cluster bombs on the front, a cruise missile on the depot behind it
-  A.strikeBack = function () {
+  A.hitFront = function () {
     const g = this.g, p = this.p, T = g.ticks; if (T < (this.backT || 0)) return; this.backT = T + 120 + g.rng.int(0, 120);
     let at = null; for (const a of p.inc) if (a.active && a.a.type !== PT.BOT && a.troops > p.troops * 0.04 && !g.guardOf(a, p) && (!at || a.troops > at.troops)) at = a;
     if (!at) return;
