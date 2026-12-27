@@ -1613,9 +1613,9 @@
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
-    this.drawRaids(ctx, g, z, ox, oy, now);
+    if (RL && G.Kampf) G.Kampf.draw(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr); else this.drawRaids(ctx, g, z, ox, oy, now);   // (src/06x_kampf.js)
     this.drawThrusts(ctx, g, z, ox, oy, now);
-    this.drawFronts(ctx, g, z, ox, oy, now);
+    if (!RL || !G.Kampf) this.drawFronts(ctx, g, z, ox, oy, now);
     if (RL) greenScan(g, now);
     this.drawIncoming(ctx, g, z, ox, oy, alpha, now);
     if (RL && GREEN.size) this.drawGreen(ctx, g, z, ox, oy, now);

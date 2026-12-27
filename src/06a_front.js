@@ -19,10 +19,14 @@
   // keeps close to the game, the first cells after a click go over at once, the later ones in the pace of the front
   const Q_MIN = 130, Q_MAX = 600, Q_FIRST = 160;
 
-  // «Rework» (26.12.2026, Lenno: «the front sometimes jumps back», «not like a wave»): a cell that is ahead of the
-  // others was drawn up to 5.5 times as heavy (a bulge) and shrank again as soon as its neighbours followed, so the
-  // line ran forward and back. Now only a cell with none of its own beside it weighs more
-  const ISO = 0.12;
+  // «Rework» (27.12.2026, Lenno: «blobs», «empty squares like pixels», «it should look like OpenFront»). The wide
+  // kernel made round bulges out of the front; now it is narrower, and every tile asks a little beside its own place (a
+  // fixed grain about four tiles wide), so the line is rough and angular like one won tile by tile, never jumps back
+  // and leaves hardly any loose tiles. And a cell of the loser the front ran past for a moment grew to 5.5 times its weight as its last
+  // neighbour fell: a square that popped up. A cell among others weighs more now only if it lies there for good (LONE
+  // ms), or if it was taken there (a landing): the flags ALONE (its owner now) and WAS (the one before) in the duration
+  const ROUGH = { r: 1, a: 1.5, p: 4 }, LONE = 2500, ALONE = 0x8000, WAS = 0x4000, DUR = 0x3fff;
+  const rework = function () { return !!(G.PIX_STYLE && G.PIX_STYLE.rework); };
 
   // The state on the page. cells: per cell owner now, owner before, start (ms & 65535), duration (0: at rest)
   function Front(g) {
@@ -38,7 +42,33 @@
     this.anim = []; this.band = new Uint8Array((BH + 7) >> 3).fill(1);   // running cells (cell, end, start); rows of 8 to load
     this.box = [0, 0, BW, BH];                                          // cells whose picture changed
     this.gpu = null;
+    this.late = []; this.re = rework();                                 // cells that look alone (cell, when)
+    if (this.re) for (let b = 0; b < BW * BH; b++) if (this.alone(b)) d[b * 4 + 3] = ALONE;
   }
+  // no cell of its realm round it, but land of others
+  Front.prototype.alone = function (b) {
+    const d = this.cells, BW = this.BW, bx = b % BW, by = (b - bx) / BW, o = d[b * 4]; let any = false;
+    if (o === NONE) return false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = bx + dx, ny = by + dy; if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH) continue;
+      const q = d[(ny * BW + nx) * 4]; if (q === o) return false; if (q !== NONE) any = true;
+    }
+    return any;
+  };
+  Front.prototype.flag = function (b, on) {
+    const i = b * 4 + 3, d = this.cells, v = on ? d[i] | ALONE : d[i] & ~ALONE; if (v === d[i]) return;
+    d[i] = v; const bx = b % this.BW, by = (b - bx) / this.BW; this.band[by >> 3] = 1; this.grow(bx, by);
+  };
+  // after cell b went from realm p to o: is it alone, and who round it is alone now, or no longer
+  Front.prototype.around = function (b, p, o, now) {
+    const d = this.cells, BW = this.BW, bx = b % BW, by = (b - bx) / BW;
+    if (this.alone(b)) this.flag(b, true);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = bx + dx, ny = by + dy; if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH) continue;
+      const c = ny * BW + nx, q = d[c * 4];
+      if (q === o) this.flag(c, false); else if (q === p && this.alone(c)) this.late.push(c, now + LONE);
+    }
+  };
   Front.prototype.grow = function (bx, by) { const b = this.box; if (bx < b[0]) b[0] = bx; if (by < b[1]) b[1] = by; if (bx >= b[2]) b[2] = bx + 1; if (by >= b[3]) b[3] = by + 1; };
   // tile t changed hands. True when its cell now begins to go over (all its tiles come in the same flush: once)
   Front.prototype.mark = function (t, now) {
@@ -53,20 +83,21 @@
       const nx = bx + dx, ny = by + dy;
       if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH) continue;
       const j = (ny * BW + nx) * 4;
-      if (d[j] !== o || !d[j + 3]) continue;
+      if (d[j] !== o || !(d[j + 3] & DUR)) continue;
       const age = (st - d[j + 2] + 65536) & 65535;
       if (age < OLD) { dur += age; n++; }
     }
-    dur = G.PIX_STYLE && G.PIX_STYLE.rework ? (n ? Math.max(Q_MIN, Math.min(Q_MAX, dur / n)) : Q_FIRST) : n ? Math.max(MIN, Math.min(MAX, dur / n * 1.5)) : FIRST;
+    dur = this.re ? (n ? Math.max(Q_MIN, Math.min(Q_MAX, dur / n)) : Q_FIRST) : n ? Math.max(MIN, Math.min(MAX, dur / n * 1.5)) : FIRST;
     // taken again while it still goes over: from where it stands (back to the owner before), else from the
     // realm that has more of it
-    let p = 1;
-    if (d[i + 3]) p = Math.min(1, ((st - d[i + 2] + 65536) & 65535) / d[i + 3]);
+    let p = 1; const D = d[i + 3] & DUR, from = d[i], fl = d[i + 3] & ALONE ? WAS : 0;
+    if (D) p = Math.min(1, ((st - d[i + 2] + 65536) & 65535) / D);
     let s2 = st;
     if (p < 1 && d[i + 1] === o) { d[i + 1] = d[i]; s2 = (st - Math.round((1 - p) * dur) + 65536) & 65535; } else if (p >= 0.5) d[i + 1] = d[i];
-    d[i] = o; d[i + 2] = s2; d[i + 3] = Math.round(dur);
+    d[i] = o; d[i + 2] = s2; d[i + 3] = Math.round(dur) | fl;
     this.anim.push(b, now + dur - ((st - s2 + 65536) & 65535), s2);
     this.band[by >> 3] = 1; this.grow(bx, by);
+    if (this.re) this.around(b, from, o, now);
     return true;
   };
   // once a frame: cells that have arrived come to rest. each(bx, by) for every cell whose picture
@@ -76,14 +107,20 @@
     let j = 0;
     for (let k = 0; k < a.length; k += 3) {
       const b = a[k], i = b * 4;
-      if (d[i + 2] !== a[k + 2] || !d[i + 3]) continue;   // (taken again since: the later entry goes on)
+      if (d[i + 2] !== a[k + 2] || !(d[i + 3] & DUR)) continue;   // (taken again since: the later entry goes on)
       const bx = b % BW, by = (b - bx) / BW;
       this.grow(bx, by);
       if (each) each(bx, by);
-      if (now >= a[k + 1]) { d[i + 1] = d[i]; d[i + 3] = 0; this.band[by >> 3] = 1; }
+      if (now >= a[k + 1]) { d[i + 1] = d[i]; d[i + 3] &= ALONE; this.band[by >> 3] = 1; }
       else { a[j] = b; a[j + 1] = a[k + 1]; a[j + 2] = a[k + 2]; j += 3; }
     }
     a.length = j;
+    const l = this.late;
+    if (l.length && now >= l[1]) {
+      let k = 0;
+      for (; k < l.length && now >= l[k + 1]; k += 2) if (this.alone(l[k]) && !(d[l[k] * 4 + 3] & ALONE)) { this.flag(l[k], true); if (each) each(l[k] % BW, (l[k] / BW) | 0); }
+      l.splice(0, k);
+    }
     return this.box[2] > this.box[0];
   };
 
@@ -95,14 +132,14 @@
   // (0 several or moving, 65535 only water)
   const FS_CELL = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D;
-uniform usampler2D uRaw; uniform float uNow; uniform float uIso; uniform ivec2 uN;
+uniform usampler2D uRaw; uniform float uNow; uniform uint uDur; uniform ivec2 uN;
 layout(location = 0) out uvec4 outA; layout(location = 1) out uvec4 outU;
-float part(uvec4 c) { return c.a == 0u ? 1.0 : clamp(mod(uNow - float(c.b) + 65536.0, 65536.0) / float(c.a), 0.0, 1.0); }
+float part(uvec4 c) { c.a &= uDur; return c.a == 0u ? 1.0 : clamp(mod(uNow - float(c.b) + 65536.0, 65536.0) / float(c.a), 0.0, 1.0); }
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
   uvec4 c = texelFetch(uRaw, at, 0);
   float p = part(c), land = 0.0, sc = 0.0, sp = 0.0;
-  bool one = c.a == 0u; uint u = c.r;
+  bool one = (c.a & uDur) == 0u; uint u = c.r;
   for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
     if (dx == 0 && dy == 0) continue;
     uvec4 q = texelFetch(uRaw, clamp(at + ivec2(dx, dy), ivec2(0), uN - 1), 0);
@@ -111,11 +148,14 @@ void main() {
     land += 1.0;
     sc += (q.r == c.r ? r : 0.0) + (q.g == c.r ? 1.0 - r : 0.0);
     sp += (q.r == c.g ? r : 0.0) + (q.g == c.g ? 1.0 - r : 0.0);
-    if (q.a != 0u) one = false;
+    if ((q.a & uDur) != 0u) one = false;
     if (u == ${NONE}u) u = q.r; else if (q.r != u) one = false;
   }
   if (land > 0.0) { sc /= land; sp /= land; } else { sc = sp = 1.0; }
-  uint wc = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sc / uIso)) + 0.5), wp = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sp / uIso)) + 0.5);
+  uint wc = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sc / 0.35)) + 0.5), wp = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sp / 0.35)) + 0.5);
+  if (uDur != 65535u) {   // «Rework»: only what is flagged; a leftover the front has just gone round fades at once
+    wc = (c.a & ${ALONE}u) != 0u ? 88u : p >= 1.0 && sc < 0.01 ? 3u : 16u; wp = (c.a & ${WAS}u) != 0u ? 88u : sp < 0.01 ? 3u : 16u;
+  }
   outA = uvec4(c.r, c.g, uint(p * 1000.0 + 0.5), wc | (wp << 8u));
   outU = uvec4(!one ? 0u : u == ${NONE}u ? ${NONE}u : u + 1u, 0u, 0u, 1u);
 }`;
@@ -136,12 +176,15 @@ void main() {
 }`;
   // The realm at a place pc (in cells), asked at the middle of a tile: −1 water only
   Front.GLSL = `
-uniform highp usampler2D uFA; uniform highp usampler2D uFU; uniform ivec2 uFN;
-float fkern(float u) { u = abs(u) / 1.15; return u < 1.0 ? (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0 : u < 2.0 ? (2.0 - u) * (2.0 - u) * (2.0 - u) / 6.0 : 0.0; }
+uniform highp usampler2D uFA; uniform highp usampler2D uFU; uniform ivec2 uFN; uniform vec3 uFK;   // uFK: width of the kernel, the grain: how far (cells), how wide (tiles)
+float fhash(ivec2 p) { uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return float((h ^ (h >> 16)) >> 8) / 16777216.0; }
+float fgrain(vec2 p, int s) { ivec2 i = ivec2(floor(p)); vec2 f = p - vec2(i); i.x += s; return mix(mix(fhash(i), fhash(i + ivec2(1, 0)), f.x), mix(fhash(i + ivec2(0, 1)), fhash(i + 1), f.x), f.y) - 0.5; }
+float fkern(float u) { u = abs(u) / uFK.x; return u < 1.0 ? (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0 : u < 2.0 ? (2.0 - u) * (2.0 - u) * (2.0 - u) / 6.0 : 0.0; }
 int frontAt(vec2 pc) {
   uint one = texelFetch(uFU, clamp(ivec2(floor(pc)), ivec2(0), uFN - 1), 0).r;
   if (one != 0u) return one == ${NONE}u ? -1 : int(one) - 1;
   vec2 f = pc - 0.5;
+  if (uFK.y > 0.0) { vec2 t = floor(pc * ${G.CELL}.0) / uFK.z; f += uFK.y * vec2(fgrain(t, 0), fgrain(t, 4096)); }
   ivec2 b = ivec2(floor(f)); vec2 w = f - vec2(b);
   uint id[12]; float s[12]; int n = 0;
   for (int dy = -2; dy <= 3; dy++) {
@@ -234,7 +277,7 @@ int frontAt(vec2 pc) {
     const cut = function (r) { const x0 = Math.max(0, b[0] - r), y0 = Math.max(0, b[1] - r); gl.scissor(x0, y0, Math.min(w, b[2] + r) - x0, Math.min(h, b[3] + r) - y0); };
     gl.bindVertexArray(q.pr.vao); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.viewport(0, 0, w, h);
     gl.useProgram(q.pr.cell.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f1); cut(1);
-    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform1f(q.pr.cell.u.uIso, G.PIX_STYLE && G.PIX_STYLE.rework ? ISO : 0.35); gl.uniform2i(q.pr.cell.u.uN, w, h);
+    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform1ui(q.pr.cell.u.uDur, this.re ? DUR : 65535); gl.uniform2i(q.pr.cell.u.uN, w, h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindTexture(gl.TEXTURE_2D, q.u1);
     gl.useProgram(q.pr.wide.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f2); cut(4);
@@ -248,6 +291,7 @@ int frontAt(vec2 pc) {
     gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.gpu.a);
     gl.activeTexture(gl.TEXTURE0 + unit + 1); gl.bindTexture(gl.TEXTURE_2D, this.gpu.u2);
     gl.uniform1i(u.uFA, unit); gl.uniform1i(u.uFU, unit + 1); gl.uniform2i(u.uFN, this.BW, this.BH);
+    if (this.re) gl.uniform3f(u.uFK, ROUGH.r, ROUGH.a, ROUGH.p); else gl.uniform3f(u.uFK, 1.15, 0, 1);
   };
   Front.prototype.free = function () {
     const q = this.gpu; this.gpu = null;

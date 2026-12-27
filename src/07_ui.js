@@ -3508,6 +3508,8 @@
   }
   function tap(sx, sy, menu, mouse) {
     if (!game) return;
+    const way = G.Kampf && !menu && !aim && !ghost && !fieldPick ? G.Kampf.hit(sx, sy) : null;   // «Rework»: the pointer to an attack outside the picture (src/06x_kampf.js)
+    if (way) { view.flyTo(way[0], way[1], Math.max(view.cam.z, 4)); snd('tap'); return; }
     const tile = view.tileAt(sx, sy);
     if (tile < 0) return;
     const h = game.human;
