@@ -42,7 +42,8 @@ const must = (ok, what) => { if (!ok) { fails.push(what); console.log('FEHLER', 
       const g = G.debug.game, h = g.human, t = Math.round(h.nameY) * g.W + Math.round(h.nameX);
       h.gold = 2e6;   // (the start gold may not do for it)
       for (let i = 0; i < 1500 && !g.buildCheck(h, G.UT.CITY, t).ok; i++) { if (i % 100 === 0) g.exec(h.id, { k: 'strike', t: [...h.border].map((b) => b + 1).find((q) => !g.owner[q] && g.map.land[q]) || t, r: 0.3 }); g.tick(); }   // (land enough round the place)
-      G.debug.act({ k: 'build', u: G.UT.CITY, t: t });
+      let at = t; if (!g.buildCheck(h, G.UT.CITY, t).ok) for (let q = 0; q < g.N; q++) if (g.owner[q] === h.id && g.buildCheck(h, G.UT.CITY, q).ok) { at = q; break; }   // the middle of the realm may be water or hill
+      h.gold = 1e8; G.debug.act({ k: 'build', u: G.UT.CITY, t: at });
       for (let i = 0; i < 400; i++) g.tick();
       const c = h.units.find((x) => x.type === G.UT.CITY); if (c) c.level = 2;
       h.gold = 2e6;

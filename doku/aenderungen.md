@@ -13,7 +13,7 @@ Lenno: Die Grenze soll aussehen wie bei OpenFront, ohne leere Vierecke und Klump
 - **Raketen** (`src/06q_flug.js`): starten genau am Schiff oder Jet, der schiesst (`u.by`), auch wenn dieser gerade nicht im Bild war.
 - **Schiffsmodelle** (`src/06n_oben.js`, `O.model`): jedes Modell hat sein eigenes Bild, 17 insgesamt.
 - Geprüft: `seegang.js`, `fahrt.js`, `kueste.js`, `front.js`, `frontstand.js`, `gl.js`, `worker.js`, `oben.js`, `schnell.js`. Mit `?rework=0` sind die Bilder gleich wie auf `main` (`pixgleich.js`). Nicht geprüft: ein echter PC mit Grafikkarte.
-- `test/forschung.js` brach auch auf `main` ab, seit Rework immer an ist; der Test prüft die alte Forschung und öffnet die Seite jetzt mit `rework=0`.
+- `test/forschung.js` brach auch auf `main` ab, seit Rework immer an ist; der Test prüft die alte Forschung und öffnet die Seite jetzt mit `rework=0` und sucht für die Stadt einen freien Platz.
 
 ## Schiffe fahren mit jeder Hafenstufe 50 % weiter (27.12.2026, Szene 326, Langes Spiel und Rework)
 Blackout: «50 % geht er weiter, dann 100 % eine Stufe höher, dann 150 und dann 200, 250, 300».
