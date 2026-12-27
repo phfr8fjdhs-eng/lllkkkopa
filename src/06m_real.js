@@ -735,7 +735,7 @@
   // a fighter's homing missile from (x0, y0) to (x1, y1) (the target as it is shown now), k 0..1 of its flight, h its
   // heading when it dropped off the rail: it falls clear, lights, curves over and leaves a thin clean trail
   R.homing = function (ctx, p, x0, y0, x1, y1, k, h, zz, dpr, now) {
-    soften(); const d = Math.hypot(x1 - x0, y1 - y0) || 1, cx = x0 + Math.cos(h) * d * 0.5, cy = y0 + Math.sin(h) * d * 0.5, e = k * k * 0.55 + k * 0.45, L = Math.max(5, 0.62 * zz);
+    soften(); const d = Math.hypot(x1 - x0, y1 - y0) || 1, cx = x0 + Math.cos(h) * d * 0.5, cy = y0 + Math.sin(h) * d * 0.5, fast = G.PIX_STYLE.rework ? 0.72 : 0.45, e = k * k * (1 - fast) + k * fast, L = Math.max(5, 0.62 * zz);
     const at = function (q, o) { const r = 1 - q; o.x = r * r * x0 + 2 * r * q * cx + q * q * x1; o.y = r * r * y0 + 2 * r * q * cy + q * q * y1; };
     ctx.lineCap = 'butt'; ctx.strokeStyle = '#eef2f5'; at(e, HM); const hx = HM.x, hy = HM.y; let X = hx, Y = hy;
     for (let i = 1; i <= 14; i++) { const q = e - i * 0.05; at(Math.max(0.06, q), HM); if (e <= 0.06) break; ctx.globalAlpha = 0.62 * (1 - i / 15); ctx.lineWidth = Math.max(0.8, L * 0.12 * (1 + i * 0.13)); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(HM.x, HM.y); ctx.stroke(); X = HM.x; Y = HM.y; if (q <= 0.06) break; }
