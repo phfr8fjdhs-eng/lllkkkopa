@@ -718,7 +718,7 @@
   };
 
   // ---------- research for gold (the lines: src/04e_stufen.js) ----------
-  G.techList = function (g) { return g && g.eco ? G.TECH_ECO : G.TECH; };
+  G.techList = function (g) { return g && g.eco ? G.TECH_ECO : G.TECH; };   // (over the one of src/04c_lang.js)
   // Researching a step costs its gold once, when it starts (what is stopped and taken up again is paid already)
   Game.prototype.techPay = function (p, id) {
     if (p.type === PT.HUMAN && this.opts.infiniteGold) return '';

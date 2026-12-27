@@ -786,6 +786,7 @@
   for (const t of G.TECH) t.needs = t.needs.filter(function (n) { return !G.LANG_CUT_TECH.has(n); });   // what needed a cut step needs what that one needed
   G.SHIP_TECH = [0, 0, 'ub1', 'traeger', 'abws', 'rads'];
   const TECH = G.TECH_BY = Object.create(null);   // no prototype: an order naming «constructor» finds nothing
+  G.techList = function () { return G.TECH; };       // the steps of this game («Rework» has a list of its own: src/04d_welt.js, only in the pixel version)
   for (const t of G.TECH) TECH[t.id] = t;
   // The step a step stands under in the tree: the first it needs in its own branch ('' at the top).
   G.techParent = function (t) { for (const n of t.needs) if (TECH[n] && TECH[n].br === t.br) return n; return ''; };
