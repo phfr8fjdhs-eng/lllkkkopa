@@ -43,7 +43,7 @@
     berth: 2,                        // warships per port level
     // ---------- air ----------
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
-    airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.7 }, up: 30,   // reach, pace, ticks before a fighter is up
+    airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56 }, up: 30,   // reach, pace, ticks before a fighter is up
     civil: { oel: 180000, stahl: 40000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
     stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 2.5e6, abmShot: 14e6,

@@ -35,6 +35,7 @@
     // 690, 590 and 1000 nautical miles, evened out for the map)
     jet: { reach: [1, 0.9, 1.35, 1.25, 1.6], turn: [0.9, 1.15, 0.95, 1.1, 1] },
     dog: [90, 140], bvr: 0.3,                                      // ticks a dogfight lasts; how many end with the first missile from afar
+    drop: [12, 16, 20],                                            // a fighter's bomb or missile (free fall, first, second with an engine) is let go at least so many ticks of its own flight before the target, and flies as long: it leaves the plane at the plane's pace
     fly: 20,                                                       // a missile at one target is at least so many ticks under way, else nobody sees it
     guard: 2, guardR: 45,                                          // fighters of a field up by themselves at once; how near its field one goes for anything (tiles x S)
     // What each model is good for against the ground (27.12.2026, Lenno: «jets should bomb too, as in reality»), by model:
@@ -297,9 +298,9 @@
   Game.prototype.missile = function (p, x, y, tg, share, dmg, from) {
     const m = this.newUnit(UT.CRUISE, p, from.tile);
     m.x = m.sx = x; m.y = m.sy = y; m.dx = tg.x; m.dy = tg.y; m.dst = tg.tile; m.dist = Math.max(1, Math.hypot(tg.x - x, tg.y - y));
-    m.prog = 0; m.speed = Math.min(this.R.nukeSpeed * 1.5, m.dist / A_.fly); m.tid = tg.owner.id; m.sam = false; m.delay = 0; m.tgt = tg; m.agm = share; m.dmg = dmg;
+    m.prog = 0; m.speed = Math.min(this.R.nukeSpeed * 1.5, m.dist / (from.type !== UT.FIGHTER ? A_.fly : A_.drop[dmg ? 1 : Math.max(1, this.lineLv(p, 'agm')) - 1])); m.tid = tg.owner.id; m.sam = false; m.delay = 0; m.tgt = tg; m.agm = share; m.dmg = dmg;
     // how it flies and hits (src/06q_flug.js, F.shot): 1 skims the sea, 2 a bomb that glides, 3 a missile with an engine, 4 up out of a ship and low over land
-    m.w = dmg ? 1 : from.type === UT.WARSHIP ? 4 : this.lineLv(p, 'agm') > 1 ? 3 : 2;
+    m.by = from.id; m.w = dmg ? 1 : from.type === UT.WARSHIP ? 4 : this.lineLv(p, 'agm') > 1 ? 3 : 2;
     if (this.lineLv(p, dmg ? 'asm' : 'agm') > (dmg ? 1 : 2) && from.type === UT.FIGHTER) m.low = 1;
     this.addUnit(m);
     return m;
@@ -372,11 +373,13 @@
     for (let i = Math.min(A_.pair, field.air[UT.FIGHTER] | 0); i-- > 0;) u = this.raid(p, field, tg, i);
     return u;
   };
+  // the pace of a fighter of model mk, fields a tick
+  Game.prototype.planeV = function (mk) { return G.WELT.speed[UT.FIGHTER] * this.R.nukeSpeed * (1 + G.STUFEN.speed * ((mk || 1) - 1)); };
   // One fighter leaves field to strike tg; i: its place in the formation
   Game.prototype.raid = function (p, field, tg, i) {
     const S = this.S, ship = isShip(tg), mk = this.fieldMk(field, UT.FIGHTER);
-    const r = (ship ? A_.asmR[this.lineLv(p, 'asm')] : A_.agmR[Math.max(1, this.lineLv(p, 'agm'))]) * S * this.reach;
-    const d = Math.max(1, Math.hypot(tg.x - field.x, tg.y - field.y)), k = Math.max(0.02, (d - r) / d), nx = -(tg.y - field.y) / d, ny = (tg.x - field.x) / d, o = i * 2.2 * S;
+    const r = (ship ? A_.asmR[this.lineLv(p, 'asm')] : A_.agmR[Math.max(1, this.lineLv(p, 'agm'))]) * S * this.reach, least = this.planeV(mk) * A_.drop[ship ? 1 : Math.max(1, this.lineLv(p, 'agm')) - 1];
+    const d = Math.max(1, Math.hypot(tg.x - field.x, tg.y - field.y)), k = Math.max(0.02, (d - Math.max(r, least)) / d), nx = -(tg.y - field.y) / d, ny = (tg.x - field.x) / d, o = i * 2.2 * S;
     const u = this.newPlane(p, UT.FIGHTER, field, within(Math.round(field.x + (tg.x - field.x) * k + nx * o), 0, this.W - 1), within(Math.round(field.y + (tg.y - field.y) * k + ny * o), 0, this.H - 1));
     u.job = ship ? 'sea' : 'land'; u.tgt = tg; u.tid = tg.owner.id; u.delay = i * 6; u.mk = mk;
     this.takePlane(field, UT.FIGHTER, mk); field.airOut = (field.airOut | 0) + 1;

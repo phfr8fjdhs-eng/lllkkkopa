@@ -496,7 +496,7 @@
     if (fl.dog) dogfight(ctx, fl, x, y, L, z, zz, dpr, now);
     ctx.globalAlpha = 1; show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs (below)
-    if (kind === 'bomber' && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
+    if ((kind === 'bomber' || kind === 'stealth' && G.PIX_STYLE.rework) && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now, n: kind === 'bomber' ? BN : u.pay ? 1 : u.mk > 1 ? 4 : 2, lag: u.pay ? 0 : LAG }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
     if (fl.shot) R.homing(ctx, u.owner, (fl.shot.x0 - fl.x) * z + x, (fl.shot.y0 - fl.y) * z + y, (fl.shot.x - fl.x) * z + x, (fl.shot.y - fl.y) * z + y, fl.shot.k, fl.shot.h, zz, dpr, now);
     // position lights
     if (near && ((now / 110) | 0) % 9 === 0) { ctx.globalAlpha = 0.9; disc(ctx, x - ca * L * 0.46, y - sa * L * 0.46, Math.max(0.8, L * 0.018), '#fff'); }
@@ -535,15 +535,15 @@
   // A bomber's stick of bombs (25.12.2026, Lenno: «the dropped ones cleaner»), t seconds from when the simulation
   // hits: each leaves the plane, falls along with it and gets smaller, its shadow runs in from the side and meets it
   // on the ground; there a small blast, one after the other along the flight. o: { h heading, v fields a second, L the plane }
-  const DROP = new Map(), BN = 7, BF = 1.25, BD = 0.13;
+  const DROP = new Map(), BN = 7, BF = 1.25, BD = 0.13, LAG = 0.25;
   R.stick = function (x, y, now) { const o = DROP.get(x + ',' + y); return o && now - o.at < 4000 ? o : null; };
   R.bombs = function (ctx, x, y, o, z, t, R0, al, seed, zz) {
-    const c = Math.cos(o.h), s = Math.sin(o.h), sp = R0 * 0.27, L = o.L;
-    for (let i = 0; i < BN; i++) {
-      const hit = i * BD, sd = (i % 2 ? 1 : -1) * R0 * 0.05, l = (i - (BN - 1) / 2) * sp, X = x + c * l - s * sd, Y = y + s * l + c * sd, q = (t - hit + BF) / BF;
+    const c = Math.cos(o.h), s = Math.sin(o.h), sp = R0 * 0.27, L = o.L, now = G.PIX_STYLE.rework, n = now ? o.n : BN, F = now ? 1.8 : BF;   // («Rework», 27.12.2026: let go earlier, larger, and they fall back behind the plane, so that one sees them come out of it)
+    for (let i = 0; i < n; i++) {
+      const hit = i * BD + (now ? o.lag : 0), sd = (i % 2 ? 1 : -1) * R0 * 0.05, l = (i - (n - 1) / 2) * sp, X = x + c * l - s * sd, Y = y + s * l + c * sd, q = (t - hit + F) / F;
       if (q >= 1) { const k = (t - hit) / 1.35; if (k < 1) blast(ctx, X, Y, within(R0 * 0.2, 2.4, 30) * al, k, seed + i, zz > 6 ? 5 : 0, false); continue; }
       if (q <= 0 || !L) continue;
-      const pl = o.v * z * (hit - BF), e = q * (1 - 0.15 * q * (1 - q)), bx = x + c * pl, by = y + s * pl, px = bx + (X - bx) * e, py = by + (Y - by) * e, h = 1 - q * q, b = Math.max(3, L * 0.13) * (0.72 + 0.28 * h), a = al * Math.min(1, q * 8);
+      const pl = o.v * z * (hit - F), e = now ? q * (1.35 - 0.35 * q) : q * (1 - 0.15 * q * (1 - q)), bx = x + c * pl, by = y + s * pl, px = bx + (X - bx) * e, py = by + (Y - by) * e, h = 1 - q * q, b = Math.max(now ? 4 : 3, L * (now ? n < 7 ? 0.3 : 0.2 : 0.13)) * (0.72 + 0.28 * h), a = al * Math.min(1, q * 8);
       ctx.globalAlpha = 0.3 * a; bomb(ctx, px + L * 0.34 * h + 1, py + L * 0.48 * h + 1, c, s, b * 0.9, true); ctx.globalAlpha = a; bomb(ctx, px, py, c, s, b, false);
     }
     ctx.globalAlpha = 1;

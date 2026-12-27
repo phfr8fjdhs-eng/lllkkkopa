@@ -47,7 +47,7 @@ const pct = (v) => Math.round(v * 100) + ' %';
   ok(met >= 4 && both > 0 && one > 0, 'Patrouillen treffen sich und Jäger gehen verloren'); ok(Math.min(...long) >= 90 && Math.max(...long) <= 140, 'ein Luftkampf dauert 9 bis 14 Sekunden');
 }
 { // ---------- control (Lenno, 26.12.2026): by themselves fighters only defend, never more than two at once
-  const up = (g, f) => g.nukes.filter((u) => u.type === UT.FIGHTER && u.home === f.id).length;
+  const up = (g, f) => g.nukes.filter((u) => u.active && u.type === UT.FIGHTER && u.home === f.id).length;
   { const o = start(7), a = field(o, o.me, 140, 34, 8), b = field(o, o.foe, 160, 166, 8); o.g.declareWar(o.me, o.foe); let n = 0; run(o.g, 1500, () => { n = Math.max(n, up(o.g, a), up(o.g, b)); }); ok(n === 0, 'ohne Befehl und ohne Angriff bleiben alle Jäger am Boden'); }
   { const o = start(8, '', 'Lagm2'), a = field(o, o.me, 150, 34, 8), b = [140, 160, 150].map((x) => field(o, o.foe, x, 150, 6)), t = o.g.levelPlace(o.me, UT.CITY, 150, 60, 8); let n = 0, n0 = 0;
     for (const f of b) o.g.raid(o.foe, f, t, 0), o.g.raid(o.foe, f, t, 1); run(o.g, 500, () => { n = Math.max(n, up(o.g, a)); }); ok(n > 0 && n <= 2, 'gegen sechs Angreifer starten höchstens zwei von selbst: ' + n);

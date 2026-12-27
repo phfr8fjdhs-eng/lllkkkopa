@@ -49,7 +49,7 @@ for (const cruise of [false, true]) for (const ship of [false, true]) for (const
   const g = { S: 1, W: 1000, ticks: 100, structAt: new Map() }, foe = { units: [] };
   const n = { type: cruise ? 9 : UT.BOMBER, owner: foe, leg: 0, active: true, sx: 300 + at[0], sy: 300 + at[1], dx: 300 + at[2], dy: 300 + at[3], prog: at[4], speed: cruise ? 1.8 : 0.9 }; n.dist = Math.hypot(n.dx - n.sx, n.dy - n.sy);
   const put = () => { n.x = n.sx + (n.dx - n.sx) * n.prog; n.y = n.sy + (n.dy - n.sy) * n.prog; }; put();
-  const u = { type: UT.FIGHTER, owner: { units: [f] }, home: 1, sx: 300, sy: 300, x: 300, y: 300, px: 300, py: 300, dx: Math.round(n.x), dy: Math.round(n.y), prog: 0, dist: 1, speed: 0.9, leg: 0, active: true, target: n }, name = (cruise ? 'Jäger/Marschflugkörper ' : 'Jäger/Bomber ') + (ship ? 'Träger ' : 'Platz ') + at; let now = 5000, last = null, hit = false, v0 = 0;
+  const u = { id: 11 + hunts, type: UT.FIGHTER, owner: { units: [f] }, home: 1, sx: 300, sy: 300, x: 300, y: 300, px: 300, py: 300, dx: Math.round(n.x), dy: Math.round(n.y), prog: 0, dist: 1, speed: 0.9, leg: 0, active: true, target: n }, name = (cruise ? 'Jäger/Marschflugkörper ' : 'Jäger/Bomber ') + (ship ? 'Träger ' : 'Platz ') + at; let now = 5000, last = null, hit = false, v0 = 0;
   F.aim = (t, al, G0) => t.type === UT.BOMBER ? F.plane(G0, t, al, now) : { x: t.x + (t.dx - t.sx) / t.dist * t.speed * al, y: t.y + (t.dy - t.sy) / t.dist * t.speed * al };
   for (let i = 0; i < 6 * 1200; i++) {
     const al = (i % 6) / 6; if (i && !(i % 6)) {   // a tick
@@ -60,7 +60,7 @@ for (const cruise of [false, true]) for (const ship of [false, true]) for (const
     if (last) { const d = Math.hypot(o.x - last.x, o.y - last.y), t2 = Math.abs(norm(o.a - last.a)); if (i === 2) v0 = d; if (d > 0.15 * 4) { bad.push(name + ': Sprung ' + d.toFixed(2) + ' bei Bild ' + i); break; } worstHunt = Math.max(worstHunt, t2); if (t2 > 0.25) { bad.push(name + ': dreht ' + t2.toFixed(2)); break; } }
     last = o;
   }
-  if (hit) { hunts++; const a = F.aim(n, 0, g), d = Math.hypot(a.x - last.x, a.y - last.y); far = Math.max(far, d); if (d > (cruise ? 40 : 30)) bad.push(name + ': beim Treffer ' + d.toFixed(1) + ' weg'); }
+  if (hit) { hunts++; const a = F.aim(n, 0, g), d = Math.hypot(a.x - last.x, a.y - last.y); far = Math.max(far, d); if (d > 45) bad.push(name + ': beim Treffer ' + d.toFixed(1) + ' weg'); }
   if (v0 > 0.13) bad.push(name + ': startet nicht aus dem Stand ' + v0.toFixed(3));
 }
 if (hunts < 8) bad.push('nur ' + hunts + ' Treffer');

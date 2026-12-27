@@ -231,6 +231,12 @@
     else if (T) { let d = aim - a; d -= TAU * Math.round(d / TAU); S.gun = T.length > 1 && Math.abs(d) > 1.8 ? T.length - 1 : 0; const t = T[S.gun]; out.x = (Math.cos(a) * t[0] + Math.cos(aim) * 9 * t[2]) * U; out.y = (Math.sin(a) * t[0] + Math.sin(aim) * 9 * t[2]) * U; return out; }
     out.x = (Math.cos(a) * px - Math.sin(a) * py) * U; out.y = (Math.sin(a) * px + Math.cos(a) * py) * U; return out;
   };
+  // where the missile box of a ship fitted out against land stands, in fields, as the ship is shown now
+  W.boxAt = function (g, u) {
+    if (u.vx === undefined) return null; const k = R.kind(u), q = FITS[k] && FITS[k][u.fit] || [0, 0], e = O_LEN(k) / O.UNITS[k] * (g.S || 1), a = u.va || 0;
+    return { x: u.vx + (Math.cos(a) * q[0] - Math.sin(a) * q[1]) * e, y: u.vy + (Math.sin(a) * q[0] + Math.cos(a) * q[1]) * e };
+  };
+  const O_LEN = function (k) { return R.len(k, 60) / 60; };   // its length in fields of the plan, near
   W.fired = function (u, now) { const S = state(u); S.fired = now; S.box = !S.box; };
   // The flight deck as on a real carrier: the blast fence rises and steam runs along the catapult when a jet
   // starts, a wire is pulled out when one lands, the crew in their colours, and the planes that are really aboard.
