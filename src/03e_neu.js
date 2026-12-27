@@ -228,6 +228,25 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 323, date: '27.12.2026', title: 'Rework: Hangar, du siehst, welcher Jet wo steht', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Unten in der Gruppe «Flugzeuge» gibt es den «Hangar»: jeder Flugplatz mit seinen Jets und ihrer Reichweite. «Losschicken» nimmt genau diesen Jet, «Verlegen» bringt ihn auf einen anderen Flugplatz, von dort zählt dann die Reichweite. Jeder Jet behält sein Modell. In der Bauleiste steht der echte Name.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 70, 32, 6], [3.5, 235, 34, 6], [UT.CITY, 110, 22, 12], [UT.CITY, 190, 20, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[UT.CITY, 120, 162, 14], [UT.FACTORY, 210, 164, 14], [UT.CITY, 230, 180, 10]] }],
+      allow: ALL, quest: none, cam: [152, 80, 5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.filter(G.isField); for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {};
+        for (const k of ['Ljaeger2', 'Ljaeger3', 'Ljaeger4', 'Lbomber1', 'Lbomber2', 'Lbomber3', 'Ltarnb1', 'Lagm1']) g.techDone(p, k);
+        for (const m of [2, 2, 2, 4]) g.putPlane(F[0], UT.FIGHTER, m);
+        for (const m of [1, 1, 3]) g.putPlane(F[0], UT.BOMBER, m); g.putPlane(F[1], UT.FIGHTER, 3); g.putPlane(F[1], UT.STEALTH, 1); g.declareWar(p, f);
+      }]],
+      loop: [6, 14, function (Q, k) {   // one F-16 moves over, comes back the next time; then a bomber of a chosen model
+        const g = Q.g, p = Q.me, F = p.units.filter(G.isField), n = k % 3; if (F.length < 2) return; p.gold = 5e9;
+        if (n < 2) { const a = F[n], b = F[1 - n]; if (g.planesAt(a, UT.FIGHTER)[2]) g.movePlane(p, a.id, UT.FIGHTER, b.id, 2); }
+        else g.exec(p.id, { k: 'build', u: UT.BOMBER, t: g.levelTile(120, 164), s: F[0].id, m: 1 });
+      }]
+    },
+    {
       n: 321, date: '26.12.2026', title: 'Rework: Radar sieht weit übers Meer, neu mit Radarschiff', lang: true, rework: true, pixel: true, eco: true, fog: true,
       text: 'Eine Radarstation sieht über dem Meer fast doppelt so weit wie über Land, und die Flugabwehr in ihrem Kreis schiesst 25 % weiter. Neu gibt es das Radarschiff: Es schaut von der Küste aus tief ins fremde Land. Bewaffnet ist es nicht, also schick ein Kriegsschiff mit.',
       map: STRAIT,

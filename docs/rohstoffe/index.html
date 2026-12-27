@@ -4517,9 +4517,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (this.lv && !this.levelAllows(c.u)) return 'In diesem Level noch gesperrt';
         const cls = (c.u === UT.WARSHIP && (c.cls === 1 || (this.lang && c.cls >= 2 && c.cls <= 5))) || (c.u === UT.SAM && this.lang && (c.cls === 1 || c.cls === 2 || (c.cls === 3 && this.eco))) || (c.u === UT.SILO && this.lang && c.cls === 1) || (c.u === UT.BOMBER && this.lang && c.cls === 1) ? c.cls : 0;    // a battleship; a missile defence, a radar; explosive bombs
         const pick = c.s | 0;   // the silo the player chose, 0 = the nearest (src/04c_lang.js)
-        const chk = this.buildCheck(p, c.u, c.t, cls, !!c.fresh, pick);
-        if (!chk.ok) return chk.why || 'Nicht möglich';
-        return this.build(p, c.u, c.t, cls, !!c.fresh, pick) ? '' : 'Nicht möglich';
+        const g = this, go = function () {
+          const chk = g.buildCheck(p, c.u, c.t, cls, !!c.fresh, pick);
+          if (!chk.ok) return chk.why || 'Nicht möglich';
+          return g.build(p, c.u, c.t, cls, !!c.fresh, pick) ? '' : 'Nicht möglich';
+        };
+        return this.eco && c.m > 0 && G.isPlane(c.u) ? G.withModel(c.m, go) : go();   // «Rework»: the model chosen in the hangar
       }
       case 'prep': return this.lang ? this.setPrep(p, c.t) : 'Nicht möglich';
       case 'off': return this.lang ? this.offensive(p, c.list, c.salvo, r) : 'Nicht möglich';
@@ -6443,6 +6446,25 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 323, date: '27.12.2026', title: 'Rework: Hangar, du siehst, welcher Jet wo steht', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Unten in der Gruppe «Flugzeuge» gibt es den «Hangar»: jeder Flugplatz mit seinen Jets und ihrer Reichweite. «Losschicken» nimmt genau diesen Jet, «Verlegen» bringt ihn auf einen anderen Flugplatz, von dort zählt dann die Reichweite. Jeder Jet behält sein Modell. In der Bauleiste steht der echte Name.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 70, 32, 6], [3.5, 235, 34, 6], [UT.CITY, 110, 22, 12], [UT.CITY, 190, 20, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[UT.CITY, 120, 162, 14], [UT.FACTORY, 210, 164, 14], [UT.CITY, 230, 180, 10]] }],
+      allow: ALL, quest: none, cam: [152, 80, 5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.filter(G.isField); for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {};
+        for (const k of ['Ljaeger2', 'Ljaeger3', 'Ljaeger4', 'Lbomber1', 'Lbomber2', 'Lbomber3', 'Ltarnb1', 'Lagm1']) g.techDone(p, k);
+        for (const m of [2, 2, 2, 4]) g.putPlane(F[0], UT.FIGHTER, m);
+        for (const m of [1, 1, 3]) g.putPlane(F[0], UT.BOMBER, m); g.putPlane(F[1], UT.FIGHTER, 3); g.putPlane(F[1], UT.STEALTH, 1); g.declareWar(p, f);
+      }]],
+      loop: [6, 14, function (Q, k) {   // one F-16 moves over, comes back the next time; then a bomber of a chosen model
+        const g = Q.g, p = Q.me, F = p.units.filter(G.isField), n = k % 3; if (F.length < 2) return; p.gold = 5e9;
+        if (n < 2) { const a = F[n], b = F[1 - n]; if (g.planesAt(a, UT.FIGHTER)[2]) g.movePlane(p, a.id, UT.FIGHTER, b.id, 2); }
+        else g.exec(p.id, { k: 'build', u: UT.BOMBER, t: g.levelTile(120, 164), s: F[0].id, m: 1 });
+      }]
+    },
     {
       n: 321, date: '26.12.2026', title: 'Rework: Radar sieht weit übers Meer, neu mit Radarschiff', lang: true, rework: true, pixel: true, eco: true, fog: true,
       text: 'Eine Radarstation sieht über dem Meer fast doppelt so weit wie über Land, und die Flugabwehr in ihrem Kreis schiesst 25 % weiter. Neu gibt es das Radarschiff: Es schaut von der Küste aus tief ins fremde Land. Bewaffnet ist es nicht, also schick ein Kriegsschiff mit.',
@@ -15053,10 +15075,19 @@ void main() {
   // The changed blocks: their numbers to the card, their colours worked out anew.
   MapGL.prototype.render = function () {
     if (this.lost || (!this.anyBlk && !this.np && !(this.soft && (this.any8 || this.front.anim.length)))) return;
+    const RW = !!(this.soft && this.front.gpu && G.PIX_STYLE && G.PIX_STYLE.rework);
+    if (RW) {
+      // («Rework», 27.12.2026: what changed is gathered until the front's beat and goes over in one, not
+      // with every picture; under the landscape, where nobody sees this map, once a second. At the start,
+      // when every bot spreads, this was most of what goes to the card)
+      const t = performance.now(), wait = this.hidden ? 1000 : G.Front.BEAT * G.Front.far;
+      if (t - this.sent < wait && t >= this.sent) return;
+      this.sent = t;
+    }
     if (this.soft) {
       // (only at the front's beat; between two the picture stands)
       const now = performance.now(), self = this, bt = G.Front.beat(now);
-      if (!(bt - this.beat < G.Front.far && bt >= this.beat) || !this.front.gpu) {
+      if (RW || !(bt - this.beat < G.Front.far && bt >= this.beat) || !this.front.gpu) {
         this.beat = bt;
         this.front.step(now, function (bx, by) { self.softArea(bx, by); });
         this.front.render(this.gl, now);
@@ -15071,14 +15102,14 @@ void main() {
       this.cellDirty = false;
     }
     // runs of marked blocks in a row, as rectangles in tiles
-    const runsOf = function (mk) {
+    const runsOf = function (mk, gap) {
       const runs = [];
       for (let by = 0; by < bh; by++) {
         const row = by * bw;
         for (let bx = 0; bx < bw; bx++) {
           if (!mk[row + bx]) continue;
           let ex = bx;
-          while (ex + 1 < bw && mk[row + ex + 1]) ex++;
+          for (let i = bx + 1; i < bw && i <= ex + 1 + gap; i++) if (mk[row + i]) ex = i;
           for (let i = bx; i <= ex; i++) mk[row + i] = 0;
           runs.push(bx * BLK, by * BLK, Math.min(W, (ex + 1) * BLK), Math.min(H, (by + 1) * BLK));
           bx = ex;
@@ -15088,10 +15119,10 @@ void main() {
     };
     // the numbers of the changed blocks to the card, one tile wider all round (a border looks at
     // its neighbours, and a chunk keeps a rim of its neighbours' tiles)
-    const up = runsOf(this.up);
+    const up = runsOf(this.up, RW ? 3 : 0);   // (a short gap goes along: fewer calls)
     for (const k of this.chunks) for (let i = 0; i < up.length; i += 4) this.upload(k, up[i] - 1, up[i + 1] - 1, up[i + 2] - up[i] + 2, up[i + 3] - up[i + 1] + 2);
     unpack(gl, 0, 0, 0);
-    const runs = this.anyBlk ? runsOf(this.blk) : [];
+    const runs = this.anyBlk ? runsOf(this.blk, 0) : [];
     this.anyBlk = false;
     if (this.soft) {
       // the squares of 8 x 8 of the soft pieces, in runs as the blocks; single tiles are in them
@@ -16970,7 +17001,7 @@ void main() {
     if (!PIPE_WARM && this.game && this.game.lang && G.VARIANT === 'pixel') { PIPE_WARM = true; pipeWarm(); }
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
-      if (this.map) { if (this.game) this.glm.render(); if (!pwAll) { if (this.glm.pixR && this.game && this.game.lang && G.PixWorld && G.PixWorld.realmLook) this.glm.pixSet(G.PixWorld.palOf(this.game), this.game.human ? this.game.human.id : -1, G.PixWorld.realmLook(this.game, z, dpr)); this.glm.draw(z, ox, oy, dpr, SEA_RGB); } }   // (17.12.2026: the pixel version's far map by the landscape's rule, src/06b_gl.js pixDraw)
+      if (this.map) { this.glm.hidden = pwAll; if (this.game) this.glm.render(); if (!pwAll) { if (this.glm.pixR && this.game && this.game.lang && G.PixWorld && G.PixWorld.realmLook) this.glm.pixSet(G.PixWorld.palOf(this.game), this.game.human ? this.game.human.id : -1, G.PixWorld.realmLook(this.game, z, dpr)); this.glm.draw(z, ox, oy, dpr, SEA_RGB); } }   // (17.12.2026: the pixel version's far map by the landscape's rule, src/06b_gl.js pixDraw)
     } else if (pgl) ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     else {
       ctx.fillStyle = SEA;
@@ -17409,6 +17440,23 @@ void main() {
         for (const u of h.units) if ((u.type === UT.SILO && u.built && !u.cls) || (sub && u.type === UT.WARSHIP && u.cls === 2 && u.ready)) { ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, reach * z, 0, 6.2832); ctx.stroke(); }
         ctx.setLineDash([]);
       }
+    }
+    // «Rework», the hangar: how far the chosen plane flies, and where planes can go
+    const isPl = g.eco && gh && G.isPlane(gh.type), fp = g.eco ? this.fieldPick : null;
+    if (isPl || fp) {
+      const ty2 = fp ? fp.u : gh.type, ring = (u, m, col) => { ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.modelReach(u, ty2, m) * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); };
+      ctx.setLineDash([9, 6]);
+      for (const u of h.units) if (G.isField(u)) {
+        const here = u.air && u.air[ty2] > 0;
+        if (fp) {
+          if (u.id === fp.s) continue;
+          let n = u.airOut | 0; if (u.air) for (const k of G.AIR_KINDS) n += u.air[k] | 0; const room = g.airSlots(u) - n, col = room > 0 ? '#7ee787' : '#9aa4b2', x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = Math.max(16, z * 3.4);
+          ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.6)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+          ctx.font = '800 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const s = room > 0 ? room + ' frei' : 'voll'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b1016'; ctx.strokeText(s, x, y - r - 11); ctx.fillStyle = col; ctx.fillText(s, x, y - r - 11);
+          ctx.setLineDash([9, 6]); ring(u, fp.m, 'rgba(126,231,135,.55)');
+        } else if (this.siloSel ? u.id === this.siloSel : here) ring(u, this.siloSel && this.siloMk || g.fieldMk(u, ty2), 'rgba(255,255,255,.75)');
+      }
+      ctx.setLineDash([]);
     }
     if (this.siloSel) {
       const s = h.units.find((u) => u.id === this.siloSel);
@@ -24548,6 +24596,13 @@ void main() {
     return { n: 0, cls: '' };
   }
   function badge(o) { return o.n || o.show ? '<i class="own' + o.cls + '"' + (o.all ? ' title="' + o.n + ' von ' + o.all + ' bereit"' : '') + '>' + o.n + (o.all > o.n ? '/' + o.all : '') + '</i>' : ''; }
+  // «Rework»: a kind of plane in the bar goes by the model that would fly: the newest that stands ready, else the one it buys
+  function planeBar(h, type) {
+    const ln = G.modelLine(type), kind = plain(type); let mk = 0, n = 0;
+    for (const u of h.units) if (u.air && u.air[type] > 0) { n += u.air[type]; mk = Math.max(mk, game.fieldMk(u, type)); }
+    const name = ln ? G.modelName(ln, mk || game.bestMk(h, type)) : kind;
+    return [ln ? name.split(' ')[0] : short(type), kind + (ln ? ' ' + name : '') + ': ' + (n ? n + ' stehen bereit. Es fliegt der vom nächsten Flugplatz; ein bestimmtes wählst du im Hangar' : 'du hast keinen, ein Klick aufs Ziel kauft ihn und schickt ihn los')];
+  }
   let hotSig = '';
   function renderHotbar() {
     const el = $('hotbar'), h = game.human;
@@ -24556,10 +24611,10 @@ void main() {
     const rich = game.opts.infiniteGold;
     const cells = barItems().map(function (it) {
       const b = it.b, cost = costOf(h, b.t);
-      const have = ownBadge(h, b.t);
-      return { b: b, key: it.key, cost: fmt(cost), poor: !rich && h.gold < cost, have: have, on: !!ghost && ghost.t === b.t };
+      const have = ownBadge(h, b.t), air = game.eco && G.isPlane(real(b.t).u) ? planeBar(h, real(b.t).u) : null;
+      return { b: b, air: air, key: it.key, cost: fmt(cost), poor: !rich && h.gold < cost, have: have, on: !!ghost && ghost.t === b.t };
     });
-    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : ''); }).join('|');
+    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.air ? c.air[0] : '') + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : ''); }).join('|');
     if (sig === hotSig) return;
     hotSig = sig;
     // «Langes Spiel»: four tabs on top (key R goes to the next), the group's items below
@@ -24567,13 +24622,13 @@ void main() {
     // flat signs (svg(icon)), never the 3D pixel models, which did not read as signs. New flat pixel
     // icons may replace them here and in the menu, pictures of the models may not.
     const items = cells.map(function (c) {
-      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(noteOf(c.b)) + '">' +
-        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
+      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + (c.air ? esc(c.air[1]) : plain(c.b.t) + ': ' + esc(noteOf(c.b))) + '">' +
+        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(c.air ? c.air[0] : short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air
     const uniB = game.lang && barGroup === 0 && !PIX ? '<button type="button" class="hk" data-unis="1" title="Forschung: der Baum, ohne Uni dort «Uni bauen»"><kbd></kbd>' + svg('flask', PIX ? 28 : 22) + (PIX ? '<b class="hn">Uni</b><span>Forschung</span>' : '<span>Uni</span>') + '</button>' : '';
-    const list = game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', PIX ? 28 : 22) + (PIX ? '<b class="hn">Liste</b><span>alle</span>' : '<span>Liste</span>') + '</button>' : '';
+    const list = game.eco && barGroup === 3 ? '<button type="button" class="hk" data-hangar="1" title="Hangar: alle Flugplätze, welches Flugzeug wo steht, losschicken, verlegen"><kbd></kbd>' + svg('airfield', PIX ? 28 : 22) + (PIX ? '<b class="hn">Hangar</b><span>alle</span>' : '<span>Hangar</span>') + '</button>' : game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', PIX ? 28 : 22) + (PIX ? '<b class="hn">Liste</b><span>alle</span>' : '<span>Liste</span>') + '</button>' : '';
     el.innerHTML = game.lang ? groupTabs('gtab') + '<div class="hkrow">' + items + uniB + list + '</div>' : items;
     fitHud();
   }
@@ -25863,8 +25918,27 @@ void main() {
   }
   // gold a second of one building of level lv at this place (Game.goldGuess); u: the building, if it stands
   function levelGold(type, cls, tile, lv, u) { return game.goldGuess(game.human, type, cls, tile, lv, u); }
+  // «Rework», the hangar (src/07e_welt.js): ghostMk the model picked there; fieldPick {s, u, m, n}: planes looking for another field
+  let ghostMk = 0, fieldPick = null;
+  const withMk = function (f) { return game.eco && ghostMk ? G.withModel(ghostMk, f) : f(); };
+  function pickField(o) { closeModal(); setGhost(null); fieldPick = o; view.fieldPick = o;
+    let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (const u of game.human.units) if (G.isField(u)) { x0 = Math.min(x0, u.x); x1 = Math.max(x1, u.x); y0 = Math.min(y0, u.y); y1 = Math.max(y1, u.y); }
+    view.flyTo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(Math.max(view.cam.z, 2), view.cw * 0.4 / Math.max(1, x1 - x0), view.ch * 0.3 / Math.max(1, y1 - y0)));   // all of them in sight
+    toast('Tippe auf den Flugplatz oder Träger, wohin sie sollen'); }
+  function fieldTap(tile) {
+    const o = fieldPick, x = tile % game.W, y = (tile / game.W) | 0; let to = null, bd = Math.max(5, 26 / view.cam.z);
+    for (const u of game.human.units) if (G.isField(u) && u.id !== o.s) { const d = Math.hypot(u.x - x, u.y - y); if (d < bd) { bd = d; to = u; } }
+    if (!to) { toast('Dort ist kein eigener Flugplatz. Abgebrochen'); setGhost(null); return; }
+    act({ k: 'pmove', s: o.s, u: o.u, m: o.m, n: o.n, to: to.id, say: 'Unterwegs zum neuen Flugplatz' }); setGhost(null);
+  }
+  // what flies when a plane of this kind is sent to a tile (check c), in words
+  function planeSays(c, type) {
+    const mk = c.buy ? game.bestMk(game.human, type) : c.silo ? withMk(function () { return game.fieldMk(c.silo, type); }) : 1, ln = G.modelLine(type);
+    return (ln ? G.modelName(ln, mk) : plain(type)) + (c.buy ? ' kaufen und losschicken' : ' fliegt los');
+  }
   function setGhost(t) {
     ghost = t === null ? null : { t: t };
+    if (fieldPick) { fieldPick = null; view.fieldPick = null; } if (ghostMk) { ghostMk = 0; siloSel = 0; if (view) { view.siloSel = 0; view.siloMk = 0; } }   // (what the hangar chose ends with it)
     if (ghost && pinU) { pinU = null; if ($('hov')) $('hov').hidden = true; }
     ghostKey = '';
     if (view) view.ghost = null;
@@ -25888,16 +25962,16 @@ void main() {
         text: top ? 'Höchste Stufe erreicht' : 'Ausbauen auf Stufe ' + (up.level + 1) + ' · ' + G.fmt(cost), earn: top ? '' : earnText(up.type, up.cls || 0, up.tile, up) };   // too little gold: same text, shown in red
       return;
     }
-    const c = game.buildCheck(h, real(ghost.t).u, tile, real(ghost.t).cls, false, siloSel);
+    const c = withMk(function () { return game.buildCheck(h, real(ghost.t).u, tile, real(ghost.t).cls, false, siloSel); });
     // for a bomb: the silo it would start from (or, while all are reloading, any silo), so the flight path can be shown
     const silo = ghost.t >= UT.ATOM ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
     if (game.eco && ghost.t === UT.FIGHTER) {   // fighters: a target, or a place to circle over (src/04f_waffen.js)
-      const g0 = c.raid, does = g0 ? 'Angriff: ' + goalName(g0) : c.post ? 'Hier kreisen: Luftunterstützung' : 'Jäger';
-      view.ghost = { type: ghost.t, icon: icon, tile: g0 ? g0.tile : tile, ok: c.ok, silo: silo, text: c.ok || c.why === 'Zu wenig Gold' ? does + (c.cost ? ' · ' + G.fmt(c.cost) : '') : does + ' · ' + (c.why || 'Hier nicht möglich'), earn: '' };
+      const g0 = c.raid, does = g0 ? 'Angriff: ' + goalName(g0) : c.post ? 'Hier kreisen: Luftunterstützung' : 'Jäger', who = c.silo ? planeSays(c, UT.FIGHTER) + ' · ' : '';
+      view.ghost = { type: ghost.t, icon: icon, tile: g0 ? g0.tile : tile, ok: c.ok, silo: silo, text: c.ok || c.why === 'Zu wenig Gold' ? who + does + (c.cost ? ' · ' + G.fmt(c.cost) : '') : does + ' · ' + (c.why || 'Hier nicht möglich'), earn: '' };
       return;
     }
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
-      text: c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich',
+      text: game.eco && G.isPlane(real(ghost.t).u) && c.silo && (c.ok || c.why === 'Zu wenig Gold') ? planeSays(c, real(ghost.t).u) + ' · ' + G.fmt(c.cost) : c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich',
       earn: c.ok || c.why === 'Zu wenig Gold' ? earnText(real(ghost.t).u, real(ghost.t).cls || 0, tile, null) : '' };   // too little gold: the price stays, in red
   }
   // a target by name: «Truppenboot von Dänemark»
@@ -25949,9 +26023,9 @@ void main() {
         return;
       }
     }
-    const c = game.buildCheck(h, real(t).u, tile, real(t).cls, false, siloSel);
+    const c = withMk(function () { return game.buildCheck(h, real(t).u, tile, real(t).cls, false, siloSel); });
     if (!c.ok) { toast(plain(t) + ': ' + (c.why || 'Hier nicht möglich')); snd('deny'); return; }
-    if (t >= UT.ATOM) act({ k: 'build', u: real(t).u, cls: real(t).cls || undefined, t: tile, s: siloSel || undefined, say: c.raid ? (c.pair === 1 ? 'Ein Jäger greift an: ' : 'Zwei Jäger greifen an: ') + goalName(c.raid) : c.post ? 'Jäger übernehmen den Luftraum hier' : plain(t) + (game.lang && G.LANG.arm[t] ? ' wird scharfgemacht' : ' gestartet') });
+    if (t >= UT.ATOM) act({ k: 'build', u: real(t).u, cls: real(t).cls || undefined, t: tile, s: siloSel || undefined, m: ghostMk || undefined, say: game.eco && t === UT.BOMBER || t === UT.STEALTH && game.eco ? planeSays(c, t).replace('kaufen und losschicken', 'gekauft und unterwegs') : c.raid ? (c.pair === 1 ? 'Ein Jäger greift an: ' : 'Zwei Jäger greifen an: ') + goalName(c.raid) : c.post ? 'Jäger übernehmen den Luftraum hier' : plain(t) + (game.lang && G.LANG.arm[t] ? ' wird scharfgemacht' : ' gestartet') });
     else doBuild(t, tile);
     if (!shiftHeld) setGhost(null);   // hold Shift to place several in a row
   }
@@ -26860,6 +26934,7 @@ void main() {
     if (tile < 0) return;
     const h = game.human;
     view.reachKind = -1;
+    if (fieldPick && game.phase === 'play' && h.alive) { fieldTap(tile); return; }
     if (ghost && game.phase === 'play' && h.alive) { placeGhost(tile); return; }
     const dep = game.res && !aim && !menu && game.phase === 'play' && h.alive ? view.depAt(sx, sy, mouse ? 3 : 11) : -1;
     closeDigCard();
@@ -27153,7 +27228,7 @@ void main() {
         if (!$('modal').hidden && modalKind === 'settings') { settingsAct('setDone'); return; }
         if (!$('keysPanel').hidden) showKeys(false);
         else if (salvoList.length) { salvoList.length = 0; view.salvo = salvoList; syncPlans(); toast('Geplante Schläge verworfen'); }
-        else if (ghost) setGhost(null);
+        else if (ghost || fieldPick) setGhost(null);
         else if (netOn) setNet(false);
         else if (aim) stopAim();
         else if (view && view.shipPick && view.shipPick.size) { shipPickClear(); toast('Schiffe abgewählt'); }
@@ -27411,6 +27486,7 @@ void main() {
       if (!b || !game || game.phase !== 'play' || !game.human.alive) return;
       if (b.dataset.grp !== undefined) { setGroup(+b.dataset.grp); return; }
       if (b.dataset.fleet) { showFleet(); return; }
+      if (b.dataset.hangar) { G.Welt.open('hangar'); return; }
       if (b.dataset.unis) { showTech(); return; }
       const t = +b.dataset.t;
       if (aim) stopAim();
@@ -27733,7 +27809,11 @@ void main() {
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showTech: showTech, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
       setUi: setUi, get uiFit() { return uiFit.slice(); }, fitHud: fitHud,
-      pickTool: function (t, from) { closeModal(); setGhost(t); siloSel = from; view.siloSel = from; toast('Ziel anklicken: Schiff oder Gebäude angreifen, sonst dort kreisen'); },
+      pickTool: function (t, from, mk) {
+        closeModal(); if (!$('sheet').hidden) closeBuild(); setGhost(t); ghostMk = mk || 0; siloSel = from; view.siloSel = from; view.siloMk = ghostMk;
+        toast(t === UT.FIGHTER ? 'Tippe auf ein Schiff oder Gebäude: angreifen. Freie Stelle: dort kreisen' : 'Tippe auf das Ziel. Der Kreis zeigt die Reichweite');
+      },
+      pickField: pickField, closeSheet: closeBuild,
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
     };

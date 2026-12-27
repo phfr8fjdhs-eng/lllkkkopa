@@ -161,16 +161,39 @@
     ship: [[100, 250, 700, 2200, 4500], [200, 450, 1000, 2500, 6000], [150, 600, 1800, 3500], [1500, 6000, 13000]]
   };
   G.mkCost = function (mk, type, cls) { const l = type === UT.WARSHIP ? S_.mk.ship[cls || 0] : S_.mk[type]; return l ? l[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
-  // The model of a kind of plane on a field: one per kind. A field without such planes takes the newest.
+  // Every plane keeps its model (27.12.2026; before, a field had one per kind, the mean of all). u.mix counts the planes that
+  // stand on a field, by kind and model (type * 10 + model); their sum is u.air[type]. Where a count was set from outside
+  // (a scene, a test), the ones missing in it are of the model u.amk[type].
+  // planesAt: how many of each model stand there, [0, F-4, F-16, …]
+  let want = 0;   // the model an order asks for, only while it is carried out (G.withModel)
+  G.wantModel = function () { return want; };
+  G.withModel = function (mk, f) { want = mk | 0; try { return f(); } finally { want = 0; } };
+  Game.prototype.planesAt = function (u, type) {
+    const out = [0, 0, 0, 0, 0, 0], n = u.air ? u.air[type] | 0 : 0, m = u.mix; let k = 0;
+    if (m) for (let i = 1; i < 6; i++) { out[i] = m[type * 10 + i] | 0; k += out[i]; }
+    for (let i = 5; k > n && i > 0; i--) { const d = Math.min(out[i], k - n); out[i] -= d; k -= d; }
+    if (k < n) out[within(u.amk && u.amk[type] || this.bestMk(u.owner, type), 1, 5)] += n - k;
+    return out;
+  };
+  // The model that starts next from a field: the one asked for if it stands there, else the newest there; an empty field: the
+  // last one that stood there while its planes are in the air, else the newest that can be bought
   Game.prototype.fieldMk = function (u, type) {
-    const have = (u.air && u.air[type] | 0) + (u.airOut | 0);
-    return have && u.amk && u.amk[type] || this.bestMk(u.owner, type);
+    if (u.air && u.air[type] > 0) {
+      const l = this.planesAt(u, type); if (want && l[want]) return want;
+      for (let i = 5; i > 0; i--) if (l[i]) return i;
+    }
+    return u.airOut && u.amk && u.amk[type] || this.bestMk(u.owner, type);
   };
   Game.prototype.tankMk = function (p) { return (p.tank || 0) >= 0.5 && p.tmk || this.bestMk(p, 'tank'); };
-  // n planes of model mk join those on u: the model of the lot is the mean, rounded down
-  Game.prototype.joinMk = function (u, type, mk, n) {
-    const a = u.amk || (u.amk = {}), have = u.air[type] | 0;
-    a[type] = have ? Math.floor(((a[type] || 1) * have + mk * n) / (have + n)) : mk;
+  const setMix = function (u, type, l) { const m = u.mix || (u.mix = {}); for (let i = 1; i < 6; i++) { if (l[i]) m[type * 10 + i] = l[i]; else delete m[type * 10 + i]; } };
+  // one plane of model mk comes to stand on u, or leaves it (mk 0: the one that starts next; low: the oldest); says which model
+  Game.prototype.putPlane = function (u, type, mk) {
+    const l = this.planesAt(u, type); mk = within(mk || 1, 1, 5); l[mk]++; this.hangar(u)[type]++; setMix(u, type, l); (u.amk || (u.amk = {}))[type] = mk;
+  };
+  Game.prototype.takePlane = function (u, type, mk, low) {
+    if (!(u.air && u.air[type] > 0)) return 0;
+    const l = this.planesAt(u, type); if (!mk || !l[mk]) { mk = this.fieldMk(u, type); if (low) for (let i = 5; i > 0; i--) if (l[i]) mk = i; }
+    l[mk]--; u.air[type]--; setMix(u, type, l); (u.amk || (u.amk = {}))[type] = mk; return mk;
   };
   const ABLE = { sonar: 2, mar4: 3, ub2: 2, ubsonar: 3, bombT: 4, tarnA: 3 };
   // can unit u do that: by its model with the new economy, else by the research of its owner
@@ -181,29 +204,36 @@
   Game.prototype.mkMul = function (u, k) { return this.eco ? 1 + S_[k] * ((u.mk || 1) - 1) : 1; };
   Game.prototype.modelBase = function (type, cls) { return type === 'tank' ? W_.tank : type === UT.WARSHIP ? W_.ship[cls || 0] : W_.plane[type]; };
   // Refit: what it costs to bring all of one kind on a field (or a ship, or all tanks) to the newest model: {n, from, to, cost}
-  Game.prototype.refitAsk = function (p, u, type) {
+  // (planes: all that are older; only those of one model with `only`)
+  Game.prototype.refitAsk = function (p, u, type, only) {
     let n = 1, from, cls = 0;
     if (type === 'tank') { n = Math.ceil(p.tank || 0); from = p.tmk || 1; }
     else if (!u) return null;
     else if (u.type === UT.WARSHIP && !type) { cls = u.cls || 0; type = UT.WARSHIP; from = u.mk || 1; }
-    else { n = u.air ? u.air[type] | 0 : 0; from = this.fieldMk(u, type); }
+    else {
+      const l = this.planesAt(u, type), to = this.bestMk(p, type); let v = 0; n = 0; from = 0;
+      for (let i = 1; i < to; i++) if (l[i] && (!only || only === i)) { from = from || i; n += l[i]; v += l[i] * (G.mkCost(to, type) - G.mkCost(i, type)); }
+      if (!n) return null;
+      const base = this.modelBase(type) * v * S_.refit, mat = G.matOf(type);
+      return { n: n, from: from, to: to, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type) };
+    }
     const to = this.bestMk(p, type, cls);
     if (!(n > 0) || to <= from) return null;
     const base = this.modelBase(type, cls) * (G.mkCost(to, type, cls) - G.mkCost(from, type, cls)) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = G.matOf(type, cls);
     return { n: n, from: from, to: to, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type, cls) };
   };
   Game.prototype.nearYard = function (p, u) { const r = S_.yard * this.S * (this.reach || 1); for (const v of p.units) if (v.type === UT.PORT && v.built && (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r) return true; return false; };
-  Game.prototype.refit = function (p, id, type) {
+  Game.prototype.refit = function (p, id, type, only) {
     let u = null; if (type !== 'tank') { for (const v of p.units) if (v.id === id) u = v; if (!u) return 'Nicht möglich'; }
     if (type && type !== 'tank' && (!G.isField(u) || !AIR[type])) return 'Nicht möglich';
     if (!type && u.type !== UT.WARSHIP) return 'Nicht möglich';
-    const a = this.refitAsk(p, u, type);
+    const a = this.refitAsk(p, u, type, only);
     if (!a) return 'Schon das neuste Modell';
     if (!type && !this.nearYard(p, u)) return 'Zum Umrüsten muss das Schiff bei einem eigenen Hafen sein';
     if (p.gold < a.cost) return 'Zu wenig Gold';
     this.ecoPrice(p, a.base, a.mat, true); this.spend(p, 'arms', a.cost);
     if (type === 'tank') p.tmk = a.to;
-    else if (type) (u.amk || (u.amk = {}))[type] = a.to;
+    else if (type) { const l = this.planesAt(u, type); for (let i = 1; i < a.to; i++) if (!only || only === i) { l[a.to] += l[i]; l[i] = 0; } setMix(u, type, l); (u.amk || (u.amk = {}))[type] = a.to; }
     else { const k = u.hp / this.shipFull(u); u.mk = a.to; u.hp = this.shipFull(u) * k; }
     return '';
   };

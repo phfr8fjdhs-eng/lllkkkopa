@@ -353,7 +353,7 @@
   Game.prototype.launchPlane = function (p, type, field, tile, cls) {
     if (!this.eco || type !== UT.FIGHTER) return launch0.call(this, p, type, field, tile, cls);
     const tg = this.raidTarget(p, tile); let u = null;
-    if (!tg) { this.setPost(p, field, tile); return field; }
+    if (!tg) { this.setPost(p, field, tile); field.postMk = G.wantModel(); return field; }
     for (let i = Math.min(A_.pair, field.air[UT.FIGHTER] | 0); i-- > 0;) u = this.raid(p, field, tg, i);
     return u;
   };
@@ -364,7 +364,7 @@
     const d = Math.max(1, Math.hypot(tg.x - field.x, tg.y - field.y)), k = Math.max(0.02, (d - r) / d), nx = -(tg.y - field.y) / d, ny = (tg.x - field.x) / d, o = i * 2.2 * S;
     const u = this.newPlane(p, UT.FIGHTER, field, within(Math.round(field.x + (tg.x - field.x) * k + nx * o), 0, this.W - 1), within(Math.round(field.y + (tg.y - field.y) * k + ny * o), 0, this.H - 1));
     u.job = ship ? 'sea' : 'land'; u.tgt = tg; u.tid = tg.owner.id; u.delay = i * 6; u.mk = mk;
-    field.air[UT.FIGHTER]--; field.airOut = (field.airOut | 0) + 1;
+    this.takePlane(field, UT.FIGHTER, mk); field.airOut = (field.airOut | 0) + 1;
     this.addUnit(u); this.declareWar(p, tg.owner);
     if (tg.owner === this.human && !i) this.say('Jäger von ' + p.name + ' im Anflug auf ' + (ship ? tg.type === UT.TRANSPORT ? 'dein Truppenboot' : tg.type === UT.TRADE ? 'dein Handelsschiff' : 'dein Schiff' : 'deine Gebäude'), 'bad');
     return u;
@@ -427,6 +427,8 @@
   // how far fighters fly from field f: by their model
   Game.prototype.jetRange = function (f) { return this.airRange(f) * (this.eco ? JET.reach[within(this.fieldMk(f, UT.FIGHTER) - 1, 0, 4)] : 1); };
   const reach0 = Game.prototype.planeReach;
+  // how far a plane of model mk flies from field u
+  Game.prototype.modelReach = function (u, type, mk) { return type === UT.FIGHTER ? this.airRange(u) * JET.reach[within((mk || 1) - 1, 0, 4)] : this.planeReach(u, type); };
   Game.prototype.planeReach = function (u, type) { return !this.eco ? reach0.call(this, u, type) : type === UT.FIGHTER ? this.jetRange(u) : reach0.call(this, u, type) * (type === UT.BOMBER ? A_.bomb : 1); };
   // ---------- what a field does by itself: only defend ----------
   // how many fighters of f are up by themselves
@@ -465,7 +467,8 @@
     for (const u of p.units) if (u.job === 'cap' && u.home === f.id && !u.leg && !u.dogE && !(u.delay > 0)) { u.sx = u.x; u.sy = u.y; u.dx = x; u.dy = y; u.dist = Math.max(1, Math.hypot(x - u.x, y - u.y)); u.prog = 0; u.loit = 0; }
     return '';
   };
-  Game.prototype.patrolSend = function (f) {
+  Game.prototype.patrolSend = function (f) { const g = this; if (f.postMk) G.withModel(f.postMk, function () { g.patrolNow(f); }); else this.patrolNow(f); };
+  Game.prototype.patrolNow = function (f) {
     const p = f.owner, T = this.ticks, C = A_.cap;
     if (!(f.post >= 0) || (T + f.id) % 20 || f.still > T || !f.air || !(f.air[UT.FIGHTER] > 0) || !this.inWar(p) || T < this.immuneUntil || this.dry(p) || f.capAt > T || p.gold < W_.oilSortie * 2) return;
     const x = f.post % this.W, y = (f.post / this.W) | 0, o = this.players[this.owner[f.post]], r = this.jetRange(f) * 1.1, d = Math.hypot(x - f.x, y - f.y);
@@ -474,7 +477,7 @@
     const n = Math.min(2 - up, f.air[UT.FIGHTER] | 0); if (n <= 0) { f.capAt = T + 40; return; }
     for (let i = 0; i < n; i++) {
       const q = (i - 0.5) * 5 * this.S, u = this.newPlane(p, UT.FIGHTER, f, within(Math.round(x + nx * q), 0, this.W - 1), within(Math.round(y + ny * q), 0, this.H - 1));
-      u.job = 'cap'; u.tid = o && o !== p ? o.id : 0; u.delay = i * 8; u.loit = 0; f.air[UT.FIGHTER]--; f.airOut = (f.airOut | 0) + 1; this.addUnit(u);
+      u.job = 'cap'; u.tid = o && o !== p ? o.id : 0; u.delay = i * 8; u.loit = 0; this.takePlane(f, UT.FIGHTER, u.mk); f.airOut = (f.airOut | 0) + 1; this.addUnit(u);
     }
     if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'arms', W_.oilSortie);
   };

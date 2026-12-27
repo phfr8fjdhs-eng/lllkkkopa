@@ -475,10 +475,19 @@ void main() {
   // The changed blocks: their numbers to the card, their colours worked out anew.
   MapGL.prototype.render = function () {
     if (this.lost || (!this.anyBlk && !this.np && !(this.soft && (this.any8 || this.front.anim.length)))) return;
+    const RW = !!(this.soft && this.front.gpu && G.PIX_STYLE && G.PIX_STYLE.rework);
+    if (RW) {
+      // («Rework», 27.12.2026: what changed is gathered until the front's beat and goes over in one, not
+      // with every picture; under the landscape, where nobody sees this map, once a second. At the start,
+      // when every bot spreads, this was most of what goes to the card)
+      const t = performance.now(), wait = this.hidden ? 1000 : G.Front.BEAT * G.Front.far;
+      if (t - this.sent < wait && t >= this.sent) return;
+      this.sent = t;
+    }
     if (this.soft) {
       // (only at the front's beat; between two the picture stands)
       const now = performance.now(), self = this, bt = G.Front.beat(now);
-      if (!(bt - this.beat < G.Front.far && bt >= this.beat) || !this.front.gpu) {
+      if (RW || !(bt - this.beat < G.Front.far && bt >= this.beat) || !this.front.gpu) {
         this.beat = bt;
         this.front.step(now, function (bx, by) { self.softArea(bx, by); });
         this.front.render(this.gl, now);
@@ -493,14 +502,14 @@ void main() {
       this.cellDirty = false;
     }
     // runs of marked blocks in a row, as rectangles in tiles
-    const runsOf = function (mk) {
+    const runsOf = function (mk, gap) {
       const runs = [];
       for (let by = 0; by < bh; by++) {
         const row = by * bw;
         for (let bx = 0; bx < bw; bx++) {
           if (!mk[row + bx]) continue;
           let ex = bx;
-          while (ex + 1 < bw && mk[row + ex + 1]) ex++;
+          for (let i = bx + 1; i < bw && i <= ex + 1 + gap; i++) if (mk[row + i]) ex = i;
           for (let i = bx; i <= ex; i++) mk[row + i] = 0;
           runs.push(bx * BLK, by * BLK, Math.min(W, (ex + 1) * BLK), Math.min(H, (by + 1) * BLK));
           bx = ex;
@@ -510,10 +519,10 @@ void main() {
     };
     // the numbers of the changed blocks to the card, one tile wider all round (a border looks at
     // its neighbours, and a chunk keeps a rim of its neighbours' tiles)
-    const up = runsOf(this.up);
+    const up = runsOf(this.up, RW ? 3 : 0);   // (a short gap goes along: fewer calls)
     for (const k of this.chunks) for (let i = 0; i < up.length; i += 4) this.upload(k, up[i] - 1, up[i + 1] - 1, up[i + 2] - up[i] + 2, up[i + 3] - up[i + 1] + 2);
     unpack(gl, 0, 0, 0);
-    const runs = this.anyBlk ? runsOf(this.blk) : [];
+    const runs = this.anyBlk ? runsOf(this.blk, 0) : [];
     this.anyBlk = false;
     if (this.soft) {
       // the squares of 8 x 8 of the soft pieces, in runs as the blocks; single tiles are in them

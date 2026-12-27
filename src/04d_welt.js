@@ -457,7 +457,7 @@
     const lose = Math.floor(u.level * W_.spoil);
     if (lose) { u.level -= lose; np.cnt[u.type] -= lose; if (u.type === UT.CITY) np.cityLv -= lose; if (u.ready) { if (u.type === UT.SAM) this.samSlots(u); else u.ready.length = Math.min(u.ready.length, u.level); } }
     u.still = this.ticks + (this.whole ? W_.still / 3 : W_.still); u.acc = 0;
-    if (u.air) u.air = { 23: 0, 24: 0, 25: 0, 26: 0 };   // the planes on it are lost
+    u.mix = undefined; if (u.air) u.air = { 23: 0, 24: 0, 25: 0, 26: 0 };   // the planes on it are lost
     u.airOut = 0;
   };
 
@@ -584,35 +584,37 @@
     if (this.airCount(u) >= this.airSlots(u)) return 'Kein Platz mehr: Flugplatz ausbauen';
     const c = this.ecoCost(p, type);
     if (p.gold < c) return 'Zu wenig Gold';
-    this.ecoTake(p, type); this.spend(p, 'arms', c); this.hangar(u); this.joinMk(u, type, this.bestMk(p, type), 1); u.air[type]++;
+    this.ecoTake(p, type); this.spend(p, 'arms', c); this.putPlane(u, type, this.bestMk(p, type));
     return '';
   };
   // Sell a plane (half the price), move it to another own field, or give it to an ally for `price` gold
-  Game.prototype.movePlane = function (p, id, type, to) {
+  Game.prototype.movePlane = function (p, id, type, to, mk) {
     const u = this.fieldBy(p, id);
     if (!u || AIR.indexOf(type) < 0 || !(this.hangar(u)[type] > 0)) return 'Kein solches Flugzeug';
-    if (!to) { u.air[type]--; this.earn(p, 'loot', Math.round(W_.plane[type] / 2)); return ''; }
+    if (!to) { const m = this.takePlane(u, type, mk); this.earn(p, 'loot', this.planeWorth(type, m)); return ''; }
     let q = null, v = null;
     for (const o of this.players) { if (!o || !o.alive || (o !== p && this.sendWhy(p, o))) continue; v = this.fieldBy(o, to); if (v) { q = o; break; } }
     if (!v || v === u) return 'Kein Flugplatz dort';
     if (this.airCount(v) >= this.airSlots(v)) return 'Dort ist kein Platz';
-    u.air[type]--; this.hangar(v);
-    const f = this.newPlane(p, type, u, v.x, v.y);        // it flies there and stays (tickPlane, leg 1)
+    this.hangar(v);
+    const f = this.newPlane(p, type, u, v.x, v.y); f.mk = this.takePlane(u, type, mk);        // it flies there and stays (tickPlane, leg 1)
     f.leg = 1; f.home = v.id; f.give = q.id; v.airOut = (v.airOut | 0) + 1; this.addUnit(f);
     if (q !== p) { this.relate(q, p, 40); if (q === this.human) this.say(p.name + ' schickt dir ein Flugzeug: ' + G.UNAME[type], 'good'); }
     return '';
   };
+  // what a plane brings when it is sold: half of what its model costs
+  Game.prototype.planeWorth = function (type, mk) { return Math.round(W_.plane[type] * G.mkCost(mk || 1, type) / 2); };
   // to an ally without choosing the field: the first of its fields with room
-  Game.prototype.sendPlane = function (p, id, type, q) {
+  Game.prototype.sendPlane = function (p, id, type, q, mk) {
     const why = this.sendWhy(p, q); if (why) return why;
-    for (const v of q.units) if (G.isField(v) && this.airCount(v) < this.airSlots(v)) return this.movePlane(p, id, type, v.id);
+    for (const v of q.units) if (G.isField(v) && this.airCount(v) < this.airSlots(v)) return this.movePlane(p, id, type, v.id, mk);
     return q.name + ' hat keinen Platz auf einem Flugplatz';
   };
   // A plane is back (tickPlane): it stands on its field again
   Game.prototype.planeBack = function (u) {
     u.back = 1;
     const q = u.give ? this.players[u.give] : u.owner, v = q && q.alive ? this.fieldBy(q, u.home) : null;
-    if (v) { this.hangar(v); this.joinMk(v, u.type, u.mk || 1, 1); v.air[u.type]++; v.airOut = Math.max(0, (v.airOut | 0) - 1); }
+    if (v) { this.putPlane(v, u.type, u.mk || 1); v.airOut = Math.max(0, (v.airOut | 0) - 1); }
   };
   Game.prototype.planeLost = function (u) { const v = this.fieldBy(u.give ? this.players[u.give] : u.owner, u.home); if (v) v.airOut = Math.max(0, (v.airOut | 0) - 1); };
   // Where a sortie can start: a field in reach with a plane of the kind, else one with room, where it is bought first
@@ -654,8 +656,7 @@
   };
   // A sortie starts (launchPlane): the plane leaves its field, or is bought at that moment
   Game.prototype.ecoStart = function (p, type, field, u) {
-    const a = this.hangar(field);
-    if (a[type] > 0) a[type]--;
+    if (this.hangar(field)[type] > 0) this.takePlane(field, type, u.mk);
     field.airOut = (field.airOut | 0) + 1;
     if (type === UT.STEALTH && this.can(u, 'tarnA') && this.has(p, 'atom')) u.pay = UT.ATOM;
   };
@@ -680,7 +681,7 @@
       if (!this.ecoAim(n, f.x, f.y, W_.speed[26] * this.R.nukeSpeed * (1 + G.STUFEN.speed * (this.fieldMk(f, UT.FIGHTER) - 1)), this.aamR(f.owner, this.fieldMk(f, UT.FIGHTER)), W_.up) || (AIM.x - f.x) * (AIM.x - f.x) + (AIM.y - f.y) * (AIM.y - f.y) > r2 * W_.hunt * W_.hunt) continue;
       const j = this.newPlane(f.owner, UT.FIGHTER, f, Math.round(n.x), Math.round(n.y));
       j.target = n; n.sam = true; j.wait = W_.up; j.auto = 1;
-      f.air[UT.FIGHTER]--; f.airOut = (f.airOut | 0) + 1; this.burnOil(f.owner, W_.oilSortie / 4);
+      this.takePlane(f, UT.FIGHTER, j.mk); f.airOut = (f.airOut | 0) + 1; this.burnOil(f.owner, W_.oilSortie / 4);
       this.fx.push({ k: 'tracer', x: f.x, y: f.y, tx: n.x, ty: n.y, slow: true });
       this.addUnit(j);
       return;
@@ -725,11 +726,15 @@
     switch (c.k) {
       case 'tank': return this.buyTanks(p, +c.n || 1);
       case 'pbuy': return this.buyPlane(p, c.s | 0, c.u | 0);
-      case 'pmove': return q ? this.sendPlane(p, c.s | 0, c.u | 0, q) : this.movePlane(p, c.s | 0, c.u | 0, c.to | 0);
+      case 'pmove': {
+        let why = '', i = 0; const n = within(c.n | 0, 1, 40), mk = c.m | 0;   // n of one model at once: as many as fit
+        for (; i < n && !why; i++) why = q ? this.sendPlane(p, c.s | 0, c.u | 0, q, mk) : this.movePlane(p, c.s | 0, c.u | 0, c.to | 0, mk);
+        return i > 1 ? '' : why;
+      }
       case 'deal': return q ? this.makeDeal(p, q, c.g, !!c.sell) : 'Nicht möglich';
       case 'dealans': return this.answerDeal(p, c.id | 0, !!c.y);
       case 'dealend': return this.endDeal(p, c.id | 0);
-      case 'refit': return this.refit(p, c.s | 0, c.u === 'tank' ? 'tank' : c.u | 0);
+      case 'refit': return this.refit(p, c.s | 0, c.u === 'tank' ? 'tank' : c.u | 0, c.m | 0);
       case 'prod': return this.setProd(p, c.s | 0, c.g, c.o === undefined ? undefined : c.o);
     }
     return 'Nicht möglich';

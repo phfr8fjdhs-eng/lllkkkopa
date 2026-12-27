@@ -11,6 +11,7 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   321: (g) => g.human.units.some((u) => u.type === UT.WARSHIP && u.cls === 5) && g.human.units.some((u) => u.type === UT.SAM && u.cls === 2 && u.built) && g.human.units.some((u) => u.type === UT.SAM && !u.cls && u.rad > 0),
+  323: (g, s) => { const F = g.human.units.filter(G.isField); if (F.length > 1) { if (g.planesAt(F[1], UT.FIGHTER)[2] === 1 && g.planesAt(F[1], UT.FIGHTER)[3] === 1) s.moved = 1; for (const u of g.nukes) if (u.type === UT.BOMBER && u.mk === 1 && u.leg !== 1) s.b = 1; } return !!s.moved && !!s.b; },
   320: (g, s) => { const f = g.lv.foes[0]; if (f.sanK > 0.1) s.k = 1; if (g.units.some((u) => u.type === UT.TRADE && u.captured) || f.shutK > 0) s.c = 1; return !!s.k && !!s.c; },
   319: (g) => g.human.inv && ['geld', 'energie', 'handel', 'technik'].filter((l) => g.human.inv[l] > 0).length >= 2,
   // (26.12.2026: the economy and the war of «Rework», src/04d_welt.js, test/welt.js)

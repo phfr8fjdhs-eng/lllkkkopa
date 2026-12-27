@@ -98,6 +98,13 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(g.fieldMk(field, UT.FIGHTER) === 1 && g.ecoCost(me, UT.FIGHTER) > old, 'die alten Jäger bleiben F-4, neue kosten mehr (' + G.fmt(old) + ' → ' + G.fmt(g.ecoCost(me, UT.FIGHTER)) + ')');
   const g0 = me.gold, a = g.refitAsk(me, field, UT.FIGHTER); ok(a.n === 2 && g.exec(me.id, { k: 'refit', s: field.id, u: UT.FIGHTER }) === '' && near(g0 - me.gold, a.cost, 0.01) && g.fieldMk(field, UT.FIGHTER) === 2 && g.aamR(me, 2) > reach, 'umgerüstet auf ' + G.modelName('jaeger', 2) + ' für ' + G.fmt(a.cost));
   ok(g.exec(me.id, { k: 'refit', s: field.id, u: UT.FIGHTER }) !== '', 'zweimal geht nicht');
+  {   // every plane keeps its model; one can be chosen, moved and sold
+    const l = () => g.planesAt(field, UT.FIGHTER).join(), n0 = g.planesAt(field, UT.FIGHTER)[2];
+    g.putPlane(field, UT.FIGHTER, 4); g.putPlane(field, UT.FIGHTER, 1);
+    ok(l() === [0, 1, n0, 0, 1, 0].join() && g.fieldMk(field, UT.FIGHTER) === 4 && G.withModel(1, () => g.fieldMk(field, UT.FIGHTER)) === 1, 'gemischte Modelle bleiben, wie sie sind (' + l() + ')');
+    const g1 = me.gold; ok(g.exec(me.id, { k: 'pmove', s: field.id, u: UT.FIGHTER, m: 4 }) === '' && l() === [0, 1, n0, 0, 0, 0].join() && Math.abs(me.gold - g1 - g.planeWorth(UT.FIGHTER, 4)) < 1, 'verkauft wird das gewählte Modell zu seinem halben Preis');
+    g.exec(me.id, { k: 'pmove', s: field.id, u: UT.FIGHTER, m: 1 }); ok(l() === [0, 0, n0, 0, 0, 0].join() && field.air[UT.FIGHTER] === n0, 'die Zahl stimmt danach');
+  }
   me.tank = 3; me.tmk = 1; g.techDone(me, 'Lpanzer2'); ok(g.exec(me.id, { k: 'refit', u: 'tank' }) === '' && g.tankMk(me) === 2, 'Panzer umgerüstet');
 }
 { // ---------- what a factory makes

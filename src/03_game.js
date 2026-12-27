@@ -2416,9 +2416,12 @@
         if (this.lv && !this.levelAllows(c.u)) return 'In diesem Level noch gesperrt';
         const cls = (c.u === UT.WARSHIP && (c.cls === 1 || (this.lang && c.cls >= 2 && c.cls <= 5))) || (c.u === UT.SAM && this.lang && (c.cls === 1 || c.cls === 2 || (c.cls === 3 && this.eco))) || (c.u === UT.SILO && this.lang && c.cls === 1) || (c.u === UT.BOMBER && this.lang && c.cls === 1) ? c.cls : 0;    // a battleship; a missile defence, a radar; explosive bombs
         const pick = c.s | 0;   // the silo the player chose, 0 = the nearest (src/04c_lang.js)
-        const chk = this.buildCheck(p, c.u, c.t, cls, !!c.fresh, pick);
-        if (!chk.ok) return chk.why || 'Nicht möglich';
-        return this.build(p, c.u, c.t, cls, !!c.fresh, pick) ? '' : 'Nicht möglich';
+        const g = this, go = function () {
+          const chk = g.buildCheck(p, c.u, c.t, cls, !!c.fresh, pick);
+          if (!chk.ok) return chk.why || 'Nicht möglich';
+          return g.build(p, c.u, c.t, cls, !!c.fresh, pick) ? '' : 'Nicht möglich';
+        };
+        return this.eco && c.m > 0 && G.isPlane(c.u) ? G.withModel(c.m, go) : go();   // «Rework»: the model chosen in the hangar
       }
       case 'prep': return this.lang ? this.setPrep(p, c.t) : 'Nicht möglich';
       case 'off': return this.lang ? this.offensive(p, c.list, c.salvo, r) : 'Nicht möglich';

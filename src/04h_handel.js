@@ -255,7 +255,7 @@
     const p = v.owner, all = !v.active || !v.built; let n = 0, s = 0;
     if (v.type === UT.SILO && v.cls === 1 && v.air) {
       const max = all ? 0 : this.airSlots(v);
-      for (let i = 0; i < 200 && this.airCount(v) - (v.airOut | 0) > max; i++) { let k = null; for (const t of G.AIR_KINDS) if (v.air[t] > 0 && (k === null || v.air[t] > v.air[k])) k = t; if (k === null) break; v.air[k]--; n++; }
+      for (let i = 0; i < 200 && this.airCount(v) - (v.airOut | 0) > max; i++) { let k = null; for (const t of G.AIR_KINDS) if (v.air[t] > 0 && (k === null || v.air[t] > v.air[k])) k = t; if (k === null) break; this.takePlane(v, k, 0, true); n++; }
     } else if (v.type === UT.PORT) {
       if (v.store && all) for (const k in v.store) { s += v.store[k] | 0; v.store[k] = 0; }
       const r = 7 * this.S; for (const u of p.units.slice()) if (u.type === UT.WARSHIP && u.active && (u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y) <= r * r) {
