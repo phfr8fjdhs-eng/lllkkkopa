@@ -2,16 +2,15 @@
   'use strict';
   // «Rework», 28.12.2026 (Lenno: «it does not matter what one has, oil or so; steel and oil have to do something»;
   // doku/welt.md, «Vorrat»). Only with game.eco. What lies in the store works, and what is missing hurts:
-  //   p.sup = { oel, stahl, elek }   1: well supplied, 0: just enough, -1: missing (used, but there is none)
+  //   p.vorr = { oel, stahl, elek }   1: well supplied, 0: just enough, -1: missing (used, but there is none)
   //   oil        well: ships, planes and attacks quicker; missing: ships crawl, planes stay down, attacks are slow
   //   steel      well: attacks lose fewer troops, buildings stand in half the time; missing: attacks bleed, building is slow
   //   Technik    well: air defence loads quicker, research is cheaper; missing (with air defence of one's own): slower loading
   // A person buys what is missing themself (one click, a contract, a factory), or switches on p.autoB: then it is bought
-  // all the time, dearer. A nation buys by itself, as before.
+  // all the time. A nation buys by itself, as before.
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT;
   const V_ = G.VORRAT = {
     rich: 0.2, keep: 0.1,          // share of the store from which one is well supplied, and down to which one stays it
-    auto: 1.3,                     // what buying all the time costs more
     trucks: 0.4,                   // oil an attack on a realm needs, for each worth of steel
     wait: 50,                      // ticks something is said to be missing after it was last asked for in vain
     oel: { ship: [0.65, 1.15], air: [0.8, 1.15], war: [1.2, 0.9] },   // [missing, well]: pace of ships and planes, time of an attack
@@ -19,7 +18,7 @@
     elek: { load: [1.35, 0.8], tech0: [1, 0.8] }
   };
   const KEYS = ['oel', 'stahl', 'elek'];
-  Game.prototype.supOf = function (p, k) { return this.eco && p && p.sup ? p.sup[k] : 0; };
+  Game.prototype.supOf = function (p, k) { return this.eco && p && p.vorr ? p.vorr[k] : 0; };
   const pick = function (s, pair) { return s > 0 ? pair[1] : s < 0 ? pair[0] : 1; };
   Game.prototype.supK = function (p, k, what) { return pick(this.supOf(p, k), V_[k][what]); };
   // does p buy what is missing by itself?
@@ -45,14 +44,14 @@
     for (const p of this.players) {
       if (!p || !p.alive || p.type === PT.BOT || !p.st) continue;
       if (p.st.elek < 1 && !(p.type === PT.HUMAN && this.opts.infiniteGold)) for (const u of p.units) if (u.type === UT.SAM && u.built && u.cls !== 2) { this.lack(p, 'elek'); break; }
-      const old = p.sup, now = { oel: 0, stahl: 0, elek: 0 }; let same = !!old;
+      const old = p.vorr, now = { oel: 0, stahl: 0, elek: 0 }; let same = !!old;
       for (const k of KEYS) {
         const f = p.st[k] / this.storeOfGood(p, k), l = p.lackT && p.lackT[k];
         now[k] = f >= (old && old[k] > 0 ? V_.keep : V_.rich) ? 1 : l !== undefined && T - l < V_.wait ? -1 : 0;
         if (old && old[k] !== now[k]) same = false;
         if (now[k] < 0 && !(old && old[k] < 0) && p === this.human && !(p.supSaid && T - (p.supSaid[k] || -1e9) < 1200)) { (p.supSaid || (p.supSaid = {}))[k] = T; this.say(TEXT[k], 'warn'); }
       }
-      if (!same) p.sup = now;
+      if (!same) p.vorr = now;
     }
   };
   // ---------- what it does ----------
