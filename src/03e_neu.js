@@ -228,6 +228,15 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 333, date: '27.12.2026', title: 'Rework: Truppenboote und Frachter fahren sauber', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Die Spur eines Truppenboots liegt jetzt genau hinter dem Boot, und es fährt bis an den Strand, statt vorher zu verschwinden. Frachter halten Abstand zur Küste und kurven nicht mehr um jede Landspitze.',
+      map: { w: 300, h: 200, rough: 5, seed: 12, shapes: [rect(0, 0, 300, 40), rect(70, 36, 84, 66), rect(150, 36, 160, 74), rect(214, 36, 232, 60), rect(0, 160, 300, 200)] },
+      me: { x: 40, y: 20, box: [0, 0, 180, 80], troops: 300000, gold: 900000000, build: [[UT.PORT, 40, 39, 8], [UT.CITY, 40, 18, 10]] },
+      foes: [{ name: 'Osthafen', x: 260, y: 20, box: [180, 0, 300, 80], troops: 200000, build: [[UT.PORT, 262, 39, 8], [UT.CITY, 260, 18, 8]] }, { name: 'Südküste', x: 150, y: 182, box: [0, 150, 300, 200], troops: 60000, flag: 'jp', build: [[UT.CITY, 150, 184, 6]] }],
+      allow: ALL, quest: none, cam: [140, 90, 5],
+      loop: [2, 12, function (Q, k) { Q.me.troops = Math.max(Q.me.troops, 200000); Q.boat(Q.me, 90 + (k % 4) * 40, 161, 5000); }]
+    },
+    {
       n: 332, date: '27.12.2026', title: 'Rework: Schiffe anklicken, verstehen und umrüsten, auch auf See', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Fahr mit der Maus über ein Schiff: Da steht, wem es gehört, was es ist und was es tut. Klick ein eigenes an, dann siehst du rechts seine Ausrüstung und wogegen sie hilft: Flugabwehr gegen Flugzeuge und Raketen, U-Jagd gegen U-Boote, Landraketen gegen Gebäude. Auf See fährt es zum Umrüsten selbst in den Hafen und bleibt dort.',
       map: STRAIT,

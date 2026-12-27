@@ -586,7 +586,7 @@
       if (path) { u.path = path; u.pi = 0; return; }
       if (p.alive) p.troops += u.troops;
       this.removeUnit(u);
-    }, p.type === PT.HUMAN);
+    }, p.type === PT.HUMAN, !!this.eco);   // («Rework»: clear of the coast where there is room)
     const q = plan.tid ? this.players[plan.tid] : null;
     if (q) {
       if (this.lang) this.declareWar(p, q);
@@ -745,7 +745,7 @@
       if (!path) { this.pathCache.delete(key); return; }
       this.pathCache.set(key, path);
       this.spawnTrade(u, dst, path, kind, extra);
-    }, false);
+    }, false, !!this.eco);
   };
   Game.prototype.tickTrade = function (u) {
     const p = u.owner;

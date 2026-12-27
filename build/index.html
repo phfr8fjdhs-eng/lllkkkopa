@@ -5814,6 +5814,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 333, date: '27.12.2026', title: 'Rework: Truppenboote und Frachter fahren sauber', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Die Spur eines Truppenboots liegt jetzt genau hinter dem Boot, und es fährt bis an den Strand, statt vorher zu verschwinden. Frachter halten Abstand zur Küste und kurven nicht mehr um jede Landspitze.',
+      map: { w: 300, h: 200, rough: 5, seed: 12, shapes: [rect(0, 0, 300, 40), rect(70, 36, 84, 66), rect(150, 36, 160, 74), rect(214, 36, 232, 60), rect(0, 160, 300, 200)] },
+      me: { x: 40, y: 20, box: [0, 0, 180, 80], troops: 300000, gold: 900000000, build: [[UT.PORT, 40, 39, 8], [UT.CITY, 40, 18, 10]] },
+      foes: [{ name: 'Osthafen', x: 260, y: 20, box: [180, 0, 300, 80], troops: 200000, build: [[UT.PORT, 262, 39, 8], [UT.CITY, 260, 18, 8]] }, { name: 'Südküste', x: 150, y: 182, box: [0, 150, 300, 200], troops: 60000, flag: 'jp', build: [[UT.CITY, 150, 184, 6]] }],
+      allow: ALL, quest: none, cam: [140, 90, 5],
+      loop: [2, 12, function (Q, k) { Q.me.troops = Math.max(Q.me.troops, 200000); Q.boat(Q.me, 90 + (k % 4) * 40, 161, 5000); }]
+    },
+    {
       n: 332, date: '27.12.2026', title: 'Rework: Schiffe anklicken, verstehen und umrüsten, auch auf See', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Fahr mit der Maus über ein Schiff: Da steht, wem es gehört, was es ist und was es tut. Klick ein eigenes an, dann siehst du rechts seine Ausrüstung und wogegen sie hilft: Flugabwehr gegen Flugzeuge und Raketen, U-Jagd gegen U-Boote, Landraketen gegen Gebäude. Auf See fährt es zum Umrüsten selbst in den Hafen und bleibt dort.',
       map: STRAIT,
@@ -9066,7 +9075,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (path) { u.path = path; u.pi = 0; return; }
       if (p.alive) p.troops += u.troops;
       this.removeUnit(u);
-    }, p.type === PT.HUMAN);
+    }, p.type === PT.HUMAN, !!this.eco);   // («Rework»: clear of the coast where there is room)
     const q = plan.tid ? this.players[plan.tid] : null;
     if (q) {
       if (this.lang) this.declareWar(p, q);
@@ -9225,7 +9234,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!path) { this.pathCache.delete(key); return; }
       this.pathCache.set(key, path);
       this.spawnTrade(u, dst, path, kind, extra);
-    }, false);
+    }, false, !!this.eco);
   };
   Game.prototype.tickTrade = function (u) {
     const p = u.owner;
@@ -16650,7 +16659,7 @@ void main() {
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     if (RL && G.Kampf && g.eco) G.Kampf.air(ctx, g, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null);   // whom the interceptors hunt
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
-    if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
+    if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; if (u.type === UT.TRANSPORT && u.path && g.human && (u.owner === g.human || u.tid === g.human.id)) this.boatLine(ctx, g, u, z, ox, oy, 0, 0.5 * k); G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
@@ -19401,6 +19410,11 @@ void main() {
   // A troop boat leaves a clear line along the whole way it has come (a dark edge, its owner's
   // colour inside), and where it will land a crosshair shows: for your own boats and for those
   // bound for you. (On 23.11.2026 for a few hours only a short fading trail and a plain ring.)
+  // «Rework»: a troop boat's calm line along its evened way, k: how clear
+  View.prototype.boatLine = function (ctx, g, u, z, ox, oy, from, k) {
+    const o = u.owner; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.globalAlpha = k; ctx.lineWidth = within(z * (g.S || 1) * 0.45, 1.6, 7); ctx.beginPath();
+    G.Fahrt.wake(g, u, from, function (x, y) { ctx.lineTo((x + 0.5) * z + ox, (y + 0.5) * z + oy); }); ctx.stroke(); ctx.globalAlpha = 1;
+  };
   View.prototype.drawWakes = function (ctx, g, z, ox, oy, alpha) {
     const us = g.units, W = g.W, zz = z * (g.S || 1), h = g.human, cw = this.cw, ch = this.ch;
     // other people's boats only leave their last 20 steps: a boat further off the screen than
@@ -19423,8 +19437,7 @@ void main() {
         // than a tile (about an OpenFront cell on screen, at least 2 px), so the line is calm and
         // of a piece with the ship pictures, not a fine staircase.
         if (RL && G.Fahrt) {   // «Rework»: a calm line along its evened way
-          const o = u.owner, q = G.Fahrt.wayOf(g, u); ctx.strokeStyle = 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.globalAlpha = mine || atMe ? 0.5 : 0.28; ctx.lineWidth = within(zz * 0.45, 1.6, 7); ctx.beginPath();
-          for (let k = from; k < end; k += 2) ctx.lineTo((q[2 * k] + 0.5) * z + ox, (q[2 * k + 1] + 0.5) * z + oy); ctx.lineTo(hx, hy); ctx.stroke();
+          this.boatLine(ctx, g, u, z, ox, oy, from, mine || atMe ? 0.5 : 0.28);
         } else {
         const n = Math.max(1, Math.round(Math.max(2, zz * 1.3) / z)), cs = n * z, o = u.owner;   // n tiles a cell, on the map's grid
         ctx.fillStyle = 'rgb(' + (o.rs !== undefined ? o.rs + ',' + o.gs + ',' + o.bs : o.r + ',' + o.g + ',' + o.b) + ')';

@@ -1605,7 +1605,7 @@
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     if (RL && G.Kampf && g.eco) G.Kampf.air(ctx, g, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null);   // whom the interceptors hunt
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
-    if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
+    if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; if (u.type === UT.TRANSPORT && u.path && g.human && (u.owner === g.human || u.tid === g.human.id)) this.boatLine(ctx, g, u, z, ox, oy, 0, 0.5 * k); G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
@@ -4356,6 +4356,11 @@
   // A troop boat leaves a clear line along the whole way it has come (a dark edge, its owner's
   // colour inside), and where it will land a crosshair shows: for your own boats and for those
   // bound for you. (On 23.11.2026 for a few hours only a short fading trail and a plain ring.)
+  // «Rework»: a troop boat's calm line along its evened way, k: how clear
+  View.prototype.boatLine = function (ctx, g, u, z, ox, oy, from, k) {
+    const o = u.owner; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.globalAlpha = k; ctx.lineWidth = within(z * (g.S || 1) * 0.45, 1.6, 7); ctx.beginPath();
+    G.Fahrt.wake(g, u, from, function (x, y) { ctx.lineTo((x + 0.5) * z + ox, (y + 0.5) * z + oy); }); ctx.stroke(); ctx.globalAlpha = 1;
+  };
   View.prototype.drawWakes = function (ctx, g, z, ox, oy, alpha) {
     const us = g.units, W = g.W, zz = z * (g.S || 1), h = g.human, cw = this.cw, ch = this.ch;
     // other people's boats only leave their last 20 steps: a boat further off the screen than
@@ -4378,8 +4383,7 @@
         // than a tile (about an OpenFront cell on screen, at least 2 px), so the line is calm and
         // of a piece with the ship pictures, not a fine staircase.
         if (RL && G.Fahrt) {   // «Rework»: a calm line along its evened way
-          const o = u.owner, q = G.Fahrt.wayOf(g, u); ctx.strokeStyle = 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.globalAlpha = mine || atMe ? 0.5 : 0.28; ctx.lineWidth = within(zz * 0.45, 1.6, 7); ctx.beginPath();
-          for (let k = from; k < end; k += 2) ctx.lineTo((q[2 * k] + 0.5) * z + ox, (q[2 * k + 1] + 0.5) * z + oy); ctx.lineTo(hx, hy); ctx.stroke();
+          this.boatLine(ctx, g, u, z, ox, oy, from, mine || atMe ? 0.5 : 0.28);
         } else {
         const n = Math.max(1, Math.round(Math.max(2, zz * 1.3) / z)), cs = n * z, o = u.owner;   // n tiles a cell, on the map's grid
         ctx.fillStyle = 'rgb(' + (o.rs !== undefined ? o.rs + ',' + o.gs + ',' + o.bs : o.r + ',' + o.g + ',' + o.b) + ')';

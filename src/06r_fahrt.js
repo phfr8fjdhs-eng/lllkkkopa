@@ -17,13 +17,15 @@
   // 25.12.2026: the game's way goes a stretch aslant, a stretch straight, and so on: long waves on the open sea. Here it
   // is drawn taut: from a point as far ahead as the straight line stays on water and no point of the way lies more
   // than `far` fields beside it (at most 400 points). Every point keeps its number, so the ship is where the game has it
-  function taut(raw, n, W, H, land, far) {
+  function taut(raw, n, W, H, land, far, mag) {
     const out = raw.slice(), f2 = far * far;
+    // (27.12.2026: and it keeps the room to the coast the way had there, so that it does not graze every cape)
+    const off = mag ? function (i) { return mag[Math.round(raw[2 * i + 1]) * W + Math.round(raw[2 * i])]; } : null;
     const ok = function (i, j) {
       const ax = raw[2 * i], ay = raw[2 * i + 1], dx = (raw[2 * j] - ax) / (j - i), dy = (raw[2 * j + 1] - ay) / (j - i);
       for (let k = i + 1; k < j; k++) {
         const x = ax + dx * (k - i), y = ay + dy * (k - i), ex = raw[2 * k] - x, ey = raw[2 * k + 1] - y;
-        if (ex * ex + ey * ey > f2 || (land && land[Math.round(y) * W + Math.round(x)] > 0)) return false;
+        const t = Math.round(y) * W + Math.round(x); if (ex * ex + ey * ey > f2 || (land && land[t] > 0) || (off && mag[t] < 3 && mag[t] < off(k))) return false;
       }
       return true;
     };
@@ -36,9 +38,9 @@
     return out;
   }
   // the evened way of a list of fields: x, y per point (far: drawn taut first, up to so many fields beside it)
-  F.even = function (path, W, H, land, r, far) {
+  F.even = function (path, W, H, land, r, far, mag) {
     const n = path.length; let raw = new Float32Array(2 * n); for (let i = 0; i < n; i++) { raw[2 * i] = path[i] % W; raw[2 * i + 1] = (path[i] / W) | 0; }
-    if (far && n > 9) raw = taut(raw, n, W, H, land, far);
+    if (far && n > 9) raw = taut(raw, n, W, H, land, far, mag);
     if (n < 5) return raw;
     const p = mean(mean(mean(raw, n, r), n, r), n, r);
     if (!land) return p;
@@ -66,7 +68,7 @@
   // stretch than a warship's, CALM fields each way.
   // Also without «Rework» (View.pose)
   F.CALM = 9; F.TAUT = 5;
-  function way(g, u) { const path = u.path; let p = WAYS.get(path); if (!p) { const S = g.S || 1, war = u.type === UT.WARSHIP; p = F.even(path, g.W, g.H, g.map && g.map.land, Math.max(3, Math.round((war && !G.Rework ? 4 : F.CALM) * S)), war && !G.Rework ? 0 : F.TAUT * S); WAYS.set(path, p); } return p; }
+  function way(g, u) { const path = u.path; let p = WAYS.get(path); if (!p) { const S = g.S || 1, war = u.type === UT.WARSHIP; p = F.even(path, g.W, g.H, g.map && g.map.land, Math.max(3, Math.round((war && !G.Rework ? 4 : F.CALM) * S)), war && !G.Rework ? 0 : F.TAUT * S, g.eco && g.map ? g.map.mag : null); WAYS.set(path, p); } return p; }
   F.wayOf = way;
   const LANE = [0.9, 1.6, 2.5];   // merchants, by size: fields beside the middle of the way, so that they meet and overtake side by side
   // 27.12.2026, all new once more (Lenno: «leaving and entering the port they get stuck, teleport, turn far too slowly»). Until
@@ -193,7 +195,7 @@
   F.after = function (g, now, draw) {
     for (const [id, u] of LIVE) {
       if (u.active) { const s = ST.get(u); if (now - s.t > 2000) LIVE.delete(id); continue; } const s = ST.get(u);
-      if (s.endAt === undefined) { s.endAt = now; s.end = !!s.c && now - s.t < 500 && s.rem < 8 + 3 * (g.S || 1) && (u.type === UT.TRADE || !!u.storing); }
+      if (s.endAt === undefined) { s.endAt = now; s.end = !!s.c && now - s.t < 500 && s.rem < 8 + 3 * (g.S || 1) && (u.type === UT.TRADE || (!!g.eco && u.type === UT.TRANSPORT) || !!u.storing); }
       const c = s.c, left = c ? c.jl + c.w - s.d : 0, S = g.S || 1; if (!s.end || now - s.endAt > 9000) { LIVE.delete(id); continue; }
       const dt = Math.min(0.1, Math.max(0, now - s.t) / 1000); s.t = now; sail(g, s, 0, false, dt, c.R, S, 1, 0); trail(u, s, S);
       if (left < 2.2 * S && s.goAt === undefined) s.goAt = now; const k = s.goAt === undefined ? 1 : 1 - (now - s.goAt) / 900; if (k <= 0) { LIVE.delete(id); continue; } draw(u, k);
@@ -203,6 +205,16 @@
   function trail(u, s, S) {
     if (!s.hn || Math.hypot(s.x - s.h[2 * s.hi], s.y - s.h[2 * s.hi + 1]) > 0.5 * S) { s.hi = (s.hi + 1) % HN; s.h[2 * s.hi] = s.x; s.h[2 * s.hi + 1] = s.y; if (s.hn < HN) s.hn++; } u.va = s.a; u.vx = s.x; u.vy = s.y;
   }
+  // the way a ship has come, on screen: from field `from` of its way to where it is shown (27.12.2026, Lenno: the line of a
+  // troop boat ran ahead of it, back and beside it); put(x, y): the points, fields
+  F.wake = function (g, u, from, put) {
+    const s = ST.get(u); if (!s || !s.c || !s.c.p) return false; const c = s.c, on = s.d - c.jl;
+    // how far along its way it is shown: on the curve that joins the way, the part of it that lies behind
+    const q = c.q0 + c.dir * on, p = c.p, cum = c.cum, n = cum.length; let any = false; const lim = q - 0.8 * (g.S || 1);
+    for (let k = from; k < n && cum[k] < lim; k += 2) { put(p[2 * k], p[2 * k + 1]); any = true; }
+    if (on < 0) for (let k = Math.min(HN, s.hn) - 1; k > 0; k--) { const i = (s.hi - k + 2 * HN) % HN; put(s.h[2 * i], s.h[2 * i + 1]); }   // (still turning onto it: where it really went)
+    put(s.x, s.y); return any;
+  };
   // how much it is under way (0 lying, 1 at speed: eased, for the wake)
   F.speed = function (u) { const s = ST.get(u); return s ? s.go : 0; };
   // Room for each other (26.12.2026): ships look ahead, as at sea. Coming towards each other both go to starboard; where
