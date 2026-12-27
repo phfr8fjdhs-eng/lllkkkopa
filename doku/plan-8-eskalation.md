@@ -111,6 +111,7 @@ Gearbeitet am 26.12.2026, Branch `claude/project-thread-wn8gbw`.
   4. **Weggelassen auf Lennos Wunsch:** Vögel, kleine Figuren und Kanonen an der Front. Gräben neu gezeichnet.
   5. **Ruckeln:** ein Fehler brach mit A-10 jedes Bild ab, behoben (`test/bildfehler.js`). Ob das alles war, was Lenno gesehen hat, ist offen. Der Übergang zwischen weit und nah (Zoom 4) bleibt der teuerste Moment.
 - **Runde Hangar und Kosten des Krieges** (Lenno, 27.12.2026, 01:06 bis 01:45; Szenen 323 bis 325): gebaut, was und warum in `aenderungen.md`, Regeln in `welt.md`. Selber entschieden: Unterhalt 1 % des Preises pro Minute; auf Träger nur Jäger und Aufklärer; der Laser schiesst gratis, dafür ist er teuer zu forschen; der F-117 kommt eine Forschungsstufe früher.
+  Gemessen nach den Kriegskosten, Startwert 5: kein Sieger bis Minute 92 (Grösster bei Minute 88: 14,5 % des Landes), vorher Sieger nach 75. Die Einkommen sind etwa gleich geblieben. Nur eine Partie, die Siegschwelle ist noch nicht nachgestellt.
 - **Offen:** Sieger nach 75, 89 und 73 Minuten (Startwerte 5, 7, 11), zwei davon etwas unter dem Ziel von 80 bis 90. Gemessen nur mit Computern, nicht mit einem Menschen und nicht auf einem PC mit Grafikkarte. Ab Minute 16 sind etwa 50 Reiche im Krieg, bei Minute 40 etwa 100.
 
 ## Lennos Text, wörtlich
