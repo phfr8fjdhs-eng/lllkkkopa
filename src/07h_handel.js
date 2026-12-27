@@ -13,7 +13,7 @@
     const e = document.createElement('style'); e.id = 'hdCss';
     e.textContent = '#weCard .wb.go{background:var(--accent);color:#1b1405;border-color:transparent}#weCard .wb.go small{color:#4a3a10}#weCard .hdWho{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 0 4px}#weCard .hdP{display:grid;grid-template-columns:12px 1fr;gap:0 8px;align-items:center;text-align:left;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.04);color:var(--ink);font:600 14.5px var(--display);cursor:pointer;min-width:0}' +
       '#weCard .hdP:hover{background:rgba(255,255,255,.09)}#weCard .hdP[aria-pressed=true]{border-color:var(--accent);background:rgba(244,183,64,.16)}#weCard .hdP i{width:12px;height:12px;border-radius:50%}#weCard .hdP b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#weCard .hdP small{grid-column:2;color:var(--muted);font-size:12px}' +
-      '#weCard .hdP small.war{color:#ff8a80}#weCard .hdP small.good{color:#63d391}' +
+      '#weCard .hdW{margin-left:6px;opacity:.85}#weCard .hdW svg,#weCard .notes svg{fill:currentColor;vertical-align:-2px}#weCard .hdP small.war{color:#ff8a80}#weCard .hdP small.good{color:#63d391}' +
       '#weCard .hdTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0 10px}#weCard .hdTabs button{height:40px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.05);color:var(--ink);font:700 15px var(--display);cursor:pointer}#weCard .hdTabs button[aria-pressed=true]{border-color:var(--accent);background:rgba(244,183,64,.18)}' +
       '#weCard .hdG{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}#weCard .hdG b{font:700 15px var(--display)}#weCard .hdG small{display:block;color:var(--muted);font-size:12.5px;font-weight:500}#weCard .hdG .wbtns{margin:0;justify-content:flex-end}' +
       '#weCard .hdBar{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.1);margin:26px 0 8px}#weCard .hdBar>i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#e0a030,#e2553d)}#weCard .hdBar span{position:absolute;top:-19px;transform:translateX(-50%);font:600 12px var(--display);color:var(--muted);white-space:nowrap}#weCard .hdBar span::after{content:"";position:absolute;left:50%;top:17px;width:2px;height:18px;background:var(--ink)}#weCard .hdBar span.ok{color:#63d391}' +
@@ -35,6 +35,14 @@
     q = l.find(function (o) { return h.allies.has(o.id); }) || l.find(function (o) { return near.has(o.id); }) || l[0]; who = q ? q.id : 0;
     return [q, l];
   }
+  // who is linked with h, and how: worked out now and then, for this page only
+  const way = new Map(); let wayT = -999, wayH = 0;
+  const ways = function (g, h, l) {
+    if (wayH === h.id && g.ticks >= wayT && g.ticks - wayT < 30) return;
+    wayT = g.ticks; wayH = h.id; way.clear(); const mine = G.wayEnds(g, h);
+    if (mine.see.length + mine.fab.length + mine.luft.length) for (const o of l) way.set(o.id, g.dealWay(h, o, mine));
+  };
+  const linked = function (l) { let n = 0; for (const o of l) if (way.get(o.id)) n++; return n ? 'Du erreichst ' + n + (n === 1 ? ' Land.' : ' Länder.') : 'Du erreichst noch niemanden: bau einen Hafen oder Flugplatz.'; };
   D.pick = function (id) { who = id; tab = 'deal'; };
   D.page = function (g, h) {
     css();
@@ -50,27 +58,28 @@
     if (mine.length) s += '<h3>Deine Verträge (' + mine.length + ' von 6)</h3>';
     for (const d of mine) {
       const sell = d.a === h.id, q = g.players[sell ? d.b : d.a];
-      s += '<div class="wr"><span>' + pic(d.good, 16) + G.goodName(d.good) + (sell ? ' an ' : ' von ') + esc(q.name) + (d.free ? ' (umsonst)' : '') + '</span>' + btn('end:' + d.id, 'Beenden') + '<small>' + (d.way === 0 ? '<span class="neg">Steht still: die Häfen sind blockiert</span>' : fmt(d.rate) + ' pro Minute, bisher ' + fmt(d.sum) + (d.free ? ', noch ' + Math.ceil((d.until - g.ticks) / 600) + ' min' : '')) + '</small></div>';
+      s += '<div class="wr"><span>' + pic(d.good, 16) + G.goodName(d.good) + (sell ? ' an ' : ' von ') + esc(q.name) + (d.free ? ' (umsonst)' : '') + '</span>' + btn('end:' + d.id, 'Beenden') + '<small>' + (d.way === '' ? '<span class="neg">Steht still: ' + esc(g.noWay(h, q)) + '</span>' : (G.WAYS[d.way] ? 'Mit ' + G.WAYS[d.way][1] + ': ' : '') + fmt(d.rate) + ' pro Minute, bisher ' + fmt(d.sum) + (d.free ? ', noch ' + Math.ceil((d.until - g.ticks) / 600) + ' min' : '')) + '</small></div>';
     }
     const near = g.neighbors(h).ids, c = chosen(g, h, near), q = c[0], l = c[1]; if (!q) return s + '<p class="notes">Kein anderes Land mehr da.</p>';
-    const rank = function (o) { return (o === q ? 1e6 : 0) + (h.allies.has(o.id) ? 4000 : 0) + (g.atWar(h, o) ? 3000 : 0) + (mine.some(function (d) { return d.a === o.id || d.b === o.id; }) ? 2000 : 0) + (near.has(o.id) ? 1000 : 0) + 900 * o.tiles / g.map.landTiles; };
+    ways(g, h, l);
+    const rank = function (o) { return (o === q ? 1e6 : 0) + (h.allies.has(o.id) ? 4000 : 0) + (g.atWar(h, o) ? 3000 : 0) + (mine.some(function (d) { return d.a === o.id || d.b === o.id; }) ? 2000 : 0) + (way.get(o.id) ? 1500 : 0) + (near.has(o.id) ? 1000 : 0) + 900 * o.tiles / g.map.landTiles; };
     const r = new Map(l.map(function (o) { return [o, rank(o)]; })); l.sort(function (a, b) { return r.get(b) - r.get(a) || a.id - b.id; });
     const show = all ? 60 : 9;
-    s += '<h3>1. Mit wem?</h3><div class="hdWho">' + l.slice(0, show).map(function (o) { const t = state(g, h, o); return '<button type="button" class="hdP" data-act="we:who:' + o.id + '" aria-pressed="' + (o === q) + '"><i style="background:' + o.css + '"></i><b>' + (o.flag ? G.flagOf(o.flag) + ' ' : '') + esc(o.name) + '</b><small class="' + t[1] + '">' + t[0] + (near.has(o.id) && !t[1] ? ', Nachbar' : '') + '</small></button>'; }).join('') + '</div>' +
+    s += '<h3>1. Mit wem?</h3><p class="notes">Ein Vertrag braucht eine Verbindung: ' + G.ui.svg('port', 14) + ' Häfen in Reichweite, ' + G.ui.svg('factory', 14) + ' Fabriken nahe der gemeinsamen Grenze oder ' + G.ui.svg('airfield', 14) + ' zwei Flugplätze (halbe Menge). ' + linked(l) + '</p><div class="hdWho">' + l.slice(0, show).map(function (o) { const t = state(g, h, o); return '<button type="button" class="hdP" data-act="we:who:' + o.id + '" aria-pressed="' + (o === q) + '"><i style="background:' + o.css + '"></i><b>' + (o.flag ? G.flagOf(o.flag) + ' ' : '') + esc(o.name) + (way.get(o.id) ? '<span class="hdW" title="Verbindung: ' + G.WAYS[way.get(o.id)][1] + '">' + G.ui.svg(G.WAYS[way.get(o.id)][0], 14) + '</span>' : '') + '</b><small class="' + t[1] + '">' + t[0] + (near.has(o.id) && !t[1] ? ', Nachbar' : '') + '</small></button>'; }).join('') + '</div>' +
       (l.length > 9 ? '<div class="wbtns">' + btn('more', all ? 'Weniger zeigen' : 'Alle ' + l.length + ' Länder zeigen') + '</div>' : '');
     s += '<h3>2. Was willst du von ' + esc(q.name) + '?</h3><div class="hdTabs">' + [['deal', 'Handeln'], ['send', 'Schicken'], ['press', 'Druck machen']].map(function (t) { return '<button type="button" data-act="we:tab:' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
     return s + (tab === 'deal' ? deal : tab === 'send' ? send : press)(g, h, q);
   };
   const line = function (k, name, small, buttons) { return '<div class="hdG">' + pic(k, 22) + '<span><b>' + name + '</b><small>' + small + '</small></span><span class="wbtns">' + buttons + '</span></div>'; };
   function deal(g, h, q) {
-    let s = ''; const f = q.fl || {}, m = h.fl || {};
+    const w = way.get(q.id); let s = w ? '<p class="notes">Verbindung: ' + G.ui.svg(G.WAYS[w][0], 15) + ' ' + G.WAYS[w][1] + '</p>' : '<div class="kwTip">' + esc(g.noWay(h, q)) + '.</div>'; const f = q.fl || {}, m = h.fl || {};
     for (const k of STOCK) {
       const over = Math.round((f[k] || 0) - (f['u' + k] || 0)), own = Math.round((m[k] || 0) - (m['u' + k] || 0)), a = g.dealWhy(h, q, k, false), b = g.dealWhy(h, q, k, true);
       const why = a && b ? a : '';
       s += line(k, G.GOOD[k].name + ' <small style="display:inline">Preis ' + Math.round(100 * g.mkP[k]) + ' %</small>', 'Er hat ' + (over >= 0 ? fmt(over) + ' übrig' : fmt(-over) + ' zu wenig') + ', du ' + (own >= 0 ? fmt(own) + ' übrig' : fmt(-own) + ' zu wenig') + (why ? '<br>' + esc(why) : ''),
         btn('get:' + q.id + ':' + k, 'Kaufen', !!a, a, own < 0 && !a ? 'go' : '') + btn('sell:' + q.id + ':' + k, 'Verkaufen', !!b, b, own > 0 && over < 0 && !b ? 'go' : ''));
     }
-    return s + '<p class="notes">Ein Vertrag läuft zehn Minuten und dann weiter, bis ihn jemand beendet. Kaufen ist billiger als auf dem Weltmarkt, Verkaufen bringt mehr. Zahlen: pro Minute.</p>';
+    return s + '<p class="notes">Ein Vertrag läuft, bis ihn jemand beendet. Er ist günstiger als der Weltmarkt. Einmal sofort kaufen: Seite «Güter». Zahlen: pro Minute.</p>';
   }
   function send(g, h, q) {
     const no = g.sendWhy(h, q), st = h.st || {}; let s = no ? '<div class="kwTip">' + esc(no) + (g.atWar(h, q) ? ': zuerst Frieden.' : '') + '</div>' : '';

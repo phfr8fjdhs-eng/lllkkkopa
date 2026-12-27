@@ -245,7 +245,7 @@
     if (u.type === UT.DEFENSE) { this.refreshPosts(p); this.dirtyDisc(u.tile); }
     else if (u.type === UT.PORT) this.portList = null;
     if (u.type === UT.SAM) this.samSig = (this.samSig | 0) + 1;
-    if (G.isStation(u.type)) this.railDirty = true;
+    if (G.railStop(this, u)) this.railDirty = true;
     if (c > 0) { p.gold -= c; p.warSum = (p.warSum || 0) + c; }
     if (p === this.human) this.say(NAME(u) + ' ausser Betrieb, in ' + Math.round(L.repOut / 10) + ' s wieder da' + (c > 0 ? ' (' + G.fmt(c) + ' Gold)' : ''), 'bad');
     return true;

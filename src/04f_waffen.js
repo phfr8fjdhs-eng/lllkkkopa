@@ -119,12 +119,13 @@
     if (type === UT.SRBM) return this.lineLv(u.owner, 'kanone') > 2;
     return type === UT.CRUISE || type === UT.BOMBER || type === UT.STEALTH || type === UT.RECON || type === UT.FIGHTER || G.LANG_WEAPON(type);
   };
-  // What a fighter of p goes up for: bombers, missiles that fly low, fighters on a strike; stealth only when p sees it
+  // What a fighter of p goes up for: planes only (27.12.2026; missiles belong to the air defence): bombers, scouts, fighters
+  // on a strike; stealth only when p sees it
   Game.prototype.canHunt = function (p, n) {
     const t = n.type;
     if (t === UT.STEALTH) return this.spots(p, n.x, n.y);
     if (t === UT.FIGHTER) return !!n.job && !n.leg && (!this.isStealth(n) || this.spots(p, n.x, n.y));
-    return t === UT.CRUISE || t === UT.BOMBER || t === UT.RECON || G.lowFly(t);
+    return t === UT.BOMBER || t === UT.RECON;
   };
   // ---------- the gun (Skyranger) ----------
   const samTick0 = Game.prototype.tickSam;

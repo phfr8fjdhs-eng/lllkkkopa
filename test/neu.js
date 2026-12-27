@@ -5,7 +5,7 @@
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 // 03c_res.js and 03f_markt.js: the scenes of the mode «Markt» (version «Rohstoffe»)
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
@@ -14,6 +14,10 @@ const SEEN = {
   328: (g, s) => { const W = g.human.units.filter((u) => u.type === UT.WARSHIP); s.m = Math.max(s.m || 0, new Set(W.map((u) => u.cls + ':' + u.mk)).size); if (W.some((u) => u.storing && u.path)) s.d = 1; return s.m >= 10 && s.d; },
   327: (g, s) => { if (g.human.inc.some((a) => a.active && a.troops > 1000)) s.i = 1; if (g.human.out.some((a) => a.active && a.tid)) s.o = 1; return s.i && s.o; },
   326: (g) => g.shipTop(1) === 0 && g.shipTop(2) === 1 && g.shipTop(4) === 2 && g.portRange(2) === 525 && g.portRange(7) === 1400 && g.portRange(20) === 1400 && g.goldGuess(g.human, G.UT.PORT, 0, g.human.units.find((u) => u.type === G.UT.PORT).tile, 2) > 0,
+  332: (g, s) => { for (const u of g.human.units) if (u.type === UT.WARSHIP && u.fit === 'luft') s.f = 1; return !!s.f; },
+  331: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.owner === g.human && u.auto) s.j = 1; return !!s.j; },
+  330: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.job === 'streu') s.c = 1; for (const a of g.attacks) if (a.cutT > g.ticks) s.d = 1; return !!(s.c && s.d); },
+  329: (g, s) => { const p = g.human; if (!p.st) return false; if (s.o === undefined) s.o = p.st.oel; if (p.st.oel > s.o * 1.05) s.b = 1; const f = p.units.find((u) => u.type === UT.FACTORY && g.prodOf(u) === 'elek'); if (f && f.lk === 3) s.l = 1; return !!(s.b && s.l); },
   325: (g, s) => { const p = g.human; if (p.units.some((u) => G.isField(u) && g.planesAt(u, UT.FIGHTER)[1] && g.planesAt(u, UT.FIGHTER)[3])) s.b = 1; for (const u of g.nukes) if (u.type === UT.STEALTH && u.mk === 1) s.t = 1; if ((p.finM && p.finM.mob || p.fin && p.fin.mob) < 0) s.m = 1; if ((p.finM && p.finM.shot || p.fin && p.fin.shot) < 0) s.s = 1; return !!(s.b && s.t && s.m && s.s); },
   324: (g, s) => { s.w = s.w || new Set(); for (const u of g.nukes) { if (u.type === UT.BOMBER && u.leg !== 1) s.w.add('b' + u.owner.id); if (u.w && !u.delay) s.w.add(u.w); if (u.type === UT.FIGHTER && u.auto) s.w.add('i'); } return s.w.size >= 5; },
   323: (g, s) => { const F = g.human.units.filter(G.isField); if (F.length > 1) { if (g.planesAt(F[1], UT.FIGHTER)[2] === 1 && g.planesAt(F[1], UT.FIGHTER)[3] === 1) s.moved = 1; for (const u of g.nukes) if (u.type === UT.BOMBER && u.mk === 1 && u.leg !== 1) s.b = 1; } return !!s.moved && !!s.b; },
@@ -24,7 +28,7 @@ const SEEN = {
   318: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { s.t.add(u.type); if (u.dogE) s.dog = 1; } return !!s.dog && s.t.has(G.UT.ATOM) && s.t.has(G.UT.HYDRO) && s.t.has(G.UT.SRBM); },
   317: (g, s) => { s.w = s.w || new Set(); for (const u of g.nukes || []) { if (u.w && !u.delay) s.w.add(u.w); if (u.job === 'cap' && u.loit > 0) s.cap = 1; } return !!s.cap && s.w.has(1) && s.w.has(2) && s.w.has(3) && s.w.has(4); },
   315: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { if (u.dogE) s.dog = 1; if (!G.isPlane(u.type)) s.t.add(u.type); if (u.doomT) s.doom = 1; } for (const f of g.fx) if (f.k === 'burst') s.fl = 1; return !!s.dog && s.fl && s.t.has(G.UT.CRUISE) && s.t.has(G.UT.SRBM); },
-  316: (g) => new Set(g.human.units.filter((u) => u.type === UT.FACTORY).map((u) => g.goodOf(u))).size >= 8,
+  316: (g) => new Set(g.human.units.filter((u) => u.type === UT.FACTORY).map((u) => g.goodOf(u))).size >= 5,
   313: (g, s) => { s.m = s.m || g.nukes.some((u) => u.type === UT.ATOM); return s.m && g.langEarly === 0 && g.tierOpen(5) && g.ticks < 18000; },
   312: (g, s) => { s.m = s.m || new Set(); for (const f of g.fx || []) if (f.k === 'burst' && f.u) s.m.add(f.beam ? 'beam' : 'flak'); return s.m.size > 0 && new Set(g.human.units.filter((u) => u.type === UT.WARSHIP && u.fit).map((u) => u.fit)).size === 4; },
   311: (g) => g.rails.some((e) => e.hit >= 0) && (g.human.units.some((u) => u.repWait) || g.human.units.some((u) => !u.built)),
@@ -35,7 +39,7 @@ const SEEN = {
   306: (g) => (g.human.lab || []).length === 1 && g.lineLv(g.human, 'zerst') === 2,
   305: (g, s) => { s.m = s.m || new Set(); for (const u of g.nukes) if (u.mk && (u.type === UT.BOMBER || u.type === UT.STEALTH || u.type === UT.FIGHTER)) s.m.add(u.type + '/' + u.mk); for (const u of g.units) if (u.type === UT.FIGHTER && u.mk) s.m.add('26/' + u.mk); return s.m.size >= 5; },
   304: (g) => { const p = g.human, f = p.units.find(G.isField), s = p.units.find((u) => u.type === UT.WARSHIP); return !!f && !!g.refitAsk(p, f, UT.FIGHTER) && !!s && s.mk === 2 && (p.lab || []).length === 1; },
-  303: (g) => { const f = g.human.units.filter((u) => u.type === UT.FACTORY); return g.prodOf(f[0]) === 'raw' && g.prodOf(f[1]) === 'auto' && g.human.brand.auto > 13.2e6; },
+  303: (g) => { const f = g.human.units.filter((u) => u.type === UT.FACTORY); return g.prodOf(f[0]) === 'raw' && g.prodOf(f[1]) === 'elek' && g.human.st.elek > 0; },
   302: (g) => g.deals.length > 0 && g.human.st && g.human.st.oel > 0,
   299: (g, s) => { if (g.human.out.some((a) => a.active && a.tid)) s.on = 1; return !!s.on && g.human.tank > 0; },
   298: (g, s) => { if (g.units.some((u) => u.type === UT.FIGHTER && u.owner === g.human && u.wait > 0)) s.up = 1; if (s.b && !s.b.active && s.b.prog < 0.95 && !(s.b.leg > 0)) s.ok = 1; s.b = g.nukes.find((n) => n.type === UT.BOMBER && n.sam) || null; return !!s.up && !!s.ok; },

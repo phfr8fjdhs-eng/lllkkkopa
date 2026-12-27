@@ -7,7 +7,7 @@
 //   node test/fuzz.js lang 6000 11            one mode (klassisch, grenzen, lang), ticks, seed
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const ALL = ['klassisch', 'grenzen', 'lang', 'rework', 'welt'];   // klassisch fights as «Grenzland» (the default)
 const which = process.argv[2] && process.argv[2] !== 'alle' ? [process.argv[2]] : ALL;
@@ -80,7 +80,7 @@ function run(mode) {
         const F = h.units.filter((u) => G.isField(u)), q = g.players[c.p], X = q ? q.units.filter((u) => G.isField(u)) : [];
         if (k === 'pbuy' || k === 'pmove') { c.u = 23 + rnd(4); if (F.length) c.s = F[rnd(F.length)].id; c.to = X.length ? X[0].id : 0; if (rnd(2)) delete c.p; }
         if (k === 'deal') { c.g = ['oel', 'stahl', 'elek'][rnd(3)]; c.sell = rnd(2); }
-        if (k === 'refit' || k === 'prod') { const own = g.players[c.p0 || 1].units; const u = own.length ? own[rnd(own.length)] : null; c.s = u ? u.id : 0; c.u = [0, 23, 24, 26, 'tank'][rnd(5)]; c.g = ['raw'].concat(G.PRODS)[rnd(6)]; if (!rnd(3)) c.o = ['', 'band', 'spar', 'x'][rnd(4)]; }
+        if (k === 'refit' || k === 'prod') { const own = g.players[c.p0 || 1].units; const u = own.length ? own[rnd(own.length)] : null; c.s = u ? u.id : 0; c.u = [0, 23, 24, 26, 'tank'][rnd(5)]; c.g = ['raw'].concat(G.PRODS)[rnd(1 + G.PRODS.length)]; if (!rnd(3)) c.o = ['', 'band', 'spar', 'x'][rnd(4)]; }
         if (k === 'dealend' && g.deals.length) c.id = g.deals[rnd(g.deals.length)].id;
       }
       if (k === 'folge' && !wild) { const S = h.units.filter((u) => u.type === UT.WARSHIP); if (S.length) { c.s = S[rnd(S.length)].id; c.l = S.filter(() => rnd(2)).map((u) => u.id); } }

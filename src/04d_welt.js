@@ -22,11 +22,11 @@
     base: 3e6, step: 4.5e6, steep: 0.06, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
     siteMul: 1.6, siteRich: 0.2,     // a factory in an area: x siteMul, + siteRich per star above one
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
+    airGoods: 0.25,                  // what a train brings to an airfield goes on by plane: that much more load
     noRail: 0.5,                     // share of a factory's yield without any station in reach
     partner: 0.3,                    // what the other side gets of a ship's or plane's load
     still: 1800,                     // ticks a captured building brings nothing
-    food: 40000,                     // room for troops per level of a factory in a food area
-    cityTroops: 90000, tileShare: 0.35,   // room for troops: a city level, and the share land still counts
+    cityTroops: 100000, tileShare: 0.35,   // room for troops: a city level, and the share land still counts
     // ---------- goods ----------
     share: 0.35,                     // so much of the price of arms is material (steel or electronics)
     buy: 1.25, sell: 0.8, deal: 1,   // world market: buying, selling; a contract, times the price of the good
@@ -38,13 +38,14 @@
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
     ship: [100e6, 200e6, 150e6, 1500e6, 300e6, 250e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
-    arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 40e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
+    arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 16e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
     berth: 2,                        // warships per port level
     // ---------- air ----------
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
     airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56 }, up: 30,   // reach, pace, ticks before a fighter is up
     civil: { oel: 180000, stahl: 40000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
+    climb: 12, scramble: 120, airHit: 0.6, again: 25,   // fighters on alarm: ticks in the air before the first missile, between two starts of a field, chance to hit, ticks to the second missile
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
     stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 2.5e6, abmShot: 14e6,
     // ---------- war ----------
@@ -53,7 +54,7 @@
     // decides nothing any more (Lenno, 26.12.2026)
     era: [[0, 0], [15e6, 8], [65e6, 16], [150e6, 24], [270e6, 32], [590e6, 40], [980e6, 48], [1.6e9, 56], [2.4e9, 66], [3.5e9, 74], [6e9, 84], [12e9, 98]],
     warShare: 0.6, warMin: 200, warBot: 0.5, incomeSecs: 90,
-    guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
+    guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10, guardSlim: 2.5,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
     airLoss: 0.25, airTime: 0.2, rampPart: 0.5,
     willLand: 110, willCity: 40, willCap: 15, willSoft: 0.5, spoil: 0.67, willCalm: 1200, rebuild: 0.0004,
@@ -63,27 +64,29 @@
     techLess: 0.08, techMin: 0.4, techLead: 1.6
   };
   // The goods, in this order everywhere. mat: material for arms
-  G.GOODS = ['oel', 'stahl', 'elek', 'food', 'lux'];
+  G.GOODS = ['oel', 'stahl', 'lux', 'elek'];
   G.GOOD = {
-    oel: { name: 'Öl', col: '#1d1d22', what: 'Treibt Schiffe, Flugzeuge und Panzer an', icon: 'oel' },
-    stahl: { name: 'Stahl', col: '#74808c', what: 'Für Schiffe und Panzer', icon: 'eisen' },
-    elek: { name: 'Elektronik', col: '#7a5cd6', what: 'Für Flugzeuge, Raketen und Abwehr', icon: 'chips' },
-    food: { name: 'Nahrung', col: '#d9a520', what: 'Platz für mehr Truppen', icon: 'korn' },
-    lux: { name: 'Luxusgüter', col: '#d8433b', what: 'Bringen einfach Geld, am meisten von allen', icon: 'gold' }
+    oel: { name: 'Öl', col: '#1d1d22', what: 'Treibstoff für Schiffe, Flugzeuge und Panzer', icon: 'oel' },
+    stahl: { name: 'Stahl', col: '#74808c', what: 'Für Schiffe, Panzer und Munition', icon: 'eisen' },
+    lux: { name: 'Gold', col: '#e2b33c', what: 'Ist sofort Geld. Dazu braucht es die Technik', icon: 'gold' },
+    elek: { name: 'Technik', col: '#7a5cd6', what: 'Für Flugzeuge, Raketen und Abwehr', icon: 'chips' }
   };
+  // 27.12.2026 (Lenno: «es soll Stahl, Öl, Gold geben, mehr nicht»): three kinds of areas. Technik (elek) comes out of
+  // no ground, a factory makes it from steel and gold (src/04e_stufen.js); a factory without an area makes «Güter»
   const STOCK = ['oel', 'stahl', 'elek'];
   // which good a raw material of the countries' table (src/03c_res.js) stands for
   const RAW_GOOD = {
-    oel: 'oel', gas: 'oel', kohle: 'stahl', eisen: 'stahl', kupfer: 'elek', lith: 'elek', selt: 'elek', uran: 'elek',
-    korn: 'food', vieh: 'food', fisch: 'food', frucht: 'food',
-    gold: 'lux', edel: 'lux', kaffee: 'lux', kakao: 'lux', baumw: 'lux', wein: 'lux', holz: 'lux', wasser: 'lux'
+    oel: 'oel', gas: 'oel', kohle: 'stahl', eisen: 'stahl', kupfer: 'stahl', gold: 'lux', edel: 'lux', lith: 'lux', selt: 'lux', uran: 'lux'
   };
-  const GEN = ['oel', 'eisen', 'kupfer', 'korn', 'gold', 'gas', 'kohle', 'selt', 'vieh', 'kaffee'];   // on maps without countries
+  const MADE = { oel: 'oel', stahl: 'eisen', lux: 'gold' }, REST = ['eisen', 'gold', 'oel', 'eisen', 'gold'];
+  // the area a raw material of the table becomes: what lies in no ground here (corn, fish, wood …) one of the three
+  const areaOf = function (raw, h) { return RAW_GOOD[raw] ? MADE[RAW_GOOD[raw]] : REST[h % REST.length]; };
+  const GEN = ['oel', 'eisen', 'gold', 'eisen', 'oel', 'gold', 'eisen'];   // on maps without countries
   // ---------- the areas ----------
   const hash = function (i) { let h = Math.imul((i + 0x9E3779B9) | 0, 0x85EBCA6B); h ^= h >>> 15; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 13; return h >>> 0; };
   const siteR = function (map, rich) { return Math.round((26 + 10 * rich) * map.S); };
   const put = function (map, t, raw, land, rich) {
-    const L = map.sites;
+    const L = map.sites; raw = areaOf(raw, hash(t));
     L.push({ id: L.length, t: t, x: t % map.W, y: (t / map.W) | 0, raw: raw, good: RAW_GOOD[raw], rich: rich, r: siteR(map, rich), land: land });
   };
   // the areas of a scene: [x, y, raw, stars] each (src/03e_neu.js, def.sites)
@@ -123,7 +126,7 @@
         const e = def.list[c - 1], raws = G.COUNTRY_GOODS(e[0], e[1]), list = [];
         for (let j = 0; j < SL; j++) if (at[c * SL + j] >= 0) list.push(at[c * SL + j]);
         const share = area[c] / all, num = within(Math.round(Math.sqrt(share * 900)), 1, 9);
-        for (let i = 0; i < num; i++) spot(list, i < raws.length ? raws[i] : i % 3 === 2 ? GEN[(c + i) % GEN.length] : raws[i % raws.length], e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
+        for (let i = 0; i < num; i++) spot(list, areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? GEN[(c + i) % GEN.length] : raws[i % raws.length], hash(c * 13 + i)), e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
       }
       return;
     }
@@ -221,7 +224,7 @@
   // room for troops: land counts little, cities and food a lot
   Game.prototype.ecoMax = function (p, tiles, lv) {
     const L = G.LANG, more = this.roomMul(p);
-    return (2 * (Math.pow(tiles, L.tileExp) * L.tileK * W_.tileShare + L.troopBase) + (lv * W_.cityTroops + (p.foodN | 0) * W_.food) * more) * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
+    return (2 * (Math.pow(tiles, L.tileExp) * L.tileK * W_.tileShare + L.troopBase) + lv * W_.cityTroops * more) * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
   };
   // berths left for warships (ships laid up in port count too)
   Game.prototype.berths = function (p) {
@@ -233,7 +236,7 @@
   Game.prototype.goodOf = function (u) { const k = this.prodOf(u); return k === 'raw' ? this.map.sites[u.site].good : k === 'ware' ? '' : k; };
   Game.prototype.cargoGood = function (p, u) {
     const l = [];
-    for (const v of p.units) if (v.type === UT.FACTORY && (v.site >= 0 || v.prod)) { const g = this.goodOf(v); if (g !== 'panzer' && l.indexOf(g) < 0) l.push(g); }
+    for (const v of p.units) if (v.type === UT.FACTORY && (v.site >= 0 || v.prod)) { const g = this.goodOf(v); if (g && g !== 'panzer' && l.indexOf(g) < 0) l.push(g); }
     l.push('');
     return l[(((this.ticks / 100) | 0) + u.id) % l.length];
   };
@@ -251,7 +254,7 @@
   Game.prototype.ecoSecond = function () {
     const T = this.ticks, ps = this.players, per = 1 / 60, lvs = this.siteLv;
     for (let i = 0; i < this.map.sites.length; i++) lvs[i] = 0;
-    for (const p of ps) if (p && p.alive) { p.foodN = 0; p.cityIdle = 0; const f = flow(p); for (const k of STOCK) { f[k] *= 0.99; f['u' + k] *= 0.99; } }
+    for (const p of ps) if (p && p.alive) { p.cityIdle = 0; const f = flow(p); for (const k of STOCK) { f[k] *= 0.99; f['u' + k] *= 0.99; } }
     for (const u of this.structAt.values()) {
       if (u.type === UT.CITY && u.still > T) u.owner.cityIdle += u.level;
       if (!u.active || !u.built || u.type === UT.CITY || u.type === UT.SAM || u.type === UT.DEFENSE) continue;
@@ -262,18 +265,18 @@
         if (u.site === undefined) { const s = G.siteAt(this.map, u.x, u.y); u.site = s ? s.id : -1; }
         let v = u.level;
         const fm = this.fabMul(p) * this.railMul(p), job = p.type === PT.BOT ? (u.site >= 0 ? 'raw' : 'ware') : this.prodOf(u);
+        if (job === 'elek' && (u.lk === undefined || ((T / 10 | 0) + u.id) % 5 === 0)) u.lk = this.railMates(u);
         if (job !== 'raw') {
           bag(p);
           v = this.prodMake(p, u, job, fm * (p.type === PT.BOT ? 0.3 : 1), per);
           if (job === 'panzer') continue;
-          u.acc = Math.min((u.acc || 0) + v, v * 300); u.make = this.prodNet(p, job, u.level, u.opt);
+          u.acc = Math.min((u.acc || 0) + v, v * 300); u.make = this.prodNet(p, job, u.level, u.opt, u.lk);
           if (!this.railTargets(u).length) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, job === 'ware' ? '' : job, n, u); }
           continue;
         }
         if (u.site >= 0) {
           const s = this.map.sites[u.site], room = Math.max(0, s.rich * W_.siteLv - lvs[u.site]), full = Math.min(v, room);
           lvs[u.site] += v; v = (full + (v - full) / 2) * (W_.siteMul + W_.siteRich * (s.rich - 1));
-          if (s.good === 'food') p.foodN += u.level;
         }
         v *= W_.fab * mul * fm * this.siteMul(p) * (u.site >= 0 ? this.goodMul(p, this.map.sites[u.site].good) : 1);
         u.acc = Math.min((u.acc || 0) + v, v * 300);
@@ -326,8 +329,8 @@
       bag(p)[good] += n; flow(p)[good] += n * 0.6; this.mkS[good] += n;
       return 0;
     }
-    const g = good === 'food' ? n * 0.6 : good === 'lux' ? n * 1.15 : n;
-    this.earn(p, G.PROD[good] ? 'prod' : good ? 'site' : 'fab', g);
+    const g = good === 'lux' ? n * 1.15 : n;
+    this.earn(p, good ? 'site' : 'fab', g);
     return g;
   };
   // ---------- the world market: a price rises when more is used than made ----------
@@ -341,6 +344,18 @@
       this.mkD[k] *= 0.9; this.mkS[k] *= 0.9;
       if (this.ticks % 200 === 56) { const h = this.mkH[k]; h.push(this.mkP[k]); if (h.length > 90) h.shift(); }
     }
+  };
+  // Buying (r > 0) or selling (r < 0) at once on the world market: this share of the store's room
+  Game.prototype.tradeNow = function (p, k, r) {
+    if (STOCK.indexOf(k) < 0 || !(Math.abs(r) <= 1) || !r) return 'Nicht möglich';
+    const st = bag(p), cap = this.storeOfGood(p, k); let n = Math.min(Math.abs(r) * cap, r > 0 ? cap - st[k] : st[k]);
+    if (!(n > 1)) return r > 0 ? 'Dein Lager ist voll' : 'Dein Lager ist leer';
+    const price = this.mkP[k] * (r > 0 ? this.buyAt(p) : this.sellAt(p));
+    if (r > 0) {
+      if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) { n = Math.min(n, Math.max(0, p.gold) / price); if (!(n > 1)) return 'Zu wenig Gold'; this.spend(p, 'buy', n * price); }
+      st[k] += n; this.mkD[k] += n;
+    } else { st[k] -= n; this.mkS[k] += n; this.earn(p, 'sale', n * price); }
+    return '';
   };
   // ---------- contracts ----------
   // {id, a: seller, b: buyer, good, until, sum}: the seller's store fills the buyer's
@@ -412,12 +427,12 @@
         if (d.free) { this.deals.splice(i, 1); if (h && (a === h || b === h)) this.say((a === h ? 'Du musst ' + b.name : a.name + ' muss dir') + ' nichts mehr liefern', 'info'); continue; }
         d.until = T + W_.dealTicks;
       }
-      if (T % 50 === 6 || d.way === undefined) d.way = this.dealWay(a, b) ? 1 : 0;
-      if (!d.way) { d.rate = 0; continue; }                // the ports are blockaded: it waits
+      if (T % 50 === 6 || d.way === undefined) d.way = d.good === 'gold' ? 'bank' : this.dealWay(a, b);
+      if (!d.way) { d.rate = 0; continue; }                // no link (the ports are blockaded, the airfield is gone): it waits
       if (d.good === 'gold') { const n = Math.min(Math.max(0, a.gold), (a.income || 0) * G.HANDEL.tribute); this.spend(a, 'deal', n); this.earn(b, 'deal', n); d.sum += n; d.rate += (n * 60 - d.rate) * 0.05; continue; }
       const sa = bag(a), sb = bag(b), k = d.good, cb = this.storeOfGood(b, k);
       // as much a second as the seller makes, from what lies in its store; long partners pay a little more
-      let n = Math.min(sa[k] * 0.02, Math.max(1000 * W_.unit, flow(a)[k] / 30), (cb - sb[k]) * 0.2);
+      let n = Math.min(sa[k] * 0.02, Math.max(1000 * W_.unit, flow(a)[k] / 30), (cb - sb[k]) * 0.2) * (d.way === 'luft' ? 0.5 : 1);
       const price = d.free ? 0 : this.mkP[k] * (W_.deal + Math.min(0.15, (T - d.from) / 60000));
       if (n * price > b.gold * 0.1) n = b.gold * 0.1 / price;
       if (!(n > 1)) { d.rate *= 0.95; continue; }
@@ -436,9 +451,9 @@
     if (type === UT.CITY) return W_.city * lv * m / 60;
     if (type === UT.FACTORY) {
       const job = u ? this.prodOf(u) : 'raw', s = job === 'raw' ? G.siteAt(this.map, x, y) : null, m = this.fabMul(p) * this.railMul(p) * (s ? this.siteMul(p) * this.goodMul(p, s.good) : 1), rail = u ? this.railTargets(u).length : this.railGuess(p, type, tile).stations;
-      if (job !== 'raw') return this.prodNet(p, job, lv, u.opt) * (rail ? 1 : W_.noRail) / 60;
+      if (job !== 'raw') return this.prodNet(p, job, lv, u.opt, u.lk) * (rail ? 1 : W_.noRail) / 60;
       let v = lv;
-      if (s) { const room = Math.max(0, s.rich * W_.siteLv - ((this.siteLv[s.id] | 0) - (u ? u.level : 0))), full = Math.min(lv, room); v = (full + (lv - full) / 2) * (W_.siteMul + W_.siteRich * (s.rich - 1)); if (s.good === 'food') v *= 0.6; else if (s.good === 'lux') v *= 1.15; }
+      if (s) { const room = Math.max(0, s.rich * W_.siteLv - ((this.siteLv[s.id] | 0) - (u ? u.level : 0))), full = Math.min(lv, room); v = (full + (lv - full) / 2) * (W_.siteMul + W_.siteRich * (s.rich - 1)); if (s.good === 'lux') v *= 1.15; }
       return v * W_.fab * m * (rail ? 1 : W_.noRail) / 60;
     }
     if (type === UT.PORT || (type === UT.SILO && cls === 1)) {
@@ -474,7 +489,9 @@
     if (!this.eco) return 0;
     let all = 0, one = 0;
     for (const o of t.inc) if (o.active) { const n = Math.max(o.troops + (o.want > 0 ? o.want : 0), Math.min(o.sum || 0, W_.guardKeep * o.troops)); all += n; if (o === at) one = n; }
-    const over = Math.max(t.troops / Math.max(1, all) - W_.guard, t.troops / Math.max(1, one) - W_.guardSolo) - W_.guardPrep * (at.prep || 0);
+    // (a wedge or a sector stands on a narrow piece: it holds out against 2.5 times as many, 27.12.2026)
+    const slim = at.goal >= 0 || at.spot >= 0 ? W_.guardSlim : 1;
+    const over = Math.max(t.troops / Math.max(1, all) - W_.guard * slim, t.troops / Math.max(1, one) - W_.guardSolo * slim) - W_.guardPrep * (at.prep || 0);
     return over > 0 ? Math.min(0.2, W_.guardRate * over / 10) : 0;
   };
   // Every tick of an attack on a realm; true: it is over
@@ -539,7 +556,7 @@
   // The capital: the city of the highest level when the war began. What a realm still has against what it had
   // then makes its will to go on; at 0 a nation gives up and its land goes to whoever took most of it.
   Game.prototype.ecoWill = function (p) {
-    const T = this.ticks;
+    const T = this.ticks; if (p.yield) return;
     let inc = 0;
     for (const a of p.inc) if (a.active && a.a.type !== PT.BOT && !this.guardOf(a, p)) inc += a.troops;
     let w = p.wz;
@@ -562,8 +579,8 @@
     const h = this.human;
     this.capits = (this.capits | 0) + 1;
     this.emit({ k: 'capit', id: p.id, by: best.id });
-    if (h && (best === h || h.allies.has(p.id) || h.allies.has(best.id) || w.t > this.map.landTiles * 0.015)) this.say(p.name + ' kapituliert vor ' + (best === h ? 'dir: das Land gehört dir' : best.name), best === h ? 'good' : 'info');
-    this.whole = true; this.finishOff(best, p); this.whole = false;   // its buildings work again sooner (ecoSpoil)
+    if (h && (best === h || h.allies.has(p.id) || h.allies.has(best.id) || w.t > this.map.landTiles * 0.015)) this.say(p.name + ' kapituliert vor ' + (best === h ? 'dir' : best.name), best === h ? 'good' : 'info');
+    this.yieldTo(p, best);   // bit by bit, and only what the winner can hold (src/04j_abwehr.js)
   };
 
   // ---------- planes that belong to an airfield ----------
@@ -681,17 +698,18 @@
   Game.prototype.ecoShot = function (u) { this.shotCost(u.owner, u.cls ? W_.abmShot : W_.shot); };
   // Fighters: they go up for bombers and missiles that they can still meet, climb first, and fire from afar.
   Game.prototype.ecoField = function (f) {
-    if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks || this.dry(f.owner)) return;
+    if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks || f.scrT > this.ticks || this.dry(f.owner)) return;
     const r = this.jetRange(f), r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.sam || n.owner === f.owner || !this.canHunt(f.owner, n) || (n.type === UT.BOMBER && n.leg === 1 && n.give)) continue;
       if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2 * 1.7 || !this.hostile(n.owner, f.owner) || !this.guards(f, n)) continue;
-      if (!this.ecoAim(n, f.x, f.y, W_.speed[26] * this.R.nukeSpeed * (1 + G.STUFEN.speed * (this.fieldMk(f, UT.FIGHTER) - 1)), this.aamR(f.owner, this.fieldMk(f, UT.FIGHTER)), W_.up) || (AIM.x - f.x) * (AIM.x - f.x) + (AIM.y - f.y) * (AIM.y - f.y) > r2 * W_.hunt * W_.hunt) continue;
+      if (!this.ecoAim(n, f.x, f.y, W_.speed[26] * this.R.nukeSpeed * (1 + G.STUFEN.speed * (this.fieldMk(f, UT.FIGHTER) - 1)), this.aamR(f.owner, this.fieldMk(f, UT.FIGHTER)), W_.up + W_.climb) || (AIM.x - f.x) * (AIM.x - f.x) + (AIM.y - f.y) * (AIM.y - f.y) > r2 * W_.hunt * W_.hunt) continue;
       const j = this.newPlane(f.owner, UT.FIGHTER, f, Math.round(n.x), Math.round(n.y));
       j.target = n; n.sam = true; j.wait = W_.up; j.auto = 1;
       this.takePlane(f, UT.FIGHTER, j.mk); f.airOut = (f.airOut | 0) + 1; this.burnOil(f.owner, W_.oilSortie / 4);
       this.fx.push({ k: 'tracer', x: f.x, y: f.y, tx: n.x, ty: n.y, slow: true });
-      this.addUnit(j);
+      this.addUnit(j); j.upT = this.ticks; f.scrT = this.ticks + W_.scramble;
+      if (f.owner === this.human && !(this.scrSay > this.ticks)) { this.scrSay = this.ticks + 200; this.say('Deine Abfangjäger steigen auf: ' + G.UNAME[n.type] + ' von ' + n.owner.name, 'info'); }
       return;
     }
   };
@@ -702,7 +720,13 @@
     n.sam = true;
     if (u.wait > 0) { u.wait--; return; }
     const d = Math.hypot(n.x - u.x, n.y - u.y);
-    if (d <= Math.max(sp, this.aamR(u.owner, u.mk))) {
+    if (d <= Math.max(sp, this.aamR(u.owner, u.mk)) && !(this.ticks - u.upT < W_.up + W_.climb)) {
+      if (u.missT > this.ticks) return;
+      // 27.12.2026 (Lenno: «they are quite OP»): not every missile hits; one that misses tries once more, then it goes home
+      if (n.type !== UT.FIGHTER && this.rng.next() >= W_.airHit + 0.06 * ((u.mk || 1) - 1)) {
+        this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y, aam: 1, id: u.id, to: n.id, p: n.owner.id, by: u.owner.id, miss: 1 });
+        u.miss = (u.miss | 0) + 1; u.missT = this.ticks + W_.again; if (u.miss > 1) { n.sam = false; this.planeHome(u); } return;
+      }
       if (n.type === UT.FIGHTER && this.rng.next() >= this.duelOdds(u, n)) {   // it loses the fight, the other flies on
         this.fx.push({ k: 'tracer', x: n.x, y: n.y, tx: u.x, ty: u.y, aam: 1, id: n.id, to: u.id, p: u.owner.id, by: n.owner.id });
         n.sam = false; this.knockDown(u, n, n.owner); return;
@@ -743,6 +767,7 @@
       case 'dealans': return this.answerDeal(p, c.id | 0, !!c.y);
       case 'dealend': return this.endDeal(p, c.id | 0);
       case 'refit': return this.refit(p, c.s | 0, c.u === 'tank' ? 'tank' : c.u | 0, c.m | 0);
+      case 'mkt': return this.tradeNow(p, c.g, +c.r);
       case 'prod': return this.setProd(p, c.s | 0, c.g, c.o === undefined ? undefined : c.o);
     }
     return 'Nicht möglich';

@@ -1603,6 +1603,7 @@
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
+    if (RL && G.Kampf && g.eco) G.Kampf.air(ctx, g, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null);   // whom the interceptors hunt
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
@@ -1923,7 +1924,7 @@
       const gx = gh.tile % W, gy = (gh.tile / W) | 0, r2 = g.R.rail * g.R.rail;
       const near = [];
       for (const u of g.structAt.values()) {
-        if (!u.built || !G.isStation(u.type) || hid(g, u) || (u.owner !== h && !h.allies.has(u.owner.id))) continue;   // as rebuildRails: own and allied stations
+        if (!u.built || !G.railStop(g, u) || hid(g, u) || (u.owner !== h && !h.allies.has(u.owner.id))) continue;   // as rebuildRails: own and allied stations
         const d = (u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy);
         if (d <= r2) near.push({ u: u, d: d });
       }
@@ -1969,7 +1970,7 @@
     let list = this.salvo;
     if ((!list || !list.length) && g.salvoQ && g.salvoQ.length) { list = this.salvoWait || (this.salvoWait = []); list.length = 0; for (const e of g.salvoQ) if (e.p === h.id) list.push(e); }
     const gh = this.ghost, ty = gh && gh.type >= UT.ATOM ? gh.type : this.reachType || -1;   // reachType: a scene shows the circles without a weapon in hand
-    if (ty >= 0) {
+    if (ty >= 0 && !(g.eco && ty === UT.CLUSTER)) {
       const reach = g.weaponReach(ty);
       if (reach < Infinity) {
         ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.45)';
@@ -1980,6 +1981,11 @@
       }
     }
     // «Rework», the hangar: how far the chosen plane flies, and where planes can go
+    if (g.eco && gh && gh.type === UT.CLUSTER) {   // cluster bombs: only near an airfield with fighters (src/04j_abwehr.js)
+      ctx.setLineDash([9, 6]);
+      for (const u of h.units) if (G.isField(u)) { const on = u.air && u.air[UT.FIGHTER] > 0; ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.cluReach(u) * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = on ? 'rgba(255,196,92,.9)' : 'rgba(200,208,216,.45)'; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.setLineDash([]);
+    }
     const isPl = g.eco && gh && G.isPlane(gh.type), fp = g.eco ? this.fieldPick : null;
     if (isPl || fp) {
       const ty2 = fp ? fp.u : gh.type, ring = (u, m, col) => { ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.modelReach(u, ty2, m) * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); };
@@ -2032,7 +2038,7 @@
     } else if (rout) {
       telegraph(ctx, x, y, rin * z, rout * z, bad ? '200,208,216' : REL.aim, now);
     } else if (t <= UT.CLOAK) {
-      if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
+      if (!bad && g.bahn !== undefined && (G.isStation(t) || (g.eco && t === UT.SILO && gh.cls === 1))) this.railPreview(ctx, g, z, ox, oy, gh);
       // what the building would cover: a defence post its stretch of border, an air defence its sky
       const reach = t === UT.DEFENSE ? R.defense : RL && (t === UT.SAM || t === 4.5 || t === 4.3) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : t === 4.3 ? 3 : 0, owner: h, tile: gh.tile }) : RL && t === 4.7 ? g.radarRange({ level: 1, owner: h, tile: gh.tile }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
@@ -2067,7 +2073,7 @@
           }
           if (best) link(best);
         } else if (!bad && g.bahn === undefined) for (const u of h.units) {
-          if (!u.built || !G.isStation(u.type)) continue;
+          if (!u.built || !G.railStop(g, u)) continue;
           const dx = u.x - gx, dy = u.y - gy;
           if (dx * dx + dy * dy <= rr) link(u);
         }
@@ -4126,7 +4132,7 @@
         continue;
       }
       // with deliveries (`bahn`): an own station on the railway network wears a small green dot
-      if (g.bahn && zz >= 3 && u.built && u.owner === h && G.isStation(u.type) && g.railAdj.has(u.id)) {
+      if (g.bahn && zz >= 3 && u.built && u.owner === h && G.railStop(g, u) && g.railAdj.has(u.id)) {
         const dx = x + side * 0.36, dy = y + side * 0.34, dr = Math.max(2.5, side * 0.09);
         ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.2832);
         ctx.fillStyle = '#63d391'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#0b1016'; ctx.stroke();
@@ -4191,8 +4197,8 @@
         if (u.built && u.level > 2 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, lx, tagY, side, 12);
         continue;
       }
-      if (PW_U && g.bahn && u.built && u.owner === h && G.isStation(u.type) && g.railAdj.has(u.id)) { if (!(RL && RL.has(kind)) && PD.fixed && PD.fixed.lv === 0 && !planOf(u)) stationPix(ctx, x, y, this.dpr); }   // a building with a plan has its station or siding (round 5)
-      else if (g.bahn && zz >= 3 && u.built && u.owner === h && G.isStation(u.type) && g.railAdj.has(u.id)) {
+      if (PW_U && g.bahn && u.built && u.owner === h && G.railStop(g, u) && g.railAdj.has(u.id)) { if (!(RL && RL.has(kind)) && PD.fixed && PD.fixed.lv === 0 && !planOf(u)) stationPix(ctx, x, y, this.dpr); }   // a building with a plan has its station or siding (round 5)
+      else if (g.bahn && zz >= 3 && u.built && u.owner === h && G.railStop(g, u) && g.railAdj.has(u.id)) {
         const dx = x + side * 0.36, dy = y - side * 0.05, dr = Math.max(2.5, side * 0.09);
         ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.2832);
         ctx.fillStyle = '#63d391'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#0b1016'; ctx.stroke();
@@ -6375,6 +6381,7 @@
       const pay = PIXEL && f.k === 'coin';   // (the pixel version shows its gold after the names: drawPay)
       if (!pay) this.fxList.push(f); else if (f.mine && f.amt) this.addPay(g, f, z, now);
       if (RL && G.Treffer && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Treffer.boom(g, f, now);   // what it did to the buildings
+      if (RL && G.Kampf && f.aam && !fogFx(g, f)) G.Kampf.note(g, f, now);
       if (SPUR) SPUR.fx(f, g);   // round 14: whose coin was it (option «Blaue Spur», the trade routes)
       if (G.onFx) {
         const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy;
@@ -7439,7 +7446,7 @@
       dashRing(ctx, sx, sy, 13, REL.self, 0.9, now, 14, 1.5);
     }
     // the blast: white while you aim, yellow when it would hit an ally and break the alliance
-    const b = blast(R, a.type) || [R.headIn, R.headOut];
+    const b = g.eco && a.type === UT.CLUSTER ? [g.cluR() * 0.6, g.cluR()] : blast(R, a.type) || [R.headIn, R.headOut];
     let rgb = REL.aim;
     if (h) { const o = g.owner[a.tile]; if (o && o !== h.id && h.allies.has(o)) rgb = REL.ally; }
     if (!a.ok) rgb = '200,208,216';

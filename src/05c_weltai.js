@@ -133,6 +133,7 @@
   // Every field with four fighters or more keeps a pair over the heaviest fighting in reach, else half way to the enemy's field
   A.airOrders = function () {
     const g = this.g, p = this.p, foes = g.warsOf(p).filter(function (q) { return q.type !== PT.BOT; });
+    if (foes.length) this.strikeBack();
     for (const f of p.units) {
       if (!G.isField(f) || !f.built) continue;
       if (!foes.length || !f.air || (f.air[UT.FIGHTER] | 0) + (f.airOut | 0) < 4) { if (f.post >= 0) g.setPost(p, f, -1); continue; }
@@ -150,6 +151,14 @@
       if (o && o !== p && !g.friendly(p, o) && !g.atWar(p, o)) continue;
       if (!(f.post >= 0) || Math.hypot(f.post % g.W - x, ((f.post / g.W) | 0) - y) > 12 * g.S) g.setPost(p, f, t);
     }
+  };
+  // Attacked on the ground (src/04j_abwehr.js): cluster bombs on the front, a cruise missile on the depot behind it
+  A.strikeBack = function () {
+    const g = this.g, p = this.p, T = g.ticks; if (T < (this.backT || 0)) return; this.backT = T + 120 + g.rng.int(0, 120);
+    let at = null; for (const a of p.inc) if (a.active && a.a.type !== PT.BOT && a.troops > p.troops * 0.04 && !g.guardOf(a, p) && (!at || a.troops > at.troops)) at = a;
+    if (!at) return;
+    if (at.cx !== undefined && p.gold > g.ecoCost(p, UT.CLUSTER) * 3) { const t = Math.round(at.cy) * g.W + Math.round(at.cx); if (g.map.land[t] && g.build(p, UT.CLUSTER, t, 0)) return; }
+    if (at.dep >= 0 && !(at.cutT > T) && g.has(p, 'rak1') && p.gold > g.cost(p, UT.CRUISE) * 3) g.build(p, UT.CRUISE, at.dep, 0);
   };
   // ---------- spending ----------
   A.siteList = function () {

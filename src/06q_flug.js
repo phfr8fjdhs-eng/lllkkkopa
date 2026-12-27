@@ -95,6 +95,8 @@
   function headOf(g, w, q, p) { const S = g.S || 1, a = placeOn(g, w, q - 0.15 * S), b = placeOn(g, w, q + 0.15 * S); return Math.hypot(b.x - a.x, b.y - a.y) > 0.1 * S ? Math.atan2(b.y - a.y, b.x - a.x) : p.h; }
   // Where a plane is shown: { x, y (fields), a (heading), up, dn (0 on the ground, 1 high; dn 1 where it does not
   // land), start (it has just left), rest (fields left to its stop), at(k) the point k fields behind it }
+  // where a plane was shown last, in fields (else where the game has it)
+  F.seen = function (u) { const s = P.get(u); return s && s.x !== undefined && s.seenAt !== undefined && F.now - s.seenAt < 300 ? s : u; };
   F.plane = function (g, u, alpha, now) {
     const S = g.S || 1; let s = P.get(u); if (!s) { s = { f: null, w: null, h: undefined, t: now }; P.set(u, s); } s.seenAt = now;
     if (u.dogE && g.ticks + alpha <= u.dogE + 3) { const d = dogOf(g, u, now); if (d) return dogFly(g, u, d, alpha, s); }

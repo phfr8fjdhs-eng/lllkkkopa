@@ -84,11 +84,59 @@
     if (L.more) { ctx.fillStyle = '#ffd27a'; ctx.fillText(L.more, px + 16 + fw + w1 + w2, py + hh / 2 + 0.5); }
     return [px, py, w, hh];
   }
+  // Interceptors (27.12.2026, Lenno: «mine are not shown at all, no idea what they do and where they are»): from every fighter
+  // that hunts to the plane it hunts a fine line of running dashes, light blue the own ones, red those after an own plane;
+  // a halo under the own ones, corners round the prey, and what came of it in a word where it happened
+  const WORDS = [], MINE = '#8fe0ff', THEIRS = '#ff7a68';
+  K.air = function (ctx, g, z, ox, oy, cw, ch, now, hid) {
+    const h = g.human; if (!h || !g.nukes) return; const at = G.Flug && G.Flug.seen; ctx.lineCap = 'butt';
+    for (const u of g.nukes) {
+      if (!u.active || u.type !== G.UT.FIGHTER || u.leg !== 0 || u.job) continue; const n = u.target; if (!n || !n.active) continue; const own = u.owner === h; if (!own && n.owner !== h || (hid && (hid(u) || hid(n)))) continue;
+      const a = at(u), b = at(n), x = (a.x + 0.5) * z + ox, y = (a.y + 0.5) * z + oy, X = (b.x + 0.5) * z + ox, Y = (b.y + 0.5) * z + oy; if (Math.max(x, X) < 0 || Math.max(y, Y) < 0 || Math.min(x, X) > cw || Math.min(y, Y) > ch) continue;
+      const d = Math.hypot(X - x, Y - y) || 1, r = within(z * 1.6, 11, 26), c = own ? MINE : THEIRS, dx = (X - x) / d, dy = (Y - y) / d;
+      if (d > 2.4 * r) {
+        ctx.setLineDash([7, 6]); ctx.lineDashOffset = -(now / 45) % 13; ctx.beginPath(); ctx.moveTo(x + dx * r, y + dy * r); ctx.lineTo(X - dx * r * 1.15, Y - dy * r * 1.15);
+        ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.4)'; ctx.stroke(); ctx.lineWidth = 1.6; ctx.strokeStyle = c; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
+      }
+      if (own) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = 'rgba(143,224,255,.16)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(143,224,255,.6)'; ctx.stroke(); }
+      const q = r * 1.05, e = q * 0.45; ctx.beginPath(); for (let i = 0; i < 4; i++) { const sx = i & 1 ? 1 : -1, sy = i & 2 ? 1 : -1; ctx.moveTo(X + sx * q, Y + sy * (q - e)); ctx.lineTo(X + sx * q, Y + sy * q); ctx.lineTo(X + sx * (q - e), Y + sy * q); }
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(9,15,22,.5)'; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke();
+    }
+  };
+  // an event of the game (View.drawFx): a fighter's missile that hit or missed
+  K.note = function (g, f, now) {
+    const h = g.human; if (!f.aam || !h || (f.by !== h.id && f.p !== h.id)) return; const own = f.by === h.id;
+    if (WORDS.length > 12) WORDS.shift(); WORDS.push({ x: f.tx, y: f.ty, t: now + (f.miss ? 500 : 900), s: f.miss ? 'verfehlt' : 'abgeschossen', c: f.miss ? '#e6edf5' : own ? '#7ee787' : '#ff7a68' });
+  };
+  function words(ctx, z, ox, oy, now) {
+    for (let i = WORDS.length - 1; i >= 0; i--) {
+      const w = WORDS[i], k = (now - w.t) / 2200; if (k >= 1 || k < -2) { WORDS.splice(i, 1); continue; } if (k < 0) continue;
+      const x = (w.x + 0.5) * z + ox, y = (w.y + 0.5) * z + oy - 20 - 14 * k; ctx.globalAlpha = Math.min(1, 6 * k, 3 * (1 - k)); ctx.font = '700 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(9,15,22,.85)'; ctx.strokeText(w.s, x, y); ctx.fillStyle = w.c; ctx.fillText(w.s, x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // the supply depot behind an attack (src/04j_abwehr.js): a crate on a plate, red the enemy's (worth a missile), green the
+  // own; struck: crossed out, with the seconds until supplies come through again
+  function depots(ctx, g, s, z, ox, oy, cw, ch) {
+    for (const at of s.list) {
+      if (!at.active || !(at.dep >= 0)) continue; const x = (at.dep % g.W + 0.5) * z + ox, y = (((at.dep / g.W) | 0) + 0.5) * z + oy; if (x < -30 || y < -30 || x > cw + 30 || y > ch + 30) continue;
+      const cut = Math.max(0, (at.cutT || 0) - g.ticks), r = within(6 + z * 0.35, 7, 12), col = s.inc ? '#ff6a55' : '#7ee787';
+      ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, 6.2832); ctx.fillStyle = 'rgba(13,20,27,.88)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = cut ? '#8d98a5' : col; ctx.stroke();
+      const q = r * 0.68; ctx.fillStyle = cut ? '#6d7782' : '#d9a860'; ctx.fillRect(x - q, y - q * 0.75, 2 * q, 1.5 * q); ctx.lineWidth = Math.max(1, r * 0.14); ctx.strokeStyle = cut ? '#39424c' : '#6b4a20';
+      ctx.beginPath(); ctx.rect(x - q, y - q * 0.75, 2 * q, 1.5 * q); ctx.moveTo(x - q, y - q * 0.25); ctx.lineTo(x + q, y - q * 0.25); ctx.moveTo(x, y - q * 0.75); ctx.lineTo(x, y - q * 0.25); ctx.stroke();
+      if (cut) { ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.lineWidth = 2.5; ctx.strokeStyle = s.inc ? '#7ee787' : '#ff6a55'; ctx.stroke(); }
+      if (z < 2.5 && !cut) continue; const t = cut ? 'Nachschub weg, ' + Math.ceil(cut / 10) + ' s' : 'Nachschub';
+      ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.85)'; ctx.strokeText(t, x, y + r * 1.35 + 9); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + r * 1.35 + 9);
+    }
+  }
   K.draw = function (ctx, g, z, ox, oy, cw, ch, now, dpr) {
     const h = g.human; K.hits.length = 0; if (!h || !h.alive || g.phase !== 'play') return;
     if (game !== g) { game = g; sides = new Map(); at0 = 0; }
     if (now - at0 > LOOK || now < at0) { at0 = now; gather(g, h, z, now); }
     const dt = within((now - last) / 1000, 0, 0.1); last = now; let n = 0, m = 0;
+    words(ctx, z, ox, oy, now);
+    if (g.eco) for (const s of sides.values()) if (s.live) depots(ctx, g, s, z, ox, oy, cw, ch);
     for (const s of sides.values()) {
       const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt); if (!s.live || !s.any) continue;
       // where the plate stands: the stretch it stood at, as long as that is well in the picture, else the one nearest the middle

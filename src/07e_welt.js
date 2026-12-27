@@ -16,9 +16,6 @@
   // electronics has no sign there: a chip with its legs
   const CHIP = [['#4d3aa0', 'M8 2h2v4H8zM11 2h2v4h-2zM14 2h2v4h-2zM8 18h2v4H8zM11 18h2v4h-2zM14 18h2v4h-2zM2 8h4v2H2zM2 11h4v2H2zM2 14h4v2H2zM18 8h4v2h-4zM18 11h4v2h-4zM18 14h4v2h-4z'], ['#7a5cd6', 'M5 5h14v14H5z'], ['#e9e2ff', 'M9 9h6v6H9z']];
   const PICS = {   // the products of the factories
-    auto: [['#8f3529', 'M2 13l2-1 3-5h9l3 5 3 1v4H2z'], ['#cfe6f2', 'M7.5 8.3h3.5V12H5.4zM12.2 8.3h3L17.5 12h-5.3z'], ['#1d232b', 'M6.5 14.8a2.4 2.4 0 1 0 .01 0zM17.5 14.8a2.4 2.4 0 1 0 .01 0z']],
-    geraet: [['#1f2c3d', 'M7 2h10a1.5 1.5 0 0 1 1.500 1.500v17A1.500 1.500 0 0 1 17 22H7a1.500 1.500 0 0 1-1.500-1.500v-17A1.500 1.500 0 0 1 7 2z'], ['#6fb6f0', 'M7.300 4.500h9.400v13H7.300z'], ['#fff', 'M11 19h2v1.300h-2z']],
-    plast: [['#2f8058', 'M9.500 2h5v3l2 3v12a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V8l2-3z'], ['#d9f2e5', 'M8.500 11h7v6h-7z']],
     panzer: [['#4d5432', 'M2 14h20l-2 5H4z'], ['#6b7443', 'M6 9h9v2h7v1.600h-7V14H6z']],
     ware: [['#8a6231', 'M3 7h18v14H3z'], ['#d3a866', 'M3 7l3-4h12l3 4zM10.500 7h3v5h-3z']]
   };
@@ -39,10 +36,15 @@
     if ($('weCss')) return;
     const e = document.createElement('style'); e.id = 'weCss';
     e.textContent = '#weBar{position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:4;display:flex;gap:1px;padding:3px;max-width:calc(100% - 16px)}' +
-      '@media(min-width:641px){body:has(#nwBar:not([hidden])) #weBar{left:auto;right:8px;transform:none;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 460px)}}' +   // (beside the text of a scene)
+      '@media(min-width:641px){#weBar{left:auto;right:8px;top:calc(8px + 47px*var(--uiT,1));transform:none;flex-wrap:wrap;justify-content:flex-end;max-width:min(560px,calc(100% - 300px))}body:has(#nwBar:not([hidden])) #weBar{max-width:calc(100% - 460px)}}' +   // (27.12.2026: under the buttons at the upper right, never in the middle over the map)
       '#weBar[hidden]{display:none}#weBar button{display:flex;align-items:center;gap:5px;height:32px;padding:0 8px 0 5px;border:0;border-radius:8px;background:none;color:var(--ink);font:700 14px var(--display);cursor:pointer}' +
       '#weBar button:hover{background:rgba(255,255,255,.08)}#weBar svg{flex:none}#weBar .gi{display:flex;padding:2px;border-radius:50%;background:#f6f1e4}#weBar small{color:var(--muted);font:600 11.5px var(--display)}#weBar .low b{color:var(--bad)}' +
       '#weBar .ask{background:rgba(244,183,64,.25)}' +
+      '#weShip{position:absolute;right:8px;top:var(--peekTop,104px);z-index:4;width:min(94vw,300px);padding:10px;max-height:calc(100% - var(--peekTop,104px) - 70px);overflow:auto}#weShip[hidden]{display:none}body.shipOn #peek{display:none}' +
+      '#weShip .shHd{display:flex;align-items:center;gap:9px;padding-right:26px}#weShip .shHd b{display:block;font:700 17px var(--display)}#weShip small{color:var(--muted);font:500 12.5px var(--body,inherit)}#weShip .tx{position:absolute;right:4px;top:6px;width:30px;height:30px;border:0;background:none;color:var(--muted);cursor:pointer}' +
+      '#weShip .mpic{flex:none;image-rendering:pixelated;border-radius:50%;background:radial-gradient(circle,rgba(150,186,214,.62) 30%,rgba(150,186,214,0) 70%)}#weShip .shT{margin:9px 0 5px;font:700 14px var(--display)}#weShip .shT small{display:block}#weShip .shGo{display:flex;gap:6px;align-items:center;margin:8px 0 0;padding:6px 8px;background:rgba(244,183,64,.16);font-size:13px}' +
+      '#weShip .shF{display:flex;align-items:center;gap:9px;width:100%;margin-top:4px;padding:6px 9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);text-align:left;cursor:pointer}#weShip .shF span{flex:1}#weShip .shF b{display:block;font:700 14.5px var(--display)}#weShip .shF i{font:700 13px var(--display);color:var(--accent)}#weShip .shF:disabled{cursor:default;opacity:.55}#weShip .shF.on{opacity:1;border-color:var(--accent);background:rgba(244,183,64,.14)}#weShip .shF:hover:not(:disabled){background:rgba(255,255,255,.1)}' +
+      '#weShip .shB{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}#weShip .shB button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:600 13.5px var(--display);cursor:pointer}#weShip .shB button:disabled{opacity:.5}' +
       '#modalCard:has(>#weCard){width:min(700px,calc(100vw - 24px));max-width:none}#weCard{position:relative}#weCard .wtabs{display:flex;gap:4px;margin:0 34px 12px 0;flex-wrap:wrap}#weCard .wtabs button{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);font:600 14px var(--display);cursor:pointer}' +
       '#weCard .wtabs button[aria-pressed=true]{background:var(--accent);color:#1b1405;border-color:transparent}#weCard .wtabs svg{fill:currentColor}' +
       '#weCard .big{font:700 30px var(--display);color:var(--accent);margin:4px 0 8px}#weCard .big small{font-size:14px;color:var(--muted)}' +
@@ -59,6 +61,7 @@
       '#weCard .wpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:7px}#weCard .wp{position:relative;display:grid;grid-template-columns:auto 1fr;gap:1px 8px;align-items:center;text-align:left;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer;font:600 13px var(--display)}' +
       '#weCard .wp .gi{grid-row:1/3}#weCard .wp b{font-size:15px}#weCard .wp em{font-style:normal;color:#63d391}#weCard .wp small{grid-column:1/-1;color:var(--muted);font-size:11.5px;line-height:1.25}#weCard .wp:hover:not(:disabled){background:rgba(255,255,255,.1)}#weCard .wp:disabled{opacity:.5}#weCard .wp[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}' +
       '#weCard .wp u{position:absolute;right:6px;top:-7px;padding:1px 6px;border-radius:6px;background:#35c46a;color:#06230f;font-size:10.5px;text-decoration:none}' +
+      '#weCard .gFlow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 12px;border-radius:10px;background:rgba(244,183,64,.1);font:600 15px var(--display)}#weCard .gFlow i{font-style:normal;color:var(--accent);font-size:19px}#weCard .gUse{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}#weCard .gUse span{display:flex;align-items:center;gap:5px;padding:2px 9px 2px 6px;border-radius:7px;background:rgba(255,255,255,.07);font:600 13px var(--display)}#weCard .gUse svg{fill:currentColor;opacity:.8}#weCard .gMk{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:4px 0;font:600 13.5px var(--display)}#weCard .gMk .wbtns{margin:0 0 0 auto}' +
       '#weCard.lb{margin-top:8px}.lbGroups{display:flex;gap:5px;flex-wrap:wrap}.lbGroups button{height:38px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);font:700 15px var(--display);cursor:pointer}.lbGroups button small{color:var(--muted)}.lbGroups button[aria-pressed=true]{background:var(--accent);color:#1b1405}.lbGroups button[aria-pressed=true] small{color:#5b430c}' +
       '.lbLine{margin-top:9px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);display:grid;grid-template-columns:150px 1fr auto;gap:6px 12px;align-items:center}.lbHead{display:flex;align-items:center;gap:8px;font:700 16px var(--display)}.lbHead svg{flex:none;fill:currentColor}.lbHead small{color:var(--muted);font-size:11px}' +
       '.lbSteps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;}.lbStep{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;min-height:34px;padding:3px 7px;border-radius:8px;border:1px solid var(--line);color:var(--muted);font:600 12.5px/1.1 var(--display)}.lbStep i{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.1);font:700 11px/18px var(--display);text-align:center}.lbStep b{font-weight:600}' +
@@ -83,12 +86,12 @@
     if (el.hidden) return;
     G.Invest.note(g, h);
     const st = h.st || {}, fl = h.fl || {}, ask = h.dealAsk && h.dealAsk.length;
-    let s = '<button type="button" data-we="fin" title="Wirtschaft: Einnahmen und Ausgaben">' + G.ui.svg('gold', 17) + '<b>' + fmt((h.income || 0) * 60) + '</b><small>pro min</small></button><button type="button" data-we="inv" class="' + (G.Invest.can(g, h) ? 'ask' : '') + '" title="Investieren: grosse Projekte für das ganze Land">' + G.ui.svg('hammer', 17) + '</button>';
+    let s = '<button type="button" data-we="fin" title="Wirtschaft: Einnahmen und Ausgaben">' + G.ui.svg('gold', 17) + '<b>' + fmt((h.income || 0) * 60) + '</b><small>/min</small></button><button type="button" data-we="inv" class="' + (G.Invest.can(g, h) ? 'ask' : '') + '" title="Investieren: grosse Projekte für das ganze Land">' + G.ui.svg('hammer', 17) + '</button>';
     for (const k of STOCK) {
       const use = fl['u' + k] || 0, make = fl[k] || 0, low = k === 'oel' && g.dry(h);
       s += '<button type="button" data-we="gut" class="' + (low ? 'low' : '') + '" title="' + G.GOOD[k].name + ': ' + G.GOOD[k].what + '"><span class="gi">' + icon(k, 16) + '</span><b>' + fmt(st[k] || 0) + '</b><small>' + (make >= use ? '+' : '−') + fmt(Math.abs(make - use)) + '</small></button>';
     }
-    s += '<button type="button" data-we="armee" title="Panzer und Flugzeuge">' + G.ui.svg('sword', 17) + '<b>' + Math.round(h.tank || 0) + '</b><small>Panzer</small><b>' + planes(h) + '</b><small>Flugz.</small></button>';
+    s += '<button type="button" data-we="armee" title="Panzer und Flugzeuge">' + G.ui.svg('sword', 17) + '<b>' + Math.round(h.tank || 0) + '</b><small>Panzer</small><b>' + planes(h) + '</b><small>Jets</small></button>';
     s += '<button type="button" data-we="handel" class="' + (ask ? 'ask' : '') + '" title="Verträge">' + G.ui.svg('port', 17) + '<b>' + (ask ? '!' : g.deals.filter(function (d) { return d.a === h.id || d.b === h.id; }).length) + '</b><small>Verträge</small></button>';
     if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
   }
@@ -104,12 +107,11 @@
     const inc = [['base', 'gold', 'Grundeinkommen', 'für alle gleich'],
       ['city', 'city', 'Städte (' + h.cityLv + ' Stufen)', 'Steuern: sicher, jede Stufe etwa ' + mio(W.city * g.ecoMul(h)) + ' pro Minute'],
       ['fab', 'factory', 'Fabriken (' + h.cnt[UT.FACTORY] + ' Stufen)', 'Züge zu Städten und Häfen. Ohne Schienen nur die Hälfte'],
-      ['site', 'factory', 'Güter aus Gebieten (' + sites + ' Fabriken)', 'Nahrung und Luxusgüter bringen Geld, Öl, Stahl und Elektronik gehen ins Lager'],
-      ['prod', 'factory', 'Produkte', 'Autos, Geräte und Kunststoff aus deinen Fabriken'],
+      ['site', 'factory', 'Gold aus Gebieten', sites + ' Fabriken in Gebieten. Öl und Stahl gehen ins Lager, Gold ist sofort Geld'],
       ['sea', 'port', 'Seehandel (' + h.cnt[UT.PORT] + ' Hafenstufen)', 'je weiter der Weg, desto mehr; Kriegsschiffe können ihn kapern'],
       ['air', 'airfield', 'Flugplätze (' + air[1] + ' Stufen)', 'Frachtflüge zu fremden Städten und Flugplätzen'],
-      ['sale', 'gold', 'Verkauf auf dem Weltmarkt', 'was nicht mehr ins Lager passt'], ['deal', 'port', 'Verträge', 'was deine Partner dir zahlen'], ['loot', 'sword', 'Beute', 'eroberte Reiche, gekaperte Schiffe, verkaufte Flugzeuge']];
-    const out = [['war', 'sword', 'Krieg', 'ein Anteil deines Einkommens, je mehr Truppen im Angriff'], ['mob', 'sword', 'Bereitschaft im Krieg', 'Sold und Nachschub, solange du mit einem Land im Krieg bist'], ['shot', 'sam', 'Schüsse der Abwehr', 'jede Abfangrakete kostet, das Geschütz am wenigsten'], ['build', 'hammer', 'Bauen und ausbauen', ''], ['inv', 'hammer', 'Investitionen', 'grosse Projekte, Seite «Investieren»'], ['arms', 'cruise', 'Waffen, Schiffe, Flugzeuge, Panzer', 'dazu der Unterhalt der Flugzeuge'], ['buy', 'factory', 'Güter gekauft', 'vor allem Öl, das dir fehlt'], ['tech', 'flask', 'Forschung', ''], ['gift', 'gold', 'Verschickt', 'Geschenke an andere Länder'], ['deal', 'port', 'Abgaben', 'was du nach einem verlorenen Krieg zahlst']];
+      ['sale', 'gold', 'Verkauf auf dem Weltmarkt', 'was du verkaufst und was nicht mehr ins Lager passt'], ['deal', 'port', 'Verträge', 'was deine Partner dir zahlen'], ['loot', 'sword', 'Beute', 'eroberte Reiche, gekaperte Schiffe, verkaufte Flugzeuge']];
+    const out = [['war', 'sword', 'Krieg', 'ein Anteil deines Einkommens, je mehr Truppen im Angriff'], ['mob', 'sword', 'Bereitschaft im Krieg', 'Sold und Nachschub, solange du mit einem Land im Krieg bist'], ['shot', 'sam', 'Schüsse der Abwehr', 'jede Abfangrakete kostet, das Geschütz am wenigsten'], ['build', 'hammer', 'Bauen und ausbauen', ''], ['inv', 'hammer', 'Investitionen', 'grosse Projekte, Seite «Investieren»'], ['arms', 'cruise', 'Waffen, Schiffe, Flugzeuge, Panzer', 'dazu der Unterhalt der Flugzeuge'], ['buy', 'factory', 'Güter gekauft', 'was dir fehlt, dazu das Gold für die Technik'], ['tech', 'flask', 'Forschung', ''], ['gift', 'gold', 'Verschickt', 'Geschenke an andere Länder'], ['deal', 'port', 'Abgaben', 'was du nach einem verlorenen Krieg zahlst']];
     let a = 0, b = 0, s = '', t = '';
     for (const e of inc) { const n = v(e[0]); a += n; if (n > 1e4 || e[0] === 'base' || e[0] === 'city') s += row(sv(e[1]), e[2], n, e[3]); }
     for (const e of out) { const n = v(e[0]); b += n; if (n < -1e4) t += row(sv(e[1]), e[2], n, e[3]); }
@@ -131,17 +133,26 @@
     return '<svg viewBox="0 0 120 30" width="120" height="30" aria-hidden="true"><path d="M0 ' + (28 - 26 * (1 - lo) / (hi - lo)).toFixed(1) + 'H120" stroke="var(--line)" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="' +
       list.map(function (v, i) { return (i * 120 / (list.length - 1)).toFixed(1) + ',' + (28 - 26 * (v - lo) / (hi - lo)).toFixed(1); }).join(' ') + '"/></svg>';
   }
+  // what a good is for, as small signs with a word
+  const USE = { oel: [['warship', 'Schiffe'], ['airfield', 'Flugzeuge'], ['troops', 'Panzer']], stahl: [['warship', 'Schiffe'], ['troops', 'Panzer'], ['sword', 'Munition'], ['factory', 'Technik']], elek: [['airfield', 'Flugzeuge'], ['cruise', 'Raketen'], ['sam', 'Flugabwehr']] };
+  const FROM = { oel: 'Fabrik in einem Öl-Gebiet', stahl: 'Fabrik in einem Stahl-Gebiet', lux: 'Fabrik in einem Gold-Gebiet', elek: 'Fabrik mit dem Produkt Technik, aus Stahl und Gold' };
   function gut(g, h) {
-    const st = h.st || {}, fl = h.fl || {}, by = {}; let s = '<p class="notes">Was über den Platz im Lager geht, wird von selbst verkauft; was fehlt, wird von selbst gekauft, aber teurer. Preis 100 % ist normal.</p>';
-    for (const u of h.units) if (u.type === UT.FACTORY && u.site >= 0) { const k = g.map.sites[u.site].good; (by[k] || (by[k] = [0, 0]))[0]++; by[k][1] += u.level; }
+    const st = h.st || {}, fl = h.fl || {}, by = {}, rich = g.opts.infiniteGold, S = G.STUFEN; let mates = 0;
+    for (const u of h.units) if (u.type === UT.FACTORY && u.built) { const k = g.goodOf(u) || 'ware', e = by[k] || (by[k] = [0, 0]); e[0]++; e[1] += u.level; if (k === 'elek' && u.lk === 3) mates++; }
     const free = {}; for (const x of g.map.sites) if (g.owner[x.t] === h.id && !(g.siteLv[x.id] > 0)) free[x.good] = (free[x.good] | 0) + 1;
-    for (const k of G.GOODS) {
-      const d = G.GOOD[k], stock = STOCK.indexOf(k) >= 0, cap = stock ? g.storeOfGood(h, k) : 0, n = by[k];
-      s += '<div class="wbox"><div class="whd"><span class="gi">' + icon(k, 20) + '</span>' + d.name + ' <small>' + d.what + '</small></div>' +
-        (stock ? '<div class="wbar"><i style="width:' + Math.min(100, 100 * (st[k] || 0) / cap).toFixed(0) + '%"></i></div><div class="wr"><span>Lager ' + fmt(st[k] || 0) + ' von ' + fmt(cap) + '</span><b>' + Math.round(100 * g.mkP[k]) + ' %</b></div>' +
-          '<div class="wr"><span>Du machst ' + fmt(fl[k] || 0) + ', brauchst ' + fmt(fl['u' + k] || 0) + ' pro Minute</span>' + curve(g.mkH[k]) + '</div>' : '') +
-        '<small class="notes">' + (n ? n[0] + (n[0] === 1 ? ' Fabrik' : ' Fabriken') + ' mit ' + n[1] + ' Stufen in Gebieten' : 'Keine Fabrik in einem solchen Gebiet') + (free[k] ? ' · ' + free[k] + (free[k] === 1 ? ' freies Gebiet' : ' freie Gebiete') + ' in deinem Land' : '') + '</small>' +
-        (free[k] ? '<div class="wbtns">' + btn('see:' + k, 'Freies Gebiet zeigen') + '</div>' : '') + '</div>';
+    const sg = function (k) { return '<span class="gi">' + icon(k, 18) + '</span>'; };
+    let s = '<div class="gFlow">' + sg('stahl') + 'Stahl <i>+</i> ' + sg('lux') + 'Gold <i>→</i> ' + sg('elek') + '<b>Technik</b></div><p class="notes">Was im Lager liegt, bezahlst du beim Bauen nicht mehr: Waffen werden bis ' + Math.round(100 * G.WELT.share) + ' % billiger. Fehlt etwas, wird es von selbst teurer eingekauft.</p>';
+    for (const k of G.GOODS.concat(['ware'])) {
+      const d = G.GOOD[k], stock = STOCK.indexOf(k) >= 0, n = by[k], x = '<small class="notes">' + (n ? n[0] + (n[0] === 1 ? ' Fabrik' : ' Fabriken') + ' mit ' + n[1] + ' Stufen' + (k === 'elek' ? ', davon ' + mates + ' verknüpft' : '') : k === 'ware' ? 'Keine Fabrik macht Güter' : 'Noch keine: ' + FROM[k]) + (free[k] ? ' · ' + free[k] + (free[k] === 1 ? ' freies Gebiet' : ' freie Gebiete') + ' in deinem Land' : '') + '</small>';
+      s += '<div class="wbox"><div class="whd"><span class="gi">' + icon(k, 20) + '</span>' + d.name + ' <small>' + (k === 'ware' ? 'Macht jede Fabrik, die in keinem Gebiet steht. Bringt direkt Geld' : k === 'lux' ? d.what : '') + '</small></div>';
+      if (stock) {
+        const cap = g.storeOfGood(h, k), have = st[k] || 0, make = fl[k] || 0, use = fl['u' + k] || 0, net = make - use, P = g.mkP[k], cost = function (r) { return Math.min(r * cap, cap - have) * P * g.buyAt(h); };
+        s += '<div class="gUse">' + USE[k].map(function (e) { return '<span>' + sv(e[0]) + e[1] + '</span>'; }).join('') + '</div><div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div>' +
+          '<div class="wr"><span>Lager ' + fmt(have) + ' von ' + fmt(cap) + '</span><b class="' + (net < 0 ? 'neg' : 'pos') + '">' + mio(net) + '<small> pro min</small></b><small>' + (net < -1e4 ? (have > -net * 0.2 ? 'Reicht noch ' + clk(have / -net * 60) + ', dann kaufst du von selbst ein' : 'Fast leer: du kaufst laufend ein') : have > cap * 0.98 && make > 0 ? 'Voll: was dazukommt, wird von selbst verkauft' : 'Du machst ' + fmt(make) + ' und brauchst ' + fmt(use)) + '</small></div>' +
+          '<div class="gMk"><span>Weltpreis <b class="' + (P > 1.1 ? 'neg' : P < 0.9 ? 'pos' : '') + '">' + Math.round(100 * P) + ' %</b></span>' + curve(g.mkH[k]) + '<span class="wbtns">' +
+          [0.1, 0.5].map(function (r) { const c = cost(r); return btn('mkt:' + k + ':' + r, (r < 0.2 ? 'Kaufen' : 'Viel kaufen') + ' <small>' + fmt(rich ? 0 : c) + '</small>', cap - have < cap * 0.01 || (!rich && h.gold < c * 0.2), 'Sofort vom Weltmarkt ins Lager: ' + Math.round(100 * r) + ' % des Platzes'); }).join('') + btn('mkt:' + k + ':-0.5', 'Verkaufen <small>+' + fmt(Math.min(0.5 * cap, have) * P * g.sellAt(h)) + '</small>', have < cap * 0.01, 'Sofort auf dem Weltmarkt') + '</span></div>';
+      }
+      s += (k === 'elek' ? '<small class="notes">Verknüpft: Hängt die Fabrik an der gleichen Bahnlinie wie ein Stahlwerk und eine Goldmine von dir, macht sie ' + Math.round(100 * S.link) + ' % mehr Technik und braucht kein Gold.</small><br>' : '') + x + (free[k] ? '<div class="wbtns">' + btn('see:' + k, 'Freies Gebiet zeigen') + '</div>' : '') + '</div>';
     }
     return s;
   }
@@ -239,31 +250,66 @@
     for (const u of h.units) {
       if (u.type !== UT.WARSHIP || u.cls > 3) continue;
       const old = g.refitAsk(h, u), cls = u.cls || 0, out = known.indexOf(cls) >= 0; if (!old && !out) continue;
-      if (port ? Math.hypot(u.x - port.x, u.y - port.y) > r : !g.nearYard(h, u)) { far++; continue; }
+      const away = port ? Math.hypot(u.x - port.x, u.y - port.y) > r : !g.nearYard(h, u); if (away && (!out || port)) { far++; continue; }   // (at sea: only the outfit, it sails home for it)
       if (++n > 8) continue;
-      l += '<div class="up">' + shot(G.modelLine(UT.WARSHIP, cls), u.mk, h, 40) + '<span><b>' + G.modelName(G.modelLine(UT.WARSHIP, cls), u.mk) + '</b><br><small>' + G.SHIP_CLASS[cls].name + '</small></span><span class="wbtns">' + refitBtn(g, h, u) + (out ? fits(g, h, cls, u.fit || '', 'fits:' + u.id, true) : '') + '</span></div>';
+      l += '<div class="up">' + shot(G.modelLine(UT.WARSHIP, cls), u.mk, h, 40) + '<span><b>' + G.modelName(G.modelLine(UT.WARSHIP, cls), u.mk) + '</b><br><small>' + G.SHIP_CLASS[cls].name + (u.toFit !== undefined ? ', fährt zum Umrüsten heim' : away ? ', auf See' : ', im Hafen') + '</small></span><span class="wbtns">' + (away ? '' : refitBtn(g, h, u)) + (out ? fits(g, h, cls, u.fit || '', 'fits:' + u.id, true) : '') + '</span></div>';
     }
-    if (n || far) s += '<div class="wbox"><div class="whd">' + sv('warship') + 'Schiffe im Hafen</div>' + l + (far ? '<small class="notes">' + far + (far === 1 ? ' Schiff ist' : ' Schiffe sind') + ' zu weit weg: schick sie zuerst zum Hafen.</small>' : '') + '</div>';
+    if (n || far) s += '<div class="wbox"><div class="whd">' + sv('warship') + (port ? 'Schiffe in diesem Hafen' : 'Deine Schiffe') + ' <small>umrüsten auf See: es fährt heim und bleibt im Hafen</small></div>' + l + (far ? '<small class="notes">' + far + (far === 1 ? ' Schiff ist' : ' Schiffe sind') + ' auf See: klick eines auf der Karte an, dann kannst du es umrüsten.</small>' : '') + '</div>';
     return s;
+  }
+  // The panel of a selected warship (27.12.2026, Lenno: «I don't get the outfits, with which missiles or air defence»; «choose
+  // one that has sailed, change it, and it goes back to the port and stays there»): what it is and does, and its outfits,
+  // each with what it is good against. At sea a change sends it home first (src/04j_abwehr.js, setFit)
+  const FITS = { '': ['warship', 'gegen Schiffe'], luft: ['sam', 'gegen Flugzeuge und Raketen'], jagd: ['sub', 'gegen U-Boote'], land: ['cruise', 'gegen Gebäude an der Küste'], laser: ['sam', 'gegen Flugzeuge und Raketen'], cru: ['cruise', 'gegen Gebäude, weit'], atom: ['atom', 'gegen Städte, weit'] };
+  let shipOn = 0;
+  function ship(g, view) {
+    let el = $('weShip'); const h = g.human, id = g.eco && h && h.alive && g.phase === 'play' && view.shipSel >= 0 ? view.shipSel : -1; let u = null;
+    if (id >= 0) for (const v of h.units) if (v.id === id && v.active) u = v;
+    if (!u) { if (el && !el.hidden) { el.hidden = true; el.dataset.html = ''; } if (shipOn) { shipOn = 0; document.body.classList.remove('shipOn'); } return; }
+    css();
+    if (!el) {
+      el = document.createElement('div'); el.id = 'weShip'; el.className = 'panel'; $('mkBar').parentNode.insertBefore(el, $('mkBar'));
+      el.addEventListener('click', function (e) {
+        const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.act.split(':'), me = G.ui.view.shipSel; G.ui.snd('tap');
+        if (a[0] === 'fits') order({ k: 'fit', s: me, f: a[1], say: a[2] ? 'Fährt in den Hafen und rüstet um' : 'Umgerüstet' });
+        else if (a[0] === 'home') order({ k: 'dock', s: me, t: -1, say: 'Läuft in den Hafen ein' });
+        else if (a[0] === 'mk') order({ k: 'refit', s: me, u: 0 });
+        else if (a[0] === 'x') G.ui.view.shipSel = -1;
+        setTimeout(function () { if (G.ui.game) ship(G.ui.game, G.ui.view); }, 200);
+      });
+    }
+    const cls = u.cls || 0, ln = G.modelLine(UT.WARSHIP, cls), hp = Math.max(0, Math.min(100, Math.round(100 * u.hp / g.shipFull(u)))), near = g.nearYard(h, u), rich = g.opts.infiniteGold, C = G.SHIP_CLASS[cls];
+    let s = '<div class="shHd">' + shot(ln, u.mk, h, 56) + '<span><b>' + (ln ? G.modelName(ln, u.mk) : C.name) + '</b><small>' + C.name + ' · ' + hp + ' % · ' + esc(G.ui.fleetDoing(u)) + '</small></span><button type="button" class="tx" data-act="x" aria-label="Schliessen">' + G.ui.svg('close', 15) + '</button></div>';
+    if (u.toFit !== undefined) { const e = G.FIT[cls].find(function (q) { return q[0] === u.toFit; }); s += '<p class="shGo">' + sv('port') + 'Fährt in den Hafen, dort bekommt es: <b>' + (e ? e[1] : '') + '</b></p>'; }
+    if (G.FIT[cls]) {
+      s += '<div class="shT">Ausrüstung <small>' + (near ? 'liegt im Hafen, geht sofort' : 'fährt dafür in den Hafen und bleibt dort') + '</small></div>';
+      for (const e of G.FIT[cls]) {
+        const on = (u.fit || '') === e[0], why = g.fitWhy(h, cls, e[0]), c = on ? 0 : g.fitCost(h, cls, e[0]), t = FITS[e[0]];
+        s += '<button type="button" class="shF' + (on ? ' on' : '') + '" data-act="fits:' + e[0] + ':' + (near ? '' : '1') + '"' + (on || why || (!rich && h.gold < c) ? ' disabled' : '') + ' title="' + esc(why || e[2]) + '">' + G.ui.svg(t[0], 22) + '<span><b>' + e[1] + '</b><small>' + (why ? why : t[1]) + '</small></span><i>' + (on ? 'an Bord' : why ? '' : c ? fmt(c) : 'gratis') + '</i></button>';
+      }
+    }
+    const a = g.refitAsk(h, u); s += '<div class="shB">' + (a && near ? '<button type="button" data-act="mk"' + (!rich && h.gold < a.cost ? ' disabled' : '') + '>Zu ' + G.modelName(a.line, a.to) + ' machen <small>' + fmt(a.cost) + '</small></button>' : '') + '<button type="button" data-act="home">' + G.ui.svg('port', 16) + 'In den Hafen</button></div>';
+    if (el.dataset.html !== s && !(down && !el.hidden)) { el.innerHTML = s; el.dataset.html = s; }
+    el.hidden = false; if (!shipOn) { shipOn = 1; document.body.classList.add('shipOn'); }
   }
   // the card of a factory: what it makes, and how
   function works(g, h, u) {
-    const S = G.STUFEN, now = g.prodOf(u), list = (u.site >= 0 ? ['raw'] : []).concat(G.PRODS), val = {}; let best = '', bv = 0;
+    const S = G.STUFEN, now = g.prodOf(u), list = (u.site >= 0 ? ['raw'] : []).concat(G.PRODS), val = {}, lk = g.railMates(u); let best = '', bv = 0;
     for (const k of list) {
-      if (k === 'raw') { const keep = u.prod; u.prod = 'raw'; val.raw = g.ecoGuess(h, UT.FACTORY, 0, u.tile, u.level, u) * 60 / (g.railTargets(u).length ? 1 : G.WELT.noRail); u.prod = keep; } else val[k] = g.prodNet(h, k, u.level, u.opt);
+      if (k === 'raw') { const keep = u.prod; u.prod = 'raw'; val.raw = g.ecoGuess(h, UT.FACTORY, 0, u.tile, u.level, u) * 60 / (g.railTargets(u).length ? 1 : G.WELT.noRail); u.prod = keep; } else val[k] = g.prodNet(h, k, u.level, u.opt, lk);
       if (k !== 'panzer' && val[k] > bv) { bv = val[k]; best = k; }
     }
     let s = '<h3>Was stellt diese Fabrik her?</h3><div class="wpick">';
     for (const k of list) {
-      const raw = k === 'raw', d = raw ? G.GOOD[g.map.sites[u.site].good] : G.PROD[k], off = !raw && k !== 'ware' && u.level < S.prodLv, br = raw || k === 'ware' || k === 'panzer' ? 0 : g.brandOf(h, k);
+      const raw = k === 'raw', d = raw ? G.GOOD[g.map.sites[u.site].good] : G.PROD[k], off = !raw && k !== 'ware' && u.level < S.prodLv;
       const pl = k === 'panzer' ? 'alle ' + clk(G.WELT.tank * G.mkCost(g.tankMk(h), 'tank') * 0.8 / Math.max(1, g.prodPlan(h, k, u.level, u.opt, g.fabMul(h) * g.railMul(h)).out) * 60) + ' einer' : '+' + fmt(val[k]) + '/min';
-      s += '<button type="button" class="wp" data-act="we:prod:' + u.id + ':' + k + '" aria-pressed="' + (now === k) + '"' + (off ? ' disabled' : '') + '><span class="gi">' + icon(raw ? g.map.sites[u.site].good : k, 24) + '</span><b>' + (raw ? d.name : G.prodName(k, u.level)) + '</b><em>' + (off ? 'ab Stufe ' + S.prodLv : pl) + '</em><small>' +
-        (raw ? 'aus dem Gebiet ' + '★'.repeat(g.map.sites[u.site].rich) : d.what) + (raw || !g.prP[k] ? '' : ' · Preis ' + Math.round(100 * g.prP[k]) + ' %') + (br ? ' · Marke ' + '★'.repeat(br) : '') + '</small>' + (best === k && !off ? '<u>lohnt sich</u>' : '') + '</button>';
+      s += '<button type="button" class="wp" data-act="we:prod:' + u.id + ':' + k + '" aria-pressed="' + (now === k) + '"' + (off ? ' disabled' : '') + '><span class="gi">' + icon(raw ? g.map.sites[u.site].good : k, 24) + '</span><b>' + (raw ? d.name : G.GOOD[k].name) + '</b><em>' + (off ? 'ab Stufe ' + S.prodLv : pl) + '</em><small>' +
+        (raw ? 'aus dem Gebiet ' + '★'.repeat(g.map.sites[u.site].rich) : k === 'elek' ? (lk === 3 ? 'Verknüpft mit Stahlwerk und Goldmine: ' + Math.round(100 * S.link) + ' % mehr' : 'Aus Stahl und Gold. Nicht verknüpft: es fehlt ' + (lk & 1 ? '' : 'ein Stahlwerk') + (lk ? '' : ' und ') + (lk & 2 ? '' : 'eine Goldmine') + ' an der Bahnlinie') : d.what) + '</small>' + (best === k && !off ? '<u>lohnt sich</u>' : '') + '</button>';
     }
     s += '</div>';
     if (now !== 'raw') s += '<div class="wbtns">' + (u.level < S.opt ? '<small class="notes">Ab Stufe ' + S.opt + ' kannst du die Fabrik ausrichten: mehr herstellen oder Material sparen.</small>' :
       [['', 'Normal'], ['band', 'Fliessband <small>25 % mehr, auch mehr Material</small>'], ['spar', 'Sparsam <small>45 % weniger Material</small>']].map(function (o) { return btn('opt:' + u.id + ':' + o[0], o[1]).replace('<button', '<button aria-pressed="' + ((u.opt || '') === o[0]) + '"'); }).join('')) + '</div>';
-    return s + '<small class="notes">Je mehr du von einem Produkt machst, desto bekannter wird deine Marke (bis +30 %). Machen alle dasselbe, fällt der Preis. Ab Stufe ' + S.fine[0] + ' und ' + S.fine[1] + ' kommen bessere Produkte.</small>';
+    return s + '<small class="notes">Ab Stufe ' + S.fine[0] + ' und ' + S.fine[1] + ' arbeitet die Fabrik besser. Machen alle Technik, fällt ihr Preis.</small>';
   }
   const VIEW = { fin: fin, inv: function (g, h) { return G.Invest.page(g, h); }, gut: gut, handel: function (g, h) { return G.Handel.page(g, h); }, armee: armee, hangar: hangar, krieg: function (g, h) { return G.Krieg.page(g, h); } };
   function html(g) {
@@ -271,11 +317,33 @@
       return '<button type="button" data-act="we:page:' + p[0] + '" aria-pressed="' + (page === p[0]) + '">' + G.ui.svg(p[2], 16) + p[1] + '</button>'; }).join('') + '</div>' + VIEW[page](g, g.human) + '</div>';
   }
   let shown = '';
+  // the new page into the old one, only what is different (27.12.2026, Lenno: «Investieren laggt»): the page may be
+  // looked at anew twice a second and nothing flickers, jumps or loses the mouse
+  function morph(a, b) {
+    let x = a.firstChild, y = b.firstChild;
+    while (y) {
+      const ny = y.nextSibling;
+      if (!x) a.appendChild(y);
+      else {
+        const nx = x.nextSibling;
+        if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) a.replaceChild(y, x);
+        else if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; }
+        else {
+          for (const t of Array.from(x.attributes)) if (!y.hasAttribute(t.name)) x.removeAttribute(t.name);
+          for (const t of Array.from(y.attributes)) if (x.getAttribute(t.name) !== t.value) x.setAttribute(t.name, t.value);
+          if (x.nodeName === 'CANVAS' || x.innerHTML !== y.innerHTML) morph(x, y);
+        }
+        x = nx;
+      }
+      y = ny;
+    }
+    while (x) { const n = x.nextSibling; a.removeChild(x); x = n; }
+  }
   function open(p) { const g = G.ui.game; if (!g || !g.eco || !g.human.alive) return; css(); if (p) page = p; moving = null; shown = html(g); G.ui.openModal(shown, 'welt'); }
   function refresh(now) {
     const g = G.ui.game; if (G.ui.modalKind !== 'welt' || !g) return;
     const s = html(g); if (s === shown || (!now && down)) return;
-    const el = $('modalCard'), top = el.scrollTop; shown = s; el.innerHTML = s; el.scrollTop = top;
+    shown = s; const t = document.createElement('div'); t.innerHTML = s; morph($('modalCard'), t);
   }
   let down = false;   // a finger or button is down: no redraw under it
   document.addEventListener('pointerdown', function () { down = true; }, true);
@@ -284,6 +352,7 @@
   function act(what) {
     const a = what.split(':'), g = G.ui.game; if (!g) return;
     if (G.Handel.act(a, order)) { refresh(true); return; }
+    if (a[1] === 'mkt') { order({ k: 'mkt', g: a[2], r: +a[3], say: G.GOOD[a[2]].name + (+a[3] > 0 ? ' gekauft' : ' verkauft') }); soon(); return; }
     switch (a[1]) {
       case 'dig': G.ui.closeModal(); G.Krieg.tool(true); return;
       case 'line': order({ k: 'grl', q: +a[2], say: 'Die Grenze wird gesichert' }); break;
@@ -373,5 +442,5 @@
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';
     return '';
   }
-  G.Welt = { icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
+  G.Welt = { ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
 })(globalThis.G = globalThis.G || {});

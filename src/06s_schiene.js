@@ -177,7 +177,7 @@
   // order and searched from the same end, so that the line shown is the line built.
   S.plan = function (g, p, type, tile) {
     const W = g.W, X = tile % W, Y = (tile / W) | 0, R2 = g.R.rail * g.R.rail, N = { id: Infinity, x: X, y: Y, type: type, owner: p, tile: tile }, all = [];
-    for (const u of g.structAt.values()) if (u.built && G.isStation(u.type)) all.push(u);
+    for (const u of g.structAt.values()) if (u.built && G.railStop(g, u)) all.push(u);
     const by = new Map(), link = new Map(), grp = new Map(), of = (id) => { let l = grp.get(id); if (!l) grp.set(id, l = [id]); return l; };
     const tie = function (a, b) { for (const [m, n] of [[a, b], [b, a]]) { let l = link.get(m.id); if (!l) link.set(m.id, l = []); l.push(n.id); } const A = of(a.id), B = of(b.id); if (A !== B) for (const id of B) { A.push(id); grp.set(id, A); } };
     for (const u of all) by.set(u.id, u); by.set(N.id, N); for (const e of g.rails) tie(e.a, e.b);

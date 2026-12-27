@@ -31,6 +31,7 @@
     // sanctions: ticks between two calls, how long the countries that join keep to it, how much liking of the caller over
     // the other it takes, and what they do when the whole world joins: buying dearer, selling cheaper, pressure
     sank: { ask: 1800, run: 4800, like: 12, buy: 0.8, sell: 0.4, press: 45 },
+    railWay: 2.5,                    // neighbours' factories so near each other (times the reach of a railway) are linked by rail
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
     win: [0.25, 0.14], winEra: [64, 76]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
@@ -163,10 +164,33 @@
     if (p === this.human) this.say(done + (done === 1 ? ' Schiff lauert' : ' Schiffe lauern') + ' auf den Seewegen von ' + q.name, 'info');
     return '';
   };
-  // Does the contract between a and b get through? Between neighbours always, else no side may be shut in completely.
-  Game.prototype.dealWay = function (a, b) {
-    if (!(a.shutK >= 1) && !(b.shutK >= 1)) return true;
-    return this.neighbors(a).ids.has(b.id);
+  // How goods get from a to b (27.12.2026, Lenno: a contract needs a link): 'see' a port of each on the same water, one
+  // in reach of the other and not blockaded; 'bahn' neighbours whose factories lie near each other; 'luft' two airfields
+  // in reach of a freighter (half as much). '' no way.
+  const ends = function (g, p) {
+    const l = { see: [], fab: [], luft: [] };
+    for (const u of p.units) if (u.active && u.built) { if (u.type === UT.PORT) { if (!g.isShut(u)) l.see.push(u); } else if (u.type === UT.FACTORY) l.fab.push(u); else if (u.type === UT.SILO && u.cls === 1) l.luft.push(u); }
+    return l;
+  };
+  const within2 = function (A, B, r) { for (const u of A) for (const v of B) { const d = r(u, v); if ((u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y) <= d * d) return true; } return false; };
+  Game.prototype.dealWay = function (a, b, mine) {
+    const g = this, A = mine || ends(this, a), B = ends(this, b), wc = this.map.wcomp, s = this.S * (this.reach || 1);
+    const sea = function (u) { return (g.hafen ? g.portRange(u.level, g.shipTop(u.level)) : 1e9) * s; };
+    if (A.fab.length && B.fab.length && this.neighbors(a).ids.has(b.id) && within2(A.fab, B.fab, function () { return g.R.rail * H_.railWay; })) return 'bahn';
+    if (within2(A.see, B.see, function (u, v) { return wc[u.water] === wc[v.water] ? Math.max(sea(u), sea(v)) : -0.1; })) return 'see';
+    return within2(A.luft, B.luft, function () { return G.LANG.cargoR * s; }) ? 'luft' : '';
+  };
+  G.wayEnds = ends; G.WAYS = { see: ['port', 'Schiff'], bahn: ['factory', 'Bahn'], luft: ['airfield', 'Flugzeug, halbe Menge'] };
+  // what would link them, in one line
+  Game.prototype.noWay = function (p, q) {
+    const A = ends(this, p), B = ends(this, q), near = this.neighbors(p).ids.has(q.id);
+    if (p.shutK >= 1) return 'Deine Häfen sind blockiert';
+    if (q.shutK >= 1) return 'Die Häfen von ' + q.name + ' sind blockiert';
+    if (B.see.length && !A.see.length) return 'Keine Verbindung: Bau einen Hafen';
+    if (B.luft.length && !A.luft.length) return 'Keine Verbindung: Bau einen Flugplatz';
+    if (near && B.fab.length) return 'Keine Verbindung: Bau eine Fabrik näher an seiner';
+    if (A.see.length && B.see.length) return 'Ausser Reichweite: Bau einen Hafen näher bei ' + q.name + ' oder deinen aus';
+    return q.name + ' hat keinen Hafen und keinen Flugplatz in deiner Reichweite';
   };
 
   // ---------- sanctions ----------
@@ -366,7 +390,7 @@
   };
   Game.prototype.dealWhy = function (p, q, good, sell) {
     const why = contr0.call(this, p, q, good, sell);
-    return why || (this.eco && !this.dealWay(p, q) ? 'Kein Weg: ' + (p.shutK >= 1 ? 'deine Häfen sind' : 'die Häfen von ' + q.name + ' sind') + ' blockiert' : '');
+    return why || (this.eco && !this.dealWay(p, q) ? this.noWay(p, q) : '');
   };
   Game.prototype.ecoExec = function (p, c, q) {
     switch (c.k) {

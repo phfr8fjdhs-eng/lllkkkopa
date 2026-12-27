@@ -76,7 +76,7 @@
     }
   }
   // what a factory sells is what leaves its gate; its yard shows how it is made
-  const LOAD = { auto: 'ctruck', panzer: 'tank', geraet: 'van', plast: 'tanker', oel: 'tanker', stahl: 'steel', elek: 'van', food: 'corn', lux: 'van' };
+  const LOAD = { panzer: 'tank', oel: 'tanker', stahl: 'steel', elek: 'van', lux: 'van' };
   L.load = function (g, u) { return LOAD[g.eco && g.goodOf ? g.goodOf(u) : ''] || 'truck'; };
   // which works it is (WORKS in src/06o_orte.js): what it makes, else what the ground gives it; the luxuries are gold or grown
   L.look = function (g, u) {

@@ -20,7 +20,7 @@
   // A new change gets a scene here (at the top of the list), see CLAUDE.md.
   const S = G.levelShape, circ = S.circ, rect = S.rect;
   const hot = function (t) { return '#hotbar [data-t="' + t + '"]'; };
-  const ALL = [UT.CITY, UT.DEFENSE, UT.PORT, UT.SILO, UT.SAM, UT.FACTORY, UT.WARSHIP, UT.ATOM, UT.HYDRO, UT.MIRV, UT.CRUISE];
+  const ALL = [UT.CITY, UT.DEFENSE, UT.PORT, UT.SILO, UT.SAM, UT.FACTORY, UT.WARSHIP, UT.ATOM, UT.HYDRO, UT.MIRV, UT.CRUISE, UT.CLUSTER];
   const none = { text: '', check: function () { return { ok: false, prog: 0, line: '' }; } };
   // two coasts, open sea between them
   const STRAIT = { w: 300, h: 200, rough: 4, shapes: [rect(0, 0, 300, 46), rect(0, 154, 300, 200)] };
@@ -228,6 +228,66 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 332, date: '27.12.2026', title: 'Rework: Schiffe anklicken, verstehen und umrüsten, auch auf See', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Fahr mit der Maus über ein Schiff: Da steht, wem es gehört, was es ist und was es tut. Klick ein eigenes an, dann siehst du rechts seine Ausrüstung und wogegen sie hilft: Flugabwehr gegen Flugzeuge und Raketen, U-Jagd gegen U-Boote, Landraketen gegen Gebäude. Auf See fährt es zum Umrüsten selbst in den Hafen und bleibt dort.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.PORT, 150, 45, 8], [UT.CITY, 110, 24, 10]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, flag: 'jp', build: [[UT.CITY, 120, 170, 10], [UT.PORT, 170, 157, 6]] }],
+      allow: ALL, quest: none, cam: [150, 85, 9],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {}; for (const k of ['Lzerst2', 'Laegis1', 'Lseel1', 'Lujagd1']) g.techDone(p, k);
+        const u = Q.ship(p, 150, 100, 0); if (u) { u.mk = 2; u.hp = g.shipFull(u); Q.one = u.id; } const v = Q.ship(p, 170, 80, 1); if (v) v.hp = g.shipFull(v); const w = Q.ship(f, 180, 112, 0); if (w) w.hp = g.shipFull(w);
+      }]],
+      loop: [5, 30, function (Q, k) { const u = Q.me.units.find(function (v) { return v.id === Q.one; }); if (!u) return; if (k % 2 === 0) Q.g.exec(Q.me.id, { k: 'ship', s: u.id, t: Q.g.levelTile(150, 100) }); else Q.g.exec(Q.me.id, { k: 'fit', s: u.id, f: k % 4 === 3 ? '' : 'luft' }); }]
+    },
+    {
+      n: 331, date: '27.12.2026', title: 'Rework: Abfangjäger, die man sieht und versteht', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Kommt ein fremder Bomber, steigt ein Jäger auf. Eine feine Linie in deiner Farbe zeigt, wen er jagt, am Ziel steht «abgeschossen» oder «verfehlt». Jäger greifen nur noch Flugzeuge an, keine Raketen, das macht die Flugabwehr. Sie brauchen Zeit zum Aufsteigen, starten nicht alle auf einmal und treffen nicht immer. Bessere Modelle treffen öfter.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 34, 8], [UT.CITY, 100, 26, 12], [UT.CITY, 200, 26, 10]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, flag: 'jp', build: [[3.5, 160, 170, 8], [UT.CITY, 110, 166, 14]] }],
+      allow: ALL, quest: none, cam: [150, 80, 5.5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.tech = {}; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1']) g.techDone(q, k); } g.declareWar(f, p);
+      }]],
+      loop: [3, 13, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], A = p.units.find(G.isField), B = f.units.find(G.isField); if (!A || !B) return; f.gold = p.gold = 9e8; B.calm = 1;
+        for (const u of p.units) if (u.type === UT.CITY && u.level < 8) u.level = 8; while (g.planesAt(A, UT.FIGHTER)[3] < 4) g.putPlane(A, UT.FIGHTER, 3); g.putPlane(B, UT.BOMBER, 1); Q.fire(f, UT.BOMBER, k % 2 ? 100 : 200, 26);
+      }]
+    },
+    {
+      n: 330, date: '27.12.2026', title: 'Rework: Streubomben und Nachschub, so wehrst du einen Angriff ab', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Raketen treffen Gebäude, kaum Truppen. Gegen Truppen gibt es jetzt Streubomben: Ein Jäger wirft sie auf die Front, aber nur nahe am Flugplatz (gelber Kreis). Auch Bomber werfen über Truppen eine lange Reihe Bomben. Und hinter jedem grossen Angriff liegt sein Nachschub, eine Kiste im roten Kreis. Triffst du sie mit einer Rakete oder Bombe, kommt der Angriff 40 Sekunden lang kaum voran.',
+      map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 80, 12], [UT.CITY, 90, 40, 10], [3.5, 112, 80, 8], [UT.SILO, 96, 104, 8]] },
+      foes: [{ name: 'Ostland', x: 230, y: 80, box: [150, 0, 300, 160], troops: 900000, gold: 900000000, flag: 'fr', build: [[UT.CITY, 240, 80, 14], [UT.CITY, 210, 40, 10]] }],
+      allow: ALL, quest: none, cam: [148, 80, 7],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {}; f.tech = {}; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1', 'Lcruise1']) g.techDone(p, k);
+        const F = p.units.find(G.isField); for (let i = 0; i < 6; i++) g.putPlane(F, UT.FIGHTER, 3); g.putPlane(F, UT.BOMBER, 1); g.declareWar(f, p); f.troops = p.troops = 900000;
+      }]],
+      loop: [3, 9, function (Q, k) {   // a wedge comes; cluster bombs on it, then a missile on its supplies, then the bomber's carpet
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField); if (!F) return; p.gold = 5e9; f.troops = 900000; p.troops = Math.min(900000, p.troops + 200000);
+        for (const u of p.units) if (u.type === UT.SILO && u.level < 8) u.level = 8; while (g.planesAt(F, UT.FIGHTER)[3] < 6) g.putPlane(F, UT.FIGHTER, 3); if (!(F.air[UT.BOMBER] > 0)) g.putPlane(F, UT.BOMBER, 1);
+        let at = f.out.find(function (a) { return a.active && a.tid === p.id; }); if (!at) at = g.attack(f, p.id, 400000, -1, 80 * g.W + 90, 2, 80 * g.W + 151); if (!at || k % 4 === 0) return;
+        let x = 0, y = 0, n = 0; for (const t of at.front) { x += t % g.W; y += (t / g.W) | 0; n++; } if (!n) return; const t = Math.round(y / n) * g.W + Math.round(x / n);
+        if (k % 4 === 1) { g.exec(p.id, { k: 'build', u: UT.CLUSTER, t: t }); Q.streu = true; } else if (k % 4 === 2 && at.dep >= 0) g.exec(p.id, { k: 'build', u: UT.CRUISE, t: at.dep }); else g.exec(p.id, { k: 'build', u: UT.BOMBER, t: t });
+      }]
+    },
+    {
+      n: 329, date: '27.12.2026', title: 'Rework: Stahl, Öl, Gold und Technik, und Handel nur mit Verbindung', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Es gibt nur noch drei Rohstoffe. Stahl baut Häuser, Schiffe und Panzer, Öl treibt Schiffe, Jets und Panzer an, Gold ist sofort Geld. Verbindest du ein Stahlwerk und eine Goldmine mit einem Technikwerk, macht es Technik für Jets, Raketen und Forschung. Eine Fabrik ohne Gebiet macht einfach Güter zum Verkaufen. Fehlt dir etwas, kauf es im Fenster «Wirtschaft» unter «Güter» direkt. Verträge gehen nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht.',
+      map: STRAIT, sites: [[84, 22, 'eisen', 3], [120, 30, 'gold', 3], [220, 26, 'oel', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 150, 18, 12], [UT.FACTORY, 84, 22, 10], [UT.FACTORY, 120, 30, 10], [UT.FACTORY, 102, 14, 10], [UT.FACTORY, 220, 26, 10], [UT.PORT, 170, 43, 8], [3.5, 190, 24, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 100, 174, 8], [UT.PORT, 150, 157, 8]] }],
+      allow: ALL, quest: none, cam: [150, 40, 6],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; p.st = { oel: 40000, stahl: 90000, elek: 9000 }; f.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+        const F = p.units.filter(function (u) { return u.type === UT.FACTORY; }); if (F[2]) { F[2].site = -1; F[2].prod = 'elek'; }
+      }]],
+      loop: [6, 15, function (Q) { Q.g.exec(Q.me.id, { k: 'mkt', g: 'oel', r: 0.1 }); }]
+    },
+    {
       n: 328, date: '27.12.2026', title: 'Rework: Schiffe fahren sauber, und jedes Modell sieht anders aus', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Jedes Schiffsmodell hat jetzt sein eigenes Bild, vom Fletcher bis zum Zumwalt und vom Dreadnought bis zum Arsenalschiff. Schiffe kommen mit dem Bug voran aus dem Hafen, fahren echte Bögen, drehen zügig und laufen beim Heimruf bis an den Kai ein.',
       map: STRAIT,
@@ -406,15 +466,15 @@
     },
     {
       n: 316, date: '26.12.2026', title: 'Rework: Jede Fabrik sieht nach dem aus, was sie macht', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Eine Fabrik auf Öl ist jetzt eine Raffinerie mit Gasfackel, auf Stahl ein Stahlwerk mit Hochofen, dazu Chipwerk, Kornsilos, Goldmine und Gewächshäuser. Stellst du sie um, wird sie ein Autowerk mit Teststrecke, ein Chemiewerk oder ein Panzerwerk mit Testgelände. Jede bewegt sich auf ihre Art, aber nur, wenn du nah dran bist.',
+      text: 'Eine Fabrik auf Öl ist jetzt eine Raffinerie mit Gasfackel, auf Stahl ein Stahlwerk mit Hochofen, auf Gold eine Goldmine. Ohne Gebiet ist sie eine Halle für Güter, und stellst du sie um, wird sie ein Technikwerk oder ein Panzerwerk mit Testgelände. Jede bewegt sich auf ihre Art, aber nur, wenn du nah dran bist.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 170)] },
       me: { x: 80, y: 80, box: [0, 0, 220, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 60, 84, 12]].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return [UT.FACTORY, 106 + i % 3 * 17, 66 + Math.floor(i / 3) * 14, 12]; })) },
       foes: [{ name: 'Varnholm', x: 260, y: 80, box: [220, 0, 300, 180], troops: 900000, gold: 60000000, build: [[UT.CITY, 260, 80, 14]] }],
       allow: ALL, quest: none, cam: [123, 80, 17],
-      sites: [[106, 66, 'oel', 1], [123, 66, 'eisen', 1], [140, 66, 'kupfer', 1], [106, 80, 'korn', 1], [123, 80, 'gold', 1], [140, 80, 'kaffee', 1]],
+      sites: [[106, 66, 'oel', 1], [123, 66, 'eisen', 1], [140, 66, 'gold', 1], [106, 80, 'oel', 1], [123, 80, 'eisen', 1], [140, 80, 'gold', 1]],
       events: [[1, function (Q) {   // the first six live from the ground there, the others make something
         const F = Q.me.units.filter(function (u) { return u.type === UT.FACTORY; }); Q.me.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
-        ['raw', 'raw', 'raw', 'raw', 'raw', 'raw', 'auto', 'plast', 'panzer'].forEach(function (k, i) { F[i].site = i < 6 ? i : -1; F[i].prod = k; });
+        ['raw', 'raw', 'raw', 'raw', 'raw', 'raw', 'ware', 'elek', 'panzer'].forEach(function (k, i) { F[i].site = i < 6 ? i : -1; F[i].prod = k; });
       }]],
       loop: null
     },
@@ -484,7 +544,7 @@
     },
     {
       n: 310, date: '26.12.2026', title: 'Rework: Handeln, schicken, blockieren, Druck machen', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Öffne oben «Verträge». Zuerst wählst du ein Land, dann was: handeln, schicken (Gold, Öl, Stahl, Elektronik, Panzer) oder Druck machen. Kriegsschiffe vor einem Hafen blockieren ihn: kein Handel, und Verträge stehen still. Bomben, Blockade und verlorenes Land machen Druck, bis ein Land wieder Öl liefert. Hier blockieren deine Schiffe Selvia.',
+      text: 'Öffne oben «Verträge». Zuerst wählst du ein Land, dann was: handeln, schicken (Gold, Öl, Stahl, Technik, Panzer) oder Druck machen. Kriegsschiffe vor einem Hafen blockieren ihn: kein Handel, und Verträge stehen still. Bomben, Blockade und verlorenes Land machen Druck, bis ein Land wieder Öl liefert. Hier blockieren deine Schiffe Selvia.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3], [80, 176, 'kupfer', 2]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 500000, gold: 60000000, build: [[UT.CITY, 110, 24, 8], [UT.FACTORY, 72, 26, 6], [UT.PORT, 150, 43, 6]] },
       foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 9000000, build: [[UT.CITY, 200, 178, 5], [UT.FACTORY, 228, 174, 10], [UT.PORT, 150, 157, 6], [UT.PORT, 230, 157, 4]] }],
@@ -581,11 +641,11 @@
     },
     {
       n: 303, date: '26.12.2026', title: 'Rework: Du bestimmst, was eine Fabrik herstellt', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Klick auf eine Fabrik und wähle ihr Produkt: den Rohstoff ihres Gebiets, einfache Waren, Autos aus Stahl, Geräte aus Elektronik, Kunststoff aus Öl oder Panzer. Was sich lohnt, hängt davon ab, welche Rohstoffe du hast und was der Rest der Welt macht. Je mehr du von einem Produkt machst, desto bekannter wird deine Marke. Höhere Fabriken machen bessere Produkte, zum Beispiel Sportwagen. Hier macht links eine Fabrik Stahl und die andere daraus Autos.',
+      text: 'Klick auf eine Fabrik und wähle ihr Produkt: den Rohstoff ihres Gebiets, einfache Güter, Technik aus Stahl und Gold oder Panzer. Was sich lohnt, steht dabei. Hier macht links eine Fabrik Stahl und die andere daraus Technik.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] }, sites: [[80, 60, 'eisen', 3], [220, 60, 'kupfer', 2]],
       me: { x: 150, y: 80, box: [0, 0, 300, 180], troops: 200000, gold: 20000000, build: [[UT.CITY, 150, 80, 8], [UT.FACTORY, 84, 62, 8], [UT.FACTORY, 130, 96, 7], [UT.CITY, 200, 100, 5]] },
       foes: [], allow: ALL, quest: none, cam: [140, 80, 5],
-      events: [[1, function (Q) { const f = Q.me.units.filter(function (u) { return u.type === UT.FACTORY; }); Q.me.st = { oel: 0, stahl: 900000, elek: 0 }; Q.me.brand = { auto: 13e6 }; Q.g.setProd(Q.me, f[1].id, 'auto'); }]]
+      events: [[1, function (Q) { const f = Q.me.units.filter(function (u) { return u.type === UT.FACTORY; }); Q.me.st = { oel: 0, stahl: 900000, elek: 0 }; Q.g.setProd(Q.me, f[1].id, 'elek'); }]]
     },
     {
       n: 301, date: '26.12.2026', title: 'Rework: Klare Farben, saubere Front, Ausrufezeichen am richtigen Ort', lang: true, rework: true, pixel: true, eco: true, fog: false,
@@ -598,7 +658,7 @@
     },
     {
       n: 302, date: '26.12.2026', title: 'Rework: Verträge und Weltmarkt', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Öl treibt Schiffe, Flugzeuge und Panzer an, Stahl und Elektronik stecken in jeder Waffe. Was dir fehlt, kaufst du von selbst auf dem Weltmarkt, aber teurer. Billiger geht es mit einem Vertrag: Drück oben auf die Leiste, dann «Handel». Selvia im Süden hat zu viel Öl und liefert dir hier schon. Bei Krieg platzt der Vertrag. Mit Shift + B siehst du, was auf Zügen und Schiffen unterwegs ist.',
+      text: 'Öl treibt Schiffe, Flugzeuge und Panzer an, Stahl und Technik stecken in jeder Waffe. Was dir fehlt, kaufst du von selbst auf dem Weltmarkt, aber teurer. Billiger geht es mit einem Vertrag: Drück oben auf die Leiste, dann «Handel». Selvia im Süden hat zu viel Öl und liefert dir hier schon. Bei Krieg platzt der Vertrag. Mit Shift + B siehst du, was auf Zügen und Schiffen unterwegs ist.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3], [80, 176, 'kupfer', 2]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 20000000, build: [[UT.CITY, 110, 24, 6], [UT.FACTORY, 72, 26, 6], [UT.PORT, 150, 43, 6]] },
       foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 9000000, build: [[UT.CITY, 200, 178, 5], [UT.FACTORY, 228, 174, 10], [UT.PORT, 150, 157, 6]] }],
@@ -656,8 +716,8 @@
     },
     {
       n: 294, date: '26.12.2026', title: 'Rework: Gebiete, Güter und die neue Wirtschaft', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Überall auf der Erde liegen Gebiete: Öl, Stahl, Elektronik, Nahrung und Luxus, mit 1 bis 3 Sternen. Eine Fabrik dort bringt viel mehr als irgendwo sonst. Öl, Stahl und Elektronik brauchst du für Waffen, Nahrung gibt Platz für Truppen, Luxus einfach Geld. Reines Land bringt fast nichts mehr, Städte, Fabriken und Häfen zählen. Oben siehst du dein Einkommen und deine Vorräte, ein Klick darauf öffnet die Wirtschaft.',
-      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 150)] }, sites: [[80, 60, 'oel', 3], [150, 45, 'eisen', 2], [215, 70, 'korn', 2], [120, 115, 'gold', 1]],
+      text: 'Überall auf der Erde liegen Gebiete: Öl, Stahl und Gold, mit 1 bis 3 Sternen. Eine Fabrik dort bringt viel mehr als irgendwo sonst. Öl und Stahl brauchst du für Waffen, Gold ist einfach Geld. Reines Land bringt fast nichts mehr, Städte, Fabriken und Häfen zählen. Oben siehst du dein Einkommen und deine Vorräte, ein Klick darauf öffnet die Wirtschaft.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 150)] }, sites: [[80, 60, 'oel', 3], [150, 45, 'eisen', 2], [215, 70, 'gold', 2], [120, 115, 'gold', 1]],
       me: { x: 150, y: 80, box: [0, 0, 300, 180], troops: 300000, gold: 12000000, build: [[UT.CITY, 115, 80, 5], [UT.CITY, 180, 80, 4], [UT.FACTORY, 84, 66, 5], [UT.FACTORY, 154, 50, 4], [UT.PORT, 160, 146, 3]] },
       foes: [], allow: ALL, quest: none, cam: [150, 80, 5]
     },

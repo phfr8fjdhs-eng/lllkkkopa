@@ -112,7 +112,7 @@
         if (u.type === UT.CITY) o.cityLv -= u.level;
         else if (u.type === UT.DEFENSE) { this.refreshPosts(o); this.dirtyDisc(u.tile); }
         else if (u.type === UT.PORT) this.portList = null;
-        if (G.isStation(u.type)) this.railDirty = true;
+        if (G.railStop(this, u)) this.railDirty = true;
       }
     } else if (u.type === UT.TRANSPORT) o.boats--;
     else if (u.type === UT.TRADE) this.tradeCount--;
@@ -172,7 +172,7 @@
     else if (u.type === UT.FACTORY) u.nextTrain = this.ticks + 50;
     else { u.ready = [0]; for (let i = 1; i < u.level; i++) u.ready.push(0); }
     if (u.type === UT.SAM && this.lang) { this.samSig = (this.samSig | 0) + 1; this.samSlots(u); }
-    if (G.isStation(u.type)) this.railDirty = true;
+    if (this.eco || G.railStop(this, u)) this.railDirty = true;
   };
   // Plan 5, cells (this.zell): a building only where the G.LANG.buildGap cells round its own are the
   // same owner's or water, so not at the front.
@@ -1323,7 +1323,7 @@
       for (const at of q.out) at.troops *= f;
       for (const v of q.units) if (v.type === UT.TRANSPORT) v.troops *= f;
       if (q !== u.owner) this.relate(q, u.owner, -100);
-      if (q === h && type !== UT.WARHEAD) this.say(G.UNAME[type] + ' von ' + u.owner.name + ' hat dein Gebiet getroffen', 'bad');
+      if (q === h && type !== UT.WARHEAD && !(this.eco && u.owner === h)) this.say(G.UNAME[type] + ' von ' + u.owner.name + ' hat dein Gebiet getroffen', 'bad');
     }
     for (const v of this.units) {
       if (!v.active || v.type >= UT.SHELL) continue;

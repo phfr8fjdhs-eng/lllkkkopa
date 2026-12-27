@@ -112,12 +112,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .msg.warn { border-left-color: var(--accent); }
 .msg.chip { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 10px; min-height: 30px; font-variant-numeric: tabular-nums; }
 .msg.chip.bad { padding-right: 10px; }
+.msg.chip .go { cursor: pointer; pointer-events: auto; }
 .msg.chip.sum { padding-right: 10px; cursor: pointer; pointer-events: auto; }
 .msg.chip button { width: 28px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.1); padding: 0; }
 .msg.ask { border-left-color: var(--accent); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px 6px 10px; }
 .msg.ask div { display: flex; gap: 6px; }
 .msg.ask button { border: 0; border-radius: 7px; padding: 6px 11px; font: 600 14px var(--display); letter-spacing: .02em; background: rgba(255, 255, 255, 0.12); }
 .msg.ask .yes { background: var(--accent); color: var(--accent-ink); }
+.msg.ask .where { display: flex; align-items: center; gap: 6px; background: none; color: inherit; padding: 4px 2px; font: inherit; text-align: left; cursor: pointer; }
+.msg.ask .where u { text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .45); }
 #ctrl { pointer-events: auto; padding: 12px 14px 10px; position: relative; z-index: 2; }
 .stats { display: flex; gap: 16px; }
 .stat { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
@@ -982,6 +985,7 @@ body.pix #spawnBar { top: calc(4px + 56px * var(--uiT, 1)); }
   body.pix #app #toast, body.pix #app:has(#hotbar.groups:not([hidden])) #toast { bottom: var(--toastB, 84px); }
 }
 body.pix #peek { top: var(--peekTop, 8px); }
+body.pix.peekR #peek { left: auto; right: 8px; transform: none; }
 @media (min-width: 700px) {
   body.pix #news, body.pix #app:has(#techFab:not([hidden])) #news { bottom: var(--newsB, 8px); }
 }

@@ -5,7 +5,7 @@
   //   lines     G.LINES: every subject is one line of up to five levels, one after the other (no tree)
   //   models    fighters, bombers, ships and tanks have a model (u.mk, 1 to 5). Research opens the next model; what is
   //             built from then on has it, what is there already is refitted for gold at its airfield, port or factory
-  //   products  a factory makes what its owner picks (u.prod), out of the material he has; practice makes a brand
+  //   products  a factory makes what its owner picks (u.prod), goods, Technik out of steel and gold, or tanks
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const S_ = G.STUFEN = {
     gold: [6e6, 40e6, 200e6, 750e6, 2.5e9],      // the price of a level by its tier, times the line's w
@@ -13,8 +13,8 @@
     fab: 0.1, sea: 0.1, city: 0.08, room: 0.06, rail: 0.08, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
     hp: 0.2, dmg: 0.15, speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
-    need: 0.6, out: 1.9, brand: [60e6, 300e6, 1.5e9, 8e9, 40e9], brandUp: 0.06,
-    prodLv: 2, fine: [6, 10], fineUp: 0.15,        // from which level a factory makes products; from which the finer ones, and what they add
+    need: 0.6, goldIn: 0.3, out: 2, link: 0.4,     // Technik from a factory's work: the steel and gold it takes, what comes out, more with both on its line
+    prodLv: 2, fine: [6, 10], fineUp: 0.25,        // from which level a factory makes products; from which it works better, and how much
     nat: 0.25,                                     // a nation's share of the income for research
     opt: 4, band: 0.25, spar: 0.45,                // from which level a factory can be set up: more output, or less material
     yard: 30                                       // how near a port (tiles x S) a ship is refitted
@@ -27,7 +27,7 @@
     ['bahn', 'Wirtschaft', 'Eisenbahn', 'net', 1, 0, 0.8, [['Stahlschienen', 'Züge bringen 8 % mehr'], ['Diesellok', 'Züge 8 % mehr, Truppen fahren auf Schienen schneller', ['heer2']], ['Güterzentrum', 'Züge bringen nochmals 8 % mehr'], ['Elektrolok', 'Züge bringen nochmals 8 % mehr'], ['Hochleistungsnetz', 'Züge bringen nochmals 8 % mehr']]],
     ['handel', 'Wirtschaft', 'Handel', 'port', 1, 0, 1, [['Handelsflotte', 'Häfen und Frachtflüge bringen 10 % mehr'], ['Container', 'Häfen und Frachtflüge nochmals 10 % mehr'], ['Freihandel', 'Häfen und Frachtflüge nochmals 10 % mehr'], ['Megafrachter', 'Häfen und Frachtflüge nochmals 10 % mehr'], ['Weltkonzern', 'Häfen und Frachtflüge nochmals 10 % mehr']]],
     ['stadt', 'Wirtschaft', 'Städte', 'city', 1, 0, 1, [['Strassennetz', 'Städte: 8 % mehr Steuern, 6 % mehr Platz für Truppen'], ['Infrastruktur', 'Dazu versorgen Städte im doppelten Umkreis', ['infra']], ['Hochhäuser', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz'], ['Metropole', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz'], ['Megacity', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz']]],
-    ['stoff', 'Wirtschaft', 'Rohstoffe', 'gold', 1, 0, 0.7, [['Grosse Lager', 'Doppelt so viel Platz für Öl, Stahl und Elektronik', ['lager']], ['Tiefbohrung', 'Fabriken in Gebieten bringen 8 % mehr'], ['Sparsame Motoren', 'Schiffe und Panzer brauchen 25 % weniger Öl', ['sprit']], ['Recycling', 'Produkte brauchen 25 % weniger Material'], ['Tiefseebergbau', 'Fabriken in Gebieten bringen nochmals 15 % mehr']]],
+    ['stoff', 'Wirtschaft', 'Rohstoffe', 'gold', 1, 0, 0.7, [['Grosse Lager', 'Doppelt so viel Platz für Öl, Stahl und Technik', ['lager']], ['Tiefbohrung', 'Fabriken in Gebieten bringen 8 % mehr'], ['Sparsame Motoren', 'Schiffe und Panzer brauchen 25 % weniger Öl', ['sprit']], ['Recycling', 'Technik und Panzer brauchen 25 % weniger Material'], ['Tiefseebergbau', 'Fabriken in Gebieten bringen nochmals 15 % mehr']]],
     ['angriff', 'Land', 'Angriff', 'sword', 1, 0, 1, [['Blitzkrieg', 'Truppen marschieren schneller, Stösse starten mit mehr Schwung', ['blitz']], ['Sturmtruppen', 'Deine Angriffe verlieren 5 % weniger Truppen'], ['Luftunterstützung', 'Nochmals 5 % weniger Verluste, nahe eigener Flugplätze 15 %', ['heer3a']], ['Panzerkeil', 'Nochmals 5 % weniger Verluste, Schwung hält 30 % länger', ['heer4']], ['Pioniere', 'Nochmals 5 %, Berge, Wald und Flüsse bremsen weniger', ['pionier']]]],
     ['wehr', 'Land', 'Verteidigung', 'defense', 1, 0, 1, [['Stacheldraht', 'Gezeichnete Gräben halten 15 % besser', ['heer1']], ['Minenfelder', 'Angreifer verlieren 5 % mehr, Verteidigungsposten sind stärker', ['posten', 'tief']], ['Durchhaltewille', 'Dein Reich gibt später auf, Angreifer verlieren nochmals 5 % mehr', ['moral']], ['Kampfhub\u00ADschrauber', 'Feinde kommen hinter deiner Front langsamer voran', ['heer3b']], ['Bunkerlinie', 'Gräben halten nochmals 15 % besser, Bomben schaden ihnen nur halb', ['heer5']]], { vs: 'Angriffe an Land', buy: 'Verteidigung zeichnen (Knopf «Graben»)' }],
     ['panzer', 'Land', 'Panzer', 'troops', 1, 1, 1, [['Sherman', 'Der Panzer vom Start'], ['Patton', 'Wirkt 12 % stärker, hält länger'], ['M60', 'Nochmals 12 % stärker, hält länger'], ['Abrams', 'Nochmals 12 % stärker, hält länger'], ['Abrams X', 'Nochmals 12 % stärker, hält länger']]],
@@ -50,7 +50,7 @@
     // ---------- plan 8: the side branches ----------
     ['raff', 'Wirtschaft', 'Öl', 'gold', 2, 0, 0.7, [['Raffinerie', 'Fabriken in Ölgebieten bringen 25 % mehr'], ['Fracking', 'Nochmals 25 % mehr Öl']], { n: ['Lstoff1'], vs: 'Ölmangel im Krieg' }],
     ['huette', 'Wirtschaft', 'Stahl', 'gold', 2, 0, 0.7, [['Hochofen', 'Fabriken in Stahlgebieten bringen 25 % mehr'], ['Elektrostahl', 'Nochmals 25 % mehr Stahl']], { n: ['Lindu1'], vs: 'teure Schiffe und Panzer' }],
-    ['chip', 'Wirtschaft', 'Elektronik', 'gold', 3, 0, 0.8, [['Chipwerk', 'Fabriken in Elektronikgebieten bringen 25 % mehr'], ['Nanochips', 'Nochmals 25 % mehr Elektronik']], { n: ['Lindu2'], vs: 'teure Flugzeuge und Raketen' }],
+    ['chip', 'Wirtschaft', 'Technik', 'gold', 3, 0, 0.8, [['Chipwerk', 'Fabriken machen 25 % mehr Technik'], ['Nanochips', 'Nochmals 25 % mehr Technik']], { n: ['Lindu2'], vs: 'teure Flugzeuge und Raketen' }],
     ['repar', 'Wirtschaft', 'Aufbau', 'hammer', 2, 0, 0.6, [['Bautrupps', 'Städte reparieren kostet nur die Hälfte'], ['Schnellgleise', 'Zerbombte Gleise fahren nach einem Drittel der Zeit wieder']], { n: ['Lstadt1'], vs: 'Bomben auf Städte und Gleise', buy: 'Reparieren: auf die Stadt klicken' }],
     ['wdoka', 'Wirtschaft', 'Weg der Wirtschaft', 'port', 3, 0, 1, [['Handelsmacht', 'Häfen, Frachtflüge und Verträge bringen 25 % mehr']], { n: ['Lhandel2'], or: 'wdok' }],
     ['wdokb', 'Wirtschaft', 'Weg der Wirtschaft', 'cruise', 3, 0, 1, [['Kriegswirtschaft', 'Waffen, Schiffe und Flugzeuge 15 % billiger, ein Angriff kostet 30 % weniger']], { n: ['Lindu2'], or: 'wdok' }],
@@ -248,40 +248,48 @@
   };
 
   // ---------- products ----------
-  // mat: the material it is made of ('' none); names: the finer ones a higher factory makes
+  // 27.12.2026 (Lenno: phones and the like out): goods («Güter») need nothing, Technik is made of steel and gold, and a
+  // factory on one line with a steel works and a gold mine of its own («verknüpft») makes much more of it.
+  // mat: the material it is made of ('' none)
   const PROD = G.PROD = {
-    ware: { mat: '', names: ['Einfache Waren', 'Gute Waren', 'Markenwaren'], what: 'Braucht nichts, bringt wenig' },
-    auto: { mat: 'stahl', names: ['Autos', 'Sportwagen', 'Elektroautos'], what: 'Aus Stahl' },
-    geraet: { mat: 'elek', names: ['Radios', 'Fernseher', 'Handys'], what: 'Aus Elektronik' },
-    plast: { mat: 'oel', names: ['Kunststoff', 'Medikamente', 'Hightech-Stoffe'], what: 'Aus Öl' },
-    panzer: { mat: 'stahl', names: ['Panzer', 'Panzer', 'Panzer'], what: 'Baut von selbst Panzer, 20 % billiger als gekauft' }
+    ware: { mat: '', what: 'Braucht nichts, bringt Geld' },
+    elek: { mat: 'stahl', what: 'Aus Stahl und Gold' },
+    panzer: { mat: 'stahl', what: 'Baut von selbst Panzer, 20 % billiger als gekauft' }
   };
-  G.PRODS = ['ware', 'auto', 'geraet', 'plast', 'panzer'];
-  const SOLD = ['auto', 'geraet', 'plast'];
-  const LOOK = { auto: ['Autos', '#c94f3d'], geraet: ['Geräte', '#3f7fd0'], plast: ['Kunststoff', '#3a9a6a'], panzer: ['Panzer', '#6b7443'], ware: ['Waren', '#b98a4a'] };
-  for (const k in LOOK) G.GOOD[k] = { name: LOOK[k][0], col: LOOK[k][1], what: PROD[k].what, icon: k };
-  const init0 = Game.prototype.ecoInit;
-  Game.prototype.ecoInit = function () { init0.call(this); this.prP = { auto: 1, geraet: 1, plast: 1 }; this.prS = { auto: 0, geraet: 0, plast: 0 }; };
-  // 0 to 5: how known the brand of p is; every realm grows better at what it makes a lot of
-  Game.prototype.brandOf = function (p, k) { const b = p.brand && p.brand[k] || 0; let n = 0; while (n < 5 && b >= S_.brand[n]) n++; return n; };
-  G.prodName = function (k, lv) { const n = PROD[k].names; return n[lv >= S_.fine[1] ? 2 : lv >= S_.fine[0] ? 1 : 0]; };
+  G.PRODS = ['ware', 'elek', 'panzer'];
+  G.GOOD.ware = { name: 'Güter', col: '#b98a4a', what: PROD.ware.what, icon: 'ware' };
+  G.GOOD.panzer = { name: 'Panzer', col: '#6b7443', what: PROD.panzer.what, icon: 'panzer' };
+  // which own works hang on the same line as factory f: 1 a steel works, 2 a gold mine, 3 both
+  Game.prototype.railMates = function (f) {
+    const p = f.owner, seen = new Set([f.id]), todo = [f]; let k = 0;
+    while (todo.length && k < 3) {
+      const st = todo.pop();
+      for (const e of this.railAdj.get(st.id) || []) {
+        const o = e.a === st ? e.b : e.a; if (seen.has(o.id) || !o.active || !o.built || !this.railOpen(p, e)) continue;
+        seen.add(o.id); todo.push(o);
+        if (o.type === UT.FACTORY && o.owner === p && !(o.still > this.ticks) && this.prodOf(o) === 'raw') { const g = this.map.sites[o.site].good; k |= g === 'stahl' ? 1 : g === 'lux' ? 2 : 0; }
+      }
+    }
+    return k;
+  };
   // what the factory works on: 'raw' (the good of its area) or a product
   Game.prototype.prodOf = function (u) { const k = u.prod || 'raw'; return k === 'raw' ? (u.site >= 0 ? 'raw' : 'ware') : k; };
-  // One factory: value of what it makes a minute, and the material it takes (value at the usual price). f: from prodPlan
-  const PL = { out: 0, need: 0, mat: '' };
-  Game.prototype.prodPlan = function (p, k, lv, opt, base) {
+  // One factory: value of what it makes a minute, the material it takes (value at the usual price) and the gold it puts
+  // in. lk: what hangs on its line (railMates). f: from prodPlan
+  const PL = { out: 0, need: 0, mat: '', gold: 0 };
+  Game.prototype.prodPlan = function (p, k, lv, opt, base, lk) {
     const d = PROD[k], fine = 1 + S_.fineUp * (lv >= S_.fine[1] ? 2 : lv >= S_.fine[0] ? 1 : 0), o = lv >= S_.opt ? opt : '';
-    let v = lv * W_.fab * base * fine * (o === 'band' ? 1 + S_.band : 1);
-    PL.mat = d.mat; PL.need = d.mat ? v * S_.need * (o === 'spar' ? 1 - S_.spar : 1) * (this.lineLv(p, 'stoff') > 3 ? 0.75 : 1) : 0;
-    if (d.mat) v *= k === 'panzer' ? 1.6 : S_.out * this.prP[k] * (1 + S_.brandUp * this.brandOf(p, k));
-    PL.out = v;
+    const v = lv * W_.fab * base * fine * (o === 'band' ? 1 + S_.band : 1), save = (o === 'spar' ? 1 - S_.spar : 1) * (this.lineLv(p, 'stoff') > 3 ? 0.75 : 1);
+    PL.mat = d.mat; PL.need = d.mat ? v * S_.need * save : 0;
+    PL.gold = k === 'elek' && !(lk & 2) ? v * S_.goldIn * save : 0;
+    PL.out = k === 'elek' ? v * S_.out * (lk === 3 ? 1 + S_.link : 1) * this.goodMul(p, 'elek') : k === 'panzer' ? v * 1.6 : v;
     return PL;
   };
   // the gold a minute that product k would leave p in factory u, material taken off at what it is worth
-  Game.prototype.prodNet = function (p, k, lv, opt) {
-    const q = this.prodPlan(p, k, lv, opt, this.fabMul(p) * this.railMul(p)); if (!q.mat) return q.out;
-    const f = p.fl, own = f && f[q.mat] > f['u' + q.mat];
-    return q.out - q.need * this.mkP[q.mat] * (own ? W_.sell : W_.buy);
+  Game.prototype.prodNet = function (p, k, lv, opt, lk) {
+    const q = this.prodPlan(p, k, lv, opt, this.fabMul(p) * this.railMul(p), lk); if (!q.mat) return q.out;
+    const f = p.fl, own = f && f[q.mat] > f['u' + q.mat], less = f && f.elek < f.uelek;   // what one needs oneself is worth its buying price
+    return (k === 'elek' ? q.out * this.mkP.elek * (less ? W_.buy : W_.sell) : q.out) - q.gold - q.need * this.mkP[q.mat] * (own ? W_.sell : W_.buy);
   };
   Game.prototype.setProd = function (p, id, k, opt) {
     let u = null; for (const v of p.units) if (v.id === id && v.type === UT.FACTORY) u = v;
@@ -300,11 +308,11 @@
   };
   // One second of a factory that makes a product (from ecoSecond, src/04d_welt.js): the value made, material paid
   Game.prototype.prodMake = function (p, u, k, base, per) {
-    const q = this.prodPlan(p, k, u.level, u.opt, base); let v = q.out * per, need = q.need * per;
+    const q = this.prodPlan(p, k, u.level, u.opt, base, u.lk); let v = q.out * per, need = q.need * per; const gold = q.gold * per;
     if (need > 0) {
       const st = p.st, own = Math.min(need, st[q.mat]), rest = (need - own) * this.mkP[q.mat] * this.buyAt(p);
-      if (rest > 0 && p.gold < rest) { v = u.level * W_.fab * base * per * 0.5; need = 0; }        // no material, no money: it crawls
-      else { st[q.mat] -= own; this.mkD[q.mat] += need; p.fl['u' + q.mat] += need * 0.6; if (rest > 0) this.spend(p, 'buy', rest); }
+      if (rest + gold > 0 && p.gold < rest + gold) { v = u.level * W_.fab * base * per * 0.5; need = 0; }        // no material, no money: it crawls
+      else { st[q.mat] -= own; this.mkD[q.mat] += need; p.fl['u' + q.mat] += need * 0.6; if (rest + gold > 0) this.spend(p, 'buy', rest + gold); }
     }
     if (k === 'panzer') {
       u.tk = (u.tk || 0) + v; u.make = v / per; u.acc = 0;
@@ -312,17 +320,8 @@
       if (u.tk >= c) { if ((p.tank || 0) + 1 <= this.tankRoom(p)) { if (!(p.tank >= 0.5)) p.tmk = this.bestMk(p, 'tank'); u.tk -= c; p.tank = (p.tank || 0) + 1; } else { u.tk = c; this.earn(p, 'prod', v * 0.5); } }
       return 0;
     }
-    if (SOLD.indexOf(k) >= 0) { this.prS[k] += v; const b = p.brand || (p.brand = {}); b[k] = (b[k] || 0) + v; }
     return v;
   };
-  // the price of a product falls when the whole world makes the same one
-  const market0 = Game.prototype.ecoMarket;
-  Game.prototype.ecoMarket = function () {
-    market0.call(this);
-    let all = 1.5e6 * W_.unit; for (const k of SOLD) all += this.prS[k];
-    for (const k of SOLD) { const goal = within(1.5 - 1.5 * (this.prS[k] + 5e5 * W_.unit) / all, 0.7, 1.4); this.prP[k] = Math.round((this.prP[k] + (goal - this.prP[k]) * 0.08) * 1000) / 1000; this.prS[k] *= 0.9; }
-  };
-
   // ---------- nations ----------
   const NAT = [['Wirtschaft', 'Land', 'Raketen', 'Luft', 'See'], ['Wirtschaft', 'Raketen', 'Luft', 'Land', 'See'], ['Wirtschaft', 'See', 'Luft', 'Raketen', 'Land']];
   // Every 10 s a step, if they can pay it: the lowest open level first, among them what fits the kind of nation and
@@ -348,7 +347,7 @@
       const now = this.prodOf(u); if (now === 'raw') continue;
       if (u.level >= S_.opt && !u.opt) u.opt = u.id % 2 ? 'band' : 'spar';
       let b = 'ware', bn = this.prodNet(p, 'ware', u.level, u.opt);
-      for (const k of SOLD) { const n = this.prodNet(p, k, u.level, u.opt) * (k === now ? 1.2 : 1); if (n > bn) { bn = n; b = k; } }
+      for (const k of ['elek']) { const n = this.prodNet(p, k, u.level, u.opt, this.railMates(u)) * (k === now ? 1.2 : 1); if (n > bn) { bn = n; b = k; } }
       if (b !== now) this.setProd(p, u.id, b);
     }
   };

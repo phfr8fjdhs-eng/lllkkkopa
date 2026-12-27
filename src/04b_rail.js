@@ -9,6 +9,8 @@
   const TRAIN_OWN = 10000, TRAIN_FOREIGN = 25000, TRAIN_ALLY = 35000, TRAIN_EVERY = 200, HOPS = 4;
 
   G.isStation = function (t) { return t === UT.CITY || t === UT.PORT || t === UT.FACTORY; };
+  // whether trains stop at building u: with «Rework» at airfields as well (27.12.2026)
+  G.railStop = function (g, u) { return G.isStation(u.type) || (!!g.eco && u.type === UT.SILO && u.cls === 1); };
 
   // Switch `bahn` (22.11.2026): trains carry goods from a factory to a city or port of the network
   // and are paid on arrival.
@@ -21,7 +23,8 @@
   //   factoryGap factories stand that many times the usual room between buildings apart
   // A city or port of level L pays sqrt(L) times the base: every level brings more, each a
   // little less than the one before (from level 3 on every level costs the same 1M).
-  G.BAHN = { base: 30000, every: 200, way: 1, ally: 1.5, cut: 300, factoryGap: 3 };
+  G.BAHN = { clear: 0.7,   // «Rework»: how near a track may pass a building it does not serve (x structDist)
+    base: 30000, every: 200, way: 1, ally: 1.5, cut: 300, factoryGap: 3 };
 
   // A track between two stations, the way OpenFront lays it: only along the two axes of the map,
   // never at a slant, and every bend costs as much as three tiles of straight track. So a line
@@ -37,6 +40,15 @@
     const y0 = Math.max(0, Math.min(ay, by) - pad), y1 = Math.min(H - 1, Math.max(ay, by) + pad);
     const w = x1 - x0 + 1, h = y1 - y0 + 1, n = w * h;
     const dist = new Float32Array(n * 4).fill(1e9), prev = new Int32Array(n * 4).fill(-1), done = new Uint8Array(n * 4);
+    // «Rework» (27.12.2026, Lenno: «this town makes no sense, a train goes right through it»): round every other building the
+    // ground costs more, so a track goes past it, not through
+    let near = null; if (this.eco) {
+      const r = this.R.structDist * G.BAHN.clear, R = Math.ceil(r);
+      for (const u of this.structAt.values()) {
+        if (u.tile === a || u.tile === b || u.x < x0 - R || u.x > x1 + R || u.y < y0 - R || u.y > y1 + R) continue; if (!near) near = new Float32Array(n);
+        for (let y = Math.max(y0, u.y - R); y <= Math.min(y1, u.y + R); y++) for (let x = Math.max(x0, u.x - R); x <= Math.min(x1, u.x + R); x++) { const q = Math.hypot(x - u.x, y - u.y); if (q < r) { const i = (y - y0) * w + x - x0; near[i] = Math.max(near[i], 1.5 + 6 * (1 - q / r)); } }
+      }
+    }
     const heap = this.railHeap || (this.railHeap = new G.Heap(4096));
     heap.clear();
     const start = (by - y0) * w + (bx - x0), goal = (ay - y0) * w + (ax - x0);
@@ -57,7 +69,7 @@
         if (!land[t]) continue;
         const ns = (ny * w + nx) * 4 + k;
         if (done[ns]) continue;
-        const nd = ds + 1 + (k !== d ? TURN : 0) + (shore[t] ? SHORE : 0);
+        const nd = ds + 1 + (k !== d ? TURN : 0) + (shore[t] ? SHORE : 0) + (near ? near[ny * w + nx] : 0);
         if (nd < dist[ns]) { dist[ns] = nd; prev[ns] = s; heap.push(nd, ns); }
       }
     }
@@ -81,18 +93,27 @@
     return path;
   };
 
+  // «Rework»: a building put up on a track after it was laid (or right beside it): the track is laid anew, round it or by way of it
+  Game.prototype.railBlocked = function (e) {
+    const r = this.R.structDist * G.BAHN.clear * 0.6, W = this.W, from = e.see || 0; let hit = false, top = from;
+    for (const u of this.structAt.values()) {
+      if (u.id <= from) continue; if (u.id > top) top = u.id; if (hit || u === e.a || u === e.b || u.x < e.x0 - r || u.x > e.x1 + r || u.y < e.y0 - r || u.y > e.y1 + r) continue;
+      for (let i = 0; i < e.path.length; i++) { const x = e.path[i] % W - u.x, y = ((e.path[i] / W) | 0) - u.y; if (x * x + y * y < r * r) { hit = true; break; } }
+    }
+    e.see = top; return hit;
+  };
   // Bring the network in line with the stations that exist now. Works in small steps so a big map never stalls.
   Game.prototype.rebuildRails = function () {
     const W = this.W, range2 = this.R.rail * this.R.rail;
     const keep = [];
     for (const e of this.rails) {
-      if (e.a.active && e.b.active && e.a.built && e.b.built) keep.push(e);
+      if (e.a.active && e.b.active && e.a.built && e.b.built && !(this.eco && this.railBlocked(e))) keep.push(e);
       else this.railKeys.delete(e.key);
     }
     this.rails = keep;
     const stations = [], factories = [];
     for (const u of this.structAt.values()) {
-      if (!u.built || !G.isStation(u.type)) continue;
+      if (!u.built || !G.railStop(this, u)) continue;
       stations.push(u);
       if (u.type === UT.FACTORY) factories.push(u);
     }
@@ -186,6 +207,7 @@
           if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
         }
         const e = { key: key, a: from, b: s, path: path, x0: x0, x1: x1, y0: y0, y1: y1 };
+        if (this.eco) this.railBlocked(e);   // (what stands there now it has gone round as well as it could)
         this.rails.push(e); this.railKeys.set(key, e);
         tie(e); if (this.bahn) join(e); else hop = hopsFrom(f.id);
       }
@@ -233,7 +255,7 @@
           if (seen.has(o.id) || !o.active || !o.built || !this.railOpen(p, e)) continue;
           seen.set(o.id, { e: e, from: st });
           next.push(o);
-          if (o.type === UT.CITY || o.type === UT.PORT) {
+          if (o.type === UT.CITY || o.type === UT.PORT || o.type === UT.SILO) {
             const way = [];
             let len = 0;
             for (let c = o; seen.get(c.id); c = seen.get(c.id).from) { const s = seen.get(c.id); way.unshift(s.e); len += s.e.path.length; }
@@ -253,7 +275,7 @@
     if (type === UT.FACTORY) {
       // a new factory: one train every B.every ticks, shared out over the cities and ports in reach
       let pay = 0;
-      for (const u of p.units) if (u.built && (u.type === UT.CITY || u.type === UT.PORT) && near(u)) { res.stations++; pay += this.deliveryPay(p, u, Math.sqrt((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y)) * 1.3); }
+      for (const u of p.units) if (u.built && u.type !== UT.FACTORY && G.railStop(this, u) && near(u)) { res.stations++; pay += this.deliveryPay(p, u, Math.sqrt((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y)) * 1.3); }
       if (res.stations) res.perMin = 600 / B.every * pay / res.stations;
       return res;
     }
@@ -340,6 +362,7 @@
       if (!u.sum) { this.removeUnit(u); return; }
       this.ecoGoods(p, u.good, u.sum, u.at);
       if (q !== p) this.earn(q, 'fab', Math.round(u.sum * 0.2));
+      if (st.type === UT.SILO) st.acc = (st.acc || 0) + u.sum * G.WELT.airGoods;   // an airfield flies a part of it on
     } else {
     p.gold += pay;
     if (q !== p) q.gold += Math.round(pay / G.BAHN.ally / 2);
