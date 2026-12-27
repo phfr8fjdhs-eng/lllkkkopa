@@ -46072,7 +46072,7 @@ G.OBEN_FNS[1]();
         const cap = g.storeOfGood(h, k), have = st[k] || 0, make = fl[k] || 0, use = fl['u' + k] || 0, net = make - use, P = g.mkP[k], cost = function (r) { return Math.min(r * cap, cap - have) * P * g.buyAt(h); };
         const up = g.supOf(h, k), ex = SAMPLE[k], tp = ex && !rich ? twoPrices(g, h, ex[1], ex[2]) : null;
         s += '<div class="gSup"><span class="' + (up > 0 ? 'on' : '') + '"><b>Gut versorgt</b>' + WELL[k] + '</span><span class="' + (up < 0 ? 'off' : '') + '"><b>Fehlt</b>' + BAD[k] + '</span></div>' + (tp ? '<div class="gPrice">' + ex[0] + ' kostet <b class="pos">' + fmt(tp[0]) + '</b> mit ' + d.name + ' im Lager, <b class="neg">' + fmt(tp[1]) + '</b> ohne</div>' : '') + '<div class="gUse">' + USE[k].map(function (e) { return '<span>' + sv(e[0]) + e[1] + '</span>'; }).join('') + '</div><div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div>' +
-          '<div class="wr"><span>Lager ' + fmt(have) + ' von ' + fmt(cap) + '</span><b class="' + (net < 0 ? 'neg' : 'pos') + '">' + mio(net) + '<small> pro min</small></b><small>' + (net < -1e4 ? (have > -net * 0.2 ? 'Reicht noch ' + clk(have / -net * 60) + ', dann fehlt es' : 'Fast leer') : have > cap * 0.98 && make > 0 ? 'Voll: was dazukommt, wird von selbst verkauft' : 'Du machst ' + fmt(make) + ' und brauchst ' + fmt(use)) + '</small></div>' +
+          '<div class="wr"><span>Lager ' + fmt(have) + ' von ' + fmt(cap) + '</span><b class="' + (net < 0 ? 'neg' : 'pos') + '">' + mio(net) + '<small> pro min</small></b><small>' + (net < -1e4 ? (have > -net * 0.2 ? 'Reicht noch ' + clk(have / -net * 60) + ', dann fehlt es' : have > 0 ? 'Fast leer' : 'Leer, kauf nach') : have > cap * 0.98 && make > 0 ? 'Voll: was dazukommt, wird von selbst verkauft' : 'Du machst ' + fmt(make) + ' und brauchst ' + fmt(use)) + '</small></div>' +
           '<div class="gMk"><span>Weltpreis <b class="' + (P > 1.1 ? 'neg' : P < 0.9 ? 'pos' : '') + '">' + Math.round(100 * P) + ' %</b></span>' + curve(g.mkH[k]) + '<span class="wbtns">' +
           [0.1, 0.5].map(function (r) { const c = cost(r); return btn('mkt:' + k + ':' + r, (r < 0.2 ? 'Kaufen' : 'Viel kaufen') + ' <small>' + fmt(rich ? 0 : c) + '</small>', cap - have < cap * 0.01 || (!rich && h.gold < c * 0.2), 'Sofort vom Weltmarkt ins Lager: ' + Math.round(100 * r) + ' % des Platzes'); }).join('') + btn('mkt:' + k + ':-0.5', 'Verkaufen <small>+' + fmt(Math.min(0.5 * cap, have) * P * g.sellAt(h)) + '</small>', have < cap * 0.01, 'Sofort auf dem Weltmarkt') + '</span></div>';
       }
@@ -47090,7 +47090,7 @@ G.OBEN_FNS[1]();
   };
   V.curve = function (g) {
     css(); if (log.length < 4) return '';
-    const W = 560, H = 150, L = 58, B = 18, t0 = log[0][0], t1 = Math.max(t0 + 600, log[log.length - 1][0]), lg = function (v) { return Math.log(Math.max(1e6, v)) / Math.LN10; };
+    const W = 560, H = 150, L = 58, B = 18, t0 = log[0][0], t1 = Math.max(t0 + 600, log[log.length - 1][0]), lg = function (v) { return Math.log(Math.max(1e6, v)) / Math.LN10 + 1e-9; };
     let lo = 99, hi = 0; for (const e of log) { lo = Math.min(lo, lg(e[1])); hi = Math.max(hi, lg(e[1])); }
     lo = Math.floor(lo); hi = Math.max(lo + 1, Math.ceil(hi));
     const X = function (t) { return L + (W - L - 8) * (t - t0) / (t1 - t0); }, Y = function (v) { return H - B - (H - B - 8) * (lg(v) - lo) / (hi - lo); };

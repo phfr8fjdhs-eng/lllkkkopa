@@ -59,6 +59,8 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `04g_front.js` | 300 | «Rework», Plan 8: Krieg an Land (`G.FRONT`): Gräben `p.gr` (`trench`, `trenchAt`, `trenchLine`, `trenchHit`), Boden `groundFor`, Form des Angriffs `warMul`, Statistik `p.wst`, Sammeln `gather` |
 | `04h_handel.js` | 310 | «Rework», Plan 8: Handel und Druck (`G.HANDEL`): `send`, Blockade `blockTick` (`u.shut`, `p.shutK`), `pressOf`, `demand`, Kriegsmüdigkeit `p.tireN`, Kriegswirtschaft `p.kw`, Reparieren `fix`, Gleise `cutRails`, Bereitschaft im Krieg `warKeep`, Sanktionen `sanction`, `q.sanK`, Seewege sperren `hunt`, Ende `winAt` (25 % des Landes) |
 | `04i_invest.js` | 100 | «Rework»: grosse Investitionen (`G.INV`, `G.INVEST`): vier Linien mit je fünf Projekten, `invest`, `invCost`, `invGain`, `invMul`, für Nationen `invBest`, `levelMins` |
+| `04j_abwehr.js` | 240 | «Rework»: Abwehr am Boden (`G.ABWEHR`): Streubomben `UT.CLUSTER`, `clusterFall`, Bombenteppich, Nachschub `depotFind`, `supplyHit` (`at.dep`), Keile `meetIncoming`, Aufgeben `yieldTo`, Umrüsten auf See `fitTick` |
+| `04k_vorrat.js` | 90 | «Rework»: was Öl, Stahl und Technik im Lager bewirken (`G.VORRAT`): `p.vorr`, `supOf`, `supK`, `lack`, `autoBuys` (`p.autoB`) |
 | `05_ai.js` | 520 | Bots und Nationen: `AI.nukeTarget`; mit «Rework» Plan der Ausgaben (`G.AI_PLAN`, `plan`, `fleet`, `blows`) |
 | `05c_weltai.js` | 260 | «Rework»: wie Nationen mit der neuen Wirtschaft umgehen (`G.AI_WELT`): wen sie angreifen (`choose`, `giant`), Ausgaben `plan`, Schläge `blows`, Verträge `deals`, Antworten auf den Gegner `threat`, `needLine`, `fitOut`, Druck `press`, Blockade `fleet` |
 | `05b_sync.js` | 550 | Simulation im Worker: Änderungen pro Tick (`G.SyncOut`), Spiegel auf der Seite (`G.SyncIn`), Felder, die nicht hinüber gehen (`SKIP_GAME`, `SKIP_PLAYER`, `SKIP_ATTACK`), Karte kopieren (`G.mapPack`), Worker-Schleife (`G.simWorker`), Vergleich für Tests (`G.syncDump`) |
@@ -164,7 +166,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Kreise der Flugabwehr gegen echtes Abfangen: `node test/abwehr.js`; Flaggen (jede Nation, eigene, Mehrspieler): `node test/flaggen.js` (nach dem Build)
 - «Rework», Wirtschaft und Krieg: `node test/welt.js`, Gleichlauf `node test/det.js welt`, Unsinn `node test/fuzz.js welt`, ganze Partien `node --max-old-space-size=4096 test/land.js 60 <startwert>`
 - «Rework», Geld über ganze Partien: `KURVE=/tmp/a.json node --max-old-space-size=4096 test/land.js 100 5` (halbe Stunde), dann `node test/geldkurve.js <bild.png> /tmp/a.json` (prüft und malt die Kurve); schlägt der Stärkere den Schwächeren: `node test/staerker.js`
-- «Rework», Waffen und Antworten: `node test/waffen.js`; Krieg an Land (Gräben, Keile, Städte): `node test/graben.js`; Handel, Blockade, Druck, Reparieren: `node test/handel.js`
+- «Rework», Waffen und Antworten: `node test/waffen.js`; Krieg an Land (Gräben, Keile, Städte): `node test/graben.js`; Abwehr am Boden: `node test/boden.js`; Handel, Blockade, Druck, Reparieren: `node test/handel.js`
 - «Rework», Nationen geben ihr Gold klug aus: `node test/nationen.js`; ganze Partie `node --max-old-space-size=4096 test/land.js`
 - Abfangjäger gegen Bomber, Schiffe folgen einem Schiff: `node test/verband.js`; wie Schiffe fahren: `node test/schiffe.js`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`

@@ -114,6 +114,14 @@ Gearbeitet am 26.12.2026, Branch `claude/project-thread-wn8gbw`.
   Gemessen nach den Kriegskosten, Startwert 5: kein Sieger bis Minute 92 (Grösster bei Minute 88: 14,5 % des Landes), vorher Sieger nach 75. Die Einkommen sind etwa gleich geblieben. Zwei weitere Partien (7, 11) hatten bis Minute 76 und 84 auch keinen Sieger.
   **Danach nachgestellt:** Sieg ab 25 %, am Schluss 14 % statt 15 % (`winEra` 64 bis 76), grosse Reiche dürfen früher weiterwachsen (`topEra` 60 bis 76). Drei neue Partien (Startwerte 13, 17, 23): Sieger nach 77, 77 und 74 Minuten. Für 5, 7 und 11 aus den Kurven früherer Läufe abgelesen, nicht mit den letzten Zahlen gespielt: etwa 90, 86 und 80. Im Schnitt etwa 81.
 - **Auf main** (Lenno, 27.12.2026: «push es mal auf meinen main also auf main aber nur auf den rework schalter»): Ohne Schalter verglichen mit main vor dem Push: Simulation gleich (klassisch, Langes Spiel, Zellen, Feste Grenzen), Bilder gleich (8 Szenen). Dabei behoben: Der Forschungsbaum ging im klassischen Spiel nicht auf (`G.techList` gab es nur in der Pixel-Version).
+- **Runde Wirtschaft, Abwehr, Schiffe** (Lenno, 27.12.2026, 23:14 bis 28.12., 00:02; Szenen 329 bis 336): gebaut, siehe `aenderungen.md` und `welt.md`.
+  **Nur überlegt, nicht gebaut** (Lenno: «nicht schon machen, einfach mal überlegen»), der Bodenangriff:
+  1. Jeder Angriff hängt an einer Versorgungslinie von der nächsten Stadt oder Fabrik zur Front. Weit weg wird er langsam und verliert mehr.
+  2. Schienen verlängern die Linie. Wer weit vorstossen will, baut zuerst Bahn oder nimmt eine Stadt ein.
+  3. Städte halten wie Festungen; genommen sind sie die neue Basis des Angriffs.
+  4. Alles auf einmal schicken geht nur, so weit die Versorgung reicht.
+  5. Drei Wege zu verteidigen: Linie zerschlagen (Rakete, Bomber), Truppen treffen (Streubomben), halten (Gräben, Posten, Stadt).
+  Wartet auf seine Antwort.
 - **Offen:** Eine Partie dauert zwischen 74 und 90 Minuten, im Schnitt etwa 81; drei von sechs liegen etwas unter dem Ziel von 80 bis 90. Gemessen nur mit Computern, nicht mit einem Menschen und nicht auf einem PC mit Grafikkarte. Ab Minute 16 sind etwa 50 Reiche im Krieg, bei Minute 40 etwa 100.
 
 ## Lennos Text, wörtlich
@@ -132,3 +140,18 @@ Gearbeitet am 26.12.2026, Branch `claude/project-thread-wn8gbw`.
 > (20:00) fix nochmals die Angreifanimation, also die Animation der Grenzen. Die sind ja eigentlich 4x4. Wir haben es so gemacht, dass sie möglichst aussehen wie 1x1. Fix noch, dass es noch besser wird. Manchmal gibt es so leere Vierecke, die da wie so Pixel sind. […] Manchmal sieht man auch nicht so ganz, wer man angreift irgendwie. Das sieht man bei OpenFront auch besser. Ich wurde letztes Mal einfach angegriffen, habe es nicht mal gecheckt. […] die Verteidigung ist irgendwie auch ein bisschen komisch. […] Aber da ändern wir einfach nicht. […] die Schiffe, die verschiedenen Upgrades sollen auch ein bisschen anders aussehen. Die Schiffe buggen immer noch, dass aus dem Hafen raus in den Hafen rein geht […] die Raketen kommen irgendwo raus, also gar nicht dort.
 
 Stand dazu: gebaut am 27.12. abends (Szenen 327 und 328, `aenderungen.md`). Offen: Verteidigung überdenken; Prüfung auf einem echten PC mit Grafikkarte.
+
+### Nachträge vom 27.12.2026, 23:14 bis 28.12.2026, 00:02 (wörtlich)
+> (23:14) die handelsvertrge machen keinen sinn muss ja in reihcweite sein zb also wenn jmd stahl will aber kein hafen oder flughafen oder fabrik verbunden macht kein sinn […] transportschiffe buggen ihrer spur nach, truppen ankunft buggt / alle schiffe also öltanker udn so andere grafik […] / flugplatz auch an das wirtschaft system anknüpfen mit range und anschluss an schienen / Der standardflieger sollte dort auhc parken […] / Keile gehen irg wann nichtmehr so ab minute 30 / plötlcih hat mawi dsa ganze land bekommen […] / bevölkerung stats das man nac hdem krieg sah zb bei den finanzen dort vlt / boden ist immernoch komisch man kann irg wie nichts dagegen amchen […] tu diese schiffe nochmals überarbeiten sollte ähncliher wie reallife aussehen
+
+> (23:17) ausserdem macht stahl und alles so kein sinn […] es soll stahl öl gold geben mehr nicht vlt noch etwas was so allgmein ist also technik fidne ich zb mega ass […] wenn man stahl und gold hat dann kann ma ntechnick machen wenn man verknüpft das ist geil […] aber das beschisseneste sind abfangjäöger die buggen komplett höufig nicht angzegit
+
+> (23:19) […] wenn cih zusötlzich ragketen machen will die töten egi keien truppen es soll noch so truppen so diese spreubomben geben aber die haben meeeg akurze range […] / wichigste aber ist das wirtschaftssystem
+
+> (23:22) vlt sollt e man acuh eins das ausgelafuen ist anwähne und dann rigw ie ändern und dann geht es zum ahfen zurück und ändert das und blibt dann im hafen
+
+> (23:25) mit cluster boms auch air strike von bomber also so eine lange salve so die acuh truppen tötet […] cih will acuh in der verteidigugn ihm schaden können gezielt versorgunslinien und so und dann flächen damange oder wichtige stützpuntke das sollte wie in reallife sein
+
+> (23:59) […] jz ist lowkey egal was man hat öl oder so, man das das irg wie was bringt stahl und öl […] die grafiken von zerstöeren aber vorallem von schlacht schiffen und flugzeugträger fühle ich nciht die sollten mehr aussehen wie voprbilder von reallfie rest idt gut / hast dud as mit der reihcweite und handel?
+
+> (00:02) vorallem immer alles anzeigen auch das mit dem krieg, ich will bevölkerungsgrafen sehen, und stahl und öl geh da nopchmals drüber und tehcnik das man das wirklch bracuht udn sieht so auswikrugnen auf preise und ma nsoltle es clean sehen […] / und krieg kannst du dir gedanken machen […] ist immer noch eine der grössten buatellen nciht schon machen einfahcm mal überlegen

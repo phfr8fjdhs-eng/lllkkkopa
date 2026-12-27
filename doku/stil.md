@@ -333,3 +333,6 @@ Regel: Was sich bewegt, sagt etwas über den Ort. Nichts läuft nur zur Zierde �
 
 - **Nur nah, mit Übergang:** `L.at` blendet alles mit dem Zoom ein, vom ersten beweglichen Bild (0,35 Gerätepixel pro Bildpixel) bis zum ersten Halt (0,5). Weiter weg wird nichts davon gerechnet oder gezeichnet. Bei Schiffen blenden Türme und Geräte in 0,3 s ein und aus.
 - **Kosten** hängen am Bild, nicht an der Karte: Gemessen ohne Grafikkarte, während drei andere Messungen liefen: eine Stadt mit allem zugleich 0,8 ms, die Front 1,1 ms, andere Orte unter 0,4 ms pro Bild. Mit echter Grafikkarte nicht gemessen.
+
+### Schiffe nach Vorbildern (28.12.2026, `src/06n_oben.js`)
+Kriegsschiffe folgen den echten Massen von oben (Länge zu Breite, Ort von Türmen, Schornsteinen und Deck): Zerstörer nach Arleigh Burke, Schlachtschiffe nach Iowa und Yamato, Träger nach Nimitz und Ford mit schrägem Landedeck, Insel rechts und Katapulten. `warHull` malt den Rumpf aus einer Umrissliste (`F_…`), `carrierDeck` das Flugdeck. Die Farbe des Landes ist nur eine Linie am Rand. Gemalt wird doppelt so fein (`P.k`) und dann verkleinert, darum sind die Ränder weich. Rohre der Türme stehen pro Modell in `O.TURRETS`.

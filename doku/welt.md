@@ -15,7 +15,7 @@ Lenno: «alle Hardcaps raus, kein Zeitlimit mehr», die Wirtschaft soll das Temp
 ## Die Idee
 1. Der Start ist langsam, aber es gibt immer etwas zu bauen. Danach geht es immer schneller.
 2. Städte, Fabriken und Häfen machen reich, nicht das blosse Land. So holt auch ein kleines Reich auf.
-3. Gute Gebiete lohnen sich zu erobern: Öl, Stahl und Elektronik braucht jeder.
+3. Gute Gebiete lohnen sich zu erobern: Öl, Stahl und Technik braucht jeder.
 4. Kleine Angriffe bringen nichts. Ein richtiger Krieg hat ein Ende.
 5. Nationen zahlen dieselben Preise wie du.
 
@@ -70,15 +70,33 @@ Fenster «Wirtschaft», Seite «Investieren» (oder der Hammer in der Leiste). V
 ## Gebiete und Güter
 Auf der ganzen Erde liegen Gebiete (`map.sites`, aus den echten Vorkommen der Länder; auf anderen Karten zufällig, immer gleich pro Karte). Jedes hat ein Gut und 1 bis 3 Sterne. Eine Fabrik im Kreis arbeitet an diesem Gut. Voll zählen 5 Fabrikstufen pro Stern, weitere halb.
 
-| Gut | Wofür |
-| --- | --- |
-| Öl | Schiffe, Panzer und Flugzeuge verbrauchen es. Ohne Öl und ohne Gold bleiben Flugzeuge und Panzer stehen, Schiffe fahren halb so schnell |
-| Stahl | 35 % des Preises von Schiffen und Panzern |
-| Elektronik | 35 % des Preises von Flugzeugen, Raketen und Abwehr |
-| Nahrung | Platz für Truppen und etwas Geld |
-| Luxus | 15 % mehr Geld |
+Seit dem 27.12.2026 gibt es nur noch vier Dinge (Lenno: «es soll stahl öl gold geben mehr nicht», «technik finde ich mega»):
 
-- **Lager:** Öl, Stahl und Elektronik gehen ins Lager. Was nicht hineinpasst, wird zu 80 % des Weltpreises verkauft. Was fehlt, wird von selbst zu 125 % gekauft.
+| Gut | Woher | Wofür |
+| --- | --- | --- |
+| Öl | Ölfeld | Schiffe, Flugzeuge, Panzer und Angriffe |
+| Stahl | Stahlwerk | Häuser, Schiffe, Panzer, Munition |
+| Gold | Mine | ist sofort Geld |
+| Technik | Technikwerk, das mit Stahl und Gold verbunden ist | Flugzeuge, Raketen, Flugabwehr, Forschung |
+| Güter | jede Fabrik ohne Gebiet | nur zum Verkaufen |
+
+### Vorrat (28.12.2026, `src/04k_vorrat.js`, Zahlen `G.VORRAT`, Szene 336)
+Lenno: «jetzt ist egal, was man hat». Darum wirkt, was im Lager liegt (`p.vorr`: 1 genug, 0 normal, −1 fehlt):
+
+| Material | genug (ab 20 % des Lagers, bis es unter 10 % fällt) | fehlt (gebraucht, aber nichts da) |
+| --- | --- | --- |
+| Öl | Schiffe und Flugzeuge 15 % schneller, Angriffe 10 % schneller | Schiffe 35 % langsamer, Flugzeuge bleiben am Boden, Angriffe 20 % langsamer |
+| Stahl | 12 % weniger Verluste im Angriff, Bauen doppelt so schnell | 25 % mehr Verluste, Bauen dauert 50 % länger |
+| Technik | Flugabwehr lädt 20 % schneller, Forschung 20 % billiger | Flugabwehr lädt 35 % langsamer |
+
+- Menschen kaufen Fehlendes selber: ein Klick unter «Güter», ein Vertrag oder eine Fabrik. Mit dem Haken «Was fehlt, von selbst kaufen» (`p.autoB`) geschieht es von selbst. Nationen kaufen immer von selbst.
+- Zu sehen: oben in der Leiste grün oder rot, unter «Güter» grüne und rote Kästen mit dem Preis mit und ohne Material, in der Bauleiste ein Zeichen neben dem Preis.
+- `p.sup` gehört dem Nachschub der Schiffe (`04f_waffen.js`), der Vorrat heisst darum `p.vorr`.
+
+### Handel nur mit Verbindung
+Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht. Der **Flugplatz** (Szene 334) schickt Frachtflugzeuge zu fremden Flugplätzen und Städten in seinem blauen Kreis. Hängt er an der Bahn, bringt ihm die Fabrik mehr Fracht.
+
+- **Lager:** Was nicht hineinpasst, wird zu 80 % des Weltpreises verkauft. Automatisch gekauft wird zu 125 %.
 - **Weltpreis** (`ecoMarket`, alle 10 s): steigt, wenn mehr gebraucht als gemacht wird, zwischen 0,6 und 2,5. Auch die Städte der Welt brauchen jedes Gut ein wenig (`civil`).
 - **Vertrag** (`makeDeal`): Zwei Reiche handeln ein Gut direkt zum Weltpreis, ohne Auf- und Abschlag. Er läuft 10 Minuten und verlängert sich von selbst. Bei Krieg oder Embargo platzt er. Nationen fragen von sich aus an.
 
@@ -168,6 +186,13 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 
 Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 70 Meter am Tag voran ([CSIS](https://www.csis.org/analysis/russias-battlefield-woes-ukraine), nur die Zusammenfassung gelesen), im offenen Land viel schneller. Im Spiel ist der Unterschied kleiner, damit ein Reich zu besiegen bleibt.
 
+### Abwehr am Boden (27.12.2026, `src/04j_abwehr.js`, Zahlen `G.ABWEHR`, Szene 330)
+- **Streubomben:** zwei Jäger werfen sie auf Truppen an der Front, nur bis zur halben Reichweite des Flugplatzes. Gebäude bleiben ganz.
+- **Bomber** legen über Truppen eine Reihe von fünf Bomben.
+- **Nachschub:** hinter jedem grossen Angriff liegt ein Lager (roter Kreis). Getroffen, kommt der Angriff 40 Sekunden kaum voran und verliert mehr.
+- **Keile:** ein Gegenangriff nimmt höchstens die Hälfte eines Keils.
+- **Aufgeben:** ein geschlagenes Land gibt sein Land Stück für Stück ab, von der Front her, und nur so viel, wie der Sieger halten kann. Mit dem Rest lebt es weiter.
+
 ### Was ein Krieg kostet (27.12.2026, Szene 325)
 Lenno: «Man überlegt sich, ob man einen Krieg macht, weil alles extrem teuer ist.» Alles steht auf der Seite «Finanzen».
 - **Bereitschaft** (`warKeep`, `mob`): 8 % des Einkommens beim ersten Gegner, 4 % für jeden weiteren, höchstens 20 %. Dazu wie bisher Truppen im Angriff, Öl, Kriegsmüdigkeit und jede Waffe.
@@ -177,11 +202,11 @@ Lenno: «Man überlegt sich, ob man einen Krieg macht, weil alles extrem teuer i
 
 ## Handel, Druck und Preis des Krieges (`src/04h_handel.js`, Zahlen `G.HANDEL`, Plan 8, Schritt 4)
 Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder «Druck machen» (`src/07h_handel.js`).
-- **Schicken** (Befehl `send`): Gold, Öl, Stahl, Elektronik, Panzer, A-10 an jeden, mit dem kein Krieg und kein Handelsstopp ist; Jäger und Bomber über «Verlegen». Wer etwas bekommt, mag dich lieber (10 bis 60 Punkte, je nach Wert), seine Feinde nicht.
+- **Schicken** (Befehl `send`): Gold, Öl, Stahl, Technik, Panzer, A-10 an jeden, mit dem kein Krieg und kein Handelsstopp ist; Jäger und Bomber über «Verlegen». Wer etwas bekommt, mag dich lieber (10 bis 60 Punkte, je nach Wert), seine Feinde nicht.
 - **Blockade** (`blockTick`): Stehen feindliche Kriegsschiffe vor einem Hafen (26 Felder × S, mindestens 12) und sind sie stärker als die eigenen dort, ist er zu (`u.shut`): keine Handelsschiffe, kein Geld. «Feindlich» heisst Krieg oder ein eigener Handelsstopp. Sind alle Häfen zu, kommen Verträge nur noch von Nachbarn durch, und der Weltmarkt ist 60 % teurer. «Häfen blockieren» (`block`) schickt die nächsten freien Schiffe hin, sie bleiben still stehen.
 - **Seewege sperren** (`hunt`, nur im Krieg): freie Zerstörer und U-Boote legen sich dorthin, wo die meisten Frachter von und zu seinen Häfen durchfahren, und kapern sie. Fährt gerade keiner, warten sie vor den Häfen. Nationen machen das, wenn ihre Flotte für eine Blockade zu klein ist.
 - **Sanktionen** (`sanction`, Zahlen `H_.sank`): Man ruft die Welt auf, nicht mehr mit einem Land zu handeln, höchstens alle 3 Minuten. Es machen mit: Verbündete, seine Feinde, wer dich deutlich lieber mag als ihn, und gegen ein sehr grosses Reich alle, die nicht seine Freunde sind. Sie halten sich 8 Minuten daran. Es zählt nicht, wie viele es sind, sondern welchen Anteil der Weltwirtschaft sie haben (`q.sanK`): machen alle mit, kauft das Land 80 % teurer ein, verkauft 40 % billiger und hat 45 mehr Druck.
-- **Druck** (`pressOf`, 0 bis 100): verlorener Wille (halb), Bomben (Anteil der zerstörten Stufen, höchstens 45, alle 10 s 3 % weniger), Blockade (höchstens 25), grössere Armee (höchstens 20). Ab 30 verkauft das Land wieder Öl, Stahl oder Elektronik, ab 55 liefert es zehn Minuten lang umsonst oder zahlt 15 % seiner Einnahmen. Damit ist der Krieg zwischen beiden vorbei. Einen Menschen kann man nur fragen.
+- **Druck** (`pressOf`, 0 bis 100): verlorener Wille (halb), Bomben (Anteil der zerstörten Stufen, höchstens 45, alle 10 s 3 % weniger), Blockade (höchstens 25), grössere Armee (höchstens 20). Ab 30 verkauft das Land wieder Öl, Stahl oder Technik, ab 55 liefert es zehn Minuten lang umsonst oder zahlt 15 % seiner Einnahmen. Damit ist der Krieg zwischen beiden vorbei. Einen Menschen kann man nur fragen.
 - **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten), Angriffe verbrauchen Stahl (ein Viertel ihrer Kosten; ohne Stahl und Gold 20 % mehr Verluste). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, halb so viel Stahl, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
 - **Reparieren:** Gebäude eines Menschen warten auf den Klick (`u.repWait`, 40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte), oder von selbst (`p.autoRep`). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
 - **Preise der Raketen:** Kurzstrecke 30 bis 60 Mio, Atombombe 2 Mrd, Wasserstoffbombe 6 Mrd, MIRV 25 Mrd (`G.WELT.arms`).
@@ -191,16 +216,15 @@ Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder �
 ## Was eine Fabrik herstellt (`G.PROD`)
 Klick auf die Fabrik: Man wählt ein Produkt. Daneben steht, was es pro Minute bringt, nach Abzug des Materials.
 
-| Produkt | Braucht | Ab Stufe 6 und 10 |
-| --- | --- | --- |
-| Rohstoff des Gebiets | – | – |
-| Waren | nichts | Gute Waren, Markenwaren |
-| Autos | Stahl | Sportwagen, Elektroautos |
-| Geräte | Elektronik | Fernseher, Handys |
-| Kunststoff | Öl | Medikamente, Hightech-Stoffe |
-| Panzer | nichts aus dem Lager | baut von selbst Panzer, 20 % billiger |
+Seit dem 27.12.2026 nur noch drei (vorher sechs):
 
-- Produkte gibt es ab Fabrikstufe 2. Sie bringen 1,9-mal so viel wie Waren, brauchen aber Material für 60 % des Grundwerts. Mit eigenem Rohstoff lohnt sich das klar, mit gekauftem kaum. So legt man sich nach seinen Gebieten fest.
+| Produkt | Braucht |
+| --- | --- |
+| Rohstoff des Gebiets (Öl, Stahl, Gold) | – |
+| Güter | nichts, bringen Geld |
+| Technik | Stahlwerk und Goldmine auf derselben Bahnlinie (`railMates`) |
+| Panzer | Stahl, baut von selbst Panzer, 20 % billiger |
+
 - **Marke:** Je mehr man von einem Produkt gemacht hat, desto mehr bringt es (5 Sterne, je 6 %).
 - **Preis:** Macht die ganze Welt dasselbe, fällt er (0,7 bis 1,4).
 - **Ausrichten** ab Stufe 4: Fliessband (25 % mehr, auch mehr Material) oder sparsam (45 % weniger Material).

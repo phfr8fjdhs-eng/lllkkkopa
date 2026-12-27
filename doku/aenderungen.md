@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Rework: Wirtschaft, die zählt, Abwehr am Boden, Schiffe nach Vorbildern (27. und 28.12.2026, Szenen 329 bis 336)
+Lennos Worte stehen in `plan-8-eskalation.md`, die Regeln in `welt.md`.
+- **Wirtschaft** (`04d_welt.js`, `04e_stufen.js`, `04k_vorrat.js`): nur noch Stahl, Öl, Gold, Technik und Güter; der Vorrat wirkt; Verträge nur mit Verbindung; Flugplatz verdient mit; Kurve der Bevölkerung mit Kriegsverlusten (`V.people` in `07i_invest.js`).
+- **Abwehr** (`04j_abwehr.js`): Streubomben, Bombenteppich, Nachschub, Keile, Aufgeben Stück für Stück.
+- **Abfangjäger:** jagen nur Flugzeuge, brauchen Zeit zum Aufsteigen, eine Linie zeigt das Ziel.
+- **Schiffe:** Rümpfe nach echten Vorbildern (`stil.md`), Spuren hinter dem Boot, Frachter weg von der Küste, Umrüsten auf See, Karte beim Drüberfahren.
+- **Zwei Fehler, die beim Prüfen auffielen:** `A.strikeBack` war doppelt vergeben, darum griffen Nationen nicht mehr zurück an, auch ohne Rework. Das Feld `p.sup` war doppelt belegt, darum wirkte der Vorrat zuerst kaum. Beides behoben.
+
 ## Rework: Front, wer wen angreift, Schiffe, Raketen (27.12.2026, Szenen 327 und 328)
 Lenno: Die Grenze soll aussehen wie bei OpenFront, ohne leere Vierecke und Klumpen; man merkt nicht, dass man angegriffen wird; Schiffe hängen am Hafen, springen, drehen zu langsam; Raketen kommen irgendwo heraus; Ausbauten der Schiffe soll man sehen. Die Verteidigung bleibt vorerst.
 - **Front** (`src/06a_front.js`, `ROUGH`): Kanten genau den Feldern entlang, rückt Feld für Feld vor. Reste, um die die Front herumgeht, verschwinden sofort. Ohne Grafikkarte bleibt der alte, runde Weg.

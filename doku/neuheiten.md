@@ -11,6 +11,14 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 336 | 28.12. | Rework: Öl, Stahl und Technik zählen | Das Lager ist abwechselnd voll und leer, Schiffe und Angriff werden schneller und langsamer |
+| 335 | 27.12. | Rework: Alle Schiffe neu gemalt | Alle Modelle nebeneinander, dazwischen Frachter und Tanker |
+| 334 | 27.12. | Rework: Der Flugplatz verdient mit | Frachtflugzeuge fliegen im blauen Kreis, ein Flugplatz hängt an der Bahn |
+| 333 | 27.12. | Rework: Truppenboote und Frachter fahren sauber | Truppenboote landen am Strand, Frachter fahren an der Küste |
+| 332 | 27.12. | Rework: Schiffe anklicken, verstehen und umrüsten | Ein Schiff auf See fährt zum Umrüsten in den Hafen und bleibt dort |
+| 331 | 27.12. | Rework: Abfangjäger, die man sieht und versteht | Bomber kommen, Jäger steigen auf, eine Linie zeigt das Ziel |
+| 330 | 27.12. | Rework: Streubomben und Nachschub | Ein Keil kommt, Streubomben fallen, eine Rakete trifft den Nachschub |
+| 329 | 27.12. | Rework: Stahl, Öl, Gold und Technik | Stahlwerk und Mine hängen am Technikwerk, ein Vertrag über den Hafen |
 | 328 | 27.12. | Rework: Schiffe fahren sauber, und jedes Modell sieht anders aus | Alle Modelle nebeneinander, dazwischen fahren Schiffe aus dem Hafen und zurück |
 | 327 | 27.12. | Rework: Du siehst, wer dich angreift, und die Front ist sauber | Westland greift an (rote Pfeile, rotes Schild), du greifst Ostland an (helle Pfeile, dunkles Schild) |
 | 326 | 27.12. | Schiffe fahren mit jeder Hafenstufe weiter | Ein Hafen der Stufe 2 handelt mit Seeland; an der Küste steht das Gold, die Karte des Hafens zeigt die Weite pro Stufe |
