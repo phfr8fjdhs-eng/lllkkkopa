@@ -47,6 +47,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 
+/* build bar, «Rework»: the material of a thing beside its price, green there, red missing (28.12.2026) */
+.hk .mat { display: inline-flex; align-items: center; gap: 3px; }
+.hk .mat i { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #f3efe2; }
+.hk .mat.ok i { box-shadow: 0 0 0 1.5px #35c46a; }
+.hk .mat.no i { box-shadow: 0 0 0 1.5px #ff6e60; }
+
 /* ranking */
 #lb { position: absolute; left: 8px; top: 56px; width: min(62vw, 240px); overflow: hidden; }
 #lbHead {

@@ -284,6 +284,24 @@
       }]
     },
     {
+      n: 335, date: '27.12.2026', title: 'Rework: Alle Schiffe neu gemalt', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Alle Schiffe sehen mehr aus wie echte: runde Rümpfe, graue Decks, nur eine Linie in der Farbe des Landes. Containerschiffe tragen Reihen von Containern und haben die Brücke dort, wo echte sie haben. Hat ein Frachter Öl an Bord, ist er ein Tanker mit rotem Deck und Rohren. Von nah sind die Ränder weich statt stufig.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.PORT, 150, 45, 20], [UT.CITY, 110, 24, 10]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, build: [[UT.CITY, 120, 170, 10], [UT.PORT, 160, 157, 20]] }],
+      allow: ALL, quest: none, cam: [146, 66, 24],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }],
+        [1, function (Q) {
+          const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+          for (let i = 0; i < 5; i++) { const u = Q.ship(p, 130 + i * 6, 74, 0), v = Q.ship(p, 130 + i * 8, 82, 1); if (u) { u.mk = i + 1; u.hp = g.shipFull(u); } if (v) { v.mk = i + 1; v.hp = g.shipFull(v); } }
+          const c = Q.ship(p, 136, 66, 3); if (c) { c.mk = 2; c.hp = g.shipFull(c); }
+        }]],
+      loop: [2, 4, function (Q, k) {
+        const g = Q.g, P = Q.me.units.find(function (u) { return u.type === UT.PORT; }), F = Q.foe[0].units.find(function (u) { return u.type === UT.PORT; }); if (!P || !F || g.units.filter(function (u) { return u.type === UT.TRADE; }).length > 7) return;
+        const n = g.units.length; g.spawnTrade(P, F); for (const u of g.units.slice(n - 1)) if (u.type === UT.TRADE && u.owner === Q.me) { u.kind = k % 3; u.good = (k >> 1) % 2 ? 'oel' : ''; }
+      }]
+    },
+    {
       n: 334, date: '27.12.2026', title: 'Rework: Der Flugplatz verdient mit', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Auf jedem Flugplatz steht jetzt ein Frachtflugzeug. Es fliegt zu fremden Flugplätzen und Städten im blauen Kreis und bringt Gold heim. Ist der Flugplatz an die Bahn angeschlossen, bringt ihm die Fabrik mehr Fracht. Tippe ihn an: Dort steht, was er verdient, ob die Bahn ihn erreicht und mit wem er dich für Verträge verbindet. Beim Bauen siehst du Kreis und Anschluss schon vorher.',
       map: STRAIT,

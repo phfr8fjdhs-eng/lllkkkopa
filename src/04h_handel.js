@@ -353,7 +353,7 @@
     p.kw = on; return '';
   };
   // no steel for shells: the attack bleeds
-  Game.prototype.ecoFront = function (at) { front0.call(this, at); if (at.wl && at.a.shellDry > this.ticks) at.wl *= 1.2; };
+  Game.prototype.ecoFront = function (at) { front0.call(this, at); };   // (steel for shells: src/04k_vorrat.js)
   // what being at war costs p a second
   Game.prototype.warKeep = function (p) { let n = 0; if (p.war) for (const k in p.war) { const q = this.players[k]; if (q && q.alive) n++; } return n ? (p.income || 0) * Math.min(H_.mob[2], H_.mob[0] + H_.mob[1] * (n - 1)) : 0; };
   Game.prototype.homeTick = function () {
@@ -365,6 +365,11 @@
       let need = 0; for (const a of p.out) if (a.active && a.tid && this.players[a.tid].type !== PT.BOT) need += this.ecoWarCost(a.troops, this.players[a.tid], p);
       if (!(need > 0) || !p.st || (p.type === PT.HUMAN && this.opts.infiniteGold)) continue;
       need *= H_.steel * (p.kw ? H_.kw.steel : 1);
+      if (!this.autoBuys(p)) {   // a person's army takes what lies there (src/04k_vorrat.js)
+        const own = Math.min(need, p.st.stahl); p.st.stahl -= own; this.mkD.stahl += need; if (p.fl) p.fl.ustahl += need * 0.6; if (own < need) { p.shellDry = this.ticks + 30; this.lack(p, 'stahl'); }
+        this.burnOil(p, need * G.VORRAT.trucks); continue;
+      }
+      this.burnOil(p, need * G.VORRAT.trucks);
       const own = Math.min(need, p.st.stahl), rest = (need - own) * this.mkP.stahl * this.buyAt(p);
       p.st.stahl -= own; this.mkD.stahl += need; if (p.fl) p.fl.ustahl += need * 0.6;
       if (rest > 0) { if (p.gold < rest) p.shellDry = this.ticks + 30; else this.spend(p, 'buy', rest); }

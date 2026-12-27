@@ -41,7 +41,7 @@
   };
   // What a war did to the people (27.12.2026, Lenno: «statistics of the population after a war, under Finanzen»): soldiers and
   // the room the towns have for them, the wars as red bands, and for each of the last wars what was there before and after
-  V.people = function (g, h) {
+  V.people = function (g, h, curve) {   // curve: only that (the page «Krieg»)
     css(); const m = h.wst || {}, wars = Object.keys(m).map(Number).filter(function (i) { return g.players[i] && m[i].lost + m[i].kill > 1; }).sort(function (a, b) { return m[b].at - m[a].at; }), T = G.fmtTroops;
     let dead = 0, kill = 0; for (const i of wars) { dead += m[i].lost; kill += m[i].kill; }
     const max = g.maxTroops(h); let s = '<h3>Bevölkerung</h3><div class="wr"><span>' + G.ui.svg('troops', 18) + 'Soldaten</span><b>' + T(h.troops) + '</b><small>Platz in deinen Städten: ' + T(max) + '. Mehr Städte, mehr Platz.</small></div>';
@@ -53,7 +53,7 @@
       for (const v of [0, hi]) s += '<path d="M' + L + ' ' + Y(v).toFixed(1) + 'H' + (W - 8) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (Y(v) + (v ? 4 : 0)).toFixed(1) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + T(v) + '</text>';
       s += '<polyline fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4" points="' + line(3) + '"/><polyline fill="none" stroke="#58b4ff" stroke-width="2.4" stroke-linejoin="round" points="' + line(2) + '"/></svg><p class="notes"><b style="color:#58b4ff">Blau</b>: Soldaten. Gestrichelt: Platz in den Städten. Rot hinterlegt: Krieg.</p>';
     }
-    if (!wars.length) return s;
+    if (!wars.length || curve) return s;
     s += '<div class="wr"><span>' + G.ui.svg('sword', 18) + 'Gefallen in allen Kriegen</span><b class="neg">' + T(dead) + '</b><small>Beim Gegner: ' + T(kill) + '</small></div>';
     const near = function (t) { let b = null; for (const e of log) if (!b || Math.abs(e[0] - t) < Math.abs(b[0] - t)) b = e; return b; };
     for (const i of wars.slice(0, 5)) {

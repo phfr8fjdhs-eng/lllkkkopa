@@ -47,6 +47,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 
+/* build bar, «Rework»: the material of a thing beside its price, green there, red missing (28.12.2026) */
+.hk .mat { display: inline-flex; align-items: center; gap: 3px; }
+.hk .mat i { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #f3efe2; }
+.hk .mat.ok i { box-shadow: 0 0 0 1.5px #35c46a; }
+.hk .mat.no i { box-shadow: 0 0 0 1.5px #ff6e60; }
+
 /* ranking */
 #lb { position: absolute; left: 8px; top: 56px; width: min(62vw, 240px); overflow: hidden; }
 #lbHead {
@@ -6515,6 +6521,24 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }]
     },
     {
+      n: 335, date: '27.12.2026', title: 'Rework: Alle Schiffe neu gemalt', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Alle Schiffe sehen mehr aus wie echte: runde Rümpfe, graue Decks, nur eine Linie in der Farbe des Landes. Containerschiffe tragen Reihen von Containern und haben die Brücke dort, wo echte sie haben. Hat ein Frachter Öl an Bord, ist er ein Tanker mit rotem Deck und Rohren. Von nah sind die Ränder weich statt stufig.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.PORT, 150, 45, 20], [UT.CITY, 110, 24, 10]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, build: [[UT.CITY, 120, 170, 10], [UT.PORT, 160, 157, 20]] }],
+      allow: ALL, quest: none, cam: [146, 66, 24],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }],
+        [1, function (Q) {
+          const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+          for (let i = 0; i < 5; i++) { const u = Q.ship(p, 130 + i * 6, 74, 0), v = Q.ship(p, 130 + i * 8, 82, 1); if (u) { u.mk = i + 1; u.hp = g.shipFull(u); } if (v) { v.mk = i + 1; v.hp = g.shipFull(v); } }
+          const c = Q.ship(p, 136, 66, 3); if (c) { c.mk = 2; c.hp = g.shipFull(c); }
+        }]],
+      loop: [2, 4, function (Q, k) {
+        const g = Q.g, P = Q.me.units.find(function (u) { return u.type === UT.PORT; }), F = Q.foe[0].units.find(function (u) { return u.type === UT.PORT; }); if (!P || !F || g.units.filter(function (u) { return u.type === UT.TRADE; }).length > 7) return;
+        const n = g.units.length; g.spawnTrade(P, F); for (const u of g.units.slice(n - 1)) if (u.type === UT.TRADE && u.owner === Q.me) { u.kind = k % 3; u.good = (k >> 1) % 2 ? 'oel' : ''; }
+      }]
+    },
+    {
       n: 334, date: '27.12.2026', title: 'Rework: Der Flugplatz verdient mit', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Auf jedem Flugplatz steht jetzt ein Frachtflugzeug. Es fliegt zu fremden Flugplätzen und Städten im blauen Kreis und bringt Gold heim. Ist der Flugplatz an die Bahn angeschlossen, bringt ihm die Fabrik mehr Fracht. Tippe ihn an: Dort steht, was er verdient, ob die Bahn ihn erreicht und mit wem er dich für Verträge verbindet. Beim Bauen siehst du Kreis und Anschluss schon vorher.',
       map: STRAIT,
@@ -9524,7 +9548,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (type <= UT.CLOAK) {
       u = this.newUnit(type, p, c.tile);
       u.built = false; u.buildStart = this.ticks;
-      u.buildEnd = this.ticks + (this.opts.instantBuild ? 0 : Math.round(BUILD_TICKS[type] * (this.lang && type === UT.SAM && cls !== 2 && this.has(p, 'abw1') ? 0.5 : 1)));   // «Langes Spiel»: research Flugabwehr builds air defences in half the time
+      u.buildEnd = this.ticks + (this.opts.instantBuild ? 0 : Math.round(BUILD_TICKS[type] * (this.lang && type === UT.SAM && cls !== 2 && this.has(p, 'abw1') ? 0.5 : 1) * (this.eco ? this.supK(p, 'stahl', 'build') : 1)));   // «Langes Spiel»: research Flugabwehr builds air defences in half the time
       if (type === UT.PORT) u.water = this.portWater(c.tile);
       if (type === UT.SAM && this.lang) u.cls = cls;   // «Langes Spiel»: 0 air defence, 1 missile defence, 2 radar
       if (type === UT.SILO && this.lang && cls) u.cls = cls;   // «Langes Spiel»: 1 airfield
@@ -24903,9 +24927,10 @@ void main() {
     const cells = barItems().map(function (it) {
       const b = it.b, cost = costOf(h, b.t);
       const have = ownBadge(h, b.t), air = game.eco && G.isPlane(real(b.t).u) ? planeBar(h, real(b.t).u) : null;
-      return { b: b, air: air, key: it.key, cost: fmt(cost), poor: !rich && h.gold < cost, have: have, on: !!ghost && ghost.t === b.t };
+      const mat = game.eco && G.Welt && !rich ? G.Welt.mat(game, h, real(b.t).u, real(b.t).cls) : null;
+      return { mat: mat, b: b, air: air, key: it.key, cost: fmt(cost), poor: !rich && h.gold < cost, have: have, on: !!ghost && ghost.t === b.t };
     });
-    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.air ? c.air[0] : '') + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : ''); }).join('|');
+    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.air ? c.air[0] : '') + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : '') + (c.mat ? c.mat.k[0] + +c.mat.ok : ''); }).join('|');
     if (sig === hotSig) return;
     hotSig = sig;
     // «Langes Spiel»: four tabs on top (key R goes to the next), the group's items below
@@ -24913,8 +24938,8 @@ void main() {
     // flat signs (svg(icon)), never the 3D pixel models, which did not read as signs. New flat pixel
     // icons may replace them here and in the menu, pictures of the models may not.
     const items = cells.map(function (c) {
-      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + (c.air ? esc(c.air[1]) : plain(c.b.t) + ': ' + esc(noteOf(c.b))) + '">' +
-        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(c.air ? c.air[0] : short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
+      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + (c.air ? esc(c.air[1]) : plain(c.b.t) + ': ' + esc(noteOf(c.b))) + (c.mat ? '. ' + G.GOOD[c.mat.k].name + (c.mat.ok ? ' liegt im Lager, darum billiger' : ' fehlt, darum teurer') : '') + '">' +
+        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(c.air ? c.air[0] : short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span' + (c.mat ? ' class="mat ' + (c.mat.ok ? 'ok' : 'no') + '"' : '') + '>' + (c.mat ? '<i>' + G.Welt.icon(c.mat.k, 12) + '</i>' : '') + c.cost + '</span></button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air

@@ -67,6 +67,7 @@
       '.lbSteps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;}.lbStep{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;min-height:34px;padding:3px 7px;border-radius:8px;border:1px solid var(--line);color:var(--muted);font:600 12.5px/1.1 var(--display)}.lbStep i{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.1);font:700 11px/18px var(--display);text-align:center}.lbStep b{font-weight:600}' +
       '.lbStep.ok{background:rgba(53,196,106,.18);border-color:rgba(53,196,106,.5);color:var(--ink)}.lbStep.ok i{background:#35c46a;color:#06230f}.lbStep.can{border-color:var(--accent);color:var(--ink)}.lbStep.run{border-color:#58b4ff;color:var(--ink)}.lbStep u{position:absolute;left:0;bottom:0;height:4px;background:#58b4ff}' +
       '.lbHead{grid-row:1/3}.lbGo{grid-column:3;grid-row:1/3;min-width:150px;display:grid}.lbGo .wb{justify-content:center}.lbWhat{font-size:13.5px;color:var(--muted)}.lbWhat b{color:var(--ink)}.lbWait{color:var(--muted);text-align:center}#weCard .wb.go{background:var(--accent);color:#1b1405;border-color:transparent}#weCard .wb.go small{color:#5b430c}#weCard .wb.go:disabled{opacity:.45}#weCard .wb.run{border-color:#58b4ff}' +
+      '#weCard .gSup{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0}#weCard .gSup span{padding:7px 10px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:12.5px;line-height:1.35}#weCard .gSup b{display:block;font:700 13.5px var(--display)}#weCard .gSup .on{border-color:#35c46a;background:rgba(53,196,106,.16);color:var(--ink)}#weCard .gSup .on b{color:#63d391}#weCard .gSup .off{border-color:#ff6e60;background:rgba(255,110,96,.16);color:var(--ink)}#weCard .gSup .off b{color:#ff8a80}#weCard .gPrice{font-size:13.5px;margin:4px 0}#weCard .gAuto{display:flex;align-items:center;gap:8px;margin:8px 0;font:600 14px var(--display);cursor:pointer}#weCard .gAuto small{color:var(--muted)}#weBar .well b{color:#63d391}' +
       '@media(max-width:640px){.lbLine{grid-template-columns:1fr}.lbStep{justify-content:center}.lbSteps b{display:none}.lbHead,.lbGo{grid-row:auto;grid-column:auto}.lbGroups button{padding:0 9px;font-size:13.5px}}' +
       '@media(max-width:640px){body.pix:has(#weBar:not([hidden])) #lb{top:calc((46px + 56px*var(--uiT,1))/var(--uiL,1))}#weBar button{padding:0 4px 0 3px;font-size:12.5px}#weBar small,#weBar .wx{display:none}}';
     document.head.appendChild(e);
@@ -88,8 +89,8 @@
     const st = h.st || {}, fl = h.fl || {}, ask = h.dealAsk && h.dealAsk.length;
     let s = '<button type="button" data-we="fin" title="Wirtschaft: Einnahmen und Ausgaben">' + G.ui.svg('gold', 17) + '<b>' + fmt((h.income || 0) * 60) + '</b><small>/min</small></button><button type="button" data-we="inv" class="' + (G.Invest.can(g, h) ? 'ask' : '') + '" title="Investieren: grosse Projekte für das ganze Land">' + G.ui.svg('hammer', 17) + '</button>';
     for (const k of STOCK) {
-      const use = fl['u' + k] || 0, make = fl[k] || 0, low = k === 'oel' && g.dry(h);
-      s += '<button type="button" data-we="gut" class="' + (low ? 'low' : '') + '" title="' + G.GOOD[k].name + ': ' + G.GOOD[k].what + '"><span class="gi">' + icon(k, 16) + '</span><b>' + fmt(st[k] || 0) + '</b><small>' + (make >= use ? '+' : '−') + fmt(Math.abs(make - use)) + '</small></button>';
+      const use = fl['u' + k] || 0, make = fl[k] || 0, up = g.supOf(h, k);
+      s += '<button type="button" data-we="gut" class="' + (up < 0 ? 'low' : up > 0 ? 'well' : '') + '" title="' + G.GOOD[k].name + (up < 0 ? ' fehlt: ' + BAD[k] : up > 0 ? ', gut versorgt: ' + WELL[k] : ': ' + G.GOOD[k].what) + '"><span class="gi">' + icon(k, 16) + '</span><b>' + fmt(st[k] || 0) + '</b><small>' + (make >= use ? '+' : '−') + fmt(Math.abs(make - use)) + '</small></button>';
     }
     s += '<button type="button" data-we="armee" title="Panzer und Flugzeuge">' + G.ui.svg('sword', 17) + '<b>' + Math.round(h.tank || 0) + '</b><small>Panzer</small><b>' + planes(h) + '</b><small>Jets</small></button>';
     s += '<button type="button" data-we="handel" class="' + (ask ? 'ask' : '') + '" title="Verträge">' + G.ui.svg('port', 17) + '<b>' + (ask ? '!' : g.deals.filter(function (d) { return d.a === h.id || d.b === h.id; }).length) + '</b><small>Verträge</small></button>';
@@ -136,19 +137,29 @@
   // what a good is for, as small signs with a word
   const USE = { oel: [['warship', 'Schiffe'], ['airfield', 'Flugzeuge'], ['troops', 'Panzer']], stahl: [['warship', 'Schiffe'], ['troops', 'Panzer'], ['sword', 'Munition'], ['factory', 'Technik']], elek: [['airfield', 'Flugzeuge'], ['cruise', 'Raketen'], ['sam', 'Flugabwehr']] };
   const FROM = { oel: 'Fabrik in einem Öl-Gebiet', stahl: 'Fabrik in einem Stahl-Gebiet', lux: 'Fabrik in einem Gold-Gebiet', elek: 'Fabrik mit dem Produkt Technik, aus Stahl und Gold' };
+  // what it does to be well supplied, and to be without (src/04k_vorrat.js, G.VORRAT); what the picture of a price is made with
+  const WELL = { oel: 'Schiffe und Flugzeuge 15 % schneller, Angriffe 10 % schneller', stahl: 'Angriffe verlieren 12 % weniger Truppen, Gebäude sind doppelt so schnell fertig', elek: 'Flugabwehr lädt 20 % schneller, Forschung kostet 20 % weniger' };
+  const BAD = { oel: 'Schiffe 35 % langsamer, Flugzeuge bleiben am Boden, Angriffe 20 % langsamer', stahl: 'Angriffe verlieren 25 % mehr Truppen, Bauen dauert länger', elek: 'Flugabwehr lädt 35 % langsamer' };
+  const SAMPLE = { stahl: ['Ein Zerstörer', UT.WARSHIP, 0], elek: ['Eine Flugabwehr', UT.SAM, 0] };
+  // the price of a thing with its material from the own store and with none of it
+  const twoPrices = function (g, h, type, cls) { const b = g.ecoBase(h, type, cls), m = G.matOf(type, cls), n = b * G.WELT.share * (g.has(h, 'indu') ? 0.75 : 1); return [b * (1 - G.WELT.share), b * (1 - G.WELT.share) + n * g.mkP[m] * g.buyAt(h), n]; };
+  // is there material in the store for it? { k: good, ok }, for the build bar (src/07_ui.js)
+  function matNow(g, h, type, cls) { const k = G.matOf(type, cls); return k && h.st ? { k: k, ok: h.st[k] >= twoPrices(g, h, type, cls)[2] * 0.98 } : null; }
   function gut(g, h) {
     const st = h.st || {}, fl = h.fl || {}, by = {}, rich = g.opts.infiniteGold, S = G.STUFEN; let mates = 0;
     for (const u of h.units) if (u.type === UT.FACTORY && u.built) { const k = g.goodOf(u) || 'ware', e = by[k] || (by[k] = [0, 0]); e[0]++; e[1] += u.level; if (k === 'elek' && u.lk === 3) mates++; }
     const free = {}; for (const x of g.map.sites) if (g.owner[x.t] === h.id && !(g.siteLv[x.id] > 0)) free[x.good] = (free[x.good] | 0) + 1;
     const sg = function (k) { return '<span class="gi">' + icon(k, 18) + '</span>'; };
-    let s = '<div class="gFlow">' + sg('stahl') + 'Stahl <i>+</i> ' + sg('lux') + 'Gold <i>→</i> ' + sg('elek') + '<b>Technik</b></div><p class="notes">Was im Lager liegt, bezahlst du beim Bauen nicht mehr: Waffen werden bis ' + Math.round(100 * G.WELT.share) + ' % billiger. Fehlt etwas, wird es von selbst teurer eingekauft.</p>';
+    let s = '<div class="gFlow">' + sg('stahl') + 'Stahl <i>+</i> ' + sg('lux') + 'Gold <i>→</i> ' + sg('elek') + '<b>Technik</b></div><p class="notes">Grün heisst gut versorgt: Es wirkt für dein ganzes Land. Rot heisst, es fehlt und bremst dich. Kauf es, bau eine Fabrik ins passende Gebiet oder mach einen Vertrag.</p>';
+    s += '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen <small>kostet laufend Gold zum Weltpreis</small></label>';
     for (const k of G.GOODS.concat(['ware'])) {
       const d = G.GOOD[k], stock = STOCK.indexOf(k) >= 0, n = by[k], x = '<small class="notes">' + (n ? n[0] + (n[0] === 1 ? ' Fabrik' : ' Fabriken') + ' mit ' + n[1] + ' Stufen' + (k === 'elek' ? ', davon ' + mates + ' verknüpft' : '') : k === 'ware' ? 'Keine Fabrik macht Güter' : 'Noch keine: ' + FROM[k]) + (free[k] ? ' · ' + free[k] + (free[k] === 1 ? ' freies Gebiet' : ' freie Gebiete') + ' in deinem Land' : '') + '</small>';
       s += '<div class="wbox"><div class="whd"><span class="gi">' + icon(k, 20) + '</span>' + d.name + ' <small>' + (k === 'ware' ? 'Macht jede Fabrik, die in keinem Gebiet steht. Bringt direkt Geld' : k === 'lux' ? d.what : '') + '</small></div>';
       if (stock) {
         const cap = g.storeOfGood(h, k), have = st[k] || 0, make = fl[k] || 0, use = fl['u' + k] || 0, net = make - use, P = g.mkP[k], cost = function (r) { return Math.min(r * cap, cap - have) * P * g.buyAt(h); };
-        s += '<div class="gUse">' + USE[k].map(function (e) { return '<span>' + sv(e[0]) + e[1] + '</span>'; }).join('') + '</div><div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div>' +
-          '<div class="wr"><span>Lager ' + fmt(have) + ' von ' + fmt(cap) + '</span><b class="' + (net < 0 ? 'neg' : 'pos') + '">' + mio(net) + '<small> pro min</small></b><small>' + (net < -1e4 ? (have > -net * 0.2 ? 'Reicht noch ' + clk(have / -net * 60) + ', dann kaufst du von selbst ein' : 'Fast leer: du kaufst laufend ein') : have > cap * 0.98 && make > 0 ? 'Voll: was dazukommt, wird von selbst verkauft' : 'Du machst ' + fmt(make) + ' und brauchst ' + fmt(use)) + '</small></div>' +
+        const up = g.supOf(h, k), ex = SAMPLE[k], tp = ex && !rich ? twoPrices(g, h, ex[1], ex[2]) : null;
+        s += '<div class="gSup"><span class="' + (up > 0 ? 'on' : '') + '"><b>Gut versorgt</b>' + WELL[k] + '</span><span class="' + (up < 0 ? 'off' : '') + '"><b>Fehlt</b>' + BAD[k] + '</span></div>' + (tp ? '<div class="gPrice">' + ex[0] + ' kostet <b class="pos">' + fmt(tp[0]) + '</b> mit ' + d.name + ' im Lager, <b class="neg">' + fmt(tp[1]) + '</b> ohne</div>' : '') + '<div class="gUse">' + USE[k].map(function (e) { return '<span>' + sv(e[0]) + e[1] + '</span>'; }).join('') + '</div><div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div>' +
+          '<div class="wr"><span>Lager ' + fmt(have) + ' von ' + fmt(cap) + '</span><b class="' + (net < 0 ? 'neg' : 'pos') + '">' + mio(net) + '<small> pro min</small></b><small>' + (net < -1e4 ? (have > -net * 0.2 ? 'Reicht noch ' + clk(have / -net * 60) + ', dann fehlt es' : 'Fast leer') : have > cap * 0.98 && make > 0 ? 'Voll: was dazukommt, wird von selbst verkauft' : 'Du machst ' + fmt(make) + ' und brauchst ' + fmt(use)) + '</small></div>' +
           '<div class="gMk"><span>Weltpreis <b class="' + (P > 1.1 ? 'neg' : P < 0.9 ? 'pos' : '') + '">' + Math.round(100 * P) + ' %</b></span>' + curve(g.mkH[k]) + '<span class="wbtns">' +
           [0.1, 0.5].map(function (r) { const c = cost(r); return btn('mkt:' + k + ':' + r, (r < 0.2 ? 'Kaufen' : 'Viel kaufen') + ' <small>' + fmt(rich ? 0 : c) + '</small>', cap - have < cap * 0.01 || (!rich && h.gold < c * 0.2), 'Sofort vom Weltmarkt ins Lager: ' + Math.round(100 * r) + ' % des Platzes'); }).join('') + btn('mkt:' + k + ':-0.5', 'Verkaufen <small>+' + fmt(Math.min(0.5 * cap, have) * P * g.sellAt(h)) + '</small>', have < cap * 0.01, 'Sofort auf dem Weltmarkt') + '</span></div>';
       }
@@ -362,6 +373,7 @@
   let down = false;   // a finger or button is down: no redraw under it
   document.addEventListener('pointerdown', function () { down = true; }, true);
   for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, function () { setTimeout(function () { down = false; }, 60); }, true);
+  document.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.auto) { order({ k: 'mkt', g: 'auto', r: e.target.checked ? 1 : 0, say: e.target.checked ? 'Was fehlt, wird gekauft' : 'Du kaufst selbst ein' }); soon(); } });
   const soon = function () { setTimeout(function () { refresh(true); }, 160); };
   function act(what) {
     const a = what.split(':'), g = G.ui.game; if (!g) return;
@@ -456,5 +468,5 @@
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';
     return '';
   }
-  G.Welt = { ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
+  G.Welt = { mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
 })(globalThis.G = globalThis.G || {});
