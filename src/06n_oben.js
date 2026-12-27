@@ -48,7 +48,7 @@ G.OBEN_FNS.push(function () {
     this.A = new Uint8Array(w * h).fill(255); this.pa = this.ink = 255;   // how much of it covers the land; pa: a colour function may set it for its pixel; under 255 it is land (lawn, soil, trees) and takes the realm's tint as the map does
     this.mx = this.my = 1; this.lc = -1;   // −1: the picture is turned over left to right (or top to bottom) at the end (p.flip); lc: the colour of the land there
     this.a = 1; this.b = 0; this.tx = this.cx; this.ty = this.cy;   // the turn (cos, sin) and the place
-    this.st = [];
+    this.st = []; this.k = 1;   // k: painted k times as fine (O.unit)
   }
   O.P = P;
   const p = P.prototype;
@@ -61,7 +61,7 @@ G.OBEN_FNS.push(function () {
     return this;
   };
   // how much a side whose normal in the part's frame is (nx, ny) faces the light, −1 to 1
-  p.lit = function (nx, ny) { const x = this.a * nx - this.b * ny, y = this.b * nx + this.a * ny; return -(x * this.mx + y * this.my) * 0.7071; };
+  p.lit = function (nx, ny) { const x = this.a * nx - this.b * ny, y = this.b * nx + this.a * ny; return -(x * this.mx + y * this.my) * 0.7071 / this.k; };
   // turned over, for a place whose layout is mirrored: the light in it is already right (lit, disc)
   p.flip = function () {
     const w = this.w, h = this.h, H = this.mx < 0; if (!H && this.my > 0) return;
@@ -78,27 +78,27 @@ G.OBEN_FNS.push(function () {
     const n = pts.length >> 1, w = this.w, h = this.h, C = this.C, Z = this.Z, f = typeof col === 'function', px = [], py = [];
     let y0 = 1e9, y1 = -1e9;
     for (let i = 0; i < n; i++) { const X = this.X(pts[2 * i], pts[2 * i + 1]), Y = this.Y(pts[2 * i], pts[2 * i + 1]); px.push(X); py.push(Y); if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
-    const zf = typeof z === 'function', zz = zf ? 0 : z || 0, keep = o && o.occ, over = !(o && o.under);
+    const zf = typeof z === 'function', K0 = this.k, k2 = K0 * K0, zz = zf ? 0 : (z || 0) * K0, keep = o && o.occ, over = !(o && o.under);
     for (let y = Math.max(0, Math.ceil(y0 - 0.5)); y <= Math.min(h - 1, Math.floor(y1 - 0.5 + 1e-6)); y++) {
       const yc = y + 0.5; let m = 0;
       for (let i = 0, j = n - 1; i < n; j = i++) if ((py[i] <= yc) !== (py[j] <= yc)) { let x = px[i] + (yc - py[i]) / (py[j] - py[i]) * (px[j] - px[i]), k = m++; while (k > 0 && XS[k - 1] > x) { XS[k] = XS[k - 1]; k--; } XS[k] = x; }
       for (let k = 0; k + 1 < m; k += 2) for (let x = Math.max(0, Math.ceil(XS[k] - 0.5)); x < Math.min(w, XS[k + 1] - 0.5); x++) {
         const i = y * w + x; let c = col, u = 0, v = 0;
-        if (f || zf) { const dx = x + 0.5 - this.tx, dy = yc - this.ty; u = this.a * dx + this.b * dy; v = this.a * dy - this.b * dx; }
+        if (f || zf) { const dx = x + 0.5 - this.tx, dy = yc - this.ty; u = (this.a * dx + this.b * dy) / k2; v = (this.a * dy - this.b * dx) / k2; }
         if (!over && C[i] >= 0) continue;
         this.pa = this.ink; if (f) { c = col(u, v); if (c < 0) continue; }
-        C[i] = c; this.A[i] = this.pa; Z[i] = zf ? z(u, v) : zz; if (keep) this.occ[i] = keep;
+        C[i] = c; this.A[i] = this.pa; Z[i] = zf ? z(u, v) * K0 : zz; if (keep) this.occ[i] = keep;
       }
     }
     return this;
   };
   p.rect = function (x, y, w, h, col, z, o) { return this.poly([x, y, x + w, y, x + w, y + h, x, y + h], col, z, o); };
   p.disc = function (x, y, r, col, z, o) {
-    const X = this.X(x, y), Y = this.Y(x, y), w = this.w, f = typeof col === 'function', zf = typeof z === 'function', mx = this.mx, my = this.my;
+    const X = this.X(x, y), Y = this.Y(x, y), w = this.w, f = typeof col === 'function', zf = typeof z === 'function', K0 = this.k, mx = this.mx / K0, my = this.my / K0; r *= K0;
     for (let yy = Math.max(0, Math.floor(Y - r)); yy <= Math.min(this.h - 1, Y + r); yy++) for (let xx = Math.max(0, Math.floor(X - r)); xx <= Math.min(w - 1, X + r); xx++) {
       const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = dx * dx + dy * dy; if (d > r * r) continue;
-      this.pa = this.ink; const i = yy * w + xx, c = f ? col(dx * mx, dy * my, Math.sqrt(d)) : col; if (c < 0) continue;   // (dx, dy on the screen, not turned)
-      this.C[i] = c; this.A[i] = this.pa; this.Z[i] = zf ? z(dx * mx, dy * my, Math.sqrt(d)) : z || 0; if (o && o.occ) this.occ[i] = o.occ;
+      this.pa = this.ink; const i = yy * w + xx, c = f ? col(dx * mx, dy * my, Math.sqrt(d) / K0) : col; if (c < 0) continue;   // (dx, dy on the screen, not turned)
+      this.C[i] = c; this.A[i] = this.pa; this.Z[i] = zf ? z(dx * mx, dy * my, Math.sqrt(d) / K0) * K0 : (z || 0) * K0; if (o && o.occ) this.occ[i] = o.occ;
     }
     return this;
   };
@@ -371,7 +371,7 @@ G.OBEN_FNS.push(function () {
   p.crane = function (x, y, len) { this.at(x, y, 0, () => { this.rect(-5, -5, 1.6, 10, K.yel, 9); this.rect(3.4, -5, 1.6, 10, K.yel, 9); this.rect(-5, -4, 10, 1.6, tone(K.yel, -0.1), 10); this.rect(-1.6, -len * 0.42, 3.2, len, (u, v) => Math.floor((v + 99) / 3) % 2 ? K.yel : 0x3b3b46, 16); this.rect(-2.6, -len * 0.42, 5.2, 4, K.white, 17); }); };
   // ---------------------------------------------------------------- the moving ones: ships and planes of the game, bow or nose at +x
   // their length in picture pixels (24 per tile of OpenFront's map: as long as they are drawn, 06m_real.js LEN)
-  const U = O.UNITS = { boat: 46, trade0: 65, trade1: 84, trade2: 112, war0: 79, war1: 122, war2: 81, war3: 144, war4: 86, war5: 81, fighter: 45, bomber: 96, stealth: 55, recon: 46, cargo: 91, cas: 48, dozer: 12 };
+  const U = O.UNITS = { boat: 46, trade0: 65, trade1: 84, trade2: 112, war0: 79, war1: 122, war2: 81, war3: 144, war4: 86, war5: 81, fighter: 45, bomber: 96, stealth: 55, recon: 46, cargo: 91, cas: 48, dozer: 12, tank0: 65, tank1: 84, tank2: 112 };
   // the models of «Rework» (src/04e_stufen.js): fighter1 … stealth3, each its own shape at the scale of its kind
   for (const e of [['fighter', 5], ['bomber', 4], ['stealth', 3]]) for (let i = 1; i <= e[1]; i++) U[e[0] + i] = U[e[0]];
   // 27.12.2026 (Lenno: «the ships, the different upgrades, should look a bit different»): the models of the warships, war0m1 …
@@ -379,24 +379,72 @@ G.OBEN_FNS.push(function () {
   // their class, so that guns, launchers and radar keep their places on the deck.
   for (const e of [['war0', [1, 2, 3, 5]], ['war1', [1, 2, 3, 5]], ['war2', [1, 2, 3]], ['war3', [1, 3]]]) for (const i of e[1]) U[e[0] + 'm' + i] = U[e[0]];
   O.model = function (kind, mk) { const k = kind + 'm' + (mk || 1); return U[k] ? k : kind; };
-  const HL = 0x9aa6b6, DK = 0x7c8899;
-  // a warship's hull: the rim in the owner's colour, the deck grey; b half its beam
-  function hullOf(q, l, b, bow, st, deck) { q.poly(hullPts(l, b, bow, st), OWN + 176, 2); q.poly(hullPts(l - 1.6, b - 0.9, bow, st), OWNER, 2.1); q.poly(hullPts(l - 4.4, b - 2.3, bow - 1.4, st), deck || DK, 2.2); }
+  const HL = 0x9aa6b6, DK = 0x66727f;
+  // 27.12.2026 (Lenno: «rework these ships once more, closer to real life»): a hull as it is seen from above. The sides swell
+  // out of a fine bow in one curve and draw in a little at the stern; p: how full the bow is (1.7 a warship, 3 a tanker)
+  function lines(l, b, bow, st, p) {
+    const h = l / 2, a = []; for (const t of [0.985, 0.94, 0.86, 0.74, 0.58, 0.4, 0.2, 0]) a.push([h - bow * (1 - t), b * (1 - Math.pow(t, p))]);
+    a.push([-h + l * 0.22, b], [-h + 2.4, b * (0.35 + 0.65 * st)], [-h + 0.6, b * st * 0.94], [-h, b * st * 0.8]);
+    const o = [h, 0]; for (const e of a) o.push(e[0], -e[1]); for (const e of a.reverse()) o.push(e[0], e[1]); return o;
+  }
+  // a warship: a line in the owner's colour at the water, the grey side, lighter towards the sun, the dark deck, and a band
+  // of the owner's colour at the stern
+  function hullOf(q, l, b, bow, st, deck) {
+    q.poly(lines(l, b, bow, st, 1.8), OWNER, 2); q.poly(lines(l - 2, b - 1, bow - 0.6, st, 1.8), (u, v) => q.lit(0, v < 0 ? -1 : 1) > 0 ? 0xb4bfca : 0x8592a1, 2.1); q.poly(lines(l - 4, b - 1.9, bow - 1.2, st, 1.8), deck || DK, 2.2);
+    q.rect(-l / 2 + 2.2, -b * st * 0.6, 1.8, b * st * 1.2, OWNER, 2.4);
+  }
   // a gun turret, the barrels at +x
-  p.turret = function (x, y, ang, k, n) { this.at(x, y, ang, () => { for (let i = 0; i < n; i++) this.rect(2 * k, (i - (n - 1) / 2) * 1.7 * k - 0.5, 8 * k, 1, 0x4a5262, 6); this.poly([3.6 * k, -1.6 * k, 1.6 * k, -3 * k, -3.4 * k, -2.7 * k, -3.4 * k, 2.7 * k, 1.6 * k, 3 * k, 3.6 * k, 1.6 * k], 0xc3ccd6, 6); this.rect(-2.2 * k, -0.8 * k, 1.6 * k, 1.6 * k, OWNER, 6.3); }); };
+  function q0(q, u, v) { return q.lit(0, v < 0 ? -1 : 1) > 0 ? 0xb3bdc8 : 0x95a1ae; }
+  p.turret = function (x, y, ang, k, n) { this.at(x, y, ang, () => { for (let i = 0; i < n; i++) this.rect(2 * k, (i - (n - 1) / 2) * 1.7 * k - 0.5, 8 * k, 1, 0x4a5262, 6); this.poly([3.6 * k, -1.6 * k, 1.6 * k, -3 * k, -3.4 * k, -2.7 * k, -3.4 * k, 2.7 * k, 1.6 * k, 3 * k, 3.6 * k, 1.6 * k], (u, v) => q0(this, u, v), 6); if (k > 0.9) this.rect(-2.4 * k, -1.6 * k, 1 * k, 3.2 * k, 0x7d8996, 6.3); }); };
   function cellsOf(q, x, w, h, z) { q.rect(x - w / 2, -h / 2, w, h, 0x5a6473, z); for (let i = 0; i + 2 < w; i += 2.6) for (let j = 0; j + 2 < h; j += 2.6) q.rect(x - w / 2 + 0.7 + i, -h / 2 + 0.7 + j, 1.5, 1.5, 0xaeb7c2, z + 0.1); }
   function padOf(q, x, r) { q.ring(x, 0, r - 1, r, K.white, 2.4); q.rect(x - 1.8, -1.8, 1, 3.6, K.white, 2.4); q.rect(x + 0.9, -1.8, 1, 3.6, K.white, 2.4); q.rect(x - 1.8, -0.5, 3.6, 1, K.white, 2.4); }
-  function bridgeOf(q, x, w, h) { q.poly([x - w / 2, -h / 2, x + w / 2 - 3, -h / 2, x + w / 2, -h / 4, x + w / 2, h / 4, x + w / 2 - 3, h / 2, x - w / 2, h / 2], 0xc3ccd6, 9); q.rect(x + w / 2 - 3.4, -h / 2 + 1.4, 1.6, h - 2.8, K.navy, 9.2); q.rect(x - w * 0.22, -h * 0.22, w * 0.3, h * 0.44, 0xdfe5ea, 12); }
+  function bridgeOf(q, x, w, h) { q.poly([x - w / 2, -h / 2, x + w / 2 - 3, -h / 2, x + w / 2, -h / 4, x + w / 2, h / 4, x + w / 2 - 3, h / 2, x - w / 2, h / 2], (u, v) => q.lit(0, v < 0 ? -1 : 1) > 0 ? 0xbac4ce : 0xa0acb8, 9); q.rect(x + w / 2 - 3.2, -h / 2 + 1.2, 1.4, h - 2.4, K.navy, 9.2); q.rect(x - w * 0.24, -h * 0.24, w * 0.34, h * 0.48, 0xcbd3db, 12); q.rect(x - w * 0.24, -h * 0.24, w * 0.34, 0.8, 0xe2e7eb, 12.1); }
   // the deck ahead: darker, a breakwater, the anchor chains; a boat in its cradle; a mast with its yards
   function fore(q, x, b, l) { q.poly([x, -b, x + l * 0.6, -b * 0.62, x + l, 0, x + l * 0.6, b * 0.62, x, b], 0x6d798a, 2.25); q.line(x - 1, -b, x + 1.4, 0, 0.8, 0xaab5c2, 3); q.line(x - 1, b, x + 1.4, 0, 0.8, 0xaab5c2, 3); for (const sd of [-1, 1]) q.line(x + l * 0.5, sd * 1.1, x + l * 0.86, sd * 0.6, 0.5, 0x3f4858, 2.4); }
   function rhib(q, x, y) { q.poly([x + 2.6, y, x + 1.4, y - 1.2, x - 2.2, y - 1.2, x - 2.2, y + 1.2, x + 1.4, y + 1.2], 0xe0793a, 6.6); q.rect(x - 1.4, y - 0.5, 2, 1, 0x3a4252, 6.8); }
   function mastOf(q, x, h) { q.rect(x - 0.9, -0.9, 1.8, 1.8, K.white, 9 + h); q.rect(x - 0.4, -3.2, 0.8, 6.4, 0xdfe5ea, 7 + h); }
+  // merchants: the hull with the owner's line at the water, the painted side, the deck in the colour of rust protection
+  function cargoHull(q, l, b, bow, side, deck) { q.poly(lines(l, b, bow, 0.8, 2.6), OWNER, 3); q.poly(lines(l - 1.8, b - 0.9, bow, 0.8, 2.6), (u, v) => q.lit(0, v < 0 ? -1 : 1) > 0 ? tone(side, 0.3) : side, 3.1); q.poly(lines(l - 3.8, b - 1.8, bow, 0.8, 2.6), deck, 3.2); }
+  // the house: white, the bridge's row of windows with its wings out to the sides; the funnel in the owner's colour behind it
+  function house(q, x, w, h, bare) {
+    q.rect(x - w / 2, -h / 2 + 1, w, h - 2, 0xdfe3e4, 11); q.rect(x + w / 2 - 2.6, -h / 2 - 0.6, 2.6, h + 1.2, 0xf2f4f3, 14); q.rect(x + w / 2 - 0.9, -h / 2, 0.9, h, K.navy, 14.2); q.rect(x - w * 0.2, -1.2, 1.4, 2.4, 0xb6bec5, 16); q.rect(x - w * 0.2 + 0.2, -3, 0.8, 6, 0xf2f4f3, 17);
+    if (!bare) { q.rect(x - w / 2 - 3.6, -2.2, 3.4, 4.4, OWNER, 13); q.rect(x - w / 2 - 2.8, -1.2, 1.8, 2.4, 0x2a2c33, 13.4); for (const sd of [-1, 1]) q.rect(x - w / 2 - 3, sd * (h / 2 - 1.4) - 0.7, 3, 1.4, 0xe0793a, 8); }
+  }
+  function winch(q, x) { q.rect(x - 1.4, -2.6, 1.8, 1.8, 0xb9c1c4, 4.4); q.rect(x - 1.4, 0.8, 1.8, 1.8, 0xb9c1c4, 4.4); q.line(x - 4, 0, x + 1.6, 0, 0.7, 0x3a3f47, 4); q.rect(x + 2.4, -0.5, 1, 1, K.white, 10); }
+  // containers: every bay 9.4 long and as wide as the ship, forty-foot boxes side by side, stacked differently high, colours faded
+  function stacks(q, bays, b, seed) {
+    const R = rng(seed), cs = [0x8f4438, 0x9a5243, 0x47688c, 0x54759a, 0x8b9096, 0xa7abae, 0xb08a4e, 0x5d7a5c, 0xcbc9c1, 0x6b3f3c], n = Math.round((2 * b - 3) / 2.3), w = (2 * b - 3) / n;
+    for (const x of bays) { q.rect(x - 5, -b + 1.4, 10, 2 * b - 2.8, 0x3b3f46, 3.6); for (let j = 0; j < n; j++) { const c = cs[Math.floor(R() * cs.length)], z = 7 + Math.floor(R() * 3) * 1.4; q.rect(x - 4.7, -b + 1.5 + j * w, 9.4, w - 0.35, (u, v) => Math.floor(u * 0.9 + 99) % 3 === 0 ? tone(c, -0.14) : c, z); } }
+  }
+  function tanker(q, l, b, bow, side, n) {
+    cargoHull(q, l, b, bow, side, 0x8a4a3c); const h = l / 2, x0 = -h + l * 0.24, x1 = h - bow * 0.8;
+    for (let i = 0; i <= n; i++) q.rect(x0 + (x1 - x0) * i / n, -b + 2.4, 0.7, 2 * b - 4.8, 0x743c31, 3.4);
+    for (const v of [-1.5, 0, 1.5]) q.line(x0 - 1, v, x1, v, 0.7, v ? 0xc9b7a6 : 0xe4dccf, 4.6); q.rect(x0 + (x1 - x0) * 0.46, -b + 2, 1, 2 * b - 4, 0xd8cdbe, 5); q.rect(x0 + (x1 - x0) * 0.5, -b + 2, 1, 2 * b - 4, 0xd8cdbe, 5);
+    for (const sd of [-1, 1]) { for (let i = 0; i < n; i++) q.disc(x0 + (x1 - x0) * (i + 0.5) / n, sd * b * 0.5, 0.9, 0xb9aea0, 4.4); q.line(x0 + (x1 - x0) * 0.48, sd * b * 0.34, x0 + (x1 - x0) * 0.48 + l * 0.1, sd * b * 0.42, 1, 0xe3bd58, 8); }
+    house(q, -h + l * 0.155, l * 0.1, 2 * b - 3); winch(q, h - bow * 0.5);
+  }
   const UNIT = {
-    // a landing craft: an open well with vehicles, the ramp ahead
-    boat: function (q) { q.poly([23, -7, 21, -8.6, -21, -8.6, -23, -6.5, -23, 6.5, -21, 8.6, 21, 8.6, 23, 7], OWN + 170, 3); q.rect(-21.4, -7.2, 43, 14.4, OWNER, 3.1); q.rect(-9, -5.8, 28, 11.6, 0x4d5563, 1.6); q.rect(19, -6.4, 3.4, 12.8, 0xaab3bf, 4); q.rect(-20, -5.8, 9, 11.6, 0xc3ccd6, 6); q.rect(-12.8, -4.4, 1.6, 8.8, K.navy, 6.2); q.tankV(12, -2.9, 0, 9.4, K.olive, 0); q.tankV(12, 2.9, 0, 9.4, K.oliveL, 0); q.truck(-1.5, -2.8, 0, K.olive, 10); q.truck(-1.5, 3, 0, K.oliveD, 10); },
-    trade0: function (q) { q.poly(hullPts(65, 9, 13, 0.86), OWNER, 3); q.poly(hullPts(62, 7.6, 12.6, 0.86), 0x9a6656, 3.1); q.rect(-30, -6.4, 9, 12.8, K.white, 10); q.rect(-22.6, -5.4, 1.4, 10.8, K.navy, 10.2); q.rect(-28, -2, 3.6, 4, OWNER, 13); for (let i = 0; i < 4; i++) { q.rect(-17 + i * 10, -5.4, 8.4, 10.8, 0xc9b48a, 5); q.rect(-17 + i * 10, -0.5, 8.4, 1, 0x9c8659, 5.2); } for (const x of [-8, 12]) { q.rect(x - 0.7, -4, 1.4, 8, K.yel, 11); } },
-    trade1: function (q) { q.freighter(0, 0, 0, 84, 0x9a3b34, 5, 5); q.poly(hullPts(84, 7.6, 13, 0.86), (u, v) => u < -37 && Math.abs(v) < 6 ? OWNER : -1, 4); },
-    trade2: function (q) { q.freighter(0, 0, 0, 112, 0x2f5d8a, 9, 6); q.poly(hullPts(112, 10.4, 18, 0.86), (u, v) => u < -49 && Math.abs(v) < 7 ? OWNER : -1, 4); },
+    // a landing craft (LCU): the ramp ahead, the open well with tanks and lorries, the wheelhouse aft on one side
+    boat: function (q) {
+      q.poly([23, -6.4, 21.4, -8.2, -19, -8.6, -22.4, -7, -23, -4, -23, 4, -22.4, 7, -19, 8.6, 21.4, 8.2, 23, 6.4], OWNER, 3); q.poly([22, -5.8, 20.6, -7.2, -18.6, -7.6, -21.4, -6.2, -22, -3.6, -22, 3.6, -21.4, 6.2, -18.6, 7.6, 20.6, 7.2, 22, 5.8], (u, v) => q.lit(0, v < 0 ? -1 : 1) > 0 ? 0xa9b4bf : 0x808c99, 3.1);
+      q.rect(-10.4, -5.6, 29, 11.2, 0x4b525c, 1.6); for (let i = 0; i < 5; i++) q.rect(-8 + i * 6, -5.6, 0.6, 11.2, 0x5a626d, 1.7); q.poly([18.6, -5.6, 21.8, -5, 21.8, 5, 18.6, 5.6], (u) => Math.floor(u) & 1 ? 0x8d98a4 : 0x77828e, 3.4);
+      q.rect(-20.6, -6, 9, 12, 0x6b7683, 3.4); q.rect(-18.6, -5.6, 6.6, 6, 0xaab5c0, 8); q.rect(-13.6, -5.2, 1.2, 5.2, K.navy, 8.2); q.rect(-17.6, -3.8, 2.4, 2.4, 0xd2d9e0, 11); q.disc(-17, 3.6, 1.5, 0x3e444d, 5); q.rect(-21, 3, 1.8, 2.6, OWNER, 4);
+      q.tankV(12.4, -2.8, 0, 9, K.olive, 0); q.tankV(12.4, 2.8, 0, 9, K.oliveL, 0); q.truck(0, -2.8, 0, K.olive, 9); q.truck(0, 2.8, 0, K.oliveD, 9);
+    },
+    // a coaster: a dark green hull, ribbed hatch covers, two cranes laid along the ship, the white house aft
+    trade0: function (q) {
+      cargoHull(q, 65, 6.6, 12, 0x35564c, 0x7a5648); q.rect(-16, -4.6, 41, 9.2, 0x5d676b, 4); for (const x of [-15, -1.4, 12.2]) for (let i = 0; i < 4; i++) q.rect(x + i * 3, -4, 2.5, 8, i & 1 ? 0xa4aca9 : 0x949d9b, 5.6);
+      for (const e of [[-2.6, 1], [11, -1]]) { q.rect(e[0] - 1.2, -1.6, 2.4, 3.2, 0xd9b04a, 9); q.line(e[0], e[1] * 1.2, e[0] + 11, e[1] * 2.6, 1.1, 0xe3bd58, 11); }
+      house(q, -23.6, 9, 10.6); winch(q, 27.6);
+    },
+    // a container ship (Panamax): bays right across the deck, the house aft
+    trade1: function (q) { cargoHull(q, 84, 7.4, 16, 0x26405e, 0x5f4d49); stacks(q, [-19, -8.4, 2.2, 12.8, 23.4], 7.4, 5); house(q, -29.6, 8, 13); winch(q, 34.4); },
+    // a large one of today: the bridge well ahead, the funnel far aft, stacks before, between and behind them
+    trade2: function (q) {
+      cargoHull(q, 112, 9, 20, 0x3a4048, 0x5f4d49); stacks(q, [-49, -29, -18.4, -7.8, 2.8, 26, 36.4], 9, 9); house(q, 16.6, 7, 16.6, true); q.rect(-38.6, -5, 7.4, 10, 0xd6dce0, 9); q.rect(-37, -2.8, 4.4, 5.6, OWNER, 14); q.rect(-36, -1.6, 2.4, 3.2, 0x2a2c33, 14.4); winch(q, 46.6);
+    },
+    // tankers (a merchant with oil aboard): the red deck with its pipes from end to end, the manifold and its cranes amidships
+    tank0: function (q) { tanker(q, 65, 6.8, 12, 0x2b3442, 5); }, tank1: function (q) { tanker(q, 84, 8, 15, 0x23303f, 7); }, tank2: function (q) { tanker(q, 112, 10.4, 18, 0x2a2f38, 9); },
     // a destroyer (Arleigh Burke): gun, launch cells, bridge, two funnels, the pad aft
     war0: function (q, bare) {
       hullOf(q, 79, 7.4, 26, 0.8); fore(q, 24, 3.3, 9); padOf(q, -31.4, 4.6); q.rect(-25, -5, 10, 10, 0xaab5c2, 6); q.rect(-25.4, -3.4, 1, 6.8, 0x5a6473, 6.1); cellsOf(q, -18.6, 6, 6, 6.2);
@@ -417,7 +465,7 @@ G.OBEN_FNS.push(function () {
       q.poly([20, 0, 17, -2.5, 8, -2.2, 8, 2.2, 17, 2.5], 0x6b7588, 6); q.rect(13, -5.4, 2.6, 10.8, 0x4a5262, 5); q.rect(10.6, -1.3, 2.8, 2.6, OWNER, 6.4);
       for (const e of O.TUBES) q.disc(e[0], e[1], 1.35, 0x7a8598, 2.3);
     },
-    war3: function (q, bare) { q.carrier(0, 0, 0, 144, 0); const k = 144 / 130; q.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], (u, v) => v > 9.6 * k || (u < -63 * k) || (u > 62.6 * k) || (v < -15.6 * k) ? OWNER : -1, 7); },
+    war3: function (q, bare) { q.carrier(0, 0, 0, 144, 0); const k = 144 / 130; q.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], (u, v) => v > 10.2 * k || (u < -64.1 * k) || (u > 63.4 * k) || (v < -16.8 * k) ? OWNER : -1, 7); },
     // an air defence cruiser (Ticonderoga): long rows of launch cells, flat radars, close-in guns
     war4: function (q, bare) { hullOf(q, 86, 8.4, 28, 0.8); fore(q, 27, 3.4, 9); for (const sd of [-1, 1]) rhib(q, -10, sd * 6.2); padOf(q, -36, 4.4); cellsOf(q, -23, 11, 9, 3); q.rect(-14.6, -5, 9, 10, 0xaab5c2, 8); q.rect(-12.6, -2.4, 5, 4.8, K.black, 8.2); bridgeOf(q, 5, 15, 12); q.rect(-1.6, -5.4, 2, 10.8, OWNER, 12.2); cellsOf(q, 20, 11, 8.4, 3); for (const x of [-3.6, 14]) q.disc(x, 0, 1.8, K.white, 13); if (!bare) q.turret(32, 0, 0, 0.8, 1); },
     // a radar ship (Howard O. Lorenzen): the domes
@@ -444,7 +492,7 @@ G.OBEN_FNS.push(function () {
     },
     // Zumwalt: a blade with a bow that cuts under, bare deck, one smooth house with slanting sides
     war0m5: function (q, bare) {
-      const c = 0x8d9aa9; q.poly([39.5, 0, 20, -4, 0, -7.6, -38, -7.6, -39.5, -5.6, -39.5, 5.6, -38, 7.6, 0, 7.6, 20, 4], OWN + 176, 2); q.poly([38, 0, 20, -3.2, 0, -6.8, -38, -6.8, -38, 6.8, 0, 6.8, 20, 3.2], OWNER, 2.1); q.poly([33, 0, 19, -2.1, 0, -5.4, -36.6, -5.4, -36.6, 5.4, 0, 5.4, 19, 2.1], 0x64717f, 2.2);
+      const c = 0x8d9aa9; q.poly([39.5, 0, 20, -4, 0, -7.6, -38, -7.6, -39.5, -5.6, -39.5, 5.6, -38, 7.6, 0, 7.6, 20, 4], OWNER, 2); q.poly([37, 0, 20, -3.1, 0, -6.6, -38, -6.6, -38, 6.6, 0, 6.6, 20, 3.1], (u, v) => q.lit(0, v < 0 ? -1 : 1) > 0 ? 0xaab5c0 : 0x7c8896, 2.1); q.rect(-37, -4, 1.8, 8, OWNER, 2.4); q.poly([33, 0, 19, -2.1, 0, -5.4, -36.6, -5.4, -36.6, 5.4, 0, 5.4, 19, 2.1], 0x64717f, 2.2);
       padOf(q, -29.6, 4.4); for (const sd of [-1, 1]) for (let i = 0; i < 7; i++) q.rect(-20 + i * 5.2, sd * 4.7 - 0.6, 3.4, 1.2, 0x8895a4, 2.5);
       q.poly([13, 0, 9, -3.4, -18, -4, -20.4, -2.6, -20.4, 2.6, -18, 4, 9, 3.4], c, 7); q.poly([9.6, 0, 6.6, -2.2, -13, -2.6, -13, 2.6, 6.6, 2.2], tone(c, 0.22), 12); q.poly([9.4, 0, 6.6, -2.2, 5.2, -2, 7.6, 0, 5.2, 2, 6.6, 2.2], K.navy, 12.3); q.rect(-11, -1.4, 5, 2.8, 0x6c7887, 12.4);
       if (!bare) for (const t of O.TURRETS.war0m5) q.turret(t[0], 0, t[1], t[2], 1);
@@ -679,8 +727,9 @@ G.OBEN_FNS.push(function () {
     return { px: out, w: W, h: H };
   };
   O.SMALL = SMALL;
+  // k: painted k times as fine, for ships and planes near by (27.12.2026)
   // one of them alone, turned by ang: the painter with it (finish it with { flat: true })
-  O.unit = function (kind, ang, bare) { const l = U[kind], n = 24 + 2 * Math.ceil((kind === 'recon' || kind === 'cargo' || kind.indexOf('bomber') === 0 || kind.indexOf('stealth') === 0 ? Math.max(l, 104) : l) * 0.53 + 3), q = new P(n, n); q.at(0, 0, ang, () => UNIT[kind](q, bare)); return q; };
+  O.unit = function (kind, ang, bare, k) { const l = U[kind], n = (k = k || 1) * (24 + 2 * Math.ceil((kind === 'recon' || kind === 'cargo' || kind.indexOf('bomber') === 0 || kind.indexOf('stealth') === 0 ? Math.max(l, 104) : l) * 0.53 + 3)), q = new P(n, n); q.k = k; q.a = k; q.at(0, 0, ang, () => UNIT[kind](q, bare)); return q; };
   O.small = function (kind, ang, arg) { if (kind === 'tel') { const q = new P(34, 34); q.at(0, 0, ang, () => q.tel(0, 0, 0, 25, arg)); return q; } if (kind === 'silo') { const q = new P(48, 34); q.silo(-7, 0, 13.5, arg); return q; } if (kind === 'wheel') { const q = new P(2 * arg + 26, 2 * arg + 26); q.carousel(0, 0, arg, ang); return q; } if (kind[0] === 'p' && kind[1] === 'f') { const q = new P(2 * arg + 4, 2 * arg + 4); q.puff(arg, +kind[2]); return q; } const m = SMALL[kind], e = kind === 'dish' || kind === 'jib' ? 18 : 6, q = new P(m[0] + 2 * e, m[0] + 2 * e); q.at(0, 0, ang, () => m[1](q)); return q; };
 });
 G.OBEN_FNS[0]();

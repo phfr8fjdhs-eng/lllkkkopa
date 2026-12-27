@@ -37,7 +37,30 @@
   let log = [], of = null;
   V.note = function (g, h) {
     if (of !== g.opts.seed + ':' + h.id || (log.length && log[log.length - 1][0] > g.ticks)) { of = g.opts.seed + ':' + h.id; log = []; }
-    if (!log.length || g.ticks - log[log.length - 1][0] >= 100) { log.push([g.ticks, (h.income || 0) * 60]); if (log.length > 900) log = log.filter(function (e, i) { return i % 2 === 0; }); }
+    if (!log.length || g.ticks - log[log.length - 1][0] >= 100) { log.push([g.ticks, (h.income || 0) * 60, h.troops, g.maxTroops(h), g.inWar(h) ? 1 : 0]); if (log.length > 900) log = log.filter(function (e, i) { return i % 2 === 0; }); }
+  };
+  // What a war did to the people (27.12.2026, Lenno: «statistics of the population after a war, under Finanzen»): soldiers and
+  // the room the towns have for them, the wars as red bands, and for each of the last wars what was there before and after
+  V.people = function (g, h) {
+    css(); const m = h.wst || {}, wars = Object.keys(m).map(Number).filter(function (i) { return g.players[i] && m[i].lost + m[i].kill > 1; }).sort(function (a, b) { return m[b].at - m[a].at; }), T = G.fmtTroops;
+    let dead = 0, kill = 0; for (const i of wars) { dead += m[i].lost; kill += m[i].kill; }
+    const max = g.maxTroops(h); let s = '<h3>Bevölkerung</h3><div class="wr"><span>' + G.ui.svg('troops', 18) + 'Soldaten</span><b>' + T(h.troops) + '</b><small>Platz in deinen Städten: ' + T(max) + '. Mehr Städte, mehr Platz.</small></div>';
+    if (log.length > 3) {
+      const W = 560, H = 130, L = 58, B = 6, t0 = log[0][0], t1 = Math.max(t0 + 600, log[log.length - 1][0]); let hi = 1; for (const e of log) hi = Math.max(hi, e[2], e[3]);
+      const X = function (t) { return L + (W - L - 8) * (t - t0) / (t1 - t0); }, Y = function (v) { return H - B - (H - B - 12) * v / hi; }, line = function (k) { return log.map(function (e) { return X(e[0]).toFixed(1) + ',' + Y(e[k]).toFixed(1); }).join(' '); };
+      s += '<svg class="ivC" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Verlauf deiner Soldaten">';
+      for (let i = 0; i < log.length; i++) if (log[i][4]) { let j = i; while (j + 1 < log.length && log[j + 1][4]) j++; const x = X(log[i][0]), x1 = X(log[Math.min(j + 1, log.length - 1)][0]); s += '<rect x="' + x.toFixed(1) + '" y="4" width="' + Math.max(2, x1 - x).toFixed(1) + '" height="' + (H - B - 4) + '" fill="rgba(255,110,96,.16)"/>'; i = j; }
+      for (const v of [0, hi]) s += '<path d="M' + L + ' ' + Y(v).toFixed(1) + 'H' + (W - 8) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (Y(v) + (v ? 4 : 0)).toFixed(1) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + T(v) + '</text>';
+      s += '<polyline fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4" points="' + line(3) + '"/><polyline fill="none" stroke="#58b4ff" stroke-width="2.4" stroke-linejoin="round" points="' + line(2) + '"/></svg><p class="notes"><b style="color:#58b4ff">Blau</b>: Soldaten. Gestrichelt: Platz in den Städten. Rot hinterlegt: Krieg.</p>';
+    }
+    if (!wars.length) return s;
+    s += '<div class="wr"><span>' + G.ui.svg('sword', 18) + 'Gefallen in allen Kriegen</span><b class="neg">' + T(dead) + '</b><small>Beim Gegner: ' + T(kill) + '</small></div>';
+    const near = function (t) { let b = null; for (const e of log) if (!b || Math.abs(e[0] - t) < Math.abs(b[0] - t)) b = e; return b; };
+    for (const i of wars.slice(0, 5)) {
+      const r = m[i], q = g.players[i], a = near(r.t), b = near(r.at), live = g.atWar(h, q), d = a && b && b[0] > a[0] ? b[3] - a[3] : 0;
+      s += '<div class="wr"><span>' + (live ? 'Krieg gegen ' : 'Nach dem Krieg gegen ') + G.ui.esc(q.name) + '</span><b class="neg">−' + T(r.lost) + '</b><small>Er verlor ' + T(r.kill) + '. Gekostet hat es dich ' + fmt(r.gold) + ' Gold' + (a && b && b[0] > a[0] ? '. Soldaten vorher ' + T(a[2]) + ', ' + (live ? 'jetzt ' + T(h.troops) : 'nachher ' + T(b[2])) + (Math.abs(d) > max * 0.01 ? ', Platz in den Städten ' + (d < 0 ? '−' : '+') + T(Math.abs(d)) : '') : '') + '.</small></div>';
+    }
+    return s;
   };
   V.curve = function (g) {
     css(); if (log.length < 4) return '';

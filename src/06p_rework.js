@@ -42,6 +42,8 @@
   function keep(k, cv, f, meta) { const old = KEEP.get(k); if (old) drop(k, old); const e = { cv: cv, f: f, w: cv.width * f, h: cv.height * f, meta: meta, seen: FRAME, bytes: cv.width * cv.height * 4, sh: null }; KEEP.set(k, e); BYTES += e.bytes; made++; return e; }
   W.stats = function () { return { made: made, kept: KEEP.size, mb: BYTES / 1e6, open: OPEN.size }; };
   // the size for d device pixels per picture pixel: 0 full, 1 half, 2 a quarter, 3 an eighth
+  // ships and planes near by are painted twice as fine and, up to a certain size, shrunk again: soft edges, no steps (27.12.2026)
+  function sizeOf(d) { return d >= 1.35 ? -1 : sizeFor(d); }
   function sizeFor(d) { return d >= 0.7 ? 0 : d >= 0.35 ? 1 : d >= 0.17 ? 2 : 3; }
   const ownKey = function (p) { return p ? p.id + ':' + ((p.r << 16) | (p.g << 8) | p.b) : ''; };
   function canvasOf(px, w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return cv; }
@@ -119,7 +121,7 @@
       for (let i = 1; i < 5; i++) for (const s of [i, -i]) { const k = name + ':' + ((dir + s + n) % n) + ':' + (arg === undefined ? '' : arg) + ':' + lv + ':' + ownKey(p), q = KEEP.get(k); if (q) return touch(k, q); }
       if (spent > 3 * BUDGET) return null;
     }
-    const t0 = perf.now(), a = dir / n * TAU, q = O.UNITS[name] ? O.unit(name, a, arg !== 'full') : O.small(name, a, arg), px = O.shrink(q.finish(p ? [p.r, p.g, p.b] : null, { flat: flat }), q.w, q.h, 1 << lv), r = keep(key, canvasOf(px.px, px.w, px.h), 1 << lv, null); r.a = a;
+    const t0 = perf.now(), a = dir / n * TAU, unit = O.UNITS[name], fine = unit && lv < 1 ? 2 : 1, q = unit ? O.unit(name, a, arg !== 'full', fine) : O.small(name, a, arg), f = lv < 0 ? 0.5 : 1 << lv, px = O.shrink(q.finish(p ? [p.r, p.g, p.b] : null, { flat: flat }), q.w, q.h, f * fine), r = keep(key, canvasOf(px.px, px.w, px.h), f, null); r.a = a;
     spent += perf.now() - t0;
     return r;
   }
@@ -130,11 +132,12 @@
     return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a });
   }
   const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1, cas: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
+  let OIL = false;   // the merchant that is just being drawn has oil aboard: a tanker
   let GAME = null, MK = 0;   // the model of the warship that is just being drawn (u.mk), 0: the common picture
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
-    const l = O.UNITS[kind]; if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
+    if (OIL) kind = 'tank' + kind[5]; const l = O.UNITS[kind]; if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
     if (sh === 1) return true;   // on the water: in the picture
-    const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeFor(U * dpr), undefined, !!FLY[kind]);
+    const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeOf(U * dpr), undefined, !!FLY[kind]);
     if (!e) return false;
     blitTo(ctx, sh ? shadeOf(e) : e, x, y, U, dpr, a);
     return true;
@@ -198,7 +201,7 @@
   W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
     GAME = g; const far = farOf(zz), al0 = ctx.globalAlpha;
     if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
-    MK = g.eco && u.type === UT.WARSHIP && u.cls < 4 ? u.mk || 1 : 0; const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u); MK = 0; const l = O.UNITS[kind], U = L / l, d = U * dpr;
+    MK = g.eco && u.type === UT.WARSHIP && u.cls < 4 ? u.mk || 1 : 0; OIL = u.type === UT.TRADE && u.good === 'oel'; const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u); MK = 0; OIL = false; const l = O.UNITS[kind], U = L / l, d = U * dpr;
     if (u.type !== UT.WARSHIP) return L;
     const S0 = state(u), up0 = d > (S0.up ? 0.33 : 0.37); if (up0 !== S0.up) { S0.up = up0; S0.upAt = now; }   // what moves on it fades in and out, it does not pop up
     const lf = up0 ? Math.min(1, (now - S0.upAt) / 300) : 1 - (now - S0.upAt) / 300; if (!(lf > 0)) return L; ctx.globalAlpha *= lf * R.dim;
