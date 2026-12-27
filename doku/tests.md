@@ -55,6 +55,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 | `waffen.js [zahl]` | «Rework»: jede Waffe gegen ihre Antwort, Luftkampf, Ausrüstung, Aufgaben der Jäger (nichts startet ohne Befehl, kreisen, höchstens zwei zur Abwehr), Schiffe auf Gebäude, Antworten der Nationen, Posten anderer Reiche richtig gemalt |
 | `verband.js` | «Langes Spiel»: Abfangjäger gegen Bomber (nur im Umkreis, nur mit Forschung, wieder nach Hause), Schiffe folgen einem Schiff (Abstand, neuer Führer, kein Kreis, Führer weg, unsinnige Befehle) |
 | `schiffe.js` | «Langes Spiel», wie Schiffe fahren: kein Hin und Her auf Posten, Träger und U-Boot liegen still, Abstand im Verband, acht Schiffe an einem Ziel nebeneinander, gezeigt nie seitwärts |
+| `kueste.js` | «Rework», Schiffe an der Küste auf der Erde: vier Häfen, springt ein gezeigtes Schiff oder fährt es zu schnell (etwa 40 s) |
 | `seegang.js` | «Rework», wie die gezeigten Schiffe fahren, sechs Lagen: ineinander, seitwärts, auf der Stelle, Schwanken, pro Schiff und Minute |
 | `fahrt.js` | «Rework», Wege der Schiffe (`src/06r_fahrt.js`): Enden bleiben, nie über Land, kein Sprung, kein Nicken auf schrägem Weg, Drehung nie schneller als erlaubt |
 | `abwehr.js` | Flugabwehr: Der gezeigte Kreis (`samReach`) stimmt für jede Abwehr, Waffe und Forschung mit dem echten Abfangen überein |

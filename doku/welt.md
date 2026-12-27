@@ -92,7 +92,9 @@ Auf der ganzen Erde liegen Gebiete (`map.sites`, aus den echten Vorkommen der L�
 Woher das kommt: In echten Kriegen entscheiden vor allem die Kräfte im Verhältnis zum Gegner, dazu Nachschub, Hauptstadt und Wille (Quellen unten).
 
 ## Luft
-- **Flugzeuge kaufen** (`buyPlane`): Jäger 1,5 Mio, Bomber 3, Tarnbomber 15, Aufklärer 0,6. Zwei Plätze pro Flugplatzstufe, vier auf einem Träger. Verlegen, zum halben Preis verkaufen oder einem Verbündeten schenken. Ein Einsatz kostet nur noch Öl.
+- **Hangar** (Fenster «Wirtschaft», Seite «Hangar», `hangar` in `src/07e_welt.js`; Szenen 323 und 325): jeder Flugplatz und jeder Träger mit seinen Flugzeugen, getrennt nach Modell (`u.mix`, `planesAt`). «Losschicken» nimmt genau dieses Modell, «Verlegen» bringt es auf einen anderen Flugplatz oder Träger, die Reichweite zählt ab dort.
+- **Kaufen** (`buyPlane`): jedes erforschte Modell, nicht nur das neuste. Ein alter Jet kostet weniger, auch im **Unterhalt**: 1 % des Preises pro Minute (`keep`, `keepOf`). Zwei Plätze pro Flugplatzstufe. Auf Träger passen nur Jäger und Aufklärer (`deckWhy`).
+- **Wer wofür:** F-4 billig, F-16 wendig, F-15 Jagdbomber (trägt am meisten, trifft auch tief im Land), F-22 für den Luftkampf. F-117 für einzelne Ziele an der Flugabwehr vorbei, B-2 für die tiefsten. Bomber sind die billige Wahl gegen Ziele ohne Abwehr. Reichweite und Ladung pro Modell: `deep`, `load`, `far`, `bombs`. Die Tabelle «Was hilft gegen was» steht unten im Hangar.
 - **Langsamer, weniger weit** (von Lenno erlaubt): Reichweite `airR` 330, Tempo siehe `speed`. Ein Jäger braucht 3 Sekunden bis zum Abheben, dafür trifft seine Rakete auf 18 Felder (`aam`, vorher 5).
 - **Flugabwehr:** holt jeden Marschflugkörper herunter, der durch ihren Kreis fliegt, solange sie Schüsse hat: 4 pro Stufe, nachladen 6 Sekunden. Dazu Bomber, Aufklärer und Kurzstreckenraketen. Tarnbomber sieht sie erst ab einem Viertel ihrer Reichweite. Gegen Atomraketen hilft die Raketenabwehr.
 
@@ -102,7 +104,7 @@ Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tr
 - **Linien statt Baum** (`G.LINES`): 24 Linien mit zusammen 102 Stufen in fünf Gruppen (Wirtschaft, Land, Luft, See, Raketen und Abwehr). Eine Linie hat 2 bis 5 Stufen, eine nach der anderen. Es gibt keine Verbindungen quer und kein «entweder oder». Spezialisiert wird, weil Zeit und Gold nicht für alles reichen.
 - **Preis** pro Stufe nach Zeitabschnitt: 0,25 / 1 / 4 / 12 / 35 Mio (`S_.gold`), mal das Gewicht der Linie. 8 % billiger pro Reich, das sie schon hat, höchstens 60 %.
 - **Modelle:** Panzer, Jäger, Bomber, Tarnbomber und die vier Schiffsarten haben Namen (F-4, F-16, F-15, F-22, F-47). Die Forschung schaltet ein Modell nur frei. Neu Gekauftes ist gleich das neuste Modell und kostet 35 % mehr pro Stufe.
-- **Umrüsten** (`refit`): Alte Flugzeuge am Flugplatz, Schiffe in der Nähe eines eigenen Hafens, Panzer in der Fabrik oder unter «Armee». Preis: der Unterschied mal 1,1. Auf einem Flugplatz hat eine Art immer ein Modell; kommen Flugzeuge mit einem anderen dazu, gilt der abgerundete Durchschnitt.
+- **Umrüsten** (`refit`): Alte Flugzeuge am Flugplatz, Schiffe in der Nähe eines eigenen Hafens, Panzer in der Fabrik oder unter «Armee». Preis: der Unterschied mal 1,1. Auf einem Flugplatz stehen verschiedene Modelle nebeneinander.
 - **Was ein Modell bringt**, pro Stufe: Schiffe 20 % mehr Rumpf, 15 % mehr Schaden, 6 % schneller, Schlachtschiffe 8 % weiter. Jäger 12 % weitere Raketen, Bomber 15 % härter, Panzer 12 % stärker. Dazu kommt Neues an festen Stufen (`ABLE`): Sonar, Flugabwehr an Bord, Raketen-U-Boot, Störsender.
 
 ## Der Baum auf dem ganzen Bildschirm (`src/07f_baum.js`, Plan 8, Schritt 1)
@@ -138,11 +140,13 @@ Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht».
 | F-47 | 1,6 | 1 | laut US-Luftwaffe rund 1000 Seemeilen Einsatzradius ([TWZ](https://www.twz.com/air/f-47-now-has-an-officially-stated-combat-radius-of-1000-nautical-miles)) |
 
 - Die Reichweite gilt beim Abfangen, Angreifen und auf Patrouille, die Kreise am Flugplatz zeigen sie. Die Verhältnisse sind gerundet und fürs Spiel gewählt.
-- **Angreifen:** Jäger wählen, Ziel antippen (oder das Schiff antippen und «Jäger schicken»). Schiffe trifft jeder, auch Truppenboote und Händler. Gebäude erst mit der Forschung «JDAM» und nur bis 70 % der Reichweite (`deep`), also an Küste und Grenze. Bomber fliegen 1,7-mal so weit (`bomb`).
+- **Angreifen:** Jäger wählen, Ziel antippen (oder das Schiff antippen und «Jäger schicken»). Schiffe trifft jeder, auch Truppenboote und Händler. Gebäude erst mit der Forschung «JDAM» und je nach Modell bis 70 bis 100 % der Reichweite (`deep`), am weitesten der F-15. Bomber fliegen 1,7-mal so weit (`bomb`).
 - **Kreisen** (`setPost`, `f.post`): Auf eine freie Stelle getippt, kreist dort immer ein Paar, solange Krieg ist. Bis 45 Felder darum herum (`cap.sup`) halten feindliche Gräben 30 % weniger, der eigene Angriff geht 12 % schneller, der des Gegners 12 % langsamer (`air`, `airOver`). Das Paar bekämpft Flugzeuge und sieht dort auch Tarnflugzeuge.
 - **Verteidigen, von selbst:** Höchstens zwei Jäger steigen auf (`guard`), wenn etwas auf eigenes Land, ein Schiff oder einen Flugplatz zufliegt, dazu ein Paar gegen ein Kriegsschiff näher als 45 Felder oder ein Truppenboot, das zu uns will (`autoStrike`). Am Flugplatz abschaltbar. Sonst startet nie etwas ohne Befehl.
 - **Luftkampf:** 30 % entscheidet die erste Rakete von weitem, sonst kurven die beiden 9 bis 14 s in grossen Bögen umeinander, dann stürzt einer ab. Wer gewinnt, steht am Anfang fest (`duelOdds`).
 - **Schiffe wehren sich** gegen anfliegende Raketen: ohne Ausrüstung mit der Kanone, mit «luft» mit eigenen Raketen, mit «laser» mit dem Laser. Die Abwehrrakete braucht Flugzeit, erst dann ist die andere weg. Vorbilder: [Phalanx](https://en.wikipedia.org/wiki/Phalanx_CIWS) und [SeaRAM](https://www.navy.mil/resources/fact-files/display-factfiles/article/2167555/searam-close-in-weapon-system-ciws-anti-ship-missile-defense-system/).
+- **Bomben und Raketen der Jäger** (27.12.2026, Szene 324): Der Jet lässt sie mindestens 12, 16 oder 20 Zehntelsekunden Flug vor dem Ziel los (`drop`), und sie fliegen etwa so schnell weiter wie er. Vorher liess er sie fast über dem Ziel los und sie hingen in der Luft.
+- **Tempo der Jäger** 0,56 statt 0,7 (`speed`), damit das Abfangen ruhig aussieht.
 - Schiffe auf Posten liegen still, Begleiter fahren keine Runden mehr.
 
 ## Der Krieg an Land (`src/04g_front.js`, Zahlen `G.FRONT`, Plan 8, Schritt 3)
@@ -163,6 +167,13 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 | Graben mit Haubitzen / mit A-10 / vorher bombardiert | 65 s / 64 s / 52 s |
 
 Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 70 Meter am Tag voran ([CSIS](https://www.csis.org/analysis/russias-battlefield-woes-ukraine), nur die Zusammenfassung gelesen), im offenen Land viel schneller. Im Spiel ist der Unterschied kleiner, damit ein Reich zu besiegen bleibt.
+
+### Was ein Krieg kostet (27.12.2026, Szene 325)
+Lenno: «Man überlegt sich, ob man einen Krieg macht, weil alles extrem teuer ist.» Alles steht auf der Seite «Finanzen».
+- **Bereitschaft** (`warKeep`, `mob`): 8 % des Einkommens beim ersten Gegner, 4 % für jeden weiteren, höchstens 20 %. Dazu wie bisher Truppen im Angriff, Öl, Kriegsmüdigkeit und jede Waffe.
+- **Jeder Schuss der Abwehr kostet** (`shotCost`), auch wenn das Gebäude längst steht: Abfangrakete einer Flugabwehr oder eines Schiffs am meisten, das Geschütz am wenigsten, der Laser nichts (`seaShot`).
+- **Geschütz:** kleiner Kreis, billig. Holt langsame und einfache Raketen, trifft aber nicht immer, die neusten Marschflugkörper nur halb so oft, Hyperschall nie.
+- **Berge:** Auf Hügeln reichen Flugabwehr und Radar 12 % weiter, auf Bergen 25 % (`high`, `highMul`). Der Hinweis steht beim Bauen.
 
 ## Handel, Druck und Preis des Krieges (`src/04h_handel.js`, Zahlen `G.HANDEL`, Plan 8, Schritt 4)
 Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder «Druck machen» (`src/07h_handel.js`).
@@ -212,7 +223,7 @@ Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
 - Besitzt ein Reich mehr als 10 % der Welt, gehen die Nachbarn gemeinsam gegen es los (`giant`).
 
 ## Bedienung
-Leiste oben: Einkommen, Vorräte, Panzer, Flugzeuge, Verträge. Ein Klick öffnet das Fenster mit vier Seiten: Finanzen, Güter, Handel, Armee. Ein Klick auf Fabrik, Flugplatz oder Hafen zeigt, was man dort wählen, kaufen und umrüsten kann. Shift + B zeigt, welches Gut auf Zügen, Schiffen und Flugzeugen unterwegs ist. Beim Bauen einer Fabrik sieht man die Kreise der Gebiete.
+Leiste oben: Einkommen, Vorräte, Panzer, Flugzeuge, Verträge. Ein Klick öffnet das Fenster mit den Seiten Finanzen, Investieren, Güter, Handel, Armee, Hangar und Krieg. Ein Klick auf Fabrik, Flugplatz oder Hafen zeigt, was man dort wählen, kaufen und umrüsten kann. Shift + B zeigt, welches Gut auf Zügen, Schiffen und Flugzeugen unterwegs ist. Beim Bauen einer Fabrik sieht man die Kreise der Gebiete.
 
 ## Gemessen
 Siehe `aenderungen.md` (Eintrag vom 26.12.2026), mit `node --max-old-space-size=4096 test/land.js 60 <startwert>`. Regeln: `node test/welt.js`.

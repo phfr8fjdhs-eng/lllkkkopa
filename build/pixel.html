@@ -6111,6 +6111,46 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 325, date: '27.12.2026', title: 'Rework: Krieg kostet laufend, und du kaufst auch ältere Jets', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Im Hangar kaufst du jedes Modell, das du erforscht hast: Der F-4 ist billig, auch im Unterhalt, der F-15 trägt Bomben tief ins Land, der F-117 kommt an der Flugabwehr vorbei. Krieg kostet jede Sekunde Geld, und jede Abfangrakete kostet auch. Das Geschütz schiesst am billigsten und holt einfache Raketen herunter, aber nicht alle, und Hyperschall nie. Auf Hügeln und Bergen reichen Flugabwehr und Radar weiter.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 70, 32, 6], [UT.CITY, 110, 22, 12], [UT.CITY, 190, 24, 10], [UT.SAM, 200, 34, 4], [UT.SAM, 176, 36, 4]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[UT.SILO, 190, 164, 8], [UT.FACTORY, 120, 164, 14], [UT.CITY, 230, 180, 10]] }],
+      allow: ALL, quest: none, cam: [150, 90, 5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {}; f.tech = {};
+        for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1', 'Ltarnb1', 'Lagm1', 'Lkanone1']) g.techDone(p, k); g.techDone(f, 'Lcruise1');
+        for (const u of p.units) if (u.type === UT.SAM && u.x < 190) u.cls = 3; g.declareWar(p, f);
+      }]],
+      loop: [4, 10, function (Q, k) {   // buys an old and a new one, sends the old one; then a missile comes in, which costs the defence its shots
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField), n = k % 3; if (!F) return; p.gold = 5e9; f.gold = 9e8;
+        if (n === 0) { g.buyPlane(p, F.id, UT.FIGHTER, 1); g.buyPlane(p, F.id, UT.FIGHTER, 3); g.buyPlane(p, F.id, UT.STEALTH, 1); }
+        else if (n === 1) Q.fire(f, UT.CRUISE, 190, 24);
+        else g.exec(p.id, { k: 'build', u: UT.STEALTH, t: g.levelTile(120, 164), s: F.id, m: 1 });
+      }]
+    },
+    {
+      n: 324, date: '27.12.2026', title: 'Rework: Bomben fallen aus dem Flugzeug, Abfangjäger fliegen ruhig', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Bomben und Raketen lösen sich jetzt sichtbar vom Jet, vom Bomber und vom Schiff und fliegen von dort zum Ziel. Abfangjäger fliegen langsamer und in weiten Bögen, jeder ein bisschen anders, und schiessen aus der Ferne. Auf Patrouille ziehen sie lange Bahnen. Schiffe springen an der Küste nicht mehr, und «Heimrufen» geht auch von weit weg.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 38, 10], [UT.CITY, 90, 26, 12], [UT.CITY, 200, 26, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[3.5, 180, 168, 10], [UT.CITY, 120, 158, 14], [UT.FACTORY, 150, 164, 14], [UT.CITY, 220, 176, 10]] }],
+      allow: ALL, quest: none, cam: [150, 110, 7],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.tech = {}; for (const k of ['Lzerst2', 'Lseel1', 'Lagm1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1', 'Ltarnb1']) g.techDone(q, k); }
+        const u = Q.ship(p, 118, 150, 0); if (u) { u.fit = 'land'; u.mk = 3; u.hp = g.shipFull(u); } g.declareWar(p, f);
+      }]],
+      loop: [3, 11, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], A = p.units.find(G.isField), B = f.units.find(G.isField), W = p.units.find(function (u) { return u.type === UT.WARSHIP; }), n = k % 4; if (!A || !B) return;
+        for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        p.gold = f.gold = 9e8; const T = f.units.find(function (u) { return u.type === UT.FACTORY; }); B.calm = 1;
+        if (n === 0) { g.putPlane(A, UT.BOMBER, 1); if (T) g.exec(p.id, { k: 'build', u: UT.BOMBER, t: T.tile, s: A.id, m: 1 }); }
+        else if (n === 1) { g.putPlane(A, UT.FIGHTER, 3); if (T) g.exec(p.id, { k: 'build', u: UT.FIGHTER, t: T.tile, s: A.id, m: 3 }); }
+        else if (n === 2) { while (g.planesAt(A, UT.FIGHTER)[3] < 2) g.putPlane(A, UT.FIGHTER, 3); g.putPlane(B, UT.BOMBER, 1); Q.fire(f, UT.BOMBER, 200, 26); }
+        else { const t = f.units.find(function (u) { return u.type === UT.CITY; }); if (W && t) g.fireAt(p, [W.id], t.tile); }
+      }]
+    },
+    {
       n: 323, date: '27.12.2026', title: 'Rework: Hangar, du siehst, welcher Jet wo steht', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Unten in der Gruppe «Flugzeuge» gibt es den «Hangar»: jeder Flugplatz mit seinen Jets und ihrer Reichweite. «Losschicken» nimmt genau diesen Jet, «Verlegen» bringt ihn auf einen anderen Flugplatz, von dort zählt dann die Reichweite. Jeder Jet behält sein Modell. In der Bauleiste steht der echte Name.',
       map: STRAIT,

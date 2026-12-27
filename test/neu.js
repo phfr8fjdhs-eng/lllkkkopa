@@ -11,6 +11,8 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   321: (g) => g.human.units.some((u) => u.type === UT.WARSHIP && u.cls === 5) && g.human.units.some((u) => u.type === UT.SAM && u.cls === 2 && u.built) && g.human.units.some((u) => u.type === UT.SAM && !u.cls && u.rad > 0),
+  325: (g, s) => { const p = g.human; if (p.units.some((u) => G.isField(u) && g.planesAt(u, UT.FIGHTER)[1] && g.planesAt(u, UT.FIGHTER)[3])) s.b = 1; for (const u of g.nukes) if (u.type === UT.STEALTH && u.mk === 1) s.t = 1; if ((p.finM && p.finM.mob || p.fin && p.fin.mob) < 0) s.m = 1; if ((p.finM && p.finM.shot || p.fin && p.fin.shot) < 0) s.s = 1; return !!(s.b && s.t && s.m && s.s); },
+  324: (g, s) => { s.w = s.w || new Set(); for (const u of g.nukes) { if (u.type === UT.BOMBER && u.leg !== 1) s.w.add('b' + u.owner.id); if (u.w && !u.delay) s.w.add(u.w); if (u.type === UT.FIGHTER && u.auto) s.w.add('i'); } return s.w.size >= 5; },
   323: (g, s) => { const F = g.human.units.filter(G.isField); if (F.length > 1) { if (g.planesAt(F[1], UT.FIGHTER)[2] === 1 && g.planesAt(F[1], UT.FIGHTER)[3] === 1) s.moved = 1; for (const u of g.nukes) if (u.type === UT.BOMBER && u.mk === 1 && u.leg !== 1) s.b = 1; } return !!s.moved && !!s.b; },
   320: (g, s) => { const f = g.lv.foes[0]; if (f.sanK > 0.1) s.k = 1; if (g.units.some((u) => u.type === UT.TRADE && u.captured) || f.shutK > 0) s.c = 1; return !!s.k && !!s.c; },
   319: (g) => g.human.inv && ['geld', 'energie', 'handel', 'technik'].filter((l) => g.human.inv[l] > 0).length >= 2,

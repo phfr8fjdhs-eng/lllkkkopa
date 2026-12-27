@@ -96,6 +96,18 @@ const pct = (v) => Math.round(v * 100) + ' %';
     ok(o.g.isShut(port) && port.shutBy === o.foe.id, 'ihre Flotte blockiert den Hafen des Gegners'); o.g.makePeace(o.foe, o.me); a.blockAt = 0; a.fleet(); ok(!o.foe.units.some((u) => u.block), 'nach dem Frieden zieht sie ab'); }
   { const o = start(7, '', ''), a = brain(o); o.g.attack(o.foe, o.me.id, 20000, -1); o.foe.income = 1; for (let i = 0; i < 12 && !o.foe.kw; i++) { a.pressT = 0; a.warK = 1; a.press(); } ok(o.foe.kw === 1, 'ein teurer Krieg bringt die Kriegswirtschaft'); }
 }
+{ // ---------- the hangar and what war costs (27.12.2026): every model for sale, upkeep, shots, heights
+  const o = start(12, 'Ljaeger2 Ljaeger3 Lbomber1 Lkanone1', ''), g = o.g, p = o.me, f = field(o, p, 150, 30, 0), c = ship(o, p, 150, 100, 3); p.gold = 1e9; g.hangar(c);
+  const price = (m) => { const a = p.gold, e = g.buyPlane(p, f.id, UT.FIGHTER, m); ok(!e, 'Modell ' + m + ' gekauft ' + (e || '')); return a - p.gold; }, a = price(1), b = price(3);
+  ok(a < b * 0.5 && g.planesAt(f, UT.FIGHTER)[1] === 1 && g.planesAt(f, UT.FIGHTER)[3] === 1, 'der F-4 kostet weniger als halb so viel wie der F-15, beide stehen da'); ok(g.keepOf(UT.FIGHTER, 1) < g.keepOf(UT.FIGHTER, 3) && g.keepOf(UT.FIGHTER, 1) > 0, 'und weniger Unterhalt');
+  g.buyPlane(p, f.id, UT.FIGHTER, 5); ok(!g.planesAt(f, UT.FIGHTER)[5] && g.planesAt(f, UT.FIGHTER)[3] === 2, 'ein Modell ohne Forschung gibt es nicht, man bekommt das beste, das man hat'); ok(!!g.deckWhy(c, UT.BOMBER) && !g.deckWhy(c, UT.FIGHTER), 'auf den Träger passen Jäger, keine Bomber');
+  p.income = 1e6; const w1 = g.warKeep(p); g.makePeace(p, o.foe); const w0 = g.warKeep(p); g.declareWar(p, o.foe); ok(!w0 && w1 > 0, 'im Krieg kostet die Bereitschaft laufend');
+  const gold = p.gold; g.shotCost(p, 5e5); ok(p.gold === gold - 5e5, 'ein Schuss der Abwehr kostet');
+  const t = 30 * g.W + 60, m0 = g.map.mag[t]; g.map.mag[t] = 25; const hi = g.highMul(t); g.map.mag[t] = 5; ok(hi > 1.2 && g.highMul(t) === 1, 'auf dem Berg reicht die Abwehr weiter'); g.map.mag[t] = m0;
+  // let go early enough to fly at the plane's pace, so that one sees it leave the plane
+  const tg = g.levelPlace(o.foe, UT.FACTORY, 150, 160, 10); p.tech.Lagm1 = 1; const j = g.raid(p, f, tg, 0); let shot = null; run(g, 900, () => { shot = shot || g.nukes.find((u) => u.by === j.id); return !shot; });
+  ok(shot && Math.abs(shot.speed / j.speed - 1) < 0.35, 'die Bombe fliegt etwa so schnell weiter wie der Jet (' + (shot ? (shot.speed / j.speed).toFixed(2) : '-') + ')');
+}
 { // ---------- radar: it leads the air defence in its circle, and a ship can carry one
   const o = start(11, '', ''), g = o.g, s = g.levelPlace(o.me, UT.SAM, 120, 30, 3); run(g, 20); const r0 = g.samRange(s); g.levelPlace(o.me, 4.7, 130, 30, 1); run(g, 20);
   ok(g.samRange(s) > r0 * 1.2, 'mit einem Radar daneben reicht die Flugabwehr weiter (' + r0 + ' → ' + g.samRange(s) + ')');

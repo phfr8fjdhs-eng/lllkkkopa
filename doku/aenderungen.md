@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Hangar, Kosten des Krieges, ruhige Jäger, Schiffe an der Küste (27.12.2026, Szenen 323 bis 325, nur mit «Rework»)
+Lenno nach dem Spielen: Es ruckelt am Anfang, bei Jets ist nicht klar, welcher wo steht, Schiffe springen an der Küste, Abfangjäger sind zu schnell und regelmässig, Bomben kommen nicht aus den Flugzeugen. Regeln in `welt.md` («Luft», «Was ein Krieg kostet»).
+- **Hangar:** Modelle pro Flugplatz, losschicken, verlegen, jedes erforschte Modell kaufen, Unterhalt.
+- **Krieg:** Bereitschaft, Kosten pro Schuss, billiges Geschütz, Vorteil auf Bergen.
+- **Schiffe springen nicht mehr** (`src/06r_fahrt.js`, `shore`, `along`): Nahe an Land zog das Bild das Schiff mit bis zu 46 Feldern pro Sekunde zum Weg der Simulation. Jetzt fährt es dort seinem geglätteten Weg nach (`test/kueste.js`: höchstens etwa 5,5).
+- **Heimruf über weite Wege** (`pathLane` in `src/03_game.js`): Die schnelle Wegsuche fand auf weiten Strecken nichts und sagte für immer «kein Weg». Jetzt übernimmt dann die gründliche.
+- **Abfangjäger** (`src/06q_flug.js`): höchstens 8 % schneller als ihr Reisetempo, Bögen doppelt so weit, Abstand, Seite und Bogen bei jedem anders; die Rakete macht den Rest. Patrouillen fliegen lange Bahnen statt enger Kreise.
+- **Bomben und Raketen** starten dort, wo das Flugzeug oder Schiff gezeichnet ist (`F.mouth`, `boxAt`); vorher am Ort der Simulation, der einige Felder daneben liegt. Bombenreihen sind grösser und fallen hinter das Flugzeug zurück, auch bei Tarnflugzeugen. Schiffsraketen verschwanden kurz vor dem Ziel (`shellAt`).
+- **Ruckeln am Anfang:** Es greifen etwa 880 Bots gleichzeitig an. Nah dran gingen dabei pro Tick rund 520 000 Kartenpunkte einzeln an die Grafikkarte, jetzt 150 000 in 27 statt 83 Portionen (`runsOf` in `src/06b_gl.js`). Weit weg ist es gleich geblieben. Nicht auf einem PC mit Grafikkarte geprüft.
+
 ## Echte Preise, Investitionen, Sanktionen, Radar (26.12.2026, Szenen 319 bis 321, nur mit «Rework»)
 Lenno: «Mach einfach geile Zahlen, wie in Real Life», am Anfang knapp, später steil, und das Geld soll nicht nur in Städte gehen. Regeln und Quellen in `welt.md` («Geld», «Investitionen»), Messung in `plan-8-eskalation.md`.
 - **Geld:** alles 20-mal grösser, Waffen etwa zum echten Preis, Städte werden immer schneller teurer.
