@@ -28,7 +28,7 @@ const page = 'file://' + (process.env.HTML ? path.resolve(process.env.HTML) : pa
   const host = await open(page + '?relay=' + encodeURIComponent(relay) + (process.env.HOST_LOCAL ? '&worker=0' : ''), 'host');
   await host.fill('#fName', 'Anna');
   // REWORK=1: the host chooses the switch «Rework», the guest gets it with the room (and flags are shown)
-  if (process.env.REWORK) await host.click('#fRework [data-re="1"]');
+  // 27.12.2026: «Rework» is always on in the pixel version, no button to press any more
   if (process.env.REWORK && await host.$('#fFlag')) { await host.click('[data-ftab=land]'); await host.click('[data-flag=CH]'); }
   await host.evaluate(() => { document.getElementById('fBots').value = 60; document.getElementById('fBots').dispatchEvent(new Event('input')); });
   await host.click('#fHost');
