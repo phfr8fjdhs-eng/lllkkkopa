@@ -4363,7 +4363,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   // ---------- sea routes, worked on a little every step ----------
   Game.prototype.requestPath = function (src, dst, cb, urgent, shy, near) {
-    const job = { src: src, dst: dst, cb: cb, shy: !!shy }, q = near ? this.nearQ : this.pathQ;
+    const job = { src: src, dst: dst, cb: cb, shy: !!shy, urgent: !!urgent }, q = near ? this.nearQ : this.pathQ;
     if (urgent) q.unshift(job); else q.push(job);
   };
   // Sea routes are worked out a slice per tick, in two lanes. A merchant's route across an ocean
@@ -4441,6 +4441,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         const job = this[slot];
         this[slot] = null;
         if (pf.state === 1) job.cb(pf.result());
+        // («Rework», 27.12.2026, Lenno: «calling ships home over a long way does not work»: the short lane searches a
+        // window round both ends. Where the way leads out of it, round Spain from Hamburg to Istanbul, the search ran
+        // dry and said «no way», for good; now the long lane takes it, an order of the player's first)
+        else if (this.rework && pf.cap) { if (job.urgent) this.pathQ.unshift(job); else this.pathQ.push(job); }
         else if (pf.gaveUp) this.pathQ.push(job);   // not a short hop: the long lane takes it
         else job.cb(null);
       }
@@ -11597,7 +11601,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!v.active || !v.built || v.type > UT.CLOAK || v.owner === u.owner || this.friendly(v.owner, u.owner)) continue;
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
-    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.eco ? this.mkMul(u, 'bomb') : this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
+    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.eco ? this.bombLoad(u) : this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     if (this.eco) this.cutRails(cx, cy, r * 0.7);
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
     if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');
@@ -16851,7 +16855,7 @@ void main() {
     } else if (t <= UT.CLOAK) {
       if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
       // what the building would cover: a defence post its stretch of border, an air defence its sky
-      const reach = t === UT.DEFENSE ? R.defense : RL && (t === UT.SAM || t === 4.5 || t === 4.3) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : t === 4.3 ? 3 : 0, owner: h }) : RL && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
+      const reach = t === UT.DEFENSE ? R.defense : RL && (t === UT.SAM || t === 4.5 || t === 4.3) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : t === 4.3 ? 3 : 0, owner: h, tile: gh.tile }) : RL && t === 4.7 ? g.radarRange({ level: 1, owner: h, tile: gh.tile }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
@@ -25326,9 +25330,11 @@ void main() {
       return;
     }
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
-      text: game.eco && G.isPlane(real(ghost.t).u) && c.silo && (c.ok || c.why === 'Zu wenig Gold') ? planeSays(c, real(ghost.t).u) + ' · ' + G.fmt(c.cost) : c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich',
+      text: game.eco && G.isPlane(real(ghost.t).u) && c.silo && (c.ok || c.why === 'Zu wenig Gold') ? planeSays(c, real(ghost.t).u) + ' · ' + G.fmt(c.cost) : c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : real(ghost.t).u === UT.SAM && game.eco ? highHint(tile) : '') : c.why || 'Hier nicht möglich',
       earn: c.ok || c.why === 'Zu wenig Gold' ? earnText(real(ghost.t).u, real(ghost.t).cls || 0, tile, null) : '' };   // too little gold: the price stays, in red
   }
+  // air defence and radar on high ground (src/04f_waffen.js, highMul)
+  function highHint(t) { const k = Math.round(100 * game.highMul(t)) - 100; return k > 0 ? (k > 20 ? ' · auf dem Berg ' : ' · auf dem Hügel ') + k + ' % weiter' : ' · in der Ebene'; }
   // a target by name: «Truppenboot von Dänemark»
   function goalName(u) { return (u.type === UT.WARSHIP ? G.SHIP_CLASS[u.cls || 0].name : u.type === UT.TRANSPORT ? 'Truppenboot' : u.type === UT.TRADE ? 'Handelsschiff' : (u.type === UT.SILO && u.cls ? 'Flugplatz' : G.UNAME[u.type].replace('\u00AD', ''))) + ' von ' + u.owner.name; }
   // The player's own finished building of the kind being placed, if the pointer is on it.

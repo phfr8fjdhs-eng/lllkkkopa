@@ -33,6 +33,7 @@
     store: 30e6, storeMin: 5,     // room: store + so many minutes of the own yield
     dealTicks: 6000,                 // a contract runs ten minutes, then again by itself
     // ---------- running costs (gold value of oil a minute, share of the price) ----------
+    keep: 0.01,                      // a plane costs a hundredth of its price a minute: crew, parts, hangar
     oilShip: 0.015, oilTank: 0.03, oilSortie: 1.5e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
@@ -188,7 +189,7 @@
       case UT.WARSHIP: return W_.ship[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, cls), type, cls);
       case UT.MINE: return this.px(G.LANG.mineCost);
     }
-    if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.bestMk(p, type), type);
+    if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.buyMk(p, type), type);
     return W_.arms[type] || 0;
   };
   // the material a thing is made of ('' none)
@@ -296,6 +297,7 @@
       for (const u of p.units) if (u.type === UT.WARSHIP) burn += W_.ship[u.cls || 0] * W_.oilShip;
       burn = (burn + (p.tank || 0) * W_.tank * W_.oilTank * (p.out.length ? 2 : 0.3)) * per * (this.has(p, 'sprit') ? 0.75 : 1);
       if (burn > 0) this.burnOil(p, burn);
+      { const k = this.airKeep(p) / 60; if (k > 0) this.spend(p, 'arms', Math.min(k, Math.max(0, p.gold))); }
       // what is over the room of the store is sold
       const st = bag(p), fl = flow(p);
       for (const k of STOCK) {
@@ -577,14 +579,19 @@
     return need && !this.has(p, need) && p.type === PT.HUMAN ? 'Braucht Forschung: ' + G.needName(this, need) : need && !this.has(p, need) ? 'Nicht möglich' : '';
   };
   Game.prototype.fieldBy = function (p, id) { for (const u of p.units) if (u.id === id && G.isField(u)) return u; return null; };
-  Game.prototype.buyPlane = function (p, id, type) {
+  // (mk: the model, any that is researched; 0: the newest)
+  Game.prototype.buyPlane = function (p, id, type, mk) { const g = this; return mk ? G.withModel(mk, function () { return g.buyNow(p, id, type); }) : this.buyNow(p, id, type); };
+  // What stands on a carrier: jets and scouts. The heavy ones need a long runway
+  G.onDeck = function (type) { return type === UT.FIGHTER || type === UT.RECON; };
+  Game.prototype.deckWhy = function (u, type) { return u.type === UT.WARSHIP && !G.onDeck(type) ? 'Zu gross für einen Träger' : ''; };
+  Game.prototype.buyNow = function (p, id, type) {
     const u = this.fieldBy(p, id), why = this.planeWhy(p, type);
     if (!u) return 'Kein eigener Flugplatz';
-    if (why) return why;
+    if (why || this.deckWhy(u, type)) return why || this.deckWhy(u, type);
     if (this.airCount(u) >= this.airSlots(u)) return 'Kein Platz mehr: Flugplatz ausbauen';
     const c = this.ecoCost(p, type);
     if (p.gold < c) return 'Zu wenig Gold';
-    this.ecoTake(p, type); this.spend(p, 'arms', c); this.putPlane(u, type, this.bestMk(p, type));
+    this.ecoTake(p, type); this.spend(p, 'arms', c); this.putPlane(u, type, this.buyMk(p, type));
     return '';
   };
   // Sell a plane (half the price), move it to another own field, or give it to an ally for `price` gold
@@ -595,6 +602,7 @@
     let q = null, v = null;
     for (const o of this.players) { if (!o || !o.alive || (o !== p && this.sendWhy(p, o))) continue; v = this.fieldBy(o, to); if (v) { q = o; break; } }
     if (!v || v === u) return 'Kein Flugplatz dort';
+    if (this.deckWhy(v, type)) return this.deckWhy(v, type);
     if (this.airCount(v) >= this.airSlots(v)) return 'Dort ist kein Platz';
     this.hangar(v);
     const f = this.newPlane(p, type, u, v.x, v.y); f.mk = this.takePlane(u, type, mk);        // it flies there and stays (tickPlane, leg 1)
@@ -607,7 +615,7 @@
   // to an ally without choosing the field: the first of its fields with room
   Game.prototype.sendPlane = function (p, id, type, q, mk) {
     const why = this.sendWhy(p, q); if (why) return why;
-    for (const v of q.units) if (G.isField(v) && this.airCount(v) < this.airSlots(v)) return this.movePlane(p, id, type, v.id, mk);
+    for (const v of q.units) if (G.isField(v) && !this.deckWhy(v, type) && this.airCount(v) < this.airSlots(v)) return this.movePlane(p, id, type, v.id, mk);
     return q.name + ' hat keinen Platz auf einem Flugplatz';
   };
   // A plane is back (tickPlane): it stands on its field again
@@ -627,7 +635,7 @@
       const d = (u.x - tx) * (u.x - tx) + (u.y - ty) * (u.y - ty), r = this.planeReach(u, type);
       if (d > r * r) { far = true; continue; }
       if (this.hangar(u)[type] > 0) { if (pick && u.id === pick) { best = u; bd = -1; } else if (d < bd) { bd = d; best = u; } }
-      else if (d < rd && this.airCount(u) < this.airSlots(u)) { rd = d; room = u; }
+      else if (d < rd && !this.deckWhy(u, type) && this.airCount(u) < this.airSlots(u)) { rd = d; room = u; }
     }
     res.cost = W_.oilSortie;
     const why = this.planeWhy(p, type);
@@ -670,7 +678,7 @@
   Game.prototype.ecoSeen = function (type, p) {
     return type === UT.SRBM ? W_.srbmSeen : type === UT.STEALTH ? W_.stealthSam : type === UT.BOMBER ? (p && this.lineLv(p, 'bomber') > 3 ? 0.7 : 1) : G.lowFly(type) ? W_.samSeen : 1;
   };
-  Game.prototype.ecoShot = function (u) { const p = u.owner, c = Math.min(Math.max(0, p.gold), u.cls ? W_.abmShot : W_.shot); if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'arms', c); };
+  Game.prototype.ecoShot = function (u) { this.shotCost(u.owner, u.cls ? W_.abmShot : W_.shot); };
   // Fighters: they go up for bombers and missiles that they can still meet, climb first, and fire from afar.
   Game.prototype.ecoField = function (f) {
     if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks || this.dry(f.owner)) return;
@@ -725,7 +733,7 @@
   Game.prototype.ecoExec = function (p, c, q) {
     switch (c.k) {
       case 'tank': return this.buyTanks(p, +c.n || 1);
-      case 'pbuy': return this.buyPlane(p, c.s | 0, c.u | 0);
+      case 'pbuy': return this.buyPlane(p, c.s | 0, c.u | 0, c.m | 0);
       case 'pmove': {
         let why = '', i = 0; const n = within(c.n | 0, 1, 40), mk = c.m | 0;   // n of one model at once: as many as fit
         for (; i < n && !why; i++) why = q ? this.sendPlane(p, c.s | 0, c.u | 0, q, mk) : this.movePlane(p, c.s | 0, c.u | 0, c.to | 0, mk);

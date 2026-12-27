@@ -1315,7 +1315,7 @@
       if (!v.active || !v.built || v.type > UT.CLOAK || v.owner === u.owner || this.friendly(v.owner, u.owner)) continue;
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
-    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.eco ? this.mkMul(u, 'bomb') : this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
+    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.eco ? this.bombLoad(u) : this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     if (this.eco) this.cutRails(cx, cy, r * 0.7);
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
     if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');

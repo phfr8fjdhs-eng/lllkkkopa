@@ -33,8 +33,8 @@
     ['panzer', 'Land', 'Panzer', 'troops', 1, 1, 1, [['Sherman', 'Der Panzer vom Start'], ['Patton', 'Wirkt 12 % stärker, hält länger'], ['M60', 'Nochmals 12 % stärker, hält länger'], ['Abrams', 'Nochmals 12 % stärker, hält länger'], ['Abrams X', 'Nochmals 12 % stärker, hält länger']]],
     ['schutz', 'Land', 'Zivilschutz', 'bunker', 2, 0, 0.8, [['Schutzräume', 'Städte: halber Schaden durch Bomben (Ausbau der Stadt)', ['schutz']], ['Tiefbunker', 'Schutzräume lassen nur 30 % des Schadens durch', ['schutz2']], ['Sirenen', 'Bedrohte Städte evakuieren von selbst', ['zivil']]]],
     ['jaeger', 'Luft', 'Jäger', 'recon', 1, 1, 1, [['F-4 Phantom', 'Der Jäger vom Start: schnell, aber träge in Kurven'], ['F-16', 'Der wendigste im Luftkampf, fliegt aber 10 % weniger weit'], ['F-15 Eagle', 'Fliegt 50 % weiter als der F-16, Raketen reichen weiter'], ['F-22 Raptor', 'Schnell und wendig, reicht fast so weit wie der F-15'], ['F-47', 'Fliegt am weitesten von allen und gewinnt fast jeden Luftkampf']]],
-    ['bomber', 'Luft', 'Bomber', 'bomber', 2, 0, 1.1, [['B-47', 'Bomber kaufen: Bomben auf Truppen und Gebäude', ['luft4']], ['B-52', 'Trifft 15 % härter, schneller'], ['B-1B Lancer', 'Nochmals härter und schneller'], ['Tu-160', 'Mit Störsender: die Flugabwehr sieht ihn später']]],
-    ['tarnb', 'Luft', 'Tarnbomber', 'stealth', 4, 0, 1.3, [['F-117 Nighthawk', 'Tarnbomber kaufen: die Flugabwehr sieht ihn kaum', ['tarnb']], ['B-2 Spirit', 'Trifft 15 % härter, schneller'], ['B-21 Raider', 'Trägt eine Atombombe, sobald du sie erforscht hast']]],
+    ['bomber', 'Luft', 'Bomber', 'bomber', 2, 0, 1.1, [['B-47', 'Bomber kaufen: Bomben auf Truppen und Gebäude', ['luft4']], ['B-52', 'Fliegt weiter als jeder andere Bomber, trägt mehr'], ['B-1B Lancer', 'Trägt mehr Bomben, schneller'], ['Tu-160', 'Trägt am meisten, mit Störsender: die Flugabwehr sieht ihn später']]],
+    ['tarnb', 'Luft', 'Tarnflugzeuge', 'stealth', 3, 0, 1.3, [['F-117 Nighthawk', 'Tarnjet für Bodenziele kaufen: wenige Bomben, aber die Flugabwehr sieht ihn kaum', ['tarnb']], ['B-2 Spirit', 'Grosser Tarnbomber: fliegt doppelt so weit, trägt doppelt so viel'], ['B-21 Raider', 'Trägt eine Atombombe, sobald du sie erforscht hast']]],
     ['platz', 'Luft', 'Flugplätze', 'airfield', 2, 0, 0.8, [['Aufklärer', 'Aufklärungsflugzeuge kaufen', ['reco']], ['Luftbrücke', 'Eingekesselte Truppen nahe am Flugplatz hungern nicht', ['luftbr']], ['Luftbetankung', 'Flugplätze reichen 1.5-mal so weit', ['luft3']]]],
     ['zerst', 'See', 'Zerstörer', 'warship', 1, 1, 1, [['Fletcher', 'Der Zerstörer vom Start'], ['Forrest Sherman', 'Mit Sonar: findet U-Boote. Stärker und schneller'], ['Spruance', 'Nochmals stärker und schneller'], ['Arleigh Burke', 'Nochmals stärker und schneller'], ['Zumwalt', 'Der beste Zerstörer der Welt']]],
     ['schlacht', 'See', 'Schlachtschiff', 'battleship', 1, 1, 1.1, [['Dreadnought', 'Das Schlachtschiff vom Start'], ['Bismarck', 'Mehr Panzer, härtere Granaten, schiesst weiter'], ['Yamato', 'Nochmals mehr Panzer, Kraft und Reichweite'], ['Iowa', 'Nochmals mehr Panzer, Kraft und Reichweite'], ['Arsenalschiff', 'Das stärkste Schiff der Welt']]],
@@ -77,7 +77,7 @@
     ['swega', 'See', 'Weg der Marine', 'carrier', 3, 0, 1, [['Trägerflotte', 'Träger kosten 25 % weniger und halten 25 % mehr aus']], { n: ['Lwerft1'], or: 'sweg' }],
     ['swegb', 'See', 'Weg der Marine', 'sub', 3, 0, 1, [['Wolfsrudel', 'U-Boote kosten 30 % weniger und sind schwerer zu finden']], { n: ['Luboot1'], or: 'sweg' }],
     ['spaeh', 'Raketen', 'Grenzspäher', 'recon', 1, 0, 0.6, [['Grenzspäher', 'Meldet, wenn ein Nachbar einen Angriff auf dich vorbereitet']], { vs: 'Überraschungsangriffe' }],
-    ['kanone', 'Raketen', 'Flugabwehrkanone', 'sam', 2, 0, 1, [['Skyranger', 'Kanone gegen nahe Ziele bauen: schnell aufgestellt, wieder einzusammeln', ['kanone']], ['Skynex', 'Reicht 30 % weiter und schiesst öfter'], ['Airburst', 'Jeder Schuss trifft, auch schnelle Raketen']], { vs: 'Jäger, Raketen und A-10 an der Front, bei Häfen und Basen', buy: 'Bauleiste: Gebäude' }],
+    ['kanone', 'Raketen', 'Flugabwehrkanone', 'sam', 2, 0, 1, [['Skyranger', 'Kanone gegen nahe Ziele bauen: schnell aufgestellt, wieder einzusammeln', ['kanone']], ['Skynex', 'Reicht 30 % weiter und schiesst öfter'], ['Airburst', 'Trifft doppelt so oft, auch Kurzstreckenraketen']], { vs: 'Jäger, Raketen und A-10 an der Front, bei Häfen und Basen', buy: 'Bauleiste: Gebäude' }],
     ['strahl', 'Raketen', 'Laserabwehr', 'sam', 5, 0, 1.2, [['Iron Beam', 'Kanonen schiessen mit Laser: kostet nichts, holt auch Hyperschall']], { n: ['Lkanone2'], vs: 'Hyperschall und viele Raketen auf einmal' }],
     ['tiefr', 'Raketen', 'Tiefenradar', 'radar', 4, 0, 1, [['Tiefenradar', 'Dein Radar sieht Tarnflugzeuge: die Abwehr trifft sie wieder']], { n: ['Lradar3'], vs: 'Tarnbomber und Tarnjäger' }],
     ['rwega', 'Raketen', 'Weg der Raketen', 'cruise', 3, 0, 1, [['Erstschlag', 'Raketen kosten 20 % weniger, Silos laden 25 % schneller']], { n: ['Lcruise2'], or: 'rweg' }],
@@ -182,7 +182,16 @@
       const l = this.planesAt(u, type); if (want && l[want]) return want;
       for (let i = 5; i > 0; i--) if (l[i]) return i;
     }
-    return u.airOut && u.amk && u.amk[type] || this.bestMk(u.owner, type);
+    return !want && u.airOut && u.amk && u.amk[type] || this.buyMk(u.owner, type);
+  };
+  // the model that is bought: the one asked for, if it is researched, else the newest
+  Game.prototype.buyMk = function (p, type) { const b = this.bestMk(p, type); return want ? Math.min(want, b) : b; };
+  // What the planes of p cost a minute (gold), by their models; of one model alone: keepOf
+  Game.prototype.keepOf = function (type, mk) { return W_.plane[type] * G.mkCost(mk, type) * W_.keep; };
+  Game.prototype.airKeep = function (p) {
+    let s = 0; if (p.type === PT.HUMAN && this.opts.infiniteGold) return 0;
+    for (const u of p.units) if (u.air && G.isField(u)) for (const k of G.AIR_KINDS) if (u.air[k] > 0) { const l = this.planesAt(u, k); for (let i = 1; i < 6; i++) if (l[i]) s += l[i] * this.keepOf(k, i); }
+    return s;
   };
   Game.prototype.tankMk = function (p) { return (p.tank || 0) >= 0.5 && p.tmk || this.bestMk(p, 'tank'); };
   const setMix = function (u, type, l) { const m = u.mix || (u.mix = {}); for (let i = 1; i < 6; i++) { if (l[i]) m[type * 10 + i] = l[i]; else delete m[type * 10 + i]; } };

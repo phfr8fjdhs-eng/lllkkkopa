@@ -2544,9 +2544,11 @@
       return;
     }
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
-      text: game.eco && G.isPlane(real(ghost.t).u) && c.silo && (c.ok || c.why === 'Zu wenig Gold') ? planeSays(c, real(ghost.t).u) + ' · ' + G.fmt(c.cost) : c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich',
+      text: game.eco && G.isPlane(real(ghost.t).u) && c.silo && (c.ok || c.why === 'Zu wenig Gold') ? planeSays(c, real(ghost.t).u) + ' · ' + G.fmt(c.cost) : c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : real(ghost.t).u === UT.SAM && game.eco ? highHint(tile) : '') : c.why || 'Hier nicht möglich',
       earn: c.ok || c.why === 'Zu wenig Gold' ? earnText(real(ghost.t).u, real(ghost.t).cls || 0, tile, null) : '' };   // too little gold: the price stays, in red
   }
+  // air defence and radar on high ground (src/04f_waffen.js, highMul)
+  function highHint(t) { const k = Math.round(100 * game.highMul(t)) - 100; return k > 0 ? (k > 20 ? ' · auf dem Berg ' : ' · auf dem Hügel ') + k + ' % weiter' : ' · in der Ebene'; }
   // a target by name: «Truppenboot von Dänemark»
   function goalName(u) { return (u.type === UT.WARSHIP ? G.SHIP_CLASS[u.cls || 0].name : u.type === UT.TRANSPORT ? 'Truppenboot' : u.type === UT.TRADE ? 'Handelsschiff' : (u.type === UT.SILO && u.cls ? 'Flugplatz' : G.UNAME[u.type].replace('\u00AD', ''))) + ' von ' + u.owner.name; }
   // The player's own finished building of the kind being placed, if the pointer is on it.

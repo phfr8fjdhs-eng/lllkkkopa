@@ -22,6 +22,9 @@
     ask: 300,                        // ticks before the same demand can be made again
     tribute: 0.15,                   // gold: the share of its income a beaten realm pays
     steel: 0.25,                     // steel an attack uses up, as a share of what it costs
+    // 27.12.2026 (Lenno: «so that not simply every war is worth it»): a country at war pays for it every second, fighting or
+    // not: soldiers called up, supplies, ships and planes in readiness. Shares of its income: the first enemy, each further, at most
+    mob: [0.08, 0.04, 0.2],
     tire: 80, rest: 0.015, tired: 0.3,   // weariness: per army lost, healing a tick x 10, the share of the taxes it can take
     kw: { less: 0.25, arms: 0.8, war: 0.75, steel: 0.5, move: 60 },
     // (kw.move: changing over costs so many seconds of the income)
@@ -327,11 +330,14 @@
   };
   // no steel for shells: the attack bleeds
   Game.prototype.ecoFront = function (at) { front0.call(this, at); if (at.wl && at.a.shellDry > this.ticks) at.wl *= 1.2; };
+  // what being at war costs p a second
+  Game.prototype.warKeep = function (p) { let n = 0; if (p.war) for (const k in p.war) { const q = this.players[k]; if (q && q.alive) n++; } return n ? (p.income || 0) * Math.min(H_.mob[2], H_.mob[0] + H_.mob[1] * (n - 1)) : 0; };
   Game.prototype.homeTick = function () {
     for (const p of this.players) {
       if (!p || !p.alive || p.type === PT.BOT) continue;
       if (p.tireN) { p.tireN -= H_.rest * 10; if (p.tireN < 0) p.tireN = 0; }
       if (this.ticks % 100 === 4 && p.hurt) for (const k in p.hurt) { p.hurt[k] = Math.round(p.hurt[k] * H_.fade * 1e4) / 1e4; if (p.hurt[k] < 0.004) delete p.hurt[k]; }
+      const mob = this.warKeep(p); if (mob > 0 && !(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'mob', Math.min(Math.max(0, p.gold), mob));
       let need = 0; for (const a of p.out) if (a.active && a.tid && this.players[a.tid].type !== PT.BOT) need += this.ecoWarCost(a.troops, this.players[a.tid], p);
       if (!(need > 0) || !p.st || (p.type === PT.HUMAN && this.opts.infiniteGold)) continue;
       need *= H_.steel * (p.kw ? H_.kw.steel : 1);
