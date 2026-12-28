@@ -347,6 +347,7 @@
   };
   // Why p may not fire this weapon now ('' if he may): nuclear weapons only late in the game.
   Game.prototype.weaponWhy = function (p, type) {
+    if (type === UT.CAS && !this.eco) return 'Gibt es hier nicht';   // the A-10 came with «Rework»
     const need = this.techFor(type, 0);
     if (need && p.type === PT.HUMAN && !this.has(p, need)) return 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[need].name);
     if (this.eco) return '';   // no clock: the price of the research and of the bomb decide
