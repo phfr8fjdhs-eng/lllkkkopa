@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Meerengen und Truppenboote (28.12.2026, «Rework», Szene 339)
+Lenno, mit Bild: «hier wieder grafik buggs, schau rechts habe ich grenze und oben plötzlich land verloren, solche dinge müssen komplett raus», «transportschiffe buggen jetzt, die kommen nicht mal an und der pixel ist schon da». Auf main und auf dem Branch nachgestellt.
+- **Feld am anderen Ufer:** Ein Stück von 4 × 4 Feldern hat einen Besitzer. An schmalen Meerengen lag es auf beiden Ufern, wer es nahm, bekam drüben ein Feld dazu. Auf der Erde 535 Stücke. `G.oneBank` (`src/01_map.js`) lässt in so einem Stück nur das grössere Ufer stehen, der Rest wird Meer (1415 Felder der Erde, samt Inselchen, die dabei unter die kleinste Grösse fallen). Nur mit «Rework».
+- **Verlorenes Land, das keines war:** Das Bild rundet die Grenze über mehrere Stücke und mischte dabei beide Ufer. Ein Streifen der eigenen Küste hatte die Farbe von drüben, davor eine dunkle Grenze. Jetzt zeigt ein Feld nur einen Besitzer, der über Land mit ihm zusammenhängt (`links` und `frontAt` in `src/06a_front.js`, gleich in `overlay` in `src/06h_pixmap.js`), und gegen Wasser läuft keine Grenze mehr (`dry` in `src/06j_pixworld.js`, `seaAt`).
+- **Truppenboote:** Kommen die Ticks in Schüben (Ruckler, Mehrspieler), war das gezeigte Boot bei der Landung im Mittel noch 16 Felder vom Strand weg. Jetzt lädt es 1 s, liegt am Strand 1,5 s, bevor das Land wechselt (`boatWait`, `G.ABWEHR.boat`), und das Bild holt schneller auf (`soon` in `src/06r_fahrt.js`): noch 1,1 Felder. Friert das Bild 3 Sekunden ganz ein, kann es weiter zu früh kommen.
+
 ## Weisse Flagge und flüssige Landungen (28.12.2026, «Rework», Szenen 337 und 338)
 Lenno: «kapitulation raus oder einfach so eine weisse flagge als emoji, und dann macht er einfach nichts mehr», «wenn jemand mit dem Schiff ankommt, ist es gar nicht smooth, ein grosser Pixel kommt manchmal einfach durch, auch wenn ich gleich drauf klicke, Standbild».
 - **Aufgeben** (`giveUp` in `src/04j_abwehr.js`): kein Land mehr geschenkt, siehe `welt.md`, «Kriegswille». `yieldTo` und `yieldTick` sind weg.

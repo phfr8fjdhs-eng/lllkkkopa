@@ -957,6 +957,9 @@ float mk(ivec2 p) { return floor(texelFetch(uMask, p + uB, 0).r * 255.0 + 0.5); 
 vec3 pal(int o) { return texelFetch(uPal, ivec2(o & 1023, o >> 10), 0).rgb; }
 vec3 sat(vec3 c, float s) { float y = (c.r + c.g + c.b) / 3.0; return clamp(y + (c - y) * s, 0.0, 1.0); }
 bool foe(int q, int o) { return q >= 0 && q != o; }
+// «Rework» (28.12.2026, Lenno: «up there I suddenly lost land»): the realm of a field of water at a strait is that of one bank;
+// no border runs against it on the other bank
+bool dry(ivec2 p) { return uNeu == 0 || mk(p) != 0.0; }
 // the seen share round p (cells): the cubic B-spline over 4 × 4 cells, in four reads of the smoothed texture
 float seen(vec2 p) {
   vec2 i = floor(p), t = p - i, u = 1.0 - t, a = u * u * u / 6.0, b = (3.0 * t * t * t - 6.0 * t * t + 4.0) / 6.0, d = t * t * t / 6.0, c = 1.0 - a - b - d, g0 = a + b, g1 = c + d, n = vec2(uFogN);
@@ -976,12 +979,12 @@ vec4 realm(ivec2 p, float m) {
     float R = float(r);
     if (R >= d) break;
     int a = at(p - ivec2(r, 0)), b = at(p + ivec2(r, 0)), c = at(p - ivec2(0, r)), e = at(p + ivec2(0, r));
-    if (foe(a, o)) { d = R; other = a; break; } if (foe(b, o)) { d = R; other = b; break; }
-    if (foe(c, o)) { d = R; other = c; break; } if (foe(e, o)) { d = R; other = e; break; }
+    if (foe(a, o) && dry(p - ivec2(r, 0))) { d = R; other = a; break; } if (foe(b, o) && dry(p + ivec2(r, 0))) { d = R; other = b; break; }
+    if (foe(c, o) && dry(p - ivec2(0, r))) { d = R; other = c; break; } if (foe(e, o) && dry(p + ivec2(0, r))) { d = R; other = e; break; }
     float D = R * 1.4142;
     if (D < d && r * 7 <= reach * 5) {
       a = at(p + ivec2(r, r)); b = at(p + ivec2(-r, r)); c = at(p + ivec2(r, -r)); e = at(p - ivec2(r, r));
-      if (foe(a, o)) { d = D; other = a; } else if (foe(b, o)) { d = D; other = b; } else if (foe(c, o)) { d = D; other = c; } else if (foe(e, o)) { d = D; other = e; }
+      if (foe(a, o) && dry(p + ivec2(r, r))) { d = D; other = a; } else if (foe(b, o) && dry(p + ivec2(-r, r))) { d = D; other = b; } else if (foe(c, o) && dry(p + ivec2(r, -r))) { d = D; other = c; } else if (foe(e, o) && dry(p - ivec2(r, r))) { d = D; other = e; }
     }
   }
   int dist = int(d);

@@ -18,6 +18,7 @@ const SEEN = {
   332: (g, s) => { for (const u of g.human.units) if (u.type === UT.WARSHIP && u.fit === 'luft') s.f = 1; return !!s.f; },
   331: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.owner === g.human && u.auto) s.j = 1; return !!s.j; },
   330: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.job === 'streu') s.c = 1; for (const a of g.attacks) if (a.cutT > g.ticks) s.d = 1; return !!(s.c && s.d); },
+  339: (g, s) => { if (g.checkCells() >= 0) return false; for (const u of g.human.units) if (u.type === G.UT.TRANSPORT && u.ashore) { s.lay = u; s.was = g.owner[u.dst]; } if (s.lay && !s.lay.active && g.owner[s.lay.dst] === g.human.id && s.was !== g.human.id) s.ok = 1; return !!s.ok; },
   338: (g, s) => { const a = g.human.out.find((o) => o.active && o.land !== undefined); if (a && a.taken > 100) s.ok = 1; return !!s.ok; },
   337: (g) => { const f = g.lv.foes[0]; return !!f.white && (f.tiles > 0 || !f.alive); },
   336: (g, s) => { const p = g.human, u = p.units.find((x) => x.type === UT.WARSHIP); if (!u || !p.st) return false; if (g.dry(p)) { if (s.x === u.x && s.y === u.y) s.l = 1; } else if (s.x !== undefined && (s.x !== u.x || s.y !== u.y)) s.v = 1; s.x = u.x; s.y = u.y; if (g.matWhy(p, 1e8, 'stahl')) s.m = 1; return !!(s.v && s.l && s.m); },

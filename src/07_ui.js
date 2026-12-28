@@ -340,7 +340,7 @@
         .then(function (a) { cost = a; return pic('hgt', src.w >> 1, src.h >> 1); })
         .then(function (hgt) {
           if (def.half) { const r = G.halveEarth(src.w, src.h, cls, cost, hgt); cls = r.cls; cost = r.cost; hgt = r.hgt; }
-          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang, minIsland: def.half ? G.MIN_ISLAND >> 2 : 0 });
+          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang, minIsland: def.half ? G.MIN_ISLAND >> 2 : 0, oneBank: !!(G.Rework && G.Rework.on) });
           const keep = function () { delete maps[id]; delete maps[id + '+lang']; maps[lang ? id + '+lang' : id] = map; return map; };   // one Earth in memory at a time
           // version «Rohstoffe»: the build adds a fourth picture, the country of every piece of land
           // (25.12.2026: also in «Langes Spiel» and on «Erde (leicht)», which had no raw materials)
@@ -358,7 +358,7 @@
         x.drawImage(img, 0, 0);
         const d = x.getImageData(0, 0, def.w, def.h).data, cls = new Uint8Array(def.w * def.h);
         for (let i = 0; i < cls.length; i++) cls[i] = Math.round(d[i * 4] / 85);
-        maps[id] = G.buildMap(def.w, def.h, cls, 12345, { id: def.id, name: def.name, nations: def.nations, lat: def.lat, lon: def.lon });
+        maps[id] = G.buildMap(def.w, def.h, cls, 12345, { id: def.id, name: def.name, nations: def.nations, lat: def.lat, lon: def.lon, oneBank: !!(G.Rework && G.Rework.on) });
         resolve(maps[id]);
       };
       img.onerror = function () { reject(new Error('Karte konnte nicht geladen werden')); };

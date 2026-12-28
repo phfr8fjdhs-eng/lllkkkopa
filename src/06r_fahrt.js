@@ -164,7 +164,7 @@
       if (Math.hypot(ex - x, ey - y) > 2.5 * S) { s.c = join(g, s, new Float32Array([ex = s.x, ey = s.y, (s.x + x) / 2, (s.y + y) / 2, x, y]), 1, 0, R, S); s.d = 0; s.rem = 0; s.lat = s.lv = s.ox = s.oy = 0; }
       s.path = undefined;
     }
-    sail(g, s, rem, run, dt, R, S, war ? WMAX[cls] || 1 : 1, u.type === UT.TRADE ? LANE[u.kind || 0] * S : 0);
+    s.soon = !!g.eco && u.type === UT.TRANSPORT; sail(g, s, rem, run, dt, R, S, war ? WMAX[cls] || 1 : 1, u.type === UT.TRADE ? LANE[u.kind || 0] * S : 0);
     s.run = run; trail(u, s, S); LIVE.set(u.id, u);
   };
   function sail(g, s, rem, run, dt, R, S, wm, lane) {
@@ -172,10 +172,13 @@
     const c = s.c, L = c.jl + c.w, v0 = Math.max(0, Math.min((s.rem - rem) / dt, 40 * S)); s.rem = rem; if (s.first) { s.v = s.tv = v0; s.first = false; } else s.tv += (v0 - s.tv) * (1 - Math.exp(-dt * 3));
     const lag = L - s.d - rem, tv = s.tv;   // how far it is behind the game's ship (less than 0: ahead of it)
     let ask = run ? Math.max(0.35 * tv, Math.min(tv + lag * 0.5, tv * 1.6 + 0.6 * S + Math.max(0, lag - 14 * S) * 0.25)) : Math.min(lag * 0.9, Math.max(s.v, 2.5 * S)); ask *= s.sl;
+    // a troop boat has to be at the beach when the land there changes hands (28.12.2026): when ticks come in bunches (a hitch, a
+    // game over the net) it was shown up to 20 fields out at sea. It makes up for that quickly, most of all while it lies there
+    if (s.soon && lag > 2 * S) ask = Math.max(ask, run ? Math.min(tv + lag * 1.2, tv * 2.2 + 4 * S) : lag * 3);
     // no faster than it can turn: here and a little ahead
     const wmax = Math.max(wm, 1.5 * tv / R), e = 0.6 * S, h0 = bow(c, s.d, e); let turn = Math.abs(norm(bow(c, Math.min(L, s.d + 0.8 * S), e) - h0)) / 0.8;
     turn = Math.max(turn, 0.7 * Math.abs(norm(bow(c, Math.min(L, s.d + 0.8 * S + s.v * 0.5), e) - h0)) / (0.8 + s.v * 0.5 / S)) / S; if (turn > 0.02) ask = Math.min(ask, Math.max(0.35 * S, wmax / turn));
-    s.v += (ask - s.v) * (1 - Math.exp(-dt * (ask > s.v ? 2 : 3.5))); if (s.v < 0) s.v = 0;
+    s.v += (ask - s.v) * (1 - Math.exp(-dt * (s.soon && lag > 2 * S ? 8 : ask > s.v ? 2 : 3.5))); if (s.v < 0) s.v = 0;
     s.d = Math.min(L, s.d + s.v * dt); s.sl += (s.wsl - s.sl) * (1 - Math.exp(-dt * 2));
     onCourse(c, s.d, A); const X = A.x, Y = A.y, h = bow(c, s.d, e);
     // beside its course, to starboard: a merchant's lane, and what it makes for others (spread)

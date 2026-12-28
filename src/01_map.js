@@ -116,6 +116,7 @@
     const land = new Uint8Array(N), mag = new Uint8Array(N), shore = new Uint8Array(N);
     let landTiles = 0;
     for (let i = 0; i < N; i++) if (cls[i]) { land[i] = 1; landTiles++; }
+    if (meta && meta.oneBank) landTiles -= G.oneBank(land, W, H, function (t) { land[t] = 0; cls[t] = 0; });
 
     // Distance to the nearest tile of the other kind (land <-> water), capped.
     const dist = new Uint8Array(N), q = new Int32Array(G.qLen(N)), QM = q.length - 1;
@@ -249,6 +250,61 @@
   // bits of map.feat
   G.FEAT = { RIVER: 1, GREAT: 2, TAIGA: 4, JUNGLE: 8 };
 
+  // «Rework» (28.12.2026, Lenno: «I have a border on the other side and suddenly lost land up there»): with «Stücke 4×4» a
+  // piece of G.CELL x G.CELL tiles has one owner, but at a narrow strait a piece can lie on both banks: whoever took it got a
+  // tile on the other side, and the one over there lost it. There only the larger bank keeps its land in the piece, the
+  // other tiles (two on average, 535 pieces on the Earth) become sea. Two parts that meet within the pieces around are one
+  // bank (a bay). Returns how many tiles went; drop(t) clears one.
+  G.oneBank = function (land, W, H, drop) {
+    let gone = 0;
+    for (let i = 0, n = 1; n && i < 4; i++) gone += n = onePass(land, W, H, drop);   // (what goes can part a bay near by)
+    return gone;
+  };
+  const onePass = function (land, W, H, drop) {
+    const C = G.CELL, w = 3 * C, part = new Int8Array(C * C), near = new Uint8Array(w * w), q = new Int32Array(w * w);
+    let gone = 0;
+    for (let by = 0; by < H; by += C) for (let bx = 0; bx < W; bx += C) {
+      const ex = Math.min(C, W - bx), ey = Math.min(C, H - by);
+      let n = 0;
+      for (let y = 0; y < ey; y++) for (let x = 0, t = (by + y) * W + bx; x < ex; x++, t++) n += land[t];
+      if (n < 2 || n === ex * ey) continue;
+      // the parts of the piece
+      part.fill(-1);
+      let parts = 0, big = 0, at = -1;
+      for (let i = 0; i < C * C; i++) {
+        const X = i % C, Y = (i - X) / C;
+        if (X >= ex || Y >= ey || part[i] >= 0 || !land[(by + Y) * W + bx + X]) continue;
+        let a = 0, b = 0;
+        q[b++] = i; part[i] = parts;
+        while (a < b) {
+          const j = q[a++], x = j % C, y = (j - x) / C;
+          for (let k = 0; k < 4; k++) {
+            const u = x + (k === 0 ? 1 : k === 1 ? -1 : 0), v = y + (k === 2 ? 1 : k === 3 ? -1 : 0), m = v * C + u;
+            if (u < 0 || v < 0 || u >= ex || v >= ey || part[m] >= 0 || !land[(by + v) * W + bx + u]) continue;
+            part[m] = parts; q[b++] = m;
+          }
+        }
+        parts++;
+        if (b > big) { big = b; at = i; }
+      }
+      if (parts < 2) continue;
+      // what hangs together with the largest within the pieces around
+      near.fill(0);
+      let a = 0, b = 0;
+      { const x = at % C, m = ((at - x) / C + C) * w + x + C; near[m] = 1; q[b++] = m; }
+      while (a < b) {
+        const j = q[a++], x = j % w, y = (j - x) / w;
+        for (let k = 0; k < 4; k++) {
+          const u = x + (k === 0 ? 1 : k === 1 ? -1 : 0), v = y + (k === 2 ? 1 : k === 3 ? -1 : 0), m = v * w + u, X = bx - C + u, Y = by - C + v;
+          if (u < 0 || v < 0 || u >= w || v >= w || X < 0 || Y < 0 || X >= W || Y >= H || near[m] || !land[Y * W + X]) continue;
+          near[m] = 1; q[b++] = m;
+        }
+      }
+      for (let y = 0; y < ey; y++) for (let x = 0, t = (by + y) * W + bx; x < ex; x++, t++) if (land[t] && !near[(y + C) * w + x + C]) { drop(t); gone++; }
+    }
+    return gone;
+  };
+
   // `cls`: one byte per tile as written by the builder (cover in bits 0-2, river bit 3, great
   // river bit 4, taiga bit 5, rain forest bit 6, snow cap bit 7). `cost`: 0..30 per tile. `hgt`: height at half
   // the resolution, for the relief shading only.
@@ -373,6 +429,7 @@
         }
       }
     }
+    if (opt && opt.oneBank) landTiles -= G.oneBank(land, W, H, function (t) { land[t] = 0; cover[t] = 0; feat[t] = 0; snow[t] = 0; mag[t] = 0; });
     // Small islands become sea (17.11.2026: there were far too many tiny ones). Every island under
     // G.MIN_ISLAND tiles goes, also one a nation starts on (18.11.2026): such a nation starts on
     // land close by, or stays out (Game.setup, freeLandNear).

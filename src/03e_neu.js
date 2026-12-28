@@ -226,7 +226,19 @@
     }
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
+  // scene 339: a strait two to three tiles wide that runs across the grid of the pieces
+  const NARROW = [];
+  for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
+    {
+      n: 339, date: '28.12.2026', title: 'Rework: Meerengen und Truppenboote', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'An schmalen Meerengen gehört das Land auf jeder Seite wieder nur dieser Seite. Vorher konnte ein Angriff drüben einzelne Felder mitnehmen, und dort war plötzlich Land weg. Truppenboote laden zuerst kurz, fahren hinüber und legen an. Erst dann gehört dir das Land am Strand.',
+      map: { w: 300, h: 160, seed: 339, shapes: NARROW },
+      me: { x: 150, y: 110, box: [0, 74, 300, 160], troops: 900000, gold: 900000000, build: [[UT.CITY, 150, 120, 12]] },
+      foes: [{ name: 'Nordufer', x: 60, y: 30, box: [0, 0, 149, 74], troops: 300000, flag: 'jp', build: [[UT.CITY, 60, 30, 6]] }, { name: 'Ostufer', x: 240, y: 30, box: [149, 0, 300, 74], troops: 300000, flag: 'br', build: [[UT.CITY, 240, 30, 6]] }],
+      allow: ALL, quest: none, cam: [120, 71, 9],
+      loop: [1, 14, function (Q, k) { Q.me.troops = Math.max(Q.me.troops, 900000); Q.boat(Q.me, 100 + (k % 3) * 25, 64, 60000); }]
+    },
     {
       n: 338, date: '28.12.2026', title: 'Rework: Landungen laufen flüssig', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Wenn ein Truppenboot ankommt, breitet sich der Brückenkopf sofort gleichmässig vom Strand her aus. Vorher sprang ein grosses Viereck auf, und dann stand der Angriff einige Sekunden still. Eine Landung zählt jetzt als schmaler Angriff wie ein Keil: weniger Verluste, und sie wird nicht so schnell aufgerieben.',

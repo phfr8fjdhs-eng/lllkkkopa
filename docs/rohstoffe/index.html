@@ -1377,6 +1377,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const land = new Uint8Array(N), mag = new Uint8Array(N), shore = new Uint8Array(N);
     let landTiles = 0;
     for (let i = 0; i < N; i++) if (cls[i]) { land[i] = 1; landTiles++; }
+    if (meta && meta.oneBank) landTiles -= G.oneBank(land, W, H, function (t) { land[t] = 0; cls[t] = 0; });
 
     // Distance to the nearest tile of the other kind (land <-> water), capped.
     const dist = new Uint8Array(N), q = new Int32Array(G.qLen(N)), QM = q.length - 1;
@@ -1510,6 +1511,61 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // bits of map.feat
   G.FEAT = { RIVER: 1, GREAT: 2, TAIGA: 4, JUNGLE: 8 };
 
+  // «Rework» (28.12.2026, Lenno: «I have a border on the other side and suddenly lost land up there»): with «Stücke 4×4» a
+  // piece of G.CELL x G.CELL tiles has one owner, but at a narrow strait a piece can lie on both banks: whoever took it got a
+  // tile on the other side, and the one over there lost it. There only the larger bank keeps its land in the piece, the
+  // other tiles (two on average, 535 pieces on the Earth) become sea. Two parts that meet within the pieces around are one
+  // bank (a bay). Returns how many tiles went; drop(t) clears one.
+  G.oneBank = function (land, W, H, drop) {
+    let gone = 0;
+    for (let i = 0, n = 1; n && i < 4; i++) gone += n = onePass(land, W, H, drop);   // (what goes can part a bay near by)
+    return gone;
+  };
+  const onePass = function (land, W, H, drop) {
+    const C = G.CELL, w = 3 * C, part = new Int8Array(C * C), near = new Uint8Array(w * w), q = new Int32Array(w * w);
+    let gone = 0;
+    for (let by = 0; by < H; by += C) for (let bx = 0; bx < W; bx += C) {
+      const ex = Math.min(C, W - bx), ey = Math.min(C, H - by);
+      let n = 0;
+      for (let y = 0; y < ey; y++) for (let x = 0, t = (by + y) * W + bx; x < ex; x++, t++) n += land[t];
+      if (n < 2 || n === ex * ey) continue;
+      // the parts of the piece
+      part.fill(-1);
+      let parts = 0, big = 0, at = -1;
+      for (let i = 0; i < C * C; i++) {
+        const X = i % C, Y = (i - X) / C;
+        if (X >= ex || Y >= ey || part[i] >= 0 || !land[(by + Y) * W + bx + X]) continue;
+        let a = 0, b = 0;
+        q[b++] = i; part[i] = parts;
+        while (a < b) {
+          const j = q[a++], x = j % C, y = (j - x) / C;
+          for (let k = 0; k < 4; k++) {
+            const u = x + (k === 0 ? 1 : k === 1 ? -1 : 0), v = y + (k === 2 ? 1 : k === 3 ? -1 : 0), m = v * C + u;
+            if (u < 0 || v < 0 || u >= ex || v >= ey || part[m] >= 0 || !land[(by + v) * W + bx + u]) continue;
+            part[m] = parts; q[b++] = m;
+          }
+        }
+        parts++;
+        if (b > big) { big = b; at = i; }
+      }
+      if (parts < 2) continue;
+      // what hangs together with the largest within the pieces around
+      near.fill(0);
+      let a = 0, b = 0;
+      { const x = at % C, m = ((at - x) / C + C) * w + x + C; near[m] = 1; q[b++] = m; }
+      while (a < b) {
+        const j = q[a++], x = j % w, y = (j - x) / w;
+        for (let k = 0; k < 4; k++) {
+          const u = x + (k === 0 ? 1 : k === 1 ? -1 : 0), v = y + (k === 2 ? 1 : k === 3 ? -1 : 0), m = v * w + u, X = bx - C + u, Y = by - C + v;
+          if (u < 0 || v < 0 || u >= w || v >= w || X < 0 || Y < 0 || X >= W || Y >= H || near[m] || !land[Y * W + X]) continue;
+          near[m] = 1; q[b++] = m;
+        }
+      }
+      for (let y = 0; y < ey; y++) for (let x = 0, t = (by + y) * W + bx; x < ex; x++, t++) if (land[t] && !near[(y + C) * w + x + C]) { drop(t); gone++; }
+    }
+    return gone;
+  };
+
   // `cls`: one byte per tile as written by the builder (cover in bits 0-2, river bit 3, great
   // river bit 4, taiga bit 5, rain forest bit 6, snow cap bit 7). `cost`: 0..30 per tile. `hgt`: height at half
   // the resolution, for the relief shading only.
@@ -1634,6 +1690,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         }
       }
     }
+    if (opt && opt.oneBank) landTiles -= G.oneBank(land, W, H, function (t) { land[t] = 0; cover[t] = 0; feat[t] = 0; snow[t] = 0; mag[t] = 0; });
     // Small islands become sea (17.11.2026: there were far too many tiny ones). Every island under
     // G.MIN_ISLAND tiles goes, also one a nation starts on (18.11.2026): such a nation starts on
     // land close by, or stays out (Game.setup, freeLandNear).
@@ -5738,7 +5795,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       cls[y * W + x] = v;
     }
     G.cleanupMap(cls, W, H);
-    const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [] });
+    const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [], oneBank: !!(def.eco && def.zellen) });
     if (def.markt && G.marktFake) G.marktFake(map, def.markt);   // a scene of the mode «Markt» (src/03e_neu.js)
     if (def.roh && G.resFake) G.resFake(map, def.roh);           // a scene with deposits (src/03c_res.js)
     if (def.eco && G.fakeSites) G.fakeSites(map, def.sites);     // a scene with the economy of «Rework» (src/04d_welt.js)
@@ -6467,7 +6524,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
+  // scene 339: a strait two to three tiles wide that runs across the grid of the pieces
+  const NARROW = [];
+  for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
+    {
+      n: 339, date: '28.12.2026', title: 'Rework: Meerengen und Truppenboote', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'An schmalen Meerengen gehört das Land auf jeder Seite wieder nur dieser Seite. Vorher konnte ein Angriff drüben einzelne Felder mitnehmen, und dort war plötzlich Land weg. Truppenboote laden zuerst kurz, fahren hinüber und legen an. Erst dann gehört dir das Land am Strand.',
+      map: { w: 300, h: 160, seed: 339, shapes: NARROW },
+      me: { x: 150, y: 110, box: [0, 74, 300, 160], troops: 900000, gold: 900000000, build: [[UT.CITY, 150, 120, 12]] },
+      foes: [{ name: 'Nordufer', x: 60, y: 30, box: [0, 0, 149, 74], troops: 300000, flag: 'jp', build: [[UT.CITY, 60, 30, 6]] }, { name: 'Ostufer', x: 240, y: 30, box: [149, 0, 300, 74], troops: 300000, flag: 'br', build: [[UT.CITY, 240, 30, 6]] }],
+      allow: ALL, quest: none, cam: [120, 71, 9],
+      loop: [1, 14, function (Q, k) { Q.me.troops = Math.max(Q.me.troops, 900000); Q.boat(Q.me, 100 + (k % 3) * 25, 64, 60000); }]
+    },
     {
       n: 338, date: '28.12.2026', title: 'Rework: Landungen laufen flüssig', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Wenn ein Truppenboot ankommt, breitet sich der Brückenkopf sofort gleichmässig vom Strand her aus. Vorher sprang ein grosses Viereck auf, und dann stand der Angriff einige Sekunden still. Eine Landung zählt jetzt als schmaler Angriff wie ein Keil: weniger Verluste, und sie wird nicht so schnell aufgerieben.',
@@ -9786,6 +9855,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     p.troops -= troops;
     const u = this.newUnit(UT.TRANSPORT, p, plan.srcWater);
     u.troops = troops; u.path = null; u.pi = 0; u.dst = plan.dst; u.tid = plan.tid; u.retreat = false;
+    if (this.eco) u.wait = G.ABWEHR.boat[0];   // «Rework»: the troops go aboard first (src/04j_abwehr.js)
     this.addUnit(u);
     this.requestPath(plan.srcWater, plan.dstWater, (path) => {
       if (!u.active) return;
@@ -9831,6 +9901,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       else { p.troops += u.troops; this.removeUnit(u); }
       return;
     }
+    if (this.eco && this.boatWait(u)) return;
     if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceWar); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     this.removeUnit(u);
     if (this.lang && this.has(p, 'marinf')) u.troops *= G.LANG.marines;   // «Langes Spiel»: research Marineinfanterie
@@ -14640,6 +14711,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.late = []; this.re = rework();                                 // cells that look alone (cell, when)
     if (this.re) for (let b = 0; b < BW * BH; b++) if (this.alone(b)) d[b * 4 + 3] = ALONE;
   }
+  // «Rework» (28.12.2026, Lenno: «up there I suddenly lost land»): with which of its four neighbours a cell hangs together by
+  // land (1 up, 2 right, 4 down, 8 left), and which of its tiles are land (a bit each). Over a narrow strait the kernel mixed both banks: a strip of the own shore was
+  // shown in the colour of the realm over there. A realm that is not that of the cell itself needs such a neighbour
+  Front.prototype.links = function () {
+    const C = this.C, W = this.W, H = this.H, BW = this.BW, L = this.land, out = new Uint16Array(2 * BW * this.BH);
+    for (let y = 0, t = 0; y < H; y++) for (let x = 0, r = ((y / C) | 0) * BW, v = (y % C) * C; x < W; x++, t++) if (L[t]) {
+      const u = x % C, b = 2 * (r + (x - u) / C);
+      out[b + 1] |= 1 << (v + u);
+      if (!u && x && L[t - 1]) { out[b] |= 8; out[b - 2] |= 2; }
+      if (!v && y && L[t - W]) { out[b] |= 1; out[b - 2 * BW] |= 4; }
+    }
+    return out;
+  };
   // no cell of its realm round it, but land of others
   Front.prototype.alone = function (b) {
     const d = this.cells, BW = this.BW, bx = b % BW, by = (b - bx) / BW, o = d[b * 4]; let any = false;
@@ -14727,12 +14811,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // (0 several or moving, 65535 only water)
   const FS_CELL = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D;
-uniform usampler2D uRaw; uniform float uNow; uniform uint uDur; uniform ivec2 uN;
+uniform usampler2D uRaw; uniform usampler2D uLink; uniform float uNow; uniform uint uDur; uniform ivec2 uN;
 layout(location = 0) out uvec4 outA; layout(location = 1) out uvec4 outU;
 float part(uvec4 c) { c.a &= uDur; return c.a == 0u ? 1.0 : clamp(mod(uNow - float(c.b) + 65536.0, 65536.0) / float(c.a), 0.0, 1.0); }
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
-  uvec4 c = texelFetch(uRaw, at, 0);
+  uvec4 c = texelFetch(uRaw, at, 0), link = texelFetch(uLink, at, 0);
   float p = part(c), land = 0.0, sc = 0.0, sp = 0.0;
   bool one = (c.a & uDur) == 0u; uint u = c.r;
   for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
@@ -14751,8 +14835,8 @@ void main() {
   if (uDur != 65535u) {   // «Rework»: only what is flagged; a leftover the front has just gone round fades at once
     wc = (c.a & ${ALONE}u) != 0u ? 88u : p >= 1.0 && sc < 0.01 ? 3u : 16u; wp = (c.a & ${WAS}u) != 0u ? 88u : sp < 0.01 ? 3u : 16u;
   }
-  outA = uvec4(c.r, c.g, uint(p * 1000.0 + 0.5), wc | (wp << 8u));
-  outU = uvec4(!one ? 0u : u == ${NONE}u ? ${NONE}u : u + 1u, 0u, 0u, 1u);
+  outA = uvec4(c.r, c.g, uint(p * 1000.0 + 0.5) | (link.r << 12u), wc | (wp << 8u));   // (the links in the top four bits)
+  outU = uvec4(!one ? 0u : u == ${NONE}u ? ${NONE}u : u + 1u, link.g, 0u, 1u);
 }`;
   // 2. the same over the 9 × 9 cells round it: there the border cannot be, no kernel needed
   const FS_WIDE = `#version 300 es
@@ -14767,7 +14851,7 @@ void main() {
     if (q == ${NONE}u) continue;
     if (u == ${NONE}u) u = q; else if (u != q) { u = 0u; break; }
   }
-  outU = uvec4(u, 0u, 0u, 1u);
+  outU = uvec4(u, texelFetch(uU, at, 0).g, 0u, 1u);
 }`;
   // The realm at a place pc (in cells), asked at the middle of a tile: −1 water only
   Front.GLSL = `
@@ -14776,7 +14860,7 @@ float fhash(ivec2 p) { uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u;
 float fgrain(vec2 p, int s) { ivec2 i = ivec2(floor(p)); vec2 f = p - vec2(i); i.x += s; return mix(mix(fhash(i), fhash(i + ivec2(1, 0)), f.x), mix(fhash(i + ivec2(0, 1)), fhash(i + 1), f.x), f.y) - 0.5; }
 float fkern(float u) { u = abs(u) / uFK.x; return u < 1.0 ? (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0 : u < 2.0 ? (2.0 - u) * (2.0 - u) * (2.0 - u) / 6.0 : 0.0; }
 int frontAt(vec2 pc) {
-  uint one = texelFetch(uFU, clamp(ivec2(floor(pc)), ivec2(0), uFN - 1), 0).r;
+  uvec4 two = texelFetch(uFU, clamp(ivec2(floor(pc)), ivec2(0), uFN - 1), 0); uint one = two.r;
   if (one != 0u) return one == ${NONE}u ? -1 : int(one) - 1;
   vec2 f = pc - 0.5;
   if (uFK.y > 0.0) { vec2 t = floor(pc * ${G.CELL}.0) / uFK.z; f += uFK.y * vec2(fgrain(t, 0), fgrain(t, 4096)); }
@@ -14790,7 +14874,7 @@ int frontAt(vec2 pc) {
       if (k <= 0.0) continue;
       uvec4 c = texelFetch(uFA, clamp(b + ivec2(dx, dy), ivec2(0), uFN - 1), 0);
       if (c.r == ${NONE}u) continue;
-      float p = float(c.b) / 1000.0;
+      float p = float(c.b & 4095u) / 1000.0;
       for (int h = 0; h < 2; h++) {
         uint o = h == 0 ? c.r : c.g;
         float v = h == 0 ? k * p * float(c.a & 255u) : k * (1.0 - p) * float(c.a >> 8u);
@@ -14804,6 +14888,27 @@ int frontAt(vec2 pc) {
   }
   int best = -1; float m = 0.0;
   for (int j = 0; j < n; j++) if (s[j] > m) { m = s[j]; best = int(id[j]); }
+  if (uFK.y > 0.0) {   // «Rework»: only a realm of the cell itself or of a neighbour on the same land (links)
+    ivec2 at = clamp(ivec2(floor(pc)), ivec2(0), uFN - 1); uvec4 c = texelFetch(uFA, at, 0); uint q = uint(best);
+    ivec2 tile = ivec2(floor(pc * ${G.CELL}.0)), T = tile - at * ${G.CELL};
+    if ((two.g >> uint(T.y * ${G.CELL} + T.x) & 1u) == 0u) {   // a tile of water (the drawn coast can reach into it): a realm of the land beside it
+      int first = -1; bool has = false;
+      for (int k = 0; k < 8 && !has; k++) {
+        ivec2 n = tile + ivec2(k == 1 || k == 4 || k == 5 ? 1 : k == 3 || k == 6 || k == 7 ? -1 : 0, k == 0 || k == 4 || k == 7 ? -1 : k == 2 || k == 5 || k == 6 ? 1 : 0);
+        if (n.x < 0 || n.y < 0 || n.x >= uFN.x * ${G.CELL} || n.y >= uFN.y * ${G.CELL}) continue;
+        ivec2 a = n / ${G.CELL}, r = n - a * ${G.CELL};
+        if ((texelFetch(uFU, a, 0).g >> uint(r.y * ${G.CELL} + r.x) & 1u) == 0u) continue;
+        uvec4 e = texelFetch(uFA, a, 0);
+        has = e.r == q || e.g == q;
+        if (first < 0) first = int((e.b & 4095u) >= 500u ? e.r : e.g);
+      }
+      if (!has && first >= 0) best = first;
+    } else if (best >= 0 && q != c.r && q != c.g) {
+      bool near = false;
+      for (int k = 0; k < 4 && !near; k++) if ((c.b >> uint(12 + k) & 1u) != 0u) { uvec4 e = texelFetch(uFA, at + ivec2(k == 1 ? 1 : k == 3 ? -1 : 0, k == 0 ? -1 : k == 2 ? 1 : 0), 0); near = e.r == q || e.g == q; }
+      if (!near) best = int((c.b & 4095u) >= 500u ? c.r : c.g);
+    }
+  }
   return best;
 }
 `;
@@ -14838,9 +14943,10 @@ int frontAt(vec2 pc) {
     const w = this.BW, h = this.BH, q = this.gpu = { gl: gl };
     gl.activeTexture(gl.TEXTURE0); plain(gl);
     q.raw = tex(gl, gl.RGBA16UI, w, h, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, this.cells);
+    q.link = tex(gl, gl.RG16UI, w, h, gl.RG_INTEGER, gl.UNSIGNED_SHORT, this.re ? this.links() : new Uint16Array(2 * w * h));
     q.a = tex(gl, gl.RGBA16UI, w, h, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT);
-    q.u1 = tex(gl, gl.R16UI, w, h, gl.RED_INTEGER, gl.UNSIGNED_SHORT);
-    q.u2 = tex(gl, gl.R16UI, w, h, gl.RED_INTEGER, gl.UNSIGNED_SHORT);
+    q.u1 = tex(gl, gl.RG16UI, w, h, gl.RG_INTEGER, gl.UNSIGNED_SHORT);
+    q.u2 = tex(gl, gl.RG16UI, w, h, gl.RG_INTEGER, gl.UNSIGNED_SHORT);
     const pr = gl.__front || (gl.__front = { cell: prog(gl, VS, FS_CELL), wide: prog(gl, VS, FS_WIDE), vao: gl.createVertexArray() });
     q.pr = pr;
     q.f1 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f1);
@@ -14872,7 +14978,8 @@ int frontAt(vec2 pc) {
     const cut = function (r) { const x0 = Math.max(0, b[0] - r), y0 = Math.max(0, b[1] - r); gl.scissor(x0, y0, Math.min(w, b[2] + r) - x0, Math.min(h, b[3] + r) - y0); };
     gl.bindVertexArray(q.pr.vao); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.viewport(0, 0, w, h);
     gl.useProgram(q.pr.cell.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f1); cut(1);
-    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform1ui(q.pr.cell.u.uDur, this.re ? DUR : 65535); gl.uniform2i(q.pr.cell.u.uN, w, h);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, q.link); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1i(q.pr.cell.u.uLink, 1); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform1ui(q.pr.cell.u.uDur, this.re ? DUR : 65535); gl.uniform2i(q.pr.cell.u.uN, w, h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindTexture(gl.TEXTURE_2D, q.u1);
     gl.useProgram(q.pr.wide.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f2); cut(4);
@@ -14891,7 +14998,7 @@ int frontAt(vec2 pc) {
   Front.prototype.free = function () {
     const q = this.gpu; this.gpu = null;
     if (!q || q.gl.isContextLost()) return;
-    for (const t of [q.raw, q.a, q.u1, q.u2]) q.gl.deleteTexture(t);
+    for (const t of [q.raw, q.link, q.a, q.u1, q.u2]) q.gl.deleteTexture(t);
     q.gl.deleteFramebuffer(q.f1); q.gl.deleteFramebuffer(q.f2);
   };
   // how far (in cells) a changed cell moves the picture: the kernel, the bend, the weight of its neighbours
@@ -24102,7 +24209,7 @@ void main() {
         .then(function (a) { cost = a; return pic('hgt', src.w >> 1, src.h >> 1); })
         .then(function (hgt) {
           if (def.half) { const r = G.halveEarth(src.w, src.h, cls, cost, hgt); cls = r.cls; cost = r.cost; hgt = r.hgt; }
-          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang, minIsland: def.half ? G.MIN_ISLAND >> 2 : 0 });
+          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang, minIsland: def.half ? G.MIN_ISLAND >> 2 : 0, oneBank: !!(G.Rework && G.Rework.on) });
           const keep = function () { delete maps[id]; delete maps[id + '+lang']; maps[lang ? id + '+lang' : id] = map; return map; };   // one Earth in memory at a time
           // version «Rohstoffe»: the build adds a fourth picture, the country of every piece of land
           // (25.12.2026: also in «Langes Spiel» and on «Erde (leicht)», which had no raw materials)
@@ -24120,7 +24227,7 @@ void main() {
         x.drawImage(img, 0, 0);
         const d = x.getImageData(0, 0, def.w, def.h).data, cls = new Uint8Array(def.w * def.h);
         for (let i = 0; i < cls.length; i++) cls[i] = Math.round(d[i * 4] / 85);
-        maps[id] = G.buildMap(def.w, def.h, cls, 12345, { id: def.id, name: def.name, nations: def.nations, lat: def.lat, lon: def.lon });
+        maps[id] = G.buildMap(def.w, def.h, cls, 12345, { id: def.id, name: def.name, nations: def.nations, lat: def.lat, lon: def.lon, oneBank: !!(G.Rework && G.Rework.on) });
         resolve(maps[id]);
       };
       img.onerror = function () { reject(new Error('Karte konnte nicht geladen werden')); };

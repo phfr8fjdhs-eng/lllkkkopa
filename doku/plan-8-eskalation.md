@@ -175,3 +175,8 @@ Gemessen (Computer gegen Computer, ohne Land als Geschenk): Startwert 11 Sieger 
 
 ### Nachträge vom 28.12.2026, 18:38 und 19:21
 Angriff, Verteidigung und Luft neu denken, zuerst nur ein Vorschlag mit Recherche: `doku/plan-9-angriff-abwehr-luft.md`. Nichts gebaut.
+
+### Nachtrag vom 28.12.2026, 19:42 (wörtlich)
+- «hier wieder grafik buggs schau rechs habe ich grenze und oben plötzlic her land verloren solceh dinge müssen komplett raus / u ndwas brignen diese pfiele die neu dazu gekommen sind ist das einfach aussehn oder was? / und transportschiffe buggen jz die kommen ncihtmal an und der pixel ist shcon da also bitte»
+
+Gebaut (Szene 339, `aenderungen.md`). Die Pfeile an der Front sind nur Anzeige.

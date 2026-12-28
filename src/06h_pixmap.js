@@ -2684,6 +2684,17 @@
     const WX = new Float64Array(4), WY = new Float64Array(4), CO = new Int32Array(16), CW = new Float64Array(16), CO2 = new Int32Array(64), CW2 = new Float64Array(64);
     const BW = function (u) { u = u < 0 ? -u : u; return u < 1 ? (4 - 6 * u * u + 3 * u * u * u) / 6 : u < 2 ? (2 - u) * (2 - u) * (2 - u) / 6 : 0; };   // the cubic B-spline by distance
     const C1 = m.cell || 1, tx0 = Math.floor((ax0 - B + 0.5) / k), ty0 = Math.floor((ay0 - B + 0.5) / k), tw = Math.floor((ax0 + aw + B - 0.5) / k) - tx0 + 1, th = Math.floor((ay0 + ah + B - 0.5) / k) - ty0 + 1, TL = new Int32Array(tw * th);
+    const BX = [0, 1, 0, -1, 1, 1, -1, -1], BY = [-1, 0, 1, 0, -1, 1, 1, -1];
+    const dryAt = function (X, Y) { X -= rx0; Y -= ry0; return X >= 0 && Y >= 0 && X < rw && Y < rh && LND[Y * rw + X] > 0; };
+    // does cell (cx, cy) touch the one left of it (d 0) or above it (d 1) by land?
+    const linked = function (cx, cy, d) {
+      for (let q = 0; q < C1; q++) {
+        const X = cx * C1 + (d ? q : 0) - rx0, Y = cy * C1 + (d ? 0 : q) - ry0;
+        if (X < (d ? 0 : 1) || Y < (d ? 1 : 0) || X >= rw || Y >= rh) continue;
+        if (LND[Y * rw + X] && LND[d ? (Y - 1) * rw + X : Y * rw + X - 1]) return true;
+      }
+      return false;
+    };
     for (let y = 0; y < th; y++) {
       const fy = (ty0 + y + 0.5) / C1 - 0.5, iy = Math.floor(fy), wy = fy - iy;
       for (let q = 0; q < 4; q++) WY[q] = BS(wy, q);
@@ -2740,6 +2751,21 @@
           const e = at(nx + 1, ny) === near, w = at(nx - 1, ny) === near, s2 = at(nx, ny + 1) === near, n2 = at(nx, ny - 1) === near;
           if (!(e || w || s2 || n2) || (e && w && !s2 && !n2) || (s2 && n2 && !e && !w)) best = near;
         }
+        // «Rework» (28.12.2026, as links in src/06a_front.js): a tile shows the realm of its own cell or of a neighbour that
+        // hangs together with it by land, not that of the other bank of a strait
+        if (m.neu && m.cell && LND) {
+          const X = tx0 + x, Y = ty0 + y, cx = Math.floor(X / C1), cy = Math.floor(Y / C1), o = at(cx, cy);
+          if (!dryAt(X, Y)) {   // a tile of water (the drawn coast can reach into it): a realm of the land beside it
+            let first = -1, has = false;
+            for (let q = 0; q < 8 && !has; q++) {
+              const u = X + BX[q], v = Y + BY[q];
+              if (!dryAt(u, v)) continue;
+              const e = at(Math.floor(u / C1), Math.floor(v / C1));
+              has = e === best; if (first < 0) first = e;
+            }
+            if (!has && first >= 0) best = first;
+          } else if (o >= 0 && best !== o && !(at(cx - 1, cy) === best && linked(cx, cy, 0)) && !(at(cx + 1, cy) === best && linked(cx + 1, cy, 0)) && !(at(cx, cy - 1) === best && linked(cx, cy, 1)) && !(at(cx, cy + 1) === best && linked(cx, cy + 1, 1))) best = o;
+        }
         TL[y * tw + x] = best;
       }
     }
@@ -2773,6 +2799,11 @@
       }
     }
     const fW = Math.min(lv ? B - 1 : B - 2, Math.max(1, Math.round((m.foeBand || 0) / (1 << lv)))), cW = Math.min(B, Math.max(1, Math.round((m.coast || 0) / (1 << lv)))), smN = Math.round((m.smallA || 0) * 255), smM = Math.round((m.smallMidA || 0) * 255);
+    // «Rework» (28.12.2026, as dry in FS_OVER, src/06j_pixworld.js): no border against the realm of a field of water
+    const seaAt = m.neu && LND ? function (j) {
+      const X = tx0 + TX[j % bw2] - rx0, Y = Math.floor((ay0 + ((j / bw2) | 0) - B + 0.5) / k) - ry0;
+      return X >= 0 && Y >= 0 && X < rw && Y < rh && !LND[Y * rw + X];
+    } : null;
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = y * aw + x;
       // (25.12.2026, Blackout: «the rivers go over the border, that should not matter»): on a river (3, 5) the
@@ -2784,8 +2815,8 @@
       let dist = 99, other = 0;
       for (let r = 1; r <= B; r++) {
         const q1 = O[j - r], q2 = O[j + r], q3 = O[j - r * bw2], q4 = O[j + r * bw2];   // (round 7: water, −1, is no neighbour)
-        if (q1 !== o && q1 >= 0) { dist = r; other = q1; break; } if (q2 !== o && q2 >= 0) { dist = r; other = q2; break; }
-        if (q3 !== o && q3 >= 0) { dist = r; other = q3; break; } if (q4 !== o && q4 >= 0) { dist = r; other = q4; break; }
+        if (q1 !== o && q1 >= 0 && !(seaAt && seaAt(j - r))) { dist = r; other = q1; break; } if (q2 !== o && q2 >= 0 && !(seaAt && seaAt(j + r))) { dist = r; other = q2; break; }
+        if (q3 !== o && q3 >= 0 && !(seaAt && seaAt(j - r * bw2))) { dist = r; other = q3; break; } if (q4 !== o && q4 >= 0 && !(seaAt && seaAt(j + r * bw2))) { dist = r; other = q4; break; }
       }
       if (riv && dist > (o === h ? bwA + 1 + (lv ? (m.ownBandMid || 2) : (m.ownBand || 2 * bandA - 1)) : Math.max(2 + bandA, other !== h ? (lv ? 1 : 2) + fW : 0))) continue;
       // round 7: where a foreign realm meets the player's, only the player's side draws the line (before,

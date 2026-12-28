@@ -1,6 +1,6 @@
 # Plan 9: Angriff, Verteidigung, Luft (nur «Rework»)
 
-Vorschlag vom 28.12.2026. **Nichts davon ist gebaut**, wartet auf Lennos Ja. Seine Worte stehen am Schluss.
+Vorschlag vom 28.12.2026. **Nichts davon ist gebaut.** Zu den drei Angriffsarten (ganze Front, Stück Front, Keil, mit Vorschau und Versorgung) sagte Lenno um 19:57: «ja das finde ich nicht schlecht, wie würdest du die steuerung machen für den abschnitt so». Die Bedienung von «Stück Front» ist noch offen, zu Luftabwehr, Panzern und A-10 gibt es noch kein Ja. Seine Worte stehen am Schluss.
 
 ## Gemessen (Testfeld, zwei Reiche nebeneinander, Stücke 4×4, je 900 000 Truppen, wenn nichts anderes steht)
 - **Keil stockt:** Die Spitze springt alle 2,4 bis 3,2 s um ein Stück von 4 Feldern (im Schnitt 1,25 bis 1,65 Felder pro Sekunde), dazwischen steht sie. Mit 10 % der Armee fast gleich schnell wie mit 50 % und auch mit doppelt so vielen Truppen. Ursache: Tempogrenze der Spitze `G.THRUST.speed` (`headOn` in `src/03_game.js`).

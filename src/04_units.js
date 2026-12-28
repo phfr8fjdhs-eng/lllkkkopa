@@ -580,6 +580,7 @@
     p.troops -= troops;
     const u = this.newUnit(UT.TRANSPORT, p, plan.srcWater);
     u.troops = troops; u.path = null; u.pi = 0; u.dst = plan.dst; u.tid = plan.tid; u.retreat = false;
+    if (this.eco) u.wait = G.ABWEHR.boat[0];   // «Rework»: the troops go aboard first (src/04j_abwehr.js)
     this.addUnit(u);
     this.requestPath(plan.srcWater, plan.dstWater, (path) => {
       if (!u.active) return;
@@ -625,6 +626,7 @@
       else { p.troops += u.troops; this.removeUnit(u); }
       return;
     }
+    if (this.eco && this.boatWait(u)) return;
     if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceWar); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     this.removeUnit(u);
     if (this.lang && this.has(p, 'marinf')) u.troops *= G.LANG.marines;   // «Langes Spiel»: research Marineinfanterie

@@ -19,6 +19,7 @@
     carpet: { n: 5, gap: 0.9, load: 0.45 },         // a bomber's row: how many, how far apart (x the radius), how strong each
     meet: 0.5, meetT: 300,                          // a wedge: how much of it one counter-attack takes, ticks until the next can
     beach: [110, 300],   // a landing: tiles of front it counts as at first, ticks until that is gone
+    boat: [10, 15],      // a troop boat: ticks at the own coast to load, at the beach until the troops are ashore
     white: 0.3   // giving up: the share of its army that stays
   };
   // ---------- cluster bombs ----------
@@ -175,6 +176,15 @@
     return Math.max(0, troops);
   };
   // ---------- landings ----------
+  // 28.12.2026 (Lenno: «transport ships do not even arrive and the pixel is already there»): over a narrow strait a boat was
+  // across within a few ticks, before it was even seen, and the shown ship always follows the game's by a little. So it loads
+  // at its own coast first, and lies at the beach (u.wait again) before the land there changes hands. True while it waits
+  Game.prototype.boatWait = function (u) {
+    if (u.wait > 0) { u.wait--; return true; }
+    if (u.pi < u.path.length - 1 || u.ashore) return false;
+    u.ashore = true; u.wait = B_.boat[1] - 1;
+    return true;
+  };
   // 28.12.2026 (Lenno: «when somebody lands by ship it is not smooth at all»): the time of a tile is shared over the front,
   // and a beach is only a cell or two, so after the first cells nothing happened for seconds. At first it now goes on as if
   // its front were B_.beach[0] tiles long; that fades within B_.beach[1] ticks

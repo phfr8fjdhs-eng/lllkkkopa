@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 339 | 28.12. | Rework: Meerengen und Truppenboote | Eine Meerenge, zwei bis drei Felder breit: Boote laden, fahren hinüber und legen an, erst dann wechselt das Land am Strand; die Ufer gehören nur ihrer eigenen Seite |
 | 338 | 28.12. | Rework: Landungen laufen flüssig | Boote mit 150K Truppen landen im Süden, der Brückenkopf wächst gleichmässig vom Strand her |
 | 337 | 28.12. | Rework: Weisse Flagge statt Kapitulation | Brenna gibt auf, eine weisse Flagge steht vor dem Namen, danach nimmst du das Land |
 | 336 | 28.12. | Rework: Öl ist Unterhalt, Stahl und Technik sind Material | Schiffe fahren, das Öl geht aus, sie bleiben liegen, neues kommt, sie fahren weiter; das Stahllager ist abwechselnd voll und leer |

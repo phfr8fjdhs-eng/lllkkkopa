@@ -201,6 +201,7 @@ Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 
 - **Nachschub:** hinter jedem grossen Angriff liegt ein Lager (roter Kreis). Getroffen, kommt der Angriff 40 Sekunden kaum voran und verliert mehr.
 - **Keile:** ein Gegenangriff nimmt höchstens die Hälfte eines Keils.
 - **Aufgeben:** siehe «Kriegswille»: weisse Flagge, kein geschenktes Land (28.12.2026; vorher ging das Land Stück für Stück an den Sieger).
+- **Truppenboot** (`boatWait`, 28.12.2026, Szene 339): lädt 1 s, fährt, liegt 1,5 s am Strand, dann erst wechselt das Land.
 - **Landung** (`at.land`, `beach`, `beachMore`, 28.12.2026, Szene 338): Die Zeit pro Feld teilt sich über die Front, am Strand sind das am Anfang nur ein bis zwei Stücke, darum stand eine Landung 2 bis 5 Sekunden still. Jetzt zählt sie am Anfang wie eine Front von 110 Feldern, das klingt in 30 Sekunden ab. Sie gilt als schmaler Angriff wie ein Keil: keine Strafe für die ganze Front, Heimatabwehr erst ab dem 20-Fachen. Truppen, die man mit einem Klick nachschickt, stoppen sie nicht.
 
 ### Was ein Krieg kostet (27.12.2026, Szene 325)

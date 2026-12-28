@@ -57,7 +57,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 | `schiffe.js` | «Langes Spiel», wie Schiffe fahren: kein Hin und Her auf Posten, Träger und U-Boot liegen still, Abstand im Verband, acht Schiffe an einem Ziel nebeneinander, gezeigt nie seitwärts |
 | `kueste.js` | «Rework», Schiffe an der Küste auf der Erde: vier Häfen, springt ein gezeigtes Schiff oder fährt es zu schnell (etwa 40 s) |
 | `seegang.js` | «Rework», wie die gezeigten Schiffe fahren, sechs Lagen: ineinander, seitwärts, auf der Stelle, Schwanken, pro Schiff und Minute; `ZOOM=8` oder `ZOOM=2.5` nur ein Zoom, so laufen beide nebeneinander |
-| `fahrt.js` | «Rework», Wege der Schiffe (`src/06r_fahrt.js`): Enden bleiben, nie über Land, kein Sprung, kein Nicken auf schrägem Weg, Drehung nie schneller als erlaubt |
+| `fahrt.js` | «Rework», Wege der Schiffe (`src/06r_fahrt.js`): Enden bleiben, nie über Land, kein Sprung, kein Nicken auf schrägem Weg, Drehung nie schneller als erlaubt; ein Truppenboot liegt am Strand, wenn das Land wechselt, auch bei Schüben |
 | `abwehr.js` | Flugabwehr: Der gezeigte Kreis (`samReach`) stimmt für jede Abwehr, Waffe und Forschung mit dem echten Abfangen überein |
 | `flaggen.js` | Flaggen: jede Nation hat eine, eigene Flaggen lassen sich zeichnen, Unsinn aus dem Netz wird leer, Raum und Spieler tragen sie; braucht `build/pixel.html` |
 | `flug.js` | «Rework», Flugwege (`src/06q_flug.js`): Kurven enden richtig, kein Sprung, kein Drehen auf der Stelle, Start aus dem Stand, ruhige Landung, Raketen steigen langsam |

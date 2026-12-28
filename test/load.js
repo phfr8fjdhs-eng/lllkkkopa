@@ -12,12 +12,12 @@ module.exports = async function loadMap(G, id, o) {
   const isles = !!(o && o.lang);   // «Langes Spiel»: with the base islands (G.ISLES), as src/07_ui.js loads it
   if (id === 'erde' || id === 'erde-leicht') {
     const def = JSON.parse(fs.readFileSync(path.join(root, 'build', 'erde.json'), 'utf8'));
-    if (id === 'erde') return G.buildWorld(def, await gray(def.png), await gray(def.mag), await gray(def.hgt), { isles });
+    if (id === 'erde') return G.buildWorld(def, await gray(def.png), await gray(def.mag), await gray(def.hgt), { isles, oneBank: !!(o && o.oneBank) });
     const r = G.halveEarth(def.w, def.h, await gray(def.png), await gray(def.mag), await gray(def.hgt));
-    return G.buildWorld(G.lightEarth(def), r.cls, r.cost, r.hgt, { isles, minIsland: G.MIN_ISLAND >> 2 });
+    return G.buildWorld(G.lightEarth(def), r.cls, r.cost, r.hgt, { isles, minIsland: G.MIN_ISLAND >> 2, oneBank: !!(o && o.oneBank) });
   }
   const maps = JSON.parse(fs.readFileSync(path.join(root, 'build', 'maps.json'), 'utf8'));
   const m = maps.find((x) => x.id === id), g = await gray(m.png), cls = new Uint8Array(m.w * m.h);
   for (let i = 0; i < cls.length; i++) cls[i] = Math.round(g[i] / 85);
-  return G.buildMap(m.w, m.h, cls, 12345, { id: m.id, name: m.name, nations: m.nations, lat: m.lat, lon: m.lon });
+  return G.buildMap(m.w, m.h, cls, 12345, { id: m.id, name: m.name, nations: m.nations, lat: m.lat, lon: m.lon, oneBank: !!(o && o.oneBank) });
 };

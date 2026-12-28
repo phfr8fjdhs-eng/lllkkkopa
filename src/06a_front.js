@@ -45,6 +45,19 @@
     this.late = []; this.re = rework();                                 // cells that look alone (cell, when)
     if (this.re) for (let b = 0; b < BW * BH; b++) if (this.alone(b)) d[b * 4 + 3] = ALONE;
   }
+  // «Rework» (28.12.2026, Lenno: «up there I suddenly lost land»): with which of its four neighbours a cell hangs together by
+  // land (1 up, 2 right, 4 down, 8 left), and which of its tiles are land (a bit each). Over a narrow strait the kernel mixed both banks: a strip of the own shore was
+  // shown in the colour of the realm over there. A realm that is not that of the cell itself needs such a neighbour
+  Front.prototype.links = function () {
+    const C = this.C, W = this.W, H = this.H, BW = this.BW, L = this.land, out = new Uint16Array(2 * BW * this.BH);
+    for (let y = 0, t = 0; y < H; y++) for (let x = 0, r = ((y / C) | 0) * BW, v = (y % C) * C; x < W; x++, t++) if (L[t]) {
+      const u = x % C, b = 2 * (r + (x - u) / C);
+      out[b + 1] |= 1 << (v + u);
+      if (!u && x && L[t - 1]) { out[b] |= 8; out[b - 2] |= 2; }
+      if (!v && y && L[t - W]) { out[b] |= 1; out[b - 2 * BW] |= 4; }
+    }
+    return out;
+  };
   // no cell of its realm round it, but land of others
   Front.prototype.alone = function (b) {
     const d = this.cells, BW = this.BW, bx = b % BW, by = (b - bx) / BW, o = d[b * 4]; let any = false;
@@ -132,12 +145,12 @@
   // (0 several or moving, 65535 only water)
   const FS_CELL = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D;
-uniform usampler2D uRaw; uniform float uNow; uniform uint uDur; uniform ivec2 uN;
+uniform usampler2D uRaw; uniform usampler2D uLink; uniform float uNow; uniform uint uDur; uniform ivec2 uN;
 layout(location = 0) out uvec4 outA; layout(location = 1) out uvec4 outU;
 float part(uvec4 c) { c.a &= uDur; return c.a == 0u ? 1.0 : clamp(mod(uNow - float(c.b) + 65536.0, 65536.0) / float(c.a), 0.0, 1.0); }
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
-  uvec4 c = texelFetch(uRaw, at, 0);
+  uvec4 c = texelFetch(uRaw, at, 0), link = texelFetch(uLink, at, 0);
   float p = part(c), land = 0.0, sc = 0.0, sp = 0.0;
   bool one = (c.a & uDur) == 0u; uint u = c.r;
   for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
@@ -156,8 +169,8 @@ void main() {
   if (uDur != 65535u) {   // «Rework»: only what is flagged; a leftover the front has just gone round fades at once
     wc = (c.a & ${ALONE}u) != 0u ? 88u : p >= 1.0 && sc < 0.01 ? 3u : 16u; wp = (c.a & ${WAS}u) != 0u ? 88u : sp < 0.01 ? 3u : 16u;
   }
-  outA = uvec4(c.r, c.g, uint(p * 1000.0 + 0.5), wc | (wp << 8u));
-  outU = uvec4(!one ? 0u : u == ${NONE}u ? ${NONE}u : u + 1u, 0u, 0u, 1u);
+  outA = uvec4(c.r, c.g, uint(p * 1000.0 + 0.5) | (link.r << 12u), wc | (wp << 8u));   // (the links in the top four bits)
+  outU = uvec4(!one ? 0u : u == ${NONE}u ? ${NONE}u : u + 1u, link.g, 0u, 1u);
 }`;
   // 2. the same over the 9 × 9 cells round it: there the border cannot be, no kernel needed
   const FS_WIDE = `#version 300 es
@@ -172,7 +185,7 @@ void main() {
     if (q == ${NONE}u) continue;
     if (u == ${NONE}u) u = q; else if (u != q) { u = 0u; break; }
   }
-  outU = uvec4(u, 0u, 0u, 1u);
+  outU = uvec4(u, texelFetch(uU, at, 0).g, 0u, 1u);
 }`;
   // The realm at a place pc (in cells), asked at the middle of a tile: −1 water only
   Front.GLSL = `
@@ -181,7 +194,7 @@ float fhash(ivec2 p) { uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u;
 float fgrain(vec2 p, int s) { ivec2 i = ivec2(floor(p)); vec2 f = p - vec2(i); i.x += s; return mix(mix(fhash(i), fhash(i + ivec2(1, 0)), f.x), mix(fhash(i + ivec2(0, 1)), fhash(i + 1), f.x), f.y) - 0.5; }
 float fkern(float u) { u = abs(u) / uFK.x; return u < 1.0 ? (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0 : u < 2.0 ? (2.0 - u) * (2.0 - u) * (2.0 - u) / 6.0 : 0.0; }
 int frontAt(vec2 pc) {
-  uint one = texelFetch(uFU, clamp(ivec2(floor(pc)), ivec2(0), uFN - 1), 0).r;
+  uvec4 two = texelFetch(uFU, clamp(ivec2(floor(pc)), ivec2(0), uFN - 1), 0); uint one = two.r;
   if (one != 0u) return one == ${NONE}u ? -1 : int(one) - 1;
   vec2 f = pc - 0.5;
   if (uFK.y > 0.0) { vec2 t = floor(pc * ${G.CELL}.0) / uFK.z; f += uFK.y * vec2(fgrain(t, 0), fgrain(t, 4096)); }
@@ -195,7 +208,7 @@ int frontAt(vec2 pc) {
       if (k <= 0.0) continue;
       uvec4 c = texelFetch(uFA, clamp(b + ivec2(dx, dy), ivec2(0), uFN - 1), 0);
       if (c.r == ${NONE}u) continue;
-      float p = float(c.b) / 1000.0;
+      float p = float(c.b & 4095u) / 1000.0;
       for (int h = 0; h < 2; h++) {
         uint o = h == 0 ? c.r : c.g;
         float v = h == 0 ? k * p * float(c.a & 255u) : k * (1.0 - p) * float(c.a >> 8u);
@@ -209,6 +222,27 @@ int frontAt(vec2 pc) {
   }
   int best = -1; float m = 0.0;
   for (int j = 0; j < n; j++) if (s[j] > m) { m = s[j]; best = int(id[j]); }
+  if (uFK.y > 0.0) {   // «Rework»: only a realm of the cell itself or of a neighbour on the same land (links)
+    ivec2 at = clamp(ivec2(floor(pc)), ivec2(0), uFN - 1); uvec4 c = texelFetch(uFA, at, 0); uint q = uint(best);
+    ivec2 tile = ivec2(floor(pc * ${G.CELL}.0)), T = tile - at * ${G.CELL};
+    if ((two.g >> uint(T.y * ${G.CELL} + T.x) & 1u) == 0u) {   // a tile of water (the drawn coast can reach into it): a realm of the land beside it
+      int first = -1; bool has = false;
+      for (int k = 0; k < 8 && !has; k++) {
+        ivec2 n = tile + ivec2(k == 1 || k == 4 || k == 5 ? 1 : k == 3 || k == 6 || k == 7 ? -1 : 0, k == 0 || k == 4 || k == 7 ? -1 : k == 2 || k == 5 || k == 6 ? 1 : 0);
+        if (n.x < 0 || n.y < 0 || n.x >= uFN.x * ${G.CELL} || n.y >= uFN.y * ${G.CELL}) continue;
+        ivec2 a = n / ${G.CELL}, r = n - a * ${G.CELL};
+        if ((texelFetch(uFU, a, 0).g >> uint(r.y * ${G.CELL} + r.x) & 1u) == 0u) continue;
+        uvec4 e = texelFetch(uFA, a, 0);
+        has = e.r == q || e.g == q;
+        if (first < 0) first = int((e.b & 4095u) >= 500u ? e.r : e.g);
+      }
+      if (!has && first >= 0) best = first;
+    } else if (best >= 0 && q != c.r && q != c.g) {
+      bool near = false;
+      for (int k = 0; k < 4 && !near; k++) if ((c.b >> uint(12 + k) & 1u) != 0u) { uvec4 e = texelFetch(uFA, at + ivec2(k == 1 ? 1 : k == 3 ? -1 : 0, k == 0 ? -1 : k == 2 ? 1 : 0), 0); near = e.r == q || e.g == q; }
+      if (!near) best = int((c.b & 4095u) >= 500u ? c.r : c.g);
+    }
+  }
   return best;
 }
 `;
@@ -243,9 +277,10 @@ int frontAt(vec2 pc) {
     const w = this.BW, h = this.BH, q = this.gpu = { gl: gl };
     gl.activeTexture(gl.TEXTURE0); plain(gl);
     q.raw = tex(gl, gl.RGBA16UI, w, h, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, this.cells);
+    q.link = tex(gl, gl.RG16UI, w, h, gl.RG_INTEGER, gl.UNSIGNED_SHORT, this.re ? this.links() : new Uint16Array(2 * w * h));
     q.a = tex(gl, gl.RGBA16UI, w, h, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT);
-    q.u1 = tex(gl, gl.R16UI, w, h, gl.RED_INTEGER, gl.UNSIGNED_SHORT);
-    q.u2 = tex(gl, gl.R16UI, w, h, gl.RED_INTEGER, gl.UNSIGNED_SHORT);
+    q.u1 = tex(gl, gl.RG16UI, w, h, gl.RG_INTEGER, gl.UNSIGNED_SHORT);
+    q.u2 = tex(gl, gl.RG16UI, w, h, gl.RG_INTEGER, gl.UNSIGNED_SHORT);
     const pr = gl.__front || (gl.__front = { cell: prog(gl, VS, FS_CELL), wide: prog(gl, VS, FS_WIDE), vao: gl.createVertexArray() });
     q.pr = pr;
     q.f1 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f1);
@@ -277,7 +312,8 @@ int frontAt(vec2 pc) {
     const cut = function (r) { const x0 = Math.max(0, b[0] - r), y0 = Math.max(0, b[1] - r); gl.scissor(x0, y0, Math.min(w, b[2] + r) - x0, Math.min(h, b[3] + r) - y0); };
     gl.bindVertexArray(q.pr.vao); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.viewport(0, 0, w, h);
     gl.useProgram(q.pr.cell.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f1); cut(1);
-    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform1ui(q.pr.cell.u.uDur, this.re ? DUR : 65535); gl.uniform2i(q.pr.cell.u.uN, w, h);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, q.link); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1i(q.pr.cell.u.uLink, 1); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform1ui(q.pr.cell.u.uDur, this.re ? DUR : 65535); gl.uniform2i(q.pr.cell.u.uN, w, h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindTexture(gl.TEXTURE_2D, q.u1);
     gl.useProgram(q.pr.wide.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f2); cut(4);
@@ -296,7 +332,7 @@ int frontAt(vec2 pc) {
   Front.prototype.free = function () {
     const q = this.gpu; this.gpu = null;
     if (!q || q.gl.isContextLost()) return;
-    for (const t of [q.raw, q.a, q.u1, q.u2]) q.gl.deleteTexture(t);
+    for (const t of [q.raw, q.link, q.a, q.u1, q.u2]) q.gl.deleteTexture(t);
     q.gl.deleteFramebuffer(q.f1); q.gl.deleteFramebuffer(q.f2);
   };
   // how far (in cells) a changed cell moves the picture: the kernel, the bend, the weight of its neighbours
