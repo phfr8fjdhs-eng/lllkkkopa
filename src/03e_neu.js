@@ -231,6 +231,19 @@
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
     {
+      n: 342, date: '28.12.2026', title: 'Rework: Der Forschungsbaum ist kürzer', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Weg sind Harpoon, LRASM, Tiefenradar, Enttarnung und Grenzspäher. Jäger treffen Schiffe jetzt von Anfang an so gut wie früher mit Harpoon. Der Satellit kostet mehr, dafür sieht dein Radar mit ihm auch Tarnflugzeuge, und die Abwehr trifft sie wieder. Ein Radar meldet von selbst, wenn ein Nachbar Truppen sammelt. Streubomben gehören zu den Bombern. Hier fliegen Tarnbomber auf deine Fabrik, und mit Satellit und Radar holt die Abwehr sie herunter.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.FACTORY, 150, 26, 10], [UT.CITY, 110, 26, 8], [4.7, 176, 28, 4], [UT.SAM, 138, 32, 8], [UT.SAM, 162, 32, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[3.5, 150, 176, 8], [UT.CITY, 200, 180, 8]] }],
+      allow: ALL, quest: none, cam: [150, 46, 7],
+      events: [[1, function (Q) { const g = Q.g; Q.me.tech = {}; for (const k of ['Lradar1', 'Lradar2', 'Lradar3', 'Lradar4']) g.techDone(Q.me, k); g.techDone(Q.foe[0], 'Ltarnb1'); g.declareWar(Q.foe[0], Q.me); }]],
+      loop: [3, 14, function (Q) {
+        const g = Q.g, p = Q.foe[0], f = p.units.find(G.isField), t = Q.me.units.find(function (u) { return u.type === UT.FACTORY; }); if (!f || !t) return;
+        p.gold = 9e8; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; t.level = 10; g.hangar(f)[UT.STEALTH] = 2; f.amk = { [UT.STEALTH]: 1 }; f.still = 0; g.launchPlane(p, UT.STEALTH, f, t.tile, 0);
+      }]
+    },
+    {
       n: 341, date: '28.12.2026', title: 'Rework: Versorgung über Gleise und Städte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Die Nachschub-Kiste ist weg. Ein Angriff lebt etwa eine Minute von dem, was er mitbringt. Danach zählt, wie nahe eigene Gleise und Städte sind, Fabriken und Häfen helfen etwas mit. Eine feine Linie zeigt, woher er versorgt wird: grün bei dir, rot beim Gegner. Hier triffst du die Stadt hinter dem Angriff: 40 Sekunden lang kommt er langsamer voran und verliert mehr. Er bleibt aber nicht stehen. Wer viermal so stark ist, braucht keine Versorgung.',
       map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
@@ -560,7 +573,7 @@
       allow: ALL, quest: none, cam: [150, 110, 7],
       events: [[1, function (Q) {
         const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {};
-        for (const k of ['Lzerst2', 'Lseel1', 'Lagm1', 'Lasm1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1']) g.techDone(p, k);
+        for (const k of ['Lzerst2', 'Lseel1', 'Lagm1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1']) g.techDone(p, k);
         const u = Q.ship(p, 118, 150, 0); if (u) { u.fit = 'land'; u.mk = 3; u.hp = g.shipFull(u); } g.declareWar(p, f);
       }]],
       loop: [3, 10, function (Q, k) {
@@ -597,7 +610,7 @@
       allow: ALL, quest: none, cam: [150, 92, 7],
       events: [[1, function (Q) {
         const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.tech = q.tech || {}; }
-        for (const k of ['Lzerst2', 'Laegis1', 'Lverb1', 'Llaser1', 'Lagm1', 'Lagm2', 'Lasm1', 'Lcruise1', 'Lcruise2', 'Lsrbm1', 'Latom1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1']) for (const q of [p, f]) g.techDone(q, k);
+        for (const k of ['Lzerst2', 'Laegis1', 'Lverb1', 'Llaser1', 'Lagm1', 'Lagm2', 'Lcruise1', 'Lcruise2', 'Lsrbm1', 'Latom1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1']) for (const q of [p, f]) g.techDone(q, k);
         for (const e of [[150, 70, 3, ''], [140, 78, 0, 'luft'], [160, 78, 0, ''], [150, 86, 0, 'laser']]) { const u = Q.ship(p, e[0], e[1], e[2]); if (!u) continue; u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); }
         g.declareWar(p, f); g.declareWar(f, p);
       }]],
@@ -666,14 +679,14 @@
     },
     {
       n: 309, date: '26.12.2026', title: 'Rework: Späher melden, wenn sich Truppen sammeln', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Ein Land greift nicht mehr aus dem Nichts an: Es sammelt vorher 25 bis 45 Sekunden lang Truppen. Mit den Grenzspähern (Forschung, Raketen und Abwehr), einem Radar oder einem Spion siehst du ein rotes Zeichen an der Stelle und hast Zeit, dort Gräben zu ziehen. Hier sammelt Varnholm im Osten.',
+      text: 'Ein Land greift nicht mehr aus dem Nichts an: Es sammelt vorher 25 bis 45 Sekunden lang Truppen. Mit einem Radar oder einem Spion siehst du ein rotes Zeichen an der Stelle und hast Zeit, dort Gräben zu ziehen. Hier sammelt Varnholm im Osten.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
-      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 500000, gold: 60000000, build: [[UT.CITY, 80, 80, 12], [UT.CITY, 120, 60, 8], [UT.FACTORY, 60, 110, 6]] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 500000, gold: 60000000, build: [[UT.CITY, 80, 80, 12], [UT.CITY, 120, 60, 8], [UT.FACTORY, 60, 110, 6], [4.7, 108, 96, 3]] },
       foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 600000, gold: 60000000, build: [[UT.CITY, 210, 80, 12], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
       allow: ALL, quest: none, cam: [140, 80, 5],
       loop: [3, 1, function (Q, k) {
         const g = Q.g, p = Q.foe[0], e = p.gath;
-        if (k === 1) g.techDone(Q.me, 'Lspaeh1');
+        if (k === 1) g.techDone(Q.me, 'Lradar1');
         if (k % 75 === 1) g.gather(p, Q.me); else if (e && g.ticks >= e.at) { p.gath = null; g.attack(p, Q.me.id, p.troops * 0.4, -1, 80 * g.W + 118, 2); }
       }]
     },
@@ -700,7 +713,7 @@
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 160, 176, 8], [UT.CITY, 200, 180, 8], [UT.SAM, 130, 170, 3]] }],
       allow: ALL, quest: none, cam: [150, 70, 6],
       events: [[1, function (Q) {
-        const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Lzerst2', 'Laegis1', 'Laegis2', 'Lujagd1', 'Lseel1', 'Lkanone1', 'Lkanone2', 'Lagm1', 'Lagm2', 'Lasm1', 'Lverb1', 'Llaser1', 'Lstrahl1', 'Ljaeger2', 'Ljaeger3', 'Lerdk1']) g.techDone(p, k);
+        const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Lzerst2', 'Laegis1', 'Laegis2', 'Lujagd1', 'Lseel1', 'Lkanone1', 'Lkanone2', 'Lagm1', 'Lagm2', 'Lverb1', 'Llaser1', 'Lstrahl1', 'Ljaeger2', 'Ljaeger3', 'Lerdk1']) g.techDone(p, k);
         const s = [[150, 72, 3, ''], [140, 80, 0, 'luft'], [162, 80, 0, 'laser'], [152, 92, 0, 'land']].map(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); return u; });
         for (const u of s.slice(1)) u.fol = s[0].id;
         for (const x of [141, 160]) { const k = g.build(p, UT.SAM, 36 * g.W + x, 3); if (k) k.level = 3; }

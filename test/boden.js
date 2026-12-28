@@ -13,7 +13,7 @@ function make(o) {
   const old = G.levelDef; G.levelDef = (n) => (n === 9001 ? L : old(n));
   const g = new G.Game(G.levelMap(L), { seed: 5, level: 9001, bots: 0, nations: false, lang: true, rework: true, eco: true, zellen: true, kampf: 'grenzland', pfeile: true });
   g.setup({ name: 'Ich', color: [208, 92, 84] }); while (g.ticks < 30 || g.ticks < g.immuneUntil) g.tick();
-  const me = g.human, foe = g.lv.foes[0]; g.langNationTech = () => {}; me.tech = {}; foe.tech = {}; me.troops = foe.troops = 900000; me.autoB = foe.autoB = 1; g.declareWar(me, foe);
+  const me = g.human, foe = g.lv.foes[0]; g.langNationTech = () => {}; me.tech = {}; foe.tech = {}; for (const p of [me, foe]) g.techDone(p, 'Lbomber1'); me.troops = foe.troops = 900000; me.autoB = foe.autoB = 1; g.declareWar(me, foe);
   return { g, me, foe };
 }
 const field = (g, p, x, y, n) => { const f = g.levelPlace(p, UT.SILO, x, y, 5); f.cls = 1; g.hangar(f)[UT.FIGHTER] = n; return f; };

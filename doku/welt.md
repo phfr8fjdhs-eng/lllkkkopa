@@ -144,15 +144,15 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 - **Jäger greifen an** (`raid`): Schiffe und Gebäude aus der Ferne. Auf Befehl; von selbst nur zur Abwehr (siehe «Jäger, Patrouillen, Luftkämpfe»). Zwei Jäger, die sich treffen, kämpfen (`duelOdds`): jedes Modell schlägt das vorherige etwa 1,5 zu 1, der Verteidiger ist leicht im Vorteil.
 - **Schiffe gegen Land** (`fireAt`, `land`): Mit Landziel-Raketen treffen Zerstörer und Schlachtschiff Städte und Gebäude bis 90 Felder weit. Schiff wählen, Ziel antippen; sie schiessen alle 15 s, bis das Ziel weg ist. Heranfahren muss man selber, sonst sagt das Spiel «Zu weit weg». Eine Rakete kostet 120 000 Gold, die Flugabwehr kann sie abfangen. Nur Nationen wählen ihr Ziel von selbst.
 - **Verband:** Ein Träger mit Begleitern ist viel stärker als allein, weil die Schiffe fremde Raketen mit abfangen (`shipFlak`, `guarded`).
-- **Tarnung gegen Radar:** Tarnbomber und Tarnjäger sieht nur, wer Tiefenradar hat oder AWACS in der Nähe (`spots`).
+- **Tarnung gegen Radar:** Tarnbomber und Tarnjäger sieht nur, wer den Satelliten und ein Radar hat oder AWACS in der Nähe (`spots`).
 - **Flugabwehrkanone** (Flugabwehr-Klasse 3, Vorbild Skyranger und Skynex von Rheinmetall): reicht nicht weit, steht in 6 Sekunden, lässt sich einsammeln. Mit «Iron Beam» schiesst sie mit Laser und holt auch Hyperschall.
 - **A-10** (`p.cas`): im Fenster «Armee» kaufen, wirkt über den eigenen Angriffen (Schritt 3).
 
 | Gemessen (`test/waffen.js`) | Ergebnis |
 | --- | --- |
-| 4 Jäger gegen einen Zerstörer | 42 % Schaden, mit LRASM 90 %, gegen Ausrüstung Flugabwehr 25 %, gegen Laser 4 % |
+| 4 Jäger gegen einen Zerstörer | 54 % Schaden, gegen Ausrüstung Flugabwehr 36 %, gegen Aegis 10 %, gegen Laser 0 % |
 | 8 Jäger gegen einen Träger | allein 24 % Schaden, mit Begleitern 9 % |
-| Tarnbomber gegen Flugabwehr | kommt immer durch, mit Tiefenradar nie |
+| Tarnbomber gegen Flugabwehr | kommt immer durch, mit Satellit und Radar nie |
 | Marschflugkörper gegen zwei Kanonen | 67 % kommen durch, mit Airburst 25 %; Hyperschall immer, gegen Laser nie |
 
 ### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szenen 315 und 317)
@@ -181,10 +181,10 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 - **Gräben** (`p.gr`, Taste V, «Graben ziehen»): gezeichnet auf eigenem Land, 4 × 4 Felder pro Stück, 20 Sekunden bis fertig. Ein fertiger Graben kostet den Angreifer 1,6-mal mehr Verluste dazu und bremst ihn auf etwa ein Fünftel, das Feld daneben etwas weniger. Erlaubt sind 30 plus 0,8 pro Stadtstufe (`trenchRoom`), das Stück kostet 12 000 Gold und wird mit der Zahl teurer. «Grenze zu … sichern» zieht die Linie selber, zuerst bei den Städten (`trenchLine`). Wer den Boden erobert, ebnet den Graben ein.
 - **Gegen Gräben** helfen Haubitzen und Raketenwerfer (Forschung «Geschütze»), A-10, Panzer und Bomben (`trenchHit`; ein getroffener Graben flickt sich in etwa vier Minuten).
 - **Städte** ab Stufe 5 bremsen in einem Kreis um sich: je höher, desto länger (`townR`). Eine bombardierte Stadt hat weniger Stufen und fällt schneller.
-- **Form des Angriffs** (`warMul`): Keil und Abschnitt sind normal. Die ganze Front kostet bis 90 % mehr Verluste und Zeit, ausser über die Hälfte der Armee geht mit. Ein Keil unterwegs bleibt nicht mehr stehen, solange er Truppen hat.
+- **Form des Angriffs** (`warMul`): Keil und Stück Front sind normal. Die ganze Front kostet bis 90 % mehr Verluste und Zeit, ausser über die Hälfte der Armee geht mit. Ein Keil unterwegs bleibt nicht mehr stehen, solange er Truppen hat.
 - **Weniger Tote:** auf beiden Seiten 45 % von vorher, dafür dauert der Angriff auf der ganzen Front länger.
 - **A-10** (`p.cas`): verteilen sich von selbst auf die eigenen Angriffe. Flugabwehr und Kanonen in Reichweite schwächen sie und schiessen sie ab.
-- **Truppen sammeln** (`gather`): Eine Nation wartet 25 bis 45 Sekunden, bevor sie einen neuen Krieg oder Angriff beginnt. Mit Grenzspähern, Radar oder Spion sieht man wo (`sees`).
+- **Truppen sammeln** (`gather`): Eine Nation wartet 25 bis 45 Sekunden, bevor sie einen neuen Krieg oder Angriff beginnt. Mit einem eigenen Radar oder Spion sieht man wo (`sees`).
 - **Statistik** (`p.wst`, Fenster «Krieg»): Verluste beider Seiten mit Verlauf, Gold, Land, Wille, und ein Satz, was fehlt (`G.Krieg.tip`).
 
 | Gemessen (`test/graben.js`, zwei gleich starke Reiche, Keil mit halber Armee, 73 Felder weit) | Zeit bis ans Ziel |
@@ -198,7 +198,7 @@ Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 
 ### Abwehr am Boden (27.12.2026, `src/04j_abwehr.js`, Zahlen `G.ABWEHR`, Szene 330)
 - **Streubomben:** zwei Jäger werfen sie auf Truppen an der Front, nur bis zur halben Reichweite des Flugplatzes. Gebäude bleiben ganz.
 - **Bomber** legen über Truppen eine Reihe von fünf Bomben.
-- **Nachschub:** hinter jedem grossen Angriff liegt ein Lager (roter Kreis). Getroffen, kommt der Angriff 40 Sekunden kaum voran und verliert mehr.
+- **Versorgung treffen:** siehe «Die drei Angriffe».
 - **Keile:** ein Gegenangriff nimmt höchstens die Hälfte eines Keils.
 - **Aufgeben:** siehe «Kriegswille»: weisse Flagge, kein geschenktes Land (28.12.2026; vorher ging das Land Stück für Stück an den Sieger).
 - **Truppenboot** (`boatWait`, 28.12.2026, Szene 339): lädt 1 s, fährt, liegt 1,5 s am Strand, dann erst wechselt das Land.
@@ -273,3 +273,13 @@ Siehe `aenderungen.md` (Eintrag vom 26.12.2026), mit `node --max-old-space-size=
 - Kapitulation: [Hearts of Iron IV](https://raiderking.com/hoi4-hearts-of-iron-iv-how-to-win-wars/)
 - Güter und Preise: [Victoria 3](https://www.gamedeveloper.com/design/deep-dive-modeling-the-global-economy-in-victoria-3)
 - Wer vorne ist, läuft davon: [Game Developer](https://www.gamedeveloper.com/design/the-balance-of-power-progression-and-equilibrium-in-real-time-strategy-games), [PCGamesN](https://pcgamesn.com/civilization-vi/strategy-game-endgame-design)
+
+## Die drei Angriffe (28.12.2026, `src/04l_angriff.js`, Zahlen `G.ANGRIFF`)
+- **Ganze Front:** Knopf «Angreifen» wie immer.
+- **Stück Front:** mit rechts der Grenze entlangziehen. Nur das leuchtende Land davor wird genommen, etwa so tief, wie das Stück lang ist. Eine Exklave geht immer als Ganzes: mit rechts hineinziehen.
+- **Keil:** mit rechts ins Land ziehen. Doppelt so viele Truppen machen ihn fast doppelt so schnell, ein Graben hält ihn etwa doppelt so lange auf.
+- Alles wird zuerst geplant (Dauer und Verluste stehen dran) und mit «Angreifen» gestartet. Esc verwirft.
+- **Tempo** nach Kräfteverhältnis (`paceAt`): bei 1:1 dauert ein Feld 4,2-mal so lange wie nach den alten Zahlen, bei 2:1 3-mal, ab 4:1 1,1-mal.
+- **Versorgung** (`supplyTick`): Der Vorrat reicht 60 Sekunden, danach zählt der nächste eigene Versorger: Gleis (1), Stadt (0,9), Hafen (0,7), Fabrik (0,5), voll bis 45 Felder (mal Massstab der Karte), dann weniger. Ganz ohne: 25 % mehr Verluste, 30 % langsamer. Eroberte Gebäude helfen erst nach 60 Sekunden. Ab 2,5:1 zählt sie weniger, ab 4:1 gar nicht. Inseln und Exklaven werden nicht geschwächt.
+- **Versorgung treffen:** Wer Gleis, Stadt oder Fabrik hinter dem Angriff trifft, schwächt ihn 40 Sekunden lang. Die Linie auf der Karte zeigt, woran er hängt.
+- **Städte** halten etwas weniger als vorher (`tLoss`, `tTime` in `G.FRONT`).

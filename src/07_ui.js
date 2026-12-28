@@ -67,7 +67,7 @@
     { name: 'Gebäude', icon: 'city', ts: [UT.CITY, UT.FACTORY, UT.PORT, UT.DEFENSE, UT.SILO, UT.SAM, 4.5, 4.3, 4.7] },
     { name: 'Bomben und Raketen', short: 'Raketen', icon: 'cruise', ts: [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV] },
     { name: 'Schiffe', icon: 'warship', ts: [UT.WARSHIP, 7.5, 7.2, 7.7, 7.4] },
-    { name: 'Flugzeuge', icon: 'airfield', ts: [3.5, UT.FIGHTER, UT.CLUSTER, UT.BOMBER, UT.STEALTH, UT.RECON] }   // 29.11.2026: fewer things (src/04c_lang.js, langCut)
+    { name: 'Flugzeuge', icon: 'airfield', ts: [3.5, UT.FIGHTER, UT.BOMBER, UT.CLUSTER, UT.STEALTH, UT.RECON] }   // 29.11.2026: fewer things (src/04c_lang.js, langCut)
   ];
   const GKEY = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
   let barGroup = 0, siloSel = 0;

@@ -11,6 +11,9 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 342 | 28.12. | Rework: Der Forschungsbaum ist kürzer | Tarnbomber fliegen auf die Fabrik; mit Satellit und Radar holt die Abwehr sie herunter |
+| 341 | 28.12. | Rework: Versorgung über Gleise und Städte | Ostland greift an, eine Linie zeigt die Stadt, die ihn versorgt; Raketen treffen sie, der Angriff wird schwächer |
+| 340 | 28.12. | Rework: Drei Angriffe, ganze Front, Stück Front und Keil | Ein Stück Front, ein Keil auf eine Stadt und eine Exklave laufen nebeneinander |
 | 339 | 28.12. | Rework: Meerengen und Truppenboote | Eine Meerenge, zwei bis drei Felder breit: Boote laden, fahren hinüber und legen an, erst dann wechselt das Land am Strand; die Ufer gehören nur ihrer eigenen Seite |
 | 338 | 28.12. | Rework: Landungen laufen flüssig | Boote mit 150K Truppen landen im Süden, der Brückenkopf wächst gleichmässig vom Strand her |
 | 337 | 28.12. | Rework: Weisse Flagge statt Kapitulation | Brenna gibt auf, eine weisse Flagge steht vor dem Namen, danach nimmst du das Land |

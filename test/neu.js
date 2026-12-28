@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  342: (g, s) => { for (const f of g.fx) if (f.k === 'pop') s.c = 1; for (const u of g.nukes) if (u.type === UT.STEALTH) s.p = 1; return !!(s.p && s.c); },
   341: (g) => g.attacks.some((a) => a.active && a.tid === g.human.id && a.cutT > g.ticks && a.sv < 0.5),
   340: (g, s) => { for (const a of g.human.out) { if (a.piece === 1) s.p = 1; if (a.piece === 2) s.x = 1; if (a.goal >= 0 && a.reached) s.k = 1; } return !!(s.p && s.x && s.k); },
   321: (g) => g.human.units.some((u) => u.type === UT.WARSHIP && u.cls === 5) && g.human.units.some((u) => u.type === UT.SAM && u.cls === 2 && u.built) && g.human.units.some((u) => u.type === UT.SAM && !u.cls && u.rad > 0),

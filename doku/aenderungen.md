@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Drei Angriffe, Versorgung, kürzerer Forschungsbaum (28.12.2026, «Rework», Szenen 340 bis 342)
+Lennos Worte und die Messungen stehen in `plan-9-angriff-abwehr-luft.md`, die Regeln in `welt.md`, «Die drei Angriffe».
+- **Tempo** (`src/04l_angriff.js`, `paceAt`): Wie schnell Land fällt, hängt am Kräfteverhältnis. Gleich starke halten Minuten, viel Schwächere werden überrannt.
+- **Stück Front, Keil, Exklave:** rechts ziehen, Vorschau mit Dauer und Verlusten (`frontGuess`, `thrustEstimate`). Ein Keil wird mit mehr Truppen schneller, ein Graben hält ihn auf. «Abschnitt» und die Taste F dafür sind weg.
+- **Versorgung** statt der Kiste (Szene 330 zeigt nur noch die Streubomben): Gleise, Städte, Fabriken.
+- **Heimatabwehr** zählt ein Stück Front wie einen Keil, sonst rieb sie es auf, ohne dass die Vorschau es sagte. Die Vorschau rechnet sie mit.
+- **Unsichtbarer Keil** (Lenno, mit Bild): Lag das Ziel ein Feld hinter der Grenze, war der Weg nur ein Feld lang und wurde nicht gemalt, der Knopf zählte ihn aber (`wayOf` in `src/06_view.js`). Liegt ein geplanter Angriff ausserhalb des Bilds, zeigt seine Nummer am Rand dorthin (`planEdge`).
+- **Forschungsbaum:** Harpoon und LRASM raus, Jäger treffen Schiffe von Anfang an so wie mit Harpoon. Tiefenradar steckt im Satelliten (kostet dafür doppelt so viel wie andere seiner Stufe), braucht wie bisher ein stehendes Radar. Enttarnung raus; getarnte Gebäude gab es schon seit dem 25.12. nicht mehr. Grenzspäher raus, jedes eigene Radar meldet, wenn ein Nachbar sammelt. Streubomben brauchen jetzt die Forschung «B-47»; geworfen werden sie weiter von Jägern, bis die Luft neu gemacht wird.
+- **Ende der Partie:** Weil Reiche langsamer wachsen, gewinnt am Schluss, wer 12 statt 14 % des Landes hat (`G.HANDEL.win`).
+
 ## Meerengen und Truppenboote (28.12.2026, «Rework», Szene 339)
 Lenno, mit Bild: «hier wieder grafik buggs, schau rechts habe ich grenze und oben plötzlich land verloren, solche dinge müssen komplett raus», «transportschiffe buggen jetzt, die kommen nicht mal an und der pixel ist schon da». Auf main und auf dem Branch nachgestellt.
 - **Feld am anderen Ufer:** Ein Stück von 4 × 4 Feldern hat einen Besitzer. An schmalen Meerengen lag es auf beiden Ufern, wer es nahm, bekam drüben ein Feld dazu. Auf der Erde 535 Stücke. `G.oneBank` (`src/01_map.js`) lässt in so einem Stück nur das grössere Ufer stehen, der Rest wird Meer (1415 Felder der Erde, samt Inselchen, die dabei unter die kleinste Grösse fallen). Nur mit «Rework».

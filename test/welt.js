@@ -76,9 +76,9 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(!me.inc.some((a) => a.active) && !raids, 'er ist aufgerieben, ohne Alarm');
   me.income = 10000; me.gold = 1e9; const c = G.warCost(5e5, foe, g, me); ok(near(c, W.warShare * 10000 * 5e5 / g.maxTroops(me), 0.01) || c === 5e5 * W.warMin / 1000, 'Krieg kostet einen Teil des Einkommens: ' + G.fmt(c) + ' pro Sekunde');
   // tanks
-  ok(g.buyTanks(me, 2) === '' && me.tank === 2, 'Panzer gekauft'); me.tank = 20; const at = g.attack(me, foe.id, 5e5, -1); run(g, 11); ok(at.wl < 0.9 && at.wt < 0.9, 'mit Panzern: Verluste x' + at.wl.toFixed(2) + ', Zeit x' + at.wt.toFixed(2));
+  ok(g.buyTanks(me, 2) === '' && me.tank === 2, 'Panzer gekauft'); me.tank = 20; const at = g.attack(me, foe.id, 5e5, -1); run(g, 11); { const wt = at.wt / G.paceAt(at.od); ok(at.wl < 0.9 && wt < 0.9, 'mit Panzern: Verluste x' + at.wl.toFixed(2) + ', Zeit x' + wt.toFixed(2)); }   // (without the pace of the odds, src/04l_angriff.js)
   // giving up
-  let how = -1, left = 0; run(g, 6000, (i) => { if (how < 0 && foe.white) { how = i; left = foe.tiles; } me.troops = 1e6; me.gold = 1e9; if (foe.alive && !me.out.some((a) => a.active)) g.attack(me, foe.id, 5e5, -1); });
+  let how = -1, left = 0; run(g, 6000, (i) => { if (how < 0 && foe.white) { how = i; left = foe.tiles; } me.troops = 1e6; me.gold = 1e9; foe.troops = Math.min(foe.troops, 2e5); if (foe.alive && !me.out.some((a) => a.active)) g.attack(me, foe.id, 5e5, -1); });
   ok(how >= 0 && left > 100 && g.capits === 1, 'der Gegner hisst nach ' + (how / 10).toFixed(0) + ' s die weisse Flagge, mit noch ' + left + ' Feldern'); ok(!foe.alive, 'und ist dann rasch ganz erobert');
 }
 { // ---------- a captured building

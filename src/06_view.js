@@ -7032,6 +7032,22 @@
     }
     ctx.restore();
   }
+  // A way of a single tile (28.12.2026: the goal lies right at the border): drawn from the own tile beside it, or nothing
+  // was to be seen while the button said that a wedge is planned
+  function wayOf(g, p) {
+    if (p.length !== 1) return p;
+    const t = p[0], W = g.W, x = t % W, me = g.human.id; for (const n of [x > 0 ? t - 1 : -1, x < W - 1 ? t + 1 : -1, t - W, t + W]) if (n >= 0 && n < g.N && g.owner[n] === me) return [n, t];
+    return [t, t];
+  }
+  // A planned attack outside the picture: its number at the edge, with a pointer that way
+  function planEdge(ctx, x, y, n, cw, ch) {
+    const lo = G.Kampf && G.Kampf.low, X = within(x, 26, cw - 26), Y = within(y, 84, ch - 172); let px = X, py = Y;
+    if (lo && px < lo[0] + 20 && py > lo[1] - 20) { if (y > ch - 172) px = lo[0] + 26; else py = lo[1] - 26; }
+    const a = Math.atan2(y - py, x - px);
+    ctx.beginPath(); ctx.arc(px, py, 11, 0, 6.2832); ctx.fillStyle = 'rgba(10,16,24,.92)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * 21, py + Math.sin(a) * 21); ctx.lineTo(px + Math.cos(a + 0.5) * 14, py + Math.sin(a + 0.5) * 14); ctx.lineTo(px + Math.cos(a - 0.5) * 14, py + Math.sin(a - 0.5) * 14); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(n), px, py + 0.5);
+  }
   // Own thrusts on their way to the goal, and the preview of the one being drawn with the right
   // mouse button (`view.plan`, set by the interface: way, lane width, colour of the verdict,
   // troops, label). Every drawn arrow is remembered for clicks (`arrowHits`).
@@ -7046,7 +7062,7 @@
       // start where the thrust has got to: the furthest tile of the way it holds
       let from = 0;
       for (let i = at.path.length - 1; i >= 0; i--) if (g.owner[at.path[i]] === h.id) { from = i; break; }
-      const pts = thrustPoints(at.path, from, W, z, ox, oy);
+      const pts = thrustPoints(wayOf(g, at.path), from, W, z, ox, oy);
       if (PIXP) drawLane(ctx, g, at.path, at.width, at.tid, h.cssL || 'rgb(240,240,240)', z, ox, oy, 0.8, this.dpr);
       wayArrow(ctx, pts, h.cssL || 'rgb(240,240,240)', arrowWidth(at.troops + (at.want || 0), all), 0, 0.95);
       hits.push({ id: at.id, pts: pts });
@@ -7056,7 +7072,8 @@
     ph.length = 0;
     const plans = this.plans || [];
     for (let i = 0; i < plans.length; i++) {
-      const q = plans[i];
+      const q = plans[i], qx = (q.tile % W + 0.5) * z + ox, qy = (((q.tile / W) | 0) + 0.5) * z + oy;
+      if (g.eco && (qx < 0 || qy < 0 || qx > this.cw || qy > this.ch)) planEdge(ctx, qx, qy, i + 1, this.cw, this.ch);
       if (q.piece) {
         const ripe = g.prepOf(h, q.tile), c = drawPiece(ctx, g, q.piece, z, ox, oy, q.col || 'rgb(255,255,255)', h.cssL || 'rgb(240,240,240)', 0.9);
         pill(ctx, (q.piece.whole ? 'Exklave' : 'Stück Front') + ' · ' + G.fmtTroops(q.troops) + (q.text ? ' · ' + q.text : '') + (ripe > 0 && ripe < 1 ? ' · ' + Math.round(ripe * 100) + ' % vorbereitet' : ripe >= 1 ? ' · bereit' : ''), c[0], c[1], q.col || '#fff', this.cw);
@@ -7069,9 +7086,8 @@
         ph.push({ id: i, c: [x, y, q.band.half * z] });
         continue;
       }
-      if (!q.path || q.path.length < 2) continue;
-      const pts = thrustPoints(q.path, 0, W, z, ox, oy);
-      if (PIXP) drawLane(ctx, g, q.path, q.width, q.tid, 'rgb(255,255,255)', z, ox, oy, 0.7, this.dpr);
+      const way = q.path ? wayOf(g, q.path) : [q.tile, q.tile], pts = thrustPoints(way, 0, W, z, ox, oy);
+      if (PIXP && q.path) drawLane(ctx, g, q.path, q.width, q.tid, 'rgb(255,255,255)', z, ox, oy, 0.7, this.dpr);
       const ripe = g.lang ? g.prepOf(h, q.tile) : 0;   // «Langes Spiel»: how well prepared, 0 to 1
       wayArrow(ctx, pts, ripe >= 1 ? 'rgb(255,214,102)' : 'rgb(255,255,255)', arrowWidth(q.troops, all), PIXP ? 0 : q.width * z, PIXP ? 0.8 : 0.5);
       ph.push({ id: i, pts: pts });
@@ -7108,8 +7124,8 @@
         ctx.fillStyle = 'rgba(10,16,24,.92)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = pl.col; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.fillText(pl.label, lx + 8, ly + 0.5);
       }
-    } else if (pl && pl.path && pl.path.length > 1) {
-      const pts = thrustPoints(pl.path, 0, W, z, ox, oy);
+    } else if (pl && pl.path && pl.path.length) {
+      const pts = thrustPoints(wayOf(g, pl.path), 0, W, z, ox, oy);
       if (PIXP) drawLane(ctx, g, pl.path, pl.width, pl.tid, pl.col, z, ox, oy, 1, this.dpr);
       wayArrow(ctx, pts, pl.col, arrowWidth(pl.troops, all), PIXP ? 0 : pl.width * z, PIXP ? 1 : 0.85);
       if (pl.label) {

@@ -63,10 +63,10 @@ const pct = (v) => Math.round(v * 100) + ' %';
 { // ---------- strikes on ships
   const sea = (tech, tech2, fit, n, cls, set) => mean((seed) => { const o = start(seed, tech, tech2), f = field(o, o.me, 150, 30, n), t = ship(o, o.foe, 150, 100, cls, fit); if (set) set(o, t); const full = t.hp; let min = full;
     for (let k = 0; k < n / 2; k++) o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: (Math.round(t.y)) * o.g.W + Math.round(t.x) }); f.calm = 1; run(o.g, 260, () => { if (!t.active) { min = 0; return false; } min = Math.min(min, t.hp); }); return (full - Math.max(0, min)) / full; });
-  const a = sea('', '', '', 4, 0), b = sea('Lasm2', '', '', 4, 0), c = sea('', 'Laegis1', 'luft', 4, 0), d = sea('Lasm2', 'Laegis2', 'luft', 4, 0), e = sea('Lasm2', 'Llaser1', 'laser', 4, 0);
-  console.log('       vier Jäger gegen einen Zerstörer, Schaden: ohne alles ' + pct(a) + ', LRASM ' + pct(b) + ', gegen Flak ' + pct(c) + ', LRASM gegen Aegis ' + pct(d) + ', LRASM gegen Laser ' + pct(e));
-  ok(a > 0.2 && b > a && c < a && e <= d + 0.05, 'Seezielraketen und Flak wirken gegeneinander');
-  const cv = sea('Lasm1', '', '', 8, 3), cv2 = sea('Lasm1', 'Lverb1 Laegis1', '', 8, 3, (o, t) => { for (const x of [-6, 6]) ship(o, o.foe, t.x + x, t.y, 0, 'luft'); });
+  const a = sea('', '', '', 4, 0), c = sea('', 'Laegis1', 'luft', 4, 0), d = sea('', 'Laegis2', 'luft', 4, 0), e = sea('', 'Llaser1', 'laser', 4, 0);
+  console.log('       vier Jäger gegen einen Zerstörer, Schaden: ohne alles ' + pct(a) + ', gegen Flak ' + pct(c) + ', gegen Aegis ' + pct(d) + ', gegen Laser ' + pct(e));
+  ok(a > 0.2 && c < a && e <= d + 0.05, 'Seezielraketen und Flak wirken gegeneinander');
+  const cv = sea('', '', '', 8, 3), cv2 = sea('', 'Lverb1 Laegis1', '', 8, 3, (o, t) => { for (const x of [-6, 6]) ship(o, o.foe, t.x + x, t.y, 0, 'luft'); });
   console.log('       acht Jäger gegen einen Träger: allein ' + pct(cv) + ', im Verband ' + pct(cv2)); ok(cv2 < cv * 0.7, 'der Verband schützt den Träger');
 }
 { // ---------- outfits
@@ -80,7 +80,7 @@ const pct = (v) => Math.round(v * 100) + ' %';
 { // ---------- stealth
   const st = (tech2, radar) => mean((seed) => { const o = start(seed, 'Ltarnb1', tech2), f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 162, 172, 5); if (radar) sam(o, o.foe, 140, 175, 1, 2);
     const e = o.g.exec(o.me.id, { k: 'build', u: UT.STEALTH, t: t.tile }); if (e) throw new Error(e); let hit = 0; run(o.g, 900, () => { if (t.level < 20) hit = 1; }); return hit; }, 4);
-  const a = st('', false), b = st('Ltiefr1', true); console.log('       Tarnbomber gegen Flugabwehr: ' + pct(a) + ', mit Tiefenradar ' + pct(b)); ok(a > 0.9 && b < 0.3, 'Tiefenradar ist die Antwort auf Tarnung');
+  const a = st('', false), b = st('Lradar4', true); console.log('       Tarnbomber gegen Flugabwehr: ' + pct(a) + ', mit Satellit und Radar ' + pct(b)); ok(a > 0.9 && b < 0.3, 'der Satellit ist die Antwort auf Tarnung');
 }
 { // ---------- the gun
   const cru = (tech2, hyper) => mean((seed) => { const o = start(seed, hyper ? 'Lcruise5' : 'Lcruise1', tech2), t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 160, 20), s = o.g.levelPlace(o.me, UT.SILO, 150, 42, 3); for (const x of [145, 156]) sam(o, o.foe, x, 158, 3, 3); s.ready = [0, 0, 0]; const e = o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: t.tile }); if (e) throw new Error(e); let hit = 0; run(o.g, 500, () => { if (t.level < 20) hit = 1; }); return hit; });
@@ -91,7 +91,7 @@ const pct = (v) => Math.round(v * 100) + ' %';
   const brain = (o) => { const a = o.foe.ai = new G.AI(o.g, o.foe); a.lean = 1; a.skip = {}; o.foe.type = G.PT.NATION; return a; }, S0 = [0, 0, 0, 0, 0, 0];
   { const o = start(3, '', 'Laegis1 Lujagd1 Lseel1'), a = brain(o); field(o, o.me, 150, 30, 8, 2); a.fitOut(S0); ok(o.foe.fitN[0] === 'luft', 'gegen Flugzeuge rüstet eine Nation Flugabwehr aus'); }
   { const o = start(4, '', 'Laegis1 Lujagd1 Lseel1'), a = brain(o); ship(o, o.me, 150, 90, 2); ship(o, o.me, 156, 90, 2); a.fitOut(S0); ok(o.foe.fitN[0] === 'jagd', 'gegen U-Boote rüstet sie U-Jagd aus'); }
-  { const o = start(5, '', ''); brain(o); const f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 2; const n = o.g.needLine(o.foe); ok(n.tiefr > 9 && n.tiefr > (n.flak || 0), 'gegen Tarnbomber forscht sie zuerst das Tiefenradar'); }
+  { const o = start(5, '', ''); brain(o); const f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 2; const n = o.g.needLine(o.foe); ok(n.radar > 9 && n.radar > (n.flak || 0), 'gegen Tarnbomber forscht sie zuerst das Radar bis zum Satelliten'); }
   { const o = start(6, '', ''), a = brain(o), port = o.g.levelPlace(o.me, UT.PORT, 150, 43, 5); for (let i = 0; i < 3; i++) ship(o, o.foe, 140 + i * 8, 130, 0); run(o.g, 700, (i) => { if (i % 50 === 0) a.fleet(); });
     ok(o.g.isShut(port) && port.shutBy === o.foe.id, 'ihre Flotte blockiert den Hafen des Gegners'); o.g.makePeace(o.foe, o.me); a.blockAt = 0; a.fleet(); ok(!o.foe.units.some((u) => u.block), 'nach dem Frieden zieht sie ab'); }
   { const o = start(7, '', ''), a = brain(o); o.g.attack(o.foe, o.me.id, 20000, -1); o.foe.income = 1; for (let i = 0; i < 12 && !o.foe.kw; i++) { a.pressT = 0; a.warK = 1; a.press(); } ok(o.foe.kw === 1, 'ein teurer Krieg bringt die Kriegswirtschaft'); }

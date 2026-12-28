@@ -19,7 +19,7 @@
     // on-board flak: every n ticks one shot, chance to hit, reach (tiles x S)
     flak: { luft: [12, 0.6, 75], aegis: [8, 0.65, 105], laser: [4, 0.7, 80], cv: [14, 0.55, 60] }, self: 0.2, verbR: 40, verb: 1.25,
     // fighters' missiles: reach by level of «Fernangriff» (tiles x S), share of the levels of a building, damage to a ship
-    agmR: [0, 12, 26, 42], agm: [0, 0.14, 0.18, 0.23], asmR: [14, 22, 34], asm: [180, 270, 400], shot: 3e6, pair: 2,
+    agmR: [0, 12, 26, 42], agm: [0, 0.14, 0.18, 0.23], asmR: 22, asm: 270, shot: 3e6, pair: 2,
     seenJet: 0.34, stealth: 0.25, autoR: 45, autoT: 260,          // flak against fighters; ships struck by themselves
     duel: 1.6, home: 1.15,                                         // every model beats the one before 1.6 to 1; who defends is a little better
     land: { r: 90, t: 260, aimT: 150, share: [0.1, 0.17], cost: 4e6 },     // ships against the coast: destroyer, battleship
@@ -94,12 +94,12 @@
     return Math.round(range0.call(this, u) * k);
   };
   // ---------- stealth: who sees it ----------
-  // Does p see stealth at (x, y)? With deep radar everywhere its own air defence stands, with AWACS near its airfields
+  // Does p see stealth at (x, y)? With a satellite (and one radar) everywhere, with AWACS near its airfields
   // and carriers that have fighters.
   Game.prototype.spots = function (p, x, y) {
     if (!p) return false;
     { const r = 0.5 * A_.cap.see * this.S * this.reach; for (const u of this.nukes) if (u.job === 'cap' && u.owner === p && u.active && !u.leg && (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) return true; }   // a pair over its place sees it with its eyes
-    if (this.lineLv(p, 'tiefr') && p.units.some(function (u) { return u.type === UT.SAM && u.cls === 2 && u.built; })) return true;
+    if (this.has(p, 'auf5') && p.units.some(function (u) { return u.type === UT.SAM && u.cls === 2 && u.built; })) return true;
     if (!this.lineLv(p, 'awacs')) return false;
     for (const f of p.units) if (G.isField(f) && f.air && f.air[UT.FIGHTER] > 0) { const r = this.airRange(f); if ((f.x - x) * (f.x - x) + (f.y - y) * (f.y - y) <= r * r) return true; }
     return false;
@@ -302,7 +302,7 @@
     m.prog = 0; m.speed = Math.min(this.R.nukeSpeed * 1.5, m.dist / (from.type !== UT.FIGHTER ? A_.fly : A_.drop[dmg ? 1 : Math.max(1, this.lineLv(p, 'agm')) - 1])); m.tid = tg.owner.id; m.sam = false; m.delay = 0; m.tgt = tg; m.agm = share; m.dmg = dmg;
     // how it flies and hits (src/06q_flug.js, F.shot): 1 skims the sea, 2 a bomb that glides, 3 a missile with an engine, 4 up out of a ship and low over land
     m.by = from.id; m.w = dmg ? 1 : from.type === UT.WARSHIP ? 4 : this.lineLv(p, 'agm') > 1 ? 3 : 2;
-    if (this.lineLv(p, dmg ? 'asm' : 'agm') > (dmg ? 1 : 2) && from.type === UT.FIGHTER) m.low = 1;
+    if (!dmg && this.lineLv(p, 'agm') > 2 && from.type === UT.FIGHTER) m.low = 1;
     this.addUnit(m);
     return m;
   };
@@ -379,7 +379,7 @@
   // One fighter leaves field to strike tg; i: its place in the formation
   Game.prototype.raid = function (p, field, tg, i) {
     const S = this.S, ship = isShip(tg), mk = this.fieldMk(field, UT.FIGHTER);
-    const r = (ship ? A_.asmR[this.lineLv(p, 'asm')] : A_.agmR[Math.max(1, this.lineLv(p, 'agm'))]) * S * this.reach, least = this.planeV(mk) * A_.drop[ship ? 1 : Math.max(1, this.lineLv(p, 'agm')) - 1];
+    const r = (ship ? A_.asmR : A_.agmR[Math.max(1, this.lineLv(p, 'agm'))]) * S * this.reach, least = this.planeV(mk) * A_.drop[ship ? 1 : Math.max(1, this.lineLv(p, 'agm')) - 1];
     const d = Math.max(1, Math.hypot(tg.x - field.x, tg.y - field.y)), k = Math.max(0.02, (d - Math.max(r, least)) / d), nx = -(tg.y - field.y) / d, ny = (tg.x - field.x) / d, o = i * 2.2 * S;
     const u = this.newPlane(p, UT.FIGHTER, field, within(Math.round(field.x + (tg.x - field.x) * k + nx * o), 0, this.W - 1), within(Math.round(field.y + (tg.y - field.y) * k + ny * o), 0, this.H - 1));
     u.job = ship ? 'sea' : 'land'; u.tgt = tg; u.tid = tg.owner.id; u.delay = i * 6; u.mk = mk;
@@ -409,10 +409,10 @@
     u.prog += u.speed / u.dist;
     if (u.prog < 1) { u.x = u.sx + (u.dx - u.sx) * u.prog; u.y = u.sy + (u.dy - u.sy) * u.prog; return; }
     u.x = u.dx; u.y = u.dy;
-    const p = u.owner, sea = u.job === 'sea', r = (sea ? A_.asmR[this.lineLv(p, 'asm')] : 0) * this.S * this.reach;
+    const p = u.owner, sea = u.job === 'sea', r = (sea ? A_.asmR : 0) * this.S * this.reach;
     if (sea && Math.hypot(tg.x - u.x, tg.y - u.y) > r * 1.5) { u.sx = u.x; u.sy = u.y; u.dx = Math.round(tg.x); u.dy = Math.round(tg.y); u.dist = Math.max(1, Math.hypot(u.dx - u.x, u.dy - u.y)); u.prog = 0; return; }   // the ship has sailed on
     const k = 1 + 0.1 * ((u.mk || 1) - 1);
-    if (!this.friendly(p, tg.owner)) this.missile(p, u.x, u.y, tg, sea ? 0 : A_.agm[Math.max(1, this.lineLv(p, 'agm'))] * jet0(A_.load, u.mk), sea ? A_.asm[this.lineLv(p, 'asm')] * k : 0, u);
+    if (!this.friendly(p, tg.owner)) this.missile(p, u.x, u.y, tg, sea ? 0 : A_.agm[Math.max(1, this.lineLv(p, 'agm'))] * jet0(A_.load, u.mk), sea ? A_.asm * k : 0, u);
     u.sam = false; this.planeHome(u);
   };
   // ---------- dogfights (26.12.2026) ----------

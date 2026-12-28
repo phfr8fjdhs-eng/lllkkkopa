@@ -112,4 +112,5 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 - `node test/haenger.js [minute] [html]`: Browser, Erde bis Minute 40 vorgespult (etwa 8 Minuten): welche Funktionen die Seite am längsten aufhalten
 - `node test/partie.mjs <name> <sekunden> <tempo 1|2|4> <vorspulen bis minute> <adresse>`: Browser mit echter Grafikkarte: eine ganze Partie, die ganze Zeit gezeichnet, mit Zoomen, Ziehen, Bauen und Angreifen; alle 20 s Bilder/s, Prozessor (Hauptfaden, Worker, Grafikprozess), Grafikkarte und Speicher. Legt Ergebnis und Profilordner neben sich ab, darum zum Messen in einen Temp-Ordner kopieren
 
+- `node test/angriff.js`: «Rework», die drei Angriffe: Vorschau gegen echt (Dauer, Verluste), Stück Front, Exklave, Versorgung getroffen bei 1:1, 2:1 und 4:1.
 - `node test/boden.js`: «Rework», Abwehr am Boden: Streubomben, Bombenteppich, Nachschub, Keile, Aufgeben, Umrüsten auf See.

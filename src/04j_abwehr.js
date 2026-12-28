@@ -37,7 +37,8 @@
       if (pick && f.id === pick) { res.silo = f; bd = -1; } else if (d < bd) { bd = d; res.silo = f; }
     }
     const o = this.players[this.owner[tile]];
-    if (!res.silo) res.why = !any ? 'Dafür brauchst du einen Flugplatz mit Jägern' : far ? 'Zu weit: Streubomben gehen nur nahe am Flugplatz' : 'Kein Jäger bereit: kaufe welche im Hangar';
+    if (!this.has(p, 'luft4')) res.why = 'Braucht Forschung: ' + G.needName(this, 'luft4');
+    else if (!res.silo) res.why = !any ? 'Dafür brauchst du einen Flugplatz mit Jägern' : far ? 'Zu weit: Streubomben gehen nur nahe am Flugplatz' : 'Kein Jäger bereit: kaufe welche im Hangar';
     else if (!this.map.land[tile]) res.why = 'Nur auf Land';
     else if (this.ticks < this.immuneUntil) res.why = 'Schonfrist läuft noch';
     else if (o && o !== p && !this.friendly(p, o) && !this.mayWar(p, o)) res.why = this.lockWhy(p);

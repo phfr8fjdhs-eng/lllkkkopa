@@ -203,8 +203,8 @@
     return true;
   };
   Game.prototype.sees = function (p, q, x, y) {
-    if (lv(this, p, 'spaeh') || (this.knows && this.knows(p, q))) return true;
-    for (const u of p.units) if (G.isRadar(u)) { const r = this.radarRange(u); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) return true; }
+    if (this.knows && this.knows(p, q)) return true;
+    for (const u of p.units) if (G.isRadar(u)) return true;   // (28.12.2026: any radar of p tells, there are no scouts to study any more)
     return false;
   };
 

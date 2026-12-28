@@ -299,10 +299,10 @@
   Game.prototype.needLine = function (p) {
     const n = this.threat(p), sea = p.cnt[UT.WARSHIP] > 1, o = {}, set = function (k, v) { o[k] = Math.max(o[k] || 0, v); };
     if (n.planes > 2) { set('flak', 7); set('kanone', 8); set('aam', 5); if (sea) set('aegis', 16); }
-    if (n.stealth) { set('tiefr', 12); set('radar', 6); set('awacs', 6); }
+    if (n.stealth) { set('radar', 12); set('awacs', 6); }
     if (n.subs && sea) set('ujagd', 14);
     if (sea) set('seel', 8);
-    if (n.ships > 1) { set('asm', 7); if (sea) set('torp', 5); }
+    if (n.ships > 1 && sea) set('torp', 5);
     if (n.silo) { set('abm', 5); set('strahl', 5); set('schutz', 4); }
     if (n.dug) { set('artil', 8); set('erdk', 9); }
     if (n.tank > 5) { set('wehr', 5); set('artil', 6); }
