@@ -172,3 +172,6 @@ Gemeint ist die Nachschub-Kiste hinter dem Angriff (`src/04j_abwehr.js`, Szene 3
 Gebaut (Szenen 337 und 338). Dabei gefunden, nicht geändert: Mit Stücken 4×4 hält ein Graben einen Keil kaum auf (56 statt 54 Sekunden), er kostet nur mehr Truppen.
 
 Gemessen (Computer gegen Computer, ohne Land als Geschenk): Startwert 11 Sieger nach 80 Minuten, Startwert 5 erst zwischen Minute 96 und 100, weil fünf Reiche mit je 13 bis 14 % des Landes gleichauf lagen. Nichts nachgestellt.
+
+### Nachträge vom 28.12.2026, 18:38 und 19:21
+Angriff, Verteidigung und Luft neu denken, zuerst nur ein Vorschlag mit Recherche: `doku/plan-9-angriff-abwehr-luft.md`. Nichts gebaut.
