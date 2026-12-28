@@ -144,6 +144,9 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Plan 7: erst aufbauen, dann Krieg; woher Truppen kommen (Messung Dänemark), Städte sollen sich lohnen; Entwurf, nicht gebaut | `plan-7-aufbau-truppen.md` |
 | Plan 8 (Auftrag vom 26.12.2026, nur «Rework»): Forschung auf dem ganzen Bildschirm, neue Waffen mit Gegenmitteln, Verteidigungslinien, Handel; Schritte und Stand (Abschnitt «Stand») | `plan-8-eskalation.md` |
 | Plan 9 (28.12.2026, nur «Rework»): Angriff mit Versorgung, Stück Front, Keile (gebaut); Luft ohne Abfangjäger, Radar und Tarnung (gebaut) | `plan-9-angriff-abwehr-luft.md` |
+| Plan 10 (29.12.2026, nur «Rework»): dreimal so viel Gold, teure Truppen, Panzer und Technik raus, Vergleich mit dem alten Gold; nicht gebaut | `plan-10-gold.md` |
+| Plan 11 (29.12.2026): Grenzen in der Pixel-Version, Befund und Schritte; nicht gebaut | `plan-11-grenze.md` |
+| Plan 12 (29.12.2026): alle Bilder in 3D für Steam, Gebäude aus dem Code nach Blender aufnehmen (`tools/steam/aufnahme.js`), Etappen; nicht gebaut | `plan-12-3d-steam.md` |
 | Playtest 14.12.2026: Plan in 6 Phasen (Ping-Pong, Balancing, Nebel, HUD, Forschung, Grafik), Befund zu Phase 1 | `plan-playtest-14-12.md` |
 
 ## Welcher Test
