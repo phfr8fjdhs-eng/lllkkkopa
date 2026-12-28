@@ -12,6 +12,7 @@ Lennos Worte stehen in `plan-9-angriff-abwehr-luft.md`, die Regeln in `welt.md`.
 - **Verträge** (`dealSail`, `dealLand`): Mit einem Menschen fährt Öl und Stahl wirklich auf einem Frachter. Kapert ihn jemand, hat der die Ware. Flugzeuge bringen nur Technik.
 - **Gebiete auf der Erde:** Gold 97 statt 81, Öl 76 statt 89, Stahl 87 statt 95. Ein Gebiet bringt weniger Extrageld (`siteMul`, `siteRich`).
 - **Kriegswirtschaft** macht Flugzeuge und Raketen weiter billiger, auch ohne Material.
+- **Gemessen** (`test/land.js`, Startwerte 5 und 11): Sieger nach 81 und 83 Minuten. Eigene Gebiete machen bei den grossen Reichen meist 5 bis 20 % des Einkommens, höchstens 28 %. Ein einzelner Lauf ohne Öl und Stahl rund um den Start sagt nichts Sicheres: Der gespielte Spieler verlor dort früh sein Land.
 - Ein Zeichenfehler (ein Bild lang ohne A-10) ist behoben (`show` in `src/06m_real.js`).
 
 ## Flugzeuge bringen Güter aus Verträgen (28.12.2026, «Rework», Szene 344)
