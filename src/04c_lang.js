@@ -888,7 +888,7 @@
   // planned strikes. The strikes are timed to land at once (salvo); the arrows set out when they land.
   Game.prototype.offensive = function (p, list, strikes, r) {
     if (!Array.isArray(list) || !list.length || list.length > G.THRUST.max) return 'Nicht möglich';
-    for (const e of list) if (!e || !(e.t >= 0 && e.t < this.N) || !(e.w >= 1 && e.w <= 3)) return 'Nicht möglich';
+    for (const e of list) if (!e || !(e.t >= 0 && e.t < this.N) || !(e.w >= 1 && e.w <= 4)) return 'Nicht möglich';
     let at = this.ticks;
     if (Array.isArray(strikes) && strikes.length) {
       const plan = this.salvoPlan(p, strikes);
@@ -898,7 +898,7 @@
       if (why) return why;
     }
     const q = this.offQ || (this.offQ = []);
-    q.push({ p: p.id, at: at, r: r, list: list.map((e) => ({ t: Math.floor(e.t), w: e.w, s: e.s >= 0 && e.s < this.N ? Math.floor(e.s) : -1, k: this.prepOf(p, Math.floor(e.t)) })) });
+    q.push({ p: p.id, at: at, r: r, list: list.map((e) => ({ t: Math.floor(e.t), w: e.w, s: e.s >= 0 && e.s < this.N ? Math.floor(e.s) : -1, e: e.e >= 0 && e.e < this.N ? Math.floor(e.e) : -1, k: this.prepOf(p, Math.floor(e.t)) })) });
     p.prep = [];
     if (at <= this.ticks) this.langOffTick();
     return '';
@@ -914,7 +914,7 @@
       let bad = 0;
       for (let k = 0; k < n; k++) {
         const o = e.list[k], tid = this.owner[o.t], share = within(e.r / n / Math.max(1e-6, 1 - e.r * k / n), 0, 1);
-        const at = this.map.land[o.t] && tid !== p.id ? this.attack(p, tid, p.troops * share, -1, o.t, o.w === 3 && !this.punkt ? 1 : o.w, o.s) : null;
+        const at = this.map.land[o.t] && tid !== p.id ? this.attack(p, tid, p.troops * share, -1, o.t, o.w === 3 && !this.punkt ? 1 : o.w === 4 && !this.eco ? 0 : o.w, o.s, o.e) : null;
         if (!at) { bad++; continue; }
         if (at.start === T && o.k > 0) { at.prep = o.k; if (at.mom !== undefined) at.mom *= 1 + G.LANG.prepMom * o.k; }
       }

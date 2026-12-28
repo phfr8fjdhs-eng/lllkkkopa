@@ -7057,6 +7057,12 @@
     const plans = this.plans || [];
     for (let i = 0; i < plans.length; i++) {
       const q = plans[i];
+      if (q.piece) {
+        const ripe = g.prepOf(h, q.tile), c = drawPiece(ctx, g, q.piece, z, ox, oy, q.col || 'rgb(255,255,255)', h.cssL || 'rgb(240,240,240)', 0.9);
+        pill(ctx, (q.piece.whole ? 'Exklave' : 'Stück Front') + ' · ' + G.fmtTroops(q.troops) + (q.text ? ' · ' + q.text : '') + (ripe > 0 && ripe < 1 ? ' · ' + Math.round(ripe * 100) + ' % vorbereitet' : ripe >= 1 ? ' · bereit' : ''), c[0], c[1], q.col || '#fff', this.cw);
+        ph.push({ id: i, lane: q.piece.lane, W: W, z: z, ox: ox, oy: oy, pts: [] });
+        continue;
+      }
       if (q.band) {
         const x = (q.band.o % W + 0.5) * z + ox, y = (((q.band.o / W) | 0) + 0.5) * z + oy;
         bandMark(ctx, x, y, q.band, z, 'rgb(255,255,255)', 0.6, String(i + 1));
@@ -7089,7 +7095,9 @@
       ctx.font = '700 12px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,16,24,.92)'; ctx.strokeText(s, x + 13, y); ctx.fillStyle = '#ffd666'; ctx.fillText(s, x + 13, y);
     }
     const pl = this.plan;
-    if (pl && pl.band) {
+    if (pl && pl.piece) {
+      const c = drawPiece(ctx, g, pl.piece, z, ox, oy, pl.col, h.cssL || 'rgb(240,240,240)', 1); pill(ctx, pl.label, c[0], c[1], pl.col, this.cw);
+    } else if (pl && pl.band) {
       const x = (pl.band.o % W + 0.5) * z + ox, y = (((pl.band.o / W) | 0) + 0.5) * z + oy;
       bandMark(ctx, x, y, pl.band, z, pl.col, 0.9, '');
       if (pl.label) {
@@ -7116,12 +7124,40 @@
       }
     }
   };
+  // A piece of the front (src/04l_angriff.js): the land it will take, its rim, and the stretch of the border it starts from,
+  // glowing in the own colour. Its shape is worked out once per piece (Path2D in tiles) and only moved with the map
+  const PIECES = new WeakMap();
+  function pieceShape(g, p) {
+    let s = PIECES.get(p); if (s) return s;
+    const W = g.W, C = g.zell ? G.CELL : 2, fill = new Path2D(), rim = new Path2D(), L = p.lane;
+    // runs of tiles along the rows, and the rim along rows and columns
+    let sx = 0, sy = 0, n = 0; const rows = new Map(); for (const t of L) { const x = t % W, y = (t - x) / W; sx += x; sy += y; n++; let r = rows.get(y); if (!r) rows.set(y, r = []); r.push(x); }
+    for (const [y, r] of rows) { r.sort(function (a, b) { return a - b; }); for (let i = 0; i < r.length;) { let j = i; while (j + 1 < r.length && r[j + 1] === r[j] + 1) j++; fill.rect(r[i], y, r[j] - r[i] + 1, 1); i = j + 1; } }
+    for (const t of L) { const x = t % W, y = (t - x) / W; if (!L.has(t - W)) { rim.moveTo(x, y); rim.lineTo(x + 1, y); } if (!L.has(t + W)) { rim.moveTo(x, y + 1); rim.lineTo(x + 1, y + 1); } if (x === 0 || !L.has(t - 1)) { rim.moveTo(x, y); rim.lineTo(x, y + 1); } if (x === W - 1 || !L.has(t + 1)) { rim.moveTo(x + 1, y); rim.lineTo(x + 1, y + 1); } }
+    const line = [], P = p.line; for (let i = 0; i < P.length; i++) { let x = 0, y = 0, m = 0; const w = Math.min(C, i, P.length - 1 - i); for (let k = i - w; k <= i + w; k++) { x += P[k] % W + 0.5; y += Math.floor(P[k] / W) + 0.5; m++; } if (i % 2 === 0 || i === P.length - 1) line.push([x / m, y / m]); }
+    s = { fill: fill, rim: rim, line: line, cx: sx / n + 0.5, cy: sy / n + 0.5 }; PIECES.set(p, s); return s;
+  }
+  function drawPiece(ctx, g, p, z, ox, oy, col, own, alpha) {
+    const s = pieceShape(g, p); ctx.save(); ctx.translate(ox, oy); ctx.scale(z, z);
+    ctx.globalAlpha = 0.2 * alpha; ctx.fillStyle = col; ctx.fill(s.fill);
+    ctx.lineCap = 'square'; ctx.globalAlpha = 0.5 * alpha; ctx.lineWidth = 3 / z; ctx.strokeStyle = 'rgb(10,16,24)'; ctx.stroke(s.rim); ctx.globalAlpha = 0.9 * alpha; ctx.lineWidth = 1.3 / z; ctx.strokeStyle = col; ctx.stroke(s.rim);
+    ctx.beginPath(); s.line.forEach(function (q, i) { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); if (s.line.length === 1) ctx.lineTo(s.line[0][0] + 0.01, s.line[0][1]);
+    ctx.lineCap = ctx.lineJoin = 'round'; for (const w of [[16, 0.18, own], [10, 0.3, own], [6.5, 0.85, 'rgb(10,16,24)'], [4, 1, own]]) { ctx.globalAlpha = w[1] * alpha; ctx.lineWidth = w[0] / z; ctx.strokeStyle = w[2]; ctx.stroke(); }
+    ctx.restore(); return [s.cx * z + ox, s.cy * z + oy];
+  }
+  function pill(ctx, s, x, y, col, cw) {
+    ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(s).width + 16, lx = Math.max(6, Math.min(x - tw / 2, cw - tw - 6)), ly = Math.max(16, y);
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx, ly - 11, tw, 22, 11); else ctx.rect(lx, ly - 11, tw, 22);
+    ctx.fillStyle = 'rgba(10,16,24,.92)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = col; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(s, lx + 8, ly + 0.5);
+  }
   // Which own thrust arrow lies under a point of the screen (within a few pixels), or null.
   View.prototype.planAt = function (sx, sy) { return this.arrowAt(sx, sy, this.planHits); };
   View.prototype.arrowAt = function (sx, sy, list) {
     const hits = list || this.arrowHits || [];
     let best = null, bd = 16;   // (px; 12 until 25.12.2026: a wedge was hard to hit)
     for (const e of hits) {
+      if (e.lane) { if (e.lane.has(Math.floor((sy - e.oy) / e.z) * e.W + Math.floor((sx - e.ox) / e.z)) && bd > 1) { bd = 1; best = e.id; } continue; }
       if (e.c) { const d = Math.hypot(sx - e.c[0], sy - e.c[1]); if (d <= Math.max(14, e.c[2]) && d - Math.max(14, e.c[2]) < bd) { bd = 0; best = e.id; } continue; }
       const p = e.pts;
       for (let i = 1; i < p.length; i++) {

@@ -4,8 +4,6 @@
   // «suddenly somebody got the whole of Australia»; doku/welt.md, «Abwehr am Boden»). Only with game.eco.
   //   cluster bombs  two fighters drop them on troops, a short way only: an attack on the own land melts under them, a
   //                  wedge most of all. The one weapon against troops; buildings stay whole
-  //   supply         behind every attack lies its depot (at.dep), as in reality: a cruise missile, bombs or cluster bombs
-  //                  on it, and the attack goes on slower and with more losses for a while
   //   bombers        lay a carpet: a row of cluster bombs along their way
   //   wedges         a counter-attack takes at most half of a wedge and never ends it at one blow
   //   giving up      a beaten nation shows the white flag and does nothing any more (28.12.2026)
@@ -15,7 +13,6 @@
     // r: what they cover (tiles x S), far: the share of a fighter's reach; kill: of an attack's troops per plane, first with
     // little of its front below, then with all of it; home: of the troops at home, all on the land below
     clu: { r: 9, far: 0.5, kill: [0.025, 0.12], home: 4, homeMax: 0.012, pair: 2, see: 3 },
-    sup: { back: 26, near: 6, cut: 400, loss: 1.4, time: 1.7, least: 20000 },   // the depot: how far behind the front (tiles x S), how near a blow must fall, ticks it is out, what that makes of the attack's losses and pace; attacks smaller than this have none
     carpet: { n: 5, gap: 0.9, load: 0.45 },         // a bomber's row: how many, how far apart (x the radius), how strong each
     meet: 0.5, meetT: 300,                          // a wedge: how much of it one counter-attack takes, ticks until the next can
     beach: [110, 300],   // a landing: tiles of front it counts as at first, ticks until that is gone
@@ -124,38 +121,6 @@
     }
     if (this.eco) this.supplyHit(u.owner, u.dx, u.dy, this.R.clusterOut);
     return bomb0.call(this, u);
-  };
-  // ---------- supply ----------
-  // The depot of an attack: behind its front, on the way to the nearest city, factory or port of its owner
-  Game.prototype.depotFind = function (at) {
-    const a = at.a, W = this.W, S = this.S * (this.reach || 1); let m = at.near >= 0 ? at.near : -1; if (m < 0) for (const t of at.front) { m = t; break; }
-    if (m < 0) return -1;
-    const x = m % W, y = (m / W) | 0; let b = null, bd = Infinity;
-    for (const u of a.units) if (u.built && G.isStation(u.type)) { const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y); if (d < bd) { bd = d; b = u; } }
-    if (!b) return -1;
-    bd = Math.max(1, Math.sqrt(bd));
-    for (const k of [1, 1.3, 0.75, 0.5]) { const e = Math.min(B_.sup.back * S * k, bd * 0.8), t = Math.round(y + (b.y - y) / bd * e) * W + Math.round(x + (b.x - x) / bd * e); if (this.owner[t] === a.id) return t; }
-    return b.tile;
-  };
-  const front0 = Game.prototype.ecoFront;
-  Game.prototype.ecoFront = function (at) {
-    front0.call(this, at);
-    const C = B_.sup, T = this.ticks, t = this.players[at.tid]; if (!t || t.type === PT.BOT || at.a.type === PT.BOT || at.troops < C.least) { at.dep = -1; return; }
-    if (at.dep === undefined || at.dep < 0 || this.owner[at.dep] !== at.a.id || T >= (at.depT || 0)) { at.dep = this.depotFind(at); at.depT = T + 600; }   // (it moves up with the front, once a minute)
-    if (at.cutT > T) { at.wl *= C.loss; at.wt *= C.time; }
-  };
-  // A blow of p at (x, y), r wide: the depots there burn
-  Game.prototype.supplyHit = function (p, x, y, r) {
-    const W = this.W, R = r + B_.sup.near * this.S * (this.reach || 1); let n = 0;
-    for (const at of this.attacks) {
-      if (!at.active || !(at.dep >= 0) || at.a === p || this.friendly(at.a, p)) continue;
-      const dx = at.dep % W - x, dy = ((at.dep / W) | 0) - y; if (dx * dx + dy * dy > R * R) continue;
-      at.cutT = this.ticks + B_.sup.cut; n++;
-      this.fx.push({ k: 'boom', x: at.dep % W, y: (at.dep / W) | 0, r: 3, t: UT.CRUISE, bombs: true });
-      if (at.a === this.human) this.say('Dein Nachschub gegen ' + this.players[at.tid].name + ' ist getroffen: der Angriff wird langsamer und verlustreicher', 'bad');
-      else if (p === this.human) this.say('Nachschub von ' + at.a.name + ' getroffen: sein Angriff stockt', 'good');
-    }
-    return n;
   };
   const boom0 = Game.prototype.detonate;
   Game.prototype.detonate = function (u) { if (this.eco && u.type !== UT.CLUSTER) this.supplyHit(u.owner, u.dx, u.dy, G.blastR(this.R, u.type)[0]); return boom0.call(this, u); };

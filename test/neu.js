@@ -5,11 +5,13 @@
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 // 03c_res.js and 03f_markt.js: the scenes of the mode «Markt» (version «Rohstoffe»)
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  341: (g) => g.attacks.some((a) => a.active && a.tid === g.human.id && a.cutT > g.ticks && a.sv < 0.5),
+  340: (g, s) => { for (const a of g.human.out) { if (a.piece === 1) s.p = 1; if (a.piece === 2) s.x = 1; if (a.goal >= 0 && a.reached) s.k = 1; } return !!(s.p && s.x && s.k); },
   321: (g) => g.human.units.some((u) => u.type === UT.WARSHIP && u.cls === 5) && g.human.units.some((u) => u.type === UT.SAM && u.cls === 2 && u.built) && g.human.units.some((u) => u.type === UT.SAM && !u.cls && u.rad > 0),
   328: (g, s) => { const W = g.human.units.filter((u) => u.type === UT.WARSHIP); s.m = Math.max(s.m || 0, new Set(W.map((u) => u.cls + ':' + u.mk)).size); if (W.some((u) => u.storing && u.path)) s.d = 1; return s.m >= 10 && s.d; },
   327: (g, s) => { if (g.human.inc.some((a) => a.active && a.troops > 1000)) s.i = 1; if (g.human.out.some((a) => a.active && a.tid)) s.o = 1; return s.i && s.o; },
@@ -17,7 +19,7 @@ const SEEN = {
   333: (g, s) => { for (const u of g.units) { if (u.type === UT.TRANSPORT) s.b = 1; if (u.type === UT.TRADE) s.t = 1; } return !!(s.b && s.t); },
   332: (g, s) => { for (const u of g.human.units) if (u.type === UT.WARSHIP && u.fit === 'luft') s.f = 1; return !!s.f; },
   331: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.owner === g.human && u.auto) s.j = 1; return !!s.j; },
-  330: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.job === 'streu') s.c = 1; for (const a of g.attacks) if (a.cutT > g.ticks) s.d = 1; return !!(s.c && s.d); },
+  330: (g, s) => { for (const u of g.nukes) { if (u.type === UT.FIGHTER && u.job === 'streu') s.c = 1; if (u.type === UT.BOMBER) s.d = 1; } return !!(s.c && s.d); },
   339: (g, s) => { if (g.checkCells() >= 0) return false; for (const u of g.human.units) if (u.type === G.UT.TRANSPORT && u.ashore) { s.lay = u; s.was = g.owner[u.dst]; } if (s.lay && !s.lay.active && g.owner[s.lay.dst] === g.human.id && s.was !== g.human.id) s.ok = 1; return !!s.ok; },
   338: (g, s) => { const a = g.human.out.find((o) => o.active && o.land !== undefined); if (a && a.taken > 100) s.ok = 1; return !!s.ok; },
   337: (g) => { const f = g.lv.foes[0]; return !!f.white && (f.tiles > 0 || !f.alive); },

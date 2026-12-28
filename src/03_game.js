@@ -981,6 +981,7 @@
     // `rad` tiles to each side of the line from `spot` (an own border tile) along (dx, dy), and
     // moves forward as a front does, no lane and no goal
     this.spot = -1; this.rad = 0; this.dx = 0; this.dy = 0;
+    this.piece = 0;   // «Rework» (src/04l_angriff.js): a piece of the front (mode 4), the land it is after in `lane`; 2: an exclave
   }
 
   Game.prototype.addFront = function (at, tile) {
@@ -1233,7 +1234,7 @@
     const dp = t ? t.dposts : null, dr2 = this.R.defense * this.R.defense, TR = G.TERRAIN;
     const traitor = t && t.traitorUntil > this.ticks ? 0.5 : 1;
     const dist = route.dist, lane = route.lane, start = dist.get(route.entry) || 0, width = route.width;
-    const taken = new Set(), front = new Set(), heap = new G.Heap(256), cells = new Map();
+    const taken = new Set(), front = new Set(), heap = new G.Heap(256), cells = new Map(), whole = this.eco && this.zell && t ? this.cellMore(lane, tid) : 1;
     const thin = this.thinF(width), mine = function (n) { return own[n] === pid || taken.has(n); };
     // the fight rolls a die for every tile it queues; the preview rolls its own, from a fixed start,
     // so the game's dice are left alone and the same drag always shows the same verdict
@@ -1260,13 +1261,16 @@
       }
     };
     for (const b of p.border) add(b);
-    const pace = this.paceOf(t), step = G.THRUST.speed * pace, defer = [], MO = G.MOMENTUM, WAR = this.warMul(p, t, true, prep || 0);
+    const pace = this.paceOf(t), rew = this.eco && t && t.type !== PT.BOT, V = this.eco && t ? this.vsOf(p, t, troops, route.entry) : null, defer = [], MO = G.MOMENTUM, WAR = this.warMul(p, t, true, prep || 0);
     let capC = 0;   // «Langes Spiel»: the share of a tile left over of the cap, as tickAttack (capOf)
-    let next, left = troops, count = 0, head = start, limit = start, carry = 0, reach = 0, done = false, won = false;
+    let next, left = troops, count = 0, head = start, limit = start + (this.eco && t ? 1 : 0), carry = 0, reach = 0, done = false, won = false;
     // momentum as the fight has it (switch `schwung`): starts where the thrust breaks in
     const mom0 = this.schwung && t ? this.momentumStart(p, [route.entry]) * (1 + (this.lang ? G.LANG.prepMom * (prep || 0) : 0)) : -1;
     let mom = mom0;
+    let ahead = route.entry, held = 1, was = -1;
     for (; T < 3000 && !done; T++) {
+      if (rew && ahead >= 0 && ahead !== was) { held = this.headHold(p, t, ahead, null); was = ahead; }
+      const step = G.THRUST.speed * pace * (rew ? G.headAt(left / Math.max(1, tT)) * held : 1);
       limit = Math.max(limit - step, next !== undefined && next < head - 3 * step ? next : head - 3 * step); next = undefined;   // (as tickAttack)
       const dAvg = tT / Math.max(1, tN);
       const n = front.size + 2;
@@ -1280,7 +1284,7 @@
         front.delete(tile);
         if (taken.has(tile)) continue;
         const dt = dist.get(tile);
-        if (dt !== undefined && dt < limit) { defer.push(tile); if (next === undefined || dt > next) next = dt; continue; }
+        if (dt !== undefined && dt < limit) { defer.push(tile); if (next === undefined || dt > next) { next = dt; ahead = tile; } continue; }
         const x = tile % W, y = (tile - x) / W, m = mg[tile];
         let gl = (m < 10 ? 1 : m < 20 ? 1.25 : 1.5) * G.groundLoss(map, tile), gs = (m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152) * G.groundSpeed(map, tile);
         if (map.cover) { const f = map.feat[tile]; if (f & 2) { gl *= TR.greatLoss; gs *= TR.greatSpeed; } else if (f & 1) { gl *= TR.riverLoss; gs *= TR.riverSpeed; } }
@@ -1312,6 +1316,7 @@
             loss /= Math.sqrt(k); used /= Math.min(1.25, k);
           }
           loss *= WAR.loss * (this.eco ? G.FRONT.die : 1); used *= WAR.time;
+          if (V) { loss *= V.wl * whole; used *= V.wt; }
           const gone = Math.min(tT, D * (this.eco ? G.FRONT.die : 1));
           tT -= gone; tN--;
           if (cs) { cs.c = Math.max(0, cs.c - gone); cs.n--; }
@@ -1388,7 +1393,7 @@
   };
   Game.prototype.thrustCount = function (p) {
     let n = 0;
-    for (const o of p.out) if (o.active && (o.goal >= 0 || o.spot >= 0)) n++;
+    for (const o of p.out) if (o.active && (o.goal >= 0 || o.spot >= 0 || o.piece)) n++;
     return n;
   };
 
@@ -1396,7 +1401,8 @@
   // near: the tile the order was given at. For a realm with a posture the troops are then drawn
   // from the cell at that spot; what is not at hand marches there and joins as it arrives.
   // mode: 0 the whole front (default), 1 a section, 2 a wedge, 3 a direction; for 1 to 3 `near` is the goal.
-  Game.prototype.attack = function (a, tid, troops, src, near, mode, start) {
+  // 4 («Rework»): the piece of the front from `start` to `end`, near: a tile of the realm meant (src/04l_angriff.js)
+  Game.prototype.attack = function (a, tid, troops, src, near, mode, start, end) {
     this.attackWhy = '';
     if (!a.alive || this.phase !== 'play') return null;
     const t = tid ? this.players[tid] : null;
@@ -1406,8 +1412,14 @@
       if (!this.mayWar(a, t)) { this.attackWhy = this.lockWhy(a); return null; }   // src/04c_lang.js
     }
     // A thrust needs a way; reinforcing one that aims close by joins it instead of starting another.
-    let route = null, join = null, spot = -1, rad = 0;
-    if (mode === 3 && src < 0 && near >= 0) {
+    let route = null, join = null, spot = -1, rad = 0, piece = null;
+    if (mode === 4 && this.eco && src < 0) {
+      if (!t) { this.attackWhy = 'Nur gegen ein Land'; return null; }
+      piece = this.pieceOf(a, tid, start, end);
+      if (!piece) { this.attackWhy = 'Zu weit von der Grenze'; return null; }
+      for (const o of a.out) if (o.active && o.piece && o.tid === tid && o.lane.has(piece.goal)) { join = o; break; }
+      if (!join && this.thrustCount(a) >= G.THRUST.max) { this.attackWhy = 'Höchstens ' + G.THRUST.max + ' Stösse gleichzeitig'; return null; }
+    } else if (mode === 3 && src < 0 && near >= 0) {
       // a direction attack: the part of the front facing the tile clicked; joins one that starts
       // close by and points the same way
       var dir = this.dirFrom(a, near);
@@ -1448,10 +1460,11 @@
     if (t) this.relate(t, a, -80);
     if (t && this.lang) this.declareWar(a, t);   // src/04c_lang.js
     let at = join;
-    if (!at && !route && spot < 0) for (const o of a.out) if (o.active && o.tid === tid && o.goal < 0 && o.spot < 0) { at = o; break; }
+    if (!at && !route && !piece && spot < 0) for (const o of a.out) if (o.active && o.tid === tid && o.goal < 0 && o.spot < 0 && !o.piece) { at = o; break; }
     if (!at) {
       at = new Attack(++this.attackSeq, a, tid, 0, this.ticks);
       if (route) { at.goal = route.goal; at.width = route.width; at.path = route.path; at.lane = route.lane; at.dist = route.dist; at.base = this.thrustBase(a, route.entry); }
+      if (piece) { at.piece = piece.whole ? 2 : 1; at.lane = piece.lane; at.near = piece.goal; at.size = piece.lane.size; }
       if (spot >= 0) { at.spot = spot; at.rad = rad; at.dx = dir.dx; at.dy = dir.dy; at.width = 2 * rad; }
       a.out.push(at);
       if (t) {
@@ -1595,7 +1608,7 @@
     const pace = this.paceOf(t);
     const per = (t ? 1 : n * (a.type === PT.BOT ? 1.9 : 2)) * pace;
     let budget = per + (at.carry || 0);
-    if (this.zell) budget = Math.max(budget, -(t ? G.LANG.cellWait : G.LANG.cellFree) * per + per);   // (a cell's debt, never longer than this)
+    if (this.zell) budget = Math.max(budget, -(t ? (this.eco && t.type !== PT.BOT && !(at.goal >= 0 && !at.reached) ? G.ANGRIFF.wait : G.LANG.cellWait) : G.LANG.cellFree) * per + per);   // (a cell's debt, never longer than this)
     // «Langes Spiel»: what this attack may still take of a large realm this tick (capOf); a share of a
     // tile left over is kept for the next tick
     let cap = this.capOf(t);
@@ -1613,7 +1626,7 @@
       at.carry = budget;
       // with cells one taken cell is paid off over many ticks: the head comes nearer meanwhile, or a wedge
       // needed twice as long as with tiles (23.12.2026)
-      if (this.zell && at.goal >= 0 && !at.reached && at.head !== undefined) this.headOn(at, G.THRUST.speed * pace);
+      if (this.zell && at.goal >= 0 && !at.reached && at.head !== undefined) this.headOn(at, G.THRUST.speed * pace * (at.spd || 1) * (at.held || 1));
       return;
     }
     const landTiles = map.landTiles;
@@ -1628,8 +1641,10 @@
     // `limit` moves toward the goal by `step` every tick, but runs at most three steps ahead of the
     // head, so a thrust that was held up does not leap forward afterwards.
     if (aimed) {
-      const step = G.THRUST.speed * pace;
+      if (at.held === undefined && this.eco && t && t.type !== PT.BOT) at.held = this.headHold(a, t, at.path[0], at);
+      const step = G.THRUST.speed * pace * (at.spd || 1) * (at.held || 1);   // («Rework»: src/04l_angriff.js, headAt, headHold)
       if (at.head === undefined) at.head = at.limit = at.dist.get(at.path[0]) || 0;
+      if (this.eco && at.limit === at.head && !at.taken) at.limit += this.zell ? G.CELL : 1;   // («Rework»: the first step in takes as long as every other, or a trench on the border would stop nobody)
       // 23.12.2026: but never short of the nearest tile that waits (`next`, from the tick before): where a tile
       // of the way costs more than three steps (in «Langes Spiel» nearly every one; with cells the next one
       // lies four tiles on) the head stood for good, its troops tied up. It comes there at `step` per tick
@@ -1638,8 +1653,8 @@
     at.next = undefined;
     const headLimit = aimed ? at.limit : 0;
     const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
-    const WAR = this.warMul(a, t, narrow || at.land !== undefined, at.prep || 0, at);
-    let guard = 0;
+    const WAR = this.warMul(a, t, narrow || !!at.piece || at.land !== undefined, at.prep || 0, at);
+    let guard = 0, ahead = -1;   // ahead: the tile of the way that waits nearest
     while (budget > 0) {
       if (room && t.lossN >= room) { budget = 0; break; }
       if (at.troops < 1) { if (at.want > 0) { at.carry = 0; return; } this.endAttack(at, false); return; }
@@ -1663,7 +1678,7 @@
       let dt = 0;
       if (aimed) {
         dt = at.dist.get(tile);
-        if (dt !== undefined && dt < headLimit) { defer.push(tile); if (at.next === undefined || dt > at.next) at.next = dt; continue; }
+        if (dt !== undefined && dt < headLimit) { defer.push(tile); if (at.next === undefined || dt > at.next) { at.next = dt; ahead = tile; } continue; }
       }
       this.addFront(at, tile);
       // plan 5, cells: the whole cell of this tile comes along (all of it is the defender's, checkCells),
@@ -1778,6 +1793,7 @@
         return;
       }
     }
+    if (ahead >= 0 && this.eco && t && t.type !== PT.BOT) at.held = this.headHold(a, t, ahead, at);
     at.carry = Math.min(0, budget);
     // plan 5, cells: what a cell took beyond this tick's share is owed to the next ticks (debt), so
     // cells go no faster than tiles
@@ -2406,14 +2422,16 @@
         if (!tileOk) return 'Nicht möglich';
         const a = this.actionsAt(p, c.t);
         if (a.canAttack && !c.sea) {
-          const mode = c.w === 1 || c.w === 2 || (c.w === 3 && this.punkt) ? c.w : 0, st = c.s >= 0 && c.s < this.N ? Math.floor(c.s) : -1;
-          return this.attack(p, a.tid, p.troops * r, -1, c.t, mode, st) ? '' : (this.attackWhy || 'Zu wenig Truppen');
+          const mode = c.w === 1 || c.w === 2 || (c.w === 3 && this.punkt) || (c.w === 4 && this.eco) ? c.w : 0, st = c.s >= 0 && c.s < this.N ? Math.floor(c.s) : -1, en = c.e >= 0 && c.e < this.N ? Math.floor(c.e) : -1;
+          if (mode === 4 && (st < 0 || en < 0)) return 'Nicht möglich';
+          return this.attack(p, a.tid, p.troops * r, -1, c.t, mode, st, en) ? '' : (this.attackWhy || 'Zu wenig Truppen');
         }
         if (a.boat) return this.sendBoat(p, a.boat, p.troops * r) ? '' : 'Boot kann nicht auslaufen';
         return a.why || 'Hier nicht möglich';
       }
       case 'feed': {                                          // reinforce a thrust with a share of the army
         const at = p.out.find(function (o) { return o.active && o.id === c.a; });
+        if (at && at.piece) { const n = Math.max(0, p.troops * r); if (n < 1) return 'Zu wenig Truppen'; p.troops -= n; this.feedAttack(at, n); return ''; }
         if (!at || (at.goal < 0 && at.spot < 0)) return 'Nicht möglich';
         if (at.spot >= 0) return this.attack(p, at.tid, p.troops * r, -1, Math.round(at.spot + at.dx * 4) + Math.round(at.dy * 4) * this.W, 3) ? '' : (this.attackWhy || 'Zu wenig Truppen');
         const mode = at.width === this.thrustWidth(1) ? 1 : 2;

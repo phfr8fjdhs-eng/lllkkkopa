@@ -116,18 +116,25 @@
     }
     ctx.globalAlpha = 1;
   }
-  // the supply depot behind an attack (src/04j_abwehr.js): a crate on a plate, red the enemy's (worth a missile), green the
-  // own; struck: crossed out, with the seconds until supplies come through again
-  function depots(ctx, g, s, z, ox, oy, cw, ch) {
+  // the supply of an attack (src/04l_angriff.js): a fine line from the track or city that feeds it to its front, and a ring
+  // there (red the enemy's: worth a missile); struck: grey and broken, with the seconds until it comes through again.
+  // Nothing while the odds make it matter little (at.dep -1)
+  function feeds(ctx, g, s, z, ox, oy, cw, ch) {
     for (const at of s.list) {
-      if (!at.active || !(at.dep >= 0)) continue; const x = (at.dep % g.W + 0.5) * z + ox, y = (((at.dep / g.W) | 0) + 0.5) * z + oy; if (x < -30 || y < -30 || x > cw + 30 || y > ch + 30) continue;
-      const cut = Math.max(0, (at.cutT || 0) - g.ticks), r = within(6 + z * 0.35, 7, 12), col = s.inc ? '#ff6a55' : '#7ee787';
-      ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, 6.2832); ctx.fillStyle = 'rgba(13,20,27,.88)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = cut ? '#8d98a5' : col; ctx.stroke();
-      const q = r * 0.68; ctx.fillStyle = cut ? '#6d7782' : '#d9a860'; ctx.fillRect(x - q, y - q * 0.75, 2 * q, 1.5 * q); ctx.lineWidth = Math.max(1, r * 0.14); ctx.strokeStyle = cut ? '#39424c' : '#6b4a20';
-      ctx.beginPath(); ctx.rect(x - q, y - q * 0.75, 2 * q, 1.5 * q); ctx.moveTo(x - q, y - q * 0.25); ctx.lineTo(x + q, y - q * 0.25); ctx.moveTo(x, y - q * 0.75); ctx.lineTo(x, y - q * 0.25); ctx.stroke();
+      if (!at.active || at.cx === undefined) continue;
+      if (!(at.dep >= 0)) {   // nothing feeds it any more: said at its front
+        const X = (at.cx + 0.5) * z + ox, Y = (at.cy + 0.5) * z + oy; if (!(at.sk > 0.1) || z < 2.5 || X < 0 || Y < 0 || X > cw || Y > ch) continue;
+        ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.85)'; const t = 'keine Versorgung, −' + Math.round(at.sk * 25) + ' %'; ctx.strokeText(t, X, Y + 22); ctx.fillStyle = '#fff'; ctx.fillText(t, X, Y + 22); continue;
+      }
+      const x = (at.dep % g.W + 0.5) * z + ox, y = (((at.dep / g.W) | 0) + 0.5) * z + oy, X = (at.cx + 0.5) * z + ox, Y = (at.cy + 0.5) * z + oy;
+      if (Math.max(x, X) < -30 || Math.max(y, Y) < -30 || Math.min(x, X) > cw + 30 || Math.min(y, Y) > ch + 30) continue;
+      const cut = Math.max(0, (at.cutT || 0) - g.ticks), r = within(5 + z * 0.3, 6, 11), col = cut ? '#aab4bf' : s.inc ? '#ff6a55' : '#7ee787', d = Math.hypot(X - x, Y - y);
+      if (d > r * 2.5) { ctx.beginPath(); ctx.moveTo(x + (X - x) / d * r, y + (Y - y) / d * r); ctx.lineTo(X, Y); ctx.setLineDash(cut ? [3, 9] : []); ctx.lineCap = 'round'; ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(9,15,22,.45)'; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]); }
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(9,15,22,.6)'; ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke();
       if (cut) { ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.lineWidth = 2.5; ctx.strokeStyle = s.inc ? '#7ee787' : '#ff6a55'; ctx.stroke(); }
-      if (z < 2.5 && !cut) continue; const t = cut ? 'Nachschub weg, ' + Math.ceil(cut / 10) + ' s' : 'Nachschub';
-      ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.85)'; ctx.strokeText(t, x, y + r * 1.35 + 9); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + r * 1.35 + 9);
+      const weak = Math.round((at.sk || 0) * 25); if (z < 2.5 && !cut && !weak) continue;
+      const t = cut ? 'Versorgung getroffen, ' + Math.ceil(cut / 10) + ' s' : weak > 3 ? 'Versorgung schwach, −' + weak + ' %' : 'Versorgung';
+      ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.85)'; ctx.strokeText(t, x, y + r + 11); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + r + 11);
     }
   }
   K.draw = function (ctx, g, z, ox, oy, cw, ch, now, dpr) {
@@ -136,7 +143,7 @@
     if (now - at0 > LOOK || now < at0) { at0 = now; gather(g, h, z, now); }
     const dt = within((now - last) / 1000, 0, 0.1); last = now; let n = 0, m = 0;
     words(ctx, z, ox, oy, now);
-    if (g.eco) for (const s of sides.values()) if (s.live) depots(ctx, g, s, z, ox, oy, cw, ch);
+    if (g.eco) for (const s of sides.values()) if (s.live) feeds(ctx, g, s, z, ox, oy, cw, ch);
     for (const s of sides.values()) {
       const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt); if (!s.live || !s.any) continue;
       // where the plate stands: the stretch it stood at, as long as that is well in the picture, else the one nearest the middle

@@ -231,6 +231,33 @@
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
     {
+      n: 341, date: '28.12.2026', title: 'Rework: Versorgung über Gleise und Städte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Die Nachschub-Kiste ist weg. Ein Angriff lebt etwa eine Minute von dem, was er mitbringt. Danach zählt, wie nahe eigene Gleise und Städte sind, Fabriken und Häfen helfen etwas mit. Eine feine Linie zeigt, woher er versorgt wird: grün bei dir, rot beim Gegner. Hier triffst du die Stadt hinter dem Angriff: 40 Sekunden lang kommt er langsamer voran und verliert mehr. Er bleibt aber nicht stehen. Wer viermal so stark ist, braucht keine Versorgung.',
+      map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 80, 12], [UT.CITY, 90, 40, 10], [UT.SILO, 96, 104, 8]] },
+      foes: [{ name: 'Ostland', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1200000, gold: 900000000, flag: 'fr', build: [[UT.CITY, 240, 80, 14], [UT.CITY, 180, 84, 10], [UT.FACTORY, 214, 60, 8]] }],
+      allow: ALL, quest: none, cam: [160, 80, 6],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {}; f.tech = {}; g.techDone(p, 'Lcruise1'); g.declareWar(f, p); }]],
+      loop: [6, 5, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; p.gold = 5e9; p.troops = Math.max(p.troops, 800000); f.troops = Math.max(f.troops, 700000); if (k % 12 === 0) giveBack2(Q, 150); for (const u of p.units) if (u.type === UT.SILO && u.level < 8) u.level = 8; for (const u of f.units) if (u.type === UT.CITY && u.level < 8) u.level = 8;
+        let at = f.out.find(function (a) { return a.active && a.tid === p.id; }); if (!at) at = g.attack(f, p.id, 500000, -1, -1, 0); if (at && at.dep >= 0 && !(at.cutT > g.ticks - 100)) g.exec(p.id, { k: 'build', u: UT.CRUISE, t: at.dep });
+      }]
+    },
+    {
+      n: 340, date: '28.12.2026', title: 'Rework: Drei Angriffe, ganze Front, Stück Front und Keil', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Zieh mit der rechten Maustaste der Grenze entlang: Du greifst nur mit diesem Stück an, und nur das leuchtende Land davor. Zieh ins Land hinein: ein schmaler Keil auf eine Stadt oder zum Einkesseln. Eine Exklave geht immer als Ganzes. Danach auf «Angreifen» klicken, Esc verwirft es. Vorher siehst du bei allen drei, wie lange es dauert und wie viele Truppen es kostet. Mehr Truppen machen einen Keil schneller, ein Graben hält ihn auf. Gleich starke Länder halten jetzt minutenlang, viel schwächere überrennst du.',
+      map: { w: 300, h: 200, seed: 340, rough: 6, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 1400000, gold: 900000000, build: [[UT.CITY, 126, 60, 10], [UT.CITY, 126, 140, 10], [UT.CITY, 60, 100, 12], [UT.FACTORY, 90, 100, 8]] },
+      foes: [{ name: 'Ostland', x: 220, y: 100, box: [150, 0, 300, 200], troops: 900000, flag: 'fr', build: [[UT.CITY, 214, 130, 6], [UT.CITY, 250, 60, 10]] }],
+      allow: ALL, quest: none, cam: [160, 100, 5],
+      events: [[1, function (Q) { const g = Q.g, f = Q.foe[0], W = g.W; Q.me.tech = {}; f.tech = {}; for (let y = 88; y < 108; y++) for (let x = 116; x < 134; x++) g.conquer(f, y * W + x); }]],
+      loop: [7, 45, function (Q) {
+        const g = Q.g, me = Q.me, f = Q.foe[0], W = g.W; me.troops = Math.max(me.troops, 1400000); f.troops = Math.max(f.troops, 800000);
+        g.exec(me.id, { k: 'strike', t: g.owner[50 * W + 160] === f.id ? 50 * W + 160 : -1, w: 4, s: 30 * W + 149, e: 72 * W + 149, r: 0.2 }); g.exec(me.id, { k: 'strike', t: g.owner[130 * W + 214] === f.id ? 130 * W + 214 : -1, w: 2, s: 130 * W + 147, r: 0.35 });
+        g.exec(me.id, { k: 'strike', t: g.owner[98 * W + 124] === f.id ? 98 * W + 124 : -1, w: 4, s: 98 * W + 138, e: 98 * W + 137, r: 0.15 });
+      }]
+    },
+    {
       n: 339, date: '28.12.2026', title: 'Rework: Meerengen und Truppenboote', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'An schmalen Meerengen gehört das Land auf jeder Seite wieder nur dieser Seite. Vorher konnte ein Angriff drüben einzelne Felder mitnehmen, und dort war plötzlich Land weg. Truppenboote laden zuerst kurz, fahren hinüber und legen an. Erst dann gehört dir das Land am Strand.',
       map: { w: 300, h: 160, seed: 339, shapes: NARROW },
@@ -295,8 +322,8 @@
       }]
     },
     {
-      n: 330, date: '27.12.2026', title: 'Rework: Streubomben und Nachschub, so wehrst du einen Angriff ab', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Raketen treffen Gebäude, kaum Truppen. Gegen Truppen gibt es jetzt Streubomben: Ein Jäger wirft sie auf die Front, aber nur nahe am Flugplatz (gelber Kreis). Auch Bomber werfen über Truppen eine lange Reihe Bomben. Und hinter jedem grossen Angriff liegt sein Nachschub, eine Kiste im roten Kreis. Triffst du sie mit einer Rakete oder Bombe, kommt der Angriff 40 Sekunden lang kaum voran.',
+      n: 330, date: '27.12.2026', title: 'Rework: Streubomben, so wehrst du einen Angriff ab', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Raketen treffen Gebäude, kaum Truppen. Gegen Truppen gibt es jetzt Streubomben: Ein Jäger wirft sie auf die Front, aber nur nahe am Flugplatz (gelber Kreis). Auch Bomber werfen über Truppen eine lange Reihe Bomben. Wie du seine Versorgung triffst, zeigt die Szene «Versorgung über Gleise und Städte».',
       map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
       me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 80, 12], [UT.CITY, 90, 40, 10], [3.5, 112, 80, 8], [UT.SILO, 96, 104, 8]] },
       foes: [{ name: 'Ostland', x: 230, y: 80, box: [150, 0, 300, 160], troops: 900000, gold: 900000000, flag: 'fr', build: [[UT.CITY, 240, 80, 14], [UT.CITY, 210, 40, 10]] }],
@@ -305,12 +332,12 @@
         const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {}; f.tech = {}; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1', 'Lcruise1']) g.techDone(p, k);
         const F = p.units.find(G.isField); for (let i = 0; i < 6; i++) g.putPlane(F, UT.FIGHTER, 3); g.putPlane(F, UT.BOMBER, 1); g.declareWar(f, p); f.troops = p.troops = 900000;
       }]],
-      loop: [3, 9, function (Q, k) {   // a wedge comes; cluster bombs on it, then a missile on its supplies, then the bomber's carpet
+      loop: [3, 9, function (Q, k) {   // a wedge comes; cluster bombs on it, then the bomber's carpet
         const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField); if (!F) return; p.gold = 5e9; f.troops = 900000; p.troops = Math.min(900000, p.troops + 200000);
         for (const u of p.units) if (u.type === UT.SILO && u.level < 8) u.level = 8; while (g.planesAt(F, UT.FIGHTER)[3] < 6) g.putPlane(F, UT.FIGHTER, 3); if (!(F.air[UT.BOMBER] > 0)) g.putPlane(F, UT.BOMBER, 1);
         let at = f.out.find(function (a) { return a.active && a.tid === p.id; }); if (!at) at = g.attack(f, p.id, 400000, -1, 80 * g.W + 90, 2, 80 * g.W + 151); if (!at || k % 4 === 0) return;
         let x = 0, y = 0, n = 0; for (const t of at.front) { x += t % g.W; y += (t / g.W) | 0; n++; } if (!n) return; const t = Math.round(y / n) * g.W + Math.round(x / n);
-        if (k % 4 === 1) { g.exec(p.id, { k: 'build', u: UT.CLUSTER, t: t }); Q.streu = true; } else if (k % 4 === 2 && at.dep >= 0) g.exec(p.id, { k: 'build', u: UT.CRUISE, t: at.dep }); else g.exec(p.id, { k: 'build', u: UT.BOMBER, t: t });
+        if (k % 4 === 1) { g.exec(p.id, { k: 'build', u: UT.CLUSTER, t: t }); Q.streu = true; } else g.exec(p.id, { k: 'build', u: UT.BOMBER, t: t });
       }]
     },
     {

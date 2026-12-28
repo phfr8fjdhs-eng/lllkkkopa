@@ -781,7 +781,7 @@
       '<li><b>Karte:</b> Ziehen verschiebt, zwei Finger oder das Mausrad zoomen.</li>' +
       '</ul><h2 class="h3">Tastenkürzel</h2><p>Die Belegung ist die von OpenFront.</p><div class="keys">' +
       BUILD.map(function (b) { return '<span><kbd>' + b.key.toUpperCase() + '</kbd>' + plain(b.t) + '</span>'; }).join('') +
-      '<span><kbd>G</kbd>Angreifen</span><span><kbd>B</kbd>Boot schicken</span><span><kbd>T</kbd><kbd>Y</kbd>Truppenanteil −/+ 10 %</span><span>Rechts ziehen: Stoss vom Start zum Ziel</span><span><kbd>F</kbd>Keil oder Abschnitt</span><span>Mausrad beim Ziehen: Truppenanteil</span><span>Klick auf einen Pfeil: verstärken oder zurückziehen</span>' +
+      '<span><kbd>G</kbd>Angreifen</span><span><kbd>B</kbd>Boot schicken</span><span><kbd>T</kbd><kbd>Y</kbd>Truppenanteil −/+ 10 %</span>' + (game && game.eco || PIX ? '<span>Rechts ins Land ziehen: Keil</span><span>Rechts der Grenze entlang ziehen: Stück Front</span>' : '<span>Rechts ziehen: Stoss vom Start zum Ziel</span><span><kbd>F</kbd>Keil oder Abschnitt</span>') + '<span>Mausrad beim Ziehen: Truppenanteil</span><span>Klick auf einen Pfeil: verstärken oder zurückziehen</span>' +
       '<span><kbd>K</kbd>Allianz anfragen</span><span><kbd>L</kbd>Allianz brechen</span><span><kbd>I</kbd>Spieler-Info</span>' +
       '<span><kbd>Q</kbd><kbd>E</kbd>Zoom −/+</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Karte schieben</span><span><kbd>C</kbd>Zum eigenen Gebiet</span>' +
       '<span><kbd>P</kbd>Pause</span><span><kbd>,</kbd><kbd>.</kbd>Tempo −/+</span><span><kbd>Strg</kbd>+ Klick: Baumenü</span><span>Klick: Angreifen</span><span>Rechtsklick: Kreismenü</span><span><kbd>N</kbd>Aufstellung</span><span><kbd>V</kbd> halten: verdichten</span><span><kbd>Shift</kbd>+<kbd>V</kbd> halten: ausdünnen</span><span><kbd>Shift</kbd>+ Mausrad: Truppenanteil</span>' +
@@ -1094,7 +1094,7 @@
       }
       if (!fold || outOpen) for (const a of h.out) {
         const thin = game.eco && (a.goal >= 0 || a.wedge), gone = game.eco && a.front && !a.front.size;   // (a wedge by its name; one without a front left is on its way home)
-        put('o' + a.id, 'info', (gone ? 'Truppen kehren heim aus ' : thin ? 'Keil gegen ' : 'Angriff auf ') + (a.tid ? game.players[a.tid].name : 'freies Land') + ' · ' + fmtT(a.troops) + (a.want >= 1 ? ' · +' + fmtT(a.want) + ' unterwegs' : ''), function () { act({ k: 'ret', a: a.id }); }, a);
+        put('o' + a.id, 'info', (gone ? 'Truppen kehren heim aus ' : a.piece ? 'Stück Front gegen ' : thin ? 'Keil gegen ' : 'Angriff auf ') + (a.tid ? game.players[a.tid].name : 'freies Land') + ' · ' + fmtT(a.troops) + (a.want >= 1 ? ' · +' + fmtT(a.want) + ' unterwegs' : ''), function () { act({ k: 'ret', a: a.id }); }, a);
       }
       // «Rework»: what the home guard grinds down by itself is one quiet line, not an alarm each
       const small = game.eco ? h.inc.filter(function (a) { return a.active && game.guardOf(a, h) > 0; }) : [];
@@ -2640,11 +2640,16 @@
   // 0 the whole front, 1 a section, 2 a wedge. With a mouse the whole front is a double click and
   // a section or a wedge is drawn with the right button (the switch picks which of the two); on a
   // touch screen the switch picks what a tap does.
-  const THRUST_NAME = ['Ganze Front', 'Abschnitt', 'Keil', 'Richtung'];
+  const THRUST_NAME = ['Ganze Front', 'Abschnitt', 'Keil', 'Richtung', 'Stück Front'];
+  // «Rework» (28.12.2026, src/04l_angriff.js): what an attack will take, in words
+  const guessTime = function (s) { return s >= 895 ? 'über 15 min' : s < 60 ? Math.max(5, Math.round(s / 5) * 5) + ' s' : Math.floor(Math.round(s / 10) / 6) + ' min' + (Math.round(s / 10) % 6 ? ' ' + Math.round(s / 10) % 6 * 10 + ' s' : ''); };
+  const guessText = function (e) { return e.won < 0.97 ? (e.secs >= 895 ? 'nach 15 min etwa ' : 'reicht für etwa ') + Math.max(1, Math.round(e.won * 100)) + ' % · Verluste etwa ' + fmtT(e.dead) : 'etwa ' + guessTime(e.secs) + ' · Verluste etwa ' + fmtT(e.dead); };
+  const guessCol = function (e) { return e.won < 0.97 ? 2 : e.left < e.dead ? 1 : 0; }, GUESS = ['rgb(99,211,145)', 'rgb(244,183,64)', 'rgb(255,107,94)'];
   const finePointer = function () { return !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches); };
-  function dragWidth() { return cfg.thrust === 1 ? 1 : cfg.thrust === 3 && game && game.punkt ? 3 : 2; }
+  function dragWidth() { return game && game.eco ? 2 : cfg.thrust === 1 ? 1 : cfg.thrust === 3 && game && game.punkt ? 3 : 2; }
   function setThrust(w) {
-    cfg.thrust = within(w | 0, 0, 3); if (cfg.thrust === 3 && !(game && game.punkt)) cfg.thrust = 2; saveCfg();
+    cfg.thrust = within(w | 0, 0, 3); if (cfg.thrust === 3 && !(game && game.punkt)) cfg.thrust = 2; if (cfg.thrust === 1 && game && game.eco) cfg.thrust = 2; saveCfg();
+    if (game) { document.body.classList.toggle('drei', !!game.eco); const l = document.querySelector('#modes button[data-w="2"]'); if (l) l.textContent = game.eco ? 'Keil oder Stück Front' : 'Keil'; }
     const fine = finePointer(), on = fine ? dragWidth() : cfg.thrust;
     document.querySelectorAll('#modes button').forEach(function (b) { const k = +b.dataset.w; b.classList.toggle('on', k === on); b.setAttribute('aria-pressed', k === on ? 'true' : 'false'); });
     planKey = ''; planInfo = null; if (view) view.plan = null;
@@ -2653,12 +2658,35 @@
   // whether the troops set on the slider will get there. With a mouse it follows a drag with the
   // right button (`rdrag`: where it began, where it is now).
   let planKey = '', planMs = 0, planAt = 0, planInfo = null, rdrag = null, rdragEnd = 0, rdragDrew = false;
+  let pieceLast = null;   // the stroke looked at last: { s, e, at, p }
+  let noExkl = { tid: -1, start: -1, at: 0 };   // whose land was no exclave a moment ago (the search costs)
+  function planPiece(h, start, tile, now) {
+    const key = 'p' + start + ':' + tile + ':' + Math.round(ratio * 100) + ':' + plans.length;
+    if (key === planKey && now - planAt < 1500) return planInfo && planInfo.mode === 4 || !!(planInfo && planInfo.pieceWhy);
+    if (planKey.charAt(0) === 'p' && now - planAt < Math.max(50, planMs * 3)) return true;
+    const p0 = performance.now(), to = game.owner[tile], far = noExkl.tid === to && noExkl.start === start && now - noExkl.at < 700;
+    const e = game.strokeOf(h, start, tile, within(24 / view.cam.z, 3, Math.max(4, G.ANGRIFF.snap * game.S)), far);
+    if (!far && (!e || e.s !== e.e)) noExkl = { tid: to, start: start, at: now };
+    if (!e) { if (planKey.charAt(0) === 'p') planKey = ''; return false; }
+    const g = pieceLast && pieceLast.s === e.s && pieceLast.e === e.e && now - pieceLast.at < 1500 ? pieceLast.p : game.pieceOf(h, e.tid, e.s, e.e);
+    pieceLast = { s: e.s, e: e.e, at: now, p: g }; planKey = key; planAt = now;
+    if (!g) { planMs = performance.now() - p0; planKey = ''; return false; }
+    if (game.thrustCount(h) + plans.length >= G.THRUST.max) { view.plan = null; planInfo = { why: 'Höchstens ' + G.THRUST.max + ' Angriffe gleichzeitig', pieceWhy: 1 }; showCommit(); return true; }
+    const troops = h.troops * ratio / (plans.length + 1), q = game.players[e.tid], est = game.frontGuess(h, q, troops, g.lane, g.goal); planMs = performance.now() - p0;
+    if (!est) return false;
+    const v = guessCol(est), text = guessText(est);
+    view.plan = { piece: g, tid: e.tid, troops: troops, col: GUESS[v], label: (g.whole ? 'Ganze Exklave · ' : 'Stück Front · ') + fmtT(troops) + ' · ' + text };
+    planInfo = { mode: 4, verdict: v, text: text, ci: null, piece: g, tid: e.tid, s: e.s, e: e.e, goal: g.goal, width: 0 };
+    showCommit(); return true;
+  }
   function updatePlan(now) {
     const h = game && game.human;
     let tile = -1, start = -1, mode = 0;
     if (h && h.alive && game.phase === 'play' && !netOn && !aim && !ghost && $('modal').hidden && rdrag && rdrag.started && !rdrag.box) {
       tile = view.tileAt(rdrag.x, rdrag.y); start = rdrag.tile; mode = dragWidth();
     }
+    // «Rework»: a stroke along the border is a piece of the front (src/04l_angriff.js)
+    if (game && game.eco && mode === 2 && tile >= 0 && start >= 0 && planPiece(h, start, tile, now)) return;
     const a = tile >= 0 && game.map.land[tile] && game.owner[tile] !== h.id ? game.actionsAt(h, tile) : null;
     if (!a || !a.canAttack) {
       // an island of theirs that we do not border: letting go there sends a boat
@@ -2695,8 +2723,9 @@
     // green: arrives with a quarter or more to spare; yellow: arrives, or very nearly; red: stops short
     const verdict = est.reach >= 1 && est.left >= troops * 0.25 ? 0 : est.reach >= 0.9 ? 1 : 2;
     const verdictText = ['reicht bis zum Ziel', 'knapp', (est.stalled ? 'Schwung reicht etwa ' : 'reicht etwa ') + Math.max(5, Math.round(est.reach * 20) * 5) + ' % des Wegs'][verdict];
-    view.plan = { path: r.path, width: width, tid: a.tid, troops: troops, col: ['rgb(99,211,145)', 'rgb(244,183,64)', 'rgb(255,107,94)'][verdict], label: THRUST_NAME[mode] + ' · ' + fmtT(troops) + (est.mom > 0 ? ' · Schwung ' + Math.round(est.mom * 100) + ' %' : '') + ' · ' + verdictText };
-    planInfo = { mode: mode, verdict: verdict, text: verdictText, ci: null, path: r.path, tid: a.tid, width: width };
+    const more = game.eco ? (est.reach >= 1 ? 'etwa ' + guessTime(est.secs) + ' · Verluste etwa ' + fmtT(Math.max(0, troops - est.left)) + ' · ' : '') : '';
+    view.plan = { path: r.path, width: width, tid: a.tid, troops: troops, col: ['rgb(99,211,145)', 'rgb(244,183,64)', 'rgb(255,107,94)'][verdict], label: THRUST_NAME[mode] + ' · ' + fmtT(troops) + (more ? ' · ' + more.slice(0, -3) : est.mom > 0 && !game.eco ? ' · Schwung ' + Math.round(est.mom * 100) + ' %' : '') + ' · ' + verdictText };
+    planInfo = { mode: mode, verdict: verdict, text: more + verdictText, ci: null, path: r.path, tid: a.tid, width: width };
     showCommit();
   }
   // The card for a thrust under way: reinforce it with the share on the slider, or call it back.
@@ -2706,7 +2735,7 @@
     if (!at) return;
     cardId = id;
     const el = $('thrustCard');
-    el.innerHTML = '<b>' + THRUST_NAME[at.spot >= 0 ? 3 : at.width === game.thrustWidth(1) ? 1 : 2] + ' · ' + fmtT(at.troops + (at.want || 0)) + (at.mom !== undefined ? ' · Schwung ' + Math.max(0, Math.round(at.mom * 100)) + ' %' : '') + '</b>' +
+    el.innerHTML = '<b>' + THRUST_NAME[at.piece ? 4 : at.spot >= 0 ? 3 : at.width === game.thrustWidth(1) ? 1 : 2] + ' · ' + fmtT(at.troops + (at.want || 0)) + (at.mom !== undefined ? ' · Schwung ' + Math.max(0, Math.round(at.mom * 100)) + ' %' : '') + '</b>' +
       '<button type="button" data-act="feed">' + svg('up', 14) + 'Verstärken +' + fmtT(game.human.troops * ratio) + '</button>' +
       '<button type="button" data-act="ret" class="ghost">' + svg('close', 13) + 'Zurückziehen</button>';
     el.hidden = false;
@@ -2739,6 +2768,7 @@
     }
     el.style.left = Math.round(within(right ? x + r + 10 : x - r - 10 - w, 6, view.cw - w - 6)) + 'px'; el.style.top = Math.round(within(y - hh / 2, 6, view.ch - hh - 6)) + 'px';
   }
+  let frontSaid = null;
   function commitText(tile) {
     const h = game.human;
     if (tile < 0 || game.owner[tile] === h.id || !game.map.land[tile]) return '';
@@ -2755,6 +2785,12 @@
       const e = game.players[o], W = G.WELT; let all = h.troops * ratio;
       for (const a of h.out) if (a.active && a.tid === o) all += a.troops;
       if (e.troops > all * W.guard) return 'Zu wenig Truppen gegen ' + e.name + ': Schick mindestens ' + fmtT(e.troops / W.guard) + ', sonst reibt die Heimatabwehr sie auf';
+    }
+    // «Rework»: how long the whole front would take and what it costs (looked at anew once a second)
+    if (game.eco && q && q.alive && !game.friendly(h, q) && game.neighbors(h).ids.has(o)) {
+      let sent = h.troops * ratio; for (const a of h.out) if (a.active && a.tid === o && a.goal < 0 && !a.piece) sent += a.troops;
+      const now = performance.now(), key = o + ':' + Math.round(ratio * 100); if (!frontSaid || frontSaid.key !== key || now - frontSaid.at > 1000) { const e = game.frontGuess(h, q, sent, null, tile); frontSaid = { key: key, at: now, s: e ? 'Ganze Front · ' + fmtT(sent) + ' · ' + (e.won < 0.97 ? guessText(e) : 'ganzes Land in ' + guessText(e).replace(/^etwa /, 'etwa ')) : '' }; }
+      if (frontSaid.s) { const c = warHint(q); return frontSaid.s + (c ? ' · Krieg ' + c : ''); }
     }
     // the whole front: a warning when what goes against the other (this click and what already
     // runs against him) is small against his whole army; then every tile costs up to twice as much
@@ -3196,7 +3232,7 @@
   function addPlan(tile, w, s, info) {
     const h = game.human;
     if (game.thrustCount(h) + plans.length >= G.THRUST.max) { toast('Höchstens ' + G.THRUST.max + ' Pfeile gleichzeitig'); snd('deny'); return; }
-    plans.push({ tile: tile, w: w, s: s, path: info && info.path, width: info ? info.width : game.thrustWidth(w), tid: info ? info.tid : game.owner[tile], troops: 0, band: info && info.band ? info.band : null });
+    plans.push({ tile: tile, w: w, s: s, piece: info && info.piece ? info.piece : null, e: info && info.e, path: info && info.path, width: info ? info.width : game.thrustWidth(w), tid: info ? info.tid : game.owner[tile], troops: 0, band: info && info.band ? info.band : null });
     syncPlans(); snd('tap');
   }
   function planTap(tile) {
@@ -3224,6 +3260,12 @@
     plansAt = now;
     for (let i = plans.length - 1; i >= 0; i--) {
       const q = plans[i];
+      if (q.piece) {   // the border has moved: the piece anew from the same two ends, or it goes
+        if (now - (q.at || (q.at = now)) < 3000) continue;
+        q.at = now; const g = h.alive ? game.pieceOf(h, q.tid, q.s, q.e) : null;
+        if (g) { q.piece = g; if (!g.lane.has(q.tile)) q.tile = g.goal; } else { plans.splice(i, 1); toast('Angriff entfernt, dort ist keine Grenze mehr'); }
+        continue;
+      }
       if (q.band || !q.path || !q.path.length) continue;
       const holds = function (p) { const t = p[0], x = t % W; return own[t] === h.id || (x > 0 && own[t - 1] === h.id) || (x < W - 1 && own[t + 1] === h.id) || own[t - W] === h.id || own[t + W] === h.id; };
       let ok = h.alive && own[q.tile] === q.tid;
@@ -3250,7 +3292,8 @@
       if (n || m) {
         let ripe = 0;
         for (const q of plans) ripe += game.prepOf(h, q.tile) / n;
-        const s = 'Los · ' + (n ? n + (n === 1 ? ' Pfeil' : ' Pfeile') + ' · ' + fmtT(h.troops * ratio) : '') + (n && m ? ' · ' : '') + (m ? m + (m === 1 ? ' Schlag' : ' Schläge') : '') + (n ? ' · ' + (ripe >= 1 ? 'bereit' : Math.round(ripe * 100) + ' % vorbereitet') : '');
+        for (const q of plans) if (q.piece && (q.gAt || 0) < performance.now() - 1000) { q.gAt = performance.now(); const f = game.players[q.tid], est = f && f.alive ? game.frontGuess(h, f, q.troops, q.piece.lane, q.piece.goal) : null; if (est) { q.text = guessText(est); q.col = GUESS[guessCol(est)]; } }
+        const s = game.eco && !m ? 'Angreifen · ' + (n > 1 ? n + ' Angriffe · ' : '') + fmtT(h.troops * ratio) + (ripe >= 1 ? ' · bereit' : ' · ' + Math.round(ripe * 100) + ' % vorbereitet') : 'Los · ' + (n ? n + (n === 1 ? ' Pfeil' : ' Pfeile') + ' · ' + fmtT(h.troops * ratio) : '') + (n && m ? ' · ' : '') + (m ? m + (m === 1 ? ' Schlag' : ' Schläge') : '') + (n ? ' · ' + (ripe >= 1 ? 'bereit' : Math.round(ripe * 100) + ' % vorbereitet') : '');
         if (b.textContent !== s) b.textContent = s;
       }
       return;
@@ -3265,7 +3308,7 @@
       // everything planned together: the strikes land at once, then the arrows set out (command off)
       if (!n) { if (salvoList.length) fireSalvo(); return; }
       const m = salvoList.length;
-      act({ k: 'off', r: ratio, list: plans.map(function (q) { return { t: q.tile, w: q.w, s: q.s }; }), salvo: m ? salvoList.map(function (e) { return { u: e.u, c: e.c, t: e.t, s: e.s }; }) : undefined, say: m ? 'Los! Zuerst die Raketen, die Pfeile folgen beim Einschlag' : n === 1 ? 'Angriff!' : n + ' Pfeile greifen an' });
+      act({ k: 'off', r: ratio, list: plans.map(function (q) { return { t: q.tile, w: q.w, s: q.s, e: q.e }; }), salvo: m ? salvoList.map(function (e) { return { u: e.u, c: e.c, t: e.t, s: e.s }; }) : undefined, say: m ? 'Los! Zuerst die Raketen, die Pfeile folgen beim Einschlag' : n === 1 ? 'Angriff!' : n + (game.eco ? ' Angriffe laufen' : ' Pfeile greifen an') });
       return;
     }
     if (!n || !game || game.phase !== 'play' || !game.human.alive) return;
@@ -3321,7 +3364,7 @@
     const net = game && game.netz && handOk(), pf = game && game.pfeile;
     let h = (game && game.markt && G.Markt ? G.Markt.helpHtml() : '') + '<h4>Angreifen</h4>' +
       row('Klick', 'Angreifen (ganze Front)') + row(K('G'), 'Angreifen unter der Maus') + row(K('B'), 'Boot losschicken') +
-      row('Rechts ziehen', 'Stoss vom Start zum Ziel') + row(K('F'), 'Keil oder Abschnitt') +
+      (game && game.eco ? row('Rechts ziehen', 'ins Land: Keil') + row('Rechts ziehen', 'der Grenze entlang: Stück Front') + row(K('Esc'), 'Geplantes verwerfen') : row('Rechts ziehen', 'Stoss vom Start zum Ziel') + row(K('F'), 'Keil oder Abschnitt')) +
       row(K('T') + ' ' + K('Y'), 'Truppenanteil −/+ 10 %') + row(K('Shift') + ' Rad', 'Truppenanteil') +
       (pf ? row(K('Enter'), 'Geplante Pfeile losschicken') + row(K('⌫'), 'Letzten Pfeil entfernen') : '');
     if (net) h += '<h4>Aufstellung</h4>' + row(K('V') + ' halten', 'Verdichten, wo die Maus ist') + row(K('Shift') + K('V'), 'halten: ausdünnen') +
@@ -3569,7 +3612,7 @@
     }
     if (game.phase === 'play' && h.alive && !menu && shipTap(sx, sy, tile)) return;
     const pa = game.pfeile && !menu ? view.planAt(sx, sy) : null;
-    if (pa !== null) { plans.splice(pa, 1); syncPlans(); toast('Pfeil entfernt'); snd('tap'); return; }
+    if (pa !== null) { plans.splice(pa, 1); syncPlans(); toast(game.eco ? 'Angriff verworfen' : 'Pfeil entfernt'); snd('tap'); return; }
     const arrow = view.arrowAt(sx, sy);
     if (arrow !== null && !menu) { openThrustCard(arrow, sx, sy); snd('tap'); return; }
     closeThrustCard();
@@ -3639,6 +3682,12 @@
         return;
       }
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      // a finger, «Rework»: with the switch on «Keil oder Stück Front» a stroke that begins at the own border draws the attack
+      if (rdrag && rdrag.finger !== undefined) { rdrag = null; view.plan = null; planInfo = null; planKey = ''; }
+      else if (e.pointerType !== 'mouse' && e.isPrimary && game && game.eco && cfg.thrust === 2 && game.phase === 'play' && game.human.alive && !aim && !ghost && !netOn) {
+        const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = view.tileAt(x, y);
+        if (t >= 0 && game.map.land[t] && game.strokeOf(game.human, t, t, within(32 / view.cam.z, 3, Math.max(4, G.ANGRIFF.snap * game.S)))) rdrag = { x0: x, y0: y, x: x, y: y, tile: t, started: false, menu: false, box: false, finger: e.pointerId };
+      }
       closeRadial();
       try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not capturable */ }
       // the first finger of a new touch: a finger whose lift was never reported must not linger,
@@ -3670,8 +3719,8 @@
     });
     cv.addEventListener('pointermove', function (e) {
       if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; if (PIX && view) view.pointAt(hoverX, hoverY); hovCX = e.clientX; hovCY = e.clientY; hoverUnit(); if (PIX) shipCard(); }
-      if (rdrag && e.pointerType === 'mouse') {
-        rdrag.x = hoverX; rdrag.y = hoverY;
+      if (rdrag && (rdrag.finger === undefined ? e.pointerType === 'mouse' : rdrag.finger === e.pointerId)) {
+        if (rdrag.finger === undefined) { rdrag.x = hoverX; rdrag.y = hoverY; } else { const r = cv.getBoundingClientRect(); rdrag.x = e.clientX - r.left; rdrag.y = e.clientY - r.top; moved = moved || rdrag.started; }
         if (!rdrag.started && Math.hypot(rdrag.x - rdrag.x0, rdrag.y - rdrag.y0) > 10) rdrag.started = true;
         view.shipBox = rdrag.box && rdrag.started ? { x0: rdrag.x0, y0: rdrag.y0, x: rdrag.x, y: rdrag.y } : null;
         return;
@@ -3730,7 +3779,8 @@
       }
     });
     const up = function (e) {
-      if (rdrag && e.pointerType === 'mouse' && (e.button === 2 || e.type !== 'pointerup')) {
+      if (rdrag && rdrag.finger === e.pointerId) { if (rdrag.started) ptr.delete(e.pointerId); else rdrag = null; }   // (a tap stays a tap)
+      if (rdrag && (rdrag.finger === undefined ? e.pointerType === 'mouse' && (e.button === 2 || e.type !== 'pointerup') : rdrag.finger === e.pointerId)) {
         const d = rdrag;
         rdrag = null; rdragEnd = performance.now(); rdragDrew = d.started; view.shipBox = null;
         if (d.box && d.started) {
@@ -3751,11 +3801,13 @@
         }
         if (d.started) {
           const t = view.tileAt(d.x, d.y), ok = planInfo && !planInfo.why && view.plan;
-          if (e.type === 'pointerup' && ok && t >= 0 && game.pfeile) addPlan(t, dragWidth(), d.tile, planInfo);
+          if (e.type === 'pointerup' && ok && planInfo.mode === 4) addPlan(planInfo.goal, 4, planInfo.s, planInfo);
+          else if (e.type === 'pointerup' && ok && t >= 0 && game.pfeile) addPlan(t, dragWidth(), d.tile, planInfo);
           else if (e.type === 'pointerup' && ok && t >= 0) strikeAt(t, { w: dragWidth(), s: d.tile });
           else if (e.type === 'pointerup' && planInfo && planInfo.boat && t >= 0) strikeAt(t, { sea: 1, say: 'Boot läuft aus' });
           else if (e.type === 'pointerup' && planInfo && planInfo.why) { toast(planInfo.why); snd('deny'); }
           view.plan = null; planInfo = null; planKey = ''; showCommit();
+        } else if (e.type === 'pointerup' && game.eco && view.planAt(d.x0, d.y0) !== null) { plans.splice(view.planAt(d.x0, d.y0), 1); syncPlans(); toast('Angriff verworfen'); rdragDrew = true;
         } else if (d.menu && e.type === 'pointerup') openRadial(view.tileAt(d.x0, d.y0), d.x0, d.y0);
         return;
       }
@@ -3838,6 +3890,8 @@
         if (view && view.reachKind >= 0) view.reachKind = -1;
         if (!$('modal').hidden && modalKind === 'settings') { settingsAct('setDone'); return; }
         if (!$('keysPanel').hidden) showKeys(false);
+        else if (game && game.eco && rdrag && rdrag.started && !rdrag.box) { rdrag = null; rdragEnd = performance.now(); rdragDrew = true; view.plan = null; planInfo = null; planKey = ''; showCommit(); }
+        else if (game && game.eco && plans.length) { plans.length = 0; syncPlans(); toast('Geplante Angriffe verworfen'); }
         else if (salvoList.length) { salvoList.length = 0; view.salvo = salvoList; syncPlans(); toast('Geplante Schläge verworfen'); }
         else if (ghost || fieldPick) setGhost(null);
         else if (netOn) setNet(false);
@@ -3875,10 +3929,11 @@
       if (k === 'm') { if (!e.repeat) planToggle(); return; }
       if (k === 'v' && G.Krieg && game.eco) { if (!e.repeat) G.Krieg.tool(); return; }
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz && handOk()) keyBrush(true, e.shiftKey); return; }
+      if (k === 'f' && game.eco && finePointer()) return;   // («Rework»: the stroke itself says which attack it is)
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
         if (finePointer()) { setThrust(ring[(ring.indexOf(dragWidth()) + 1) % ring.length]); toast('Rechts ziehen: ' + THRUST_NAME[dragWidth()]); }
-        else { setThrust((cfg.thrust + 1) % (game.punkt ? 4 : 3)); toast('Angriff: ' + THRUST_NAME[cfg.thrust]); }
+        else { setThrust(game.eco ? (cfg.thrust ? 0 : 2) : (cfg.thrust + 1) % (game.punkt ? 4 : 3)); toast('Angriff: ' + THRUST_NAME[cfg.thrust]); }
         return;
       }
       if (k === '.' || k === ',') { setSpeed(k === '.' ? 1 : -1); return; }

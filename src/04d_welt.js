@@ -492,8 +492,12 @@
     let all = 0, one = 0;
     for (const o of t.inc) if (o.active) { const n = Math.max(o.troops + (o.want > 0 ? o.want : 0), Math.min(o.sum || 0, W_.guardKeep * o.troops)); all += n; if (o === at) one = n; }
     // (a wedge, a sector or a landing stands on a narrow piece: it holds out against 2.5 times as many, 27.12.2026)
-    const slim = at.goal >= 0 || at.spot >= 0 || at.land !== undefined ? W_.guardSlim : 1;
-    const over = Math.max(t.troops / Math.max(1, all) - W_.guard * slim, t.troops / Math.max(1, one) - W_.guardSolo * slim) - W_.guardPrep * (at.prep || 0);
+    const slim = at.goal >= 0 || at.spot >= 0 || at.piece || at.land !== undefined ? W_.guardSlim : 1;
+    return this.guardRate(t.troops, all, one, slim, at.prep || 0);
+  };
+  // The share an attack loses a tick to the home guard: T troops at home, all: everyone who attacks, one: this attack
+  Game.prototype.guardRate = function (T, all, one, slim, prep) {
+    const over = Math.max(T / Math.max(1, all) - W_.guard * slim, T / Math.max(1, one) - W_.guardSolo * slim) - W_.guardPrep * prep;
     return over > 0 ? Math.min(0.2, W_.guardRate * over / 10) : 0;
   };
   // Every tick of an attack on a realm; true: it is over
@@ -517,22 +521,30 @@
     for (const u of p.units) if (u.air && u.air[UT.FIGHTER] > 0 && G.isField(u)) { const r = this.airRange(u); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) n += u.air[UT.FIGHTER] * (1 + 0.25 * (this.fieldMk(u, UT.FIGHTER) - 1)); }
     return n;
   };
+  // What tanks, planes, the will to go on and the research make of an attack of a on t with `troops`, near tile m: factors on
+  // its losses (wl) and its time (wt); sum: all a has attacking, inc: all that attacks t. The preview asks too (frontGuess)
+  Game.prototype.vsOf = function (a, t, troops, m, sum, inc) {
+    if (sum === undefined) { sum = inc = troops; for (const o of a.out) if (o.active && o.tid) sum += o.troops; for (const o of t.inc) if (o.active) inc += o.troops; }
+    const dryA = this.dry(a), dryT = this.dry(t);
+    const ta = dryA ? 0 : (a.tank || 0) * troops / Math.max(1, sum), tt = dryT ? 0 : (t.tank || 0) * troops / Math.max(1, inc);
+    const ka = within(ta * W_.tankPer / Math.max(1, troops), 0, 1), kt = within(tt * W_.tankPer / Math.max(1, troops), 0, 1);
+    let air = 0;
+    if (m >= 0 && (a.cnt[UT.SILO] || t.cnt[UT.SILO] || a.cnt[UT.WARSHIP] || t.cnt[UT.WARSHIP])) { const fa = dryA ? 0 : this.fightersNear(a, m), ft = dryT ? 0 : this.fightersNear(t, m); air = (fa - ft) / (fa + ft + 2); }
+    const w = t.will === undefined ? 1 : t.will / 100, pz = 1 + G.STUFEN.tank * (this.tankMk(a) - 1), pt = 1 + G.STUFEN.tank * (this.tankMk(t) - 1);
+    return {
+      ta: ta, tt: tt, ka: ka, kt: kt, pz: pz, pt: pt, air: air,
+      wl: (1 - W_.tankLoss * ka * pz) * (1 + W_.tankDef * kt * pt) * (1 - W_.airLoss * air) * (1 - W_.willSoft + W_.willSoft * w) * this.strike(a, t),
+      wt: (1 - W_.tankTime * ka * pz) * (1 + W_.tankDef * kt * pt) * (1 - W_.airTime * air) * (1 - W_.willSoft + W_.willSoft * w)
+    };
+  };
   Game.prototype.ecoFront = function (at) {
     const a = at.a, t = this.players[at.tid];
     if (!t || !a.alive || !t.alive) return;
     let sum = 0, inc = 0;
     for (const o of a.out) if (o.active && o.tid) sum += o.troops;
     for (const o of t.inc) if (o.active) inc += o.troops;
-    const dryA = this.dry(a), dryT = this.dry(t);
-    const ta = dryA ? 0 : (a.tank || 0) * at.troops / Math.max(1, sum), tt = dryT ? 0 : (t.tank || 0) * at.troops / Math.max(1, inc);
-    const ka = within(ta * W_.tankPer / Math.max(1, at.troops), 0, 1), kt = within(tt * W_.tankPer / Math.max(1, at.troops), 0, 1);
-    const m = middle(at, this.W);
-    let air = 0;
-    if (m >= 0 && (a.cnt[UT.SILO] || t.cnt[UT.SILO] || a.cnt[UT.WARSHIP] || t.cnt[UT.WARSHIP])) { const fa = dryA ? 0 : this.fightersNear(a, m), ft = dryT ? 0 : this.fightersNear(t, m); air = (fa - ft) / (fa + ft + 2); }
-    const w = t.will === undefined ? 1 : t.will / 100, pz = 1 + G.STUFEN.tank * (this.tankMk(a) - 1), pt = 1 + G.STUFEN.tank * (this.tankMk(t) - 1);
-    at.tk = ta; at.air = air;
-    at.wl = (1 - W_.tankLoss * ka * pz) * (1 + W_.tankDef * kt * pt) * (1 - W_.airLoss * air) * (1 - W_.willSoft + W_.willSoft * w) * this.strike(a, t);
-    at.wt = (1 - W_.tankTime * ka * pz) * (1 + W_.tankDef * kt * pt) * (1 - W_.airTime * air) * (1 - W_.willSoft + W_.willSoft * w);
+    const m = middle(at, this.W), V = this.vsOf(a, t, at.troops, m, sum, inc), ta = V.ta, tt = V.tt, ka = V.ka, kt = V.kt, pz = V.pz, pt = V.pt;
+    at.tk = ta; at.air = V.air; at.wl = V.wl; at.wt = V.wt;
     // both sides lose tanks while they fight
     if (ka > 0) a.tank = Math.max(0, a.tank - ta * W_.tankWear * 10 * 1 / pz * (1 + kt));
     if (kt > 0) t.tank = Math.max(0, t.tank - tt * W_.tankWear * 10 * 1 / pt * (1 + ka));

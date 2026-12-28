@@ -3,7 +3,7 @@
 // a ship sails home to change its outfit.
 //   node test/boden.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, S = G.NEUES.find((x) => x.n === 303); let bad = 0;
 const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 function make(o) {
@@ -30,9 +30,9 @@ const mid = (g, at) => { let x = 0, y = 0, n = 0; for (const t of at.front) { x 
   for (let i = 0; i < 400; i++) w.g.tick(); ok(w.back.air[UT.FIGHTER] === 6 && !w.back.airOut, 'die Jäger sind wieder da');
   const { g, me } = make(); field(g, me, 20, 80, 2); ok(/Zu weit|Keine|Kein/.test(g.buildCheck(me, UT.CLUSTER, 80 * g.W + 290).why), 'weit weg geht es nicht: ' + g.buildCheck(me, UT.CLUSTER, 80 * g.W + 290).why);
 }
-{ // the depot
-  const run = (cut) => { const { g, me, foe } = make(), at = g.attack(foe, me.id, 500000); for (let i = 0; i < 60; i++) g.tick(); const dep = at.dep, own = g.owner[dep] === foe.id; if (cut) g.detonate({ type: UT.CRUISE, dx: dep % g.W, dy: (dep / g.W) | 0, owner: me }); const t0 = me.tiles; for (let i = 0; i < 300; i++) g.tick(); return { dep, own, lost: t0 - me.tiles, left: at.troops }; };
-  const a = run(false), b = run(true); ok(a.dep >= 0 && a.own, 'jeder grosse Angriff hat ein Nachschublager hinter der Front'); ok(b.lost < a.lost * 0.8, 'getroffen: er nimmt in 30 s ' + b.lost + ' statt ' + a.lost + ' Felder');
+{ // supply (src/04l_angriff.js)
+  const run = (cut) => { const { g, me, foe } = make(); g.levelPlace(foe, UT.CITY, 168, 80, 8); const at = g.attack(foe, me.id, 500000); for (let i = 0; i < 60; i++) g.tick(); const dep = at.dep, own = g.owner[dep] === foe.id; if (cut) g.detonate({ type: UT.CRUISE, dx: dep % g.W, dy: (dep / g.W) | 0, owner: me }); const t0 = me.tiles; for (let i = 0; i < 300; i++) g.tick(); return { dep, own, lost: t0 - me.tiles, left: at.troops }; };
+  const a = run(false), b = run(true); ok(a.dep >= 0 && a.own, 'jeder grosse Angriff wird von einer Stadt oder einem Gleis versorgt'); ok(b.lost < a.lost * 0.93 && b.lost > a.lost * 0.6, 'getroffen: er nimmt in 30 s ' + b.lost + ' statt ' + a.lost + ' Felder');
 }
 { // the bomber's carpet
   const { g, me, foe } = make(), f = field(g, me, 100, 80, 0); me.tech = { luft4: 1 }; g.hangar(f)[UT.BOMBER] = 1; const at = g.attack(foe, me.id, 400000, -1, 80 * g.W + 90, 2, 80 * g.W + 151); for (let i = 0; i < 40; i++) g.tick(); const m = mid(g, at); let said = ''; const say0 = g.say; g.say = function (t) { if (/teppich/.test(t)) said = t; return say0.apply(g, arguments); };
