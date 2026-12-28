@@ -10,6 +10,8 @@
     // a realm with that share of the world is everyone's business: the first while the economies of the world are small, the
     // second once they are large (eraN from topEra[0] to topEra[1]). So nobody runs away early, and late one can win
     top: [0.11, 0.24], topEra: [60, 76], strongTop: 3.5,
+    aim: 1500,                         // ticks it stays with the neighbour it picked: long enough to gather and strike
+    seaNear: 4, seaAim: 3000,          // across the water: one of so many of the nearest, and so long it stays with it
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
     arms: [0.1, 0.25, 0.4], war: 0.45, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
@@ -39,7 +41,7 @@
   // how far its own economy is (G.WELT.era): what it does early and late hangs on that, never on the clock
   A.age = function () { return G.eraOf((this.p.income || 0) * 60); };
   A.giant = function (q) { const e = P_.topEra; return q.tiles > this.g.map.landTiles * (P_.top[0] + (P_.top[1] - P_.top[0]) * within(((this.g.eraN || 0) - e[0]) / (e[1] - e[0]), 0, 1)); };
-  const send0 = A.send, strike0 = A.strikeBack, sail0 = A.sail, choose0 = A.choose, plan0 = A.plan, blows0 = A.blows;
+  const over0 = A.overseas, send0 = A.send, strike0 = A.strikeBack, sail0 = A.sail, choose0 = A.choose, plan0 = A.plan, blows0 = A.blows;
   A.send = function (target) {
     if (!this.g.eco || !target) return send0.call(this, target);
     const g = this.g, p = this.p, late = within(this.age() / 60, 0, 1);
@@ -73,14 +75,19 @@
   A.sail = function (plan, want) {
     const g = this.g, q = plan.tid ? g.players[plan.tid] : null;
     if (g.eco && q && (this.tooFew(q, want) || this.tooStrong(q) || (q.type !== PT.BOT && !g.atWar(this.p, q) && !this.ripe()))) return false;
-    return sail0.call(this, plan, want);
+    const fresh = g.eco && q && q.type !== PT.BOT && !g.atWar(this.p, q), done = sail0.call(this, plan, want);
+    if (fresh && done) this.rest();   // a landing is a war of its own choice too: the pause counts for it
+    return done;
   };
   A.choose = function (list) {
     const g = this.g, p = this.p;
     if (!g.eco) return choose0.call(this, list);
     // the one it is winning against already: finish it (its will is nearly gone)
     for (const q of list) if (q.type === PT.NATION && q.will < 60 && !g.friendly(p, q) && !g.truce(p, q) && !this.tooStrong(q) && g.atWar(p, q)) return q;
-    const q = choose0.call(this, list), T = g.ticks;
+    // the neighbour it picked and gathers troops against: without this the pause below made it forget him, and it sent boats instead
+    const T = g.ticks, aim = this.aim && T < this.aim.till ? g.players[this.aim.id] : null;
+    const q = choose0.call(this, list);
+    if (!this.hit && aim && list.indexOf(aim) >= 0 && !(q && q.type === PT.BOT) && !g.atWar(p, aim) && this.fair(aim)) return aim;
     if (!q || q.type === PT.BOT || this.hit) return q;
     if (this.tooStrong(q)) return null;
     if (g.atWar(p, q)) return q;
@@ -91,11 +98,53 @@
     // first the economy: with a small one it takes only bots and defends itself (no clock: its own income decides, and each
     // nation has its own mark). So the first minutes belong to building (Lenno, 26.12.2026)
     if (!this.ripe()) return null;
-    if (T < this.nextWar || q.troops > p.troops * (P_.ahead[0] + (P_.ahead[1] - P_.ahead[0]) * within(this.age() / 60, 0, 1))) return null;
+    if (T < this.nextWar || !this.fair(q)) return null;
     if (g.warsOf(p).some(function (o) { return o.type !== PT.BOT && o.alive; }) && !g.rng.chance(4)) return null;
-    const k = within(this.age() / 60, 0, 1);
-    this.nextWar = T + Math.round((P_.pause[0] + (P_.pause[1] - P_.pause[0]) * k) * (0.7 + 0.6 * g.rng.next()));
+    this.rest(); this.aim = { id: q.id, till: T + P_.aim };
     return q;
+  };
+  // the pause until the next war of its own choice, by land or by sea
+  A.rest = function () {
+    const k = within(this.age() / 60, 0, 1);
+    this.nextWar = this.g.ticks + Math.round((P_.pause[0] + (P_.pause[1] - P_.pause[0]) * k) * (0.7 + 0.6 * this.g.rng.next()));
+  };
+  // a realm it may and can take on in a war of its own choice
+  A.fair = function (q) {
+    const g = this.g, p = this.p;
+    return q.alive && q !== p && !g.friendly(p, q) && !g.truce(p, q) && g.mayWar(p, q) && !this.tooStrong(q) && q.troops <= p.troops * (P_.ahead[0] + (P_.ahead[1] - P_.ahead[0]) * within(this.age() / 60, 0, 1));
+  };
+  // ---------- across the water (28.12.2026, Blackout) ----------
+  // Whom to land at: whoever it is at war with, else one of the nearest realms with a coast on its own sea, and only if no
+  // neighbour on land can be taken on. Before, everyone took the largest realm of the world: Antarctica, then Canada.
+  const rival0 = A.rival;
+  const base = function (p) { let b = null; for (const u of p.units) if (u.type === UT.CITY && (!b || u.level > b.level)) b = u; return b ? [b.x, b.y] : [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2]; };
+  A.rival = function () {
+    if (!this.g.eco) return rival0.call(this);
+    const g = this.g, p = this.p, T = g.ticks, mine = g.coastComps(p), self = this;
+    const sea = function (q) { for (const c of g.coastComps(q)) if (mine.has(c)) return true; return false; };
+    const own = base(p), far = function (q) { const b = base(q); return (b[0] - own[0]) * (b[0] - own[0]) + (b[1] - own[1]) * (b[1] - own[1]); };
+    let foe = null, fd = Infinity;
+    for (const q of g.warsOf(p)) if (q.type !== PT.BOT && !g.friendly(p, q)) { const d = far(q); if (d < fd) { fd = d; foe = q; } }
+    if (foe) return foe;
+    if (!this.ripe()) return null;
+    const s = this.seaAim, o = s && T < s.till ? g.players[s.id] : null;
+    if (o && this.fair(o)) return o;
+    if (this.nextWar === undefined) this.nextWar = T + g.rng.int(0, P_.pause[0] * 3);
+    if (T < this.nextWar) return null;
+    for (const id of g.neighbors(p).ids) { const q = g.players[id]; if (q.type === PT.BOT || this.fair(q)) return null; }
+    const l = [], human = g.opts.difficulty < 2;
+    for (const q of g.players) if (q && q.alive && q !== p && q.type !== PT.BOT && !(q.type === PT.HUMAN && human && !g.isTraitor(q)) && self.fair(q)) l.push({ q: q, d: far(q) });
+    l.sort(function (a, b) { return a.d - b.d || a.q.id - b.q.id; });
+    const near = []; for (const e of l) { if (near.length >= P_.seaNear) break; if (sea(e.q)) near.push(e.q); }
+    if (!near.length) return null;
+    const q = g.rng.pick(near); this.seaAim = { id: q.id, till: T + P_.seaAim };
+    return q;
+  };
+  // at war with a realm next door the troops walk; boats only go to one it has no border with
+  A.overseas = function () {
+    const g = this.g, p = this.p;
+    if (g.eco) for (const id of g.neighbors(p).ids) { const q = g.players[id]; if (q.type !== PT.BOT && g.atWar(p, q)) { const e = this.atWar(); if (e && g.hostile(p, e)) this.langStrike(e); return; } }
+    return over0.call(this);
   };
   // ---------- blows from afar: where the fewest air defences stand in the way ----------
   A.blows = function (q) {
