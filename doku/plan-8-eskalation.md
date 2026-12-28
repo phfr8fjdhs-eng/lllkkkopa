@@ -170,3 +170,5 @@ Gemeint ist die Nachschub-Kiste hinter dem Angriff (`src/04j_abwehr.js`, Szene 3
 - «bodenagriff, müssen wir noch fixen das ist echt nicht so geil , wenn jmd mit dem schiff anommt ist garnicht msooth ein grosser pixel kommt manchmal einfach durhc acuh wenn ich gleihc drauf klicke buggt auch stand bild das ist garnicht smooth, aslos das vorallem grafisch besser machen die angriffs animation halt weiss nicht wie sie jz ist vlt shcon besser aber wenn mit booten angekommen echt ass»
 
 Gebaut (Szenen 337 und 338). Dabei gefunden, nicht geändert: Mit Stücken 4×4 hält ein Graben einen Keil kaum auf (56 statt 54 Sekunden), er kostet nur mehr Truppen.
+
+Gemessen (Computer gegen Computer, ohne Land als Geschenk): Startwert 11 Sieger nach 80 Minuten, Startwert 5 erst zwischen Minute 96 und 100, weil fünf Reiche mit je 13 bis 14 % des Landes gleichauf lagen. Nichts nachgestellt.
