@@ -47,11 +47,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 
-/* build bar, «Rework»: the material of a thing beside its price, green there, red missing (28.12.2026) */
-.hk .mat { display: inline-flex; align-items: center; gap: 3px; }
-.hk .mat i { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #f3efe2; }
-.hk .mat.ok i { box-shadow: 0 0 0 1.5px #35c46a; }
-.hk .mat.no i { box-shadow: 0 0 0 1.5px #ff6e60; }
+/* build bar and upgrade card, «Rework»: the material a thing needs, red when the store has too little (28.12.2026) */
+.hk .mat, .upMat { display: inline-flex; align-items: center; gap: 3px; font: 700 11.5px var(--display); font-style: normal; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hk .mat i, .upMat i { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #f3efe2; }
+.upMat { font-size: 13.5px; margin: 4px 0; gap: 5px; } .upMat i { width: 18px; height: 18px; }
+.hk .mat.no, .upMat.no { color: #ff8a80; }
 
 /* ranking */
 #lb { position: absolute; left: 8px; top: 56px; width: min(62vw, 240px); overflow: hidden; }

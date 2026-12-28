@@ -284,21 +284,19 @@
       }]
     },
     {
-      n: 336, date: '28.12.2026', title: 'Rework: Öl, Stahl und Technik zählen', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Oben siehst du dein Lager. Grün heisst: Du hast genug, und das wirkt. Rot heisst: Es fehlt. Mit Öl sind Schiffe, Flugzeuge und Angriffe schneller, ohne kriechen sie. Mit Stahl verlierst du weniger Truppen und baust schneller. Mit Technik lädt die Flugabwehr schneller. Hier ist das Lager abwechselnd voll und leer. Unter «Wirtschaft», «Güter» steht zu allem der Preis mit und ohne Material, unter «Finanzen» die Kurve der Bevölkerung mit den Verlusten jedes Krieges.',
+      n: 336, date: '28.12.2026', title: 'Rework: Öl ist Unterhalt, Stahl und Technik sind Material', lang: true, rework: true, pixel: true, eco: true, fog: false, hand: true,
+      text: 'Öl brauchst du laufend: ein wenig für dein Land, mehr mit jedem Schiff, Flugzeug und Panzer, und jeder Flug kostet extra. Ist es leer, bleiben Schiffe liegen und Flugzeuge am Boden. Hier geht das Öl aus, die Schiffe halten an, dann kommt neues. Stahl steckt in Schiffen und Panzern, Technik in Flugzeugen, Raketen und Flugabwehr. In der Bauleiste steht beides unter dem Goldpreis, rot heisst: im Lager liegt zu wenig. Unter «Wirtschaft», «Güter» kaufst du nach.',
       map: STRAIT,
-      me: { x: 75, y: 20, box: [0, 0, 150, 46], troops: 500000, gold: 900000000, build: [[UT.CITY, 60, 22, 10], [UT.PORT, 100, 45, 20], [UT.SAM, 80, 34, 8]] },
-      foes: [{ name: 'Selvia', x: 220, y: 20, box: [150, 0, 300, 46], troops: 400000, build: [[UT.CITY, 230, 24, 10]] }],
-      allow: ALL, quest: none, cam: [125, 46, 9],
-      events: [[1, function (Q) {
-        const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; for (let i = 0; i < 3; i++) { const u = Q.ship(p, 90 + i * 8, 66, i % 2); if (u) { u.mk = 3; u.hp = g.shipFull(u); } }
-        g.declareWar(p, Q.foe[0]);
-      }]],
-      loop: [2, 12, function (Q, k) {
-        const g = Q.g, p = Q.me, f = Q.foe[0], full = k % 2 === 0;
-        for (const s of ['oel', 'stahl', 'elek']) p.st[s] = full ? g.storeOfGood(p, s) * 0.9 : 0;
-        p.troops = Math.max(p.troops, 400000); f.troops = Math.max(f.troops, 300000); Q.push(p, f, 0.2, 170, 24);
-        for (const u of p.units) if (u.type === UT.WARSHIP) g.moveWarship(p, 80 * g.W + (full ? 200 : 60) + (u.id % 3) * 8, u.id);
+      me: { x: 75, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 60000000, build: [[UT.CITY, 60, 22, 10], [UT.PORT, 100, 45, 20], [3.5, 130, 34, 6]] },
+      foes: [{ name: 'Selvia', x: 220, y: 180, box: [0, 154, 300, 200], troops: 200000, build: [[UT.CITY, 230, 176, 10]] }],
+      allow: ALL, quest: none, cam: [140, 74, 9],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }],
+        [1, function (Q) {
+          const g = Q.g, p = Q.me; p.st = { oel: 6e6, stahl: 0, elek: 5e6 }; for (let i = 0; i < 4; i++) { const u = Q.ship(p, 90 + i * 9, 66 + (i % 2) * 7, i % 2); if (u) { u.mk = 3; u.hp = g.shipFull(u); } }
+        }]],
+      loop: [2, 9, function (Q, k) {   // away and back; in every third round the tank is empty
+        const g = Q.g, p = Q.me, dry = k % 3 === 1; p.st.oel = dry ? 2e5 : 9e6; p.st.stahl = k % 2 ? 4e7 : 0;
+        if (!dry) for (const u of p.units) if (u.type === UT.WARSHIP) g.moveWarship(p, (66 + (u.id % 4) * 8) * g.W + (k % 2 ? 80 : 220) + (u.id % 4) * 6, u.id);
       }]
     },
     {
@@ -331,7 +329,7 @@
     },
     {
       n: 329, date: '27.12.2026', title: 'Rework: Stahl, Öl, Gold und Technik, und Handel nur mit Verbindung', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Es gibt nur noch drei Rohstoffe. Stahl baut Häuser, Schiffe und Panzer, Öl treibt Schiffe, Jets und Panzer an, Gold ist sofort Geld. Verbindest du ein Stahlwerk und eine Goldmine mit einem Technikwerk, macht es Technik für Jets, Raketen und Forschung. Eine Fabrik ohne Gebiet macht einfach Güter zum Verkaufen. Fehlt dir etwas, kauf es im Fenster «Wirtschaft» unter «Güter» direkt. Verträge gehen nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht.',
+      text: 'Es gibt nur noch drei Rohstoffe. Stahl baut Schiffe und Panzer, Öl treibt Schiffe, Jets und Panzer an, Gold ist sofort Geld. Verbindest du ein Stahlwerk und eine Goldmine mit einem Technikwerk, macht es Technik für Jets, Raketen und Flugabwehr. Eine Fabrik ohne Gebiet macht einfach Güter zum Verkaufen. Fehlt dir etwas, kauf es im Fenster «Wirtschaft» unter «Güter» direkt. Verträge gehen nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht.',
       map: STRAIT, sites: [[84, 22, 'eisen', 3], [120, 30, 'gold', 3], [220, 26, 'oel', 3]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 150, 18, 12], [UT.FACTORY, 84, 22, 10], [UT.FACTORY, 120, 30, 10], [UT.FACTORY, 102, 14, 10], [UT.FACTORY, 220, 26, 10], [UT.PORT, 170, 43, 8], [3.5, 190, 24, 8]] },
       foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 100, 174, 8], [UT.PORT, 150, 157, 8]] }],

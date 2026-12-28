@@ -47,11 +47,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 
-/* build bar, «Rework»: the material of a thing beside its price, green there, red missing (28.12.2026) */
-.hk .mat { display: inline-flex; align-items: center; gap: 3px; }
-.hk .mat i { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #f3efe2; }
-.hk .mat.ok i { box-shadow: 0 0 0 1.5px #35c46a; }
-.hk .mat.no i { box-shadow: 0 0 0 1.5px #ff6e60; }
+/* build bar and upgrade card, «Rework»: the material a thing needs, red when the store has too little (28.12.2026) */
+.hk .mat, .upMat { display: inline-flex; align-items: center; gap: 3px; font: 700 11.5px var(--display); font-style: normal; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hk .mat i, .upMat i { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #f3efe2; }
+.upMat { font-size: 13.5px; margin: 4px 0; gap: 5px; } .upMat i { width: 18px; height: 18px; }
+.hk .mat.no, .upMat.no { color: #ff8a80; }
 
 /* ranking */
 #lb { position: absolute; left: 8px; top: 56px; width: min(62vw, 240px); overflow: hidden; }
@@ -6050,6 +6050,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     me.troops = def.me.troops; me.gold = this.px(def.me.gold);   // (written in the old prices)
     // «Langes Spiel»: a scene shows its change at once, so the player has everything researched
     if (this.lang && def.show && !def.research && G.TECH) { me.tech = {}; for (const t of G.TECH) me.tech[t.id] = 1; }
+    if (def.show && this.eco && !def.hand) me.autoB = 1;   // (material is bought by itself, unless the scene is about that)
     // level maps are small, so S (and with it the pace of every front) sits at its floor of 0.4;
     // a level runs at the pace of the world map instead, else spreading out feels sluggish
     this.attackPace = Math.max(this.attackPace, G.LEVEL_PACE * G.PACE.attack);
@@ -6521,21 +6522,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }]
     },
     {
-      n: 336, date: '28.12.2026', title: 'Rework: Öl, Stahl und Technik zählen', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Oben siehst du dein Lager. Grün heisst: Du hast genug, und das wirkt. Rot heisst: Es fehlt. Mit Öl sind Schiffe, Flugzeuge und Angriffe schneller, ohne kriechen sie. Mit Stahl verlierst du weniger Truppen und baust schneller. Mit Technik lädt die Flugabwehr schneller. Hier ist das Lager abwechselnd voll und leer. Unter «Wirtschaft», «Güter» steht zu allem der Preis mit und ohne Material, unter «Finanzen» die Kurve der Bevölkerung mit den Verlusten jedes Krieges.',
+      n: 336, date: '28.12.2026', title: 'Rework: Öl ist Unterhalt, Stahl und Technik sind Material', lang: true, rework: true, pixel: true, eco: true, fog: false, hand: true,
+      text: 'Öl brauchst du laufend: ein wenig für dein Land, mehr mit jedem Schiff, Flugzeug und Panzer, und jeder Flug kostet extra. Ist es leer, bleiben Schiffe liegen und Flugzeuge am Boden. Hier geht das Öl aus, die Schiffe halten an, dann kommt neues. Stahl steckt in Schiffen und Panzern, Technik in Flugzeugen, Raketen und Flugabwehr. In der Bauleiste steht beides unter dem Goldpreis, rot heisst: im Lager liegt zu wenig. Unter «Wirtschaft», «Güter» kaufst du nach.',
       map: STRAIT,
-      me: { x: 75, y: 20, box: [0, 0, 150, 46], troops: 500000, gold: 900000000, build: [[UT.CITY, 60, 22, 10], [UT.PORT, 100, 45, 20], [UT.SAM, 80, 34, 8]] },
-      foes: [{ name: 'Selvia', x: 220, y: 20, box: [150, 0, 300, 46], troops: 400000, build: [[UT.CITY, 230, 24, 10]] }],
-      allow: ALL, quest: none, cam: [125, 46, 9],
-      events: [[1, function (Q) {
-        const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; for (let i = 0; i < 3; i++) { const u = Q.ship(p, 90 + i * 8, 66, i % 2); if (u) { u.mk = 3; u.hp = g.shipFull(u); } }
-        g.declareWar(p, Q.foe[0]);
-      }]],
-      loop: [2, 12, function (Q, k) {
-        const g = Q.g, p = Q.me, f = Q.foe[0], full = k % 2 === 0;
-        for (const s of ['oel', 'stahl', 'elek']) p.st[s] = full ? g.storeOfGood(p, s) * 0.9 : 0;
-        p.troops = Math.max(p.troops, 400000); f.troops = Math.max(f.troops, 300000); Q.push(p, f, 0.2, 170, 24);
-        for (const u of p.units) if (u.type === UT.WARSHIP) g.moveWarship(p, 80 * g.W + (full ? 200 : 60) + (u.id % 3) * 8, u.id);
+      me: { x: 75, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 60000000, build: [[UT.CITY, 60, 22, 10], [UT.PORT, 100, 45, 20], [3.5, 130, 34, 6]] },
+      foes: [{ name: 'Selvia', x: 220, y: 180, box: [0, 154, 300, 200], troops: 200000, build: [[UT.CITY, 230, 176, 10]] }],
+      allow: ALL, quest: none, cam: [140, 74, 9],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }],
+        [1, function (Q) {
+          const g = Q.g, p = Q.me; p.st = { oel: 6e6, stahl: 0, elek: 5e6 }; for (let i = 0; i < 4; i++) { const u = Q.ship(p, 90 + i * 9, 66 + (i % 2) * 7, i % 2); if (u) { u.mk = 3; u.hp = g.shipFull(u); } }
+        }]],
+      loop: [2, 9, function (Q, k) {   // away and back; in every third round the tank is empty
+        const g = Q.g, p = Q.me, dry = k % 3 === 1; p.st.oel = dry ? 2e5 : 9e6; p.st.stahl = k % 2 ? 4e7 : 0;
+        if (!dry) for (const u of p.units) if (u.type === UT.WARSHIP) g.moveWarship(p, (66 + (u.id % 4) * 8) * g.W + (k % 2 ? 80 : 220) + (u.id % 4) * 6, u.id);
       }]
     },
     {
@@ -6568,7 +6567,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 329, date: '27.12.2026', title: 'Rework: Stahl, Öl, Gold und Technik, und Handel nur mit Verbindung', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Es gibt nur noch drei Rohstoffe. Stahl baut Häuser, Schiffe und Panzer, Öl treibt Schiffe, Jets und Panzer an, Gold ist sofort Geld. Verbindest du ein Stahlwerk und eine Goldmine mit einem Technikwerk, macht es Technik für Jets, Raketen und Forschung. Eine Fabrik ohne Gebiet macht einfach Güter zum Verkaufen. Fehlt dir etwas, kauf es im Fenster «Wirtschaft» unter «Güter» direkt. Verträge gehen nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht.',
+      text: 'Es gibt nur noch drei Rohstoffe. Stahl baut Schiffe und Panzer, Öl treibt Schiffe, Jets und Panzer an, Gold ist sofort Geld. Verbindest du ein Stahlwerk und eine Goldmine mit einem Technikwerk, macht es Technik für Jets, Raketen und Flugabwehr. Eine Fabrik ohne Gebiet macht einfach Güter zum Verkaufen. Fehlt dir etwas, kauf es im Fenster «Wirtschaft» unter «Güter» direkt. Verträge gehen nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht.',
       map: STRAIT, sites: [[84, 22, 'eisen', 3], [120, 30, 'gold', 3], [220, 26, 'oel', 3]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 150, 18, 12], [UT.FACTORY, 84, 22, 10], [UT.FACTORY, 120, 30, 10], [UT.FACTORY, 102, 14, 10], [UT.FACTORY, 220, 26, 10], [UT.PORT, 170, 43, 8], [3.5, 190, 24, 8]] },
       foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 100, 174, 8], [UT.PORT, 150, 157, 8]] }],
@@ -9566,7 +9565,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (type <= UT.CLOAK) {
       u = this.newUnit(type, p, c.tile);
       u.built = false; u.buildStart = this.ticks;
-      u.buildEnd = this.ticks + (this.opts.instantBuild ? 0 : Math.round(BUILD_TICKS[type] * (this.lang && type === UT.SAM && cls !== 2 && this.has(p, 'abw1') ? 0.5 : 1) * (this.eco ? this.supK(p, 'stahl', 'build') : 1)));   // «Langes Spiel»: research Flugabwehr builds air defences in half the time
+      u.buildEnd = this.ticks + (this.opts.instantBuild ? 0 : Math.round(BUILD_TICKS[type] * (this.lang && type === UT.SAM && cls !== 2 && this.has(p, 'abw1') ? 0.5 : 1)));   // «Langes Spiel»: research Flugabwehr builds air defences in half the time
       if (type === UT.PORT) u.water = this.portWater(c.tile);
       if (type === UT.SAM && this.lang) u.cls = cls;   // «Langes Spiel»: 0 air defence, 1 missile defence, 2 radar
       if (type === UT.SILO && this.lang && cls) u.cls = cls;   // «Langes Spiel»: 1 airfield
@@ -10256,7 +10255,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
     // Under way. On the chase a warship makes twice its cruising speed (as in OpenFront).
     if (u.path && u.pi < u.path.length - 1) {
-      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : u.leg !== 'patrol' ? spd : this.rework ? C.speed * 0.45 : spd * C.patrol) * (u.way ? 0.45 : 1) * (this.eco && this.dry(u.owner) ? 0.5 : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : u.leg !== 'patrol' ? spd : this.rework ? C.speed * 0.45 : spd * C.patrol) * (u.way ? 0.45 : 1) * (this.eco && this.dry(u.owner) ? 0 : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
     }
     if (u.wait || hunt) return;
     const left = u.path ? u.path.length - 1 - u.pi : 0;
@@ -23871,13 +23870,14 @@ void main() {
     if (r.u === UT.BOMBER) return c;   // explosive or cluster, the same price
     if (r.u === UT.WARSHIP && game.lang) return Math.round(Math.round(c * (r.cls ? G.SHIP_CLASS[r.cls].cost : 1)) * G.LANG.shipCost[r.cls] * (game.has(h, 'werft') ? 0.85 : 1));   // as buildCheck
     return r.cls ? Math.round(c * (r.u === UT.SAM ? G.LANG.abmCost : G.SHIP_CLASS[r.cls].cost)) : c; }
-  // «Rework»: a plane costs its sortie, and its price too while none of the kind stands on a field
+  const standing = function (h, type) { for (const u of h.units) if (u.air && u.air[type] > 0) return true; return false; };
+  // «Rework»: a plane costs its shots, and its price too while none of the kind stands on a field
   function ecoCostOf(h, t) {
     const r = real(t); if (game.opts.infiniteGold) return 0;
     if (!G.isPlane(r.u)) return game.ecoCost(h, r.u, r.cls || 0);
-    let have = false; for (const u of h.units) if (u.air && u.air[r.u] > 0) { have = true; break; }
-    if (r.u === UT.FIGHTER) return (G.WELT.oilSortie / 2 + G.WAFFEN.shot) * G.WAFFEN.pair + (have ? 0 : game.ecoCost(h, r.u));
-    return G.WELT.oilSortie + (have ? 0 : game.ecoCost(h, r.u));
+    const have = standing(h, r.u);
+    if (r.u === UT.FIGHTER) return G.WAFFEN.shot * G.WAFFEN.pair + (have ? 0 : game.ecoCost(h, r.u));
+    return have ? 0 : game.ecoCost(h, r.u);   // (its flight costs oil only)
   }
   function shipsOf(h, cls) { let n = 0; for (const u of h.units) if (u.type === UT.WARSHIP && (u.cls || 0) === cls) n++; return n; }
   // how many of a kind of building you can see at player q
@@ -24945,10 +24945,10 @@ void main() {
     const cells = barItems().map(function (it) {
       const b = it.b, cost = costOf(h, b.t);
       const have = ownBadge(h, b.t), air = game.eco && G.isPlane(real(b.t).u) ? planeBar(h, real(b.t).u) : null;
-      const mat = game.eco && G.Welt && !rich ? G.Welt.mat(game, h, real(b.t).u, real(b.t).cls) : null;
-      return { mat: mat, b: b, air: air, key: it.key, cost: fmt(cost), poor: !rich && h.gold < cost, have: have, on: !!ghost && ghost.t === b.t };
+      const mat = game.eco && G.Welt && !rich ? G.Welt.mat(game, h, real(b.t).u, real(b.t).cls, G.isPlane(real(b.t).u) && standing(h, real(b.t).u)) : null;
+      return { mat: mat, b: b, air: air, key: it.key, cost: cost || !mat ? fmt(cost) : '', poor: !rich && h.gold < cost, have: have, on: !!ghost && ghost.t === b.t };
     });
-    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.air ? c.air[0] : '') + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : '') + (c.mat ? c.mat.k[0] + +c.mat.ok : ''); }).join('|');
+    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.air ? c.air[0] : '') + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : '') + (c.mat ? c.mat.k[0] + +c.mat.ok + fmt(c.mat.n) : ''); }).join('|');
     if (sig === hotSig) return;
     hotSig = sig;
     // «Langes Spiel»: four tabs on top (key R goes to the next), the group's items below
@@ -24956,8 +24956,8 @@ void main() {
     // flat signs (svg(icon)), never the 3D pixel models, which did not read as signs. New flat pixel
     // icons may replace them here and in the menu, pictures of the models may not.
     const items = cells.map(function (c) {
-      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + (c.air ? esc(c.air[1]) : plain(c.b.t) + ': ' + esc(noteOf(c.b))) + (c.mat ? '. ' + G.GOOD[c.mat.k].name + (c.mat.ok ? ' liegt im Lager, darum billiger' : ' fehlt, darum teurer') : '') + '">' +
-        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(c.air ? c.air[0] : short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span' + (c.mat ? ' class="mat ' + (c.mat.ok ? 'ok' : 'no') + '"' : '') + '>' + (c.mat ? '<i>' + G.Welt.icon(c.mat.k, 12) + '</i>' : '') + c.cost + '</span></button>';
+      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + (c.air ? esc(c.air[1]) : plain(c.b.t) + ': ' + esc(noteOf(c.b))) + (c.mat ? '. Braucht ' + fmt(c.mat.n) + ' ' + G.GOOD[c.mat.k].name + (c.mat.ok ? '' : h.autoB ? ', wird dazugekauft' : ': nicht genug im Lager') : '') + '">' +
+        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(c.air ? c.air[0] : short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + (c.cost ? '<span>' + c.cost + '</span>' : '') + (c.mat ? '<em class="mat ' + (c.mat.ok ? 'ok' : 'no') + '"><i>' + G.Welt.icon(c.mat.k, 11) + '</i>' + fmt(c.mat.n) + '</em>' : '') + '</button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air
@@ -25632,9 +25632,10 @@ void main() {
         const btn = function (n, label, cost, ok) {
           return '<button class="upbtn" type="button" data-up="' + n + '"' + (ok ? '' : ' disabled') + '><span>' + label + '</span>' + coin(cost) + '</button>';
         };
-        btns = '<div class="uprow">' + btn(1, '+1 Stufe', one, rich || h.gold >= one);
+        const mt = game.eco && G.Welt && !rich ? G.Welt.mat(game, h, near.type, near.cls) : null;   // the material a level needs
+        btns = (mt ? '<div class="upMat ' + (mt.ok ? 'ok' : 'no') + '"><i>' + G.Welt.icon(mt.k, 14) + '</i>' + fmt(mt.n) + ' ' + G.GOOD[mt.k].name + ' pro Stufe' + (mt.ok ? '' : h.autoB ? ', wird dazugekauft' : ', im Lager nur ' + fmt(h.st ? h.st[mt.k] : 0)) + '</div>' : '') + '<div class="uprow">' + btn(1, '+1 Stufe', one, rich || (h.gold >= one && (!mt || mt.ok || h.autoB)));
         if (room > 1) {
-          btns += btn(five, '+' + five + ' Stufen', cost5, rich || h.gold >= cost5);
+          btns += btn(five, '+' + five + ' Stufen', cost5, rich || (h.gold >= cost5 && all.n >= five));
           btns += btn(all.n || 1, all.n > 1 ? 'Max: +' + all.n : 'Max', all.n ? all.cost : one, all.n > 0);
         }
         btns += '</div>';

@@ -363,7 +363,7 @@
     if (res.ok && !isShip(tg)) { const f = res.silo, r = this.jetRange(f) * A_.deep[within(this.fieldMk(f, UT.FIGHTER) - 1, 0, 4)]; if ((f.x - tg.x) * (f.x - tg.x) + (f.y - tg.y) * (f.y - tg.y) > r * r) { res.ok = false; res.why = 'Zu tief im Land für Jäger: nimm einen Bomber'; return; } }
     if (tg.owner && !this.mayWar(p, tg.owner)) { res.ok = false; res.why = this.lockWhy(p); return; }
     res.raid = tg;
-    if (res.silo && !res.buy) { const n = Math.min(A_.pair, res.silo.air[UT.FIGHTER] | 0); res.pair = n; res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : n * (W_.oilSortie / 2 + A_.shot); }
+    if (res.silo && !res.buy) { const n = Math.min(A_.pair, res.silo.air[UT.FIGHTER] | 0); res.pair = n; res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : n * A_.shot; }
     if (res.ok && p.gold < res.cost) { res.ok = false; res.why = 'Zu wenig Gold'; }
   };
   const launch0 = Game.prototype.launchPlane;
@@ -383,7 +383,7 @@
     const d = Math.max(1, Math.hypot(tg.x - field.x, tg.y - field.y)), k = Math.max(0.02, (d - Math.max(r, least)) / d), nx = -(tg.y - field.y) / d, ny = (tg.x - field.x) / d, o = i * 2.2 * S;
     const u = this.newPlane(p, UT.FIGHTER, field, within(Math.round(field.x + (tg.x - field.x) * k + nx * o), 0, this.W - 1), within(Math.round(field.y + (tg.y - field.y) * k + ny * o), 0, this.H - 1));
     u.job = ship ? 'sea' : 'land'; u.tgt = tg; u.tid = tg.owner.id; u.delay = i * 6; u.mk = mk;
-    this.takePlane(field, UT.FIGHTER, mk); field.airOut = (field.airOut | 0) + 1;
+    this.takePlane(field, UT.FIGHTER, mk); field.airOut = (field.airOut | 0) + 1; this.burnOil(p, W_.oilSortie / 2);
     this.addUnit(u); this.declareWar(p, tg.owner);
     if (tg.owner === this.human && !i) this.say('Jäger von ' + p.name + ' im Anflug auf ' + (ship ? tg.type === UT.TRANSPORT ? 'dein Truppenboot' : tg.type === UT.TRADE ? 'dein Handelsschiff' : 'dein Schiff' : 'deine Gebäude'), 'bad');
     return u;
@@ -464,7 +464,7 @@
   // An enemy warship close to an airfield or a carrier, or a troop boat on its way here: two fighters go for it by themselves; one stays home
   Game.prototype.autoStrike = function (f) {
     const p = f.owner, T = this.ticks;
-    if ((T + f.id) % 20 || f.calm || f.strikeAt > T || !f.air || !(f.air[UT.FIGHTER] > 2) || !this.inWar(p) || f.still > T || this.dry(p) || T < this.immuneUntil) return;
+    if ((T + f.id) % 20 || f.calm || f.strikeAt > T || !f.air || !(f.air[UT.FIGHTER] > 2) || !this.inWar(p) || f.still > T || !this.oilOk(p, W_.oilSortie) || T < this.immuneUntil) return;
     const r = Math.min(this.jetRange(f), A_.autoR * this.S * this.reach); let best = null, bs = Infinity;
     if (p.gold < A_.pair * A_.shot * 3) return;
     for (const v of this.seaNear(f.x, f.y, r)) {
@@ -475,7 +475,7 @@
     if (!best || upN(f)) { f.strikeAt = T + 60; return; }
     f.strikeAt = T + A_.autoT;
     for (let i = 0; i < A_.pair; i++) this.raid(p, f, best, i).auto = 1;
-    if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'arms', A_.pair * (A_.shot + W_.oilSortie / 2));
+    if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'arms', A_.pair * A_.shot);
   };
   // ---------- over a place ----------
   Game.prototype.inWar = function (p) { if (p.war) for (const k in p.war) { const q = this.players[k]; if (q && q.alive) return true; } return false; };
@@ -491,7 +491,7 @@
   Game.prototype.patrolSend = function (f) { const g = this; if (f.postMk) G.withModel(f.postMk, function () { g.patrolNow(f); }); else this.patrolNow(f); };
   Game.prototype.patrolNow = function (f) {
     const p = f.owner, T = this.ticks, C = A_.cap;
-    if (!(f.post >= 0) || (T + f.id) % 20 || f.still > T || !f.air || !(f.air[UT.FIGHTER] > 0) || !this.inWar(p) || T < this.immuneUntil || this.dry(p) || f.capAt > T || p.gold < W_.oilSortie * 2) return;
+    if (!(f.post >= 0) || (T + f.id) % 20 || f.still > T || !f.air || !(f.air[UT.FIGHTER] > 0) || !this.inWar(p) || T < this.immuneUntil || !this.oilOk(p, W_.oilSortie) || f.capAt > T) return;
     const x = f.post % this.W, y = (f.post / this.W) | 0, o = this.players[this.owner[f.post]], r = this.jetRange(f) * 1.1, d = Math.hypot(x - f.x, y - f.y);
     if (d > r || (o && o !== p && !this.friendly(p, o) && !this.atWar(p, o))) { f.post = -1; if (p === this.human) this.say('Jäger zurückgerufen: der Platz ist ' + (d > r ? 'zu weit weg' : 'nicht mehr im Krieg'), 'warn'); return; }
     f.capAt = T + C.every; const e = Math.max(1, d), nx = -(y - f.y) / e, ny = (x - f.x) / e; let up = 0; for (const u of p.units) if (u.job === 'cap' && u.home === f.id && !u.leg) up++;
@@ -500,7 +500,7 @@
       const q = (i - 0.5) * 5 * this.S, u = this.newPlane(p, UT.FIGHTER, f, within(Math.round(x + nx * q), 0, this.W - 1), within(Math.round(y + ny * q), 0, this.H - 1));
       u.job = 'cap'; u.tid = o && o !== p ? o.id : 0; u.delay = i * 8; u.loit = 0; this.takePlane(f, UT.FIGHTER, u.mk); f.airOut = (f.airOut | 0) + 1; this.addUnit(u);
     }
-    if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'arms', W_.oilSortie);
+    this.burnOil(p, n * W_.oilSortie / 2);
   };
   // the pairs of p over (x, y), 0 to 1 (one pair is all that helps); where they circle is looked up once a second (p.sup: x, y, …)
   Game.prototype.airOver = function (p, x, y) {

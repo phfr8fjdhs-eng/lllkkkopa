@@ -21,12 +21,11 @@
     fade: 0.97,                      // bombs are forgotten: every 10 s
     ask: 300,                        // ticks before the same demand can be made again
     tribute: 0.15,                   // gold: the share of its income a beaten realm pays
-    steel: 0.25,                     // steel an attack uses up, as a share of what it costs
     // 27.12.2026 (Lenno: «so that not simply every war is worth it»): a country at war pays for it every second, fighting or
     // not: soldiers called up, supplies, ships and planes in readiness. Shares of its income: the first enemy, each further, at most
     mob: [0.08, 0.04, 0.2],
     tire: 80, rest: 0.015, tired: 0.3,   // weariness: per army lost, healing a tick x 10, the share of the taxes it can take
-    kw: { less: 0.25, arms: 0.8, war: 0.75, steel: 0.5, move: 60 },
+    kw: { less: 0.25, arms: 0.8, war: 0.75, move: 60 },
     // (kw.move: changing over costs so many seconds of the income)
     // sanctions: ticks between two calls, how long the countries that join keep to it, how much liking of the caller over
     // the other it takes, and what they do when the whole world joins: buying dearer, selling cheaper, pressure
@@ -337,7 +336,7 @@
 
   // ---------- what a war costs at home ----------
   Game.prototype.tire = function (p, dead) { if (p.type !== PT.BOT && dead > 0) p.tireN = Math.min(100, (p.tireN || 0) + H_.tire * dead / Math.max(1, this.maxTroops(p))); };
-  const lost0 = Game.prototype.ecoLost, rate0 = Game.prototype.ecoRate, cost0 = Game.prototype.ecoWarCost, base0 = Game.prototype.ecoBase, earn0 = Game.prototype.earn, front0 = Game.prototype.ecoFront;
+  const lost0 = Game.prototype.ecoLost, rate0 = Game.prototype.ecoRate, cost0 = Game.prototype.ecoWarCost, base0 = Game.prototype.ecoBase, earn0 = Game.prototype.earn;
   Game.prototype.ecoLost = function (t, a, n, dead, kill) { lost0.call(this, t, a, n, dead, kill); if (dead >= 0) { this.tire(a, dead); this.tire(t, kill); } };
   // the share of its taxes a country still pays
   Game.prototype.homeMul = function (p) { return (1 - H_.tired * (p.tireN || 0) / 100) * (p.kw ? 1 - H_.kw.less : 1); };
@@ -352,8 +351,6 @@
     if (c > 0) this.spend(p, 'arms', c);
     p.kw = on; return '';
   };
-  // no steel for shells: the attack bleeds
-  Game.prototype.ecoFront = function (at) { front0.call(this, at); };   // (steel for shells: src/04k_vorrat.js)
   // what being at war costs p a second
   Game.prototype.warKeep = function (p) { let n = 0; if (p.war) for (const k in p.war) { const q = this.players[k]; if (q && q.alive) n++; } return n ? (p.income || 0) * Math.min(H_.mob[2], H_.mob[0] + H_.mob[1] * (n - 1)) : 0; };
   Game.prototype.homeTick = function () {
@@ -362,17 +359,6 @@
       if (p.tireN) { p.tireN -= H_.rest * 10; if (p.tireN < 0) p.tireN = 0; }
       if (this.ticks % 100 === 4 && p.hurt) for (const k in p.hurt) { p.hurt[k] = Math.round(p.hurt[k] * H_.fade * 1e4) / 1e4; if (p.hurt[k] < 0.004) delete p.hurt[k]; }
       const mob = this.warKeep(p); if (mob > 0 && !(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'mob', Math.min(Math.max(0, p.gold), mob));
-      let need = 0; for (const a of p.out) if (a.active && a.tid && this.players[a.tid].type !== PT.BOT) need += this.ecoWarCost(a.troops, this.players[a.tid], p);
-      if (!(need > 0) || !p.st || (p.type === PT.HUMAN && this.opts.infiniteGold)) continue;
-      need *= H_.steel * (p.kw ? H_.kw.steel : 1);
-      if (!this.autoBuys(p)) {   // a person's army takes what lies there (src/04k_vorrat.js)
-        const own = Math.min(need, p.st.stahl); p.st.stahl -= own; this.mkD.stahl += need; if (p.fl) p.fl.ustahl += need * 0.6; if (own < need) { p.shellDry = this.ticks + 30; this.lack(p, 'stahl'); }
-        this.burnOil(p, need * G.VORRAT.trucks); continue;
-      }
-      this.burnOil(p, need * G.VORRAT.trucks);
-      const own = Math.min(need, p.st.stahl), rest = (need - own) * this.mkP.stahl * this.buyAt(p);
-      p.st.stahl -= own; this.mkD.stahl += need; if (p.fl) p.fl.ustahl += need * 0.6;
-      if (rest > 0) { if (p.gold < rest) p.shellDry = this.ticks + 30; else this.spend(p, 'buy', rest); }
     }
   };
   // what p pays on the world market, times the price

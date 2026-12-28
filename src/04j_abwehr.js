@@ -44,7 +44,7 @@
     else if (this.ticks < this.immuneUntil) res.why = 'Schonfrist läuft noch';
     else if (o && o !== p && !this.friendly(p, o) && !this.mayWar(p, o)) res.why = this.lockWhy(p);
     else if (o && o !== p && this.friendly(p, o)) res.why = o.name + ' ist dein Verbündeter';
-    else if (this.dry(p)) res.why = 'Kein Öl: Flugzeuge bleiben am Boden';
+    else if (!this.oilOk(p, W_.oilSortie)) res.why = 'Zu wenig Öl: Flugzeuge bleiben am Boden';
     else if (p.gold < res.cost) res.why = 'Zu wenig Gold';
     else res.ok = true;
     return res;
@@ -53,7 +53,7 @@
   Game.prototype.build = function (p, type, tile, cls, fresh, pick) {
     if (!this.eco || type !== UT.CLUSTER) return build0.call(this, p, type, tile, cls, fresh, pick);
     const c = this.buildCheck(p, type, tile, cls, fresh, pick); if (!c.ok) return null;
-    this.ecoTake(p, type); this.spend(p, 'arms', c.cost);
+    this.ecoTake(p, type); this.spend(p, 'arms', c.cost); this.burnOil(p, W_.oilSortie);
     const f = c.silo, W = this.W, x = tile % W, y = (tile / W) | 0, d = Math.max(1, Math.hypot(x - f.x, y - f.y)), nx = -(y - f.y) / d, ny = (x - f.x) / d, n = Math.min(B_.clu.pair, f.air[UT.FIGHTER] | 0); let u = null;
     for (let i = 0; i < n; i++) {
       const o = n > 1 ? (i - 0.5) * this.cluR() * 0.7 : 0;

@@ -18,7 +18,7 @@ const SEEN = {
   332: (g, s) => { for (const u of g.human.units) if (u.type === UT.WARSHIP && u.fit === 'luft') s.f = 1; return !!s.f; },
   331: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.owner === g.human && u.auto) s.j = 1; return !!s.j; },
   330: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.job === 'streu') s.c = 1; for (const a of g.attacks) if (a.cutT > g.ticks) s.d = 1; return !!(s.c && s.d); },
-  336: (g, s) => { const u = g.human.vorr; if (u && u.oel > 0 && u.stahl > 0) s.v = 1; if (u && u.oel < 0) s.l = 1; if (u && u.stahl < 0) s.m = 1; return !!(s.v && s.l && s.m); },
+  336: (g, s) => { const p = g.human, u = p.units.find((x) => x.type === UT.WARSHIP); if (!u || !p.st) return false; if (g.dry(p)) { if (s.x === u.x && s.y === u.y) s.l = 1; } else if (s.x !== undefined && (s.x !== u.x || s.y !== u.y)) s.v = 1; s.x = u.x; s.y = u.y; if (g.matWhy(p, 1e8, 'stahl')) s.m = 1; return !!(s.v && s.l && s.m); },
   335: (g, s) => { for (const u of g.units) if (u.type === UT.TRADE && u.good === 'oel') s.o = 1; return !!s.o && g.human.units.filter((u) => u.type === UT.WARSHIP).length >= 10; },
   334: (g, s) => { const p = g.human, f = p.units.find(G.isField); if (f && (g.railAdj.get(f.id) || []).length) s.r = 1; if (p.units.some((u) => u.type === UT.CARGO)) s.c = 1; return !!(s.r && s.c); },
   329: (g, s) => { const p = g.human; if (!p.st) return false; if (s.o === undefined) s.o = p.st.oel; if (p.st.oel > s.o * 1.05) s.b = 1; const f = p.units.find((u) => u.type === UT.FACTORY && g.prodOf(u) === 'elek'); if (f && f.lk === 3) s.l = 1; return !!(s.b && s.l); },

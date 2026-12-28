@@ -30,11 +30,14 @@
     // ---------- goods ----------
     share: 0.35,                     // so much of the price of arms is material (steel or electronics)
     buy: 1.25, sell: 0.8, deal: 1,   // world market: buying, selling; a contract, times the price of the good
-    store: 30e6, storeMin: 5,     // room: store + so many minutes of what is made or used (the larger one): a big fleet has a big store
+    store: 40e6, storeMin: 5,     // room: store + so many minutes of what is made or used (the larger one): a big fleet has a big store
+    storeInc: 3,                     // a person's store also grows by so many minutes of the income: what a carrier needs must fit in
     dealTicks: 6000,                 // a contract runs ten minutes, then again by itself
     // ---------- running costs (gold value of oil a minute, share of the price) ----------
     keep: 0.01,                      // a plane costs a hundredth of its price a minute: crew, parts, hangar
-    oilShip: 0.015, oilTank: 0.03, oilSortie: 1.5e6,
+    // oil a minute (doku/welt.md, «Öl ist Unterhalt»): of the income (what the land itself needs), of the price of a ship
+    // under way and in port, of a tank, of a plane that stands; for one flight; what lies in the store at the start
+    oilBase: 0.02, oilShip: 0.015, oilPort: 0.003, oilTank: 0.03, oilAir: 0.004, oilSortie: 1.5e6, oilStart: 5e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
     ship: [100e6, 200e6, 150e6, 1500e6, 300e6, 250e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
@@ -67,7 +70,7 @@
   G.GOODS = ['oel', 'stahl', 'lux', 'elek'];
   G.GOOD = {
     oel: { name: 'Öl', col: '#1d1d22', what: 'Treibstoff für Schiffe, Flugzeuge und Panzer', icon: 'oel' },
-    stahl: { name: 'Stahl', col: '#74808c', what: 'Für Schiffe, Panzer und Munition', icon: 'eisen' },
+    stahl: { name: 'Stahl', col: '#74808c', what: 'Material für Schiffe, Panzer und Technik', icon: 'eisen' },
     lux: { name: 'Gold', col: '#e2b33c', what: 'Ist sofort Geld. Dazu braucht es die Technik', icon: 'gold' },
     elek: { name: 'Technik', col: '#7a5cd6', what: 'Für Flugzeuge, Raketen und Abwehr', icon: 'chips' }
   };
@@ -157,7 +160,7 @@
     this.mkH = { oel: [], stahl: [], elek: [] };    // price every 20 s, for the curve
     this.deals = []; this.dealN = 0; this.siteLv = [];
   };
-  const bag = function (p) { return p.st || (p.st = { oel: 0, stahl: 0, elek: 0 }); };
+  const bag = function (p) { return p.st || (p.st = { oel: W_.oilStart, stahl: 0, elek: 0 }); };
   const flow = function (p) { return p.fl || (p.fl = { oel: 0, stahl: 0, elek: 0, uoel: 0, ustahl: 0, uelek: 0 }); };   // gold value a minute: made, and used (u)
   // Income by where it comes from: k in city, fab, site, sea, air, sale, deal, base, loot; costs: war, buy, oil. A minute's mean.
   Game.prototype.earn = function (p, k, n) {
@@ -206,7 +209,8 @@
     if (p.type === PT.HUMAN && this.opts.infiniteGold) return 0;
     if (!mat) return base;
     const need = base * W_.share * (this.has(p, 'indu') ? 0.75 : 1), st = bag(p), own = Math.min(need, st[mat]), rest = need - own;
-    if (take) { st[mat] -= own; this.mkD[mat] += need; const f = flow(p); f['u' + mat] += need * 0.6; }
+    if (take) { st[mat] -= own; this.mkD[mat] += this.autoBuys(p) ? need : own; const f = flow(p); f['u' + mat] += need * 0.6; }
+    if (!this.autoBuys(p)) return Math.round(base * (1 - W_.share));   // (a person needs it in the store: matWhy, src/04k_vorrat.js)
     return Math.round(base * (1 - W_.share) + rest * this.mkP[mat] * this.buyAt(p));
   };
   Game.prototype.ecoCost = function (p, type, cls, i) { return this.ecoPrice(p, this.ecoBase(p, type, cls, i), G.matOf(type, cls)); };
@@ -296,9 +300,7 @@
       if (f) { for (const k in f) { m[k] = (m[k] || 0) + (f[k] * 60 - (m[k] || 0)) * 0.025; f[k] = 0; } }
       if (p.type === PT.BOT) continue;
       // oil: what ships, tanks and planes burn; missing oil is bought, without gold everything crawls
-      let burn = 0;
-      for (const u of p.units) if (u.type === UT.WARSHIP) burn += W_.ship[u.cls || 0] * W_.oilShip;
-      burn = (burn + (p.tank || 0) * W_.tank * W_.oilTank * (p.out.length ? 2 : 0.3)) * per * (this.has(p, 'sprit') ? 0.75 : 1);
+      const burn = this.oilNeed(p).all * per;
       if (burn > 0) this.burnOil(p, burn);
       { const k = this.airKeep(p) / 60; if (k > 0) this.spend(p, 'arms', Math.min(k, Math.max(0, p.gold))); }
       // what is over the room of the store is sold
@@ -309,7 +311,7 @@
       }
     }
   };
-  Game.prototype.storeOfGood = function (p, k) { const f = flow(p); return (W_.store + Math.max(f[k], f['u' + k]) * W_.storeMin) * (this.has(p, 'lager') ? 2 : 1); };
+  Game.prototype.storeOfGood = function (p, k) { const f = flow(p); return (W_.store + (p.type === PT.HUMAN ? (p.income || 0) * 60 * W_.storeInc : 0) + Math.max(f[k], f['u' + k]) * W_.storeMin) * (this.has(p, 'lager') ? 2 : 1); };
   // burn oil worth n (0: nothing left and no gold for more)
   Game.prototype.burnOil = function (p, n) {
     if (p.type === PT.HUMAN && this.opts.infiniteGold) return true;
@@ -544,6 +546,7 @@
       if ((p.tank || 0) + 1 > this.tankRoom(p) + 0.001) return done ? '' : 'Kein Platz: mehr Fabrikstufen erlauben mehr Panzer';
       const mk = this.bestMk(p, 'tank'), base = W_.tank * G.mkCost(mk, 'tank'), c = this.ecoPrice(p, base, 'stahl');
       if (p.gold < c) return done ? '' : 'Zu wenig Gold';
+      { const w = this.matWhy(p, base, 'stahl'); if (w) return done ? '' : w; }
       this.ecoPrice(p, base, 'stahl', true); this.spend(p, 'arms', c); { const n = p.tank || 0; p.tmk = Math.floor(((p.tmk || mk) * n + mk) / (n + 1)); p.tank = n + 1; }
     }
     return '';
@@ -608,6 +611,7 @@
     if (this.airCount(u) >= this.airSlots(u)) return 'Kein Platz mehr: Flugplatz ausbauen';
     const c = this.ecoCost(p, type);
     if (p.gold < c) return 'Zu wenig Gold';
+    { const w = this.matWhy(p, this.ecoBase(p, type), G.matOf(type)); if (w) return w; }
     this.ecoTake(p, type); this.spend(p, 'arms', c); this.putPlane(u, type, this.buyMk(p, type));
     return '';
   };
@@ -654,13 +658,13 @@
       if (this.hangar(u)[type] > 0) { if (pick && u.id === pick) { best = u; bd = -1; } else if (d < bd) { bd = d; best = u; } }
       else if (d < rd && !this.deckWhy(u, type) && this.airCount(u) < this.airSlots(u)) { rd = d; room = u; }
     }
-    res.cost = W_.oilSortie;
+    res.cost = 0;   // (a flight costs oil, not gold)
     const why = this.planeWhy(p, type);
     if (why) { res.why = why; return; }
     if (!best && room) { best = room; res.buy = true; res.cost += this.ecoCost(p, type); }
     if (!best) { res.why = !any ? 'Dafür brauchst du einen Flugplatz' : far ? 'Kein Flugplatz in Reichweite' : 'Alle Flugzeuge sind unterwegs'; return; }
     if (this.ticks < this.immuneUntil) { res.why = 'Schonfrist läuft noch'; return; }
-    if (this.dry(p)) { res.why = 'Kein Öl: Flugzeuge bleiben am Boden'; return; }
+    if (!this.oilOk(p, W_.oilSortie)) { res.why = 'Zu wenig Öl: Flugzeuge bleiben am Boden'; return; }
     res.silo = best;
     if (p.type === PT.HUMAN && this.opts.infiniteGold) res.cost = 0;
     if (p.gold < res.cost) { res.why = 'Zu wenig Gold'; return; }
@@ -682,7 +686,7 @@
   // A sortie starts (launchPlane): the plane leaves its field, or is bought at that moment
   Game.prototype.ecoStart = function (p, type, field, u) {
     if (this.hangar(field)[type] > 0) this.takePlane(field, type, u.mk);
-    field.airOut = (field.airOut | 0) + 1;
+    field.airOut = (field.airOut | 0) + 1; this.burnOil(p, W_.oilSortie);
     if (type === UT.STEALTH && this.can(u, 'tarnA') && this.has(p, 'atom')) u.pay = UT.ATOM;
   };
   // ---------- air defence ----------
@@ -698,7 +702,7 @@
   Game.prototype.ecoShot = function (u) { this.shotCost(u.owner, u.cls ? W_.abmShot : W_.shot); };
   // Fighters: they go up for bombers and missiles that they can still meet, climb first, and fire from afar.
   Game.prototype.ecoField = function (f) {
-    if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks || f.scrT > this.ticks || this.dry(f.owner)) return;
+    if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks || f.scrT > this.ticks || !this.oilOk(f.owner, W_.oilSortie / 4)) return;
     const r = this.jetRange(f), r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.sam || n.owner === f.owner || !this.canHunt(f.owner, n) || (n.type === UT.BOMBER && n.leg === 1 && n.give)) continue;

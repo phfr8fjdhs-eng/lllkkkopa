@@ -11,7 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 336 | 28.12. | Rework: Öl, Stahl und Technik zählen | Das Lager ist abwechselnd voll und leer, Schiffe und Angriff werden schneller und langsamer |
+| 336 | 28.12. | Rework: Öl ist Unterhalt, Stahl und Technik sind Material | Schiffe fahren, das Öl geht aus, sie bleiben liegen, neues kommt, sie fahren weiter; das Stahllager ist abwechselnd voll und leer |
 | 335 | 27.12. | Rework: Alle Schiffe neu gemalt | Alle Modelle nebeneinander, dazwischen Frachter und Tanker |
 | 334 | 27.12. | Rework: Der Flugplatz verdient mit | Frachtflugzeuge fliegen im blauen Kreis, ein Flugplatz hängt an der Bahn |
 | 333 | 27.12. | Rework: Truppenboote und Frachter fahren sauber | Truppenboote landen am Strand, Frachter fahren an der Küste |

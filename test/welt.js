@@ -129,6 +129,15 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(G.INVEST.every((l) => g.invLv(me, l.id) === 5) && g.invWhy(me, 'geld') !== '', 'alle zwanzig gebaut'); run(g, 1200); ok(me.income > i0 * 6, 'das Einkommen ist danach ' + (me.income / i0).toFixed(1) + '-mal so gross, mit denselben Gebäuden');
   for (const c of [{ k: 'inv' }, { k: 'inv', g: {} }, { k: 'inv', g: '__proto__' }]) ok(g.exec(me.id, c) !== '', 'Unsinn abgelehnt');
 }
+{ // ---------- oil keeps things running, steel and Technik are material (28.12.2026, src/04k_vorrat.js)
+  const { g, me } = start(); me.autoB = 0; me.gold = 1e10; me.st = { oel: 0, stahl: 0, elek: 0 }; run(g, 20);
+  const n0 = g.oilNeed(me).all; ok(n0 > 0 && n0 < (me.income || 0) * 60 * 0.05, 'ohne Militär nur ein kleiner Grundbedarf: ' + G.fmt(n0) + ' pro Minute');
+  const w = me.units.filter((u) => u.type === UT.WARSHIP).length; me.tank = 10; ok(g.oilNeed(me).all > n0 + 1e5, 'mit 10 Panzern ' + G.fmt(g.oilNeed(me).all) + ' (' + w + ' Schiffe)');
+  me.st.oel = 0; run(g, 20); ok(g.dry(me) && !g.oilOk(me, 1), 'leer: nichts fährt, nichts fliegt'); ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: 0.5 }) === '', 'Öl gekauft'); run(g, 60); ok(!g.dry(me) && g.oilOk(me, 1.5e6), 'danach geht es weiter');
+  me.st.stahl = 0; me.tank = 0; ok(/Es fehlen .*Stahl/.test(g.buyTanks(me, 1)), 'ohne Stahl kein Panzer: ' + g.buyTanks(me, 1)); me.st.stahl = 5e7; const s0 = me.st.stahl, t0 = me.tank; ok(g.buyTanks(me, 1) === '' && me.tank === t0 + 1 && me.st.stahl < s0, 'mit Stahl schon, er ist weg: ' + G.fmt(s0 - me.st.stahl));
+  me.st.stahl = 0; g.exec(me.id, { k: 'mkt', g: 'auto', r: 1 }); ok(g.buyTanks(me, 1) === '', 'mit dem Haken kauft es den Stahl dazu');
+  ok(g.storeOfGood(me, 'stahl') > 4e7, 'Platz im Lager: ' + G.fmt(g.storeOfGood(me, 'stahl')));
+}
 { // ---------- the same twice, and nonsense orders
   const sum = () => { const { g } = start(); run(g, 1500); return g.checksum(); }; ok(sum() === sum(), 'zweimal gleich');
   const { g, me } = start(); for (const c of [{ k: 'tank', n: NaN }, { k: 'tank' }, { k: 'pbuy' }, { k: 'pbuy', s: {}, u: 'x' }, { k: 'pmove', s: -1, u: 26, to: 'a' }, { k: 'deal', p: 2, g: {} }, { k: 'deal' }, { k: 'dealans', id: 1e9 }, { k: 'dealend' }, { k: 'refit', s: {}, u: 'x' }, { k: 'refit' }, { k: 'prod', s: 1, g: 'constructor' }, { k: 'prod' }, { k: 'research', id: 'constructor' }, { k: 'prod', s: -1, o: {} }]) g.exec(me.id, c);

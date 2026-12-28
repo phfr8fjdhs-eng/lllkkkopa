@@ -7,6 +7,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 ## Rework: Wirtschaft, die zählt, Abwehr am Boden, Schiffe nach Vorbildern (27. und 28.12.2026, Szenen 329 bis 336)
 Lennos Worte stehen in `plan-8-eskalation.md`, die Regeln in `welt.md`.
 - **Wirtschaft** (`04d_welt.js`, `04e_stufen.js`, `04k_vorrat.js`): nur noch Stahl, Öl, Gold, Technik und Güter; der Vorrat wirkt; Verträge nur mit Verbindung; Flugplatz verdient mit; Kurve der Bevölkerung mit Kriegsverlusten (`V.people` in `07i_invest.js`).
+- **Zweite Fassung von Öl und Stahl** (28.12., Lenno: «nicht so ein komischer Buff»): Öl ist Unterhalt, leer bleiben Schiffe liegen; Stahl und Technik werden beim Herstellen verbraucht und müssen im Lager liegen. Angriffe zu Fuss brauchen weder Öl noch Stahl.
 - **Abwehr** (`04j_abwehr.js`): Streubomben, Bombenteppich, Nachschub, Keile, Aufgeben Stück für Stück.
 - **Abfangjäger:** jagen nur Flugzeuge, brauchen Zeit zum Aufsteigen, eine Linie zeigt das Ziel.
 - **Schiffe:** Rümpfe nach echten Vorbildern (`stil.md`), Spuren hinter dem Boot, Frachter weg von der Küste, Umrüsten auf See, Karte beim Drüberfahren.

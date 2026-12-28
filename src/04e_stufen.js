@@ -136,7 +136,7 @@
   Game.prototype.techGold = function (p, id) {
     const t = TECH[id]; let n = 0;
     for (const q of this.players) if (q && q !== p && q.alive && q.type !== PT.BOT && this.has(q, id)) n++;
-    return Math.round(S_.gold[t.tier - 1] * t.w * Math.max(W_.techMin, (t.tier > 2 ? W_.techLead : 1) - W_.techLess * n) * this.supK(p, 'elek', 'tech0') / 1e5) * 1e5;
+    return Math.round(S_.gold[t.tier - 1] * t.w * Math.max(W_.techMin, (t.tier > 2 ? W_.techLead : 1) - W_.techLess * n) / 1e5) * 1e5;
   };
 
   // ---------- what the passive lines give ----------
@@ -240,6 +240,7 @@
     if (!a) return 'Schon das neuste Modell';
     if (!type && !this.nearYard(p, u)) return 'Zum Umrüsten muss das Schiff bei einem eigenen Hafen sein';
     if (p.gold < a.cost) return 'Zu wenig Gold';
+    { const w = this.matWhy(p, a.base, a.mat); if (w) return w; }
     this.ecoPrice(p, a.base, a.mat, true); this.spend(p, 'arms', a.cost);
     if (type === 'tank') p.tmk = a.to;
     else if (type) { const l = this.planesAt(u, type); for (let i = 1; i < a.to; i++) if (!only || only === i) { l[a.to] += l[i]; l[i] = 0; } setMix(u, type, l); (u.amk || (u.amk = {}))[type] = a.to; }
@@ -311,7 +312,7 @@
     const q = this.prodPlan(p, k, u.level, u.opt, base, u.lk); let v = q.out * per, need = q.need * per; const gold = q.gold * per;
     if (need > 0) {
       const st = p.st, own = Math.min(need, st[q.mat]), rest = (need - own) * this.mkP[q.mat] * this.buyAt(p);
-      if (rest + gold > 0 && p.gold < rest + gold) { v = u.level * W_.fab * base * per * 0.5; need = 0; }        // no material, no money: it crawls
+      if ((rest > 0 && !this.autoBuys(p)) || (rest + gold > 0 && p.gold < rest + gold)) { v = u.level * W_.fab * base * per * 0.5; need = 0; }        // no material, no money: it crawls
       else { st[q.mat] -= own; this.mkD[q.mat] += need; p.fl['u' + q.mat] += need * 0.6; if (rest + gold > 0) this.spend(p, 'buy', rest + gold); }
     }
     if (k === 'panzer') {

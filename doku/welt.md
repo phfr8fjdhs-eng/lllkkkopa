@@ -74,29 +74,38 @@ Seit dem 27.12.2026 gibt es nur noch vier Dinge (Lenno: «es soll stahl öl gold
 
 | Gut | Woher | Wofür |
 | --- | --- | --- |
-| Öl | Ölfeld | Schiffe, Flugzeuge, Panzer und Angriffe |
-| Stahl | Stahlwerk | Häuser, Schiffe, Panzer, Munition |
+| Öl | Ölfeld | Unterhalt von Schiffen, Flugzeugen und Panzern |
+| Stahl | Stahlwerk | Schiffe, Panzer, Technik |
 | Gold | Mine | ist sofort Geld |
-| Technik | Technikwerk, das mit Stahl und Gold verbunden ist | Flugzeuge, Raketen, Flugabwehr, Forschung |
+| Technik | Technikwerk, das mit Stahl und Gold verbunden ist | Flugzeuge, Raketen, Flugabwehr |
 | Güter | jede Fabrik ohne Gebiet | nur zum Verkaufen |
 
-### Vorrat (28.12.2026, `src/04k_vorrat.js`, Zahlen `G.VORRAT`, Szene 336)
-Lenno: «jetzt ist egal, was man hat». Darum wirkt, was im Lager liegt (`p.vorr`: 1 genug, 0 normal, −1 fehlt):
+### Vorrat: Öl ist Unterhalt, Stahl und Technik sind Material (28.12.2026, `src/04k_vorrat.js`, Szene 336)
+Lenno: «man sollte überhaupt Öl brauchen, damit man unterhalten kann, man hat so Minimum-Bedarf, aber mehr Schiffe, Flugzeuge, dann braucht man, immer wenn die fliegen; wenn man kein Öl mehr hat, bleiben Schiffe liegen; Stahl braucht man einfach für die Herstellung, nicht so ein komischer Buff». Die Boni und Abzüge der ersten Fassung (schneller, langsamer, billiger) sind darum weg.
 
-| Material | genug (ab 20 % des Lagers, bis es unter 10 % fällt) | fehlt (gebraucht, aber nichts da) |
-| --- | --- | --- |
-| Öl | Schiffe und Flugzeuge 15 % schneller, Angriffe 10 % schneller | Schiffe 35 % langsamer, Flugzeuge bleiben am Boden, Angriffe 20 % langsamer |
-| Stahl | 12 % weniger Verluste im Angriff, Bauen doppelt so schnell | 25 % mehr Verluste, Bauen dauert 50 % länger |
-| Technik | Flugabwehr lädt 20 % schneller, Forschung 20 % billiger | Flugabwehr lädt 35 % langsamer |
+**Öl** (`oilNeed`, Zahlen `oil…` in `G.WELT`), pro Minute:
 
-- Menschen kaufen Fehlendes selber: ein Klick unter «Güter», ein Vertrag oder eine Fabrik. Mit dem Haken «Was fehlt, von selbst kaufen» (`p.autoB`) geschieht es von selbst. Nationen kaufen immer von selbst.
-- Zu sehen: oben in der Leiste grün oder rot, unter «Güter» grüne und rote Kästen mit dem Preis mit und ohne Material, in der Bauleiste ein Zeichen neben dem Preis.
-- `p.sup` gehört dem Nachschub der Schiffe (`04f_waffen.js`), der Vorrat heisst darum `p.vorr`.
+| Wofür | Wie viel |
+| --- | --- |
+| Land (Grundbedarf) | 2 % des Einkommens |
+| Schiff auf See | 1,5 % seines Grundpreises (Zerstörer 1,5 Mio, Träger 22,5 Mio) |
+| Schiff im Hafen | 0,3 % |
+| Flugzeug, das steht | 0,4 % seines Preises |
+| Panzer | 0,9 %, im Angriff 6 % |
+| ein Flug | Bomber und Aufklärer 1,5 Mio, Jäger 0,75 Mio, Abfangjäger 0,4 Mio (vorher Gold) |
+
+Leer (`dry`): Schiffe liegen still, Flugzeuge bleiben am Boden, Panzer bleiben zurück. Es geht weiter, wenn wieder Öl für 15 Sekunden da ist. Truppenboote, Handelsschiffe und normale Angriffe brauchen kein Öl. Eine Minute vorher kommt eine Warnung. Jeder fängt mit 5 Mio Öl an.
+
+**Stahl und Technik:** 35 % des Grundpreises von Schiffen und Panzern sind Stahl, von Flugzeugen, Raketen, Flugabwehr, Silo und Flugplatz Technik (`matNeed`). Es muss im Lager liegen (`matWhy`), sonst kann ein Mensch nicht bauen. Städte, Fabriken, Häfen und Posten brauchen nur Gold.
+
+- Mit dem Haken «Was fehlt, von selbst kaufen» (`p.autoB`) wird Fehlendes zum Weltpreis dazugekauft. Nationen machen das immer. In Szenen ist er an, ausser mit `hand: true`.
+- Zu sehen: unter dem Goldpreis in der Bauleiste das Material, rot wenn es nicht reicht; unter «Güter» der Verbrauch nach Land, Schiffen, Flugzeugen und Panzern, wie lange das Öl reicht, und wie viel Stahl und Technik in einem Stück steckt.
+- `p.vorr` (1 viel, 0 etwas, −1 fehlt) ist nur Anzeige. `p.sup` gehört den Jägern in der Luft (`04f_waffen.js`).
 
 ### Handel nur mit Verbindung
 Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht. Der **Flugplatz** (Szene 334) schickt Frachtflugzeuge zu fremden Flugplätzen und Städten in seinem blauen Kreis. Hängt er an der Bahn, bringt ihm die Fabrik mehr Fracht.
 
-- **Lager:** Platz für 30 Mio und 5 Minuten von dem, was man macht oder braucht (das Grössere). Wer eine grosse Flotte hat, kann also auch viel auf einmal kaufen. Was nicht hineinpasst, wird zu 80 % des Weltpreises verkauft. Automatisch gekauft wird zu 125 %.
+- **Lager:** Platz für 40 Mio und 5 Minuten von dem, was man macht oder braucht (das Grössere), bei Menschen dazu 3 Minuten Einkommen, damit auch das Material für einen Träger hineinpasst. Was nicht hineinpasst, wird zu 80 % des Weltpreises verkauft. Automatisch gekauft wird zu 125 %.
 - **Weltpreis** (`ecoMarket`, alle 10 s): steigt, wenn mehr gebraucht als gemacht wird, zwischen 0,6 und 2,5. Auch die Städte der Welt brauchen jedes Gut ein wenig (`civil`).
 - **Vertrag** (`makeDeal`): Zwei Reiche handeln ein Gut direkt zum Weltpreis, ohne Auf- und Abschlag. Er läuft 10 Minuten und verlängert sich von selbst. Bei Krieg oder Embargo platzt er. Nationen fragen von sich aus an.
 

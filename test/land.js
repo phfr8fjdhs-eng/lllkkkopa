@@ -42,6 +42,7 @@ async function gray(b64) {
     for (let y = Math.round(g.H * 0.2); y < g.H * 0.5 && best < 0; y++) for (let dx = 0; dx < 60 && best < 0; dx += 3) { const t = y * W + x0 + dx; if (g.canSpawnAt(t) && !map.shore[t]) best = t; }
   }
   g.exec(g.human.id, { k: 'spawn', t: best });
+  g.human.autoB = 1;   // (the computer that plays the person buys what is missing)
   // the scripted player: the same code as in test/durchspielen.js
   const src = fs.readFileSync(path.join(__dirname, 'durchspielen.js'), 'utf8');
   const think = src.slice(src.indexOf('S.think = () => {'), src.indexOf('// what a person reads'));

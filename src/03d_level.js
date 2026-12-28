@@ -351,6 +351,7 @@
     me.troops = def.me.troops; me.gold = this.px(def.me.gold);   // (written in the old prices)
     // «Langes Spiel»: a scene shows its change at once, so the player has everything researched
     if (this.lang && def.show && !def.research && G.TECH) { me.tech = {}; for (const t of G.TECH) me.tech[t.id] = 1; }
+    if (def.show && this.eco && !def.hand) me.autoB = 1;   // (material is bought by itself, unless the scene is about that)
     // level maps are small, so S (and with it the pace of every front) sits at its floor of 0.4;
     // a level runs at the pace of the world map instead, else spreading out feels sluggish
     this.attackPace = Math.max(this.attackPace, G.LEVEL_PACE * G.PACE.attack);
