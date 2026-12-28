@@ -47,7 +47,23 @@ Geprüft sind die Seiten und Angaben, nicht jeder Code. GitHub ist zu gross, um 
 Der Schalter `opts.zellen` ist schon da, 1×1 läuft mit `?zellen=0`. Zu tun:
 - Messen: Mit 4×4 war ein Rechenschritt 29 bis 32 % schneller (`plan-5-stand.md`). 1×1 kostet also entsprechend mehr.
 - Balance nachprüfen. Tempo und Kosten wurden zuletzt mit 4×4 eingestellt.
-- **Zusammen spielen:** Alle in einer Partie müssen gleich rechnen. Vorschlag: Steam gegen Steam 1×1, sobald ein Handy oder Browser dabei ist 4×4 für alle.
+
+**Zusammen spielen (Blackout, 28.12.2026):** Es gibt zwei Apps, Apple App Store und Steam, und beide müssen immer zusammen spielen können. Daraus folgt:
+- 1×1 oder 4×4 ist eine **Regel der Partie**, keine Eigenschaft der App. Jedes Gerät rechnet das ganze Spiel selbst mit, es gehen nur Befehle hin und her (`mehrspieler.md`). Rechnet eines anders, laufen die Partien auseinander.
+- **Ziel: 1×1 fest in beiden Apps, ohne Knopf für Spieler.** Nur die Grafik ist verschieden. Die Webseite kann bei 4×4 bleiben, spielt dann aber nicht mit den Apps.
+- **Zuerst auf einem echten iPhone messen.** Pro Rechenschritt sind 100 ms Zeit. Für ein mittleres Handy auf der ganzen Erde sind 65 bis 125 ms geschätzt (`leistung.md`, nicht gemessen, vor den Zellen). Das langsamste Gerät bremst alle.
+- Reicht es nicht: Erde (leicht) für gemischte Partien, Rechenkern schneller machen (WebAssembly, muss auf jedem Gerät dieselben Zahlen geben), oder 4×4 für alle in beiden Apps.
+
+## Was es für zwei Apps braucht
+| Baustein | Stand |
+| --- | --- |
+| Gemeinsamer Spielkern | gibt es |
+| Windows-App | gibt es (`app/`), Steam-Anbindung fehlt |
+| iPhone- und iPad-App | fehlt. Vorschlag Capacitor: dasselbe Spiel als App, alles liegt auf dem Gerät. Braucht das Entwicklerkonto von Apple (99 USD pro Jahr) und einen Mac mit Xcode oder einen Mac-Dienst in der Cloud |
+| Eigener Server | fehlt. Heute laufen Partien über fremde, öffentliche Vermittler. Für zwei gekaufte Apps zu unsicher |
+| Gleiche Version | fehlt. Beim Beitritt prüfen, ob beide denselben Spielkern haben, sonst «Bitte aktualisieren». Apple prüft Updates, darum erscheinen sie nicht überall gleichzeitig |
+| Freunde einladen | Raumcode für alle, weil iPhone-Spieler keine Steam-Freunde haben |
+| Test iPhone gegen PC | fehlt, laut `mehrspieler.md` nie geprüft |
 
 ## Umfang
 | Teil | Bilder |
@@ -60,12 +76,13 @@ Ein Modell pro Art mit Teilen, die je Stufe dazukommen, spart viel: 10 Gebäudem
 
 ## Schritte
 1. **Musterstück:** Fabrik fertig machen, mit echten Oberflächen, und im Spiel neben Boden, Strasse und Stadt zeigen. **Halt:** Blackout und Lenno sagen Ja oder Nein zum Stil. Vorher nichts in Serie.
-2. **Eigener Build `steam`** mit Bildpaket und 1×1.
-3. **Boden, Meer, Wald, Berge.** Vor den übrigen Gebäuden, weil sie den grössten Teil des Bildes ausmachen.
-4. **Teile-Bibliothek und alle Gebäude,** Art für Art, jede einzeln abgenommen.
-5. **Städte.**
-6. **Schiffe, Flugzeuge, Züge, Effekte.**
-7. **Steam:** Konto, Seite im Shop, Erfolge, Freunde, Testrunde, Veröffentlichung.
+2. **1×1 auf einem echten iPhone messen** und eine Partie iPhone gegen PC spielen. Kann gleichzeitig mit Schritt 1 laufen. Danach steht fest, womit beide Apps rechnen.
+3. **Eigener Build `steam`** mit Bildpaket und 1×1; dazu die Apple-App.
+4. **Boden, Meer, Wald, Berge.** Vor den übrigen Gebäuden, weil sie den grössten Teil des Bildes ausmachen.
+5. **Teile-Bibliothek und alle Gebäude,** Art für Art, jede einzeln abgenommen.
+6. **Städte.**
+7. **Schiffe, Flugzeuge, Züge, Effekte.**
+8. **Steam:** Konto, Seite im Shop, Erfolge, Freunde, Testrunde, Veröffentlichung.
 
 Abgenommen ist ein Bild nur, wenn es nah und weit gut aussieht, zum Musterstück passt, die Spielerfarbe klar zeigt und das Spiel flüssig bleibt.
 
@@ -77,5 +94,5 @@ Abgenommen ist ein Bild nur, wenn es nah und weit gut aussieht, zum Musterstück
 - Echte Namen und Formen von Jets (F-22, B-2) vor dem Verkauf prüfen.
 
 ## Offen
-- Mac: Blackout hat auch den Apple Store erwähnt. Vorschlag: zuerst Windows.
+- Steam nur für Windows oder auch für Mac? Vorschlag: zuerst Windows.
 - Gratis oder mit Preis?
