@@ -14537,7 +14537,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     railWay: 2.5,                    // neighbours' factories so near each other (times the reach of a railway) are linked by rail
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    win: [0.25, 0.14], winEra: [64, 76]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
+    win: [0.25, 0.14], winEra: [52, 63]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
@@ -16181,7 +16181,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ahead: [1.3, 1.8],                        // it starts one only against a realm with fewer than so many times its own troops
     // a realm with that share of the world is everyone's business: the first while the economies of the world are small, the
     // second once they are large (eraN from topEra[0] to topEra[1]). So nobody runs away early, and late one can win
-    top: [0.11, 0.24], topEra: [60, 76], strongTop: 3.5,
+    top: [0.11, 0.24], topEra: [48, 63], strongTop: 3.5,
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
     arms: [0.1, 0.25, 0.4], war: 0.45, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
@@ -43412,6 +43412,7 @@ G.OBEN_FNS[1]();
   function fleetDoing(u) {
     if (G.isPlane(u.type)) return u.job === 'streu' && !u.leg ? 'wirft Streubomben auf die Front' : u.job === 'cap' && !u.leg ? 'sichert den Luftraum' : u.job && !u.leg ? 'greift an' : u.type === UT.FIGHTER && u.leg === 0 ? 'fängt ab' : u.leg === 1 ? 'fliegt zurück' : 'fliegt zum Ziel';
     if (u.docked) return 'liegt im Hafen (Reparatur)';
+    if (game.eco && u.type === UT.WARSHIP && game.dry(u.owner)) return 'liegt fest: kein Öl';
     if (u.target && u.target.active) return u.cls === 3 ? 'startet Flugzeuge' : 'kämpft gegen ' + G.SHIP_CLASS[u.target.cls || 0].name.replace('Zerstörer', 'ein Schiff') + ' von ' + u.target.owner.name;
     if (u.hunt) return 'jagt ein Handelsschiff';
     if (u.leg === 'dock') return 'fährt zum Hafen';

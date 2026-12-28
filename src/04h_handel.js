@@ -33,7 +33,7 @@
     railWay: 2.5,                    // neighbours' factories so near each other (times the reach of a railway) are linked by rail
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    win: [0.25, 0.14], winEra: [64, 76]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
+    win: [0.25, 0.14], winEra: [52, 63]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };

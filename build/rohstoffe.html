@@ -26047,6 +26047,7 @@ void main() {
   function fleetDoing(u) {
     if (G.isPlane(u.type)) return u.job === 'streu' && !u.leg ? 'wirft Streubomben auf die Front' : u.job === 'cap' && !u.leg ? 'sichert den Luftraum' : u.job && !u.leg ? 'greift an' : u.type === UT.FIGHTER && u.leg === 0 ? 'fängt ab' : u.leg === 1 ? 'fliegt zurück' : 'fliegt zum Ziel';
     if (u.docked) return 'liegt im Hafen (Reparatur)';
+    if (game.eco && u.type === UT.WARSHIP && game.dry(u.owner)) return 'liegt fest: kein Öl';
     if (u.target && u.target.active) return u.cls === 3 ? 'startet Flugzeuge' : 'kämpft gegen ' + G.SHIP_CLASS[u.target.cls || 0].name.replace('Zerstörer', 'ein Schiff') + ' von ' + u.target.owner.name;
     if (u.hunt) return 'jagt ein Handelsschiff';
     if (u.leg === 'dock') return 'fährt zum Hafen';

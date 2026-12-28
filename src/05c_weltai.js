@@ -9,7 +9,7 @@
     ahead: [1.3, 1.8],                        // it starts one only against a realm with fewer than so many times its own troops
     // a realm with that share of the world is everyone's business: the first while the economies of the world are small, the
     // second once they are large (eraN from topEra[0] to topEra[1]). So nobody runs away early, and late one can win
-    top: [0.11, 0.24], topEra: [60, 76], strongTop: 3.5,
+    top: [0.11, 0.24], topEra: [48, 63], strongTop: 3.5,
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
     arms: [0.1, 0.25, 0.4], war: 0.45, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
