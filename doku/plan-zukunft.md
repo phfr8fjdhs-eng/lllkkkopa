@@ -1,6 +1,6 @@
 # Plan: Sachen für später (Stand 16.12.2026)
 
-Inhalt: Punkt 1 Links zu Discord, YouTube, Instagram, TikTok; Punkt 2 Seite für Modding; Punkt 3 eroberte Städte sehen kaputt aus; Punkt 4 Züge überarbeiten; Punkt 5 Flackern beim Zoomen; Punkt 6 Nebel bei Schienen, Flugplätzen und Flügen; Phase 2 genauere Version auf Steam.
+Inhalt: Punkt 1 Links zu Discord, YouTube, Instagram, TikTok; Punkt 2 Seite für Modding; Punkt 3 eroberte Städte sehen kaputt aus; Punkt 4 Züge überarbeiten; Punkt 5 Flackern beim Zoomen; Punkt 6 Nebel bei Schienen, Flugplätzen und Flügen; Punkt 7 Spione finden Atomsilos, Atombomben über eine Kernfabrik; Phase 2 genauere Version auf Steam.
 
 Sammlung von Wünschen von Blackout, die noch nicht gebaut sind. Neue Punkte kommen unten dazu. Ist ein Punkt gebaut, wird er hier abgehakt und in `doku/aenderungen.md` beschrieben.
 
@@ -115,6 +115,26 @@ Wunsch von Blackout (16.12.2026). Nur Pixel-Version, nur Anzeige (`det.js` bleib
 
 **Offen (braucht Blackout)**
 - Gilt «Flüge immer sichtbar» auch für Bomber, Jäger und Aufklärer? Vorschlag: nein, sonst bringen Radar und Tarnbomber kaum noch etwas.
+
+## 7. Spione finden Atomsilos, Atombomben über eine Kernfabrik (nur Idee, noch nicht gebaut)
+Idee von Blackout (28.12.2026). Nur für das Spiel, wie es heute ist (Pixel-Version, «Rework»).
+
+**a) Spion findet die Atomsilos**
+- Man schickt einen Spion in ein Land und weiss danach **ungefähr**, wo dessen Atomsilos stehen.
+- **Heute:** Es gibt schon einen Spion (`sendSpy` in `src/04c_lang.js`). Er kostet 10 Mio, bleibt 5 Minuten und zeigt Truppen, Dichte und alle Gebäude, also auch die Silos genau.
+- **Vorschlag:** Den Spion behalten, aber bei Silos nur einen Kreis zeigen, in dem sie stehen. Genau sieht man sie erst mit einem Aufklärer oder einem zweiten Spion.
+
+**b) Atombomben früher, aber mit Kernfabrik**
+- Atombomben kann man schon **ab Minute 30** erforschen.
+- Dafür braucht man zuerst eine **Kernfabrik** (Kernreaktor). Erst wenn sie steht, kann man Atomsilos bauen.
+- **Heute:** Atombomben brauchen nur Forschung, ein Silo und 2 Mrd Gold. Eine Uhr gibt es dafür nicht.
+- **Einfachere Variante, auch von Blackout:** Kein neues Gebäude, weil das Raketensilo eigentlich schon so etwas wie das Atomkraftwerk ist. Zum Beispiel könnte man ein Silo zum Atomsilo ausbauen.
+- «Kernkraftwerk» gibt es schon als Investition (Linie Energie, 4 Mrd, `src/04i_invest.js`). Die Kernfabrik braucht darum einen anderen Namen oder hängt daran.
+
+**Offen**
+- Eigenes Gebäude «Kernfabrik» oder das Silo ausbauen?
+- «Ab Minute 30» wäre eine Zeitsperre. Lenno hat am 26.12.2026 alle entfernt (`welt.md`, «Keine Zeitsperren»), das muss man absprechen.
+- Sieht man die Kernfabrik eines Gegners, damit man sie rechtzeitig bombardieren kann?
 
 ## Phase 2: genauere Version auf Steam (noch nicht gebaut, nach Phase 1)
 Wunsch von Blackout (15.12.2026): «Phase zwei: das Game ist komplett genauer und braucht mehr Speicher, das laden wir auf Steam rauf. Die Map wird genauer und wird schon vorher runtergeladen, und somit alles auch, und alles ist dort 100 Prozent flüssiger.»
