@@ -101,7 +101,8 @@ Leer (`dry`): Schiffe liegen still, Flugzeuge bleiben am Boden, Panzer bleiben z
 - Mit dem Haken «Was fehlt, von selbst kaufen» (`p.autoB`) wird Fehlendes zum Weltpreis dazugekauft. Nationen machen das immer. In Szenen ist er an, ausser mit `hand: true`.
 - Zu sehen: unter dem Goldpreis in der Bauleiste das Material, rot wenn es nicht reicht; unter «Güter» der Verbrauch nach Land, Schiffen, Flugzeugen und Panzern, wie lange das Öl reicht, und wie viel Stahl und Technik in einem Stück steckt.
 - **Einsätze** kosten kein Gold. Der Hangar zeigt, wie viel Öl ein Flugzeug pro Minute braucht und was das zum heutigen Weltpreis kostet (`keepOf`, `oilGold`). Sperren, Sanktionen und hohe Ölpreise treffen darum jede Luftwaffe.
-- **Gebiete auf der Erde:** 97 Gold, 76 Öl, 87 Stahl. Ein Gebiet bringt etwas mehr als eine normale Fabrik (`siteMul` 1,3), nicht ein Vielfaches.
+- **Gebiete auf der Erde:** 97 Gold, 76 Öl, 87 Stahl. Ein Gebiet bringt etwas mehr als eine normale Fabrik (`siteMul` 1,1), nicht ein Vielfaches.
+- **Ohne Öl und Stahl** (`OHNE=0|1 test/land.js`, jedes zweite Land bekommt aus solchen Gebieten nichts): Vorher hatten diese Länder nach 24 Minuten 24 bis 35 % weniger Einkommen, weil die andern rund 30 % ihres Geldes mit Öl- und Stahlverträgen machten. Jetzt sind es nach 20 bis 40 Minuten 10 bis 22 %, nach 80 Minuten leben von beiden Gruppen gleich viele. Der gespielte Spieler (`OHNE=ich`, Startwerte 7, 8, 9) kam mit und ohne gleich weit; wo er früh unterging, dann in beiden Fällen. Dazu kosten Verträge 80 statt 100 % des Weltpreises, und die Städte der Welt brauchen weniger Öl und Stahl (`civil`), damit der Preis im Frieden nahe bei 1 bleibt und eine Sperre ihn spürbar hebt.
 - `p.vorr` (1 viel, 0 etwas, −1 fehlt) ist nur Anzeige. `p.sup` gehört den Jägern in der Luft (`04f_waffen.js`).
 
 ### Handel nur mit Verbindung
@@ -109,7 +110,7 @@ Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Ba
 
 - **Lager:** Platz für 40 Mio und 5 Minuten von dem, was man macht oder braucht (das Grössere), bei Menschen dazu 3 Minuten Einkommen, damit auch das Material für einen Träger hineinpasst. Was nicht hineinpasst, wird zu 80 % des Weltpreises verkauft. Automatisch gekauft wird zu 125 %.
 - **Weltpreis** (`ecoMarket`, alle 10 s): steigt, wenn mehr gebraucht als gemacht wird, zwischen 0,6 und 2,5. Auch die Städte der Welt brauchen jedes Gut ein wenig (`civil`).
-- **Vertrag** (`makeDeal`): Zwei Reiche handeln ein Gut direkt zum Weltpreis, ohne Auf- und Abschlag. Er läuft 10 Minuten und verlängert sich von selbst. Bei Krieg oder Embargo platzt er. Nationen fragen von sich aus an.
+- **Vertrag** (`makeDeal`): Zwei Reiche handeln ein Gut direkt für 80 % des Weltpreises (`deal`), mit der Dauer des Vertrags bis 95 %. Er läuft 10 Minuten und verlängert sich von selbst. Bei Krieg oder Embargo platzt er. Nationen fragen von sich aus an.
 
 ## Krieg
 - **Kosten:** $0{,}6\cdot\text{Einkommen}\cdot\dfrac{\text{Truppen im Angriff}}{\text{Platz für Truppen}}$ pro Minute, gegen Bots die Hälfte.

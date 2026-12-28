@@ -5,6 +5,7 @@
 //   SPIELER=stark a player who plays well (default: the plain one)
 //   REWORK=0 the switch off, FREI=1 a start with much free land around, SETS='{"growBots":2}' numbers of G.LANG for this run,
 //   KURVE=<file.json> the incomes and spendings for test/geldkurve.js
+//   OHNE=0|1|ich: every second nation (or only the player) gets nothing from areas with oil and steel, to compare them with the others
 //   DIFF=0..3 difficulty, ROOT=<worktree> another state of the code
 const fs = require('fs'), path = require('path');
 const root = path.resolve(process.env.ROOT || path.join(__dirname, '..'));
@@ -51,6 +52,22 @@ async function gray(b64) {
   const rnd = (n) => { q = (q * 1103515245 + 12345) % 2147483648; return Math.floor(q / 2147483648 * n); };
   const order = (c) => { S.orders[c.k] = (S.orders[c.k] || 0) + 1; const why = g.exec(g.human.id, c); if (why) { const k = c.k + ': ' + why; S.deny[k] = (S.deny[k] || 0) + 1; } };
   G.debug = { game: g };
+  const OHNE = process.env.OHNE, bar = (p) => !!OHNE && p.type !== PT.BOT && (OHNE === 'ich' ? p === g.human : p !== g.human && p.id % 2 === +OHNE);
+  if (OHNE) {   // their factories there work like factories anywhere else; whoever takes one has the area again
+    const tick0 = g.tick, all = [];
+    g.tick = function () {
+      const r = tick0.apply(this, arguments);
+      if (g.phase !== 'play') return r;
+      for (const u of g.units) if (u.type === UT.FACTORY && u.site !== undefined) { if (u.site0 === undefined) u.site0 = u.site; u.site = u.site0 >= 0 && bar(u.owner) && map.sites[u.site0].good !== 'lux' ? -1 : u.site0; }
+      const m = (g.ticks - g.playStart) / 600; if (!all.length) for (const p of g.players) if (p && p.type !== PT.BOT && p !== g.human) all.push(p);
+      if (m % (process.env.ALLE || 20) === 0 && m > 0) for (const b of [true, false]) {
+        const l = all.filter((p) => bar(p) === b), live = l.filter((p) => p.alive), inc = live.map((p) => (p.income || 0) * 60 / 1e6).sort((x, y) => x - y);
+        console.log('VERGLEICH Min ' + m + (b ? ' ohne' : ' mit ') + ' Öl und Stahl: ' + live.length + ' von ' + l.length + ' leben, Land ' + (100 * live.reduce((n, p) => n + p.tiles, 0) / map.landTiles).toFixed(1) + ' %, Einkommen Mitte ' + (inc[inc.length >> 1] || 0).toFixed(0) + ', im Schnitt ' + (inc.reduce((n, v) => n + v, 0) / Math.max(1, inc.length)).toFixed(0) + ' Mio, Schiffe ' + live.reduce((n, p) => n + p.cnt[UT.WARSHIP], 0));
+        const f = {}; for (const p of live) for (const k in p.finM || {}) f[k] = (f[k] || 0) + p.finM[k] / live.length / 1e6; console.log('          ' + Object.keys(f).sort((x, y) => Math.abs(f[y]) - Math.abs(f[x])).slice(0, 14).map((k) => k + ' ' + f[k].toFixed(1)).join(', ') + ' | Städte ' + (live.reduce((n, p) => n + p.cityLv, 0) / live.length).toFixed(1) + ' Fabriken ' + (live.reduce((n, p) => n + p.units.reduce((m0, u) => m0 + (u.type === UT.FACTORY ? u.level : 0), 0), 0) / live.length).toFixed(1) + ' Preise ' + JSON.stringify(g.mkP));
+      }
+      return r;
+    };
+  }
   new Function('S', 'G', 'rnd', 'order', think)(S, G, rnd, order);
 
   // SPIELER=stark: plays as a good person would: free land at once and all the time, then the weakest bots,

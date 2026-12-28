@@ -250,7 +250,7 @@
     },
     {
       n: 344, date: '28.12.2026', title: 'Rework: Öl kommt mit dem Schiff, Technik mit dem Flugzeug', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Öl ist der Unterhalt, Stahl baut Schiffe und Panzer. Flugzeuge und Raketen kosten nur Geld. Was du aus einem Vertrag bekommst, kommt wirklich an: Öl und Stahl mit dem Schiff, Technik auch mit dem Flugzeug. Alle 30 Sekunden fährt oder fliegt los, was geladen wurde. Erst wenn es da ist, liegt es im Lager und du bezahlst. Wer dir die Häfen sperrt oder das Schiff kapert, nimmt dir dein Öl. Tippe Schiff oder Flugzeug an, dann siehst du die Ladung. Hier liefert dir Selvia beides.',
+      text: 'Öl ist der Unterhalt, Stahl baut Schiffe und Panzer. Flugzeuge und Raketen kosten nur Geld. Was du aus einem Vertrag bekommst, kommt wirklich an: Öl und Stahl mit dem Schiff, Technik auch mit dem Flugzeug. Alle 30 Sekunden fährt oder fliegt los, was geladen wurde. Erst wenn es da ist, liegt es im Lager und du bezahlst, etwa ein Fünftel weniger als am Weltmarkt. Wer dir die Häfen sperrt oder das Schiff kapert, nimmt dir dein Öl. Tippe Schiff oder Flugzeug an, dann siehst du die Ladung. Hier liefert dir Selvia beides.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8], [UT.PORT, 140, 43, 10]] },
       foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 170, 168, 10], [UT.FACTORY, 120, 178, 8], [UT.PORT, 150, 157, 10]] }],

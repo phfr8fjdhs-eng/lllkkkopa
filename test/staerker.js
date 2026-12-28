@@ -43,5 +43,8 @@ ok(R[1.6].won && R[2].won && R[3].won, 'wer deutlich stärker ist, nimmt den and
 ok(R[2].min < 8 && R[3].min < 6, 'und das in ein paar Minuten, kein Stellungskrieg');
 ok(R[3].min <= R[2].min + 0.3 && R[2].min <= R[1.6].min + 0.3 && R[1.6].min < R[1].min, 'je stärker, desto schneller');
 ok(d2.won, 'Gräben halten den doppelt so Starken nur auf');
-ok(h16.min <= d16.min, 'Haubitzen helfen gegen Gräben');
+{ // one duel is luck (which town falls when): the mean of five
+  let a = d16.min, b = h16.min; for (const seed of [6, 7, 8, 9]) { a += duel(1.6, { dig: 1, seed }).min; b += duel(1.6, { dig: 1, seed, tech: ['Lwehr1', 'Lartil1', 'Lartil2', 'Lartil3'] }).min; }
+  ok(b < a, 'Haubitzen helfen gegen Gräben (im Schnitt ' + (b / 5).toFixed(1) + ' statt ' + (a / 5).toFixed(1) + ' min)');
+}
 console.log(bad ? bad + ' Fehler' : 'alles gut'); process.exit(bad ? 1 : 0);

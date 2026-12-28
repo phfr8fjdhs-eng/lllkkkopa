@@ -24,7 +24,7 @@
     // it costs. unit: how much gold of the old prices (src/03_game.js) one of these is; steep: the ladder bends upwards
     unit: 20, big: 25e6,
     base: 3e6, step: 4.5e6, steep: 0.06, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
-    siteMul: 1.3, siteRich: 0.12,     // a factory in an area: x siteMul, + siteRich per star above one
+    siteMul: 1.1, siteRich: 0.12,     // a factory in an area: x siteMul, + siteRich per star above one
     lux: 1.05,                       // a gold mine: what it makes is money at once
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
     airGoods: 0.25,                  // what a train brings to an airfield goes on by plane: that much more load
@@ -34,7 +34,7 @@
     cityTroops: 100000, tileShare: 0.35,   // room for troops: a city level, and the share land still counts
     // ---------- goods ----------
     share: 0.35,                     // so much of the price of arms is material (steel or electronics)
-    buy: 1.25, sell: 0.8, deal: 1,   // world market: buying, selling; a contract, times the price of the good
+    buy: 1.25, sell: 0.8, deal: 0.8,   // world market: buying, selling; a contract, times the price of the good (28.12.2026: 1 before, sellers of oil earned a third of their money with it)
     store: 40e6, storeMin: 5,     // room: store + so many minutes of what is made or used (the larger one): a big fleet has a big store
     storeInc: 3,                     // a person's store also grows by so many minutes of the income: what a carrier needs must fit in
     dealTicks: 6000,                 // a contract runs ten minutes, then again by itself
@@ -51,7 +51,7 @@
     // ---------- air ----------
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
     airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56, 29: 0.36 }, up: 30,   // reach, pace, ticks before a fighter is up
-    civil: { oel: 180000, stahl: 40000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
+    civil: { oel: 80000, stahl: 20000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     climb: 12, scramble: 120, airHit: 0.6, again: 25,   // fighters on alarm: ticks in the air before the first missile, between two starts of a field, chance to hit, ticks to the second missile
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
     stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 2.5e6, abmShot: 14e6,

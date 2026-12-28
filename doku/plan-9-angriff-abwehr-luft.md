@@ -75,3 +75,19 @@ Reihenfolge: Versorgung und Tempo, dann Stück Front und Keil, dann Luft.
 > (21:39, diktiert, Auszug) nein lass das erstmal so raketen kosten schon geld das ist wie ein jet lass das […] der Unterhalt soll Öl kosten, die Herstellung soll Stahl kosten. Aber so einzelne Dinge kaufen, wie Jets kaufen und so, oder Raketen kaufen, das ist kein Stahl. […] Das ist einfach Geld. […] Dann vielleicht mach mehr Gold, dass Gold häufiger wird und Öl und Stahl, vor allem Öl ein bisschen seltener vielleicht. Nicht viel […] es soll wirklich nur ein bisschen mehr Geld machen. Man hat ja schon genug Vorteil mit den Verträgen und so. […] Man soll so Sanktionen machen, eben Handelsrouten blockieren. […] die Verträge, das sind Öl, die gehen wirklich über die Schiffe […] Flugzeuge bringen Elektronik, kein Gold, kein Öl. […] Überleg bis zum selber, wie das ist in Real Life ist und mach das clean.
 
 Gebaut am 28.12. (Szenen 344 und 345). Selber entschieden: Stahl fährt wie Öl nur mit Schiff oder Bahn; Technik braucht es für Flugabwehr, Radar, Silo und Flugplatz.
+
+## Forschungsbaum: was noch raus könnte (28.12.2026, Liste für Lenno, nichts entfernt)
+Von 139 Schritten blieben 113.
+| Was | Schritte | Warum |
+| --- | --- | --- |
+| «Weg der …» (Wirtschaft, Heer, Luftwaffe, Marine, Raketen), je zwei zur Wahl | 10 | Reine Prozente, man bekommt nichts Neues |
+| Öl, Stahl, Technik (Raffinerie, Hochofen, Chipwerk …) | 6 | Macht Rohstoffe wieder zu stark, «Rohstoffe» hat schon dasselbe |
+| Bautrupps, Schnellgleise | 2 | In «Infrastruktur» stecken |
+| Torpedos | 2 | In die besseren U-Boot-Modelle stecken |
+| Trägerdeck | 2 | Nimitz und Ford bringen schon mehr Plätze |
+| AWACS | 1 | Das Radar steckt im Modell des Jets |
+| Trägerverband | 1 | In «Aegis» stecken |
+| Luftbrücke | 1 | Nachschub aus der Luft wollte er nicht |
+| Luftunterstützung | 1 | Unsichtbarer Bonus, dafür gibt es jetzt den Warthog |
+
+Offen, beim Messen aufgefallen: Im Duell (`test/staerker.js`) bremsen Gräben einen 1,6-mal so starken Angreifer über einen ganzen Krieg nicht messbar, und Haubitzen helfen dort nicht. Beim einzelnen Keil (`test/graben.js`) wirken beide.
