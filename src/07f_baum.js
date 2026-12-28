@@ -9,9 +9,9 @@
   // the branches of every area, row by row as they lie on the screen; the ways are drawn below
   const AREAS = [
     { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['panzer'], ['schutz']], way: ['ldoka', 'ldokb'] },
-    { id: 'Luft', name: 'Luft', icon: 'recon', col: '#5ab4f0', rows: [['jaeger'], ['aam', 'tarnj'], ['agm'], ['bomber'], ['erdk', 'tarnb'], ['platz'], ['awacs']], way: ['lwega', 'lwegb'] },
-    { id: 'See', name: 'See', icon: 'warship', col: '#4fc3b8', rows: [['zerst'], ['aegis', 'laser'], ['ujagd', 'seel'], ['schlacht'], ['uboot'], ['torp'], ['ubk', 'ubatom'], ['traeger'], ['deck'], ['werft', 'verb']], way: ['swega', 'swegb'] },
-    { id: 'Raketen', name: 'Raketen und Abwehr', icon: 'cruise', col: '#ef7d57', rows: [['cruise'], ['srbm'], ['atom'], ['flak'], ['kanone', 'strahl'], ['abm'], ['radar']], way: ['rwega', 'rwegb'] },
+    { id: 'Luft', name: 'Luft', icon: 'recon', col: '#5ab4f0', rows: [['jaeger'], ['agm'], ['bomber'], ['erdk', 'tarnb'], ['platz'], ['awacs']], way: ['lwega', 'lwegb'] },
+    { id: 'See', name: 'See', icon: 'warship', col: '#4fc3b8', rows: [['zerst'], ['aegis'], ['ujagd', 'seel'], ['schlacht'], ['uboot'], ['torp'], ['ubk', 'ubatom'], ['traeger'], ['deck'], ['werft', 'verb']], way: ['swega', 'swegb'] },
+    { id: 'Raketen', name: 'Raketen und Abwehr', icon: 'cruise', col: '#ef7d57', rows: [['cruise'], ['srbm'], ['atom'], ['flak'], ['kanone'], ['abm'], ['radar']], way: ['rwega', 'rwegb'] },
     { id: 'Wirtschaft', name: 'Wirtschaft', icon: 'factory', col: '#e6b84a', rows: [['indu'], ['huette'], ['chip'], ['stoff'], ['raff'], ['stadt'], ['repar'], ['bahn'], ['handel']], way: ['wdoka', 'wdokb'] }
   ];
   let area = 'Land', sel = '', foe = 0;
@@ -39,7 +39,7 @@
   };
   // ---------- what helps against a realm: its strong side and the steps that answer it ----------
   const ANSWER = [
-    ['Jäger', function (g, q) { return planes(q, 26); }, ['Laam1', 'Ljaeger2', 'Lkanone1']], ['Bomber', function (g, q) { return planes(q, 23); }, ['Lflak1', 'Ljaeger2', 'Lkanone1']],
+    ['Jäger', function (g, q) { return planes(q, 26); }, G.JAGD ? ['Laam1', 'Ljaeger2', 'Lkanone1'] : ['Lflak1', 'Lkanone1', 'Laegis1']], ['Bomber', function (g, q) { return planes(q, 23); }, G.JAGD ? ['Lflak1', 'Ljaeger2', 'Lkanone1'] : ['Lflak1', 'Lflak2', 'Lkanone1']],
     ['Tarnbomber', function (g, q) { return planes(q, 24); }, ['Lawacs1', 'Lradar4']], ['Flugabwehr', function (g, q) { return builds(q, G.UT.SAM, 0); }, ['Lagm2', 'Lcruise5', 'Ltarnb1']],
     ['Flotte', function (g, q) { return ships(q, 0) + ships(q, 1); }, ['Lagm1', 'Luboot3', 'Lschlacht2']], ['U-Boote', function (g, q) { return ships(q, 2); }, ['Lzerst2', 'Lujagd1']],
     ['Flugzeugträger', function (g, q) { return ships(q, 3); }, ['Ltorp1', 'Luboot3']], ['Gräben', function (g, q) { let n = 0; for (const k in q.gr || {}) n++; return n / 6; }, ['Lartil2', 'Lerdk1', 'Lbomber1']],
@@ -138,7 +138,8 @@
   // a model beside the one before: what it costs to buy
   function models(g, h, l, i) {
     const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls));
-    return '<div class="bmL"><span>Ein Stück kostet</span><b>' + fmt(c) + ' Gold</b></div>';
+    const e = G.planeEye(type, i + 1);
+    return '<div class="bmL"><span>Ein Stück kostet</span><b>' + fmt(c) + ' Gold</b></div>' + (e ? '<div class="bmL"><span>Radar</span><b>' + e[0] + ' von 10</b></div><div class="bmL"><span>Tarnung</span><b>' + e[1] + ' von 10</b></div>' : '');
   }
   // what runs, and what waits
   function lane(g, h, run, unis) {

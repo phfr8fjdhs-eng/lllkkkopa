@@ -12,6 +12,10 @@
   //              that has lost too much gives up (will)
   //   planes     are bought once and belong to an airfield
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within, fmt = G.fmt;
+  // Interceptors are taken out as a trial (28.12.2026, Lenno: «vielleicht bringe ich es irgendwann wieder rein»): nothing
+  // starts by itself, no fighter meets a fighter; planes are stopped by air defence on land and on ships. To bring them
+  // back: G.JAGD = true. In a game it is game.jagd (a scene from before asks with `jagd: true`).
+  if (G.JAGD === undefined) G.JAGD = false;
   const W_ = G.WELT = {
     // ---------- economy ----------
     // every level of a city, factory or port: price step x (1 + n / (flat + wide x sqrt(share of the world in %))),
@@ -37,10 +41,10 @@
     keep: 0.01,                      // a plane costs a hundredth of its price a minute: crew, parts, hangar
     // oil a minute (doku/welt.md, «Öl ist Unterhalt»): of the income (what the land itself needs), of the price of a ship
     // under way and in port, of a tank, of a plane that stands; for one flight; what lies in the store at the start
-    oilBase: 0.02, oilShip: 0.015, oilPort: 0.003, oilTank: 0.03, oilAir: 0.004, oilSortie: 1.5e6, oilStart: 5e6,
+    oilBase: 0.02, oilShip: 0.015, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.004, oilSortie: 1.5e6, oilStart: 5e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
-    ship: [100e6, 200e6, 150e6, 1500e6, 300e6, 250e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
+    ship: [100e6, 200e6, 200e6, 1500e6, 300e6, 250e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 16e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
     berth: 2,                        // warships per port level
@@ -711,7 +715,7 @@
   Game.prototype.ecoShot = function (u) { this.shotCost(u.owner, u.cls ? W_.abmShot : W_.shot); };
   // Fighters: they go up for bombers and missiles that they can still meet, climb first, and fire from afar.
   Game.prototype.ecoField = function (f) {
-    if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks || f.scrT > this.ticks || !this.oilOk(f.owner, W_.oilSortie / 4)) return;
+    if (!this.jagd || (this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks || f.scrT > this.ticks || !this.oilOk(f.owner, W_.oilSortie / 4)) return;
     const r = this.jetRange(f), r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.sam || n.owner === f.owner || !this.canHunt(f.owner, n) || (n.type === UT.BOMBER && n.leg === 1 && n.give)) continue;

@@ -140,20 +140,40 @@ Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tr
 Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf einen Blick sieht, was offen ist, mit wenigen echten Entscheidungen statt vieler kleiner Prozente ([Tuts+](https://code.tutsplus.com/lets-spec-into-talent-trees-a-primer-for-game-designers--gamedev-6691a)); Doktrinen als Entweder-oder in [Conflict of Nations](https://conflictofnations.wiki.gg/wiki/Doctrine).
 
 ## Waffen und Antworten (`src/04f_waffen.js`, Zahlen `G.WAFFEN`, Plan 8, Schritt 2)
-- **Ausrüstung der Schiffe** (`G.FIT`, `u.fit`, `setFit`): im Hafen, für jedes Schiff oder für alle neuen. Zerstörer: Geschütze, Flugabwehr, U-Jagd, Landziel-Raketen, Laser. Schlachtschiff: Geschütze, Landziel-Raketen. U-Boot: Torpedos, Marschflugkörper, Atomraketen.
+- **Ausrüstung der Schiffe** (`G.FIT`, `u.fit`, `setFit`): im Hafen, für jedes Schiff oder für alle neuen. Zerstörer: Geschütze, Flugabwehr, U-Jagd, Landziel-Raketen. Schlachtschiff: Geschütze, Landziel-Raketen. U-Boot: Torpedos, Marschflugkörper, Atomraketen.
 - **Jäger greifen an** (`raid`): Schiffe und Gebäude aus der Ferne. Auf Befehl; von selbst nur zur Abwehr (siehe «Jäger, Patrouillen, Luftkämpfe»). Zwei Jäger, die sich treffen, kämpfen (`duelOdds`): jedes Modell schlägt das vorherige etwa 1,5 zu 1, der Verteidiger ist leicht im Vorteil.
 - **Schiffe gegen Land** (`fireAt`, `land`): Mit Landziel-Raketen treffen Zerstörer und Schlachtschiff Städte und Gebäude bis 90 Felder weit. Schiff wählen, Ziel antippen; sie schiessen alle 15 s, bis das Ziel weg ist. Heranfahren muss man selber, sonst sagt das Spiel «Zu weit weg». Eine Rakete kostet 120 000 Gold, die Flugabwehr kann sie abfangen. Nur Nationen wählen ihr Ziel von selbst.
 - **Verband:** Ein Träger mit Begleitern ist viel stärker als allein, weil die Schiffe fremde Raketen mit abfangen (`shipFlak`, `guarded`).
-- **Tarnung gegen Radar:** Tarnbomber und Tarnjäger sieht nur, wer den Satelliten und ein Radar hat oder AWACS in der Nähe (`spots`).
+- **Tarnung gegen Radar:** Tarnbomber und Tarnjäger sieht nur, wer den Satelliten und ein Radar hat oder AWACS in der Nähe (bis 28.12.; seither gelten die Werte für Radar und Tarnung, siehe unten).
 - **Flugabwehrkanone** (Flugabwehr-Klasse 3, Vorbild Skyranger und Skynex von Rheinmetall): reicht nicht weit, steht in 6 Sekunden, lässt sich einsammeln. Mit «Iron Beam» schiesst sie mit Laser und holt auch Hyperschall.
 - **A-10** (`p.cas`): im Fenster «Armee» kaufen, wirkt über den eigenen Angriffen (Schritt 3).
 
 | Gemessen (`test/waffen.js`) | Ergebnis |
 | --- | --- |
-| 4 Jäger gegen einen Zerstörer | 54 % Schaden, gegen Ausrüstung Flugabwehr 36 %, gegen Aegis 10 %, gegen Laser 0 % |
+| 4 Jäger gegen einen Zerstörer | 54 % Schaden, gegen Ausrüstung Flugabwehr 36 %, gegen Aegis 10 %, (Laser auf Schiffen gibt es seit 28.12. nicht mehr) |
 | 8 Jäger gegen einen Träger | allein 24 % Schaden, mit Begleitern 9 % |
 | Tarnbomber gegen Flugabwehr | kommt immer durch, mit Satellit und Radar nie |
 | Marschflugkörper gegen zwei Kanonen | 67 % kommen durch, mit Airburst 25 %; Hyperschall immer, gegen Laser nie |
+
+### Luft ohne Abfangjäger, Radar und Tarnung (28.12.2026, Szene 343)
+Lenno nahm die Abfangjäger testweise raus. Zurückholen: `G.JAGD = true` (`src/04d_welt.js`), im Spiel `game.jagd`; alte Szenen mit Luftkampf setzen `jagd: true`. Der nächste Abschnitt («Jäger, Patrouillen, Luftkämpfe») gilt beim Verteidigen, beim Luftkampf und bei den Paaren nur mit diesem Schalter.
+- **Nichts startet von selbst**, kein Jäger trifft einen Jäger. Abwehr: Flugabwehr, Kanone, Schiffe mit Flugabwehr.
+- **Jets** schiessen Marschflugkörper aus der Ferne und kehren um: SLAM-ER, JASSM, JASSM-ER (`agmR` 60, 85, 115, auf der Erde mal S und `reach`; vorher 12, 26, 42). Sie nehmen 14, 18 und 23 % der Stufen, ein Marschflugkörper aus dem Silo 35 bis 50 %. **Schiffe** trifft jeder Jet ohne Forschung aus der Ferne (`asmR` 60, vorher 22), die Rakete folgt dem fahrenden Schiff.
+- **Patrouille:** freie Stelle anklicken. Ein Jet fliegt hin, kreist 60 s (`cap.once`), kostet 3 Mio und kommt zurück. Er hilft der Front dort und sieht mit dem Radar (blauer Kreis). Über fremdem Land nur im Krieg.
+- **Radar und Tarnung** (`eye`, je 0 bis 10), sichtbar im Hangar und in der Forschung:
+
+| Modell | Radar | Tarnung |
+| --- | --- | --- |
+| F-4, F-16, F-15 | 2, 4, 6 | 1, 2, 1 |
+| F-22, F-47 | 8, 10 | 7, 8 |
+| B-47, B-52, B-1B, Tu-160 | 1, 2, 4, 4 | 0, 0, 3, 4 |
+| F-117, B-2, B-21 | 2, 5, 7 | 7, 8, 9 |
+| Aufklärer | 7 | 4 |
+
+- Die Flugabwehr sieht ein Flugzeug **10 % später pro Punkt Tarnung** (`ecoSeen`). Ein Flugzeug in der Luft findet fremde bis 12 × Radar (mal S und `reach`), pro Punkt Tarnung 5 % weniger (`radarOf`, `eyes`, zweimal pro Sekunde, `n.lit`). **Geortet** (`located`: so gefunden, oder Satellit mit einem Radar, `p.sat`) zählt die Tarnung für die eigene Abwehr nur noch ein Viertel. AWACS: 3 Punkte mehr Radar. Die Forschung «Tarnjäger» ist weg, das steckt im Modell. Die Werte sind für das Spiel gewählt, nicht gemessen.
+- **Laser** auf Schiffen ist weg. An Land ist «Iron Beam» die vierte und letzte Stufe der Kanone. Die Kanone holt Kurzstreckenraketen von Anfang an.
+- **U-Boote:** Wer einen Marschflugkörper oder eine Atomrakete abschiesst, wird dadurch nicht mehr gesehen (nur nach einem Torpedo). Von dort, wo sie schiessen, reichen sie etwa zehnmal so weit wie die Rakete eines Jets. Preis 200 statt 150 Mio, Öl auf See nur 30 % (`oilSub`).
+- **Gemessen** (`test/waffen.js`): Tarnbomber gegen eine Flugabwehr kommt zu 100 % durch, mit Satellit und Radar zu 0 %, mit einem F-47 auf Patrouille zu 0 %.
 
 ### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szenen 315 und 317)
 Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht». Zahlen in `G.WAFFEN.jet`, `dog`, `cap`.
@@ -163,7 +183,7 @@ Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht».
 | F-4 | 1 | 0,9 | alter Allrounder |
 | F-16 | 0,9 | 1,15 | klein und wendig |
 | F-15 | 1,35 | 0,95 | gross, fliegt weit |
-| F-22 | 1,25 | 1,1 | Tarnung (Forschung «Tarnjäger») |
+| F-22 | 1,25 | 1,1 | Tarnung 7 |
 | F-47 | 1,6 | 1 | laut US-Luftwaffe rund 1000 Seemeilen Einsatzradius ([TWZ](https://www.twz.com/air/f-47-now-has-an-officially-stated-combat-radius-of-1000-nautical-miles)) |
 
 - Die Reichweite gilt beim Abfangen, Angreifen und auf Patrouille, die Kreise am Flugplatz zeigen sie. Die Verhältnisse sind gerundet und fürs Spiel gewählt.

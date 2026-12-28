@@ -47,7 +47,7 @@
     { t: UT.BOMBER, icon: 'bomber', note: 'Vom Flugplatz aus: Bomben auf Truppen und Gebäude im Zielgebiet', key: '' },
     { t: 23.5, icon: 'heavy', note: 'Sprengbomben vom Flugplatz aus: Gebäude im Zielgebiet verlieren ¼ ihrer Stufen', key: '' },
     { t: UT.STEALTH, icon: 'stealth', note: 'Atombombe, kaum zu erfassen, fliegt zurück', key: '' },
-    { t: UT.FIGHTER, icon: 'jet', note: 'Ziel anklicken: zwei Jäger greifen es an. Freie Stelle: sie kreisen dort und helfen der Front', key: '' },   // «Rework»
+    { t: UT.FIGHTER, icon: 'jet', note: 'Schiff oder Gebäude anklicken: zwei Jets schiessen aus der Ferne. Freie Stelle: einer kreist dort mit Radar und hilft der Front', key: '' },   // «Rework»
     { t: UT.RECON, icon: 'recon', note: 'Deckt kurz ein Gebiet auf', key: '' }
   ];
   // (27.12.2026: in the pixel version the air defences say what they really stop, with today's research)
@@ -2547,6 +2547,17 @@
     document.body.classList.toggle('placing', !!ghost);
     if (game && game.phase === 'play') renderHotbar();
   }
+  // «Rework»: a jet is aimed at a ship that sails on (28.12.2026, Lenno: «ich kann auch Schiffe auswählen, das ist mir sehr
+  // wichtig»): the enemy ship within a finger's breadth of the pointer is meant, however far one has zoomed out
+  function jetTile(t, tile) {
+    if (!game.eco || t !== UT.FIGHTER || tile < 0) return tile;
+    const h = game.human, x = tile % game.W, y = (tile / game.W) | 0; let best = null, bd = 30 / Math.max(0.1, view.cam.z);
+    for (const u of game.seaNear(x, y, bd)) {
+      if (!u.active || u.owner === h || game.friendly(u.owner, h) || !game.subSeen(u, h) || G.fogHides(game, u)) continue;
+      const d = Math.hypot(u.x - x, u.y - y) * (u.type === UT.TRADE ? 1.5 : 1); if (d < bd) { bd = d; best = u; }
+    }
+    return best ? Math.round(best.y) * game.W + Math.round(best.x) : tile;
+  }
   function refreshGhost() {
     if (!ghost) return;
     if (!game || game.phase !== 'play' || !game.human.alive || aim || !$('modal').hidden) { setGhost(null); return; }
@@ -2564,11 +2575,11 @@
         text: top ? 'Höchste Stufe erreicht' : 'Ausbauen auf Stufe ' + (up.level + 1) + ' · ' + G.fmt(cost), earn: top ? '' : earnText(up.type, up.cls || 0, up.tile, up) };   // too little gold: same text, shown in red
       return;
     }
-    const c = withMk(function () { return game.buildCheck(h, real(ghost.t).u, tile, real(ghost.t).cls, false, siloSel); });
+    const c = withMk(function () { return game.buildCheck(h, real(ghost.t).u, jetTile(ghost.t, tile), real(ghost.t).cls, false, siloSel); });
     // for a bomb: the silo it would start from (or, while all are reloading, any silo), so the flight path can be shown
     const silo = game.eco && ghost.t === UT.CLUSTER ? c.silo : ghost.t >= UT.ATOM ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
     if (game.eco && ghost.t === UT.FIGHTER) {   // fighters: a target, or a place to circle over (src/04f_waffen.js)
-      const g0 = c.raid, does = g0 ? 'Angriff: ' + goalName(g0) : c.post ? 'Hier kreisen: Luftunterstützung' : 'Jäger', who = c.silo ? planeSays(c, UT.FIGHTER) + ' · ' : '';
+      const g0 = c.raid, does = g0 ? 'Angriff: ' + goalName(g0) : c.post ? (game.jagd ? 'Hier kreisen: Luftunterstützung' : 'Patrouille: eine Minute mit Radar') : 'Jäger', who = c.silo ? planeSays(c, UT.FIGHTER) + ' · ' : '';
       view.ghost = { type: ghost.t, icon: icon, tile: g0 ? g0.tile : tile, ok: c.ok, silo: silo, text: c.ok || c.why === 'Zu wenig Gold' ? who + does + (c.cost ? ' · ' + G.fmt(c.cost) : '') : does + ' · ' + (c.why || 'Hier nicht möglich'), earn: '' };
       return;
     }
@@ -2627,9 +2638,10 @@
         return;
       }
     }
+    tile = jetTile(t, tile);
     const c = withMk(function () { return game.buildCheck(h, real(t).u, tile, real(t).cls, false, siloSel); });
     if (!c.ok) { toast(plain(t) + ': ' + (c.why || 'Hier nicht möglich')); snd('deny'); return; }
-    if (t >= UT.ATOM) act({ k: 'build', u: real(t).u, cls: real(t).cls || undefined, t: tile, s: siloSel || undefined, m: ghostMk || undefined, say: game.eco && t === UT.BOMBER || t === UT.STEALTH && game.eco ? planeSays(c, t).replace('kaufen und losschicken', 'gekauft und unterwegs') : c.raid ? (c.pair === 1 ? 'Ein Jäger greift an: ' : 'Zwei Jäger greifen an: ') + goalName(c.raid) : c.post ? 'Jäger übernehmen den Luftraum hier' : plain(t) + (game.lang && G.LANG.arm[t] ? ' wird scharfgemacht' : ' gestartet') });
+    if (t >= UT.ATOM) act({ k: 'build', u: real(t).u, cls: real(t).cls || undefined, t: tile, s: siloSel || undefined, m: ghostMk || undefined, say: game.eco && t === UT.BOMBER || t === UT.STEALTH && game.eco ? planeSays(c, t).replace('kaufen und losschicken', 'gekauft und unterwegs') : c.raid ? (c.pair === 1 ? 'Ein Jäger greift an: ' : 'Zwei Jäger greifen an: ') + goalName(c.raid) : c.post ? (game.jagd ? 'Jäger übernehmen den Luftraum hier' : 'Ein Jet geht auf Patrouille') : plain(t) + (game.lang && G.LANG.arm[t] ? ' wird scharfgemacht' : ' gestartet') });
     else doBuild(t, tile);
     if (!shiftHeld) setGhost(null);   // hold Shift to place several in a row
   }

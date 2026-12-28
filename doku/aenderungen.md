@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Luft ohne Abfangjäger, Radar und Tarnung für jedes Flugzeug (28.12.2026, «Rework», Szene 343)
+Lennos Worte stehen in `plan-9-angriff-abwehr-luft.md`, Regeln und Zahlen in `welt.md`, «Luft ohne Abfangjäger, Radar und Tarnung».
+- Abfangjäger sind testweise aus (`G.JAGD`), samt Forschung «Luftkampf». Nichts startet mehr von selbst.
+- Jets schiessen aus der Ferne auf Gebäude und fahrende Schiffe und kehren um. Auf Patrouille fliegt ein Jet eine Minute und kommt zurück.
+- Jedes Flugzeug hat einen Wert für Radar und Tarnung, statt der Sonderregeln für Jäger und Tarnflugzeuge.
+- Laser von den Schiffen weg, an Land letzte Stufe der Kanone. U-Boote schiessen Raketen unbemerkt.
+- Szenen 298, 315, 318, 324 und 331 zeigen weiter Abfangjäger (`jagd: true`) und sagen es im Text.
+
 ## Drei Angriffe, Versorgung, kürzerer Forschungsbaum (28.12.2026, «Rework», Szenen 340 bis 342)
 Lennos Worte und die Messungen stehen in `plan-9-angriff-abwehr-luft.md`, die Regeln in `welt.md`, «Die drei Angriffe».
 - **Tempo** (`src/04l_angriff.js`, `paceAt`): Wie schnell Land fällt, hängt am Kräfteverhältnis. Gleich starke halten Minuten, viel Schwächere werden überrannt.

@@ -410,6 +410,7 @@
     this.rework = this.lang && !!this.opts.rework;
     // 26.12.2026: economy and war of «Rework» (src/04d_welt.js, doku/welt.md); levels and scenes only when they ask (eco)
     this.eco = this.rework && !!G.WELT && !this.res && !this.markt && (this.opts.eco !== undefined ? !!this.opts.eco : !this.opts.level);
+    this.jagd = !!G.JAGD || !!this.opts.jagd;     // interceptors, off since 28.12.2026 (src/04d_welt.js)
     G.mrd = !!this.eco;                             // how G.fmt writes large sums
     if (this.eco) this.ecoInit();
     // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes

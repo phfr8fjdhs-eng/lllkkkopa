@@ -132,7 +132,7 @@
     return done > 0;
   };
   // ---------- fighters over the front (f.post, src/04f_waffen.js) ----------
-  // Every field with four fighters or more keeps a pair over the heaviest fighting in reach, else half way to the enemy's field
+  // Every field with four fighters or more keeps a pair over the heaviest fighting in reach; with interceptors (game.jagd) else half way to the enemy's field
   A.airOrders = function () {
     const g = this.g, p = this.p, foes = g.warsOf(p).filter(function (q) { return q.type !== PT.BOT; });
     if (foes.length) this.hitFront();
@@ -144,11 +144,16 @@
         const q = l === p.out ? g.players[at.tid] : at.a; if (!at.active || at.cx === undefined || !q || q.type === PT.BOT || Math.hypot(at.cx - f.x, at.cy - f.y) > r * 0.9) continue;
         if (at.troops > bs) { bs = at.troops; x = at.cx; y = at.cy; }
       }
-      if (x < 0) {
+      if (x < 0 && g.jagd) {   // (against fighters)
         let bd = 4 * r * r, b = null; for (const q of foes) for (const v of q.units) if (G.isField(v) && v.active) { const d = (v.x - f.x) * (v.x - f.x) + (v.y - f.y) * (v.y - f.y); if (d < bd) { bd = d; b = v; } }
         if (b) { const k = Math.min(0.5, 0.85 * r / Math.max(1, Math.sqrt(bd))); x = Math.round(f.x + (b.x - f.x) * k); y = Math.round(f.y + (b.y - f.y) * k); }
       }
-      if (x < 0) { if (f.post >= 0) g.setPost(p, f, -1); continue; }
+      // stealth planes against it and no satellite: a jet with its radar over the town nearest to the field, now and then
+      if (x < 0 && !g.jagd && !p.sat && p.gold > G.WAFFEN.shot * 40 && g.ticks > (f.eyeT || 0) && foes.some(function (q) { return q.units.some(function (v) { return v.air && v.air[UT.STEALTH] > 0; }); })) {
+        let bd = r * r, b = null; for (const u of p.units) if (u.type === UT.CITY && u.built) { const d = (u.x - f.x) * (u.x - f.x) + (u.y - f.y) * (u.y - f.y); if (d < bd) { bd = d; b = u; } }
+        if (b) { f.eyeT = g.ticks + 1800; x = Math.round(b.x); y = Math.round(b.y); }
+      }
+      if (x < 0) { if (f.post >= 0 && g.jagd) g.setPost(p, f, -1); continue; }
       const t = y * g.W + x, o = g.players[g.owner[t]];
       if (o && o !== p && !g.friendly(p, o) && !g.atWar(p, o)) continue;
       if (!(f.post >= 0) || Math.hypot(f.post % g.W - x, ((f.post / g.W) | 0) - y) > 12 * g.S) g.setPost(p, f, t);
@@ -252,7 +257,7 @@
     if (by.radar.length < 2 && g.has(p, 'auf1')) add('radar', by.radar.length, W_.radar, function () { const t = self.guardTile(by.radar); return t >= 0 && !!g.build(p, UT.SAM, t, 2); });
     if (room) {
       const buy = function (k, n, type) { if (!g.planeWhy(p, type)) add(k, n, g.ecoCost(p, type), function () { return g.buyPlane(p, room.id, type) === ''; }); };
-      buy('fighter', planes[0] * 0.7, UT.FIGHTER); buy('bomber', planes[1], UT.BOMBER); buy('stealth', planes[2] * 2, UT.STEALTH);
+      buy('fighter', planes[0] * (g.jagd ? 0.7 : 1), UT.FIGHTER); buy('bomber', planes[1], UT.BOMBER); buy('stealth', planes[2] * 2, UT.STEALTH);
     }
     if (by.fab.length && (p.tank || 0) + 1 <= g.tankRoom(p)) add('tank', (p.tank || 0) * 0.5, g.ecoPrice(p, W_.tank * G.mkCost(g.bestMk(p, 'tank'), 'tank'), 'stahl'), function () { return g.buyTanks(p, 1) === ''; });
     if (g.lineLv(p, 'erdk') && (p.cas || 0) + 1 <= g.casRoom(p)) add('cas', (p.cas || 0) * 0.5, g.casCost(p), function () { return g.buyCas(p, 1) === ''; });
@@ -297,13 +302,13 @@
   };
   // how much sooner a nation studies a line because of them (ecoNationTech in src/04e_stufen.js)
   Game.prototype.needLine = function (p) {
-    const n = this.threat(p), sea = p.cnt[UT.WARSHIP] > 1, o = {}, set = function (k, v) { o[k] = Math.max(o[k] || 0, v); };
-    if (n.planes > 2) { set('flak', 7); set('kanone', 8); set('aam', 5); if (sea) set('aegis', 16); }
+    const g0 = this, n = this.threat(p), sea = p.cnt[UT.WARSHIP] > 1, o = {}, set = function (k, v) { o[k] = Math.max(o[k] || 0, v); };
+    if (n.planes > 2) { set('flak', 7); set('kanone', 8); if (g0.jagd) set('aam', 5); if (sea) set('aegis', 16); }
     if (n.stealth) { set('radar', 12); set('awacs', 6); }
     if (n.subs && sea) set('ujagd', 14);
     if (sea) set('seel', 8);
     if (n.ships > 1 && sea) set('torp', 5);
-    if (n.silo) { set('abm', 5); set('strahl', 5); set('schutz', 4); }
+    if (n.silo) { set('abm', 5); set('schutz', 4); }
     if (n.dug) { set('artil', 8); set('erdk', 9); }
     if (n.tank > 5) { set('wehr', 5); set('artil', 6); }
     return o;
@@ -313,7 +318,7 @@
     const g = this.g, p = this.p, n = g.threat(p), have = {}; let c = 0;
     for (const u of p.units) if (u.type === UT.WARSHIP && !u.cls) { have[u.fit || ''] = (have[u.fit || ''] || 0) + 1; c++; }
     const can = function (f) { return g.fitWhy(p, 0, f) === ''; }, few = function (f, part) { return can(f) && (have[f] || 0) < Math.max(1, c * part); };
-    let f = ''; if (n.planes > 2 && few('laser', 0.34)) f = 'laser'; else if ((n.planes > 2 || ships[3]) && few('luft', 0.34)) f = 'luft'; else if (n.subs && few('jagd', 0.34)) f = 'jagd'; else if (g.warsOf(p).length && few('land', 0.3)) f = 'land';
+    let f = ''; if ((n.planes > 2 || ships[3]) && few('luft', 0.34)) f = 'luft'; else if (n.subs && few('jagd', 0.34)) f = 'jagd'; else if (g.warsOf(p).length && few('land', 0.3)) f = 'land';
     if (((p.fitN && p.fitN[0]) || '') !== f) g.setFit(p, 0, 0, f);
     const b = ships[1] % 2 && g.fitWhy(p, 1, 'land') === '' ? 'land' : ''; if (((p.fitN && p.fitN[1]) || '') !== b) g.setFit(p, 0, 1, b);
   };

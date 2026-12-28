@@ -64,7 +64,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   const f2 = g.levelPlace(me, UT.SILO, 40, 30, 1); f2.cls = 1; f2.ready = [0]; ok(g.exec(me.id, { k: 'pmove', s: f.id, u: UT.FIGHTER, to: f2.id }) === '' && f.air[26] === 3, 'einer wird verlegt'); run(g, 500); ok(f2.air && f2.air[26] === 1 && !f2.airOut, 'er steht auf dem anderen Flugplatz');
   const g0 = me.gold; g.exec(me.id, { k: 'pmove', s: f.id, u: UT.FIGHTER }); ok(me.gold > g0 && f.air[26] === 2, 'einer wird verkauft');
   g.declareWar(foe, me); const silo = foe.units.find((u) => u.type === UT.SILO); let up = 0; const bf = g.levelPlace(foe, UT.SILO, 160, 178, 3); bf.cls = 1; foe.tech = { luft4: 1 }; foe.gold = 1e10; void silo; g.buyPlane(foe, bf.id, UT.BOMBER); const n = g.launchPlane(foe, UT.BOMBER, bf, 26 * g.W + 150, 0);
-  run(g, 700, () => { for (const u of g.nukes) if (u.active && u.type === UT.FIGHTER) up = 1; }); ok(up, 'die Jäger steigen gegen einen Bomber auf' + (n.active ? '' : ' und holen ihn')); run(g, 400); ok(f.air[26] === 2 && !f.airOut, 'beide sind wieder da');
+  run(g, 700, () => { for (const u of g.nukes) if (u.active && u.type === UT.FIGHTER) up = 1; }); ok(!!up === g.jagd, g.jagd ? 'die Jäger steigen gegen einen Bomber auf' : 'die Jäger bleiben am Boden (Abfangjäger aus)' + (n.active ? '' : ' und holen ihn')); run(g, 400); ok(f.air[26] === 2 && !f.airOut, 'beide sind wieder da');
   ok(W.speed[26] < G.LANG.planeSpeed[26] && W.airR < G.LANG.airR && W.aam > G.LANG.fighterShot, 'Jäger: langsamer, kürzere Reichweite, weitere Raketen');
 }
 { // ---------- war, on one piece of land

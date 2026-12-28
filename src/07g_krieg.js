@@ -227,7 +227,7 @@
       const wide = out.some(function (a) { return a.goal < 0 && a.spot < 0 && (a.part || 0) < G.FRONT.all * 0.8; }), air = Math.min.apply(null, out.map(function (a) { return a.air || 0; }));
       if (h.gold < min * 0.1 && war > min) return ['Der Krieg kostet mehr, als du verdienst. Kürzere Angriffe oder Frieden.'];
       if (wide) return ['Du greifst auf der ganzen Front mit wenig Truppen an: viele Verluste. Zieh lieber einen Keil (rechts ziehen).'];
-      if (air < -0.25) return ['Er beherrscht die Luft. Mehr Jäger auf Flugplätzen nahe der Front.'];
+      if (air < -0.25) return ['Er beherrscht die Luft. ' + (g.jagd ? 'Mehr Jäger auf Flugplätzen nahe der Front.' : 'Eine Flugabwehr oder Kanone nahe der Front hilft.')];
       if (q.gr && q.gr.length > 9 && !g.lineLv(h, 'artil') && !(h.cas >= 1)) return ['Er hat Gräben. Haubitzen (Forschung, Land), A-10 oder Bomben brechen sie auf.'];
       if ((h.tank || 0) < 1) return ['Ohne Panzer verlierst du viel mehr Truppen. Fenster «Armee».'];
       if (q.will !== undefined && q.will < 45) return ['Er ist fast am Ende. Seine Hauptstadt entscheidet.'];

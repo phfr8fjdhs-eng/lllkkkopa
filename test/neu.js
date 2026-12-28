@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  343: (g, s) => { for (const u of g.nukes || []) { if (u.w === 1) s.sea = 1; if (u.w === 3) s.land = 1; if (u.job === 'cap' && u.loit > 0) s.cap = 1; if (u.lit) s.lit = 1; if (u.type === UT.FIGHTER && (u.dogE || u.auto)) s.bad = 1; } return !!(s.sea && s.land && s.cap && s.lit && !s.bad); },
   342: (g, s) => { for (const f of g.fx) if (f.k === 'pop') s.c = 1; for (const u of g.nukes) if (u.type === UT.STEALTH) s.p = 1; return !!(s.p && s.c); },
   341: (g) => g.attacks.some((a) => a.active && a.tid === g.human.id && a.cutT > g.ticks && a.sv < 0.5),
   340: (g, s) => { for (const a of g.human.out) { if (a.piece === 1) s.p = 1; if (a.piece === 2) s.x = 1; if (a.goal >= 0 && a.reached) s.k = 1; } return !!(s.p && s.x && s.k); },
@@ -36,11 +37,11 @@ const SEEN = {
   // (26.12.2026: the economy and the war of «Rework», src/04d_welt.js, test/welt.js)
   301: (g) => g.human.inc.some((a) => a.active && !g.guardOf(a, g.human)),
   318: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { s.t.add(u.type); if (u.dogE) s.dog = 1; } return !!s.dog && s.t.has(G.UT.ATOM) && s.t.has(G.UT.HYDRO) && s.t.has(G.UT.SRBM); },
-  317: (g, s) => { s.w = s.w || new Set(); for (const u of g.nukes || []) { if (u.w && !u.delay) s.w.add(u.w); if (u.job === 'cap' && u.loit > 0) s.cap = 1; } return !!s.cap && s.w.has(1) && s.w.has(2) && s.w.has(3) && s.w.has(4); },
+  317: (g, s) => { s.w = s.w || new Set(); for (const u of g.nukes || []) { if (u.w && !u.delay) s.w.add(u.w); if (u.job === 'cap' && u.loit > 0) s.cap = 1; } return !!s.cap && s.w.has(1) && s.w.has(3) && s.w.has(4); },
   315: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { if (u.dogE) s.dog = 1; if (!G.isPlane(u.type)) s.t.add(u.type); if (u.doomT) s.doom = 1; } for (const f of g.fx) if (f.k === 'burst') s.fl = 1; return !!s.dog && s.fl && s.t.has(G.UT.CRUISE) && s.t.has(G.UT.SRBM); },
   316: (g) => new Set(g.human.units.filter((u) => u.type === UT.FACTORY).map((u) => g.goodOf(u))).size >= 5,
   313: (g, s) => { s.m = s.m || g.nukes.some((u) => u.type === UT.ATOM); return s.m && g.langEarly === 0 && g.tierOpen(5) && g.ticks < 18000; },
-  312: (g, s) => { s.m = s.m || new Set(); for (const f of g.fx || []) if (f.k === 'burst' && f.u) s.m.add(f.beam ? 'beam' : 'flak'); return s.m.size > 0 && new Set(g.human.units.filter((u) => u.type === UT.WARSHIP && u.fit).map((u) => u.fit)).size === 4; },
+  312: (g, s) => { s.m = s.m || new Set(); for (const f of g.fx || []) if (f.k === 'burst' && f.u) s.m.add(f.beam ? 'beam' : 'flak'); return s.m.size > 0 && new Set(g.human.units.filter((u) => u.type === UT.WARSHIP && u.fit).map((u) => u.fit)).size === 3; },
   311: (g) => g.rails.some((e) => e.hit >= 0) && (g.human.units.some((u) => u.repWait) || g.human.units.some((u) => !u.built)),
   310: (g) => g.human.embargo.has(g.lv.foes[0].id) && g.lv.foes[0].shutK > 0.4,
   309: (g) => { const f = g.lv.foes[0]; return !!f.gath && f.gath.by === 1; },

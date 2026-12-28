@@ -231,6 +231,25 @@
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
     {
+      n: 343, date: '28.12.2026', title: 'Rework: Jets schiessen aus der Ferne, jedes Flugzeug hat Radar und Tarnung', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Abfangjäger gibt es im Moment keine mehr, nichts startet von selbst. Gegen Flugzeuge helfen Flugabwehr, Kanone und Schiffe mit Flugabwehr. Klick mit dem Jet auf ein Gebäude oder ein Schiff: Zwei Jets schiessen aus der Ferne und kehren um, dem Schiff folgt die Rakete. Klick auf eine freie Stelle: Ein Jet kreist dort eine Minute, der blaue Kreis ist sein Radar. Jedes Flugzeug hat einen Wert für Radar und Tarnung. Pro Punkt Tarnung sieht die Abwehr es 10 % später. Was dein Jet ortet, trifft deine Abwehr wieder.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 26, 8], [UT.CITY, 110, 26, 8], [UT.FACTORY, 172, 28, 8], [UT.SAM, 164, 34, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[3.5, 200, 182, 8], [UT.CITY, 110, 166, 10], [UT.FACTORY, 150, 166, 10]] }],
+      allow: ALL, quest: none, cam: [140, 84, 5],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; } for (const k of ['Lagm1', 'Ljaeger2', 'Ljaeger3', 'Ljaeger4', 'Ljaeger5']) g.techDone(p, k); g.techDone(f, 'Ltarnb1'); g.declareWar(p, f); }]],
+      loop: [3, 16, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], A = p.units.find(G.isField), B = f.units.find(G.isField); if (!A || !B) return; p.gold = f.gold = 9e8; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; f.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+        for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        g.hangar(A)[UT.FIGHTER] = 6; A.amk = { [UT.FIGHTER]: 5 }; g.hangar(B)[UT.STEALTH] = 2; B.amk = { [UT.STEALTH]: 1 }; A.still = B.still = 0;
+        const n = k % 3, T = n === 0 ? f.units.find(function (u) { return u.type === UT.FACTORY; }) : null;
+        if (T) { g.raid(p, A, T, 0); g.raid(p, A, T, 1); }
+        else if (n === 1) { const s = Q.ship(f, 120, 120, 0); if (s) { g.sail(s, 124 * g.W + 180, false, 'order'); g.raid(p, A, s, 0); g.raid(p, A, s, 1); } }
+        if (n !== 1 && !(A.post >= 0)) g.setPost(p, A, 78 * g.W + 170);
+        if (n === 2) { const t = p.units.find(function (u) { return u.type === UT.FACTORY; }); if (t) g.launchPlane(f, UT.STEALTH, B, t.tile, 0); }
+      }]
+    },
+    {
       n: 342, date: '28.12.2026', title: 'Rework: Der Forschungsbaum ist kürzer', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Weg sind Harpoon, LRASM, Tiefenradar, Enttarnung und Grenzspäher. Jäger treffen Schiffe jetzt von Anfang an so gut wie früher mit Harpoon. Der Satellit kostet mehr, dafür sieht dein Radar mit ihm auch Tarnflugzeuge, und die Abwehr trifft sie wieder. Ein Radar meldet von selbst, wenn ein Nachbar Truppen sammelt. Streubomben gehören zu den Bombern. Hier fliegen Tarnbomber auf deine Fabrik, und mit Satellit und Radar holt die Abwehr sie herunter.',
       map: STRAIT,
@@ -320,8 +339,8 @@
       loop: [5, 30, function (Q, k) { const u = Q.me.units.find(function (v) { return v.id === Q.one; }); if (!u) return; if (k % 2 === 0) Q.g.exec(Q.me.id, { k: 'ship', s: u.id, t: Q.g.levelTile(150, 100) }); else Q.g.exec(Q.me.id, { k: 'fit', s: u.id, f: k % 4 === 3 ? '' : 'luft' }); }]
     },
     {
-      n: 331, date: '27.12.2026', title: 'Rework: Abfangjäger, die man sieht und versteht', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Kommt ein fremder Bomber, steigt ein Jäger auf. Eine feine Linie in deiner Farbe zeigt, wen er jagt, am Ziel steht «abgeschossen» oder «verfehlt». Jäger greifen nur noch Flugzeuge an, keine Raketen, das macht die Flugabwehr. Sie brauchen Zeit zum Aufsteigen, starten nicht alle auf einmal und treffen nicht immer. Bessere Modelle treffen öfter.',
+      n: 331, date: '27.12.2026', title: 'Rework: Abfangjäger, die man sieht und versteht', lang: true, rework: true, pixel: true, eco: true, jagd: true, fog: false,
+      text: 'Kommt ein fremder Bomber, steigt ein Jäger auf. Eine feine Linie in deiner Farbe zeigt, wen er jagt, am Ziel steht «abgeschossen» oder «verfehlt». Jäger greifen nur noch Flugzeuge an, keine Raketen, das macht die Flugabwehr. Sie brauchen Zeit zum Aufsteigen, starten nicht alle auf einmal und treffen nicht immer. Bessere Modelle treffen öfter. (Abfangjäger sind seit dem 28.12. testweise ausgeschaltet.)',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 34, 8], [UT.CITY, 100, 26, 12], [UT.CITY, 200, 26, 10]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, flag: 'jp', build: [[3.5, 160, 170, 8], [UT.CITY, 110, 166, 14]] }],
@@ -469,8 +488,8 @@
       }]
     },
     {
-      n: 324, date: '27.12.2026', title: 'Rework: Bomben fallen aus dem Flugzeug, Abfangjäger fliegen ruhig', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Bomben und Raketen lösen sich jetzt sichtbar vom Jet, vom Bomber und vom Schiff und fliegen von dort zum Ziel. Abfangjäger fliegen langsamer und in weiten Bögen, jeder ein bisschen anders, und schiessen aus der Ferne. Auf Patrouille ziehen sie lange Bahnen. Schiffe springen an der Küste nicht mehr, und «Heimrufen» geht auch von weit weg.',
+      n: 324, date: '27.12.2026', title: 'Rework: Bomben fallen aus dem Flugzeug, Abfangjäger fliegen ruhig', lang: true, rework: true, pixel: true, eco: true, jagd: true, fog: false,
+      text: 'Bomben und Raketen lösen sich jetzt sichtbar vom Jet, vom Bomber und vom Schiff und fliegen von dort zum Ziel. Abfangjäger fliegen langsamer und in weiten Bögen, jeder ein bisschen anders, und schiessen aus der Ferne. Auf Patrouille ziehen sie lange Bahnen. Schiffe springen an der Küste nicht mehr, und «Heimrufen» geht auch von weit weg. (Abfangjäger sind seit dem 28.12. testweise ausgeschaltet.)',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 38, 10], [UT.CITY, 90, 26, 12], [UT.CITY, 200, 26, 8]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[3.5, 180, 168, 10], [UT.CITY, 120, 158, 14], [UT.FACTORY, 150, 164, 14], [UT.CITY, 220, 176, 10]] }],
@@ -547,8 +566,8 @@
       loop: [2, 20, function (Q, k) { const l = ['geld', 'energie', 'handel', 'technik']; Q.g.invest(Q.me, l[k % 4]); }]
     },
     {
-      n: 318, date: '26.12.2026', title: 'Rework: Raketen steigen gerade aus dem Silo, Luftkämpfe sind ruhiger', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Atomraketen und Kurzstreckenraketen kommen gerade aus dem Silo, mit Feuer und Rauch, und legen sich erst weiter oben langsam in ihren Bogen. Jäger fliegen im Luftkampf grosse, ruhige Bögen. Die A-10 fliegt gerade an, feuert einmal, dreht ab und ist weg. Laser und Kanonen der Abwehr flackern nicht mehr.',
+      n: 318, date: '26.12.2026', title: 'Rework: Raketen steigen gerade aus dem Silo, Luftkämpfe sind ruhiger', lang: true, rework: true, pixel: true, eco: true, jagd: true, fog: false,
+      text: 'Atomraketen und Kurzstreckenraketen kommen gerade aus dem Silo, mit Feuer und Rauch, und legen sich erst weiter oben langsam in ihren Bogen. Jäger fliegen im Luftkampf grosse, ruhige Bögen. Die A-10 fliegt gerade an, feuert einmal, dreht ab und ist weg. Laser und Kanonen der Abwehr flackern nicht mehr. (Abfangjäger sind seit dem 28.12. testweise ausgeschaltet.)',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.SILO, 150, 36, 10], [3.5, 190, 38, 10], [UT.CITY, 100, 26, 12]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 190, 164, 10], [UT.CITY, 118, 166, 14], [UT.CITY, 220, 176, 10]] }],
@@ -566,7 +585,7 @@
     },
     {
       n: 317, date: '26.12.2026', title: 'Rework: Du sagst Jets und Schiffen, was sie tun', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Teure Jets fliegen nicht mehr von selbst los. Zur Abwehr starten höchstens zwei. Den Rest befiehlst du: Wähle unten den Jäger und klick auf ein Schiff oder Gebäude, dann greifen zwei an. Klick auf eine freie Stelle, dann kreisen sie dort und helfen deinen Truppen. Jäger treffen Küste und Grenze, tief im Land braucht es Bomber. Schiffe mit Landraketen: Schiff anklicken, dann die Stadt. Jede Rakete fliegt und trifft anders.',
+      text: 'Teure Jets fliegen nicht mehr von selbst los, du befiehlst sie: Wähle unten den Jäger und klick auf ein Schiff oder Gebäude, dann greifen zwei an. Klick auf eine freie Stelle, dann kreisen sie dort und helfen deinen Truppen. Jäger treffen Küste und Grenze, tief im Land braucht es Bomber. Schiffe mit Landraketen: Schiff anklicken, dann die Stadt. Jede Rakete fliegt und trifft anders.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 40, 10], [UT.CITY, 100, 26, 12], [UT.CITY, 200, 26, 8]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[UT.CITY, 120, 158, 14], [UT.FACTORY, 150, 164, 14], [UT.PORT, 182, 158, 12], [UT.CITY, 220, 176, 10]] }],
@@ -602,16 +621,16 @@
       loop: null
     },
     {
-      n: 315, date: '26.12.2026', title: 'Rework: Luftkämpfe, und jede Waffe startet, wehrt sich und trifft anders', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Jäger zweier Gegner liefern sich jetzt richtige Luftkämpfe: Sie kurven umeinander, werfen Täuschkörper und schiessen mit Kanone und Raketen. Jedes Modell hat seine Stärke: Der F-16 ist wendig, der F-15 fliegt weit, der F-47 am weitesten. Schiffe wehren sich mit Kanone, Raketen oder Laser, je nach Ausrüstung. Und Marschflugkörper, Kurzstreckenrakete und Atomrakete starten und treffen jede auf ihre Art.',
+      n: 315, date: '26.12.2026', title: 'Rework: Luftkämpfe, und jede Waffe startet, wehrt sich und trifft anders', lang: true, rework: true, pixel: true, eco: true, jagd: true, fog: false,
+      text: 'Jäger zweier Gegner liefern sich jetzt richtige Luftkämpfe: Sie kurven umeinander, werfen Täuschkörper und schiessen mit Kanone und Raketen. Jedes Modell hat seine Stärke: Der F-16 ist wendig, der F-15 fliegt weit, der F-47 am weitesten. Schiffe wehren sich mit Kanone oder Raketen, je nach Ausrüstung. Und Marschflugkörper, Kurzstreckenrakete und Atomrakete starten und treffen jede auf ihre Art. (Abfangjäger sind seit dem 28.12. testweise ausgeschaltet.)',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 38, 10], [UT.SILO, 122, 36, 8], [UT.CITY, 90, 26, 12], [UT.CITY, 200, 26, 8]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[3.5, 150, 164, 10], [UT.CITY, 118, 166, 14], [UT.FACTORY, 180, 168, 14], [UT.CITY, 220, 176, 10]] }],
       allow: ALL, quest: none, cam: [150, 92, 7],
       events: [[1, function (Q) {
         const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.tech = q.tech || {}; }
-        for (const k of ['Lzerst2', 'Laegis1', 'Lverb1', 'Llaser1', 'Lagm1', 'Lagm2', 'Lcruise1', 'Lcruise2', 'Lsrbm1', 'Latom1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1']) for (const q of [p, f]) g.techDone(q, k);
-        for (const e of [[150, 70, 3, ''], [140, 78, 0, 'luft'], [160, 78, 0, ''], [150, 86, 0, 'laser']]) { const u = Q.ship(p, e[0], e[1], e[2]); if (!u) continue; u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); }
+        for (const k of ['Lzerst2', 'Laegis1', 'Lverb1', 'Lagm1', 'Lagm2', 'Lcruise1', 'Lcruise2', 'Lsrbm1', 'Latom1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1']) for (const q of [p, f]) g.techDone(q, k);
+        for (const e of [[150, 70, 3, ''], [140, 78, 0, 'luft'], [160, 78, 0, ''], [150, 86, 0, 'luft']]) { const u = Q.ship(p, e[0], e[1], e[2]); if (!u) continue; u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); }
         g.declareWar(p, f); g.declareWar(f, p);
       }]],
       loop: [3, 11, function (Q, k) {
@@ -638,14 +657,14 @@
     },
     {
       n: 312, date: '26.12.2026', title: 'Rework: Schiffe fahren sauber nebeneinander, ihre Ausrüstung ist zu sehen', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Kriegsschiffe liegen auf der Karte nicht mehr übereinander, sie weichen sich sichtbar aus. Die Ausrüstung steht auf dem Deck: weisse Werfer gegen Flugzeuge, ein Helikopter gegen U-Boote, grüne Startkisten gegen die Küste, eine Kuppel mit Laser. Werfer und Laser drehen sich zum Ziel. Flugzeuge auf dem Träger sind jetzt klein, und A-10 schiessen nur noch auf den Gegner.',
+      text: 'Kriegsschiffe liegen auf der Karte nicht mehr übereinander, sie weichen sich sichtbar aus. Die Ausrüstung steht auf dem Deck: weisse Werfer gegen Flugzeuge, ein Helikopter gegen U-Boote, grüne Startkisten gegen die Küste. Werfer drehen sich zum Ziel. Flugzeuge auf dem Träger sind jetzt klein, und A-10 schiessen nur noch auf den Gegner.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 90000000, build: [[UT.CITY, 110, 26, 8], [UT.PORT, 120, 43, 8]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 160, 176, 8], [UT.CITY, 200, 180, 8]] }],
       allow: ALL, quest: none, cam: [150, 88, 9],
       events: [[1, function (Q) {
         const g = Q.g, p = Q.me; G.allLines(p.tech = {});
-        const l = [[128, 80, 0, 'luft'], [128, 87, 0, 'laser'], [128, 94, 0, 'jagd'], [172, 80, 0, 'land'], [172, 87, 1, 'land'], [172, 94, 0, 'luft'], [150, 72, 3, '']].map(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); return u.id; }); Q.fleet = l;
+        const l = [[128, 80, 0, 'luft'], [128, 87, 0, 'luft'], [128, 94, 0, 'jagd'], [172, 80, 0, 'land'], [172, 87, 1, 'land'], [172, 94, 0, 'luft'], [150, 72, 3, '']].map(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); return u.id; }); Q.fleet = l;
       }]],
       loop: [2, 17, function (Q, k) {
         const g = Q.g, p = Q.foe[0], l = Q.fleet || []; for (let i = 0; i < 6; i++) g.moveWarship(Q.me, (80 + i % 3 * 7) * g.W + ((i < 3) === (k % 2 === 1) ? 168 : 132), l[i]);
@@ -707,14 +726,14 @@
     },
     {
       n: 307, date: '26.12.2026', title: 'Rework: Gegen jede Waffe gibt es eine Antwort', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Schiffe bekommen im Hafen eine Ausrüstung: Geschütze, Flugabwehr, U-Jagd, Landziel-Raketen oder Laser. Jäger greifen Schiffe und Gebäude aus der Ferne an und kämpfen gegeneinander. Tarnflugzeuge sieht nur, wer Tiefenradar oder AWACS hat. Neu ist auch die Flugabwehrkanone: schnell aufgestellt und wieder einzusammeln. Hier greifen Jäger aus dem Süden deinen Träger an, und seine Begleiter wehren sich.',
+      text: 'Schiffe bekommen im Hafen eine Ausrüstung: Geschütze, Flugabwehr, U-Jagd oder Landziel-Raketen. Jäger greifen Schiffe und Gebäude aus der Ferne an. Neu ist auch die Flugabwehrkanone: schnell aufgestellt und wieder einzusammeln. Hier greifen Jäger aus dem Süden deinen Träger an, und seine Begleiter wehren sich.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 90000000, build: [[3.5, 90, 26, 8], [UT.CITY, 110, 26, 8], [UT.PORT, 120, 43, 8], [UT.FACTORY, 150, 30, 8]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 160, 176, 8], [UT.CITY, 200, 180, 8], [UT.SAM, 130, 170, 3]] }],
       allow: ALL, quest: none, cam: [150, 70, 6],
       events: [[1, function (Q) {
-        const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Lzerst2', 'Laegis1', 'Laegis2', 'Lujagd1', 'Lseel1', 'Lkanone1', 'Lkanone2', 'Lagm1', 'Lagm2', 'Lverb1', 'Llaser1', 'Lstrahl1', 'Ljaeger2', 'Ljaeger3', 'Lerdk1']) g.techDone(p, k);
-        const s = [[150, 72, 3, ''], [140, 80, 0, 'luft'], [162, 80, 0, 'laser'], [152, 92, 0, 'land']].map(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); return u; });
+        const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Lzerst2', 'Laegis1', 'Laegis2', 'Lujagd1', 'Lseel1', 'Lkanone1', 'Lkanone2', 'Lagm1', 'Lagm2', 'Lverb1', 'Lkanone4', 'Ljaeger2', 'Ljaeger3', 'Lerdk1']) g.techDone(p, k);
+        const s = [[150, 72, 3, ''], [140, 80, 0, 'luft'], [162, 80, 0, 'luft'], [152, 92, 0, 'land']].map(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); return u; });
         for (const u of s.slice(1)) u.fol = s[0].id;
         for (const x of [141, 160]) { const k = g.build(p, UT.SAM, 36 * g.W + x, 3); if (k) k.level = 3; }
         g.hangar(s[0])[UT.FIGHTER] = 4; const f = p.units.find(function (u) { return u.type === UT.SILO && u.cls === 1; }); g.hangar(f)[UT.FIGHTER] = 4;
@@ -734,7 +753,7 @@
       allow: ALL, quest: none, cam: [150, 60, 4],
       events: [[1, function (Q) {
         const g = Q.g, p = Q.me, c = p.units.find(function (u) { return u.type === UT.CITY; }); p.tech = {}; c.uni = 1; g.langEarly = 9000; g.declareWar(p, Q.foe[0]); g.hangar(Q.foe[0].units.find(G.isField))[UT.BOMBER] = 6;
-        for (const k of ['Langriff1', 'Lwehr1', 'Ljaeger2', 'Lzerst2', 'Lcruise1', 'Lindu1', 'Lstadt1', 'Lflak1', 'Lradar1']) g.techDone(p, k); g.research(p, 'Laam1', -1);
+        for (const k of ['Langriff1', 'Lwehr1', 'Ljaeger2', 'Lzerst2', 'Lcruise1', 'Lindu1', 'Lstadt1', 'Lflak1', 'Lradar1']) g.techDone(p, k); g.research(p, 'Lagm1', -1);
       }]]
     },
     {
@@ -799,8 +818,8 @@
       loop: [2, 25, function (Q) { if ((Q.me.tank || 0) < 12) Q.me.tank = 12; if (Q.me.troops < 500000) Q.me.troops = 900000; Q.push(Q.me, Q.foe[0], 0.5, 200, 80); }]
     },
     {
-      n: 298, date: '26.12.2026', title: 'Rework: Flugzeuge gehören dir, Jäger starten langsamer und schiessen weiter', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Flugzeuge kaufst du einmal, dann stehen sie auf deinem Flugplatz: Jäger, Bomber, Tarnbomber und Aufklärer. Du kannst sie verlegen, verkaufen oder einem Verbündeten schenken. Alle Flugzeuge fliegen langsamer und weniger weit. Ein Jäger braucht 3 Sekunden für den Start, dafür trifft seine Rakete von weiter weg. Hier kommt immer wieder ein Bomber aus dem Süden.',
+      n: 298, date: '26.12.2026', title: 'Rework: Flugzeuge gehören dir, Jäger starten langsamer und schiessen weiter', lang: true, rework: true, pixel: true, eco: true, jagd: true, fog: false,
+      text: 'Flugzeuge kaufst du einmal, dann stehen sie auf deinem Flugplatz: Jäger, Bomber, Tarnbomber und Aufklärer. Du kannst sie verlegen, verkaufen oder einem Verbündeten schenken. Alle Flugzeuge fliegen langsamer und weniger weit. Ein Jäger braucht 3 Sekunden für den Start, dafür trifft seine Rakete von weiter weg. Hier kommt immer wieder ein Bomber aus dem Süden. (Abfangjäger sind seit dem 28.12. testweise ausgeschaltet.)',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 20000000, build: [[3.5, 150, 26, 4], [UT.CITY, 110, 26, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[3.5, 160, 176, 6], [UT.CITY, 200, 180, 4]] }],

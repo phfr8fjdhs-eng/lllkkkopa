@@ -26,7 +26,7 @@
   Game.prototype.oilNeed = function (p) {
     const k = this.has(p, 'sprit') ? 0.75 : 1, dry = this.dry(p); let ship = 0, air = 0;
     for (const u of p.units) {
-      if (u.type === UT.WARSHIP) ship += W_.ship[u.cls || 0] * (u.docked || dry ? W_.oilPort : W_.oilShip);
+      if (u.type === UT.WARSHIP) ship += W_.ship[u.cls || 0] * (u.docked || dry ? W_.oilPort : W_.oilShip) * (u.cls === 2 ? W_.oilSub : 1);   // (a submarine waits on its post for little)
       if (u.air) for (const t of G.AIR_KINDS) air += (u.air[t] | 0) * W_.plane[t] * W_.oilAir;
     }
     NEED.base = (p.income || 0) * 60 * W_.oilBase; NEED.ship = ship * k; NEED.air = air;

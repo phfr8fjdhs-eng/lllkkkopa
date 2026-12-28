@@ -344,7 +344,7 @@
   };
 
   Game.prototype.levelSetup = function (human) {
-    const def = G.levelDef(this.opts.level);
+    const def = G.levelDef(this.opts.level); if (def.jagd) this.jagd = true;   // a scene from when there were interceptors
     const people = Array.isArray(human) ? human : [human];
     const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color, flag: G.flagOk(people[0].flag) });
     this.humans.push(me); this.human = me; this.names.add(me.name);
