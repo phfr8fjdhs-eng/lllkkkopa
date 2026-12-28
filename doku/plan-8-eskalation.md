@@ -159,3 +159,8 @@ Stand dazu: gebaut am 27.12. abends (Szenen 327 und 328, `aenderungen.md`). Offe
 > (00:02) vorallem immer alles anzeigen auch das mit dem krieg, ich will bevölkerungsgrafen sehen, und stahl und öl geh da nopchmals drüber und tehcnik das man das wirklch bracuht udn sieht so auswikrugnen auf preise und ma nsoltle es clean sehen […] / und krieg kannst du dir gedanken machen […] ist immer noch eine der grössten buatellen nciht schon machen einfahcm mal überlegen
 
 > (28.12., 08:08) also dsa mit öl ist arsch man sollte überhautp öl brauchend amit man unterhaltenk ann man hat so minimum bedarf aber mehr schiffe flugzeuge dann braufht man immer wenn die fliegen, wenn man kein öl mehr hat bleiben schiffe liegen und so und stahl braucht man eifnach für die ehrstellugn nicht so ein komischer buff, musst du halt shcauen das alles geil balanced ist und so
+
+### Nachtrag vom 28.12.2026, 13:25 (wörtlich)
+- «das mit nachschub ist ass da müssen wir eine adnere lösung finden»
+
+Gemeint ist die Nachschub-Kiste hinter dem Angriff (`src/04j_abwehr.js`, Szene 330). Offen: womit sie ersetzt wird. Vorschlag: die Versorgungslinie aus dem Abschnitt «Stand» (echte Städte und Gleise treffen statt einer Kiste). Nicht gebaut, bis Lenno entscheidet.
