@@ -7,7 +7,7 @@
   //   towns     the higher, the longer the fight for its streets; a bombed town falls faster
   //   the rest  open land: quicker than before, and fewer die on both sides. No digging in by itself, no density
   //   shape     a wedge or a section is the normal attack; the whole front costs dear unless nearly all go along
-  //   A-10      circle over the own attacks (p.cas): trenches hold less; flak and guns bring them down
+  //   A-10      circle over a fight (UT.CAS, src/04f_waffen.js): trenches hold less
   //   record    p.wst: losses, gold and land of every war of a person, for the window «Krieg»
   //   warning   a nation gathers its troops before it strikes (p.gath); border scouts, radar or a spy see it
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within;
@@ -19,7 +19,7 @@
     town: [4, 0.25, 14], tLoss: [0.009, 0.5], tTime: [0.032, 1.8],   // reach by level, losses and time per level, at most
     open: [1.35, 0.72], die: 0.3, wedge: 0.8, mom: [0.6, 1.3],   // open land (whole front and rolling up, a wedge on its way); how many die; «Bewegungskrieg»; how fast a wedge tires
     all: 0.55, wide: [0.9, 0.7],             // the whole front: with that share of the army no penalty, else up to (losses, time)
-    cas: [8000, 0.45, 0.12], gather: [250, 200], calm: 2400
+    cas: 0.45, gather: [250, 200], calm: 2400
   };
   const lv = function (g, p, id) { return p ? g.lineLv(p, id) : 0; };
   // ---------- trenches ----------
@@ -119,7 +119,7 @@
     let s = this.trenchAt(t, tile);
     if (s > 0) {
       const how = within(lv(this, a, 'artil') - 1, 0, 2), air = at && at.cas || 0, jets = 1 - G.WAFFEN.air[0] * this.airOver(a, tile % this.W, (tile / this.W) | 0), ka = at && at.ka || 0;
-      s *= jets * (1 - F_.how * how) * (1 - F_.cas[1] * air) * (1 - 0.25 * ka) * (1 + F_.wire * Math.min(1, lv(this, t, 'wehr')));
+      s *= jets * (1 - F_.how * how) * (1 - F_.cas * air) * (1 - 0.25 * ka) * (1 + F_.wire * Math.min(1, lv(this, t, 'wehr')));
       E.trench = s; E.loss += (F_.loss + F_.guns * Math.min(1, lv(this, t, 'artil'))) * s; E.time += k * F_.time * s;
     }
     const x = tile % this.W, y = (tile - x) / this.W;
@@ -150,17 +150,7 @@
     at.part = Math.round(100 * at.troops / Math.max(1, a.troops + sum)) / 100;
     { const c = at.goal >= 0 && !at.reached ? this.headOf(at) : this.anyFront(at); if (c >= 0) { at.cx = c % this.W; at.cy = (c / this.W) | 0; } }
     at.ka = Math.round(100 * within((at.tk || 0) * G.WELT.tankPer / Math.max(1, at.troops), 0, 1)) / 100;
-    if (!(a.cas >= 1) || this.dry(a) || t.type === PT.BOT) { at.cas = 0; return; }
-    at.cas = Math.round(100 * within(a.cas * at.troops / Math.max(1, sum) * F_.cas[0] / Math.max(1, at.troops), 0, 1)) / 100;
-    // what stands below and shoots: one more flak or gun, more of them lost (guns are made for it)
-    if (at.cx === undefined) return;
-    const x = at.cx, y = at.cy; let flak = 0;
-    for (const u of t.units) if (u.type === UT.SAM && u.built && (!u.cls || u.cls === 3)) { const r = this.samRange(u) * (u.cls ? 1.5 : 1); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) flak += u.cls ? 2 : 1; }
-    if (flak) {
-      const share = at.troops / Math.max(1, sum), n = Math.min(a.cas * share, F_.cas[2] * flak * share * (lv(this, a, 'erdk') > 1 ? 0.5 : 1) / 10);
-      at.cas = Math.round(100 * at.cas / (1 + 0.25 * flak)) / 100; a.cas = Math.max(0, a.cas - n); a.casOut = (a.casOut || 0) + n;
-      if (a.casOut >= 1) { a.casOut -= 1; if (a === this.human) this.say('Eine A-10 ist über ' + t.name + ' abgeschossen worden', 'warn'); this.emit({ k: 'cas', x: x, y: y, p: a.id }); }
-    }
+    at.cas = at.cx === undefined ? 0 : this.casOver(a, at.cx, at.cy);
   };
   // the tip of a wedge on its way
   Game.prototype.headOf = function (at) { const P = at.path; if (P) for (let i = P.length - 1; i >= 0; i--) if (this.owner[P[i]] === at.a.id) return P[i]; return this.anyFront(at); };

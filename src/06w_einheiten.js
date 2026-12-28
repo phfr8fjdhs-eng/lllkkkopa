@@ -9,6 +9,7 @@
     fighter: [11, 0, 5.5, -1.7, 2, -2, -4, -7.6, -6.6, -7.6, -5, -2, -7.8, -1.9, -9.6, -4.4, -11.2, -4.4, -10, 0],
     bomber: [12, 0, 10, -1.9, 4, -2, -2.5, -11, -5.6, -11, -2.6, -2, -8, -1.6, -10.4, -4.8, -12.4, -4.8, -11, 0],
     stealth: [7.5, 0, -4.4, -12, -7.6, -11.6, -4, -6.2, -6.4, -3.2, -3.4, 0],
+    cas: [11, 0, 9.6, -1.5, 3.4, -1.8, 3.2, -10.6, -0.6, -10.9, -1, -4.4, -6, -4.4, -6, -1.6, -8.4, -1.5, -8.6, -5.2, -10.8, -5.2, -10.8, 0],
     recon: [9.5, 0, 7.6, -1.6, 2.6, -1.6, 1.8, -11.5, -1, -11.5, -1.6, -1.6, -7.6, -1.2, -9, -4.2, -11, -4.2, -10, 0],
     cargo: [12, 0, 10.4, -2.5, 3.8, -2.6, 0, -11.4, -3.6, -11.4, -2.2, -2.6, -8, -2, -10, -5.4, -12.6, -5.4, -11.6, 0],
     cruise: [10, 0, 7.4, -1.8, 1.4, -1.8, -0.6, -5.4, -3.2, -5.4, -2.6, -1.8, -6.8, -1.8, -8.6, -3.8, -10.4, -3.8, -9.6, 0],
@@ -60,7 +61,7 @@
   // the sign of a plane or a weapon by its number (UT)
   const UT = G.UT, BY = {};
   if (UT) {
-    BY[UT.FIGHTER] = 'fighter'; BY[UT.BOMBER] = 'bomber'; BY[UT.STEALTH] = 'stealth'; BY[UT.RECON] = 'recon'; BY[UT.CARGO] = 'cargo';
+    BY[UT.FIGHTER] = 'fighter'; BY[UT.BOMBER] = 'bomber'; BY[UT.STEALTH] = 'stealth'; BY[UT.RECON] = 'recon'; BY[UT.CARGO] = 'cargo'; BY[UT.CAS] = 'cas';
     BY[UT.CRUISE] = 'cruise'; BY[UT.ATOM] = 'atom'; BY[UT.HYDRO] = BY[UT.MIRV] = 'hydro'; BY[UT.WARHEAD] = 'head';
   }
   G.UnitSign.kind = function (t) { return BY[t] || 'rocket'; };

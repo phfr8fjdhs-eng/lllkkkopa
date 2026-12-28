@@ -104,6 +104,15 @@ const pct = (v) => Math.round(v * 100) + ' %';
     ok(o.g.isShut(port) && port.shutBy === o.foe.id, 'ihre Flotte blockiert den Hafen des Gegners'); o.g.makePeace(o.foe, o.me); a.blockAt = 0; a.fleet(); ok(!o.foe.units.some((u) => u.block), 'nach dem Frieden zieht sie ab'); }
   { const o = start(7, '', ''), a = brain(o); o.g.attack(o.foe, o.me.id, 20000, -1); o.foe.income = 1; for (let i = 0; i < 12 && !o.foe.kw; i++) { a.pressT = 0; a.warK = 1; a.press(); } ok(o.foe.kw === 1, 'ein teurer Krieg bringt die Kriegswirtschaft'); }
 }
+{ // ---------- A-10 (28.12.2026): sent to a place, hits troops and tanks there, short of oil it stays, the gun brings it down
+  const go = (seed, guns) => { const o = start(seed, 'Lerdk1', 'Lkanone1'), g = o.g, f = field(o, o.me, 150, 30, 0); g.hangar(f)[UT.CAS] = 2; o.foe.tank = 20; const x = 150, y = 160; if (guns) for (const u of [146, 154]) sam(o, o.foe, u, 163, 1, 3);
+    const gold = o.me.gold, oil = o.me.st.oel, e = g.exec(o.me.id, { k: 'build', u: UT.CAS, t: y * g.W + x }); if (e) throw new Error(e); const paid = gold - o.me.gold, burnt = oil - o.me.st.oel; let top = 0, tk = 20;
+    run(g, 2000, () => { top = Math.max(top, o.me.casN || 0); tk = Math.min(tk, o.foe.tank); }); return { paid: paid, burnt: burnt, hit: top, tank: 20 - tk, left: g.hangar(f)[UT.CAS] | 0 }; };
+  const a = go(21), n = [1, 2, 3, 4, 5, 6].map((k) => go(30 + k, true)), lost = n.reduce((s0, r) => s0 + 2 - r.left, 0);
+  console.log('       zwei A-10: ' + Math.round(a.hit) + ' Truppen, ' + a.tank.toFixed(1) + ' Panzer; gegen zwei Kanonen ' + lost + ' von 12 verloren');
+  ok(a.paid <= 0 && a.burnt > 0, 'ein Einsatz kostet kein Gold, nur Öl (' + G.fmt(a.burnt) + ')'); ok(a.hit > 0 && a.tank > 1 && a.left === 2, 'sie treffen Truppen und Panzer und kommen zurück'); ok(lost >= 6, 'Kanonen schiessen sie ab');
+  ok(!G.TECH_BY.Lerdk2 && !G.matOf(UT.CAS) && !G.matOf(UT.FIGHTER) && !G.matOf(UT.ATOM) && G.matOf(UT.WARSHIP, 0) === 'stahl', 'eine Forschung ohne Stufen; Flugzeuge und Raketen brauchen kein Material, Schiffe Stahl');
+}
 { // ---------- the hangar and what war costs (27.12.2026): every model for sale, upkeep, shots, heights
   const o = start(12, 'Ljaeger2 Ljaeger3 Lbomber1 Lkanone1', ''), g = o.g, p = o.me, f = field(o, p, 150, 30, 0), c = ship(o, p, 150, 100, 3); p.gold = 1e9; g.hangar(c);
   const price = (m) => { const a = p.gold, e = g.buyPlane(p, f.id, UT.FIGHTER, m); ok(!e, 'Modell ' + m + ' gekauft ' + (e || '')); return a - p.gold; }, a = price(1), b = price(3);

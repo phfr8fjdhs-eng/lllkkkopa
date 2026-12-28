@@ -231,14 +231,32 @@
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
     {
-      n: 344, date: '28.12.2026', title: 'Rework: Flugzeuge bringen Öl und Güter aus Verträgen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Ein Vertrag geht jetzt mit jedem Land, das ein Flugzeug von einem Flugplatz aus erreicht. Es muss dort nicht mehr selber ein Flugplatz stehen, eine Stadt genügt. Die Güter fliegen wirklich: Alle 30 Sekunden bringt ein Frachtflugzeug, was geladen wurde, erst dann liegt es bei dir im Lager und du bezahlst. Tippe das Flugzeug an, dann siehst du die Ladung. Kommt es zum Krieg, bleibt die Ware beim Verkäufer. Hier liefert dir Selvia Öl.',
+      n: 345, date: '28.12.2026', title: 'Rework: Warthogs selber an die Front schicken', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Die A-10 Warthog steht jetzt bei den Flugzeugen. Kauf sie am Flugplatz und klick auf eine Stelle an der Front: Zwei kreisen dort 45 Sekunden und treffen Truppen, Panzer und Gräben im Kreis. Sie fliegen tief und langsam. Eine Flugabwehrkanone in der Nähe schiesst sie ab, das siehst du auch. Sie sind teuer, man erforscht sie einmal. Jets und Warthogs kosten pro Einsatz nur noch Öl, und im Hangar steht, wie viel Öl ein Flugzeug pro Minute braucht.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 700000, gold: 900000000, build: [[UT.CITY, 80, 60, 14], [UT.CITY, 60, 110, 10], [UT.FACTORY, 40, 80, 8], [3.5, 104, 84, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 700000, gold: 60000000, build: [[UT.CITY, 220, 80, 14], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [146, 78, 7],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], l = []; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 4e7, stahl: 5e6, elek: 5e6 }; } g.techDone(p, 'Lerdk1'); g.techDone(f, 'Lwehr1'); g.techDone(f, 'Lkanone1');
+        for (let i = 0; i < 15; i++) l.push((12 + i) * 75 + 39); g.trench(f, l); f.tank = 12; g.declareWar(p, f);
+      }]],
+      loop: [2, 58, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], a = p.units.find(G.isField); if (!a) return; p.st.oel = 4e7; f.tank = 12; f.troops = Math.max(f.troops, 700000); p.troops = Math.max(p.troops, 700000); g.hangar(a)[UT.CAS] = 4;
+        if (!f.out.length) g.attack(f, p.id, f.troops * 0.3, -1, 80 * g.W + 118, 2, 80 * g.W + 151);
+        g.build(p, UT.CAS, 80 * g.W + 150, 0);
+        if (g.ticks > 500 && !f.units.some(function (u) { return u.type === UT.SAM; })) { const u = g.build(f, UT.SAM, 84 * g.W + 154, 3); if (u) u.built = true; }
+      }]
+    },
+    {
+      n: 344, date: '28.12.2026', title: 'Rework: Öl kommt mit dem Schiff, Technik mit dem Flugzeug', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Öl ist der Unterhalt, Stahl baut Schiffe und Panzer. Flugzeuge und Raketen kosten nur Geld. Was du aus einem Vertrag bekommst, kommt wirklich an: Öl und Stahl mit dem Schiff, Technik auch mit dem Flugzeug. Alle 30 Sekunden fährt oder fliegt los, was geladen wurde. Erst wenn es da ist, liegt es im Lager und du bezahlst. Wer dir die Häfen sperrt oder das Schiff kapert, nimmt dir dein Öl. Tippe Schiff oder Flugzeug an, dann siehst du die Ladung. Hier liefert dir Selvia beides.',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8]] },
-      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 150, 168, 10], [UT.FACTORY, 120, 178, 8]] }],
-      allow: ALL, quest: none, cam: [160, 92, 5],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8], [UT.PORT, 140, 43, 10]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 170, 168, 10], [UT.FACTORY, 120, 178, 8], [UT.PORT, 150, 157, 10]] }],
+      allow: ALL, quest: none, cam: [155, 98, 5],
       events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { p.st = { oel: 0, stahl: 0, elek: 0 }; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
-      loop: [3, 5, function (Q) { const g = Q.g, f = Q.foe[0]; f.st.oel = 5e7; Q.me.st.oel = Math.min(Q.me.st.oel, 1e7); if (!g.deals.length) g.addDeal(f, Q.me, 'oel'); }]
+      loop: [3, 5, function (Q) { const g = Q.g, f = Q.foe[0]; f.st.oel = f.st.elek = 5e7; for (const k of ['oel', 'elek']) { Q.me.st[k] = Math.min(Q.me.st[k], 1e7); if (!g.deals.some(function (d) { return d.good === k; })) g.addDeal(f, Q.me, k); } for (const d of g.deals) if (d.good === 'elek' && d.way) d.way = 'luft'; }]
     },
     {
       n: 343, date: '28.12.2026', title: 'Rework: Jets schiessen aus der Ferne, jedes Flugzeug hat Radar und Tarnung', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
@@ -730,9 +748,9 @@
         const g = Q.g, p = Q.me, f = Q.foe[0], w = 75, l = [], m = []; p.tech = {}; f.tech = {};
         for (const k of ['Lwehr1', 'Lartil1', 'Lerdk1', 'Langriff1']) g.techDone(p, k); for (const k of ['Lwehr1', 'Lartil1']) g.techDone(f, k);
         for (let i = 0; i < 15; i++) { l.push((12 + i) * w + 39 + (i > 4 && i < 10 ? 1 : 0)); m.push((13 + i) * w + 35 - (i > 8 ? 1 : 0)); }
-        g.trench(f, l); g.trench(p, m); p.cas = 20; p.tank = 10; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+        g.trench(f, l); g.trench(p, m); p.tank = 10; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
       }]],
-      loop: [25, 70, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 900000); p.cas = 20; p.tank = 10; g.attack(p, f.id, p.troops * 0.45, -1, 82 * g.W + 192, 2, 82 * g.W + 147); }]
+      loop: [25, 70, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 900000); p.tank = 10; g.attack(p, f.id, p.troops * 0.45, -1, 82 * g.W + 192, 2, 82 * g.W + 147); const a = p.units.find(G.isField); if (a) { g.hangar(a)[UT.CAS] = 4; g.build(p, UT.CAS, 82 * g.W + 154, 0); } }]
     },
     {
       n: 307, date: '26.12.2026', title: 'Rework: Gegen jede Waffe gibt es eine Antwort', lang: true, rework: true, pixel: true, eco: true, fog: false,

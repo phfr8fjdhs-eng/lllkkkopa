@@ -24,7 +24,8 @@
     // it costs. unit: how much gold of the old prices (src/03_game.js) one of these is; steep: the ladder bends upwards
     unit: 20, big: 25e6,
     base: 3e6, step: 4.5e6, steep: 0.06, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
-    siteMul: 1.6, siteRich: 0.2,     // a factory in an area: x siteMul, + siteRich per star above one
+    siteMul: 1.3, siteRich: 0.12,     // a factory in an area: x siteMul, + siteRich per star above one
+    lux: 1.05,                       // a gold mine: what it makes is money at once
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
     airGoods: 0.25,                  // what a train brings to an airfield goes on by plane: that much more load
     noRail: 0.5,                     // share of a factory's yield without any station in reach
@@ -38,19 +39,18 @@
     storeInc: 3,                     // a person's store also grows by so many minutes of the income: what a carrier needs must fit in
     dealTicks: 6000,                 // a contract runs ten minutes, then again by itself
     // ---------- running costs (gold value of oil a minute, share of the price) ----------
-    keep: 0.01,                      // a plane costs a hundredth of its price a minute: crew, parts, hangar
     // oil a minute (doku/welt.md, «Öl ist Unterhalt»): of the income (what the land itself needs), of the price of a ship
     // under way and in port, of a tank, of a plane that stands; for one flight; what lies in the store at the start
-    oilBase: 0.02, oilShip: 0.015, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.004, oilSortie: 1.5e6, oilStart: 5e6,
+    oilBase: 0.02, oilShip: 0.015, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.015, oilSortie: 1.5e6, oilStart: 5e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
     ship: [100e6, 200e6, 200e6, 1500e6, 300e6, 250e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 16e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
-    plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
+    plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6, 29: 90e6 }, tank: 20e6,   // (a tank is a company of them)
     berth: 2,                        // warships per port level
     // ---------- air ----------
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
-    airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56 }, up: 30,   // reach, pace, ticks before a fighter is up
+    airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56, 29: 0.36 }, up: 30,   // reach, pace, ticks before a fighter is up
     civil: { oel: 180000, stahl: 40000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     climb: 12, scramble: 120, airHit: 0.6, again: 25,   // fighters on alarm: ticks in the air before the first missile, between two starts of a field, chance to hit, ticks to the second missile
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
@@ -74,9 +74,9 @@
   G.GOODS = ['oel', 'stahl', 'lux', 'elek'];
   G.GOOD = {
     oel: { name: 'Öl', col: '#1d1d22', what: 'Treibstoff für Schiffe, Flugzeuge und Panzer', icon: 'oel' },
-    stahl: { name: 'Stahl', col: '#74808c', what: 'Material für Schiffe, Panzer und Technik', icon: 'eisen' },
-    lux: { name: 'Gold', col: '#e2b33c', what: 'Ist sofort Geld. Dazu braucht es die Technik', icon: 'gold' },
-    elek: { name: 'Technik', col: '#7a5cd6', what: 'Für Flugzeuge, Raketen und Abwehr', icon: 'chips' }
+    stahl: { name: 'Stahl', col: '#74808c', what: 'Material für Schiffe und Panzer, dazu für Technik', icon: 'eisen' },
+    lux: { name: 'Gold', col: '#e2b33c', what: 'Ist sofort Geld', icon: 'gold' },
+    elek: { name: 'Technik', col: '#7a5cd6', what: 'Für Flugabwehr, Radar, Silos und Flugplätze', icon: 'chips' }
   };
   // 27.12.2026 (Lenno: «es soll Stahl, Öl, Gold geben, mehr nicht»): three kinds of areas. Technik (elek) comes out of
   // no ground, a factory makes it from steel and gold (src/04e_stufen.js); a factory without an area makes «Güter»
@@ -88,7 +88,10 @@
   const MADE = { oel: 'oel', stahl: 'eisen', lux: 'gold' }, REST = ['eisen', 'gold', 'oel', 'eisen', 'gold'];
   // the area a raw material of the table becomes: what lies in no ground here (corn, fish, wood …) one of the three
   const areaOf = function (raw, h) { return RAW_GOOD[raw] ? MADE[RAW_GOOD[raw]] : REST[h % REST.length]; };
-  const GEN = ['oel', 'eisen', 'gold', 'eisen', 'oel', 'gold', 'eisen'];   // on maps without countries
+  // 28.12.2026 (Lenno: «Gold ein bisschen häufiger, Öl und Stahl ein bisschen seltener»): of the further areas of a country
+  // one in three with oil and one in five with steel is gold instead; what a country is known for stays
+  const scarce = function (raw, h) { return h && (raw === 'oel' ? h % 3 === 0 : raw === 'eisen' && h % 5 === 0) ? 'gold' : raw; };
+  const GEN = ['oel', 'eisen', 'gold', 'eisen', 'gold', 'oel', 'eisen'];   // on maps without countries
   // ---------- the areas ----------
   const hash = function (i) { let h = Math.imul((i + 0x9E3779B9) | 0, 0x85EBCA6B); h ^= h >>> 15; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 13; return h >>> 0; };
   const siteR = function (map, rich) { return Math.round((26 + 10 * rich) * map.S); };
@@ -133,7 +136,7 @@
         const e = def.list[c - 1], raws = G.COUNTRY_GOODS(e[0], e[1]), list = [];
         for (let j = 0; j < SL; j++) if (at[c * SL + j] >= 0) list.push(at[c * SL + j]);
         const share = area[c] / all, num = within(Math.round(Math.sqrt(share * 900)), 1, 9);
-        for (let i = 0; i < num; i++) spot(list, areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? GEN[(c + i) % GEN.length] : raws[i % raws.length], hash(c * 13 + i)), e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
+        for (let i = 0; i < num; i++) spot(list, scarce(areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? GEN[(c + i) % GEN.length] : raws[i % raws.length], hash(c * 13 + i)), i < raws.length ? 0 : hash(c * 41 + i)), e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
       }
       return;
     }
@@ -205,7 +208,7 @@
   // the material a thing is made of ('' none)
   G.matOf = function (type, cls) {
     if (type === UT.WARSHIP || type === 'tank') return 'stahl';
-    if (type === UT.SAM || type === UT.SILO || G.isPlane(type) || W_.arms[type]) return 'elek';
+    if (type === UT.SAM || type === UT.SILO) return 'elek';   // (28.12.2026, Lenno: planes and missiles «das ist einfach Geld»)
     return '';
   };
   // Price with material: from the own store it costs nothing more, the rest comes from the world market.
@@ -306,7 +309,6 @@
       // oil: what ships, tanks and planes burn; missing oil is bought, without gold everything crawls
       const burn = this.oilNeed(p).all * per;
       if (burn > 0) this.burnOil(p, burn);
-      { const k = this.airKeep(p) / 60; if (k > 0) this.spend(p, 'arms', Math.min(k, Math.max(0, p.gold))); }
       // what is over the room of the store is sold
       const st = bag(p), fl = flow(p);
       for (const k of STOCK) {
@@ -335,7 +337,7 @@
       bag(p)[good] += n; flow(p)[good] += n * 0.6; this.mkS[good] += n;
       return 0;
     }
-    const g = good === 'lux' ? n * 1.15 : n;
+    const g = good === 'lux' ? n * W_.lux : n;
     this.earn(p, good ? 'site' : 'fab', g);
     return g;
   };
@@ -433,21 +435,21 @@
         if (d.free) { this.dealDrop(d); this.deals.splice(i, 1); if (h && (a === h || b === h)) this.say((a === h ? 'Du musst ' + b.name : a.name + ' muss dir') + ' nichts mehr liefern', 'info'); continue; }
         d.until = T + W_.dealTicks;
       }
-      if (T % 50 === 6 || d.way === undefined) d.way = d.good === 'gold' ? 'bank' : this.dealWay(a, b);
+      if (T % 50 === 6 || d.way === undefined) d.way = d.good === 'gold' ? 'bank' : this.dealWay(a, b, null, d.good);
       if (!d.way) { d.rate = 0; continue; }                // no link (the ports are blockaded, the airfield is gone): it waits
       if (d.good === 'gold') { const n = Math.min(Math.max(0, a.gold), (a.income || 0) * G.HANDEL.tribute); this.spend(a, 'deal', n); this.earn(b, 'deal', n); d.sum += n; d.rate += (n * 60 - d.rate) * 0.05; continue; }
       const sa = bag(a), sb = bag(b), k = d.good, cb = this.storeOfGood(b, k);
       // as much a second as the seller makes, from what lies in its store; long partners pay a little more
-      let n = Math.min(sa[k] * 0.02, Math.max(1000 * W_.unit, flow(a)[k] / 30), (cb - sb[k]) * 0.2) * (d.way === 'luft' ? 0.5 : 1);
+      let n = Math.min(sa[k] * 0.02, Math.max(1000 * W_.unit, flow(a)[k] / 30), (cb - sb[k]) * 0.2);
       const price = d.free ? 0 : this.mkP[k] * (W_.deal + Math.min(0.15, (T - d.from) / 60000));
       if (n * price > b.gold * 0.1) n = b.gold * 0.1 / price;
       if (!(n > 1)) { d.rate *= 0.95; continue; }
-      // by air and with a person in it: the good is loaded and really flies over (28.12.2026, Lenno: «der soll auch Öl und
-      // so transportieren, ein Flugzeug»); it is there and paid when the plane lands. Among nations it goes over at once
-      if (d.way === 'luft' && (a.type === PT.HUMAN || b.type === PT.HUMAN)) {
+      // With a person in it the good really travels (28.12.2026, Lenno: «die gehen wirklich über die Schiffe, über diese
+      // Routen»): by ship, Technik also by plane; it is there and paid when it arrives. Among nations it goes over at once
+      if ((d.way === 'luft' || d.way === 'see') && (a.type === PT.HUMAN || b.type === PT.HUMAN)) {
         sa[k] -= n; d.load = (d.load || 0) + n;
         if (d.flyT === undefined) d.flyT = T + 60;   // (the first one waits for a load worth the way)
-        if (!(d.flyT > T) && this.dealFly(d, a, b)) d.flyT = T + G.HANDEL.airEvery;
+        if (!(d.flyT > T) && (d.way === 'luft' ? this.dealFly(d, a, b) : this.dealSail(d, a, b))) d.flyT = T + G.HANDEL.airEvery;
       } else { sa[k] -= n; sb[k] += n; this.spend(b, 'buy', n * price); this.earn(a, 'deal', n * price); }
       d.sum += n; d.rate += (n * 60 - d.rate) * 0.05;
     }
@@ -465,7 +467,7 @@
       const job = u ? this.prodOf(u) : 'raw', s = job === 'raw' ? G.siteAt(this.map, x, y) : null, m = this.fabMul(p) * this.railMul(p) * (s ? this.siteMul(p) * this.goodMul(p, s.good) : 1), rail = u ? this.railTargets(u).length : this.railGuess(p, type, tile).stations;
       if (job !== 'raw') return this.prodNet(p, job, lv, u.opt, u.lk) * (rail ? 1 : W_.noRail) / 60;
       let v = lv;
-      if (s) { const room = Math.max(0, s.rich * W_.siteLv - ((this.siteLv[s.id] | 0) - (u ? u.level : 0))), full = Math.min(lv, room); v = (full + (lv - full) / 2) * (W_.siteMul + W_.siteRich * (s.rich - 1)); if (s.good === 'lux') v *= 1.15; }
+      if (s) { const room = Math.max(0, s.rich * W_.siteLv - ((this.siteLv[s.id] | 0) - (u ? u.level : 0))), full = Math.min(lv, room); v = (full + (lv - full) / 2) * (W_.siteMul + W_.siteRich * (s.rich - 1)); if (s.good === 'lux') v *= W_.lux; }
       return v * W_.fab * m * (rail ? 1 : W_.noRail) / 60;
     }
     if (type === UT.PORT || (type === UT.SILO && cls === 1)) {
@@ -486,7 +488,7 @@
     const lose = Math.floor(u.level * W_.spoil);
     if (lose) { u.level -= lose; np.cnt[u.type] -= lose; if (u.type === UT.CITY) np.cityLv -= lose; if (u.ready) { if (u.type === UT.SAM) this.samSlots(u); else u.ready.length = Math.min(u.ready.length, u.level); } }
     u.still = this.ticks + W_.still; u.acc = 0;
-    u.mix = undefined; if (u.air) u.air = { 23: 0, 24: 0, 25: 0, 26: 0 };   // the planes on it are lost
+    u.mix = undefined; if (u.air) u.air = { 23: 0, 24: 0, 25: 0, 26: 0, 29: 0 };   // the planes on it are lost
     u.airOut = 0;
   };
 
@@ -607,14 +609,14 @@
 
   // ---------- planes that belong to an airfield ----------
   // u.air: how many stand on it, by type; u.airOut: how many are in the air
-  const AIR = [UT.FIGHTER, UT.BOMBER, UT.STEALTH, UT.RECON];
+  const AIR = [UT.FIGHTER, UT.CAS, UT.BOMBER, UT.STEALTH, UT.RECON];
   G.AIR_KINDS = AIR;
-  Game.prototype.hangar = function (u) { return u.air || (u.air = { 23: 0, 24: 0, 25: 0, 26: 0 }); };
+  Game.prototype.hangar = function (u) { return u.air || (u.air = { 23: 0, 24: 0, 25: 0, 26: 0, 29: 0 }); };
   Game.prototype.airSlots = function (u) { return u.type === UT.WARSHIP ? W_.cvSlots + (u.mk || 1) - 1 : W_.slots * u.level; };
   Game.prototype.airCount = function (u) { const a = this.hangar(u); let n = u.airOut | 0; for (const k of AIR) n += a[k]; return n; };
   Game.prototype.planeWhy = function (p, type) {
     if (AIR.indexOf(type) < 0) return 'Nicht möglich';
-    const need = type === UT.BOMBER ? 'luft4' : type === UT.STEALTH ? 'tarnb' : type === UT.RECON ? 'reco' : '';
+    const need = type === UT.BOMBER ? 'luft4' : type === UT.STEALTH ? 'tarnb' : type === UT.RECON ? 'reco' : type === UT.CAS ? 'erdk1' : '';
     return need && !this.has(p, need) && p.type === PT.HUMAN ? 'Braucht Forschung: ' + G.needName(this, need) : need && !this.has(p, need) ? 'Nicht möglich' : '';
   };
   Game.prototype.fieldBy = function (p, id) { for (const u of p.units) if (u.id === id && G.isField(u)) return u; return null; };
@@ -712,7 +714,7 @@
   // The flak stops everything that flies low and every plane; the missile defence what comes from above.
   Game.prototype.ecoCan = function (u, type) {
     if (u.cls) return type === UT.ATOM || (type === UT.HYDRO && this.has(u.owner, 'abm4')) || (type === UT.WARHEAD && this.has(u.owner, 'abm5'));
-    return type === UT.CRUISE || type === UT.BOMBER || type === UT.STEALTH || type === UT.RECON || G.LANG_WEAPON(type);
+    return type === UT.CRUISE || type === UT.BOMBER || type === UT.STEALTH || type === UT.RECON || type === UT.CAS || G.LANG_WEAPON(type);
   };
   // the share of its reach at which it sees a weapon of p
   Game.prototype.ecoSeen = function (type, p) {

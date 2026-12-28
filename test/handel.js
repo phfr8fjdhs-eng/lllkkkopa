@@ -36,6 +36,12 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
   g.removeUnit(s); run(g, 60); ok(!g.isShut(port) && b.shutK === 0, 'Schiff weg, Hafen offen');
   g.declareWar(a, b); ship(o, a, 150, 140, 0); ship(o, b, 146, 146, 1); g.blockTick(); ok(!g.isShut(port), 'eine stärkere Flotte des Besitzers hält ihn offen');
 }
+{ // ---------- oil really comes with the ship (28.12.2026)
+  const o = start(), g = o.g, a = o.me, b = o.foe; a.st.oel = 0; g.addDeal(b, a, 'oel'); let sea = 0, early = 0;
+  for (let i = 0; i < 1500 && a.st.oel < 1e5; i++) { b.st.oel = 5e7; g.tick(); if (g.units.some((u) => u.active && u.type === UT.TRADE && u.good === 'oel')) sea++; else if (!sea && a.st.oel > 1e5) early = 1; }
+  ok(sea > 5 && !early && a.st.oel >= 1e5, 'Öl fährt mit dem Schiff und liegt erst nach der Ankunft im Lager (' + sea / 10 + ' s unterwegs)');
+  a.st.oel = 0; for (let i = 0; i < 600 && !g.units.some((u) => u.active && u.good === 'oel'); i++) { b.st.oel = 5e7; g.tick(); } const u = g.units.find((v) => v.active && v.good === 'oel'); g.deals.length = 0; a.autoB = 0; for (const v of g.units.slice()) if (v.good === 'oel') g.removeUnit(v); a.st.oel = 0; for (let i = 0; i < 100; i++) g.tick(); ok(u && a.st.oel < 1e5, 'ist das Schiff weg, ist auch das Öl weg');
+}
 { // ---------- the sea lanes: destroyers lie in wait where his merchants pass
   const o = start(), g = o.g, a = o.me, b = o.foe, port = b.units.find((u) => u.type === UT.PORT);
   const boat = () => { const s = g.newUnit(UT.TRADE, b, port.water), W = g.W, x = port.water % W, y = (port.water / W) | 0, l = []; for (let i = 0; i <= 90; i++) { const t = (y - i) * W + Math.min(g.W - 4, x + Math.min(i, 12)); if (g.map.land[t]) break; l.push(t); } s.path = Int32Array.from(l); s.pi = 0; s.home = port.tile; s.dstPort = port; s.captured = false; s.gold = 4e6; s.kind = 0; s.hits = 1; g.addUnit(s); return s; };

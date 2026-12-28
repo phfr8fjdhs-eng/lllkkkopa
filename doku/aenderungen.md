@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Warthogs an die Front, Öl ist Unterhalt, Stahl ist Herstellung (28.12.2026, «Rework», Szenen 344 und 345)
+Lennos Worte stehen in `plan-9-angriff-abwehr-luft.md`, die Regeln in `welt.md`.
+- **A-10 Warthog** (`UT.CAS`, `src/04f_waffen.js`): ein Flugzeug wie die anderen. Man schickt zwei an eine Stelle der Front, sie kreisen dort 45 s, treffen Truppen, Panzer und Gräben und kommen zurück. Kanonen in der Nähe schiessen sie ab. Eine Forschung ohne Stufen. Weg sind die unsichtbaren A-10 als Zahl (`p.cas`) und die A-10C. Szene 308 zeigt sie jetzt auch so.
+- **Einsätze kosten kein Gold mehr**, nur Öl (`oilSortie`). Der Unterhalt eines Flugzeugs ist Öl pro Minute, je nach Modell (`keepOf`); der Hangar zeigt die Menge und was sie heute kostet (`oilGold`).
+- **Material** (`matOf`): Stahl für Schiffe und Panzer, Technik für Flugabwehr, Radar, Silo und Flugplatz, nichts für Flugzeuge und Raketen. Was eine Rakete oder ein Abwehrschuss in Gold kostet, bleibt.
+- **Verträge** (`dealSail`, `dealLand`): Mit einem Menschen fährt Öl und Stahl wirklich auf einem Frachter. Kapert ihn jemand, hat der die Ware. Flugzeuge bringen nur Technik.
+- **Gebiete auf der Erde:** Gold 97 statt 81, Öl 76 statt 89, Stahl 87 statt 95. Ein Gebiet bringt weniger Extrageld (`siteMul`, `siteRich`).
+- **Kriegswirtschaft** macht Flugzeuge und Raketen weiter billiger, auch ohne Material.
+- Ein Zeichenfehler (ein Bild lang ohne A-10) ist behoben (`show` in `src/06m_real.js`).
+
 ## Flugzeuge bringen Güter aus Verträgen (28.12.2026, «Rework», Szene 344)
 - Ein Vertrag geht mit jedem Land, dessen Flugplatz oder Stadt ein eigener Flugplatz erreicht, oder umgekehrt (`dealWay`). Vorher brauchten beide einen Flugplatz.
 - Ist ein Mensch dabei, fliegt die Ware wirklich (`dealFly`, alle 30 s ein Flugzeug pro Vertrag, `airEvery`): Sie liegt beim Verkäufer nicht mehr im Lager, kommt mit der Landung an und wird dann bezahlt. Zwischen Nationen geht sie wie bisher direkt hinüber, damit nicht hunderte Flugzeuge unterwegs sind. Es bleibt die halbe Menge eines Schiffs.

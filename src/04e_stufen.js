@@ -23,7 +23,7 @@
   //  {n: what the first level needs besides, or: only one of these, vs: what the line helps against, buy: where it is bought}]
   // Plan 8 (26.12.2026): the lines are the branches of one big tree now, five areas, each a screen of its own (src/07f_baum.js).
   const L_ = [
-    ['indu', 'Wirtschaft', 'Industrie', 'factory', 1, 0, 1, [['Dampf', 'Fabriken bringen 10 % mehr'], ['Fliessband', 'Fabriken bringen nochmals 10 % mehr'], ['Rüstungswerke', 'Fabriken 10 % mehr, Waffen brauchen 25 % weniger Material', ['indu']], ['Roboter', 'Fabriken bringen nochmals 10 % mehr'], ['Künstliche Intelligenz', 'Fabriken bringen nochmals 10 % mehr']]],
+    ['indu', 'Wirtschaft', 'Industrie', 'factory', 1, 0, 1, [['Dampf', 'Fabriken bringen 10 % mehr'], ['Fliessband', 'Fabriken bringen nochmals 10 % mehr'], ['Rüstungswerke', 'Fabriken 10 % mehr, Schiffe, Panzer und Abwehr brauchen 25 % weniger Material', ['indu']], ['Roboter', 'Fabriken bringen nochmals 10 % mehr'], ['Künstliche Intelligenz', 'Fabriken bringen nochmals 10 % mehr']]],
     ['bahn', 'Wirtschaft', 'Eisenbahn', 'net', 1, 0, 0.8, [['Stahlschienen', 'Züge bringen 8 % mehr'], ['Diesellok', 'Züge 8 % mehr, Truppen fahren auf Schienen schneller', ['heer2']], ['Güterzentrum', 'Züge bringen nochmals 8 % mehr'], ['Elektrolok', 'Züge bringen nochmals 8 % mehr'], ['Hochleistungsnetz', 'Züge bringen nochmals 8 % mehr']]],
     ['handel', 'Wirtschaft', 'Handel', 'port', 1, 0, 1, [['Handelsflotte', 'Häfen und Frachtflüge bringen 10 % mehr'], ['Container', 'Häfen und Frachtflüge nochmals 10 % mehr'], ['Freihandel', 'Häfen und Frachtflüge nochmals 10 % mehr'], ['Megafrachter', 'Häfen und Frachtflüge nochmals 10 % mehr'], ['Weltkonzern', 'Häfen und Frachtflüge nochmals 10 % mehr']]],
     ['stadt', 'Wirtschaft', 'Städte', 'city', 1, 0, 1, [['Strassennetz', 'Städte: 8 % mehr Steuern, 6 % mehr Platz für Truppen'], ['Infrastruktur', 'Dazu versorgen Städte im doppelten Umkreis', ['infra']], ['Hochhäuser', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz'], ['Metropole', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz'], ['Megacity', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz']]],
@@ -50,7 +50,7 @@
     // ---------- plan 8: the side branches ----------
     ['raff', 'Wirtschaft', 'Öl', 'gold', 2, 0, 0.7, [['Raffinerie', 'Fabriken in Ölgebieten bringen 25 % mehr'], ['Fracking', 'Nochmals 25 % mehr Öl']], { n: ['Lstoff1'], vs: 'Ölmangel im Krieg' }],
     ['huette', 'Wirtschaft', 'Stahl', 'gold', 2, 0, 0.7, [['Hochofen', 'Fabriken in Stahlgebieten bringen 25 % mehr'], ['Elektrostahl', 'Nochmals 25 % mehr Stahl']], { n: ['Lindu1'], vs: 'teure Schiffe und Panzer' }],
-    ['chip', 'Wirtschaft', 'Technik', 'gold', 3, 0, 0.8, [['Chipwerk', 'Fabriken machen 25 % mehr Technik'], ['Nanochips', 'Nochmals 25 % mehr Technik']], { n: ['Lindu2'], vs: 'teure Flugzeuge und Raketen' }],
+    ['chip', 'Wirtschaft', 'Technik', 'gold', 3, 0, 0.8, [['Chipwerk', 'Fabriken machen 25 % mehr Technik'], ['Nanochips', 'Nochmals 25 % mehr Technik']], { n: ['Lindu2'], vs: 'teure Flugabwehr und Silos' }],
     ['repar', 'Wirtschaft', 'Aufbau', 'hammer', 2, 0, 0.6, [['Bautrupps', 'Städte reparieren kostet nur die Hälfte'], ['Schnellgleise', 'Zerbombte Gleise fahren nach einem Drittel der Zeit wieder']], { n: ['Lstadt1'], vs: 'Bomben auf Städte und Gleise', buy: 'Reparieren: auf die Stadt klicken' }],
     ['wdoka', 'Wirtschaft', 'Weg der Wirtschaft', 'port', 3, 0, 1, [['Handelsmacht', 'Häfen, Frachtflüge und Verträge bringen 25 % mehr']], { n: ['Lhandel2'], or: 'wdok' }],
     ['wdokb', 'Wirtschaft', 'Weg der Wirtschaft', 'cruise', 3, 0, 1, [['Kriegswirtschaft', 'Waffen, Schiffe und Flugzeuge 15 % billiger, ein Angriff kostet 30 % weniger']], { n: ['Lindu2'], or: 'wdok' }],
@@ -59,7 +59,7 @@
     ['ldokb', 'Land', 'Weg des Heeres', 'defense', 2, 0, 1, [['Tiefe Stellungen', 'Du kannst 50 % mehr Gräben ziehen, zum halben Preis']], { n: ['Lwehr1'], or: 'ldok' }],
     ['aam', 'Luft', 'Luftkampf', 'recon', 2, 0, 1, [['AMRAAM', 'Jäger treffen 25 % weiter und gewinnen Luftkämpfe öfter'], ['Meteor', 'Nochmals 25 % weiter, noch besser im Luftkampf']], { vs: 'feindliche Jäger und Bomber' }],
     ['agm', 'Luft', 'Fernangriff', 'cruise', 2, 0, 1, [['SLAM-ER', 'Jäger schiessen Marschflugkörper auf Gebäude und kehren um: Ziel an Land anklicken'], ['JASSM', 'Schiessen aus 1.6-mal so grosser Entfernung, 30 % mehr Schaden'], ['JASSM-ER', 'Aus mehr als doppelter Entfernung, nochmals 30 % mehr Schaden']], { vs: 'Gebäude hinter der Front, schwächer als aus dem Silo', buy: 'Jäger am Flugplatz oder Träger' }],
-    ['erdk', 'Luft', 'Erdkampf', 'bomber', 2, 0, 1, [['A-10 Warthog', 'Kreist von selbst über deinen Angriffen: Truppen kommen besser durch'], ['A-10C', 'Trifft härter und geht halb so oft verloren']], { vs: 'Gräben und Panzer', buy: 'Fenster «Armee», braucht einen Flugplatz' }],
+    ['erdk', 'Luft', 'Erdkampf', 'bomber', 2, 0, 1.6, [['A-10 Warthog', 'A-10 kaufen: kreist über der Front, trifft Truppen und Panzer', ['erdk1']]], { vs: 'Truppen und Panzer an der Front', buy: 'Flugplatz' }],
     ['awacs', 'Luft', 'Fliegendes Radar', 'radar', 3, 0, 0.9, [['AWACS', 'Alle deine Flugzeuge haben 3 Punkte mehr Radar: Jets auf Patrouille finden Tarnflugzeuge früher']], { n: ['Lradar1'], vs: 'Tarnflugzeuge' }],
     ['tarnj', 'Luft', 'Tarnjäger', 'stealth', 4, 0, 1.2, [['Tarnkappe', 'Jäger ab der F-22 werden kaum gesehen']], { n: ['Ljaeger4'], vs: G.JAGD ? 'Flugabwehr und Jäger' : 'Flugabwehr' }],
     ['lwega', 'Luft', 'Weg der Luftwaffe', 'recon', 3, 0, 1, [['Lufthoheit', G.JAGD ? 'Jäger kosten 25 % weniger und gewinnen öfter' : 'Jäger kosten 25 % weniger']], { n: [G.JAGD ? 'Laam1' : 'Ljaeger2'], or: 'lweg' }],
@@ -186,10 +186,12 @@
   };
   // the model that is bought: the one asked for, if it is researched, else the newest
   Game.prototype.buyMk = function (p, type) { const b = this.bestMk(p, type); return want ? Math.min(want, b) : b; };
-  // What the planes of p cost a minute (gold), by their models; of one model alone: keepOf
-  Game.prototype.keepOf = function (type, mk) { return W_.plane[type] * G.mkCost(mk, type) * W_.keep; };
+  // What a plane of model mk burns a minute, in oil (28.12.2026, Lenno: «the upkeep is dear, by the oil price»; before, gold and
+  // oil): no gold for a flight nor for a plane that stands there. What that costs today: x the price of oil (oilGold)
+  Game.prototype.keepOf = function (type, mk) { return W_.plane[type] * G.mkCost(mk, type) * W_.oilAir; };
+  Game.prototype.oilGold = function (p, n) { return n * this.mkP.oel * this.buyAt(p); };
   Game.prototype.airKeep = function (p) {
-    let s = 0; if (p.type === PT.HUMAN && this.opts.infiniteGold) return 0;
+    let s = 0;
     for (const u of p.units) if (u.air && G.isField(u)) for (const k of G.AIR_KINDS) if (u.air[k] > 0) { const l = this.planesAt(u, k); for (let i = 1; i < 6; i++) if (l[i]) s += l[i] * this.keepOf(k, i); }
     return s;
   };

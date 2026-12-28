@@ -58,14 +58,14 @@
     if (mine.length) s += '<h3>Deine Verträge (' + mine.length + ' von 6)</h3>';
     for (const d of mine) {
       const sell = d.a === h.id, q = g.players[sell ? d.b : d.a];
-      s += '<div class="wr"><span>' + pic(d.good, 16) + G.goodName(d.good) + (sell ? ' an ' : ' von ') + esc(q.name) + (d.free ? ' (umsonst)' : '') + '</span>' + btn('end:' + d.id, 'Beenden') + '<small>' + (d.way === '' ? '<span class="neg">Steht still: ' + esc(g.noWay(h, q)) + '</span>' : (G.WAYS[d.way] ? 'Mit ' + G.WAYS[d.way][1] + ': ' : '') + fmt(d.rate) + ' pro Minute, bisher ' + fmt(d.sum) + (d.free ? ', noch ' + Math.ceil((d.until - g.ticks) / 600) + ' min' : '')) + '</small></div>';
+      s += '<div class="wr"><span>' + pic(d.good, 16) + G.goodName(d.good) + (sell ? ' an ' : ' von ') + esc(q.name) + (d.free ? ' (umsonst)' : '') + '</span>' + btn('end:' + d.id, 'Beenden') + '<small>' + (d.way === '' ? '<span class="neg">Steht still: ' + esc(g.noWay(h, q, d.good)) + '</span>' : (G.WAYS[d.way] ? 'Mit ' + G.WAYS[d.way][1] + ': ' : '') + fmt(d.rate) + ' pro Minute, bisher ' + fmt(d.sum) + (d.free ? ', noch ' + Math.ceil((d.until - g.ticks) / 600) + ' min' : '')) + '</small></div>';
     }
     const near = g.neighbors(h).ids, c = chosen(g, h, near), q = c[0], l = c[1]; if (!q) return s + '<p class="notes">Kein anderes Land mehr da.</p>';
     ways(g, h, l);
     const rank = function (o) { return (o === q ? 1e6 : 0) + (h.allies.has(o.id) ? 4000 : 0) + (g.atWar(h, o) ? 3000 : 0) + (mine.some(function (d) { return d.a === o.id || d.b === o.id; }) ? 2000 : 0) + (way.get(o.id) ? 1500 : 0) + (near.has(o.id) ? 1000 : 0) + 900 * o.tiles / g.map.landTiles; };
     const r = new Map(l.map(function (o) { return [o, rank(o)]; })); l.sort(function (a, b) { return r.get(b) - r.get(a) || a.id - b.id; });
     const show = all ? 60 : 9;
-    s += '<h3>1. Mit wem?</h3><p class="notes">Ein Vertrag braucht eine Verbindung: ' + G.ui.svg('port', 14) + ' Häfen in Reichweite, ' + G.ui.svg('factory', 14) + ' Fabriken nahe der gemeinsamen Grenze oder ' + G.ui.svg('airfield', 14) + ' einen Flugplatz, von dem ein Flugzeug das Land erreicht (halbe Menge). ' + linked(l) + '</p><div class="hdWho">' + l.slice(0, show).map(function (o) { const t = state(g, h, o); return '<button type="button" class="hdP" data-act="we:who:' + o.id + '" aria-pressed="' + (o === q) + '"><i style="background:' + o.css + '"></i><b>' + (o.flag ? G.flagOf(o.flag) + ' ' : '') + esc(o.name) + (way.get(o.id) ? '<span class="hdW" title="Verbindung: ' + G.WAYS[way.get(o.id)][1] + '">' + G.ui.svg(G.WAYS[way.get(o.id)][0], 14) + '</span>' : '') + '</b><small class="' + t[1] + '">' + t[0] + (near.has(o.id) && !t[1] ? ', Nachbar' : '') + '</small></button>'; }).join('') + '</div>' +
+    s += '<h3>1. Mit wem?</h3><p class="notes">Ein Vertrag braucht eine Verbindung: ' + G.ui.svg('port', 14) + ' Häfen in Reichweite, ' + G.ui.svg('factory', 14) + ' Fabriken nahe der gemeinsamen Grenze oder ' + G.ui.svg('airfield', 14) + ' einen Flugplatz, von dem ein Flugzeug das Land erreicht. Öl und Stahl kommen mit Schiff oder Bahn, Technik auch mit dem Flugzeug. ' + linked(l) + '</p><div class="hdWho">' + l.slice(0, show).map(function (o) { const t = state(g, h, o); return '<button type="button" class="hdP" data-act="we:who:' + o.id + '" aria-pressed="' + (o === q) + '"><i style="background:' + o.css + '"></i><b>' + (o.flag ? G.flagOf(o.flag) + ' ' : '') + esc(o.name) + (way.get(o.id) ? '<span class="hdW" title="Verbindung: ' + G.WAYS[way.get(o.id)][1] + '">' + G.ui.svg(G.WAYS[way.get(o.id)][0], 14) + '</span>' : '') + '</b><small class="' + t[1] + '">' + t[0] + (near.has(o.id) && !t[1] ? ', Nachbar' : '') + '</small></button>'; }).join('') + '</div>' +
       (l.length > 9 ? '<div class="wbtns">' + btn('more', all ? 'Weniger zeigen' : 'Alle ' + l.length + ' Länder zeigen') + '</div>' : '');
     s += '<h3>2. Was willst du von ' + esc(q.name) + '?</h3><div class="hdTabs">' + [['deal', 'Handeln'], ['send', 'Schicken'], ['press', 'Druck machen']].map(function (t) { return '<button type="button" data-act="we:tab:' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
     return s + (tab === 'deal' ? deal : tab === 'send' ? send : press)(g, h, q);
@@ -86,9 +86,8 @@
     const part = function (k, have) { return [10, 25, 50].map(function (n) { return btn('send:' + q.id + ':' + k + ':' + n / 100, n + ' % <small>' + fmt(have * n / 100) + '</small>', !!no || have < 10); }).join(''); };
     s += line('gold', 'Gold', 'Du hast ' + fmt(h.gold), part('gold', h.gold));
     for (const k of STOCK) s += line(k, G.GOOD[k].name, 'In deinem Lager ' + fmt(st[k] || 0) + ', bei ihm ' + fmt(q.st ? q.st[k] : 0), part(k, st[k] || 0));
-    const n = Math.floor(h.tank || 0), c = Math.floor(h.cas || 0);
+    const n = Math.floor(h.tank || 0);
     s += line('panzer', 'Panzer', 'Du hast ' + n, [1, 5].map(function (i) { return btn('send:' + q.id + ':tank:' + i, i + '', !!no || n < i); }).join(''));
-    if (c) s += line('panzer', 'A-10', 'Du hast ' + c, [1, 5].map(function (i) { return btn('send:' + q.id + ':cas:' + i, i + '', !!no || c < i); }).join(''));
     return s + '<p class="notes">Geschenke machen Freunde: wer dich mag, handelt mit dir und sagt eher ja zu einer Allianz. Seine Feinde merken es sich. Jäger und Bomber verschickst du im Fenster «Armee» mit «Verlegen».</p>';
   }
   function press(g, h, q) {

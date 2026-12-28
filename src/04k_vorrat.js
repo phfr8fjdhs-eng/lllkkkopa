@@ -24,10 +24,9 @@
   // What p burns a minute without a flight, and for what (one object, used again)
   const NEED = { base: 0, ship: 0, air: 0, tank: 0, all: 0 };
   Game.prototype.oilNeed = function (p) {
-    const k = this.has(p, 'sprit') ? 0.75 : 1, dry = this.dry(p); let ship = 0, air = 0;
+    const k = this.has(p, 'sprit') ? 0.75 : 1, dry = this.dry(p), air = this.airKeep(p); let ship = 0;
     for (const u of p.units) {
       if (u.type === UT.WARSHIP) ship += W_.ship[u.cls || 0] * (u.docked || dry ? W_.oilPort : W_.oilShip) * (u.cls === 2 ? W_.oilSub : 1);   // (a submarine waits on its post for little)
-      if (u.air) for (const t of G.AIR_KINDS) air += (u.air[t] | 0) * W_.plane[t] * W_.oilAir;
     }
     NEED.base = (p.income || 0) * 60 * W_.oilBase; NEED.ship = ship * k; NEED.air = air;
     NEED.tank = (p.tank || 0) * W_.tank * W_.oilTank * (p.out.length ? 2 : 0.3) * k; NEED.all = NEED.base + NEED.ship + NEED.air + NEED.tank;

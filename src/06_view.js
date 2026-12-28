@@ -31,6 +31,7 @@
     // «Langes Spiel»: missile defence, two interceptors on a launcher
     abm: 'M2.5 19.5h19V22h-19zM6.5 18V8.2L8.5 3l2 5.2V18zM13.5 18V8.2L15.5 3l2 5.2V18zM5 18l1.5-3.5V18zM12 18l1.5-3.5V18zM10.5 18v-3.5L12 18zM17.5 18v-3.5L19 18z',
     gun: 'M5 20h14v-2.4h-3l-1.4-4.2l6.6-7.6l-1.5-1.3l-6.2 7.1l-1-.7l5-7.6l-1.7-1.1l-5.6 8.6H7.6L5.4 17.6H3V20z',
+    cas: 'M12 1.500l1.200 2.500V9L23 10.500v3.500l-9.800-.200V15h2.200v5H13.200v-.500L13 21h4.500v2H6.500v-2H11l-.200-1.500v.500H8.600v-5h2.200v-1.200L1 14v-3.500L10.800 9V4z',
     jet: 'M12 2l1.5 5v4l7.5 6v2l-7.5-2.5V20l2.2 1.5V23L12 22l-3.7 1v-1.500L10.500 20v-3.500L3 19v-2l7.500-6V7z',
     sam: 'M2.5 19.5h19V22h-19zM4.5 19L7 16.2L17.6 5.6L21.5 3.5L19.4 7.4L8.8 18zM6.2 13.4l3.2-.8l-2 2.2zM10.6 17.8l.8-3.2l1.4 2z',
     factory: 'M2.5 21V10l5.2 3.4V10l5.2 3.4V3.5h3.6V12h5v9zM5.2 15.5V18h2.4v-2.5zM10.4 15.5V18h2.4v-2.5zM15.6 15.5V18H18v-2.5z',
@@ -5946,8 +5947,9 @@
       const zz = z * (g.S || 1), m = 46 * zz + 30;
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
-      if (u.type === UT.BOMBER || (u.type === UT.STEALTH && u.mk) || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10, mk: u.mk }); }
+      if (u.type === UT.BOMBER || (u.type === UT.STEALTH && u.mk) || u.type === UT.CAS || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10, mk: u.mk }); }
       if (u.job === 'cap' && u.loit > 0 && !u.dogE && G.Krieg) G.Krieg.support(ctx, g, u, fl, z, ox, oy, NOW, dpr);
+      if (fl.lap >= 0 && G.Krieg) G.Krieg.strafe(ctx, u, fl, z, ox, oy, NOW);
       RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
       return;
     }
@@ -6011,6 +6013,11 @@
     if (!g.jagd) for (const u of g.nukes) if (u.active && u.job === 'cap' && u.owner === h && !u.leg && !(u.delay > 0)) {   // a jet on patrol: how far its radar sees
       const r = g.radarOf(h, u.type, u.mk) * z, x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(150,215,255,0.7)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.07)'; ctx.fill();
+    }
+    let at = null; if (h.cnt[UT.CAS]) for (const u of g.nukes) if (u.active && u.type === UT.CAS && u.owner === h && !u.leg && !(u.delay > 0)) {   // A-10s: what they cover (a pair: one circle)
+      if (at && at.dx === u.dx && at.dy === u.dy && !at.leg) continue; at = u;
+      const r = g.casR() * z, x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.setLineDash(u.loit > 0 ? [] : [5, 6]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,196,92,.75)'; ctx.stroke();
     }
     const dash = function (x0, y0, x1, y1, col) { ctx.beginPath(); ctx.moveTo((x0 + 0.5) * z + ox, (y0 + 0.5) * z + oy); ctx.lineTo((x1 + 0.5) * z + ox, (y1 + 0.5) * z + oy); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke(); };
     for (const u of h.units) {
@@ -7514,7 +7521,7 @@
       dashRing(ctx, sx, sy, 13, REL.self, 0.9, now, 14, 1.5);
     }
     // the blast: white while you aim, yellow when it would hit an ally and break the alliance
-    const b = g.eco && a.type === UT.CLUSTER ? [g.cluR() * 0.6, g.cluR()] : blast(R, a.type) || [R.headIn, R.headOut];
+    const b = g.eco && (a.type === UT.CLUSTER || a.type === UT.CAS) ? [g.cluR() * 0.6, g.cluR()] : blast(R, a.type) || [R.headIn, R.headOut];
     let rgb = REL.aim;
     if (h) { const o = g.owner[a.tile]; if (o && o !== h.id && h.allies.has(o)) rgb = REL.ally; }
     if (!a.ok) rgb = '200,208,216';

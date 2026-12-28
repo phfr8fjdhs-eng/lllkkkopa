@@ -38,7 +38,7 @@
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
-  G.goodName = function (k) { return k === 'gold' ? 'Gold' : k === 'tank' ? 'Panzer' : k === 'cas' ? 'A-10' : G.GOOD[k].name; };
+  G.goodName = function (k) { return k === 'gold' ? 'Gold' : k === 'tank' ? 'Panzer' : G.GOOD[k].name; };
 
   // ---------- sending ----------
   Game.prototype.sendWhy = function (p, q) {
@@ -46,7 +46,7 @@
     if (this.atWar(p, q)) return 'Ihr seid im Krieg';
     return this.canTrade(p, q) ? '' : 'Handel gestoppt';
   };
-  // what: gold or a good (n: share of what p has), tank or cas (n pieces)
+  // what: gold or a good (n: share of what p has), tank (n pieces); planes: movePlane
   Game.prototype.send = function (p, q, what, n) {
     const why = this.sendWhy(p, q); if (why) return why;
     if (!(n > 0)) return 'Nicht möglich';
@@ -58,11 +58,11 @@
       const a = p.st, b = q.st, v = a && b ? Math.floor(Math.min(a[what] * Math.min(1, n), this.storeOfGood(q, what) - b[what])) : 0;
       if (v < 1) return a && b && a[what] >= 1 ? q.name + ' hat keinen Platz im Lager' : 'Dein Lager ist leer';
       a[what] -= v; b[what] += v; val = v * this.mkP[what]; text = G.GOOD[what].name + ' für ' + fmt(v);
-    } else if (what === 'tank' || what === 'cas') {
-      const room = what === 'tank' ? this.tankRoom(q) - (q.tank || 0) : this.casRoom(q) - (q.cas || 0), v = Math.floor(Math.min(n, p[what] || 0, room));
+    } else if (what === 'tank') {
+      const room = this.tankRoom(q) - (q.tank || 0), v = Math.floor(Math.min(n, p[what] || 0, room));
       if (v < 1) return (p[what] || 0) >= 1 ? q.name + ' hat keinen Platz dafür' : 'Du hast keine';
-      if (what === 'tank') { const k = Math.floor(q.tank || 0); q.tmk = Math.max(1, Math.round(((q.tmk || 1) * k + this.tankMk(p) * v) / (k + v))); }
-      p[what] -= v; q[what] = (q[what] || 0) + v; val = v * W_.tank; text = v + (what === 'tank' ? ' Panzer' : ' A-10');
+      { const k = Math.floor(q.tank || 0); q.tmk = Math.max(1, Math.round(((q.tmk || 1) * k + this.tankMk(p) * v) / (k + v))); }
+      p[what] -= v; q[what] = (q[what] || 0) + v; val = v * W_.tank; text = v + ' Panzer';
     } else return 'Nicht möglich';
     this.thank(q, p, val);
     if (q === this.human) this.say(p.name + ' schickt dir ' + text, 'good');
@@ -167,18 +167,19 @@
   // How goods get from a to b (27.12.2026, Lenno: a contract needs a link): 'see' a port of each on the same water, one
   // in reach of the other and not blockaded; 'bahn' neighbours whose factories lie near each other; 'luft' the airfield
   // of one reaches an airfield or a town of the other (28.12.2026, Lenno: «wenn ein Flugzeug das erreichen kann, kann man
-  // Verträge machen»; half as much). '' no way.
+  // Verträge machen»; Technik only, oil and steel are too heavy). '' no way.
   const ends = function (g, p) {
     const l = { see: [], fab: [], luft: [], town: [] };
     for (const u of p.units) if (u.active && u.built) { if (u.type === UT.PORT) { if (!g.isShut(u)) l.see.push(u); } else if (u.type === UT.FACTORY) l.fab.push(u); else if (u.type === UT.SILO && u.cls === 1) l.luft.push(u); else if (u.type === UT.CITY) l.town.push(u); }
     return l;
   };
   const within2 = function (A, B, r) { for (const u of A) for (const v of B) { const d = r(u, v); if ((u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y) <= d * d) return true; } return false; };
-  Game.prototype.dealWay = function (a, b, mine) {
+  Game.prototype.dealWay = function (a, b, mine, good) {
     const g = this, A = mine || ends(this, a), B = ends(this, b), wc = this.map.wcomp, s = this.S * (this.reach || 1);
     const sea = function (u) { return (g.hafen ? g.portRange(u.level, g.shipTop(u.level)) : 1e9) * s; };
     if (A.fab.length && B.fab.length && this.neighbors(a).ids.has(b.id) && within2(A.fab, B.fab, function () { return g.R.rail * H_.railWay; })) return 'bahn';
     if (within2(A.see, B.see, function (u, v) { return wc[u.water] === wc[v.water] ? Math.max(sea(u), sea(v)) : -0.1; })) return 'see';
+    if (good === 'oel' || good === 'stahl') return '';   // (28.12.2026, Lenno: planes bring goods and Technik, no oil)
     const air = function () { return G.LANG.cargoR * s; };
     return within2(A.luft, B.luft, air) || within2(A.luft, B.town, air) || within2(B.luft, A.town, air) ? 'luft' : '';
   };
@@ -198,17 +199,44 @@
     u.prog += u.speed / u.dist;
     if (u.prog < 1) { u.x = u.sx + (u.dx - u.sx) * u.prog; u.y = u.sy + (u.dy - u.sy) * u.prog; return; }
     u.x = u.dx; u.y = u.dy; this.removeUnit(u);
-    const a = u.owner, b = this.players[u.tid], k = u.good, back = !b || !b.alive || this.atWar(a, b);
+    this.unload(u, u.owner, u.dx, u.dy);
+  };
+  // What u carries for a contract is there: into the store of the buyer, who pays; at war by now it stays with the seller a
+  Game.prototype.unload = function (u, a, x, y) {
+    const b = this.players[u.tid], k = u.good, back = !b || !b.alive || this.atWar(a, b);
     const to = back ? a : b; if (!to.alive) return;
     const n = Math.min(u.load, Math.max(0, this.storeOfGood(to, k) - (to.st ? to.st[k] : 0))); if (!to.st) return;
     to.st[k] += n; if (back) return; if (u.load > n && a.st) a.st[k] += u.load - n;   // (no room: it takes the rest home)
     if (!u.pr || !(n > 0)) return;
     const pay = Math.min(Math.max(0, b.gold), n * this.mkP[k] * u.pr); this.spend(b, 'buy', pay); this.earn(a, 'deal', pay);
-    const h = this.human; if (h && (a === h || b === h)) this.fx.push({ k: 'coin', x: u.dx, y: u.dy, gx: u.dx, gy: u.dy, t: this.ticks, mine: true, amt: Math.round(pay) });
+    const h = this.human; if (h && (a === h || b === h)) this.fx.push({ k: 'coin', x: x, y: y, gx: x, gy: y, t: this.ticks, mine: true, amt: Math.round(pay) });
   };
-  G.wayEnds = ends; G.WAYS = { see: ['port', 'Schiff'], bahn: ['factory', 'Bahn'], luft: ['airfield', 'Flugzeug, halbe Menge'] };
+  // The ship of contract d: from the port of a to the nearest one of b on the same water, open and in reach. Enemies of
+  // the two can take it on its way like any merchant; then what it carries is theirs
+  Game.prototype.dealSail = function (d, a, b) {
+    const A = ends(this, a).see, B = ends(this, b).see, wc = this.map.wcomp, s = this.S * (this.reach || 1), g = this; let x = null, y = null, bd = Infinity;
+    const sea = function (u) { return (g.hafen ? g.portRange(u.level, g.shipTop(u.level)) : 1e9) * s; };
+    for (const u of A) for (const v of B) { if (wc[u.water] !== wc[v.water]) continue; const q = Math.hypot(u.x - v.x, u.y - v.y); if (q < bd && q <= Math.max(sea(u), sea(v))) { bd = q; x = u; y = v; } }
+    if (!x) return false;
+    const key = x.water * this.N + y.water, path = this.pathCache.get(key);
+    if (!path) {
+      if (path === undefined && this.pathQ.length < 12) { this.pathCache.set(key, null); this.requestPath(x.water, y.water, (w) => { if (w) this.pathCache.set(key, w); else this.pathCache.delete(key); }, false, true); }
+      return false;
+    }
+    const u = this.newUnit(UT.TRADE, a, x.water); u.path = path; u.pi = 0; u.home = x.tile; u.dstPort = y; u.captured = false; u.gold = 0; u.hits = 1;
+    u.kind = d.load > 4e6 ? 2 : d.load > 1e6 ? 1 : 0; if (this.hafen) u.hits = G.HAFEN.ships[u.kind].hits;
+    u.good = d.good; u.load = Math.round(d.load); u.deal = d.id; u.tid = b.id; u.pr = d.free ? 0 : W_.deal + Math.min(0.15, (this.ticks - d.from) / 60000); d.load = 0; this.addUnit(u); return true;
+  };
+  Game.prototype.dealLand = function (u, port) {
+    const p = u.owner, h = this.human; this.removeUnit(u);
+    if (!u.captured) { this.unload(u, p, port.x, port.y); return; }
+    if (p.st) p.st[u.good] = Math.max(p.st[u.good], Math.min(this.storeOfGood(p, u.good), p.st[u.good] + u.load));
+    if (p === h) this.say('Gekapertes Schiff bringt ' + fmt(u.load) + ' ' + G.goodName(u.good), 'good');
+  };
+  G.wayEnds = ends; G.WAYS = { see: ['port', 'Schiff'], bahn: ['factory', 'Bahn'], luft: ['airfield', 'Flugzeug, nur Technik'] };
   // what would link them, in one line
-  Game.prototype.noWay = function (p, q) {
+  Game.prototype.noWay = function (p, q, good) {
+    if ((good === 'oel' || good === 'stahl') && this.dealWay(p, q)) return G.GOOD[good].name + ' kommt nur mit Schiff oder Bahn';
     const A = ends(this, p), B = ends(this, q), near = this.neighbors(p).ids.has(q.id);
     if (p.shutK >= 1) return 'Deine Häfen sind blockiert';
     if (q.shutK >= 1) return 'Die Häfen von ' + q.name + ' sind blockiert';
@@ -369,7 +397,7 @@
   Game.prototype.homeMul = function (p) { return (1 - H_.tired * (p.tireN || 0) / 100) * (p.kw ? 1 - H_.kw.less : 1); };
   Game.prototype.ecoRate = function (p) { const b = this.baseRate(p); return b + (rate0.call(this, p) - b) * this.homeMul(p); };
   Game.prototype.ecoWarCost = function (troops, t, a) { return cost0.call(this, troops, t, a) * (a.kw ? H_.kw.war : 1) * (lv(this, a, 'wdokb') ? 0.7 : 1); };
-  Game.prototype.ecoBase = function (p, type, cls, i) { const c = base0.call(this, p, type, cls, i); return p.kw && G.matOf(type, cls) ? Math.round(c * H_.kw.arms) : c; };
+  Game.prototype.ecoBase = function (p, type, cls, i) { const c = base0.call(this, p, type, cls, i); return p.kw && (G.matOf(type, cls) || G.isPlane(type) || G.WELT.arms[type]) ? Math.round(c * H_.kw.arms) : c; };
   Game.prototype.earn = function (p, k, n) { earn0.call(this, p, k, p.kw && n > 0 && (k === 'fab' || k === 'prod' || k === 'site') ? n * (1 - H_.kw.less) : n); };
   Game.prototype.warEco = function (p, on) {
     on = on ? 1 : 0; if ((p.kw || 0) === on) return '';
@@ -408,7 +436,7 @@
   };
   Game.prototype.dealWhy = function (p, q, good, sell) {
     const why = contr0.call(this, p, q, good, sell);
-    return why || (this.eco && !this.dealWay(p, q) ? this.noWay(p, q) : '');
+    return why || (this.eco && !this.dealWay(p, q, null, good) ? this.noWay(p, q, good) : '');
   };
   Game.prototype.ecoExec = function (p, c, q) {
     switch (c.k) {

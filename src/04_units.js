@@ -761,6 +761,7 @@
     const sp = this.hafen ? G.HAFEN.ships[u.kind || 0].speed : 1;      // larger merchants are slower
     if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceTrade * sp); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     if (u.wait || (u.captured && (!d.active || d.owner !== p))) return;   // its new course is still being worked out
+    if (u.load) { this.dealLand(u, d); return; }   // the oil or steel of a contract (src/04h_handel.js)
     const q = d.owner, h = this.human;
     if (this.eco) this.earn(p, 'sea', u.gold); else p.gold += u.gold;
     this.tradePaid = (this.tradePaid || 0) + u.gold;
@@ -1464,7 +1465,7 @@
     return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p, u.owner) : 0;
   };
   // its circles, the widest first, each with what it stops: [{ r, types }]; empty: it can not stop anything yet
-  const SAM_VS2 = [UT.CRUISE, UT.BOMBER, UT.FIGHTER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
+  const SAM_VS2 = [UT.CRUISE, UT.BOMBER, UT.FIGHTER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON, UT.CAS];
   const SAM_VS = [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
   Game.prototype.samZones = function (u, p) {
     const out = [];
@@ -1560,7 +1561,7 @@
     else if (ty === UT.WARSHIP) this.tickWarship(u);
     else if (ty === UT.SHELL) this.tickShell(u);
     else if (ty === UT.SAMM) this.tickSamMissile(u);
-    else if (ty >= UT.BOMBER && ty <= UT.FIGHTER) this.tickPlane(u);
+    else if (G.isPlane(ty)) this.tickPlane(u);
     else if (ty === UT.MINE) this.tickMine(u);
     else if (ty === UT.CARGO) this.tickCargo(u);
     else this.tickNuke(u);

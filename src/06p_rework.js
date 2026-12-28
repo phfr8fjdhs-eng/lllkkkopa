@@ -145,10 +145,10 @@
   // the picture of a model for the windows (nose up), w pixels wide: an <img>; '' where there is none
   const ART = { jaeger: 'fighter', bomber: 'bomber', tarnb: 'stealth' }, HULL = { zerst: 'war0', schlacht: 'war1', uboot: 'war2', traeger: 'war3', wtower: 'war4' }, PIC = new Map();
   W.pic = function (line, mk, p, w) {
-    const ship = HULL[line], k = ship ? O.model(ship, mk) : (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
+    const ship = HULL[line], k = ship ? O.model(ship, mk) : line === 'cas' ? line : (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
     const id = k + ownKey(p); let u = PIC.get(id);
     if (!u) {
-      const q = O.unit(k, ship ? -Math.PI / 5 : -Math.PI / 2, !ship), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ship ? Math.round(O.UNITS[k] * 0.92) : ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
+      const q = O.unit(k, ship ? -Math.PI / 5 : -Math.PI / 2, !ship), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ship ? Math.round(O.UNITS[k] * 0.92) : ART[line] === 'fighter' ? 48 : line === 'cas' ? 56 : 108; m.width = m.height = n;
       m.getContext('2d').drawImage(cv, Math.round((n - q.w) / 2), Math.round((n - q.h) / 2)); if (PIC.size > 60) PIC.clear(); PIC.set(id, u = m.toDataURL());
     }
     return '<img class="mpic" alt="" width="' + w + '" height="' + w + '" src="' + u + '">';
@@ -169,7 +169,7 @@
   // pictures. Kept per kind, colour and one of 32 directions.
   // (27.12.2026: together with the buildings and later, G.PixWorld.modelBlend)
   W.model = 0; const farOf = function () { return W.model; };
-  const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; }
+  const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; PL[UT.CAS] = 'cas'; }
   // far out: the signs of src/06w_einheiten.js, al: how much of them (they fade into the pictures)
   function sign(ctx, kind, p, x, y, a, dpr, al) { const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * al; G.UnitSign(ctx, kind, p, x, y, a, dpr); ctx.globalAlpha = g0; }
 

@@ -135,7 +135,7 @@
   // Every field with four fighters or more keeps a pair over the heaviest fighting in reach; with interceptors (game.jagd) else half way to the enemy's field
   A.airOrders = function () {
     const g = this.g, p = this.p, foes = g.warsOf(p).filter(function (q) { return q.type !== PT.BOT; });
-    if (foes.length) this.hitFront();
+    if (foes.length) { this.hitFront(); this.warthogs(); }
     for (const f of p.units) {
       if (!G.isField(f) || !f.built) continue;
       if (!foes.length || !f.air || (f.air[UT.FIGHTER] | 0) + (f.airOut | 0) < 4) { if (f.post >= 0) g.setPost(p, f, -1); continue; }
@@ -149,7 +149,7 @@
         if (b) { const k = Math.min(0.5, 0.85 * r / Math.max(1, Math.sqrt(bd))); x = Math.round(f.x + (b.x - f.x) * k); y = Math.round(f.y + (b.y - f.y) * k); }
       }
       // stealth planes against it and no satellite: a jet with its radar over the town nearest to the field, now and then
-      if (x < 0 && !g.jagd && !p.sat && p.gold > G.WAFFEN.shot * 40 && g.ticks > (f.eyeT || 0) && foes.some(function (q) { return q.units.some(function (v) { return v.air && v.air[UT.STEALTH] > 0; }); })) {
+      if (x < 0 && !g.jagd && !p.sat && g.oilOk(p, W_.oilSortie * 4) && g.ticks > (f.eyeT || 0) && foes.some(function (q) { return q.units.some(function (v) { return v.air && v.air[UT.STEALTH] > 0; }); })) {
         let bd = r * r, b = null; for (const u of p.units) if (u.type === UT.CITY && u.built) { const d = (u.x - f.x) * (u.x - f.x) + (u.y - f.y) * (u.y - f.y); if (d < bd) { bd = d; b = u; } }
         if (b) { f.eyeT = g.ticks + 1800; x = Math.round(b.x); y = Math.round(b.y); }
       }
@@ -166,6 +166,13 @@
     if (!at) return;
     if (at.cx !== undefined && p.gold > g.ecoCost(p, UT.CLUSTER) * 3) { const t = Math.round(at.cy) * g.W + Math.round(at.cx); if (g.map.land[t] && g.build(p, UT.CLUSTER, t, 0)) return; }
     if (at.dep >= 0 && !(at.cutT > T) && g.has(p, 'rak1') && p.gold > g.cost(p, UT.CRUISE) * 3) g.build(p, UT.CRUISE, at.dep, 0);
+  };
+  // A-10s over the heaviest fighting of a war, a pair now and then
+  A.warthogs = function () {
+    const g = this.g, p = this.p, T = g.ticks; if (T < (this.casT || 0)) return; this.casT = T + 400 + g.rng.int(0, 300);
+    if (!p.units.some(function (u) { return u.air && u.air[UT.CAS] > 1 && G.isField(u); })) return;
+    let best = null; for (const l of [p.out, p.inc]) for (const at of l) if (at.active && at.cx !== undefined && (l === p.out ? g.players[at.tid] : at.a).type !== PT.BOT && (!best || at.troops > best.troops)) best = at;
+    if (best) { const t = Math.round(best.cy) * g.W + Math.round(best.cx); if (g.map.land[t]) g.build(p, UT.CAS, t, 0); }
   };
   // ---------- spending ----------
   A.siteList = function () {
@@ -195,14 +202,14 @@
     const share = war ? P_.war : min < 8 ? P_.arms[0] : P_.arms[0] + (P_.arms[1] - P_.arms[0]) * within((min - 8) / 12, 0, 1) + (P_.arms[2] - P_.arms[1]) * within((min - 20) / 25, 0, 1);
     this.armsG = Math.min(Math.max(p.gold, 0) * 0.9, this.armsG + inc * share * (T - this.planT) / 600); this.planT = T;
     const by = { city: [], fab: [], port: [], silo: [], field: [], flak: [], abm: [], radar: [], gun: [] }, sea = [], ships = [0, 0, 0, 0, 0, 0];
-    let planes = [0, 0, 0], room = null, afloat = 0;
+    let planes = [0, 0, 0, 0], room = null, afloat = 0;
     for (const u of p.units) {
       if (u.type === UT.CITY) by.city.push(u); else if (u.type === UT.FACTORY) by.fab.push(u);
       else if (u.type === UT.PORT) { by.port.push(u); if (u.built && G.seaPort(g, u)) sea.push(u); }
       else if (u.type === UT.SILO) (u.cls ? by.field : by.silo).push(u);
       else if (u.type === UT.SAM) (u.cls === 1 ? by.abm : u.cls === 2 ? by.radar : u.cls === 3 ? by.gun : by.flak).push(u);
       else if (u.type === UT.WARSHIP) { ships[u.cls || 0]++; afloat++; }
-      if (u.air) { planes[0] += u.air[26]; planes[1] += u.air[23]; planes[2] += u.air[24]; }
+      if (u.air) { planes[0] += u.air[26]; planes[1] += u.air[23]; planes[2] += u.air[24]; planes[3] += u.air[29] | 0; }
       if (G.isField(u) && !room && g.airCount(u) < g.airSlots(u)) room = u;
     }
     const lv = function (l) { let n = 0; for (const u of l) n += u.level; return n; };
@@ -257,10 +264,9 @@
     if (by.radar.length < 2 && g.has(p, 'auf1')) add('radar', by.radar.length, W_.radar, function () { const t = self.guardTile(by.radar); return t >= 0 && !!g.build(p, UT.SAM, t, 2); });
     if (room) {
       const buy = function (k, n, type) { if (!g.planeWhy(p, type)) add(k, n, g.ecoCost(p, type), function () { return g.buyPlane(p, room.id, type) === ''; }); };
-      buy('fighter', planes[0] * (g.jagd ? 0.7 : 1), UT.FIGHTER); buy('bomber', planes[1], UT.BOMBER); buy('stealth', planes[2] * 2, UT.STEALTH);
+      buy('fighter', planes[0] * (g.jagd ? 0.7 : 1), UT.FIGHTER); buy('bomber', planes[1], UT.BOMBER); buy('stealth', planes[2] * 2, UT.STEALTH); buy('cas', planes[3], UT.CAS);
     }
     if (by.fab.length && (p.tank || 0) + 1 <= g.tankRoom(p)) add('tank', (p.tank || 0) * 0.5, g.ecoPrice(p, W_.tank * G.mkCost(g.bestMk(p, 'tank'), 'tank'), 'stahl'), function () { return g.buyTanks(p, 1) === ''; });
-    if (g.lineLv(p, 'erdk') && (p.cas || 0) + 1 <= g.casRoom(p)) add('cas', (p.cas || 0) * 0.5, g.casCost(p), function () { return g.buyCas(p, 1) === ''; });
     if (sea.length && g.berths(p) > 0) {
       this.fitOut(ships);
       const ship = function (k, cls, n, tech) { if (!tech || g.has(p, tech)) add(k, n, g.ecoCost(p, UT.WARSHIP, cls), function () { return !!g.build(p, UT.WARSHIP, r.pick(sea).water, cls); }); };

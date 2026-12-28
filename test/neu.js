@@ -10,7 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  344: (g, s) => { for (const u of g.units) if (u.type === UT.CARGO && u.load > 0 && u.good === 'oel' && u.tid === g.human.id) s.f = u.load; if (s.f) s.st = Math.max(s.st || 0, g.human.st.oel); return !!s.f && g.deals.length > 0 && g.deals[0].way === 'luft' && s.st > 2e5; },
+  345: (g, s) => { for (const u of g.nukes) if (u.type === UT.CAS && u.loit > 0) s.up = 1; for (const f of g.fx) if (f.k === 'crash' && f.t === UT.CAS) s.down = 1; const f = g.lv.foes[0]; if (f.tank < 11.5 && f.tank > 0) s.tank = 1; return !!(s.up && s.down && s.tank); },
+  344: (g, s) => { for (const u of g.units) if (u.load > 0 && u.tid === g.human.id) s[u.type + u.good] = 1; return !!(s[UT.TRADE + 'oel'] && s[UT.CARGO + 'elek'] && !s[UT.CARGO + 'oel']) && g.human.st.oel > 1e5 && g.human.st.elek > 1e5; },
   343: (g, s) => { for (const u of g.nukes || []) { if (u.w === 1) s.sea = 1; if (u.w === 3) s.land = 1; if (u.job === 'cap' && u.loit > 0) s.cap = 1; if (u.lit) s.lit = 1; if (u.type === UT.FIGHTER && (u.dogE || u.auto)) s.bad = 1; } return !!(s.sea && s.land && s.cap && s.lit && !s.bad); },
   342: (g, s) => { for (const f of g.fx) if (f.k === 'pop') s.c = 1; for (const u of g.nukes) if (u.type === UT.STEALTH) s.p = 1; return !!(s.p && s.c); },
   341: (g) => g.attacks.some((a) => a.active && a.tid === g.human.id && a.cutT > g.ticks && a.sv < 0.5),

@@ -136,7 +136,7 @@
   }
   const FROM = { oel: 'Fabrik in einem Öl-Gebiet', stahl: 'Fabrik in einem Stahl-Gebiet', lux: 'Fabrik in einem Gold-Gebiet', elek: 'Fabrik mit dem Produkt Technik, aus Stahl und Gold' };
   // what is made with it, as examples for the page: [name, type, class]
-  const MADE = { stahl: [['Zerstörer', UT.WARSHIP, 0], ['Schlachtschiff', UT.WARSHIP, 1], ['Träger', UT.WARSHIP, 3], ['Panzer', 'tank']], elek: [['Flugabwehr', UT.SAM, 0], ['Flugplatz', UT.SILO, 1], ['Jäger', UT.FIGHTER], ['Marschflugkörper', UT.CRUISE]] };
+  const MADE = { stahl: [['Zerstörer', UT.WARSHIP, 0], ['Schlachtschiff', UT.WARSHIP, 1], ['Träger', UT.WARSHIP, 3], ['Panzer', 'tank']], elek: [['Flugabwehr', UT.SAM, 0], ['Radar', UT.SAM, 2], ['Flugplatz', UT.SILO, 1], ['Silo', UT.SILO, 0]] };
   const needOf = function (g, h, type, cls) { return g.matNeed(h, type === 'tank' ? G.WELT.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank') : g.ecoBase(h, type, cls)); };
   // the material a thing needs, for the build bar (src/07_ui.js): { k: good, n: how much, ok: is it in the store }. A plane that
   // stands ready needs only the oil for its flight
@@ -151,7 +151,7 @@
     for (const u of h.units) if (u.type === UT.FACTORY && u.built) { const k = g.goodOf(u) || 'ware', e = by[k] || (by[k] = [0, 0]); e[0]++; e[1] += u.level; if (k === 'elek' && u.lk === 3) mates++; }
     const free = {}; for (const x of g.map.sites) if (g.owner[x.t] === h.id && !(g.siteLv[x.id] > 0)) free[x.good] = (free[x.good] | 0) + 1;
     const sg = function (k) { return '<span class="gi">' + icon(k, 18) + '</span>'; };
-    let s = '<div class="gFlow">' + sg('stahl') + 'Stahl <i>+</i> ' + sg('lux') + 'Gold <i>→</i> ' + sg('elek') + '<b>Technik</b></div><p class="notes"><b>Öl</b> brauchst du laufend, sonst bleibt alles stehen. <b>Stahl</b> und <b>Technik</b> brauchst du, um etwas herzustellen. Du bekommst sie von Fabriken in Gebieten, aus Verträgen oder vom Weltmarkt.</p>';
+    let s = '<div class="gFlow">' + sg('stahl') + 'Stahl <i>+</i> ' + sg('lux') + 'Gold <i>→</i> ' + sg('elek') + '<b>Technik</b></div><p class="notes"><b>Öl</b> brauchst du laufend, sonst bleibt alles stehen. <b>Stahl</b> brauchst du für Schiffe und Panzer, <b>Technik</b> für Flugabwehr, Radar, Silos und Flugplätze. Flugzeuge und Raketen kosten nur Geld. Du bekommst sie von Fabriken in Gebieten, aus Verträgen oder vom Weltmarkt.</p>';
     s += '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen <small>aus: ohne Material kannst du nicht bauen</small></label>';
     for (const k of G.GOODS.concat(['ware'])) {
       const d = G.GOOD[k], stock = STOCK.indexOf(k) >= 0, n = by[k], x = '<small class="notes">' + (n ? n[0] + (n[0] === 1 ? ' Fabrik' : ' Fabriken') + ' mit ' + n[1] + ' Stufen' + (k === 'elek' ? ', davon ' + mates + ' verknüpft' : '') : k === 'ware' ? 'Keine Fabrik macht Güter' : 'Noch keine: ' + FROM[k]) + (free[k] ? ' · ' + free[k] + (free[k] === 1 ? ' freies Gebiet' : ' freie Gebiete') + ' in deinem Land' : '') + '</small>';
@@ -172,8 +172,8 @@
     }
     return s;
   }
-  const PLN = {}; PLN[UT.FIGHTER] = ['recon', 'Holt Flugzeuge herunter, trifft Ziele nahe der Küste und Grenze']; PLN[UT.BOMBER] = ['bomber', 'Bomben auch tief im Land, braucht freien Himmel']; PLN[UT.STEALTH] = ['stealth', 'Die Flugabwehr sieht ihn erst spät']; PLN[UT.RECON] = ['recon', 'Deckt ein Gebiet auf'];
-  const NAME = {}; NAME[UT.FIGHTER] = 'Jäger'; NAME[UT.BOMBER] = 'Bomber'; NAME[UT.STEALTH] = 'Tarnflugzeug'; NAME[UT.RECON] = 'Aufklärer';
+  const PLN = {}; PLN[UT.FIGHTER] = ['recon', 'Holt Flugzeuge herunter, trifft Ziele nahe der Küste und Grenze']; PLN[UT.BOMBER] = ['bomber', 'Bomben auch tief im Land, braucht freien Himmel']; PLN[UT.STEALTH] = ['stealth', 'Die Flugabwehr sieht ihn erst spät']; PLN[UT.RECON] = ['recon', 'Deckt ein Gebiet auf']; PLN[UT.CAS] = ['bomber', 'Zwei kreisen 45 Sekunden über der Stelle: treffen Truppen, Panzer und Gräben'];
+  const NAME = {}; NAME[UT.FIGHTER] = 'Jäger'; NAME[UT.BOMBER] = 'Bomber'; NAME[UT.STEALTH] = 'Tarnflugzeug'; NAME[UT.RECON] = 'Aufklärer'; NAME[UT.CAS] = 'A-10 Warthog';
   // ---------- hangar (27.12.2026, Lenno: which jet stands where, which one flies, moving them) ----------
   const fieldsOf = function (h) { return h.units.filter(G.isField).sort(function (a, b) { return (a.type === UT.WARSHIP) - (b.type === UT.WARSHIP) || a.id - b.id; }); };
   const fieldName = function (h, u) { const sea = u.type === UT.WARSHIP; let n = 0; for (const v of fieldsOf(h)) if ((v.type === UT.WARSHIP) === sea) { n++; if (v === u) break; } return (sea ? 'Träger ' : 'Flugplatz ') + n; };
@@ -194,6 +194,8 @@
     return '<div class="wbox"><div class="whd">' + sv('airfield') + 'Fracht <small>ca. +' + fmt(e.gold) + '/min</small></div><div class="wr"><span>Bahn</span><b class="' + (e.rail ? 'pos' : 'neg') + '">' + (e.rail ? 'verbunden, bringt mehr Fracht' : 'nicht verbunden: bau eine Fabrik in der Nähe') + '</b></div>' +
       '<div class="wr"><span>Verträge möglich mit</span><b>' + (n ? esc(e.who.slice(0, 4).join(', ')) + (n > 4 ? ' und ' + (n - 4) + ' weiteren' : '') : 'niemandem, kein Land in Reichweite') + '</b></div></div>';
   }
+  // what planes burn a minute, and what that oil costs today
+  const keep = function (g, h, n) { return 'braucht ' + fmt(n) + ' Öl pro Minute (heute ' + fmt(g.oilGold(h, n)) + ' Gold)'; };
   // radar and stealth of a model (G.WAFFEN.eye), as numbers from 0 to 10
   const eye = function (k, m) { const e = G.planeEye(k, m); return e ? ' · Radar ' + e[0] + ' · Tarnung ' + e[1] : ''; };
   function field(g, h, u) {
@@ -202,7 +204,7 @@
       const l = g.planesAt(u, k), ln = G.modelLine(k), best = g.bestMk(h, k);
       for (let m = 5; m > 0; m--) if (l[m]) {
         const id = u.id + ':' + k + ':' + m, a = m < best ? g.refitAsk(h, u, k, m) : null;
-        rows += '<div class="up">' + shot(ln, m, h, k === UT.FIGHTER ? 44 : 56) + '<span><b>' + l[m] + ' × ' + (ln ? G.modelName(ln, m) : NAME[k]) + '</b><br><small>' + (ln ? NAME[k] + ' · ' : '') + 'Reichweite ' + Math.round(g.modelReach(u, k, m)) + ' Felder' + eye(k, m) + ' · Unterhalt ' + fmt(l[m] * g.keepOf(k, m)) + '/min</small></span><span class="wbtns">' +
+        rows += '<div class="up">' + shot(ln || (k === UT.CAS ? 'cas' : ''), m, h, k === UT.FIGHTER || k === UT.CAS ? 44 : 56) + '<span><b>' + l[m] + ' × ' + (ln ? G.modelName(ln, m) : NAME[k]) + '</b><br><small>' + (ln ? NAME[k] + ' · ' : '') + 'Reichweite ' + Math.round(g.modelReach(u, k, m)) + ' Felder' + eye(k, m) + ' · ' + keep(g, h, l[m] * g.keepOf(k, m)) + '</small></span><span class="wbtns">' +
           btn('aim:' + id, 'Losschicken', false, PLN[k][1]) + btn('move:' + id + ':1', 'Verlegen', false, 'Einen auf einen anderen Flugplatz') + (l[m] > 1 ? btn('move:' + id + ':' + l[m], 'Alle verlegen') : '') +
           (a ? btn('fit:' + u.id + ':' + k + ':' + m, 'Zu ' + shortModel(g, k, best) + ' machen <small>' + fmt(a.cost) + '</small>', !rich && h.gold < a.cost) : '') + btn('drop:' + id, 'Verkaufen <small>' + fmt(g.planeWorth(k, m)) + '</small>') + '</span></div>';
       }
@@ -223,19 +225,20 @@
   GOOD[UT.BOMBER] = ['Billige Bomben auf Truppen und Gebäude', 'Fliegt am weitesten', 'Schnell, trägt viel', 'Trägt am meisten, Störsender gegen Flugabwehr'];
   GOOD[UT.STEALTH] = ['Kleiner Tarnjet: wenige Bomben, kommt an der Flugabwehr vorbei', 'Für die tiefsten Ziele: weit, viele Bomben, fast unsichtbar', 'Wie der B-2, trägt auch eine Atombombe'];
   GOOD[UT.RECON] = ['Deckt fremdes Land auf'];
+  GOOD[UT.CAS] = ['Kreist über der Front: trifft Truppen, Panzer und Gräben. Kanonen holen ihn herunter'];
   function buyList(g, h, u, full, none) {
     let s = ''; const rich = g.opts.infiniteGold;
     for (const k of G.AIR_KINDS) {
       if (g.deckWhy(u, k) || g.planeWhy(h, k)) continue;
       const ln = G.modelLine(k); for (let m = ln ? g.bestMk(h, k) : 1; m > 0; m--) {
         const c = G.withModel(m, function () { return g.ecoCost(h, k); }), mt = G.withModel(m, function () { return plusMat(g, h, g.ecoBase(h, k), G.matOf(k)); });
-        s += '<div class="up">' + shot(ln, m, h, k === UT.FIGHTER ? 44 : 56) + '<span><b>' + (ln ? G.modelName(ln, m) : NAME[k]) + '</b><br><small>' + GOOD[k][m - 1] + '<br>Reichweite ' + Math.round(g.modelReach(u, k, m)) + eye(k, m) + ' · Unterhalt ' + fmt(g.keepOf(k, m)) + '/min</small></span><span class="wbtns">' + btn('buy:' + u.id + ':' + k + ':' + m, 'Kaufen <small>' + fmt(c) + mt + '</small>', full || (!rich && h.gold < c), full ? 'Kein Platz' : '') + '</span></div>';
+        s += '<div class="up">' + shot(ln || (k === UT.CAS ? 'cas' : ''), m, h, k === UT.FIGHTER || k === UT.CAS ? 44 : 56) + '<span><b>' + (ln ? G.modelName(ln, m) : NAME[k]) + '</b><br><small>' + GOOD[k][m - 1] + '<br>Reichweite ' + Math.round(g.modelReach(u, k, m)) + eye(k, m) + ' · ' + keep(g, h, g.keepOf(k, m)) + '</small></span><span class="wbtns">' + btn('buy:' + u.id + ':' + k + ':' + m, 'Kaufen <small>' + fmt(c) + mt + '</small>', full || (!rich && h.gold < c), full ? 'Kein Platz' : '') + '</span></div>';
       }
     }
     return s + (u.type === UT.WARSHIP ? '<small class="notes">Auf Träger passen nur Jäger und Aufklärer, Bomber sind zu gross.</small>' : none ? '<small class="notes">Braucht noch Forschung: ' + none + '</small>' : '');
   }
   // what answers what in the air, in one table
-  const COUNTER = !G.JAGD ? [['Jets mit Marschflugkörpern', 'Flugabwehr und Kanone am Ziel, Schiffe mit Flugabwehr auf dem Weg'], ['Bomber (B-52 …)', 'Flugabwehr und Kanone'], ['Tarnflugzeuge (F-117, B-2)', 'Satellit mit Radar, oder ein Jet auf Patrouille: was geortet ist, trifft die Flugabwehr wieder'], ['Raketen von Schiffen', 'Kanone, Flugabwehr-Zerstörer'], ['Träger', 'U-Boote, Jets mit Raketen']] :
+  const COUNTER = !G.JAGD ? [['A-10 Warthog', 'Kanone nahe der Front, dazu Flugabwehr'], ['Jets mit Marschflugkörpern', 'Flugabwehr und Kanone am Ziel, Schiffe mit Flugabwehr auf dem Weg'], ['Bomber (B-52 …)', 'Flugabwehr und Kanone'], ['Tarnflugzeuge (F-117, B-2)', 'Satellit mit Radar, oder ein Jet auf Patrouille: was geortet ist, trifft die Flugabwehr wieder'], ['Raketen von Schiffen', 'Kanone, Flugabwehr-Zerstörer'], ['Träger', 'U-Boote, Jets mit Raketen']] :
     [['Jäger (F-16, F-22 …)', 'bessere Jäger, Flugabwehrkanone'], ['Jagdbomber mit Bomben', 'Jäger, Kanone nahe am Ziel, Flugabwehr'], ['Bomber (B-52 …)', 'Flugabwehr und Jäger: ohne Begleitung kommt er nicht durch'], ['Tarnflugzeuge (F-117, B-2)', 'Satellit mit Radar oder AWACS, dann treffen Abwehr und Jäger wieder'], ['Raketen von Jets und Schiffen', 'Kanone, Flugabwehr-Zerstörer, Laser'], ['Träger', 'U-Boote, Jäger mit Raketen']];
   const counters = function () { return '<div class="wbox"><div class="whd">' + sv('sam') + 'Was hilft gegen was</div>' + COUNTER.map(function (e) { return '<div class="up"><span><b>' + e[0] + '</b><br><small>' + e[1] + '</small></span></div>'; }).join('') + '</div>'; };
   function hangar(g, h) {
@@ -257,8 +260,6 @@
     const T = G.WELT, tk = Math.round((h.tank || 0) * 10) / 10, room = g.tankRoom(h), c = g.ecoPrice(h, T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank'), 'stahl'), w = count(h, UT.WARSHIP)[0], rich = g.opts.infiniteGold;
     let s = '<div class="wbox"><div class="whd">' + sv('troops') + 'Panzer: ' + G.modelName('panzer', tk >= 1 ? g.tankMk(h) : g.bestMk(h, 'tank')) + ' <small>' + tk + ' von ' + room + '</small></div><small class="notes">Fahren in jedem Angriff mit: weniger Verluste, schneller vorwärts. Auch bei der Abwehr. Ein Panzer reicht für ' + G.fmtTroops(T.tankPer) + ' Truppen. Brauchen Öl.</small><div class="wbtns">' +
       [1, 5, 10].map(function (n) { return btn('tank:' + n, '+' + n + ' <small>' + fmt(c * n) + plusMat(g, h, n * T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank'), 'stahl') + '</small>', !h.cnt[UT.FACTORY] || tk + 1 > room || (!rich && h.gold < c)); }).join('') + '</div>' + (tk >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '') + (h.cnt[UT.FACTORY] ? '' : '<small class="notes">Dafür brauchst du eine Fabrik.</small>') + '</div>';
-    { const ro = g.casRoom(h), n = h.cas || 0, k = g.casCost(h), why = g.lineLv(h, 'erdk') ? '' : 'Braucht Forschung: A-10 Warthog (Luft)';
-      s += '<div class="wbox"><div class="whd">' + sv('bomber') + 'Erdkampfflugzeuge A-10 <small>' + Math.floor(n) + ' von ' + ro + '</small></div><small class="notes">' + (why || 'Kreisen von selbst über deinen Angriffen und treffen Gräben und Panzer. Flugabwehr und Kanonen holen sie herunter. Jede Flugplatzstufe hat Platz für ' + G.WAFFEN.cas.room + '.') + '</small>' + (why ? '' : '<div class="wbtns">' + [1, 4].map(function (m) { return btn('cas:' + m, '+' + m + ' <small>' + fmt(k * m) + '</small>', n + 1 > ro || (!rich && h.gold < k)); }).join('') + '</div>') + '</div>'; }
     s += '<div class="wbox"><div class="whd">' + sv('warship') + 'Flotte <small>' + w + ' Schiffe, ' + Math.max(0, g.berths(h)) + ' Liegeplätze frei</small></div><small class="notes">Jede Hafenstufe hat ' + T.berth + ' Liegeplätze.</small></div>' + dock(g, h, null);
     s += '<div class="wbtns">' + btn('page:hangar', 'Flugzeuge: Hangar öffnen') + '</div>';
     return s;
@@ -408,7 +409,6 @@
       case 'tank': order({ k: 'tank', n: +a[2] }); break;
       case 'fitn': order({ k: 'fit', s: 0, c: +a[2], f: a[3] }); break;
       case 'fits': order({ k: 'fit', s: +a[2], f: a[3] }); break;
-      case 'cas': order({ k: 'cas', n: +a[2] }); break;
       case 'post': order({ k: 'luft', s: +a[2], t: -1 }); break;
       case 'aim': G.ui.pickTool(+a[3], +a[2], +a[4]); return;
       case 'calm': order({ k: 'calm', s: +a[2], y: +a[3] }); break;

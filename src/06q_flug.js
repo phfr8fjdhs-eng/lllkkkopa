@@ -40,7 +40,7 @@
   // distance flown → distance shown: starts from rest (T fields of the way late, made up by the middle of it)
   function late(d, a, all) { const w = Math.max(0, 1 - d / (all * 0.5)); return d - a / 2 * (1 - Math.exp(-2 * d / a)) * w * w; }
   F.late = late;
-  const RAD = {}; if (UT) { RAD[UT.FIGHTER] = 10; RAD[UT.RECON] = 8; RAD[UT.BOMBER] = 13; RAD[UT.STEALTH] = 12; RAD[UT.CARGO] = 9; }
+  const RAD = {}; if (UT) { RAD[UT.FIGHTER] = 10; RAD[UT.RECON] = 8; RAD[UT.BOMBER] = 13; RAD[UT.STEALTH] = 12; RAD[UT.CARGO] = 9; RAD[UT.CAS] = 7; }
   // where a plane starts (or lands) at f: { x, y, h, run }, in fields; run: the length on the ground there.
   // On a carrier the forward catapult and the angled deck with its wires; else the runway, along x
   function ground(g, f, land, dx) {
@@ -53,7 +53,7 @@
     return { x: x + d * (land ? hw * 0.42 : 16 - hw) * e, y: y, h: d > 0 ? 0 : Math.PI, run: hw * (land ? 1.2 : 1.25) * e };
   }
   // A patrol: two long straights and two wide half circles, as such flights are really flown; k: to which side
-  const CAP_R = 9, CAP_L = 22;
+  const CAP_R = 9, CAP_L = 22, CAS_R = 5.5, CAS_L = 13;
   function racetrack(o, d, r, l, k) {
     const half = l + Math.PI * r; d %= 2 * half; let p = o;
     for (let i = 0; i < 2; i++) { if (d <= l) return ahead(p, d); p = ahead(p, l); d -= l; if (d <= Math.PI * r) return arc(p, d, r, k); p = arc(p, Math.PI * r, r, k); d -= Math.PI * r; }
@@ -106,13 +106,17 @@
     if (w.free) { q = flown(w, g.ticks + alpha - w.t0); if (w.dn && u.active) { s.seen = now; s.prog = u.prog; LAND.add(u); } }
     else { const D = Math.min(1, u.prog + alpha * u.speed / u.dist) * all; q = D < all / 2 && w.up ? late(D, Math.min(all * 0.3, all * u.speed / u.dist * 60), all) : D; }   // (26.12.2026: a longer run-up)
     let p = placeOn(g, w, q), h = headOf(g, w, q, p);
+    let lap = -1;
     if (u.job === 'cap' && u.leg !== 1 && u.prog >= 1) { p = racetrack(w.b, u.speed * ((u.loit || 0) + alpha), CAP_R * S * (0.9 + 0.3 * own(u.id, 5)), CAP_L * S * (0.8 + 0.5 * own(u.id, 6)), u.id & 2 ? 1 : -1); h = p.h; }   // on patrol
+    else if (u.job === 'cas' && u.leg !== 1 && u.prog >= 1) {   // an A-10: tighter; once a lap it comes in over its place and fires (lap: which one and how far, G.Krieg.strafe)
+      const r = CAS_R * S * (0.9 + 0.25 * own(u.id, 5)), l = CAS_L * S, d = u.speed * ((u.loit || 0) + alpha); p = racetrack(w.b, d, r, l, 1); h = p.h; lap = d / (2 * l + 2 * Math.PI * r);
+    }
     if (s.dog && u.leg !== 1) {   // it has won its fight and goes on: back onto its way, gently
       if (!s.back) s.back = { x: s.x - p.x, y: s.y - p.y, t: now };
       const k = 1 - smooth((now - s.back.t) / 2600), X = p.x + s.back.x * k, Y = p.y + s.back.y * k; if (Math.hypot(X - s.x, Y - s.y) > 1e-3) h = Math.atan2(Y - s.y, X - s.x); p = { x: X, y: Y, h: h }; if (k <= 0) s.dog = s.back = null;
     }
     s.h = h; s.x = p.x; s.y = p.y;
-    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: function (k) { return placeOn(g, w, q - k); } };
+    return { x: p.x, y: p.y, a: h, lap: lap, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: function (k) { return placeOn(g, w, q - k); } };
   };
   // ---------- dogfights (26.12.2026, Lenno: «dogfights, real jets»; the rules: merge in src/04f_waffen.js) ----------
   // Both fly the same closed figure, a wide oval over the place where they met or a long flat eight (Lenno, 26.12.: «calmer,

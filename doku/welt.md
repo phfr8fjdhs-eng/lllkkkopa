@@ -75,9 +75,9 @@ Seit dem 27.12.2026 gibt es nur noch vier Dinge (Lenno: «es soll stahl öl gold
 | Gut | Woher | Wofür |
 | --- | --- | --- |
 | Öl | Ölfeld | Unterhalt von Schiffen, Flugzeugen und Panzern |
-| Stahl | Stahlwerk | Schiffe, Panzer, Technik |
+| Stahl | Stahlwerk | Schiffe, Panzer, dazu als Zutat für Technik |
 | Gold | Mine | ist sofort Geld |
-| Technik | Technikwerk, das mit Stahl und Gold verbunden ist | Flugzeuge, Raketen, Flugabwehr |
+| Technik | Technikwerk, das mit Stahl und Gold verbunden ist | Flugabwehr, Radar, Silo, Flugplatz |
 | Güter | jede Fabrik ohne Gebiet | nur zum Verkaufen |
 
 ### Vorrat: Öl ist Unterhalt, Stahl und Technik sind Material (28.12.2026, `src/04k_vorrat.js`, Szene 336)
@@ -90,20 +90,22 @@ Lenno: «man sollte überhaupt Öl brauchen, damit man unterhalten kann, man hat
 | Land (Grundbedarf) | 2 % des Einkommens |
 | Schiff auf See | 1,5 % seines Grundpreises (Zerstörer 1,5 Mio, Träger 22,5 Mio) |
 | Schiff im Hafen | 0,3 % |
-| Flugzeug, das steht | 0,4 % seines Preises |
+| Flugzeug | 1,5 % des Preises seines Modells, auch am Boden (`oilAir`) |
 | Panzer | 0,9 %, im Angriff 6 % |
 | ein Flug | Bomber und Aufklärer 1,5 Mio, Jäger 0,75 Mio, Abfangjäger 0,4 Mio (vorher Gold) |
 
 Leer (`dry`): Schiffe liegen still, Flugzeuge bleiben am Boden, Panzer bleiben zurück. Es geht weiter, wenn wieder Öl für 15 Sekunden da ist. Truppenboote, Handelsschiffe und normale Angriffe brauchen kein Öl. Eine Minute vorher kommt eine Warnung. Jeder fängt mit 5 Mio Öl an.
 
-**Stahl und Technik:** 35 % des Grundpreises von Schiffen und Panzern sind Stahl, von Flugzeugen, Raketen, Flugabwehr, Silo und Flugplatz Technik (`matNeed`). Es muss im Lager liegen (`matWhy`), sonst kann ein Mensch nicht bauen. Städte, Fabriken, Häfen und Posten brauchen nur Gold.
+**Stahl und Technik:** 35 % des Grundpreises von Schiffen und Panzern sind Stahl, von Flugabwehr, Radar, Silo und Flugplatz Technik (`matNeed`). Flugzeuge und Raketen kosten nur Geld (Lenno, 28.12., 21:39). Es muss im Lager liegen (`matWhy`), sonst kann ein Mensch nicht bauen. Städte, Fabriken, Häfen und Posten brauchen nur Gold.
 
 - Mit dem Haken «Was fehlt, von selbst kaufen» (`p.autoB`) wird Fehlendes zum Weltpreis dazugekauft. Nationen machen das immer. In Szenen ist er an, ausser mit `hand: true`.
 - Zu sehen: unter dem Goldpreis in der Bauleiste das Material, rot wenn es nicht reicht; unter «Güter» der Verbrauch nach Land, Schiffen, Flugzeugen und Panzern, wie lange das Öl reicht, und wie viel Stahl und Technik in einem Stück steckt.
+- **Einsätze** kosten kein Gold. Der Hangar zeigt, wie viel Öl ein Flugzeug pro Minute braucht und was das zum heutigen Weltpreis kostet (`keepOf`, `oilGold`). Sperren, Sanktionen und hohe Ölpreise treffen darum jede Luftwaffe.
+- **Gebiete auf der Erde:** 97 Gold, 76 Öl, 87 Stahl. Ein Gebiet bringt etwas mehr als eine normale Fabrik (`siteMul` 1,3), nicht ein Vielfaches.
 - `p.vorr` (1 viel, 0 etwas, −1 fehlt) ist nur Anzeige. `p.sup` gehört den Jägern in der Luft (`04f_waffen.js`).
 
 ### Handel nur mit Verbindung
-Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht. Der **Flugplatz** (Szene 334) schickt Frachtflugzeuge zu fremden Flugplätzen und Städten in seinem blauen Kreis. Hängt er an der Bahn, bringt ihm die Fabrik mehr Fracht. Für einen Vertrag per Flugzeug genügt **ein** Flugplatz, der einen Flugplatz oder eine Stadt des andern erreicht; die Ware fliegt sichtbar und zählt erst mit der Landung (Szene 344, `dealFly`).
+Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht. Der **Flugplatz** (Szene 334) schickt Frachtflugzeuge zu fremden Flugplätzen und Städten in seinem blauen Kreis. Hängt er an der Bahn, bringt ihm die Fabrik mehr Fracht. **Öl und Stahl kommen nur mit Schiff oder Bahn, Flugzeuge bringen nur Technik** (wie in echt: Öl ist schwer, Elektronik leicht und teuer). Mit einem Menschen fährt die Ware wirklich auf einem Frachter (`dealSail`), zählt erst bei der Ankunft und gehört dem, der das Schiff kapert (`dealLand`). Für einen Vertrag per Flugzeug genügt **ein** Flugplatz, der einen Flugplatz oder eine Stadt des andern erreicht; die Ware fliegt sichtbar und zählt erst mit der Landung (Szene 344, `dealFly`).
 
 - **Lager:** Platz für 40 Mio und 5 Minuten von dem, was man macht oder braucht (das Grössere), bei Menschen dazu 3 Minuten Einkommen, damit auch das Material für einen Träger hineinpasst. Was nicht hineinpasst, wird zu 80 % des Weltpreises verkauft. Automatisch gekauft wird zu 125 %.
 - **Weltpreis** (`ecoMarket`, alle 10 s): steigt, wenn mehr gebraucht als gemacht wird, zwischen 0,6 und 2,5. Auch die Städte der Welt brauchen jedes Gut ein wenig (`civil`).
@@ -146,7 +148,7 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 - **Verband:** Ein Träger mit Begleitern ist viel stärker als allein, weil die Schiffe fremde Raketen mit abfangen (`shipFlak`, `guarded`).
 - **Tarnung gegen Radar:** Tarnbomber und Tarnjäger sieht nur, wer den Satelliten und ein Radar hat oder AWACS in der Nähe (bis 28.12.; seither gelten die Werte für Radar und Tarnung, siehe unten).
 - **Flugabwehrkanone** (Flugabwehr-Klasse 3, Vorbild Skyranger und Skynex von Rheinmetall): reicht nicht weit, steht in 6 Sekunden, lässt sich einsammeln. Mit «Iron Beam» schiesst sie mit Laser und holt auch Hyperschall.
-- **A-10** (`p.cas`): im Fenster «Armee» kaufen, wirkt über den eigenen Angriffen (Schritt 3).
+- **A-10 Warthog** (`UT.CAS`, Zahlen `cas` in `G.WAFFEN`, Szene 345): am Flugplatz kaufen (90 Mio), auf eine Stelle der Front klicken. Zwei fliegen hin, kreisen 45 s und schiessen alle 4 s auf Truppen, Panzer und Gräben im Kreis (`casR`, `casFire`). Sie sind langsam und tief: Kanonen in der Nähe holen sie herunter, Flugabwehr auch. Eine Forschung, keine Stufen. Panzer bleiben unsichtbar; man sieht nur die Zahl.
 
 | Gemessen (`test/waffen.js`) | Ergebnis |
 | --- | --- |
@@ -159,7 +161,7 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 Lenno nahm die Abfangjäger testweise raus. Zurückholen: `G.JAGD = true` (`src/04d_welt.js`), im Spiel `game.jagd`; alte Szenen mit Luftkampf setzen `jagd: true`. Der nächste Abschnitt («Jäger, Patrouillen, Luftkämpfe») gilt beim Verteidigen, beim Luftkampf und bei den Paaren nur mit diesem Schalter.
 - **Nichts startet von selbst**, kein Jäger trifft einen Jäger. Abwehr: Flugabwehr, Kanone, Schiffe mit Flugabwehr.
 - **Jets** schiessen Marschflugkörper aus der Ferne und kehren um: SLAM-ER, JASSM, JASSM-ER (`agmR` 60, 85, 115, auf der Erde mal S und `reach`; vorher 12, 26, 42). Sie nehmen 14, 18 und 23 % der Stufen, ein Marschflugkörper aus dem Silo 35 bis 50 %. **Schiffe** trifft jeder Jet ohne Forschung aus der Ferne (`asmR` 60, vorher 22), die Rakete folgt dem fahrenden Schiff.
-- **Patrouille:** freie Stelle anklicken. Ein Jet fliegt hin, kreist 60 s (`cap.once`), kostet 3 Mio und kommt zurück. Er hilft der Front dort und sieht mit dem Radar (blauer Kreis). Über fremdem Land nur im Krieg.
+- **Patrouille:** freie Stelle anklicken. Ein Jet fliegt hin, kreist 60 s (`cap.once`), braucht nur Öl und kommt zurück. Er hilft der Front dort und sieht mit dem Radar (blauer Kreis). Über fremdem Land nur im Krieg.
 - **Radar und Tarnung** (`eye`, je 0 bis 10), sichtbar im Hangar und in der Forschung:
 
 | Modell | Radar | Tarnung |
@@ -203,7 +205,7 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 - **Städte** ab Stufe 5 bremsen in einem Kreis um sich: je höher, desto länger (`townR`). Eine bombardierte Stadt hat weniger Stufen und fällt schneller.
 - **Form des Angriffs** (`warMul`): Keil und Stück Front sind normal. Die ganze Front kostet bis 90 % mehr Verluste und Zeit, ausser über die Hälfte der Armee geht mit. Ein Keil unterwegs bleibt nicht mehr stehen, solange er Truppen hat.
 - **Weniger Tote:** auf beiden Seiten 45 % von vorher, dafür dauert der Angriff auf der ganzen Front länger.
-- **A-10** (`p.cas`): verteilen sich von selbst auf die eigenen Angriffe. Flugabwehr und Kanonen in Reichweite schwächen sie und schiessen sie ab.
+- **A-10**: helfen einem eigenen Angriff nur dort, wo man sie hinschickt (`casOver`).
 - **Truppen sammeln** (`gather`): Eine Nation wartet 25 bis 45 Sekunden, bevor sie einen neuen Krieg oder Angriff beginnt. Mit einem eigenen Radar oder Spion sieht man wo (`sees`).
 - **Statistik** (`p.wst`, Fenster «Krieg»): Verluste beider Seiten mit Verlauf, Gold, Land, Wille, und ein Satz, was fehlt (`G.Krieg.tip`).
 
@@ -233,7 +235,7 @@ Lenno: «Man überlegt sich, ob man einen Krieg macht, weil alles extrem teuer i
 
 ## Handel, Druck und Preis des Krieges (`src/04h_handel.js`, Zahlen `G.HANDEL`, Plan 8, Schritt 4)
 Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder «Druck machen» (`src/07h_handel.js`).
-- **Schicken** (Befehl `send`): Gold, Öl, Stahl, Technik, Panzer, A-10 an jeden, mit dem kein Krieg und kein Handelsstopp ist; Jäger und Bomber über «Verlegen». Wer etwas bekommt, mag dich lieber (10 bis 60 Punkte, je nach Wert), seine Feinde nicht.
+- **Schicken** (Befehl `send`): Gold, Öl, Stahl, Technik, Panzer an jeden, mit dem kein Krieg und kein Handelsstopp ist; Flugzeuge über «Verlegen». Wer etwas bekommt, mag dich lieber (10 bis 60 Punkte, je nach Wert), seine Feinde nicht.
 - **Blockade** (`blockTick`): Stehen feindliche Kriegsschiffe vor einem Hafen (26 Felder × S, mindestens 12) und sind sie stärker als die eigenen dort, ist er zu (`u.shut`): keine Handelsschiffe, kein Geld. «Feindlich» heisst Krieg oder ein eigener Handelsstopp. Sind alle Häfen zu, kommen Verträge nur noch von Nachbarn durch, und der Weltmarkt ist 60 % teurer. «Häfen blockieren» (`block`) schickt die nächsten freien Schiffe hin, sie bleiben still stehen.
 - **Seewege sperren** (`hunt`, nur im Krieg): freie Zerstörer und U-Boote legen sich dorthin, wo die meisten Frachter von und zu seinen Häfen durchfahren, und kapern sie. Fährt gerade keiner, warten sie vor den Häfen. Nationen machen das, wenn ihre Flotte für eine Blockade zu klein ist.
 - **Sanktionen** (`sanction`, Zahlen `H_.sank`): Man ruft die Welt auf, nicht mehr mit einem Land zu handeln, höchstens alle 3 Minuten. Es machen mit: Verbündete, seine Feinde, wer dich deutlich lieber mag als ihn, und gegen ein sehr grosses Reich alle, die nicht seine Freunde sind. Sie halten sich 8 Minuten daran. Es zählt nicht, wie viele es sind, sondern welchen Anteil der Weltwirtschaft sie haben (`q.sanK`): machen alle mit, kauft das Land 80 % teurer ein, verkauft 40 % billiger und hat 45 mehr Druck.

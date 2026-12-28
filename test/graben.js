@@ -19,10 +19,10 @@ function make(o) {
   return { g, me, foe };
 }
 function war(o) {
-  const { g, me, foe } = make(o), W = g.W, t0 = foe.tiles; if (o.cas) me.cas = o.cas;
+  const { g, me, foe } = make(o), W = g.W, t0 = foe.tiles; if (o.cas) me.st = { oel: 9e7, stahl: 0, elek: 9e7 }; const af = o.cas && g.build(me, G.UT.SILO, 90 * W + 110, 1); if (af) { af.built = true; af.level = 10; }
   const at = g.attack(me, foe.id, me.troops * o.part, -1, o.mode ? 80 * W + 220 : -1, o.mode || 0, o.mode ? 80 * W + 147 : undefined); let n = 0;
   if (o.bomb) for (let y = 60; y < 100; y += 4) g.trenchHit(152, y, 12, 0.9);
-  while (at.active && n < (o.max || 1500) && !(o.mode && at.reached)) { g.tick(); n++; }
+  while (at.active && n < (o.max || 1500) && !(o.mode && at.reached)) { if (af && n % 100 === 0 && at.cx !== undefined) { g.hangar(af)[G.UT.CAS] = 6; af.airOut = 0; g.build(me, G.UT.CAS, at.cy * W + at.cx, 0); } g.tick(); n++; }
   const r = me.wst[foe.id]; return { t: n / 10, there: at.reached, won: (t0 - foe.tiles) / t0, lost: r.lost, kill: r.kill, r: r, g: g, me: me, foe: foe };
 }
 const line = (n, r) => console.log('       ' + n.padEnd(34) + r.t.toFixed(0) + ' s, ' + (100 * r.won).toFixed(1) + ' % Land, Verluste ' + Math.round(r.lost / 1000) + 'K gegen ' + Math.round(r.kill / 1000) + 'K');

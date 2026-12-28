@@ -39,11 +39,11 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   // the market: great demand, the price rises
   for (let i = 0; i < 40; i++) { g.mkD.stahl += 3e7; run(g, 50); } ok(g.mkP.stahl > 1.4, 'viel Nachfrage: Stahl kostet ' + g.mkP.stahl + '-mal so viel');
   // contract
-  me.fl = { oel: 3e6, stahl: 0, elek: 0, uoel: 0, ustahl: 0, uelek: 0 }; me.st = { oel: 5e6, stahl: 0, elek: 0 }; foe.gold = 1e8; foe.st = { oel: 0, stahl: 0, elek: 0 }; foe.type = PT.NATION;
+  me.fl = { oel: 3e6, stahl: 0, elek: 3e6, uoel: 0, ustahl: 0, uelek: 0 }; me.st = { oel: 5e6, stahl: 0, elek: 5e6 }; foe.gold = 1e8; foe.st = { oel: 0, stahl: 0, elek: 0 }; foe.type = PT.NATION;
   if (foe.rel) foe.rel.clear(); foe.embargo.clear(); me.embargo.clear(); me.war = {}; foe.war = {}; ok(/Verbindung|Hafen/.test(g.makeDeal(me, foe, 'oel', true)), 'ohne Verbindung kein Vertrag: ' + g.dealWhy(me, foe, 'oel', true));
   for (const p of [me, foe]) { let t = -1; for (let i = 0; i < g.owner.length && t < 0; i++) if (g.owner[i] === p.id && !m.shore[i] && !g.structAt.has(i)) t = i; const u = g.levelPlace(p, UT.SILO, t % g.W, (t / g.W) | 0, 1); u.cls = 1; }
-  ok(g.dealWay(me, foe) === 'luft', 'zwei Flugplätze verbinden'); const w = g.makeDeal(me, foe, 'oel', true); ok(w === '' && g.deals.length === 1, 'Vertrag über Öl' + (w ? ': ' + w : ''));
-  const s0 = foe.st.oel; run(g, 500); ok(g.deals[0].load >= 0, 'die Ware fliegt'); ok(foe.st.oel > s0 && g.deals[0] && g.deals[0].sum > 0, 'der Partner bekommt Öl'); g.declareWar(me, foe); run(g, 20); ok(!g.deals.length, 'Krieg beendet den Vertrag');
+  ok(g.dealWay(me, foe) === 'luft', 'zwei Flugplätze verbinden'); ok(/Schiff oder Bahn/.test(g.makeDeal(me, foe, 'oel', true)), 'Öl fliegt nicht'); const w = g.makeDeal(me, foe, 'elek', true); ok(w === '' && g.deals.length === 1, 'Vertrag über Technik' + (w ? ': ' + w : ''));
+  const s0 = foe.st.elek; run(g, 500); ok(g.deals[0].load >= 0, 'die Ware fliegt'); ok(foe.st.elek > s0 && g.deals[0] && g.deals[0].sum > 0, 'der Partner bekommt Technik'); g.declareWar(me, foe); run(g, 20); ok(!g.deals.length, 'Krieg beendet den Vertrag');
 }
 { // ---------- air defence: one launcher of level 1 beside the target stops every cruise missile, several at once too
   let hit = 0, all = 0;

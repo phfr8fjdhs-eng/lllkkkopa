@@ -11,7 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 344 | 28.12. | Rework: Flugzeuge bringen Öl und Güter aus Verträgen | Selvia hat nur eine Stadt und liefert Öl, ein Frachtflugzeug bringt es alle 30 Sekunden |
+| 345 | 28.12. | Rework: Warthogs selber an die Front schicken | zwei A-10 kreisen über dem Angriff von Varnholm und treffen Panzer, später schiesst eine Kanone sie ab |
+| 344 | 28.12. | Rework: Öl kommt mit dem Schiff, Technik mit dem Flugzeug | Selvia liefert beides, ein Frachter bringt Öl, ein Flugzeug Technik |
 | 343 | 28.12. | Rework: Jets schiessen aus der Ferne, jedes Flugzeug hat Radar und Tarnung | zwei Jets auf ein Schiff und eine Fabrik, einer auf Patrouille findet einen Tarnbomber |
 | 342 | 28.12. | Rework: Der Forschungsbaum ist kürzer | Tarnbomber fliegen auf die Fabrik; mit Satellit und Radar holt die Abwehr sie herunter |
 | 341 | 28.12. | Rework: Versorgung über Gleise und Städte | Ostland greift an, eine Linie zeigt die Stadt, die ihn versorgt; Raketen treffen sie, der Angriff wird schwächer |
