@@ -228,6 +228,24 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 338, date: '28.12.2026', title: 'Rework: Landungen laufen flüssig', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Wenn ein Truppenboot ankommt, breitet sich der Brückenkopf sofort gleichmässig vom Strand her aus. Vorher sprang ein grosses Viereck auf, und dann stand der Angriff einige Sekunden still. Eine Landung zählt jetzt als schmaler Angriff wie ein Keil: weniger Verluste, und sie wird nicht so schnell aufgerieben.',
+      map: { w: 300, h: 200, rough: 5, seed: 12, shapes: [rect(0, 0, 300, 46), rect(0, 130, 300, 200)] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 60], troops: 900000, gold: 900000000, build: [[UT.PORT, 150, 45, 8], [UT.CITY, 150, 18, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 175, box: [0, 125, 300, 200], troops: 500000, flag: 'jp', build: [[UT.CITY, 150, 184, 4], [UT.CITY, 60, 180, 4]] }],
+      allow: ALL, quest: none, cam: [150, 125, 7],
+      loop: [1, 16, function (Q, k) { Q.me.troops = Math.max(Q.me.troops, 900000); Q.foe[0].troops = Math.max(Q.foe[0].troops, 400000); Q.boat(Q.me, 130 + (k % 3) * 24, 131, 150000); }]
+    },
+    {
+      n: 337, date: '28.12.2026', title: 'Rework: Weisse Flagge statt Kapitulation', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Wenn ein Land aufgibt, bekommt niemand mehr sein Gebiet geschenkt. Vor seinem Namen steht dann eine weisse Flagge, und es macht nichts mehr: kein Angriff, kein Bau, kein Handel, keine Abwehr. Sein Land gehört dem, der es sich nimmt. Hier gibt gleich Brenna auf.',
+      map: { w: 300, h: 160, seed: 996, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 80, y: 80, box: [0, 0, 170, 160], troops: 1500000, gold: 5000000, build: [[UT.CITY, 80, 80, 10]] },
+      foes: [{ name: 'Brenna', x: 240, y: 80, box: [170, 0, 300, 160], troops: 200000, build: [[UT.CITY, 195, 80, 4], [UT.CITY, 265, 50, 2]] }],
+      allow: ALL, quest: none, cam: [200, 80, 5],
+      loop: [1, 9, function (Q, k) { const f = Q.foe[0]; if (!f.alive) return; if (k === 0) Q.push(Q.me, f, 0.4, 195, 80); else if (!f.white) { Q.g.giveUp(f); Q.g.say(f.name + ' gibt auf (weisse Flagge)', 'good'); } else if (k > 3) Q.push(Q.me, f, 0.2, 195, 80); }]
+    },
+    {
       n: 333, date: '27.12.2026', title: 'Rework: Truppenboote und Frachter fahren sauber', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Die Spur eines Truppenboots liegt jetzt genau hinter dem Boot, und es fährt bis an den Strand, statt vorher zu verschwinden. Frachter halten Abstand zur Küste und kurven nicht mehr um jede Landspitze.',
       map: { w: 300, h: 200, rough: 5, seed: 12, shapes: [rect(0, 0, 300, 40), rect(70, 36, 84, 66), rect(150, 36, 160, 74), rect(214, 36, 232, 60), rect(0, 160, 300, 200)] },
@@ -751,7 +769,7 @@
     },
     {
       n: 296, date: '26.12.2026', title: 'Rework: Ein Land kann aufgeben', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Ein Krieg hat jetzt ein Ende, wie in echt. Jedes Land hat einen Kriegswillen. Er sinkt, wenn es Land, Städte und vor allem die Hauptstadt verliert. Bei null kapituliert es, und du bekommst alles, was übrig ist. Fahr mit der Maus über einen Gegner, dann siehst du seinen Willen. Deshalb: Nimm zuerst die Hauptstadt. Hier fällt gleich Brenna.',
+      text: 'Ein Krieg hat jetzt ein Ende, wie in echt. Jedes Land hat einen Kriegswillen. Er sinkt, wenn es Land, Städte und vor allem die Hauptstadt verliert. Bei null hisst es die weisse Flagge und wehrt sich nicht mehr. Fahr mit der Maus über einen Gegner, dann siehst du seinen Willen. Deshalb: Nimm zuerst die Hauptstadt. Hier fällt gleich Brenna.',
       map: { w: 300, h: 160, seed: 996, shapes: [rect(8, 8, 292, 152)] },
       me: { x: 80, y: 80, box: [0, 0, 190, 160], troops: 1500000, gold: 5000000, build: [[UT.CITY, 80, 80, 10]] },
       foes: [{ name: 'Brenna', x: 240, y: 80, box: [190, 0, 300, 160], troops: 60000, build: [[UT.CITY, 215, 80, 4], [UT.CITY, 265, 50, 2]] }],

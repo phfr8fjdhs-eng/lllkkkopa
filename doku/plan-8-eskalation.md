@@ -164,3 +164,9 @@ Stand dazu: gebaut am 27.12. abends (Szenen 327 und 328, `aenderungen.md`). Offe
 - «das mit nachschub ist ass da müssen wir eine adnere lösung finden»
 
 Gemeint ist die Nachschub-Kiste hinter dem Angriff (`src/04j_abwehr.js`, Szene 330). Offen: womit sie ersetzt wird. Vorschlag: die Versorgungslinie aus dem Abschnitt «Stand» (echte Städte und Gleise treffen statt einer Kiste). Antwort von Lenno, 13:26, wörtlich: «ja aber das mit dem angriff später erstmal das andere pushen da». Also ja zur Versorgung über echte Städte und Gleise, aber später. Der gebaute Stand ist am 28.12.2026 auf main (3cbae77); die Kiste bleibt bis zum Umbau, wie sie ist.
+
+### Nachtrag vom 28.12.2026, 18:33 (wörtlich)
+- «kapitulation raus oder einfach kapitulation so eine weisse flagge oder so einfach als emoji angezegit und dann macht er efinach nichts mehr aber so das man das gebiet hat irg wer das raus,»
+- «bodenagriff, müssen wir noch fixen das ist echt nicht so geil , wenn jmd mit dem schiff anommt ist garnicht msooth ein grosser pixel kommt manchmal einfach durhc acuh wenn ich gleihc drauf klicke buggt auch stand bild das ist garnicht smooth, aslos das vorallem grafisch besser machen die angriffs animation halt weiss nicht wie sie jz ist vlt shcon besser aber wenn mit booten angekommen echt ass»
+
+Gebaut (Szenen 337 und 338). Dabei gefunden, nicht geändert: Mit Stücken 4×4 hält ein Graben einen Keil kaum auf (56 statt 54 Sekunden), er kostet nur mehr Truppen.

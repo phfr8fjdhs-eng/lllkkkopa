@@ -141,6 +141,15 @@
       const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt); if (!s.live || !s.any) continue;
       // where the plate stands: the stretch it stood at, as long as that is well in the picture, else the one nearest the middle
       let b = null, bd = 1e18; for (const q of seen) { if (K.low && q[0] < K.low[0] + 40 && q[1] > K.low[1]) continue; if (q[0] < 30 || q[1] < 84 || q[0] > cw - 30 || q[1] > ch - 90) continue; const d = q[2] === s.at ? -1 : Math.hypot(q[0] - cw / 2, q[1] - ch / 2); if (d < bd) { bd = d; b = q; } }
+      // a landing: the plate stands over the beach and not on the few tiles that are won (28.12.2026)
+      const small = b && s.list.length === 1 && s.list[0].land !== undefined && s.list[0].front.size < 110;
+      if (small) {
+        let top = b[1]; for (const q of seen) top = Math.min(top, q[1]);
+        const X = (s.bx + 0.5) * z + ox, Y = top - 14 - 1.5 * z, e = 1 - Math.exp(-dt * 4), fx = (X - ox) / z, fy = (Y - oy) / z;
+        if (s.lx === undefined) { s.lx = fx; s.ly = fy; } else { s.lx += (fx - s.lx) * e; s.ly += (fy - s.ly) * e; }
+        s.at = undefined; if (n++ < 8) sign(ctx, s, s.lx * z + ox, s.ly * z + oy, cw, ch, now, dpr, false); continue;
+      }
+      s.lx = undefined;
       if (b) { s.at = b[2]; if (n++ < 8) sign(ctx, s, b[0], b[1], cw, ch, now, dpr, false); continue; }
       s.at = undefined; if (!s.inc || m >= 4) continue;
       // outside: at the edge, where the line from the middle to it leaves the picture

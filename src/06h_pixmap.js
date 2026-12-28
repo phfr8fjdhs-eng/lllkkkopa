@@ -2646,7 +2646,7 @@
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
       return LND && !LND[y * rw + x] ? -1 : own[y * rw + x];   // round 7: water −1, it has no say (no border along a coast)
     };
-    const LND = m.lnd || null;
+    const LND = m.lnd || null; let heavy = null;
     // plan 5, step 1.5: with cells (m.cell tiles a side, the game's switch «Stücke») the land changes hands a
     // cell at a time; the same rounding then runs over the cells, so a stair of cells becomes a calmer line. A
     // cell's realm: that of its first land tile in the window, water −1
@@ -2659,6 +2659,19 @@
         if (CG[c] === -1) CG[c] = own[i];
       }
       at = function (x, y) { x -= gx0; y -= gy0; x = x < 0 ? 0 : x >= gw ? gw - 1 : x; y = y < 0 ? 0 : y >= gh ? gh - 1 : y; return CG[y * gw + x]; };
+      // 28.12.2026, «Rework» (Lenno: «when somebody lands by ship a big pixel comes through»): the first two or three
+      // cells of a landing were outvoted, so the beach vanished for seconds and came back as a square. A cell by the
+      // water with few of its realm round it (5 × 5) has more say, less with every one that joins it
+      if (m.neu) {
+        const HV = new Float32Array(gw * gh);
+        heavy = function (x, y) {
+          x -= gx0; y -= gy0; x = x < 0 ? 0 : x >= gw ? gw - 1 : x; y = y < 0 ? 0 : y >= gh ? gh - 1 : y;
+          const i = y * gw + x; if (HV[i]) return HV[i];
+          let c = 0, wet = false;
+          for (let ny = Math.max(0, y - 2); ny <= Math.min(gh - 1, y + 2); ny++) for (let nx = Math.max(0, x - 2); nx <= Math.min(gw - 1, x + 2); nx++) { const o = CG[ny * gw + nx]; if (o === CG[i]) c++; else if (o < 0) wet = true; }
+          return (HV[i] = wet && c < 9 && CG[i] > 0 ? 1 + 6 / (c + 1) : 1);
+        };
+      }
     }
     // 1. the realm of every art pixel. Round 6: weighed over the 4 × 4 tiles round it with a cubic
     // B-spline (a soft round kernel), the tile it lies on a little more (+0.12, so a single tile or a
@@ -2688,7 +2701,7 @@
         for (let q = 0; q < 4; q++) WX[q] = BS(wx, q);
         let n = 0;
         for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) {
-          const o = at(ix + dx - 1, iy + dy - 1), w = WX[dx] * WY[dy];
+          const o = at(ix + dx - 1, iy + dy - 1), w = WX[dx] * WY[dy] * (heavy ? heavy(ix + dx - 1, iy + dy - 1) : 1);
           if (o < 0) continue;
           let j = 0;
           while (j < n && CO[j] !== o) j++;
@@ -2706,10 +2719,11 @@
             const wyy = BW((dy - wy) / 2);
             if (!wyy) continue;
             for (let dx = -3; dx <= 4; dx++) {
-              const w = BW((dx - wx) / 2) * wyy;
+              let w = BW((dx - wx) / 2) * wyy;
               if (!w) continue;
               const o = at(ix + dx, iy + dy);
               if (o < 0) continue;
+              if (heavy) w *= heavy(ix + dx, iy + dy);
               let j = 0;
               while (j < n && CO2[j] !== o) j++;
               if (j === n) { CO2[n] = o; CW2[n] = 0; n++; }

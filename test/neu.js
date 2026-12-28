@@ -18,6 +18,8 @@ const SEEN = {
   332: (g, s) => { for (const u of g.human.units) if (u.type === UT.WARSHIP && u.fit === 'luft') s.f = 1; return !!s.f; },
   331: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.owner === g.human && u.auto) s.j = 1; return !!s.j; },
   330: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.job === 'streu') s.c = 1; for (const a of g.attacks) if (a.cutT > g.ticks) s.d = 1; return !!(s.c && s.d); },
+  338: (g, s) => { const a = g.human.out.find((o) => o.active && o.land !== undefined); if (a && a.taken > 100) s.ok = 1; return !!s.ok; },
+  337: (g) => { const f = g.lv.foes[0]; return !!f.white && (f.tiles > 0 || !f.alive); },
   336: (g, s) => { const p = g.human, u = p.units.find((x) => x.type === UT.WARSHIP); if (!u || !p.st) return false; if (g.dry(p)) { if (s.x === u.x && s.y === u.y) s.l = 1; } else if (s.x !== undefined && (s.x !== u.x || s.y !== u.y)) s.v = 1; s.x = u.x; s.y = u.y; if (g.matWhy(p, 1e8, 'stahl')) s.m = 1; return !!(s.v && s.l && s.m); },
   335: (g, s) => { for (const u of g.units) if (u.type === UT.TRADE && u.good === 'oel') s.o = 1; return !!s.o && g.human.units.filter((u) => u.type === UT.WARSHIP).length >= 10; },
   334: (g, s) => { const p = g.human, f = p.units.find(G.isField); if (f && (g.railAdj.get(f.id) || []).length) s.r = 1; if (p.units.some((u) => u.type === UT.CARGO)) s.c = 1; return !!(s.r && s.c); },
@@ -48,7 +50,7 @@ const SEEN = {
   299: (g, s) => { if (g.human.out.some((a) => a.active && a.tid)) s.on = 1; return !!s.on && g.human.tank > 0; },
   298: (g, s) => { if (g.units.some((u) => u.type === UT.FIGHTER && u.owner === g.human && u.wait > 0)) s.up = 1; if (s.b && !s.b.active && s.b.prog < 0.95 && !(s.b.leg > 0)) s.ok = 1; s.b = g.nukes.find((n) => n.type === UT.BOMBER && n.sam) || null; return !!s.up && !!s.ok; },
   297: (g, s) => { if (g.nukes.some((n) => n.type === UT.CRUISE)) s.on = 1; return g.ticks > 700 && !!s.on && g.human.units.filter((u) => u.type === UT.CITY).reduce((n, u) => n + u.level, 0) === 11; },   // (every cruise missile is caught)
-  296: (g) => (g.capits | 0) > 0 && !g.lv.foes[0].alive,
+  296: (g) => (g.capits | 0) > 0 && !!g.lv.foes[0].white,
   295: (g, s) => { const a = g.human.inc.find((x) => x.active && g.guardOf(x, g.human) > 0); if (a) s.on = 1; return !!s.on && !g.human.inc.some((x) => x.active); },
   294: (g) => g.map.sites.length === 4 && g.human.units.some((u) => u.type === UT.FACTORY && u.site >= 0) && g.units.some((u) => u.type === UT.TRAIN && u.good),
   292: (g) => { const p = g.lv.foes[0], n = [0, 0, 0, 0]; for (const u of p.units) if (u.type === UT.WARSHIP) n[u.cls]++; return n[3] === 1 && n[0] >= 1 && p.units.some((u) => u.fol); },   // (25.12.2026: a nation with a plan has a carrier and a ship that goes with it)

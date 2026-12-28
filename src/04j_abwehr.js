@@ -8,8 +8,7 @@
   //                  on it, and the attack goes on slower and with more losses for a while
   //   bombers        lay a carpet: a row of cluster bombs along their way
   //   wedges         a counter-attack takes at most half of a wedge and never ends it at one blow
-  //   giving up      a beaten nation yields its land bit by bit from the front on, and only as much as the winner can
-  //                  hold; with the rest it lives on in peace
+  //   giving up      a beaten nation shows the white flag and does nothing any more (28.12.2026)
   //   refit at sea   a warship told to change its outfit sails home by itself, is refitted and stays in the port
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const B_ = G.ABWEHR = {
@@ -19,7 +18,8 @@
     sup: { back: 26, near: 6, cut: 400, loss: 1.4, time: 1.7, least: 20000 },   // the depot: how far behind the front (tiles x S), how near a blow must fall, ticks it is out, what that makes of the attack's losses and pace; attacks smaller than this have none
     carpet: { n: 5, gap: 0.9, load: 0.45 },         // a bomber's row: how many, how far apart (x the radius), how strong each
     meet: 0.5, meetT: 300,                          // a wedge: how much of it one counter-attack takes, ticks until the next can
-    yield: { part: 0.6, least: 0.25, all: 0.012, secs: [8, 100], troops: 0.6 }   // the share of its own land a winner gets, at least, realms this small fall whole, how long, troops the rest keeps
+    beach: [110, 300],   // a landing: tiles of front it counts as at first, ticks until that is gone
+    white: 0.3   // giving up: the share of its army that stays
   };
   // ---------- cluster bombs ----------
   Game.prototype.cluR = function () { return Math.max(5, B_.clu.r * this.S * (this.reach || 1)); };
@@ -174,35 +174,33 @@
     }
     return Math.max(0, troops);
   };
+  // ---------- landings ----------
+  // 28.12.2026 (Lenno: «when somebody lands by ship it is not smooth at all»): the time of a tile is shared over the front,
+  // and a beach is only a cell or two, so after the first cells nothing happened for seconds. At first it now goes on as if
+  // its front were B_.beach[0] tiles long; that fades within B_.beach[1] ticks
+  Game.prototype.beach = function (at) { return Math.max(at.front.size, B_.beach[0] * Math.max(0, 1 - (this.ticks - at.land) / B_.beach[1])); };
+  // more troops by a click while it goes on: where there is only the beach it stays a landing (it must not stall because of
+  // the click), with a long border besides the whole front goes along
+  Game.prototype.beachMore = function (at) {
+    const n = at.front.size; this.refreshFront(at);
+    if (at.front.size > 2 * n + 40) at.land = undefined;
+  };
   // ---------- giving up ----------
-  // p yields to q (from ecoWill, src/04d_welt.js): peace at once; what goes over, goes from q's border on, a stretch a second
-  Game.prototype.yieldTo = function (p, q) {
-    const Y = B_.yield, small = p.tiles < this.map.landTiles * Y.all, n = small ? p.tiles : Math.min(p.tiles, Math.max(q.tiles * Y.part, p.tiles * Y.least)), all = n > p.tiles * 0.85;
-    const land = all ? p.tiles : Math.round(n), secs = within(land / 250, Y.secs[0], Y.secs[1]);
-    p.yield = { q: q.id, left: all ? 1e9 : land, per: land / secs, all: all ? 1 : 0, wait: 0 };
-    if (all) this.loot(q, p); else { const g = Math.max(0, p.gold) * land / Math.max(1, p.tiles); p.gold -= g; this.earn(q, 'loot', g); }
-    this.makePeace(p, q);
-    for (const at of p.out.slice()) this.endAttack(at, true);
-    if (!all) for (const at of p.inc.slice()) if (at.a === q) this.endAttack(at, true);
-    return p.yield;
+  // 28.12.2026 (Lenno: «surrender out, or simply a white flag as an emoji, and then it does nothing any more; that somebody
+  // gets the land, out»). p.white: since when. The realm keeps its land, builds, attacks, trades and shoots no more, its
+  // army goes home but for a rest: whoever wants the land has to take it
+  Game.prototype.giveUp = function (p) {
+    p.white = this.ticks || 1; p.will = 0; p.wz = null; p.troops *= B_.white;
+    for (const at of p.out.slice()) this.endAttack(at, false);
+    this.deals = this.deals.filter(function (d) { return d.a !== p.id && d.b !== p.id; });
+    p.lab = []; p.queue = []; p.tank = 0; p.cas = 0; p.gath = null;
+    for (const u of p.units) if (u.air) for (const k of G.AIR_KINDS) u.air[k] = 0;
   };
-  // once a second; the tiles of p that touch q, in the order of its border, so the edge moves inward evenly
-  Game.prototype.yieldTick = function (p) {
-    const y = p.yield, q = this.players[y.q], W = this.W, H = this.H, own = this.owner; let n = 0;
-    const done = !q || !q.alive || !(y.left > 0);
-    if (!done) {
-      this.whole = true;
-      for (let round = 0; round < 12 && n < y.per && y.left > 0 && p.alive && p.tiles > 0; round++) {
-        const l = []; for (const t of p.border) { const x = t % W, r = (t - x) / W; if ((x > 0 && own[t - 1] === q.id) || (x < W - 1 && own[t + 1] === q.id) || (r > 0 && own[t - W] === q.id) || (r < H - 1 && own[t + W] === q.id)) l.push(t); }
-        if (!l.length) break;
-        for (const t of l) { if (n >= y.per || !(y.left > 0)) break; if (own[t] !== p.id) continue; const b = p.tiles; this.conquer(q, t); n += b - p.tiles; y.left -= b - p.tiles; }
-      }
-      // no common border (islands, a landing): the rest of a realm that falls whole goes over at once
-      if (!n && y.all && p.alive && p.tiles > 0) { if (y.wait++ > 2) this.forTiles(p, (x) => this.conquer(q, x)); n = 1; }
-      this.whole = false;
-    }
-    if (done || !n || p.tiles <= 0) { p.yield = null; p.wz = null; p.will = 100; if (p.alive) { p.troops *= B_.yield.troops; p.tireN = 60; } }
-  };
+  const grow0 = Game.prototype.troopGrowth, sam0 = Game.prototype.tickSam, ship0 = Game.prototype.tickWarship, guard0 = Game.prototype.guardOf;
+  Game.prototype.troopGrowth = function (p) { return p.white ? 0 : grow0.call(this, p); };
+  Game.prototype.tickSam = function (u) { if (!u.owner.white) sam0.call(this, u); };
+  Game.prototype.tickWarship = function (u) { if (!u.owner.white) ship0.call(this, u); };
+  Game.prototype.guardOf = function (at, t) { return t.white ? 0 : guard0.call(this, at, t); };   // nobody left who throws a small attack back
   // ---------- a warship changes its outfit: it sails home by itself ----------
   const fit0 = Game.prototype.setFit;
   Game.prototype.setFit = function (p, id, cls, f) {
@@ -235,7 +233,7 @@
   const tick0 = Game.prototype.ecoTick;
   Game.prototype.ecoTick = function () {
     tick0.call(this);
-    const T = this.ticks % 10; if (T !== 2 && T !== 5) return;
-    for (const p of this.players) { if (!p || !p.alive) continue; if (T === 2) { if (p.yield) this.yieldTick(p); } else if (p.fitting) this.fitTick(p); }
+    const T = this.ticks % 10; if (T !== 5) return;
+    for (const p of this.players) { if (!p || !p.alive) continue; if (p.fitting) this.fitTick(p); }
   };
 })(globalThis.G = globalThis.G || {});

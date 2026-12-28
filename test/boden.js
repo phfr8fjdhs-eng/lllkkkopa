@@ -1,6 +1,6 @@
 // «Rework», defence on the ground (src/04j_abwehr.js, doku/welt.md, «Abwehr am Boden»): cluster bombs and the carpet kill
-// troops, a hit depot slows an attack, a counter-attack does not end a wedge, a beaten nation yields bit by bit and only
-// what the winner can hold, a ship sails home to change its outfit.
+// troops, a hit depot slows an attack, a counter-attack does not end a wedge, a beaten nation shows the white flag and keeps its land,
+// a ship sails home to change its outfit.
 //   node test/boden.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
@@ -13,7 +13,7 @@ function make(o) {
   const old = G.levelDef; G.levelDef = (n) => (n === 9001 ? L : old(n));
   const g = new G.Game(G.levelMap(L), { seed: 5, level: 9001, bots: 0, nations: false, lang: true, rework: true, eco: true, zellen: true, kampf: 'grenzland', pfeile: true });
   g.setup({ name: 'Ich', color: [208, 92, 84] }); while (g.ticks < 30 || g.ticks < g.immuneUntil) g.tick();
-  const me = g.human, foe = g.lv.foes[0]; g.langNationTech = () => {}; me.tech = {}; foe.tech = {}; me.troops = foe.troops = 900000; g.declareWar(me, foe);
+  const me = g.human, foe = g.lv.foes[0]; g.langNationTech = () => {}; me.tech = {}; foe.tech = {}; me.troops = foe.troops = 900000; me.autoB = foe.autoB = 1; g.declareWar(me, foe);
   return { g, me, foe };
 }
 const field = (g, p, x, y, n) => { const f = g.levelPlace(p, UT.SILO, x, y, 5); f.cls = 1; g.hangar(f)[UT.FIGHTER] = n; return f; };
@@ -42,10 +42,10 @@ const mid = (g, at) => { let x = 0, y = 0, n = 0; for (const t of at.front) { x 
   const { g, me, foe } = make(), at = g.attack(me, foe.id, 300000, -1, 80 * g.W + 220, 2, 80 * g.W + 147); for (let i = 0; i < 40; i++) g.tick(); const a0 = at.troops; g.attack(foe, me.id, 600000); ok(at.active && at.troops > a0 * 0.45, 'ein Gegenangriff nimmt dem Keil höchstens die Hälfte');
   g.attack(foe, me.id, 100000); ok(at.troops > a0 * 0.45, 'und gleich danach nicht nochmals');
 }
-{ // giving up: the small winner gets a part, bit by bit
-  const { g, me, foe } = make({ me: { x: 30, y: 80, box: [0, 0, 40, 180], troops: 1, gold: 1e6, build: [[UT.CITY, 24, 80, 3]] }, foes: [{ name: 'Riese', x: 220, y: 80, box: [40, 0, 360, 200], troops: 1, gold: 1e8, build: [[UT.CITY, 200, 80, 4], [UT.CITY, 250, 40, 10]] }] });
-  const m0 = me.tiles, f0 = foe.tiles; g.yieldTo(foe, me); let most = 0, last = me.tiles; for (let i = 0; i < 80; i++) { for (let k = 0; k < 10; k++) g.tick(); most = Math.max(most, me.tiles - last); last = me.tiles; }
-  ok(!foe.yield && foe.alive && me.tiles > m0 && foe.tiles > f0 * 0.6, 'der kleine Sieger (' + m0 + ' Felder) bekommt ' + (me.tiles - m0) + ' von ' + f0 + ', der Rest bleibt'); ok(most < 1500, 'höchstens ' + most + ' Felder pro Sekunde'); ok(!g.atWar(me, foe), 'dann ist Frieden');
+{ // giving up: a white flag, the land stays where it is until somebody takes it
+  const { g, me, foe } = make(), f0 = foe.tiles, m0 = me.tiles, t0 = foe.troops; g.attack(foe, me.id, 200000, -1); g.tick(); g.giveUp(foe); const w = foe.troops; for (let i = 0; i < 300; i++) g.tick();
+  ok(foe.white && foe.alive && foe.tiles >= f0 && me.tiles <= m0, 'ein Land gibt auf: niemand bekommt sein Gebiet geschenkt'); ok(!foe.out.length && w < t0 * 0.35 && foe.troops <= w, 'es greift nicht mehr an, seine Armee geht heim und wächst nicht');
+  const at = g.attack(me, foe.id, 20000, -1); for (let i = 0; i < 200; i++) g.tick(); ok(at && foe.tiles < f0, 'auch ein kleiner Angriff nimmt sein Land');
 }
 { // a ship sails home for its outfit
   const N = G.NEUES.find((x) => x.n === 302), { g, me } = make({ map: N.map, me: N.me, foes: N.foes }); me.gold = 1e11; me.tech = {}; g.techDone(me, 'Laegis1'); const port = me.units.find((u) => u.type === UT.PORT), u = g.build(me, UT.WARSHIP, 100 * g.W + 150, 0); for (let i = 0; i < 900; i++) g.tick();

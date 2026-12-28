@@ -3579,7 +3579,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       // clicks in a row left it tired, it halted at once and the troops came home.
       if (this.schwung && t && (at.goal >= 0 || at.spot >= 0)) at.mom = this.momentumStart(a, this.momentumSpots(at));
     }
-    if (src >= 0) this.addFront(at, src);
+    if (src >= 0) {
+      this.addFront(at, src);
+      if (this.eco && t && at.troops < 1) at.land = this.ticks;   // «Rework»: a landing of its own (src/04j_abwehr.js)
+    } else if (at.land !== undefined) this.beachMore(at);
     at.troops += troops; at.sum = (at.sum || 0) + troops;   // sum: all ever sent, for the display
     return at;
   };
@@ -3745,7 +3748,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     at.next = undefined;
     const headLimit = aimed ? at.limit : 0;
     const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
-    const WAR = this.warMul(a, t, narrow, at.prep || 0, at);
+    const WAR = this.warMul(a, t, narrow || at.land !== undefined, at.prep || 0, at);
     let guard = 0;
     while (budget > 0) {
       if (room && t.lossN >= room) { budget = 0; break; }
@@ -3838,7 +3841,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           if (t.outlawUntil > this.ticks) loss /= G.LANG.outlawHit;   // «Langes Spiel»: an outcast is fought harder
           if (this.has(a, 'heer3a') && this.airCover(a, tile)) loss *= 0.85;   // research Warthog: cheaper within reach of an own airfield
         }
-        used = this.tileTime(speed, R, dk, traitor, at.front.size * (aimed ? this.thinF(at.width) : 1));
+        used = this.tileTime(speed, R, dk, traitor, at.land !== undefined ? this.beach(at) : at.front.size * (aimed ? this.thinF(at.width) : 1));
         if (this.lang && pc && this.has(t, 'heer3b') && t.post && t.post.front && !t.post.front.has(pc.id)) used *= 1.3;   // research Apache: slow behind the front
         if (at.mom !== undefined) {
           // momentum (wedge, section, direction in «Grenzland»): fades with every tile, the more the
@@ -4365,7 +4368,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const p = ps[i];
       if (!p.alive) continue;
       if ((T + i * 7) % 20 === 0 && p.lastChange >= (p.boxAt || 0)) { p.boxAt = T; this.shrinkBox(p); }
-      if (p.ai) p.ai.tick();
+      if (p.ai && !p.white) p.ai.tick();   // (white: it has given up, src/04j_abwehr.js)
       if ((T + i * 3) % 20 === 0 && (p.lastChange >= p.lastCluster || T - (p.pocketWait || -1e9) <= 40)) { p.lastCluster = T; this.removeClusters(p); }
       if (p.fall && p.fall.length && p.alive) this.tickFall(p);   // «Langes Spiel»: pockets falling bit by bit
     }
@@ -5821,6 +5824,24 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 338, date: '28.12.2026', title: 'Rework: Landungen laufen flüssig', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Wenn ein Truppenboot ankommt, breitet sich der Brückenkopf sofort gleichmässig vom Strand her aus. Vorher sprang ein grosses Viereck auf, und dann stand der Angriff einige Sekunden still. Eine Landung zählt jetzt als schmaler Angriff wie ein Keil: weniger Verluste, und sie wird nicht so schnell aufgerieben.',
+      map: { w: 300, h: 200, rough: 5, seed: 12, shapes: [rect(0, 0, 300, 46), rect(0, 130, 300, 200)] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 60], troops: 900000, gold: 900000000, build: [[UT.PORT, 150, 45, 8], [UT.CITY, 150, 18, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 175, box: [0, 125, 300, 200], troops: 500000, flag: 'jp', build: [[UT.CITY, 150, 184, 4], [UT.CITY, 60, 180, 4]] }],
+      allow: ALL, quest: none, cam: [150, 125, 7],
+      loop: [1, 16, function (Q, k) { Q.me.troops = Math.max(Q.me.troops, 900000); Q.foe[0].troops = Math.max(Q.foe[0].troops, 400000); Q.boat(Q.me, 130 + (k % 3) * 24, 131, 150000); }]
+    },
+    {
+      n: 337, date: '28.12.2026', title: 'Rework: Weisse Flagge statt Kapitulation', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Wenn ein Land aufgibt, bekommt niemand mehr sein Gebiet geschenkt. Vor seinem Namen steht dann eine weisse Flagge, und es macht nichts mehr: kein Angriff, kein Bau, kein Handel, keine Abwehr. Sein Land gehört dem, der es sich nimmt. Hier gibt gleich Brenna auf.',
+      map: { w: 300, h: 160, seed: 996, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 80, y: 80, box: [0, 0, 170, 160], troops: 1500000, gold: 5000000, build: [[UT.CITY, 80, 80, 10]] },
+      foes: [{ name: 'Brenna', x: 240, y: 80, box: [170, 0, 300, 160], troops: 200000, build: [[UT.CITY, 195, 80, 4], [UT.CITY, 265, 50, 2]] }],
+      allow: ALL, quest: none, cam: [200, 80, 5],
+      loop: [1, 9, function (Q, k) { const f = Q.foe[0]; if (!f.alive) return; if (k === 0) Q.push(Q.me, f, 0.4, 195, 80); else if (!f.white) { Q.g.giveUp(f); Q.g.say(f.name + ' gibt auf (weisse Flagge)', 'good'); } else if (k > 3) Q.push(Q.me, f, 0.2, 195, 80); }]
+    },
+    {
       n: 333, date: '27.12.2026', title: 'Rework: Truppenboote und Frachter fahren sauber', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Die Spur eines Truppenboots liegt jetzt genau hinter dem Boot, und es fährt bis an den Strand, statt vorher zu verschwinden. Frachter halten Abstand zur Küste und kurven nicht mehr um jede Landspitze.',
       map: { w: 300, h: 200, rough: 5, seed: 12, shapes: [rect(0, 0, 300, 40), rect(70, 36, 84, 66), rect(150, 36, 160, 74), rect(214, 36, 232, 60), rect(0, 160, 300, 200)] },
@@ -6344,7 +6365,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 296, date: '26.12.2026', title: 'Rework: Ein Land kann aufgeben', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Ein Krieg hat jetzt ein Ende, wie in echt. Jedes Land hat einen Kriegswillen. Er sinkt, wenn es Land, Städte und vor allem die Hauptstadt verliert. Bei null kapituliert es, und du bekommst alles, was übrig ist. Fahr mit der Maus über einen Gegner, dann siehst du seinen Willen. Deshalb: Nimm zuerst die Hauptstadt. Hier fällt gleich Brenna.',
+      text: 'Ein Krieg hat jetzt ein Ende, wie in echt. Jedes Land hat einen Kriegswillen. Er sinkt, wenn es Land, Städte und vor allem die Hauptstadt verliert. Bei null hisst es die weisse Flagge und wehrt sich nicht mehr. Fahr mit der Maus über einen Gegner, dann siehst du seinen Willen. Deshalb: Nimm zuerst die Hauptstadt. Hier fällt gleich Brenna.',
       map: { w: 300, h: 160, seed: 996, shapes: [rect(8, 8, 292, 152)] },
       me: { x: 80, y: 80, box: [0, 0, 190, 160], troops: 1500000, gold: 5000000, build: [[UT.CITY, 80, 80, 10]] },
       foes: [{ name: 'Brenna', x: 240, y: 80, box: [190, 0, 300, 160], troops: 60000, build: [[UT.CITY, 215, 80, 4], [UT.CITY, 265, 50, 2]] }],
@@ -21784,6 +21805,7 @@ void main() {
         label += ' ✓ ' + ((left / 60) | 0) + ':' + String(left % 60).padStart(2, '0');
       }
       if (p.traitorUntil > T) label += ' !';
+      if (p.white) label = '🏳️ ' + label;   // «Rework»: it has given up
       // «Langes Spiel»: everybody sees who could fire a nuclear weapon, and who is an outcast for using one
       if (g.lang && g.nuclearPower(p)) label += ' ☢';
       if (g.lang && g.outlawed(p)) label += ' ✖';
@@ -24122,7 +24144,7 @@ void main() {
       } else if (e.k === 'deal') {
         const q = game.players[e.p]; if (q) addMsg(q.name + (e.want ? ' verlangt ' + G.goodName(e.good) : (e.sell ? ' will dir ' : ' will dein ') + G.GOOD[e.good].name + (e.sell ? ' verkaufen' : ' kaufen')) + ': oben auf «Verträge» tippen', e.want ? 'warn' : 'good');
       } else if (e.k === 'capit') {
-        if (e.by === h.id) snd('good', 0.4);
+        { const q = game.players[e.id]; if (q && h.wst && h.wst[e.id]) snd('good', 0.4); }
       } else if (e.k === 'dep') {
         const d = game.map.deposits[e.d], say = G.RAW[d.raw][0] + ' in ' + game.map.countries[d.c].name;
         if (e.won) {
@@ -26064,7 +26086,8 @@ void main() {
     if (!any) s += '<span class="none">keine Gebäude</span>';
     s += '</div>';
     // «Rework»: how long it will go on fighting (src/04d_welt.js, ecoWill)
-    if (game.eco && q.type === PT.NATION && q.will !== undefined && q.will < 100) s += '<div class="pkWill"><span>Kriegswille ' + Math.ceil(q.will) + ' %</span><i><b style="width:' + Math.ceil(q.will) + '%"></b></i></div>';
+    if (q.white) s += '<div class="pkWill"><span>🏳️ hat aufgegeben</span></div>';
+    else if (game.eco && q.type === PT.NATION && q.will !== undefined && q.will < 100) s += '<div class="pkWill"><span>Kriegswille ' + Math.ceil(q.will) + ' %</span><i><b style="width:' + Math.ceil(q.will) + '%"></b></i></div>';
     // the spot under the pointer: what the ground does to an attack, and how dense the troops stand
     // there (the net, drawn darker on the map)
     let here = 'Hier: ' + groundName(tile);

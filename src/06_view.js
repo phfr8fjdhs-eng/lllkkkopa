@@ -6679,6 +6679,7 @@
         label += ' ✓ ' + ((left / 60) | 0) + ':' + String(left % 60).padStart(2, '0');
       }
       if (p.traitorUntil > T) label += ' !';
+      if (p.white) label = '🏳️ ' + label;   // «Rework»: it has given up
       // «Langes Spiel»: everybody sees who could fire a nuclear weapon, and who is an outcast for using one
       if (g.lang && g.nuclearPower(p)) label += ' ☢';
       if (g.lang && g.outlawed(p)) label += ' ✖';

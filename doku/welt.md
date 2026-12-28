@@ -112,7 +112,7 @@ Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Ba
 ## Krieg
 - **Kosten:** $0{,}6\cdot\text{Einkommen}\cdot\dfrac{\text{Truppen im Angriff}}{\text{Platz für Truppen}}$ pro Minute, gegen Bots die Hälfte.
 - **Heimatabwehr** (`guardOf`): Hat der Verteidiger mehr als 8-mal so viele Truppen wie alle Angriffe auf ihn zusammen, schmilzt der Angriff: 5 % pro Sekunde für jedes Mal darüber. Ein einzelner kleiner Mitläufer schmilzt ab dem 10-Fachen. Es gibt keinen Alarm, nur eine Zeile. Beim Zielen steht, wie viele Truppen es mindestens braucht.
-- **Kriegswille** (`ecoWill`, 0 bis 100): sinkt mit verlorenem Land (1,1 pro Prozent), verlorenen Stadtstufen (bis 40) und der gefallenen Hauptstadt (15). Je tiefer, desto schwächer die Verteidigung. Bei 0 kapituliert eine Nation, und ihr Land geht an das Reich, das am meisten von ihr erobert hat. Ein Mensch kapituliert nie. Nach 2 Minuten ohne Angriff ist der Wille wieder voll.
+- **Kriegswille** (`ecoWill`, 0 bis 100): sinkt mit verlorenem Land (1,1 pro Prozent), verlorenen Stadtstufen (bis 40) und der gefallenen Hauptstadt (15). Je tiefer, desto schwächer die Verteidigung. Bei 0 gibt eine Nation auf (`giveUp`, `p.white`, 28.12.2026): weisse Flagge vor dem Namen, 30 % ihrer Truppen bleiben, sie wächst, baut, handelt, greift und schiesst nicht mehr. Niemand bekommt ihr Land geschenkt, wer es will, nimmt es; auch kleine Angriffe gehen dann. Ein Mensch gibt nie von selbst auf. Nach 2 Minuten ohne Angriff ist der Wille wieder voll.
 - **Panzer** (`buyTanks`, 1,2 Mio, 3 Plätze pro Fabrikstufe): fahren bei Angriffen von selbst mit, einer für 60 000 Truppen. Voll begleitet: 35 % weniger Verluste, 40 % schneller. Sie helfen auch in der Verteidigung und gehen im Kampf kaputt.
 - **Luftherrschaft:** Wer mehr Jäger in Reichweite der Front hat, verliert bis zu 25 % weniger und ist bis zu 20 % schneller.
 
@@ -200,7 +200,8 @@ Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 
 - **Bomber** legen über Truppen eine Reihe von fünf Bomben.
 - **Nachschub:** hinter jedem grossen Angriff liegt ein Lager (roter Kreis). Getroffen, kommt der Angriff 40 Sekunden kaum voran und verliert mehr.
 - **Keile:** ein Gegenangriff nimmt höchstens die Hälfte eines Keils.
-- **Aufgeben:** ein geschlagenes Land gibt sein Land Stück für Stück ab, von der Front her, und nur so viel, wie der Sieger halten kann. Mit dem Rest lebt es weiter.
+- **Aufgeben:** siehe «Kriegswille»: weisse Flagge, kein geschenktes Land (28.12.2026; vorher ging das Land Stück für Stück an den Sieger).
+- **Landung** (`at.land`, `beach`, `beachMore`, 28.12.2026, Szene 338): Die Zeit pro Feld teilt sich über die Front, am Strand sind das am Anfang nur ein bis zwei Stücke, darum stand eine Landung 2 bis 5 Sekunden still. Jetzt zählt sie am Anfang wie eine Front von 110 Feldern, das klingt in 30 Sekunden ab. Sie gilt als schmaler Angriff wie ein Keil: keine Strafe für die ganze Front, Heimatabwehr erst ab dem 20-Fachen. Truppen, die man mit einem Klick nachschickt, stoppen sie nicht.
 
 ### Was ein Krieg kostet (27.12.2026, Szene 325)
 Lenno: «Man überlegt sich, ob man einen Krieg macht, weil alles extrem teuer ist.» Alles steht auf der Seite «Finanzen».

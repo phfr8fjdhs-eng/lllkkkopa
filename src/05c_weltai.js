@@ -78,6 +78,8 @@
   A.choose = function (list) {
     const g = this.g, p = this.p;
     if (!g.eco) return choose0.call(this, list);
+    // land of a realm that has given up: there for the taking
+    for (const q of list) if (q.white && !g.friendly(p, q) && !g.truce(p, q) && g.mayWar(p, q)) return q;
     // the one it is winning against already: finish it (its will is nearly gone)
     for (const q of list) if (q.type === PT.NATION && q.will < 60 && !g.friendly(p, q) && !g.truce(p, q) && !this.tooStrong(q) && g.atWar(p, q)) return q;
     const q = choose0.call(this, list), T = g.ticks;

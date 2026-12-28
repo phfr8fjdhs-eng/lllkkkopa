@@ -764,7 +764,7 @@
   function ovJob(g, t, K, viewObj) {
     const k = kOf(K, t.lv), aw = t.cv.width, ah = t.cv.height, W = g.W, H = g.H;
     // the tiles round it that the rounding reads: 2 on each side, with cells (plan 5) 4 cells and one more
-    const CL = g.zell ? G.CELL : 0, mg = CL ? 5 * CL : 2;
+    const CL = g.zell ? G.CELL : 0, mg = CL ? (S.rework ? 7 : 5) * CL : 2;
     const rx0 = Math.max(0, Math.floor(t.ax0 / k) - mg), ry0 = Math.max(0, Math.floor(t.ay0 / k) - mg);
     const rx1 = Math.min(W, Math.ceil((t.ax0 + aw) / k) + mg), ry1 = Math.min(H, Math.ceil((t.ay0 + ah) / k) + mg), rw = rx1 - rx0, rh = ry1 - ry0;
     const own = new Uint16Array(rw * rh), O = g.owner, LD = g.map.land, lnd = new Uint8Array(rw * rh);

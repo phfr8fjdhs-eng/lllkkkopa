@@ -1469,7 +1469,10 @@
       // clicks in a row left it tired, it halted at once and the troops came home.
       if (this.schwung && t && (at.goal >= 0 || at.spot >= 0)) at.mom = this.momentumStart(a, this.momentumSpots(at));
     }
-    if (src >= 0) this.addFront(at, src);
+    if (src >= 0) {
+      this.addFront(at, src);
+      if (this.eco && t && at.troops < 1) at.land = this.ticks;   // «Rework»: a landing of its own (src/04j_abwehr.js)
+    } else if (at.land !== undefined) this.beachMore(at);
     at.troops += troops; at.sum = (at.sum || 0) + troops;   // sum: all ever sent, for the display
     return at;
   };
@@ -1635,7 +1638,7 @@
     at.next = undefined;
     const headLimit = aimed ? at.limit : 0;
     const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
-    const WAR = this.warMul(a, t, narrow, at.prep || 0, at);
+    const WAR = this.warMul(a, t, narrow || at.land !== undefined, at.prep || 0, at);
     let guard = 0;
     while (budget > 0) {
       if (room && t.lossN >= room) { budget = 0; break; }
@@ -1728,7 +1731,7 @@
           if (t.outlawUntil > this.ticks) loss /= G.LANG.outlawHit;   // «Langes Spiel»: an outcast is fought harder
           if (this.has(a, 'heer3a') && this.airCover(a, tile)) loss *= 0.85;   // research Warthog: cheaper within reach of an own airfield
         }
-        used = this.tileTime(speed, R, dk, traitor, at.front.size * (aimed ? this.thinF(at.width) : 1));
+        used = this.tileTime(speed, R, dk, traitor, at.land !== undefined ? this.beach(at) : at.front.size * (aimed ? this.thinF(at.width) : 1));
         if (this.lang && pc && this.has(t, 'heer3b') && t.post && t.post.front && !t.post.front.has(pc.id)) used *= 1.3;   // research Apache: slow behind the front
         if (at.mom !== undefined) {
           // momentum (wedge, section, direction in «Grenzland»): fades with every tile, the more the
@@ -2255,7 +2258,7 @@
       const p = ps[i];
       if (!p.alive) continue;
       if ((T + i * 7) % 20 === 0 && p.lastChange >= (p.boxAt || 0)) { p.boxAt = T; this.shrinkBox(p); }
-      if (p.ai) p.ai.tick();
+      if (p.ai && !p.white) p.ai.tick();   // (white: it has given up, src/04j_abwehr.js)
       if ((T + i * 3) % 20 === 0 && (p.lastChange >= p.lastCluster || T - (p.pocketWait || -1e9) <= 40)) { p.lastCluster = T; this.removeClusters(p); }
       if (p.fall && p.fall.length && p.alive) this.tickFall(p);   // «Langes Spiel»: pockets falling bit by bit
     }

@@ -1027,7 +1027,7 @@
       } else if (e.k === 'deal') {
         const q = game.players[e.p]; if (q) addMsg(q.name + (e.want ? ' verlangt ' + G.goodName(e.good) : (e.sell ? ' will dir ' : ' will dein ') + G.GOOD[e.good].name + (e.sell ? ' verkaufen' : ' kaufen')) + ': oben auf «Verträge» tippen', e.want ? 'warn' : 'good');
       } else if (e.k === 'capit') {
-        if (e.by === h.id) snd('good', 0.4);
+        { const q = game.players[e.id]; if (q && h.wst && h.wst[e.id]) snd('good', 0.4); }
       } else if (e.k === 'dep') {
         const d = game.map.deposits[e.d], say = G.RAW[d.raw][0] + ' in ' + game.map.countries[d.c].name;
         if (e.won) {
@@ -2969,7 +2969,8 @@
     if (!any) s += '<span class="none">keine Gebäude</span>';
     s += '</div>';
     // «Rework»: how long it will go on fighting (src/04d_welt.js, ecoWill)
-    if (game.eco && q.type === PT.NATION && q.will !== undefined && q.will < 100) s += '<div class="pkWill"><span>Kriegswille ' + Math.ceil(q.will) + ' %</span><i><b style="width:' + Math.ceil(q.will) + '%"></b></i></div>';
+    if (q.white) s += '<div class="pkWill"><span>🏳️ hat aufgegeben</span></div>';
+    else if (game.eco && q.type === PT.NATION && q.will !== undefined && q.will < 100) s += '<div class="pkWill"><span>Kriegswille ' + Math.ceil(q.will) + ' %</span><i><b style="width:' + Math.ceil(q.will) + '%"></b></i></div>';
     // the spot under the pointer: what the ground does to an attack, and how dense the troops stand
     // there (the net, drawn darker on the map)
     let here = 'Hier: ' + groundName(tile);

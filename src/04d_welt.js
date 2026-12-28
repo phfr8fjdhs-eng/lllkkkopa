@@ -475,7 +475,7 @@
   Game.prototype.ecoSpoil = function (u, np) {
     const lose = Math.floor(u.level * W_.spoil);
     if (lose) { u.level -= lose; np.cnt[u.type] -= lose; if (u.type === UT.CITY) np.cityLv -= lose; if (u.ready) { if (u.type === UT.SAM) this.samSlots(u); else u.ready.length = Math.min(u.ready.length, u.level); } }
-    u.still = this.ticks + (this.whole ? W_.still / 3 : W_.still); u.acc = 0;
+    u.still = this.ticks + W_.still; u.acc = 0;
     u.mix = undefined; if (u.air) u.air = { 23: 0, 24: 0, 25: 0, 26: 0 };   // the planes on it are lost
     u.airOut = 0;
   };
@@ -491,8 +491,8 @@
     if (!this.eco) return 0;
     let all = 0, one = 0;
     for (const o of t.inc) if (o.active) { const n = Math.max(o.troops + (o.want > 0 ? o.want : 0), Math.min(o.sum || 0, W_.guardKeep * o.troops)); all += n; if (o === at) one = n; }
-    // (a wedge or a sector stands on a narrow piece: it holds out against 2.5 times as many, 27.12.2026)
-    const slim = at.goal >= 0 || at.spot >= 0 ? W_.guardSlim : 1;
+    // (a wedge, a sector or a landing stands on a narrow piece: it holds out against 2.5 times as many, 27.12.2026)
+    const slim = at.goal >= 0 || at.spot >= 0 || at.land !== undefined ? W_.guardSlim : 1;
     const over = Math.max(t.troops / Math.max(1, all) - W_.guard * slim, t.troops / Math.max(1, one) - W_.guardSolo * slim) - W_.guardPrep * (at.prep || 0);
     return over > 0 ? Math.min(0.2, W_.guardRate * over / 10) : 0;
   };
@@ -557,9 +557,9 @@
     w.by[a.id] = (w.by[a.id] || 0) + n; w.at = this.ticks;
   };
   // The capital: the city of the highest level when the war began. What a realm still has against what it had
-  // then makes its will to go on; at 0 a nation gives up and its land goes to whoever took most of it.
+  // then makes its will to go on; at 0 a nation gives up (white flag).
   Game.prototype.ecoWill = function (p) {
-    const T = this.ticks; if (p.yield) return;
+    const T = this.ticks; if (p.white) return;
     let inc = 0;
     for (const a of p.inc) if (a.active && a.a.type !== PT.BOT && !this.guardOf(a, p)) inc += a.troops;
     let w = p.wz;
@@ -576,14 +576,11 @@
     p.will = within(100 - steel * (W_.willLand * (1 - p.tiles / Math.max(1, w.t)) + (w.l ? W_.willCity * (1 - p.cityLv / w.l) : 0) + W_.willCap * cap), 0, 100);
     if (cap && !w.told) { w.told = 1; if (p === this.human) this.say('Deine Hauptstadt ist gefallen', 'bad'); }
     if (p.will > 0 || p.type !== PT.NATION) return;
-    let best = null, bn = 0;
-    for (const id in w.by) { const q = this.players[id]; if (q && q.alive && q.type !== PT.BOT && w.by[id] > bn && !this.friendly(p, q)) { bn = w.by[id]; best = q; } }
-    if (!best) return;
     const h = this.human;
     this.capits = (this.capits | 0) + 1;
-    this.emit({ k: 'capit', id: p.id, by: best.id });
-    if (h && (best === h || h.allies.has(p.id) || h.allies.has(best.id) || w.t > this.map.landTiles * 0.015)) this.say(p.name + ' kapituliert vor ' + (best === h ? 'dir' : best.name), best === h ? 'good' : 'info');
-    this.yieldTo(p, best);   // bit by bit, and only what the winner can hold (src/04j_abwehr.js)
+    this.emit({ k: 'capit', id: p.id });
+    if (h && (w.by[h.id] || h.allies.has(p.id) || w.t > this.map.landTiles * 0.015)) this.say(p.name + ' gibt auf (weisse Flagge) und wehrt sich kaum noch. Das Land gehört, wer es nimmt', w.by[h.id] ? 'good' : 'info');
+    this.giveUp(p);   // src/04j_abwehr.js
   };
 
   // ---------- planes that belong to an airfield ----------

@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Weisse Flagge und flüssige Landungen (28.12.2026, «Rework», Szenen 337 und 338)
+Lenno: «kapitulation raus oder einfach so eine weisse flagge als emoji, und dann macht er einfach nichts mehr», «wenn jemand mit dem Schiff ankommt, ist es gar nicht smooth, ein grosser Pixel kommt manchmal einfach durch, auch wenn ich gleich drauf klicke, Standbild».
+- **Aufgeben** (`giveUp` in `src/04j_abwehr.js`): kein Land mehr geschenkt, siehe `welt.md`, «Kriegswille». `yieldTo` und `yieldTick` sind weg.
+- **Grosser Pixel** (`src/06h_pixmap.js`, `overlay`, nur ohne schnelle Grafikkarte): Die ersten zwei, drei Stücke einer Landung wurden von den Nachbarn überstimmt. Der Brückenkopf erschien, verschwand über eine Sekunde und kam als Viereck zurück. Stücke am Wasser mit wenig eigenem Land rundum zählen jetzt mehr (`heavy`); dafür liest eine Kachel 7 statt 5 Stücke Rand.
+- **Standbild** (`beach`): die Pause nach den ersten Feldern, siehe `welt.md`, «Landung». Die Seite selber hing in der Messung nicht.
+- **Schild** (`src/06x_kampf.js`): steht bei einer frischen Landung über dem Strand statt auf den paar Feldern.
+
 ## Rework: Wirtschaft, die zählt, Abwehr am Boden, Schiffe nach Vorbildern (27. und 28.12.2026, Szenen 329 bis 336)
 Lennos Worte stehen in `plan-8-eskalation.md`, die Regeln in `welt.md`.
 - **Wirtschaft** (`04d_welt.js`, `04e_stufen.js`, `04k_vorrat.js`): nur noch Stahl, Öl, Gold, Technik und Güter; der Vorrat wirkt; Verträge nur mit Verbindung; Flugplatz verdient mit; Kurve der Bevölkerung mit Kriegsverlusten (`V.people` in `07i_invest.js`).

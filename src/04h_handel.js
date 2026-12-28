@@ -352,7 +352,7 @@
     p.kw = on; return '';
   };
   // what being at war costs p a second
-  Game.prototype.warKeep = function (p) { let n = 0; if (p.war) for (const k in p.war) { const q = this.players[k]; if (q && q.alive) n++; } return n ? (p.income || 0) * Math.min(H_.mob[2], H_.mob[0] + H_.mob[1] * (n - 1)) : 0; };
+  Game.prototype.warKeep = function (p) { let n = 0; if (p.war) for (const k in p.war) { const q = this.players[k]; if (q && q.alive && !q.white) n++; } return n ? (p.income || 0) * Math.min(H_.mob[2], H_.mob[0] + H_.mob[1] * (n - 1)) : 0; };
   Game.prototype.homeTick = function () {
     for (const p of this.players) {
       if (!p || !p.alive || p.type === PT.BOT) continue;
