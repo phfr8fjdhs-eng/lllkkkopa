@@ -163,4 +163,4 @@ Stand dazu: gebaut am 27.12. abends (Szenen 327 und 328, `aenderungen.md`). Offe
 ### Nachtrag vom 28.12.2026, 13:25 (wörtlich)
 - «das mit nachschub ist ass da müssen wir eine adnere lösung finden»
 
-Gemeint ist die Nachschub-Kiste hinter dem Angriff (`src/04j_abwehr.js`, Szene 330). Offen: womit sie ersetzt wird. Vorschlag: die Versorgungslinie aus dem Abschnitt «Stand» (echte Städte und Gleise treffen statt einer Kiste). Nicht gebaut, bis Lenno entscheidet.
+Gemeint ist die Nachschub-Kiste hinter dem Angriff (`src/04j_abwehr.js`, Szene 330). Offen: womit sie ersetzt wird. Vorschlag: die Versorgungslinie aus dem Abschnitt «Stand» (echte Städte und Gleise treffen statt einer Kiste). Antwort von Lenno, 13:26, wörtlich: «ja aber das mit dem angriff später erstmal das andere pushen da». Also ja zur Versorgung über echte Städte und Gleise, aber später. Der gebaute Stand ist am 28.12.2026 auf main (3cbae77); die Kiste bleibt bis zum Umbau, wie sie ist.
