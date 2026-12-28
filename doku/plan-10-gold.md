@@ -10,7 +10,7 @@ Auftrag von Blackout, 29.12.2026. **Nichts davon ist gebaut.** Zahlen gemessen m
 - «Dann nimmst du die Technik raus … dass du das einfach bauen kannst und nicht irgendwie da kaufen musst.»
 
 ## Befund: Es wurde nicht nur hochskaliert
-Einnahmen sind 33- bis 36-mal so hoch wie im alten System (`?rework=0`), die Preise aber 5- bis 3000-mal.
+Einnahmen sind 33- bis 36-mal so hoch wie im alten System (`?rework=0`), die Preise aber 6- bis 3000-mal.
 
 | Was | Alt | Neu | Mal |
 | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ Alles hinter einen Schalter `G.PANZER = false` (so wie `G.JAGD` bei den Abfangj�
 Drohnen (Blackout, 28.12.): neue Forschung mit drei Stufen, erst ab Minute 40. Jede Stufe macht Truppen billiger: `warShare` 2,4 → 1,2 → 0,6 → 0,3. Drohnen fliegen vor den Truppen her und schwächen Gräben, dagegen helfen Flugabwehrkanone und Laser. «Ab Minute 40» ist eine Zeitsperre, und die hat Lenno am 26.12. alle entfernt.
 
 ## Fertig, wenn
-- Je drei Partien mit 60 Minuten (Startwert 5, 7, 11): Das mittlere Land verdient in Minute 5 bis 40 zwischen 2,5- und 4-mal so viel wie heute. Kein Land kippt ins Unendliche (Minute 20 unter 400 Mio.).
+- Je drei Partien mit 60 Minuten (Startwert 5, 7, 11): Das mittlere Land verdient in Minute 5 bis 40 zwischen 2,5- und 4,5-mal so viel wie heute. Kein Land kippt ins Unendliche (Minute 20 unter 400 Mio.).
 - Die Partie findet ein Ende (`winEra`, `era` neu einstellen, falls nötig; `test/geldkurve.js`).
 - In der Bedienung steht nirgends mehr Panzer, Technik oder «Es fehlen … Stahl».
 - `node test/schnell.js`, `test/welt.js`, `test/det.js welt`, `test/fuzz.js welt`, `test/nationen.js`, `test/handel.js`, `test/neu.js` sind grün. Neue Szenen, `welt.md` und `aenderungen.md` sind nachgeführt.
