@@ -417,7 +417,7 @@
     if (i < 0) return 'Nicht möglich';
     const d = this.deals[i], q = this.players[d.a === p.id ? d.b : d.a];
     if (d.free && d.a === p.id) this.relate(q, p, -60);   // the beaten realm stops paying
-    this.deals.splice(i, 1); this.relate(q, p, -10);
+    this.dealDrop(d); this.deals.splice(i, 1); this.relate(q, p, -10);
     return '';
   };
   Game.prototype.ecoDeals = function () {
@@ -425,12 +425,12 @@
     for (let i = this.deals.length - 1; i >= 0; i--) {
       const d = this.deals[i], a = this.players[d.a], b = this.players[d.b];
       if (!a.alive || !b.alive || this.atWar(a, b) || !this.canTrade(a, b)) {
-        this.deals.splice(i, 1);
+        this.dealDrop(d); this.deals.splice(i, 1);
         if (h && (a === h || b === h)) this.say('Vertrag mit ' + (a === h ? b : a).name + ' ist geplatzt: kein ' + G.goodName(d.good) + ' mehr', 'warn');
         continue;
       }
       if (T >= d.until) {
-        if (d.free) { this.deals.splice(i, 1); if (h && (a === h || b === h)) this.say((a === h ? 'Du musst ' + b.name : a.name + ' muss dir') + ' nichts mehr liefern', 'info'); continue; }
+        if (d.free) { this.dealDrop(d); this.deals.splice(i, 1); if (h && (a === h || b === h)) this.say((a === h ? 'Du musst ' + b.name : a.name + ' muss dir') + ' nichts mehr liefern', 'info'); continue; }
         d.until = T + W_.dealTicks;
       }
       if (T % 50 === 6 || d.way === undefined) d.way = d.good === 'gold' ? 'bank' : this.dealWay(a, b);
@@ -442,7 +442,13 @@
       const price = d.free ? 0 : this.mkP[k] * (W_.deal + Math.min(0.15, (T - d.from) / 60000));
       if (n * price > b.gold * 0.1) n = b.gold * 0.1 / price;
       if (!(n > 1)) { d.rate *= 0.95; continue; }
-      sa[k] -= n; sb[k] += n; this.spend(b, 'buy', n * price); this.earn(a, 'deal', n * price);
+      // by air and with a person in it: the good is loaded and really flies over (28.12.2026, Lenno: «der soll auch Öl und
+      // so transportieren, ein Flugzeug»); it is there and paid when the plane lands. Among nations it goes over at once
+      if (d.way === 'luft' && (a.type === PT.HUMAN || b.type === PT.HUMAN)) {
+        sa[k] -= n; d.load = (d.load || 0) + n;
+        if (d.flyT === undefined) d.flyT = T + 60;   // (the first one waits for a load worth the way)
+        if (!(d.flyT > T) && this.dealFly(d, a, b)) d.flyT = T + G.HANDEL.airEvery;
+      } else { sa[k] -= n; sb[k] += n; this.spend(b, 'buy', n * price); this.earn(a, 'deal', n * price); }
       d.sum += n; d.rate += (n * 60 - d.rate) * 0.05;
     }
   };

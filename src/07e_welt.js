@@ -186,13 +186,13 @@
   function freight(g, h, u) {
     let e = FR.get(u.id); if (!e || g.ticks < e.t || g.ticks - e.t > 30 || e.lv !== u.level) {
       const r = G.LANG.cargoR * g.S * (g.reach || 1), who = new Map();
-      for (const v of g.structAt.values()) { if (!v.built || v.owner === h || !v.owner.alive || v.owner.type === G.PT.BOT || v.type !== UT.SILO || v.cls !== 1) continue; if ((v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r && g.canTrade(h, v.owner)) who.set(v.owner.id, v.owner.name); }
+      for (const v of g.structAt.values()) { if (!v.built || v.owner === h || !v.owner.alive || v.owner.type === G.PT.BOT || !((v.type === UT.SILO && v.cls === 1) || v.type === UT.CITY)) continue; if ((v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r && g.canTrade(h, v.owner)) who.set(v.owner.id, v.owner.name); }
       let rail = false; for (const q of g.railAdj ? g.railAdj.get(u.id) || [] : []) if (g.railOpen(h, q)) rail = true;
       FR.set(u.id, e = { t: g.ticks, lv: u.level, rail: rail, who: Array.from(who.values()), gold: 60 * g.goldGuess(h, UT.SILO, 1, u.tile, u.level, u) });
     }
     const n = e.who.length;
     return '<div class="wbox"><div class="whd">' + sv('airfield') + 'Fracht <small>ca. +' + fmt(e.gold) + '/min</small></div><div class="wr"><span>Bahn</span><b class="' + (e.rail ? 'pos' : 'neg') + '">' + (e.rail ? 'verbunden, bringt mehr Fracht' : 'nicht verbunden: bau eine Fabrik in der Nähe') + '</b></div>' +
-      '<div class="wr"><span>Verträge möglich mit</span><b>' + (n ? esc(e.who.slice(0, 4).join(', ')) + (n > 4 ? ' und ' + (n - 4) + ' weiteren' : '') : 'niemandem, kein fremder Flugplatz in Reichweite') + '</b></div></div>';
+      '<div class="wr"><span>Verträge möglich mit</span><b>' + (n ? esc(e.who.slice(0, 4).join(', ')) + (n > 4 ? ' und ' + (n - 4) + ' weiteren' : '') : 'niemandem, kein Land in Reichweite') + '</b></div></div>';
   }
   // radar and stealth of a model (G.WAFFEN.eye), as numbers from 0 to 10
   const eye = function (k, m) { const e = G.planeEye(k, m); return e ? ' · Radar ' + e[0] + ' · Tarnung ' + e[1] : ''; };

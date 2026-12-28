@@ -382,6 +382,7 @@
     m.q = new Int32Array(1024);
     m.sid = 0;
     this.byU = new Map(); this.byA = new Map(); this.byE = new Map();
+    this.came = new WeakMap();   // object in the mirror -> the fields the worker gave it (note)
     this.Q = null;
   }
   In.prototype.player = function (i) {
@@ -438,9 +439,28 @@
       const v = ch[k], cur = o[k];
       if (v && v.$X) { delete o[k]; continue; }   // the field went in the worker
       if (v && typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v) && v.$r === undefined && !v.$M && !v.$S &&
-        cur && typeof cur === 'object' && Object.getPrototypeOf(cur) === Object.prototype) this.patch(cur, v);
-      else o[k] = this.dec(v);
+        cur && typeof cur === 'object' && Object.getPrototypeOf(cur) === Object.prototype) {
+        if (this.m.eco) this.drop(cur, v);
+        this.patch(cur, v);
+        this.note(cur, v);
+      } else {
+        const n = o[k] = this.dec(v);
+        this.note(n, v);
+      }
     }
+  };
+  // «Rework», 28.12.2026: an object inside a field crosses over whole, so what is missing in it went in
+  // the worker (peace: `delete p.war[q]`). Before, it stayed: at peace the page still said «Krieg» and
+  // locked the trade. Only what came from the worker goes, not what the drawing wrote there itself.
+  const plain = function (v) { return !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype; };
+  In.prototype.note = function (o, v) {
+    if (!plain(o) || !plain(v) || v.$r !== undefined || v.$M || v.$S) return;
+    this.came.set(o, Object.keys(v));
+    for (const k in v) if (plain(v[k])) this.note(o[k], v[k]);
+  };
+  In.prototype.drop = function (o, v) {
+    const had = this.came.get(o);
+    if (had) for (const k of had) if (!(k in v)) delete o[k];
   };
   In.prototype.post = function (p, v) {
     if (v.$P === 2) {

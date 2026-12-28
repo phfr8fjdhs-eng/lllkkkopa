@@ -231,6 +231,16 @@
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
     {
+      n: 344, date: '28.12.2026', title: 'Rework: Flugzeuge bringen Öl und Güter aus Verträgen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Ein Vertrag geht jetzt mit jedem Land, das ein Flugzeug von einem Flugplatz aus erreicht. Es muss dort nicht mehr selber ein Flugplatz stehen, eine Stadt genügt. Die Güter fliegen wirklich: Alle 30 Sekunden bringt ein Frachtflugzeug, was geladen wurde, erst dann liegt es bei dir im Lager und du bezahlst. Tippe das Flugzeug an, dann siehst du die Ladung. Kommt es zum Krieg, bleibt die Ware beim Verkäufer. Hier liefert dir Selvia Öl.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 150, 168, 10], [UT.FACTORY, 120, 178, 8]] }],
+      allow: ALL, quest: none, cam: [160, 92, 5],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { p.st = { oel: 0, stahl: 0, elek: 0 }; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
+      loop: [3, 5, function (Q) { const g = Q.g, f = Q.foe[0]; f.st.oel = 5e7; Q.me.st.oel = Math.min(Q.me.st.oel, 1e7); if (!g.deals.length) g.addDeal(f, Q.me, 'oel'); }]
+    },
+    {
       n: 343, date: '28.12.2026', title: 'Rework: Jets schiessen aus der Ferne, jedes Flugzeug hat Radar und Tarnung', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Abfangjäger gibt es im Moment keine mehr, nichts startet von selbst. Gegen Flugzeuge helfen Flugabwehr, Kanone und Schiffe mit Flugabwehr. Klick mit dem Jet auf ein Gebäude oder ein Schiff: Zwei Jets schiessen aus der Ferne und kehren um, dem Schiff folgt die Rakete. Klick auf eine freie Stelle: Ein Jet kreist dort eine Minute, der blaue Kreis ist sein Radar. Jedes Flugzeug hat einen Wert für Radar und Tarnung. Pro Punkt Tarnung sieht die Abwehr es 10 % später. Was dein Jet ortet, trifft deine Abwehr wieder.',
       map: STRAIT,

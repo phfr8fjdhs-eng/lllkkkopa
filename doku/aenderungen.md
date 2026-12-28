@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Flugzeuge bringen Güter aus Verträgen (28.12.2026, «Rework», Szene 344)
+- Ein Vertrag geht mit jedem Land, dessen Flugplatz oder Stadt ein eigener Flugplatz erreicht, oder umgekehrt (`dealWay`). Vorher brauchten beide einen Flugplatz.
+- Ist ein Mensch dabei, fliegt die Ware wirklich (`dealFly`, alle 30 s ein Flugzeug pro Vertrag, `airEvery`): Sie liegt beim Verkäufer nicht mehr im Lager, kommt mit der Landung an und wird dann bezahlt. Zwischen Nationen geht sie wie bisher direkt hinüber, damit nicht hunderte Flugzeuge unterwegs sind. Es bleibt die halbe Menge eines Schiffs.
+- **Ende der Partie:** Seit den langsameren Angriffen wächst die Weltwirtschaft langsamer und erreichte die Schwelle nicht mehr. Der nötige Anteil sinkt jetzt früher von 25 auf 12 % (`winEra` 42 bis 52 statt 52 bis 63).
+- **Fehler behoben:** Nach einem Frieden stand auf der Seite weiter «Krieg» und der Handel war gesperrt. Der Spiegel (`05b_sync.js`, `note`, `drop`) hat verschwundene Einträge in einem Feld nie gelöscht. Geprüft in `test/welt.js`. Nur mit «Rework»; ohne bleibt es wie bisher.
+
 ## Luft ohne Abfangjäger, Radar und Tarnung für jedes Flugzeug (28.12.2026, «Rework», Szene 343)
 Lennos Worte stehen in `plan-9-angriff-abwehr-luft.md`, Regeln und Zahlen in `welt.md`, «Luft ohne Abfangjäger, Radar und Tarnung».
 - Abfangjäger sind testweise aus (`G.JAGD`), samt Forschung «Luftkampf». Nichts startet mehr von selbst.

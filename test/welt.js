@@ -43,7 +43,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   if (foe.rel) foe.rel.clear(); foe.embargo.clear(); me.embargo.clear(); me.war = {}; foe.war = {}; ok(/Verbindung|Hafen/.test(g.makeDeal(me, foe, 'oel', true)), 'ohne Verbindung kein Vertrag: ' + g.dealWhy(me, foe, 'oel', true));
   for (const p of [me, foe]) { let t = -1; for (let i = 0; i < g.owner.length && t < 0; i++) if (g.owner[i] === p.id && !m.shore[i] && !g.structAt.has(i)) t = i; const u = g.levelPlace(p, UT.SILO, t % g.W, (t / g.W) | 0, 1); u.cls = 1; }
   ok(g.dealWay(me, foe) === 'luft', 'zwei Flugplätze verbinden'); const w = g.makeDeal(me, foe, 'oel', true); ok(w === '' && g.deals.length === 1, 'Vertrag über Öl' + (w ? ': ' + w : ''));
-  const s0 = foe.st.oel; run(g, 60); ok(foe.st.oel > s0 && g.deals[0] && g.deals[0].sum > 0, 'der Partner bekommt Öl'); g.declareWar(me, foe); run(g, 20); ok(!g.deals.length, 'Krieg beendet den Vertrag');
+  const s0 = foe.st.oel; run(g, 500); ok(g.deals[0].load >= 0, 'die Ware fliegt'); ok(foe.st.oel > s0 && g.deals[0] && g.deals[0].sum > 0, 'der Partner bekommt Öl'); g.declareWar(me, foe); run(g, 20); ok(!g.deals.length, 'Krieg beendet den Vertrag');
 }
 { // ---------- air defence: one launcher of level 1 beside the target stops every cruise missile, several at once too
   let hit = 0, all = 0;
@@ -137,6 +137,13 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   me.st.stahl = 0; me.tank = 0; ok(/Es fehlen .*Stahl/.test(g.buyTanks(me, 1)), 'ohne Stahl kein Panzer: ' + g.buyTanks(me, 1)); me.st.stahl = 5e7; const s0 = me.st.stahl, t0 = me.tank; ok(g.buyTanks(me, 1) === '' && me.tank === t0 + 1 && me.st.stahl < s0, 'mit Stahl schon, er ist weg: ' + G.fmt(s0 - me.st.stahl));
   me.st.stahl = 0; g.exec(me.id, { k: 'mkt', g: 'auto', r: 1 }); ok(g.buyTanks(me, 1) === '', 'mit dem Haken kauft es den Stahl dazu');
   ok(g.storeOfGood(me, 'stahl') > 4e7, 'Platz im Lager: ' + G.fmt(g.storeOfGood(me, 'stahl')));
+}
+{ // ---------- peace crosses over to the page: what went inside a field goes in the mirror too, the drawing's own notes stay
+  require(path.join(src, '05b_sync.js')); const { g, me, foe } = start(), out = new G.SyncOut(g), inn = new G.SyncIn(G.mapUnpack(G.mapPack(g.map, true))), m = inn.m, pull = () => inn.apply(structuredClone(out.step().msg));
+  g.declareWar(me, foe, true); for (let i = 0; i < 6; i++) { run(g, 1); pull(); }
+  const a = m.players[me.id], b = m.players[foe.id]; ok(m.atWar(a, b), 'die Seite zeigt den Krieg'); a.war._seen = 1;
+  g.makePeace(me, foe); for (let i = 0; i < 6; i++) { run(g, 1); pull(); }
+  ok(!m.atWar(a, b) && !m.atWar(b, a), 'nach dem Frieden zeigt die Seite keinen Krieg mehr'); ok(a.war._seen === 1, 'Notizen der Zeichnung bleiben');
 }
 { // ---------- the same twice, and nonsense orders
   const sum = () => { const { g } = start(); run(g, 1500); return g.checksum(); }; ok(sum() === sum(), 'zweimal gleich');

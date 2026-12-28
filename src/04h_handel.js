@@ -30,10 +30,11 @@
     // sanctions: ticks between two calls, how long the countries that join keep to it, how much liking of the caller over
     // the other it takes, and what they do when the whole world joins: buying dearer, selling cheaper, pressure
     sank: { ask: 1800, run: 4800, like: 12, buy: 0.8, sell: 0.4, press: 45 },
+    airEvery: 300,                   // ticks between two freighters of one contract by air
     railWay: 2.5,                    // neighbours' factories so near each other (times the reach of a railway) are linked by rail
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    win: [0.25, 0.12], winEra: [52, 63]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
+    win: [0.25, 0.12], winEra: [42, 52]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
@@ -164,11 +165,12 @@
     return '';
   };
   // How goods get from a to b (27.12.2026, Lenno: a contract needs a link): 'see' a port of each on the same water, one
-  // in reach of the other and not blockaded; 'bahn' neighbours whose factories lie near each other; 'luft' two airfields
-  // in reach of a freighter (half as much). '' no way.
+  // in reach of the other and not blockaded; 'bahn' neighbours whose factories lie near each other; 'luft' the airfield
+  // of one reaches an airfield or a town of the other (28.12.2026, Lenno: «wenn ein Flugzeug das erreichen kann, kann man
+  // Verträge machen»; half as much). '' no way.
   const ends = function (g, p) {
-    const l = { see: [], fab: [], luft: [] };
-    for (const u of p.units) if (u.active && u.built) { if (u.type === UT.PORT) { if (!g.isShut(u)) l.see.push(u); } else if (u.type === UT.FACTORY) l.fab.push(u); else if (u.type === UT.SILO && u.cls === 1) l.luft.push(u); }
+    const l = { see: [], fab: [], luft: [], town: [] };
+    for (const u of p.units) if (u.active && u.built) { if (u.type === UT.PORT) { if (!g.isShut(u)) l.see.push(u); } else if (u.type === UT.FACTORY) l.fab.push(u); else if (u.type === UT.SILO && u.cls === 1) l.luft.push(u); else if (u.type === UT.CITY) l.town.push(u); }
     return l;
   };
   const within2 = function (A, B, r) { for (const u of A) for (const v of B) { const d = r(u, v); if ((u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y) <= d * d) return true; } return false; };
@@ -177,7 +179,32 @@
     const sea = function (u) { return (g.hafen ? g.portRange(u.level, g.shipTop(u.level)) : 1e9) * s; };
     if (A.fab.length && B.fab.length && this.neighbors(a).ids.has(b.id) && within2(A.fab, B.fab, function () { return g.R.rail * H_.railWay; })) return 'bahn';
     if (within2(A.see, B.see, function (u, v) { return wc[u.water] === wc[v.water] ? Math.max(sea(u), sea(v)) : -0.1; })) return 'see';
-    return within2(A.luft, B.luft, function () { return G.LANG.cargoR * s; }) ? 'luft' : '';
+    const air = function () { return G.LANG.cargoR * s; };
+    return within2(A.luft, B.luft, air) || within2(A.luft, B.town, air) || within2(B.luft, A.town, air) ? 'luft' : '';
+  };
+  // The freighter of contract d with what is loaded, from the seller a to the buyer b: the nearest pair, one of the two an airfield
+  Game.prototype.dealFly = function (d, a, b) {
+    const A = ends(this, a), B = ends(this, b), r = G.LANG.cargoR * this.S * (this.reach || 1); let x = null, y = null, bd = r * r;
+    const look = function (l, m, k) { for (const u of l) for (const v of m) { const q = ((u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y)); if (q <= r * r && q * k < bd) { bd = q * k; x = u; y = v; } } };
+    look(A.luft, B.luft, 0.25); look(A.luft, B.town, 1); look(A.town, B.luft, 1); if (!x) return false;   // (rather to an airfield)
+    const u = this.newUnit(UT.CARGO, a, x.tile); u.sx = u.x; u.sy = u.y; u.dx = y.x; u.dy = y.y; u.dist = Math.max(1, Math.hypot(y.x - u.x, y.y - u.y));
+    u.prog = 0; u.speed = this.R.nukeSpeed * G.LANG.cargoSpeed; u.dst = y.id; u.tid = b.id; u.gold = 0; u.good = d.good; u.load = Math.round(d.load); u.deal = d.id; u.pr = d.free ? 0 : W_.deal + Math.min(0.15, (this.ticks - d.from) / 60000); d.load = 0; this.addUnit(u); return true;
+  };
+  // a contract is over: what still lay on the apron goes back into the store of the seller
+  Game.prototype.dealDrop = function (d) { const a = this.players[d.a]; if (d.load > 0 && a.st) a.st[d.good] += d.load; d.load = 0; };
+  const cargo0 = Game.prototype.tickCargo;
+  Game.prototype.tickCargo = function (u) {
+    if (!u.load) { cargo0.call(this, u); return; }
+    u.prog += u.speed / u.dist;
+    if (u.prog < 1) { u.x = u.sx + (u.dx - u.sx) * u.prog; u.y = u.sy + (u.dy - u.sy) * u.prog; return; }
+    u.x = u.dx; u.y = u.dy; this.removeUnit(u);
+    const a = u.owner, b = this.players[u.tid], k = u.good, back = !b || !b.alive || this.atWar(a, b);
+    const to = back ? a : b; if (!to.alive) return;
+    const n = Math.min(u.load, Math.max(0, this.storeOfGood(to, k) - (to.st ? to.st[k] : 0))); if (!to.st) return;
+    to.st[k] += n; if (back) return; if (u.load > n && a.st) a.st[k] += u.load - n;   // (no room: it takes the rest home)
+    if (!u.pr || !(n > 0)) return;
+    const pay = Math.min(Math.max(0, b.gold), n * this.mkP[k] * u.pr); this.spend(b, 'buy', pay); this.earn(a, 'deal', pay);
+    const h = this.human; if (h && (a === h || b === h)) this.fx.push({ k: 'coin', x: u.dx, y: u.dy, gx: u.dx, gy: u.dy, t: this.ticks, mine: true, amt: Math.round(pay) });
   };
   G.wayEnds = ends; G.WAYS = { see: ['port', 'Schiff'], bahn: ['factory', 'Bahn'], luft: ['airfield', 'Flugzeug, halbe Menge'] };
   // what would link them, in one line
@@ -186,10 +213,10 @@
     if (p.shutK >= 1) return 'Deine Häfen sind blockiert';
     if (q.shutK >= 1) return 'Die Häfen von ' + q.name + ' sind blockiert';
     if (B.see.length && !A.see.length) return 'Keine Verbindung: Bau einen Hafen';
-    if (B.luft.length && !A.luft.length) return 'Keine Verbindung: Bau einen Flugplatz';
+    if (B.luft.length && !A.luft.length) return 'Keine Verbindung: Bau einen Flugplatz, von dem ein Flugzeug hinkommt';
     if (near && B.fab.length) return 'Keine Verbindung: Bau eine Fabrik näher an seiner';
     if (A.see.length && B.see.length) return 'Ausser Reichweite: Bau einen Hafen näher bei ' + q.name + ' oder deinen aus';
-    return q.name + ' hat keinen Hafen und keinen Flugplatz in deiner Reichweite';
+    return q.name + ' hat keinen Hafen und keinen Flugplatz in deiner Reichweite. Bau einen Flugplatz näher bei ihm, eine Stadt als Ziel genügt';
   };
 
   // ---------- sanctions ----------

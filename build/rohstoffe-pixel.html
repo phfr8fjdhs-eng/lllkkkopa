@@ -6549,6 +6549,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
     {
+      n: 344, date: '28.12.2026', title: 'Rework: Flugzeuge bringen Öl und Güter aus Verträgen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Ein Vertrag geht jetzt mit jedem Land, das ein Flugzeug von einem Flugplatz aus erreicht. Es muss dort nicht mehr selber ein Flugplatz stehen, eine Stadt genügt. Die Güter fliegen wirklich: Alle 30 Sekunden bringt ein Frachtflugzeug, was geladen wurde, erst dann liegt es bei dir im Lager und du bezahlst. Tippe das Flugzeug an, dann siehst du die Ladung. Kommt es zum Krieg, bleibt die Ware beim Verkäufer. Hier liefert dir Selvia Öl.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 150, 168, 10], [UT.FACTORY, 120, 178, 8]] }],
+      allow: ALL, quest: none, cam: [160, 92, 5],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { p.st = { oel: 0, stahl: 0, elek: 0 }; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
+      loop: [3, 5, function (Q) { const g = Q.g, f = Q.foe[0]; f.st.oel = 5e7; Q.me.st.oel = Math.min(Q.me.st.oel, 1e7); if (!g.deals.length) g.addDeal(f, Q.me, 'oel'); }]
+    },
+    {
       n: 343, date: '28.12.2026', title: 'Rework: Jets schiessen aus der Ferne, jedes Flugzeug hat Radar und Tarnung', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Abfangjäger gibt es im Moment keine mehr, nichts startet von selbst. Gegen Flugzeuge helfen Flugabwehr, Kanone und Schiffe mit Flugabwehr. Klick mit dem Jet auf ein Gebäude oder ein Schiff: Zwei Jets schiessen aus der Ferne und kehren um, dem Schiff folgt die Rakete. Klick auf eine freie Stelle: Ein Jet kreist dort eine Minute, der blaue Kreis ist sein Radar. Jedes Flugzeug hat einen Wert für Radar und Tarnung. Pro Punkt Tarnung sieht die Abwehr es 10 % später. Was dein Jet ortet, trifft deine Abwehr wieder.',
       map: STRAIT,
@@ -13514,7 +13524,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (i < 0) return 'Nicht möglich';
     const d = this.deals[i], q = this.players[d.a === p.id ? d.b : d.a];
     if (d.free && d.a === p.id) this.relate(q, p, -60);   // the beaten realm stops paying
-    this.deals.splice(i, 1); this.relate(q, p, -10);
+    this.dealDrop(d); this.deals.splice(i, 1); this.relate(q, p, -10);
     return '';
   };
   Game.prototype.ecoDeals = function () {
@@ -13522,12 +13532,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let i = this.deals.length - 1; i >= 0; i--) {
       const d = this.deals[i], a = this.players[d.a], b = this.players[d.b];
       if (!a.alive || !b.alive || this.atWar(a, b) || !this.canTrade(a, b)) {
-        this.deals.splice(i, 1);
+        this.dealDrop(d); this.deals.splice(i, 1);
         if (h && (a === h || b === h)) this.say('Vertrag mit ' + (a === h ? b : a).name + ' ist geplatzt: kein ' + G.goodName(d.good) + ' mehr', 'warn');
         continue;
       }
       if (T >= d.until) {
-        if (d.free) { this.deals.splice(i, 1); if (h && (a === h || b === h)) this.say((a === h ? 'Du musst ' + b.name : a.name + ' muss dir') + ' nichts mehr liefern', 'info'); continue; }
+        if (d.free) { this.dealDrop(d); this.deals.splice(i, 1); if (h && (a === h || b === h)) this.say((a === h ? 'Du musst ' + b.name : a.name + ' muss dir') + ' nichts mehr liefern', 'info'); continue; }
         d.until = T + W_.dealTicks;
       }
       if (T % 50 === 6 || d.way === undefined) d.way = d.good === 'gold' ? 'bank' : this.dealWay(a, b);
@@ -13539,7 +13549,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const price = d.free ? 0 : this.mkP[k] * (W_.deal + Math.min(0.15, (T - d.from) / 60000));
       if (n * price > b.gold * 0.1) n = b.gold * 0.1 / price;
       if (!(n > 1)) { d.rate *= 0.95; continue; }
-      sa[k] -= n; sb[k] += n; this.spend(b, 'buy', n * price); this.earn(a, 'deal', n * price);
+      // by air and with a person in it: the good is loaded and really flies over (28.12.2026, Lenno: «der soll auch Öl und
+      // so transportieren, ein Flugzeug»); it is there and paid when the plane lands. Among nations it goes over at once
+      if (d.way === 'luft' && (a.type === PT.HUMAN || b.type === PT.HUMAN)) {
+        sa[k] -= n; d.load = (d.load || 0) + n;
+        if (d.flyT === undefined) d.flyT = T + 60;   // (the first one waits for a load worth the way)
+        if (!(d.flyT > T) && this.dealFly(d, a, b)) d.flyT = T + G.HANDEL.airEvery;
+      } else { sa[k] -= n; sb[k] += n; this.spend(b, 'buy', n * price); this.earn(a, 'deal', n * price); }
       d.sum += n; d.rate += (n * 60 - d.rate) * 0.05;
     }
   };
@@ -15084,10 +15100,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // sanctions: ticks between two calls, how long the countries that join keep to it, how much liking of the caller over
     // the other it takes, and what they do when the whole world joins: buying dearer, selling cheaper, pressure
     sank: { ask: 1800, run: 4800, like: 12, buy: 0.8, sell: 0.4, press: 45 },
+    airEvery: 300,                   // ticks between two freighters of one contract by air
     railWay: 2.5,                    // neighbours' factories so near each other (times the reach of a railway) are linked by rail
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    win: [0.25, 0.12], winEra: [52, 63]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
+    win: [0.25, 0.12], winEra: [42, 52]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
@@ -15218,11 +15235,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     return '';
   };
   // How goods get from a to b (27.12.2026, Lenno: a contract needs a link): 'see' a port of each on the same water, one
-  // in reach of the other and not blockaded; 'bahn' neighbours whose factories lie near each other; 'luft' two airfields
-  // in reach of a freighter (half as much). '' no way.
+  // in reach of the other and not blockaded; 'bahn' neighbours whose factories lie near each other; 'luft' the airfield
+  // of one reaches an airfield or a town of the other (28.12.2026, Lenno: «wenn ein Flugzeug das erreichen kann, kann man
+  // Verträge machen»; half as much). '' no way.
   const ends = function (g, p) {
-    const l = { see: [], fab: [], luft: [] };
-    for (const u of p.units) if (u.active && u.built) { if (u.type === UT.PORT) { if (!g.isShut(u)) l.see.push(u); } else if (u.type === UT.FACTORY) l.fab.push(u); else if (u.type === UT.SILO && u.cls === 1) l.luft.push(u); }
+    const l = { see: [], fab: [], luft: [], town: [] };
+    for (const u of p.units) if (u.active && u.built) { if (u.type === UT.PORT) { if (!g.isShut(u)) l.see.push(u); } else if (u.type === UT.FACTORY) l.fab.push(u); else if (u.type === UT.SILO && u.cls === 1) l.luft.push(u); else if (u.type === UT.CITY) l.town.push(u); }
     return l;
   };
   const within2 = function (A, B, r) { for (const u of A) for (const v of B) { const d = r(u, v); if ((u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y) <= d * d) return true; } return false; };
@@ -15231,7 +15249,32 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const sea = function (u) { return (g.hafen ? g.portRange(u.level, g.shipTop(u.level)) : 1e9) * s; };
     if (A.fab.length && B.fab.length && this.neighbors(a).ids.has(b.id) && within2(A.fab, B.fab, function () { return g.R.rail * H_.railWay; })) return 'bahn';
     if (within2(A.see, B.see, function (u, v) { return wc[u.water] === wc[v.water] ? Math.max(sea(u), sea(v)) : -0.1; })) return 'see';
-    return within2(A.luft, B.luft, function () { return G.LANG.cargoR * s; }) ? 'luft' : '';
+    const air = function () { return G.LANG.cargoR * s; };
+    return within2(A.luft, B.luft, air) || within2(A.luft, B.town, air) || within2(B.luft, A.town, air) ? 'luft' : '';
+  };
+  // The freighter of contract d with what is loaded, from the seller a to the buyer b: the nearest pair, one of the two an airfield
+  Game.prototype.dealFly = function (d, a, b) {
+    const A = ends(this, a), B = ends(this, b), r = G.LANG.cargoR * this.S * (this.reach || 1); let x = null, y = null, bd = r * r;
+    const look = function (l, m, k) { for (const u of l) for (const v of m) { const q = ((u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y)); if (q <= r * r && q * k < bd) { bd = q * k; x = u; y = v; } } };
+    look(A.luft, B.luft, 0.25); look(A.luft, B.town, 1); look(A.town, B.luft, 1); if (!x) return false;   // (rather to an airfield)
+    const u = this.newUnit(UT.CARGO, a, x.tile); u.sx = u.x; u.sy = u.y; u.dx = y.x; u.dy = y.y; u.dist = Math.max(1, Math.hypot(y.x - u.x, y.y - u.y));
+    u.prog = 0; u.speed = this.R.nukeSpeed * G.LANG.cargoSpeed; u.dst = y.id; u.tid = b.id; u.gold = 0; u.good = d.good; u.load = Math.round(d.load); u.deal = d.id; u.pr = d.free ? 0 : W_.deal + Math.min(0.15, (this.ticks - d.from) / 60000); d.load = 0; this.addUnit(u); return true;
+  };
+  // a contract is over: what still lay on the apron goes back into the store of the seller
+  Game.prototype.dealDrop = function (d) { const a = this.players[d.a]; if (d.load > 0 && a.st) a.st[d.good] += d.load; d.load = 0; };
+  const cargo0 = Game.prototype.tickCargo;
+  Game.prototype.tickCargo = function (u) {
+    if (!u.load) { cargo0.call(this, u); return; }
+    u.prog += u.speed / u.dist;
+    if (u.prog < 1) { u.x = u.sx + (u.dx - u.sx) * u.prog; u.y = u.sy + (u.dy - u.sy) * u.prog; return; }
+    u.x = u.dx; u.y = u.dy; this.removeUnit(u);
+    const a = u.owner, b = this.players[u.tid], k = u.good, back = !b || !b.alive || this.atWar(a, b);
+    const to = back ? a : b; if (!to.alive) return;
+    const n = Math.min(u.load, Math.max(0, this.storeOfGood(to, k) - (to.st ? to.st[k] : 0))); if (!to.st) return;
+    to.st[k] += n; if (back) return; if (u.load > n && a.st) a.st[k] += u.load - n;   // (no room: it takes the rest home)
+    if (!u.pr || !(n > 0)) return;
+    const pay = Math.min(Math.max(0, b.gold), n * this.mkP[k] * u.pr); this.spend(b, 'buy', pay); this.earn(a, 'deal', pay);
+    const h = this.human; if (h && (a === h || b === h)) this.fx.push({ k: 'coin', x: u.dx, y: u.dy, gx: u.dx, gy: u.dy, t: this.ticks, mine: true, amt: Math.round(pay) });
   };
   G.wayEnds = ends; G.WAYS = { see: ['port', 'Schiff'], bahn: ['factory', 'Bahn'], luft: ['airfield', 'Flugzeug, halbe Menge'] };
   // what would link them, in one line
@@ -15240,10 +15283,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (p.shutK >= 1) return 'Deine Häfen sind blockiert';
     if (q.shutK >= 1) return 'Die Häfen von ' + q.name + ' sind blockiert';
     if (B.see.length && !A.see.length) return 'Keine Verbindung: Bau einen Hafen';
-    if (B.luft.length && !A.luft.length) return 'Keine Verbindung: Bau einen Flugplatz';
+    if (B.luft.length && !A.luft.length) return 'Keine Verbindung: Bau einen Flugplatz, von dem ein Flugzeug hinkommt';
     if (near && B.fab.length) return 'Keine Verbindung: Bau eine Fabrik näher an seiner';
     if (A.see.length && B.see.length) return 'Ausser Reichweite: Bau einen Hafen näher bei ' + q.name + ' oder deinen aus';
-    return q.name + ' hat keinen Hafen und keinen Flugplatz in deiner Reichweite';
+    return q.name + ' hat keinen Hafen und keinen Flugplatz in deiner Reichweite. Bau einen Flugplatz näher bei ihm, eine Stadt als Ziel genügt';
   };
 
   // ---------- sanctions ----------
@@ -17710,6 +17753,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     m.q = new Int32Array(1024);
     m.sid = 0;
     this.byU = new Map(); this.byA = new Map(); this.byE = new Map();
+    this.came = new WeakMap();   // object in the mirror -> the fields the worker gave it (note)
     this.Q = null;
   }
   In.prototype.player = function (i) {
@@ -17766,9 +17810,28 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const v = ch[k], cur = o[k];
       if (v && v.$X) { delete o[k]; continue; }   // the field went in the worker
       if (v && typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v) && v.$r === undefined && !v.$M && !v.$S &&
-        cur && typeof cur === 'object' && Object.getPrototypeOf(cur) === Object.prototype) this.patch(cur, v);
-      else o[k] = this.dec(v);
+        cur && typeof cur === 'object' && Object.getPrototypeOf(cur) === Object.prototype) {
+        if (this.m.eco) this.drop(cur, v);
+        this.patch(cur, v);
+        this.note(cur, v);
+      } else {
+        const n = o[k] = this.dec(v);
+        this.note(n, v);
+      }
     }
+  };
+  // «Rework», 28.12.2026: an object inside a field crosses over whole, so what is missing in it went in
+  // the worker (peace: `delete p.war[q]`). Before, it stayed: at peace the page still said «Krieg» and
+  // locked the trade. Only what came from the worker goes, not what the drawing wrote there itself.
+  const plain = function (v) { return !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype; };
+  In.prototype.note = function (o, v) {
+    if (!plain(o) || !plain(v) || v.$r !== undefined || v.$M || v.$S) return;
+    this.came.set(o, Object.keys(v));
+    for (const k in v) if (plain(v[k])) this.note(o[k], v[k]);
+  };
+  In.prototype.drop = function (o, v) {
+    const had = this.came.get(o);
+    if (had) for (const k of had) if (!(k in v)) delete o[k];
   };
   In.prototype.post = function (p, v) {
     if (v.$P === 2) {
@@ -44897,7 +44960,7 @@ G.OBEN_FNS[1]();
     const ty = u.type;
     if (ty === UT.WARSHIP) return G.SHIP_CLASS[u.cls || 0].name + ' · Leben ' + Math.max(0, Math.round(100 * u.hp / (game.lang ? game.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp))) + ' % · ' + fleetDoing(u);
     if (ty === UT.TRADE) return 'Handelsschiff' + (u.captured ? ' (gekapert)' : '') + (u.gold ? ' · ' + fmt(u.gold) + ' Gold an Bord' : '');
-    if (ty === UT.CARGO) return 'Frachtflugzeug · ' + fmt(u.gold) + ' Gold an Bord' + (u.tid && game.players[u.tid] ? ' · fliegt nach ' + game.players[u.tid].name : '');
+    if (ty === UT.CARGO) return 'Frachtflugzeug · ' + fmt(u.load || u.gold) + ' ' + (u.load ? G.goodName(u.good) : 'Gold') + ' an Bord' + (u.tid && game.players[u.tid] ? ' · fliegt nach ' + game.players[u.tid].name : '');
     if (ty === UT.TRANSPORT) return 'Boot mit ' + G.fmtTroops(u.troops) + ' Truppen' + (u.tid && game.players[u.tid] ? ' · auf dem Weg zu ' + game.players[u.tid].name : '');
     const dst = u.tid && game.players[u.tid] ? game.players[u.tid].name : '';
     if (G.isPlane(ty)) return plain(ty) + ' · ' + fleetDoing(u) + (dst && u.leg !== 1 ? ' (' + dst + ')' : '');
@@ -44960,7 +45023,7 @@ G.OBEN_FNS[1]();
       if (u.captured) rows.push(['Zustand', 'gekapert']);
     } else if (ty === UT.CARGO) {
       kind = 'Frachtflugzeug'; icon = 'recon';
-      rows.push(['Ladung', fmt(u.gold || 0) + ' Gold']);
+      rows.push(['Ladung', fmt(u.load || u.gold || 0) + ' ' + (u.load ? G.goodName(u.good) : 'Gold')]); if (u.load) rows.push(['Auftrag', 'Vertrag']);
       if (u.tid && game.players[u.tid]) rows.push(['Ziel', dst(game.players[u.tid])]);
     } else if (ty === UT.TRANSPORT) {
       kind = 'Truppenboot'; icon = 'boat';
@@ -47127,13 +47190,13 @@ G.OBEN_FNS[1]();
   function freight(g, h, u) {
     let e = FR.get(u.id); if (!e || g.ticks < e.t || g.ticks - e.t > 30 || e.lv !== u.level) {
       const r = G.LANG.cargoR * g.S * (g.reach || 1), who = new Map();
-      for (const v of g.structAt.values()) { if (!v.built || v.owner === h || !v.owner.alive || v.owner.type === G.PT.BOT || v.type !== UT.SILO || v.cls !== 1) continue; if ((v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r && g.canTrade(h, v.owner)) who.set(v.owner.id, v.owner.name); }
+      for (const v of g.structAt.values()) { if (!v.built || v.owner === h || !v.owner.alive || v.owner.type === G.PT.BOT || !((v.type === UT.SILO && v.cls === 1) || v.type === UT.CITY)) continue; if ((v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r && g.canTrade(h, v.owner)) who.set(v.owner.id, v.owner.name); }
       let rail = false; for (const q of g.railAdj ? g.railAdj.get(u.id) || [] : []) if (g.railOpen(h, q)) rail = true;
       FR.set(u.id, e = { t: g.ticks, lv: u.level, rail: rail, who: Array.from(who.values()), gold: 60 * g.goldGuess(h, UT.SILO, 1, u.tile, u.level, u) });
     }
     const n = e.who.length;
     return '<div class="wbox"><div class="whd">' + sv('airfield') + 'Fracht <small>ca. +' + fmt(e.gold) + '/min</small></div><div class="wr"><span>Bahn</span><b class="' + (e.rail ? 'pos' : 'neg') + '">' + (e.rail ? 'verbunden, bringt mehr Fracht' : 'nicht verbunden: bau eine Fabrik in der Nähe') + '</b></div>' +
-      '<div class="wr"><span>Verträge möglich mit</span><b>' + (n ? esc(e.who.slice(0, 4).join(', ')) + (n > 4 ? ' und ' + (n - 4) + ' weiteren' : '') : 'niemandem, kein fremder Flugplatz in Reichweite') + '</b></div></div>';
+      '<div class="wr"><span>Verträge möglich mit</span><b>' + (n ? esc(e.who.slice(0, 4).join(', ')) + (n > 4 ? ' und ' + (n - 4) + ' weiteren' : '') : 'niemandem, kein Land in Reichweite') + '</b></div></div>';
   }
   // radar and stealth of a model (G.WAFFEN.eye), as numbers from 0 to 10
   const eye = function (k, m) { const e = G.planeEye(k, m); return e ? ' · Radar ' + e[0] + ' · Tarnung ' + e[1] : ''; };
@@ -47951,7 +48014,7 @@ G.OBEN_FNS[1]();
     const rank = function (o) { return (o === q ? 1e6 : 0) + (h.allies.has(o.id) ? 4000 : 0) + (g.atWar(h, o) ? 3000 : 0) + (mine.some(function (d) { return d.a === o.id || d.b === o.id; }) ? 2000 : 0) + (way.get(o.id) ? 1500 : 0) + (near.has(o.id) ? 1000 : 0) + 900 * o.tiles / g.map.landTiles; };
     const r = new Map(l.map(function (o) { return [o, rank(o)]; })); l.sort(function (a, b) { return r.get(b) - r.get(a) || a.id - b.id; });
     const show = all ? 60 : 9;
-    s += '<h3>1. Mit wem?</h3><p class="notes">Ein Vertrag braucht eine Verbindung: ' + G.ui.svg('port', 14) + ' Häfen in Reichweite, ' + G.ui.svg('factory', 14) + ' Fabriken nahe der gemeinsamen Grenze oder ' + G.ui.svg('airfield', 14) + ' zwei Flugplätze (halbe Menge). ' + linked(l) + '</p><div class="hdWho">' + l.slice(0, show).map(function (o) { const t = state(g, h, o); return '<button type="button" class="hdP" data-act="we:who:' + o.id + '" aria-pressed="' + (o === q) + '"><i style="background:' + o.css + '"></i><b>' + (o.flag ? G.flagOf(o.flag) + ' ' : '') + esc(o.name) + (way.get(o.id) ? '<span class="hdW" title="Verbindung: ' + G.WAYS[way.get(o.id)][1] + '">' + G.ui.svg(G.WAYS[way.get(o.id)][0], 14) + '</span>' : '') + '</b><small class="' + t[1] + '">' + t[0] + (near.has(o.id) && !t[1] ? ', Nachbar' : '') + '</small></button>'; }).join('') + '</div>' +
+    s += '<h3>1. Mit wem?</h3><p class="notes">Ein Vertrag braucht eine Verbindung: ' + G.ui.svg('port', 14) + ' Häfen in Reichweite, ' + G.ui.svg('factory', 14) + ' Fabriken nahe der gemeinsamen Grenze oder ' + G.ui.svg('airfield', 14) + ' einen Flugplatz, von dem ein Flugzeug das Land erreicht (halbe Menge). ' + linked(l) + '</p><div class="hdWho">' + l.slice(0, show).map(function (o) { const t = state(g, h, o); return '<button type="button" class="hdP" data-act="we:who:' + o.id + '" aria-pressed="' + (o === q) + '"><i style="background:' + o.css + '"></i><b>' + (o.flag ? G.flagOf(o.flag) + ' ' : '') + esc(o.name) + (way.get(o.id) ? '<span class="hdW" title="Verbindung: ' + G.WAYS[way.get(o.id)][1] + '">' + G.ui.svg(G.WAYS[way.get(o.id)][0], 14) + '</span>' : '') + '</b><small class="' + t[1] + '">' + t[0] + (near.has(o.id) && !t[1] ? ', Nachbar' : '') + '</small></button>'; }).join('') + '</div>' +
       (l.length > 9 ? '<div class="wbtns">' + btn('more', all ? 'Weniger zeigen' : 'Alle ' + l.length + ' Länder zeigen') + '</div>' : '');
     s += '<h3>2. Was willst du von ' + esc(q.name) + '?</h3><div class="hdTabs">' + [['deal', 'Handeln'], ['send', 'Schicken'], ['press', 'Druck machen']].map(function (t) { return '<button type="button" data-act="we:tab:' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
     return s + (tab === 'deal' ? deal : tab === 'send' ? send : press)(g, h, q);
