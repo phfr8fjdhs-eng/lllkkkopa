@@ -47601,6 +47601,63 @@ G.OBEN_FNS[1]();
     line(young, 1.3 * z, 'rgba(156,128,88,.85)', [0.55 * z, 0.75 * z]);
     line(young, 0.42 * z, 'rgba(44,32,23,.8)', [0.35 * z, 0.95 * z]);
   }
+  // ---- near, in the style of the towns (29.12.2026, Lenno: «so wie die Städte, realistischer»): painted with the towns' painter
+  // (G.Oben, 06n_oben.js) in art pixels, heights and long violet shadows to the lower right, per piece of PIECE x PIECE tiles,
+  // once for each state of its trenches. A trench as from an aircraft: the earth thrown up on both sides, the narrow cut with
+  // its floor of duckboards, fire bays and traverses like a row of battlements. Nothing on it, no men and no guns (26.12.2026)
+  const PIECE = 32, PX = 14, PICS = new Map();   // tiles a piece, painter pixels a tile; the pictures by player and piece
+  const EARTH = [0x9a7a52, 0xa8875c, 0xb39468, 0x8d6e48], FLOOR = 0x4a3a2b, BOARD = 0x8f6c46, CRATER = 0x5b4632;
+  function bays(P, a, x0, y0, f) {   // the line of one link as battlements: f(xa, ya, xb, yb) for each straight bit, in painter pixels
+    const ax = (a[0] - x0) * PX - P.cx, ay = (a[1] - y0) * PX - P.cy, bx = (a[2] - x0) * PX - P.cx, by = (a[3] - y0) * PX - P.cy;
+    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, nx = -uy, ny = ux, n = Math.max(1, Math.round(l / 11)), L = l / n, A = 5;
+    let px = ax, py = ay;
+    for (let j = 0; j < n; j++) {
+      const o = j > 0 && j < n - 1 && j % 2 ? A : 0, sx = ax + ux * L * j + nx * o, sy = ay + uy * L * j + ny * o, ex = sx + ux * L, ey = sy + uy * L;
+      if (Math.abs(px - sx) + Math.abs(py - sy) > 0.5) f(px, py, sx, sy); f(sx, sy, ex, ey); px = ex; py = ey;
+    }
+    if (Math.abs(px - bx) + Math.abs(py - by) > 0.5) f(px, py, bx, by);
+  }
+  function paint(g, p, list, X0, Y0) {
+    const O = G.Oben, P = new O.P(PIECE * PX, PIECE * PX), soil = function (u, v) { const h = O.hash(Math.floor(u), Math.floor(v), 11); return EARTH[h < 0.55 ? 1 : h < 0.8 ? 0 : h < 0.93 ? 2 : 3]; };
+    const each = function (st, f) { for (const e of list) if (e[1] === st || (st < 0 && e[1] !== 2)) bays(P, e[0], X0, Y0, f); };
+    const run = function (st, w, col, z, cap) { each(st, function (xa, ya, xb, yb) { P.line(xa, ya, xb, yb, w, col, z); if (cap) P.disc(xb, yb, w / 2, col, z); }); };
+    P.ink = 70; run(-1, 22, OWN_T(p), 0, true); run(2, 18, OWN_T(p), 0, true); P.ink = 255;   // the trodden ground, in the owner's colour
+    run(-1, 14, soil, 4, true);                                                                // the earth thrown up, the parapet
+    run(-1, 6, FLOOR, 0, true);                                                                // the cut; the shadow falls into it
+    each(-1, function (xa, ya, xb, yb) {                                                       // duckboards across its floor
+      const l = Math.hypot(xb - xa, yb - ya), ux = (xb - xa) / (l || 1), uy = (yb - ya) / (l || 1);
+      for (let t = 1; t < l; t += 3) P.line(xa + ux * t - uy * 1.6, ya + uy * t + ux * 1.6, xa + ux * t + uy * 1.6, ya + uy * t - ux * 1.6, 1, BOARD, 0.2);
+    });
+    for (const e of list) if (e[1] === 1) {                                                    // shot to pieces: shell holes, filled in here and there
+      for (let i = 0; i < 3; i++) {
+        const a = e[0], f = 0.15 + 0.7 * rnd(a[5], i + 20), x = (a[0] + (a[2] - a[0]) * f - X0) * PX - P.cx + (rnd(a[5], i + 40) - 0.5) * 8, y = (a[1] + (a[3] - a[1]) * f - Y0) * PX - P.cy + (rnd(a[5], i + 50) - 0.5) * 8, r = 5 + 3 * rnd(a[5], i + 30);
+        P.disc(x, y, r + 3, soil, 2.2); P.disc(x, y, r, CRATER, 0); P.disc(x - r * 0.25, y - r * 0.25, r * 0.45, 0x6e5640, 0);
+      }
+    }
+    each(2, function (xa, ya, xb, yb) {                                                        // being dug: heaps of earth, the cut here and there
+      const l = Math.hypot(xb - xa, yb - ya); for (let t = 0; t < l; t += 7) { const x = xa + (xb - xa) * t / l, y = ya + (yb - ya) * t / l; P.disc(x + 4, y - 3, 3.4, soil, 2.5); if ((t / 7 | 0) % 2) P.line(x, y, x + (xb - xa) / l * 5, y + (yb - ya) / l * 5, 5, FLOOR, 0); }
+    });
+    const px = P.finish([p.r, p.g, p.b]), c = document.createElement('canvas'); c.width = P.w; c.height = P.h;
+    const cx = c.getContext('2d'), im = cx.createImageData(P.w, P.h); new Uint32Array(im.data.buffer).set(px); cx.putImageData(im, 0, 0);
+    return c;
+  }
+  function OWN_T(p) { return G.Oben.OWN + 70; }   // (the owner's colour, darker)
+  // the pieces in sight: painted when their trenches changed, at most two new ones a frame; false: none could be shown
+  function painted(ctx, g, p, s, segs, z, ox, oy, cw, ch) {
+    const by = new Map();
+    for (const e of segs) { const a = e[0]; for (const X of [Math.floor((Math.min(a[0], a[2]) - 1) / PIECE), Math.floor((Math.max(a[0], a[2]) + 1) / PIECE)]) for (const Y of [Math.floor((Math.min(a[1], a[3]) - 1) / PIECE), Math.floor((Math.max(a[1], a[3]) + 1) / PIECE)]) by.set(X + ',' + Y, 1); }
+    let budget = 2, all = true; ctx.imageSmoothingEnabled = false;
+    for (const k of by.keys()) {
+      const i = k.indexOf(','), X0 = +k.slice(0, i) * PIECE, Y0 = +k.slice(i + 1) * PIECE, x = X0 * z + ox, y = Y0 * z + oy;
+      if (x > cw || y > ch || x + PIECE * z < 0 || y + PIECE * z < 0) continue;
+      const l = []; for (const e of segs) { const a = e[0]; if (Math.max(a[0], a[2]) >= X0 - 2 && Math.min(a[0], a[2]) <= X0 + PIECE + 2 && Math.max(a[1], a[3]) >= Y0 - 2 && Math.min(a[1], a[3]) <= Y0 + PIECE + 2) l.push(e); }
+      let sig = l.length; for (const e of l) sig = (sig * 31 + e[0][4] * 3 + e[1]) % 1000000007;
+      const key = p.id + ':' + k; let c = PICS.get(key);
+      if (!c || c.sig !== sig) { if (budget-- > 0) { const pic = paint(g, p, l, X0, Y0); c = { pic: pic, sig: sig }; PICS.set(key, c); if (PICS.size > 400) PICS.delete(PICS.keys().next().value); } }
+      if (c) ctx.drawImage(c.pic, x, y, PIECE * z, PIECE * z); else all = false;
+    }
+    return all;
+  }
   K.ground = function (ctx, g, z, ox, oy, v, now, dpr) {
     if (!g.eco || z < 0.5) return;
     const cw = v.cw, ch = v.ch, m = 4 * z, near = z >= 7;
@@ -47620,6 +47677,10 @@ G.OBEN_FNS[1]();
         const w = Math.max(3, Math.min(6, z * 1.1));
         line(all, w + 2, 'rgba(20,16,12,.9)'); line(all, w - 0.5, col); line(hurt, w - 0.5, 'rgba(20,16,12,.55)', [2, 5]); line(young, w, 'rgba(20,16,12,.55)', [3, 5]);
         continue;
+      }
+      if (G.Oben && typeof document !== 'undefined') {   // painted like the towns; until a piece is painted, the lines
+        const segs = []; for (const a of full) segs.push([a, 0]); for (const a of hurt) segs.push([a, 1]); for (const a of young) segs.push([a, 2]);
+        if (painted(ctx, g, p, s, segs, z, ox, oy, cw, ch)) continue;
       }
       dug(ctx, g, p, all, hurt, young, z, ox, oy, line, col);
     }
