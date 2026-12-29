@@ -6018,7 +6018,7 @@
       if (u.post >= 0 && G.isField(u)) {
         const x = u.post % g.W, y = (u.post / g.W) | 0, r = G.WAFFEN.cap.sup * g.S * g.reach; if (Math.abs((x + 0.5) * z + ox - this.cw / 2) > this.cw || Math.abs((y + 0.5) * z + oy - this.ch / 2) > this.ch) continue;
         ctx.beginPath(); ctx.arc((x + 0.5) * z + ox, (y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.setLineDash([3, 7]); ctx.lineWidth = 1.6; ctx.strokeStyle = g.inWar(h) ? 'rgba(150,215,255,0.65)' : 'rgba(150,215,255,0.3)'; ctx.stroke();
-      } else if (u.type === UT.WARSHIP && u.fit === 'land' && (u.id === sel || pick.has(u.id))) {
+      } else if (u.type === UT.WARSHIP && g.fitHas(u, 'land') && (u.id === sel || pick.has(u.id))) {
         ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.landR(u) * z, 0, 6.2832); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,170,96,0.8)'; ctx.stroke();
         const t = u.aim && g.structAt.get(u.aim); if (t && t.active) dash(u.x, u.y, t.x, t.y, 'rgba(255,120,90,0.9)');
       }

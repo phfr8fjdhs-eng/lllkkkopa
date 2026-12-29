@@ -10,6 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  346: (g) => g.portRange(1) === 700 && g.portRange(2) === 1050 && g.portRange(7) === 2800,   // (29.12.2026: twice as far, G.HANDEL.portMul)
+  345: (g) => { const l = g.human.units.filter((u) => u.type === UT.WARSHIP), d = l.find((u) => !u.cls && !u.fit), a = l.find((u) => !u.cls && u.fit === 'luft'), b = l.find((u) => u.cls === 2);
+    return !!(d && a && b) && g.fitHas(d, 'jagd') && g.fitHas(d, 'land') && !g.fitHas(a, 'land') && g.fitHas(b, 'cru') && G.FIT[0].length === 2 && !G.FIT[2] && G.matOf(UT.WARSHIP) === ''; },
   344: (g, s) => { for (const u of g.units) if (u.type === UT.CARGO && u.load > 0 && u.good === 'oel' && u.tid === g.human.id) s.f = u.load; if (s.f) s.st = Math.max(s.st || 0, g.human.st.oel); return !!s.f && g.deals.length > 0 && g.deals[0].way === 'luft' && s.st > 2e5; },
   343: (g, s) => { for (const u of g.nukes || []) { if (u.w === 1) s.sea = 1; if (u.w === 3) s.land = 1; if (u.job === 'cap' && u.loit > 0) s.cap = 1; if (u.lit) s.lit = 1; if (u.type === UT.FIGHTER && (u.dogE || u.auto)) s.bad = 1; } return !!(s.sea && s.land && s.cap && s.lit && !s.bad); },
   342: (g, s) => { for (const f of g.fx) if (f.k === 'pop') s.c = 1; for (const u of g.nukes) if (u.type === UT.STEALTH) s.p = 1; return !!(s.p && s.c); },
@@ -18,7 +21,7 @@ const SEEN = {
   321: (g) => g.human.units.some((u) => u.type === UT.WARSHIP && u.cls === 5) && g.human.units.some((u) => u.type === UT.SAM && u.cls === 2 && u.built) && g.human.units.some((u) => u.type === UT.SAM && !u.cls && u.rad > 0),
   328: (g, s) => { const W = g.human.units.filter((u) => u.type === UT.WARSHIP); s.m = Math.max(s.m || 0, new Set(W.map((u) => u.cls + ':' + u.mk)).size); if (W.some((u) => u.storing && u.path)) s.d = 1; return s.m >= 10 && s.d; },
   327: (g, s) => { if (g.human.inc.some((a) => a.active && a.troops > 1000)) s.i = 1; if (g.human.out.some((a) => a.active && a.tid)) s.o = 1; return s.i && s.o; },
-  326: (g) => g.shipTop(1) === 0 && g.shipTop(2) === 1 && g.shipTop(4) === 2 && g.portRange(2) === 525 && g.portRange(7) === 1400 && g.portRange(20) === 1400 && g.goldGuess(g.human, G.UT.PORT, 0, g.human.units.find((u) => u.type === G.UT.PORT).tile, 2) > 0,
+  326: (g) => g.shipTop(1) === 0 && g.shipTop(2) === 1 && g.shipTop(4) === 2 && g.portRange(2) === 1050 && g.portRange(7) === 2800 && g.portRange(20) === 2800 && g.goldGuess(g.human, G.UT.PORT, 0, g.human.units.find((u) => u.type === G.UT.PORT).tile, 2) > 0,
   333: (g, s) => { for (const u of g.units) { if (u.type === UT.TRANSPORT) s.b = 1; if (u.type === UT.TRADE) s.t = 1; } return !!(s.b && s.t); },
   332: (g, s) => { for (const u of g.human.units) if (u.type === UT.WARSHIP && u.fit === 'luft') s.f = 1; return !!s.f; },
   331: (g, s) => { for (const u of g.nukes) if (u.type === UT.FIGHTER && u.owner === g.human && u.auto) s.j = 1; return !!s.j; },

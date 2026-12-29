@@ -204,7 +204,7 @@
   };
   // the material a thing is made of ('' none)
   G.matOf = function (type, cls) {
-    if (type === UT.WARSHIP || type === 'tank') return 'stahl';
+    if (type === 'tank') return 'stahl';   // (29.12.2026: warships for now gold only, no steel)
     if (type === UT.SAM || type === UT.SILO || G.isPlane(type) || W_.arms[type]) return 'elek';
     return '';
   };

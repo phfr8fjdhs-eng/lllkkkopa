@@ -318,7 +318,7 @@
     const g = this.g, p = this.p, n = g.threat(p), have = {}; let c = 0;
     for (const u of p.units) if (u.type === UT.WARSHIP && !u.cls) { have[u.fit || ''] = (have[u.fit || ''] || 0) + 1; c++; }
     const can = function (f) { return g.fitWhy(p, 0, f) === ''; }, few = function (f, part) { return can(f) && (have[f] || 0) < Math.max(1, c * part); };
-    let f = ''; if ((n.planes > 2 || ships[3]) && few('luft', 0.34)) f = 'luft'; else if (n.subs && few('jagd', 0.34)) f = 'jagd'; else if (g.warsOf(p).length && few('land', 0.3)) f = 'land';
+    let f = ''; if ((n.planes > 2 || ships[3]) && few('luft', 0.34)) f = 'luft';   // (29.12.2026: the normal one has U-Jagd and land missiles once researched)
     if (((p.fitN && p.fitN[0]) || '') !== f) g.setFit(p, 0, 0, f);
     const b = ships[1] % 2 && g.fitWhy(p, 1, 'land') === '' ? 'land' : ''; if (((p.fitN && p.fitN[1]) || '') !== b) g.setFit(p, 0, 1, b);
   };

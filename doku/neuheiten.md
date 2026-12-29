@@ -8,9 +8,11 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 18.12.2026)
+## Die Szenen (Stand 29.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 346 | 29.12. | Rework: Häfen handeln doppelt so weit | Gleiche Karte wie 326, zwei Häfen auf Stufe 2; der Kreis um den Hafen reicht doppelt so weit |
+| 345 | 29.12. | Rework: Zerstörer in zwei Versionen, U-Boote haben alles an Bord | Gleiche Meerenge wie 332: ein normaler Zerstörer, einer mit Luftabwehr und ein U-Boot; erforscht sind U-Jagd, Landziel-Raketen und Marschflugkörper für U-Boote, kein Stahl im Lager |
 | 344 | 28.12. | Rework: Flugzeuge bringen Öl und Güter aus Verträgen | Selvia hat nur eine Stadt und liefert Öl, ein Frachtflugzeug bringt es alle 30 Sekunden |
 | 343 | 28.12. | Rework: Jets schiessen aus der Ferne, jedes Flugzeug hat Radar und Tarnung | zwei Jets auf ein Schiff und eine Fabrik, einer auf Patrouille findet einen Tarnbomber |
 | 342 | 28.12. | Rework: Der Forschungsbaum ist kürzer | Tarnbomber fliegen auf die Fabrik; mit Satellit und Radar holt die Abwehr sie herunter |

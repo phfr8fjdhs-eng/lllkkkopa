@@ -278,7 +278,7 @@
     return G.FIT[cls].map(function (e) { const why = g.fitWhy(h, cls, e[0]), c = price ? g.fitCost(h, cls, e[0]) : 0; return btn(act + ':' + e[0], e[1] + (c && now !== e[0] ? ' <small>' + fmt(c) + '</small>' : ''), !!why || (now !== e[0] && !g.opts.infiniteGold && h.gold < c), why || e[2]).replace('<button', '<button aria-pressed="' + (now === e[0]) + '"'); }).join('');
   }
   function dock(g, h, port) {
-    const r = G.STUFEN.yard * g.S * (g.reach || 1), known = [0, 1, 2].filter(function (c) { return G.FIT[c].some(function (e) { return e[3] && g.has(h, e[3]); }); }); let s = '', n = 0, far = 0;
+    const r = G.STUFEN.yard * g.S * (g.reach || 1), known = [0, 1, 2].filter(function (c) { return G.FIT[c] && G.FIT[c].some(function (e) { return e[3] && g.has(h, e[3]); }); }); let s = '', n = 0, far = 0;
     if (known.length) s += '<div class="wbox"><div class="whd">' + sv('warship') + 'Neue Schiffe ausrüsten <small>gilt für alle, die du ab jetzt kaufst</small></div>' + known.map(function (c) { return '<div class="up"><span><b>' + CLS[c] + '</b></span><span class="wbtns">' + fits(g, h, c, h.fitN && h.fitN[c] || '', 'fitn:' + c, true) + '</span></div>'; }).join('') + '</div>';
     let l = '';
     for (const u of h.units) {
@@ -315,11 +315,15 @@
     const cls = u.cls || 0, ln = G.modelLine(UT.WARSHIP, cls), hp = Math.max(0, Math.min(100, Math.round(100 * u.hp / g.shipFull(u)))), near = g.nearYard(h, u), rich = g.opts.infiniteGold, C = G.SHIP_CLASS[cls];
     let s = '<div class="shHd">' + shot(ln, u.mk, h, 56) + '<span><b>' + (ln ? G.modelName(ln, u.mk) : C.name) + '</b><small>' + C.name + ' · ' + hp + ' % · ' + esc(G.ui.fleetDoing(u)) + '</small></span><button type="button" class="tx" data-act="x" aria-label="Schliessen">' + G.ui.svg('close', 15) + '</button></div>';
     if (u.toFit !== undefined) { const e = G.FIT[cls].find(function (q) { return q[0] === u.toFit; }); s += '<p class="shGo">' + sv('port') + 'Fährt in den Hafen, dort bekommt es: <b>' + (e ? e[1] : '') + '</b></p>'; }
+    if (cls === 2 || !cls) {   // (29.12.2026: what it carries without a choice, Game.fitHas)
+      const has = (!cls ? [['jagd', 'U-Jagd'], ['land', 'Landziel-Raketen']] : [['cru', 'Marschflugkörper'], ['atom', 'Atomraketen']]).filter(function (q) { return g.fitHas(u, q[0]); }).map(function (q) { return q[1]; });
+      if (cls === 2 || (u.fit || '') !== 'luft') s += '<p class="notes">An Bord: ' + (cls ? 'Torpedos' : 'Geschütze') + (has.length ? ', ' + has.join(', ') : '') + (has.length < 2 ? ' <small>(mehr mit Forschung)</small>' : '') + '</p>';
+    }
     if (G.FIT[cls]) {
       s += '<div class="shT">Ausrüstung <small>' + (near ? 'liegt im Hafen, geht sofort' : 'fährt dafür in den Hafen und bleibt dort') + '</small></div>';
       for (const e of G.FIT[cls]) {
         const on = (u.fit || '') === e[0], why = g.fitWhy(h, cls, e[0]), c = on ? 0 : g.fitCost(h, cls, e[0]), t = FITS[e[0]];
-        s += '<button type="button" class="shF' + (on ? ' on' : '') + '" data-act="fits:' + e[0] + ':' + (near ? '' : '1') + '"' + (on || why || (!rich && h.gold < c) ? ' disabled' : '') + ' title="' + esc(why || e[2]) + '">' + G.ui.svg(t[0], 22) + '<span><b>' + e[1] + '</b><small>' + (why ? why : t[1]) + '</small></span><i>' + (on ? 'an Bord' : why ? '' : c ? fmt(c) : 'gratis') + '</i></button>';
+        s += '<button type="button" class="shF' + (on ? ' on' : '') + '" data-act="fits:' + e[0] + ':' + (near ? '' : '1') + '"' + (on || why || (!rich && h.gold < c) ? ' disabled' : '') + ' title="' + esc(why || e[2]) + '">' + G.ui.svg(t[0], 22) + '<span><b>' + e[1] + '</b><small>' + (why ? why : !cls && !e[0] ? 'gegen Schiffe' + (g.has(h, 'Lujagd1') ? ', U-Boote' : '') + (g.has(h, 'Lseel1') ? ', Küste' : '') : t[1]) + '</small></span><i>' + (on ? 'an Bord' : why ? '' : c ? fmt(c) : 'gratis') + '</i></button>';
       }
     }
     const a = g.refitAsk(h, u); s += '<div class="shB">' + (a && near ? '<button type="button" data-act="mk"' + (!rich && h.gold < a.cost ? ' disabled' : '') + '>Zu ' + G.modelName(a.line, a.to) + ' machen <small>' + fmt(a.cost) + '</small></button>' : '') + '<button type="button" data-act="home">' + G.ui.svg('port', 16) + 'In den Hafen</button></div>';

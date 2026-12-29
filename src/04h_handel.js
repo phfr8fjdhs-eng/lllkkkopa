@@ -30,6 +30,7 @@
     // sanctions: ticks between two calls, how long the countries that join keep to it, how much liking of the caller over
     // the other it takes, and what they do when the whole world joins: buying dearer, selling cheaper, pressure
     sank: { ask: 1800, run: 4800, like: 12, buy: 0.8, sell: 0.4, press: 45 },
+    portMul: 2,                      // 29.12.2026 (Lenno, «die Reichweite der Häfen muss hoch»): ports trade twice as far at every level, on top of portRange
     airEvery: 300,                   // ticks between two freighters of one contract by air
     railWay: 2.5,                    // neighbours' factories so near each other (times the reach of a railway) are linked by rail
     fix: 0.4,                        // repairing a level costs this share of building one
@@ -37,6 +38,9 @@
     win: [0.25, 0.12], winEra: [42, 52]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
+  // how far the merchants of a port sail, for trade and contracts by sea (src/04_units.js): with «Rework» twice as far
+  const range0 = Game.prototype.portRange;
+  Game.prototype.portRange = function (lvl, kind) { return range0.call(this, lvl, kind) * (this.eco ? H_.portMul : 1); };
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
   G.goodName = function (k) { return k === 'gold' ? 'Gold' : k === 'tank' ? 'Panzer' : k === 'cas' ? 'A-10' : G.GOOD[k].name; };
 

@@ -6549,6 +6549,26 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
     {
+      n: 346, date: '29.12.2026', title: 'Rework: Häfen handeln doppelt so weit', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Die Handelsschiffe eines Hafens fahren jetzt doppelt so weit wie bisher, auf jeder Stufe: Stufe 1 so weit wie früher Stufe 3, und mit jeder Stufe weiter bis zum Vierfachen ab Stufe 7. So erreichst du mehr Partner für Handel und Verträge übers Meer. Wähle den Hafen: Der Kreis zeigt, wie weit er reicht.',
+      map: { w: 420, h: 170, seed: 992, shapes: [rect(8, 8, 412, 90)] },
+      me: { x: 60, y: 45, box: [0, 0, 160, 170], troops: 300000, gold: 50000000, build: [[UT.CITY, 60, 40, 2], [UT.PORT, 120, 89, 2]] },
+      foes: [{ name: 'Seeland', x: 330, y: 45, box: [160, 0, 420, 170], troops: 300000, build: [[UT.CITY, 330, 40, 3], [UT.PORT, 218, 89, 2]] }],
+      allow: ALL, quest: none, cam: [180, 80, 3.4], lock: true
+    },
+    {
+      n: 345, date: '29.12.2026', title: 'Rework: Zerstörer in zwei Versionen, U-Boote haben alles an Bord', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Den Zerstörer gibt es nur noch als «Normal» und als «Luftabwehr». Der normale hat Geschütze und, sobald erforscht, auch U-Jagd und Landziel-Raketen. Beim U-Boot wählst du nichts mehr: Es hat an Bord, was du erforscht hast, Torpedos, Marschflugkörper und Atomraketen. Forschen musst du weiterhin. Schiffe und ihre Ausrüstung kosten vorerst nur Gold, keinen Stahl. Klick ein Schiff an: Rechts steht, was es an Bord hat.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.PORT, 150, 45, 8], [UT.CITY, 110, 24, 10]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, flag: 'jp', build: [[UT.CITY, 120, 170, 10], [UT.PORT, 170, 157, 6]] }],
+      allow: ALL, quest: none, cam: [150, 85, 9],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 0, elek: 5e6 }; p.tech = {}; for (const k of ['Lzerst2', 'Laegis1', 'Lseel1', 'Lujagd1', 'Luboot2', 'Lcruise1', 'Lubk1']) g.techDone(p, k);
+        for (const e of [[130, 90, 0, ''], [150, 90, 0, 'luft'], [170, 96, 2, '']]) { const u = Q.ship(p, e[0], e[1], e[2]); if (u) { u.fit = e[3]; u.hp = g.shipFull(u); } }
+      }]]
+    },
+    {
       n: 344, date: '28.12.2026', title: 'Rework: Flugzeuge bringen Öl und Güter aus Verträgen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Ein Vertrag geht jetzt mit jedem Land, das ein Flugzeug von einem Flugplatz aus erreicht. Es muss dort nicht mehr selber ein Flugplatz stehen, eine Stadt genügt. Die Güter fliegen wirklich: Alle 30 Sekunden bringt ein Frachtflugzeug, was geladen wurde, erst dann liegt es bei dir im Lager und du bezahlst. Tippe das Flugzeug an, dann siehst du die Ladung. Kommt es zum Krieg, bleibt die Ware beim Verkäufer. Hier liefert dir Selvia Öl.',
       map: STRAIT,
@@ -22005,7 +22025,7 @@ void main() {
       if (u.post >= 0 && G.isField(u)) {
         const x = u.post % g.W, y = (u.post / g.W) | 0, r = G.WAFFEN.cap.sup * g.S * g.reach; if (Math.abs((x + 0.5) * z + ox - this.cw / 2) > this.cw || Math.abs((y + 0.5) * z + oy - this.ch / 2) > this.ch) continue;
         ctx.beginPath(); ctx.arc((x + 0.5) * z + ox, (y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.setLineDash([3, 7]); ctx.lineWidth = 1.6; ctx.strokeStyle = g.inWar(h) ? 'rgba(150,215,255,0.65)' : 'rgba(150,215,255,0.3)'; ctx.stroke();
-      } else if (u.type === UT.WARSHIP && u.fit === 'land' && (u.id === sel || pick.has(u.id))) {
+      } else if (u.type === UT.WARSHIP && g.fitHas(u, 'land') && (u.id === sel || pick.has(u.id))) {
         ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.landR(u) * z, 0, 6.2832); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,170,96,0.8)'; ctx.stroke();
         const t = u.aim && g.structAt.get(u.aim); if (t && t.active) dash(u.x, u.y, t.x, t.y, 'rgba(255,120,90,0.9)');
       }
@@ -27614,7 +27634,7 @@ void main() {
     if (hit) {
       view.shipSel = view.shipSel === hit.id ? -1 : hit.id;
       if (game.eco && G.Welt) G.Welt.ship(game, view);
-      if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.eco && hit.fit === 'land' ? 'ein feindliches Gebäude: es schiesst darauf, ' : '') + (game.rework ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
+      if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.eco && game.fitHas(hit, 'land') ? 'ein feindliches Gebäude: es schiesst darauf, ' : '') + (game.rework ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
       snd('tap');
       return true;
     }

@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Zerstörer in zwei Versionen, U-Boote haben alles, Schiffe nur Gold, Häfen doppelt so weit (29.12.2026, «Rework», Szenen 345 und 346)
+Aus Lennos Sprachnachrichten vom 29.12. Noch offen daraus: schnellerer Start, kürzere Partie (etwa 70 Minuten), Preise, stärkerer Angriff, Drohnen, Endspiel, Stützpunkte, Flugzeugträger. Der Mindestabstand zwischen Fabriken bleibt (Entscheid vom 29.12.).
+- **Zerstörer** nur noch «Normal» und «Luftabwehr» (`G.FIT[0]`). Der normale hat U-Jagd und Landziel-Raketen, sobald sie erforscht sind (`fitHas` in `src/04f_waffen.js`), ohne Umrüsten und ohne Aufpreis. Vorher vier Ausrüstungen, eine pro Schiff. Gegen Schiffe weiter 20 % mehr Schaden, die Luftabwehr-Version 10 % weniger.
+- **U-Boot** ohne Wahl (`G.FIT[2]` weg): Torpedos, Marschflugkörper und Atomraketen, je nach Forschung. Die Torpedos treffen nicht mehr schwächer, wenn Raketen an Bord sind (vorher 0,8). Forschen muss man weiterhin.
+- **Nur Gold für Schiffe:** Schiffe und ihre Ausrüstung brauchen vorerst keinen Stahl aus dem Lager (`G.matOf`). Der Preis ist der Grundpreis in Gold (vorher 65 % Gold und 35 % Stahl). Panzer brauchen weiter Stahl, Flugzeuge und Raketen Technik. Öl als Unterhalt bleibt.
+- **Häfen handeln doppelt so weit** (Wunsch: «die Reichweite verdoppelt, obendrauf»), auf jeder Stufe (`G.HANDEL.portMul` 2, `portRange`): Stufe 1 700 statt 350 Felder (Erde), Stufe 3 1400 statt 700, ab Stufe 7 2800 statt 1400. Gilt für Handelsschiffe, Verträge übers Meer und den Kreis um den Hafen. Ohne «Rework» wie bisher.
+- Forschungstexte angepasst («Jedes U-Boot trägt Marschflugkörper» statt «ausrüsten»).
+- Tests: `test/waffen.js` (U-Jagd nur beim normalen Zerstörer mit Forschung, U-Boot ohne Forschung schiesst keine Rakete), `test/welt.js` (Schiff kostet mit und ohne Stahl gleich), `test/handel.js` (doppelte Reichweite), Szenen 326, 345, 346 in `test/neu.js`.
+
 ## Flugzeuge bringen Güter aus Verträgen (28.12.2026, «Rework», Szene 344)
 - Ein Vertrag geht mit jedem Land, dessen Flugplatz oder Stadt ein eigener Flugplatz erreicht, oder umgekehrt (`dealWay`). Vorher brauchten beide einen Flugplatz.
 - Ist ein Mensch dabei, fliegt die Ware wirklich (`dealFly`, alle 30 s ein Flugzeug pro Vertrag, `airEvery`): Sie liegt beim Verkäufer nicht mehr im Lager, kommt mit der Landung an und wird dann bezahlt. Zwischen Nationen geht sie wie bisher direkt hinüber, damit nicht hunderte Flugzeuge unterwegs sind. Es bleibt die halbe Menge eines Schiffs.

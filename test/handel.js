@@ -25,6 +25,10 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
   a.tank = 3; ok(!g.exec(a.id, { k: 'send', p: b.id, g: 'tank', r: 2 }) && Math.floor(b.tank) === 2 && a.tank === 1, 'Panzer schicken');
   ok(g.relation(b, a) > 20, 'wer etwas bekommt, mag dich lieber'); g.declareWar(a, b); ok(g.exec(a.id, { k: 'send', p: b.id, g: 'gold', r: 0.1 }) !== '', 'nicht an einen Feind');
 }
+{ // ---------- ports trade twice as far with «Rework» (29.12.2026, G.HANDEL.portMul), at every level
+  const o = start(), g = o.g, on = [1, 3, 7].map((l) => g.portRange(l)); g.eco = false; const off = [1, 3, 7].map((l) => g.portRange(l)); g.eco = true;
+  ok(on.every((r, i) => Math.abs(r - 2 * off[i]) < 1e-9) && on[1] > on[0], 'Häfen handeln doppelt so weit: Stufe 1, 3, 7 ' + on.map(Math.round).join(', ') + ' statt ' + off.map(Math.round).join(', '));
+}
 { // ---------- blockade
   const o = start(), g = o.g, a = o.me, b = o.foe, port = b.units.find((u) => u.type === UT.PORT);
   for (const p of [a, b]) p.fl = { oel: 1e6, stahl: 1e6, elek: 1e6, uoel: 5e6, ustahl: 0, uelek: 0 };
