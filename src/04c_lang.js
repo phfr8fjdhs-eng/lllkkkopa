@@ -516,15 +516,22 @@
     const o = v.owner, L0 = v.level;
     let f = share || (by && this.has(by, 'rakA2') ? 0.5 : by && this.has(by, 'rakA1') ? 0.35 : G.LANG.share);
     if (v.shelter) f *= this.shelterF(o);
-    const lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
+    let lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
+    // «Rework» (29.12.2026, Lenno): a bombed city is never gone, it keeps one level and repairs the rest for gold;
+    // people die for every level it loses (cityDead)
+    const city = this.eco && v.type === UT.CITY, dead = city ? this.cityDead(o, Math.min(lost, L0)) : 0;
+    if (dead > 0) { o.troops -= dead; this.tire(o, dead); }
+    if (city && lost >= L0 && L0 > 1) lost = L0 - 1;
     if (lost >= L0) { if (!this.knockOut(v)) this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
     if (v.type === UT.CITY) o.cityLv -= lost;
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
     this.cityHurt(v, lost);
-    if (o === this.human) this.say(NAME(v) + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + this.repSay(v), 'bad');
+    if (o === this.human) this.say(NAME(v) + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + (dead > 0 ? ', ' + G.fmtTroops(dead) + ' Tote' : '') + this.repSay(v), 'bad');
   };
+  // the people a conventional hit kills in a city that loses `lost` levels (only «Rework», G.HANDEL.bombDead)
+  Game.prototype.cityDead = function (p, lost) { return this.eco ? Math.min(Math.max(0, p.troops), G.HANDEL.bombDead * this.cityPeople(p, lost)) : 0; };
 
   // ---------- who shot it down (27.11.2026) ----------
   // A message to both sides: «Dein Bomber wurde von der Raketenabwehr von X abgeschossen».

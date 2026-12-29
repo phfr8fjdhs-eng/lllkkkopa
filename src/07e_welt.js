@@ -142,7 +142,7 @@
   // stands ready needs only the oil for its flight
   function matNow(g, h, type, cls, fly) {
     if (fly) { const n = G.WELT.oilSortie; return { k: 'oel', n: n, ok: g.oilOk(h, n) }; }
-    const k = G.matOf(type, cls); if (!k) return null; const n = needOf(g, h, type, cls); return { k: k, n: n, ok: !!h.st && h.st[k] >= n - 1 };
+    const k = g.matOf(type, cls); if (!k) return null; const n = needOf(g, h, type, cls); return { k: k, n: n, ok: !!h.st && h.st[k] >= n - 1 };
   }
   // beside a price: how much material goes in
   const plusMat = function (g, h, base, k) { return g.opts.infiniteGold || !k ? '' : ' + ' + fmt(g.matNeed(h, base)) + ' ' + G.GOOD[k].name; };
@@ -228,7 +228,7 @@
     for (const k of G.AIR_KINDS) {
       if (g.deckWhy(u, k) || g.planeWhy(h, k)) continue;
       const ln = G.modelLine(k); for (let m = ln ? g.bestMk(h, k) : 1; m > 0; m--) {
-        const c = G.withModel(m, function () { return g.ecoCost(h, k); }), mt = G.withModel(m, function () { return plusMat(g, h, g.ecoBase(h, k), G.matOf(k)); });
+        const c = G.withModel(m, function () { return g.ecoCost(h, k); }), mt = G.withModel(m, function () { return plusMat(g, h, g.ecoBase(h, k), g.matOf(k)); });
         s += '<div class="up">' + shot(ln, m, h, k === UT.FIGHTER ? 44 : 56) + '<span><b>' + (ln ? G.modelName(ln, m) : NAME[k]) + '</b><br><small>' + GOOD[k][m - 1] + '<br>Reichweite ' + Math.round(g.modelReach(u, k, m)) + eye(k, m) + ' · Unterhalt ' + fmt(g.keepOf(k, m)) + '/min</small></span><span class="wbtns">' + btn('buy:' + u.id + ':' + k + ':' + m, 'Kaufen <small>' + fmt(c) + mt + '</small>', full || (!rich && h.gold < c), full ? 'Kein Platz' : '') + '</span></div>';
       }
     }

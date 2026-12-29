@@ -231,6 +231,40 @@
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
     {
+      n: 349, date: '29.12.2026', title: 'Rework: Gräben von nah, wie sie gegraben sind', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Wenn du nah heranzoomst, ist ein Graben kein Zeichen mehr, sondern ein richtiger Graben: die aufgeworfene Erde auf beiden Seiten, der Graben selbst mit der Wand in der Sonne und dem Boden, Schützennischen im Zickzack und ganz nah die Laufbretter. Ein Graben im Bau zeigt erst Erdhaufen. Von weit weg bleibt die Linie wie bisher. Zoom hinaus und wieder hinein.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 80, 80, 14], [UT.CITY, 120, 50, 10]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 700000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.CITY, 250, 50, 8]] }],
+      allow: ALL, quest: none, cam: [146, 70, 28],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], w = 75, l = [], m = [], n = [];
+        for (let i = 0; i < 15; i++) { l.push((12 + i) * w + 39 + (i > 4 && i < 10 ? 1 : 0)); m.push((13 + i) * w + 35 - (i > 8 ? 1 : 0)); }
+        for (let i = 0; i < 6; i++) n.push((18 + i) * w + 33);
+        g.trench(f, l); g.trench(p, m); for (const q of [p, f]) if (q.gr) for (let i = 1; i < q.gr.length; i += 3) q.gr[i] -= 400;   // (dug long ago)
+        g.trench(p, n);   // and one being dug
+      }]]
+    },
+    {
+      n: 348, date: '29.12.2026', title: 'Rework: Eine bombardierte Stadt bleibt stehen und repariert sich', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Bomber, Jäger und Marschflugkörper zerstören eine Stadt nicht mehr ganz. Sie verliert Stufen, aber mindestens eine bleibt stehen. Für jede verlorene Stufe sterben Menschen, das kostet dich Truppen. Danach repariert sich die Stadt von selbst, Stufe um Stufe, und das kostet Gold. Wer lieber selbst klickt, schaltet unter «Handel», «Zu Hause» das Reparieren von selbst aus. Nur eine Atombombe löscht eine Stadt noch aus.',
+      map: { w: 300, h: 180, seed: 1004, rough: 3, shapes: [rect(8, 8, 292, 172)] },
+      me: { x: 80, y: 90, box: [0, 0, 160, 180], troops: 600000, gold: 900000000, build: [[UT.CITY, 90, 90, 8], [UT.CITY, 60, 50, 4]] },
+      foes: [{ name: 'Varnholm', x: 230, y: 90, box: [160, 0, 300, 180], troops: 500000, gold: 60000000, build: [[UT.CITY, 230, 90, 8]] }],
+      allow: ALL, quest: none, cam: [90, 90, 10],
+      events: [[3, function (Q) { const g = Q.g, c = Q.me.units.find((u) => u.type === UT.CITY && u.level === 8); g.declareWar(Q.foe[0], Q.me); if (c) g.structHitBy(c, Q.foe[0], 5); }]],
+      loop: [40, 45, function (Q) { const g = Q.g, c = Q.me.units.find((u) => u.type === UT.CITY && u.x === 90); if (c && !c.repLv && c.level >= 8) g.structHitBy(c, Q.foe[0], 5); }]
+    },
+    {
+      n: 347, date: '29.12.2026', title: 'Rework: Dreimal so viel Geld, Krieg zehnmal teurer, zwei neue Optionen', lang: true, rework: true, pixel: true, eco: true, fog: false, mat: false, supply: false,
+      text: 'Städte, Fabriken, Häfen, Flugplätze und das Grundeinkommen bringen dreimal so viel Gold wie bisher, die Preise bleiben gleich. Dafür kosten Truppen im Krieg zehnmal so viel: Ein Angriff will gut überlegt sein. Ein gekaufter Jet kostet pro Einsatz nur noch 1 Mio für seine Raketen statt 3 Mio. Neu auf der Startseite unter «Optionen»: «Technik als Material» (aus: nichts braucht Technik, nur Gold) und «Versorgung der Front» (aus: ein Angriff wird ohne Gleise und Städte in der Nähe nicht schwächer). Beide sind zuerst aus, wie in dieser Szene.',
+      map: { w: 300, h: 180, seed: 1005, rough: 3, shapes: [rect(8, 8, 292, 172)] },
+      me: { x: 80, y: 90, box: [0, 0, 150, 180], troops: 700000, gold: 300000000, build: [[UT.CITY, 80, 90, 6], [UT.FACTORY, 60, 60, 4], [UT.CITY, 110, 130, 4]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 90, box: [150, 0, 300, 180], troops: 400000, gold: 60000000, build: [[UT.CITY, 220, 90, 6]] }],
+      allow: ALL, quest: none, cam: [150, 90, 3.2],
+      events: [[2, function (Q) { const g = Q.g, p = Q.me; p.st = { oel: 5e6, stahl: 0, elek: 0 }; g.attack(p, Q.foe[0].id, p.troops * 0.3, -1); }]]
+    },
+    {
       n: 346, date: '29.12.2026', title: 'Rework: Häfen handeln doppelt so weit', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Die Handelsschiffe eines Hafens fahren jetzt doppelt so weit wie bisher, auf jeder Stufe: Stufe 1 so weit wie früher Stufe 3, und mit jeder Stufe weiter bis zum Vierfachen ab Stufe 7. So erreichst du mehr Partner für Handel und Verträge übers Meer. Wähle den Hafen: Der Kreis zeigt, wie weit er reicht.',
       map: { w: 420, h: 170, seed: 992, shapes: [rect(8, 8, 412, 90)] },
@@ -710,7 +744,7 @@
       allow: ALL, quest: none, cam: [110, 80, 6],
       loop: [4, 14, function (Q, k) {
         const g = Q.g, me = Q.me, p = Q.foe[0], l = me.units.filter(function (u) { return u.built && (u.type === UT.CITY || u.type === UT.FACTORY); }), e = g.rails.find(function (o) { return o.a.owner === me; });
-        if (k === 1) { g.hangar(me.units.find(G.isField))[UT.FIGHTER] = 1; g.tire(me, g.maxTroops(me) * 0.4); }
+        if (k === 1) { me.autoRep = 0; g.hangar(me.units.find(G.isField))[UT.FIGHTER] = 1; g.tire(me, g.maxTroops(me) * 0.4); }
         p.gold = 6e7; const at = k % 2 && e ? e.path[e.path.length >> 1] : l.length ? l[(k >> 1) % l.length].tile : -1; if (at >= 0) for (let i = 0; i < 2; i++) g.build(p, UT.CRUISE, at);
       }]
     },

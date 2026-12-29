@@ -116,6 +116,41 @@
     const dx = a[2] - a[0], dy = a[3] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * k, ny = dx / l * k, P = function (f, s, m) { ctx[m || 'lineTo']((a[0] + dx * f + nx * s) * z + ox, (a[1] + dy * f + ny * s) * z + oy); };
     P(0, 0, 'moveTo'); if (k > 0) { P(0.27, 0); P(0.33, 1); P(0.67, 1); P(0.73, 0); } P(1, 0);
   }
+  // Near (29.12.2026, Lenno: «genauer, nicht mehr als Symbol, so wie die Städte»): a trench as it is dug, from above, in
+  // tiles: churned ground, the thrown-up earth on both sides lit from the top left (stil.md), the cut with its sunlit far
+  // wall and its floor, from closer duckboards along it; square fire bays. Still nothing on it, no men and no guns
+  // (26.12.2026). Hurt: shell holes, filled in here and there. Young: being dug, spoil in heaps, the cut not yet through.
+  function dug(ctx, g, p, all, hurt, young, z, ox, oy, line, col) {
+    const sh = function (dx, dy, f) { ctx.save(); ctx.translate(dx * z, dy * z); f(); ctx.restore(); }, fine = z >= 14;
+    line(all.concat(young), 2.3 * z, 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',.16)');            // the owner's ground
+    line(all, 2 * z, 'rgba(96,74,48,.32)');                                                       // churned, trodden
+    sh(0.14, 0.16, function () { line(all, 1.55 * z, 'rgba(34,24,16,.38)'); });                  // the mounds' shadow
+    line(all, 1.5 * z, '#9c8058'); sh(-0.07, -0.07, function () { line(all, 1.12 * z, '#b39570'); });
+    sh(-0.13, -0.13, function () { line(all, 0.62 * z, 'rgba(206,182,140,.55)'); });              // light on the tops
+    ctx.lineJoin = 'miter';
+    line(all, 0.74 * z, '#2c2017');                                                               // the cut
+    sh(0.09, 0.09, function () { line(all, 0.52 * z, '#6e533a'); });                             // its far wall, in the sun
+    sh(0.05, 0.05, function () { line(all, 0.3 * z, '#47352a'); });                               // the floor
+    if (fine) sh(0.05, 0.05, function () { line(all, 0.24 * z, '#8c7051', [0.09 * z, 0.13 * z]); });   // duckboards
+    ctx.lineJoin = 'round';
+    if (fine) {   // clods of earth along the mounds
+      ctx.fillStyle = 'rgba(70,52,34,.5)';
+      for (const a of all) for (let i = 0; i < 5; i++) {
+        const f = rnd(a[5], i), side = rnd(a[5], i + 7) < 0.5 ? -1 : 1, dx = a[2] - a[0], dy = a[3] - a[1], l = Math.hypot(dx, dy) || 1;
+        const x = a[0] + dx * f - dy / l * side * (0.62 + 0.18 * rnd(a[5], i + 3)), y = a[1] + dy * f + dx / l * side * (0.62 + 0.18 * rnd(a[5], i + 3));
+        ctx.fillRect(x * z + ox, y * z + oy, Math.max(1, 0.12 * z), Math.max(1, 0.1 * z));
+      }
+    }
+    for (const a of hurt) for (let i = 0; i < 2; i++) {   // shell holes, and the trench filled in by them
+      const f = 0.25 + 0.5 * rnd(a[5], i + 20), x = (a[0] + (a[2] - a[0]) * f) * z + ox, y = (a[1] + (a[3] - a[1]) * f) * z + oy, r = (0.55 + 0.3 * rnd(a[5], i + 30)) * z;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.25, 0, TAU); ctx.fillStyle = '#a08660'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = '#4d3a2a'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 0.12 * r, y + 0.12 * r, r * 0.72, 0, TAU); ctx.fillStyle = '#6a5038'; ctx.fill();
+    }
+    // being dug: heaps of earth first, a cut that is not through yet
+    line(young, 1.3 * z, 'rgba(156,128,88,.85)', [0.55 * z, 0.75 * z]);
+    line(young, 0.42 * z, 'rgba(44,32,23,.8)', [0.35 * z, 0.95 * z]);
+  }
   K.ground = function (ctx, g, z, ox, oy, v, now, dpr) {
     if (!g.eco || z < 0.5) return;
     const cw = v.cw, ch = v.ch, m = 4 * z, near = z >= 7;
@@ -129,16 +164,14 @@
         const k = (g.ticks - p.gr[a[4] + 1]) / G.FRONT.ticks; (k < 1 ? young : p.gr[a[4] + 2] < 0.6 ? hurt : full).push(a);
       }
       if (!full.length && !young.length && !hurt.length) continue;
-      const col = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')', kz = near ? 0.75 : 0, line = function (l, w, c, dash) { if (!l.length) return; ctx.beginPath(); for (const a of l) zig(ctx, a, z, ox, oy, kz); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.setLineDash(dash || []); ctx.stroke(); };
+      const col = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')', kz = near ? 1 : 0, line = function (l, w, c, dash) { if (!l.length) return; ctx.beginPath(); for (const a of l) zig(ctx, a, z, ox, oy, kz); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.setLineDash(dash || []); ctx.stroke(); };
       const all = full.concat(hurt);
       if (!near) {   // from far: a dark line with short bars, in the colour of its owner
         const w = Math.max(3, Math.min(6, z * 1.1));
         line(all, w + 2, 'rgba(20,16,12,.9)'); line(all, w - 0.5, col); line(hurt, w - 0.5, 'rgba(20,16,12,.55)', [2, 5]); line(young, w, 'rgba(20,16,12,.55)', [3, 5]);
         continue;
       }
-      line(young, 0.3 * z, 'rgba(48,34,24,.55)', [z * 0.5, z * 0.7]);
-      line(all, 0.95 * z, 'rgba(48,32,22,.2)'); line(all, 0.66 * z, '#ab9068'); line(all, 0.32 * z, '#3b2b20'); line(all, 0.09 * z, '#5d4734');
-      line(hurt, 0.74 * z, '#a08a68', [z * 0.6, z * 1.8]);   // shot to pieces: filled in here and there
+      dug(ctx, g, p, all, hurt, young, z, ox, oy, line, col);
     }
     if (K.on && draft && draft.size) { ctx.setLineDash([]); for (const c of draft) { const t = g.trenchTile(c), x = (t % g.W - 2) * z + ox, y = (Math.floor(t / g.W) - 2) * z + oy; ctx.fillStyle = off ? 'rgba(230,80,60,.45)' : 'rgba(244,183,64,.55)'; ctx.fillRect(x, y, C * z, C * z); } }
     ctx.restore();

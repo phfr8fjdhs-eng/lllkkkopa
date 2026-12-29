@@ -29,6 +29,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(g.cost(me, UT.ATOM) > g.cost(me, UT.CRUISE) * 10, 'eine Atombombe ist viel teurer als ein Marschflugkörper');
   me.gold = 1e9; me.st = { oel: 0, stahl: 0, elek: 0 }; const dear = g.ecoCost(me, UT.SAM, 0), ship0 = g.ecoCost(me, UT.WARSHIP, 1); me.st.elek = 1e9; me.st.stahl = 1e9; ok(g.ecoCost(me, UT.SAM, 0) < dear * 0.75, 'mit eigener Technik kostet eine Flugabwehr ' + G.fmt(g.ecoCost(me, UT.SAM, 0)) + ' statt ' + G.fmt(dear));
   ok(g.ecoCost(me, UT.WARSHIP, 1) === ship0, 'ein Schlachtschiff kostet nur Gold, mit und ohne Stahl ' + G.fmt(ship0));   // (29.12.2026)
+  { me.st.elek = 0; const o0 = g.opts.mat; g.opts.mat = false; const free = g.ecoCost(me, UT.SAM, 0); me.st.elek = 1e9; ok(free === g.ecoCost(me, UT.SAM, 0) && free <= dear && !g.matWhy(me, 1e9, g.matOf(UT.SAM)), 'ohne die Option «Technik als Material» braucht eine Flugabwehr keine Technik: ' + G.fmt(free)); g.opts.mat = o0; }   // (29.12.2026)
 }
 { // ---------- areas and goods
   const { g, me, foe } = start(), m = g.map;

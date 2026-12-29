@@ -55,15 +55,15 @@
   Game.prototype.buildCheck = function (p, type, tile, cls, fresh, pick) {
     const c = check0.call(this, p, type, tile, cls, fresh, pick);
     if (!this.eco || !c.ok || c.gift || c.stored || (G.isPlane(type) && !c.buy)) return c;
-    const w = this.matWhy(p, this.ecoBase(p, type, cls), G.matOf(type, cls)); if (w) { c.ok = false; c.why = w; }
+    const w = this.matWhy(p, this.ecoBase(p, type, cls), this.matOf(type, cls)); if (w) { c.ok = false; c.why = w; }
     return c;
   };
   const up0 = Game.prototype.upgrade;
-  Game.prototype.upWhy = function (p, u) { return this.eco ? this.matWhy(p, this.ecoBase(p, u.type, u.cls), G.matOf(u.type, u.cls)) : ''; };
+  Game.prototype.upWhy = function (p, u) { return this.eco ? this.matWhy(p, this.ecoBase(p, u.type, u.cls), this.matOf(u.type, u.cls)) : ''; };
   Game.prototype.upgrade = function (p, u) { return this.eco && u && this.upWhy(p, u) ? false : up0.call(this, p, u); };
   const plan0 = Game.prototype.upgradePlan;
   Game.prototype.upgradePlan = function (p, u, want) {
-    const mat = this.eco && u && !this.autoBuys(p) ? G.matOf(u.type, u.cls) : ''; if (!mat) return plan0.call(this, p, u, want);
+    const mat = this.eco && u && !this.autoBuys(p) ? this.matOf(u.type, u.cls) : ''; if (!mat) return plan0.call(this, p, u, want);
     let n = 0, left = p.st ? p.st[mat] : 0; for (; n < want; n++) { left -= this.matNeed(p, this.ecoBase(p, u.type, u.cls, n)); if (left < -1) break; }
     return plan0.call(this, p, u, n);
   };

@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Dreimal so viel Geld, Krieg zehnmal teurer, bombardierte Städte bleiben, Gräben von nah, zwei Optionen (29.12.2026, «Rework», Szenen 347 bis 349)
+Wünsche aus dem Gespräch vom 29.12. (Lenno über den Spieler).
+- **Geld ×3** (`G.WELT.gain`): Grundeinkommen, Städte, Fabriken (damit auch Gebiete, Produkte und Verkäufe), Häfen und Flugplätze bringen dreimal so viel. Die Preise bleiben. Die Stufen der Wirtschaft (`G.WELT.era`, das «Alter» statt der Uhr) sind Einkommen und wachsen mit, damit Nationen und das Ziel zum Sieg nicht früher umschalten. Bots bekommen nicht mehr.
+- **Truppen im Krieg ×10** (`G.WELT.warX`): Ein Angriff kostet zehnmal so viel Gold wie vorher (`warMin` ×10, `warShare` ×10/3, weil das Einkommen schon dreimal grösser ist). Gemessen an Einkommen ist ein Angriff also gut dreimal teurer.
+- **Jets:** Ein gekaufter Jet kostet pro Einsatz 1 statt 3 Mio für seine Raketen (`G.WAFFEN.shot`), ein Paar also 2 Mio; der Kauf bleibt gleich teuer.
+- **Bombardierte Stadt** (Bomber, Jäger, Marschflugkörper, Kurzstreckenraketen; `structHitBy`): verliert Stufen, aber eine bleibt immer stehen (vorher fiel sie bei einem schweren Treffer ganz aus). Für jede verlorene Stufe sterben Menschen (`cityDead`, `G.HANDEL.bombDead` 0,3 × die Menschen einer Stufe nach `cityPeople`). Repariert wird von selbst für Gold (`p.autoRep` ist an, solange man es nicht ausschaltet); vorher wartete die Stadt eines Menschen auf den Klick. Atombomben wie bisher.
+- **Gräben von nah** (`dug` in `src/07g_krieg.js`, ab Zoom 7): aufgeworfene Erde, Graben mit Wand in der Sonne und Boden, Schützennischen im Zickzack, ab Zoom 14 Laufbretter und Erdklumpen; im Bau Erdhaufen; zerschossen Granattrichter. Weit weg die Linie wie bisher.
+- **Optionen auf der Startseite** (nur Pixel-Version): «Technik als Material» (`opts.mat`) und «Versorgung der Front» (`opts.supply`), beide zuerst aus. Ohne Technik kostet alles nur Gold (`Game.matOf`); ohne Versorgung wird ein Angriff fern von Gleisen und Städten nicht schwächer (`supplyTick`). Ein Spiel ohne diese Angaben (Tests, ältere Szenen) hat beides an.
+- **Gemessen** (`test/land.js`, drei Startwerte): folgt.
+
 ## Zerstörer in zwei Versionen, U-Boote haben alles, Schiffe nur Gold, Häfen doppelt so weit (29.12.2026, «Rework», Szenen 345 und 346)
 Aus Lennos Sprachnachrichten vom 29.12. Noch offen daraus: schnellerer Start, kürzere Partie (etwa 70 Minuten), Preise, stärkerer Angriff, Drohnen, Endspiel, Stützpunkte, Flugzeugträger. Der Mindestabstand zwischen Fabriken bleibt (Entscheid vom 29.12.).
 - **Zerstörer** nur noch «Normal» und «Luftabwehr» (`G.FIT[0]`). Der normale hat U-Jagd und Landziel-Raketen, sobald sie erforscht sind (`fitHas` in `src/04f_waffen.js`), ohne Umrüsten und ohne Aufpreis. Vorher vier Ausrüstungen, eine pro Schiff. Gegen Schiffe weiter 20 % mehr Schaden, die Luftabwehr-Version 10 % weniger.

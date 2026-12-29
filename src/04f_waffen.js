@@ -19,7 +19,7 @@
     // on-board flak: every n ticks one shot, chance to hit, reach (tiles x S)
     flak: { luft: [12, 0.6, 75], aegis: [8, 0.65, 105], cv: [14, 0.55, 60] }, self: 0.2, verbR: 40, verb: 1.25,
     // fighters' missiles: reach by level of «Fernangriff» (tiles x S), share of the levels of a building, damage to a ship
-    agmR: [0, 60, 85, 115], agm: [0, 0.14, 0.18, 0.23], asmR: 60, asm: 270, shot: 3e6, pair: 2,
+    agmR: [0, 60, 85, 115], agm: [0, 0.14, 0.18, 0.23], asmR: 60, asm: 270, shot: 1e6, pair: 2,   // shot: a fighter's missiles a sortie (29.12.2026, Lenno: «gekauft, dann viel billiger im Einsatz»: 1 instead of 3 Mio)
     // Every plane has a value for its radar and one for its stealth, 0 to 10, by model (28.12.2026, Lenno: «gib jedem einen
     // Radarwert … jedem einen Tarnwert, das gibt eine Nähe»). Stealth: air defence sees it at 10 % less of its reach per
     // point. Radar: in the air it finds enemy planes within eyeR x radar (tiles x S), stealth takes off half as much there.
@@ -205,7 +205,7 @@
   };
   Game.prototype.fitWhy = function (p, cls, f) { const e = fitRow(cls, f); return !e ? 'Nicht möglich' : e[3] && !this.has(p, e[3]) ? 'Braucht Forschung: ' + G.needName(this, e[3]) : ''; };
   // (29.12.2026: for now gold only, no steel from the store, G.matOf)
-  Game.prototype.fitCost = function (p, cls, f) { return f ? this.ecoPrice(p, W_.ship[cls] * A_.fit[f] * (lv(this, p, 'wdokb') ? 0.85 : 1), G.matOf(UT.WARSHIP)) : 0; };
+  Game.prototype.fitCost = function (p, cls, f) { return f ? this.ecoPrice(p, W_.ship[cls] * A_.fit[f] * (lv(this, p, 'wdokb') ? 0.85 : 1), this.matOf(UT.WARSHIP)) : 0; };
   Game.prototype.fitPay = function (p, cls, f) { const c = this.fitCost(p, cls, f); this.spend(p, 'arms', c); };
   // id 0: how new ships of the class are fitted out
   Game.prototype.setFit = function (p, id, cls, f) {

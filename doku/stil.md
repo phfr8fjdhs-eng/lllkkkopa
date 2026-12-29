@@ -327,7 +327,7 @@ Regel: Was sich bewegt, sagt etwas über den Ort. Nichts läuft nur zur Zierde �
 
 **Kein Kleinkram** (Lenno, 26.12.2026, 21:18: «die Vögel und die kleinen Kanonen beim Angriff, mach die raus»): keine Vögel, Möwen und Delfine, und an der Front keine kleinen Soldaten, Panzer, Geschütze, Krater und Wracks. Nicht wieder einbauen.
 
-**Gräben** (26.12.2026): eine dunkle Linie mit hellem Rand und wenigen langen Zacken, wie auf alten Luftbildern. Keine Sandsäcke, Soldaten oder Geschütze darin (`zig` und `K.ground` in `src/07g_krieg.js`).
+**Gräben** (26.12.2026): eine dunkle Linie mit hellem Rand und wenigen langen Zacken, wie auf alten Luftbildern. Keine Sandsäcke, Soldaten oder Geschütze darin (`zig` und `K.ground` in `src/07g_krieg.js`). Von nah (ab Zoom 7, 29.12.2026, `dug`): wie gegraben, in Feldern gemessen: aufgeworfene Erde auf beiden Seiten, oben links beleuchtet, mit Schatten nach unten rechts; der Graben dunkel, seine Wand gegenüber in der Sonne, der Boden; Schützennischen im Zickzack; ab Zoom 14 Laufbretter und Erdklumpen. Weiter ohne Sandsäcke, Soldaten und Geschütze.
 
 **Ruhe** (Lenno, 26.12.2026: «ruhigere, grössere Bögen, viel zu hektisch»): Leistung kommt zuerst, dann das Aussehen. Pro Waffe eine klare Bewegung, kein Flackern, nichts schneller als ein Blick folgen kann. Raketen steigen senkrecht aus dem Silo und legen sich langsam um; ihre Grösse passt zum Loch. Die A-10 kommt einmal gerade an, feuert, geht. Ein Laser ist ein stiller, dünner Strahl, pro Waffe immer nur einer. Jede Änderung im Video ansehen und die Zeit pro Bild vorher und nachher messen.
 

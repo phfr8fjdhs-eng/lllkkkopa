@@ -9,7 +9,7 @@
   //              delivers, for gold or for nothing (demand)
   //   at home    dead soldiers tire a country (p.tireN: fewer taxes), attacks use up steel, the war economy (p.kw)
   //              makes arms cheaper and everything else poorer
-  //   repair     a person's damaged buildings wait for the click (u.repWait), tracks mend themselves
+  //   repair     damaged buildings mend for gold by themselves, or wait for the click (u.repWait, p.autoRep 0); tracks mend themselves
   //   the end    no clock: whoever owns `win` of the land wins, less of it once the economies of the world are large (winAt)
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within, fmt = G.fmt;
   const H_ = G.HANDEL = {
@@ -34,6 +34,7 @@
     airEvery: 300,                   // ticks between two freighters of one contract by air
     railWay: 2.5,                    // neighbours' factories so near each other (times the reach of a railway) are linked by rail
     fix: 0.4,                        // repairing a level costs this share of building one
+    bombDead: 0.3,                   // a bombed city: dead a lost level, x the people of a level (cityPeople), 29.12.2026
     cut: 600,                        // ticks a bombed track stands still
     win: [0.25, 0.12], winEra: [42, 52]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
   };
@@ -331,13 +332,13 @@
     if (!this.eco) return town0.call(this, u, type, inner);
     const L0 = u.level; town0.call(this, u, type, inner); hurt(this, u.owner, by, u.active ? L0 - u.level : L0);
   };
-  // a person clicks to repair (or lets it run by itself: p.autoRep); builders halve the price
+  // repairs run by themselves; a person who switches that off (p.autoRep 0) clicks for each; builders halve the price
   Game.prototype.cityHurt = function (u, lost) {
     if (!this.eco) return hurt0.call(this, u, lost);
     const c0 = u.repC || 0; hurt0.call(this, u, lost);
     u.repC = Math.round(c0 + lost * H_.fix * this.ecoLevel(u.owner) * (lv(this, u.owner, 'repar') ? 0.5 : 1));
     this.repWeigh(u.owner);
-    if (u.owner.type === PT.HUMAN && !u.owner.autoRep) u.repWait = 1;
+    if (u.owner.type === PT.HUMAN && u.owner.autoRep === 0) u.repWait = 1;   // (29.12.2026: by itself unless switched off)
   };
   Game.prototype.repSay = function (u) {
     return u.repWait && u.active && u.repLv ? '. Klick sie an: Reparieren für ' + fmt(u.repC) + ' Gold' : say0.call(this, u);
@@ -373,7 +374,7 @@
   Game.prototype.homeMul = function (p) { return (1 - H_.tired * (p.tireN || 0) / 100) * (p.kw ? 1 - H_.kw.less : 1); };
   Game.prototype.ecoRate = function (p) { const b = this.baseRate(p); return b + (rate0.call(this, p) - b) * this.homeMul(p); };
   Game.prototype.ecoWarCost = function (troops, t, a) { return cost0.call(this, troops, t, a) * (a.kw ? H_.kw.war : 1) * (lv(this, a, 'wdokb') ? 0.7 : 1); };
-  Game.prototype.ecoBase = function (p, type, cls, i) { const c = base0.call(this, p, type, cls, i); return p.kw && G.matOf(type, cls) ? Math.round(c * H_.kw.arms) : c; };
+  Game.prototype.ecoBase = function (p, type, cls, i) { const c = base0.call(this, p, type, cls, i); return p.kw && this.matOf(type, cls) ? Math.round(c * H_.kw.arms) : c; };
   Game.prototype.earn = function (p, k, n) { earn0.call(this, p, k, p.kw && n > 0 && (k === 'fab' || k === 'prod' || k === 'site') ? n * (1 - H_.kw.less) : n); };
   Game.prototype.warEco = function (p, on) {
     on = on ? 1 : 0; if ((p.kw || 0) === on) return '';

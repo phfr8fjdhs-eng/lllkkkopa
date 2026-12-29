@@ -10,6 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  349: (g) => g.human.gr && g.human.gr.length >= 60 && g.players.some((p) => p && p !== g.human && p.gr && p.gr.length > 0),   // (29.12.2026: near, painted)
+  348: (g) => { const c = g.human.units.find((u) => u.type === UT.CITY && u.x === 90); return !!c && c.active && c.level >= 1 && (c.repLv > 0 || c.level === 8) && !c.repWait && g.human.troops < 6e6; },
+  347: (g) => G.WELT.gain === 3 && G.WAFFEN.shot === 1e6 && g.opts.mat === false && g.opts.supply === false && g.matOf(UT.SAM) === '' && g.ecoWarCost(1e5, g.players.find((p) => p && p.name === 'Varnholm'), g.human) >= 1e5 * G.WELT.warMin / 1000,
   346: (g) => g.portRange(1) === 700 && g.portRange(2) === 1050 && g.portRange(7) === 2800,   // (29.12.2026: twice as far, G.HANDEL.portMul)
   345: (g) => { const l = g.human.units.filter((u) => u.type === UT.WARSHIP), d = l.find((u) => !u.cls && !u.fit), a = l.find((u) => !u.cls && u.fit === 'luft'), b = l.find((u) => u.cls === 2);
     return !!(d && a && b) && g.fitHas(d, 'jagd') && g.fitHas(d, 'land') && !g.fitHas(a, 'land') && g.fitHas(b, 'cru') && G.FIT[0].length === 2 && !G.FIT[2] && G.matOf(UT.WARSHIP) === ''; },
@@ -286,7 +289,7 @@ const fail = (n, what) => { bad++; console.log('FAILED', n, what); };
 for (const L of G.NEUES) {
   if (only && L.n !== only) continue;
   const map = G.levelMap(L);
-  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, rework: !!L.rework, eco: !!L.eco, markt: !!L.markt, res: !!L.roh, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
+  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, rework: !!L.rework, eco: !!L.eco, mat: L.mat, supply: L.supply, markt: !!L.markt, res: !!L.roh, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
   const g = make(), twin = make();
   if (G.levelDef(L.n) !== L) fail(L.n, 'not found by its number');
   if (!(g.human.tiles > 0)) fail(L.n, 'player starts without land');

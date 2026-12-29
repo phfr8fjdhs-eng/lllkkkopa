@@ -59,9 +59,12 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
 }
 { // ---------- repair, planes, tracks
   const o = start(), g = o.g, a = o.me, b = o.foe, c = a.units.find((u) => u.type === UT.CITY && u.level === 10); a.gold = 5e8;
-  g.structHitBy(c, b, 0.4); const l = c.level; run(g, 900); ok(l < 10 && c.level === l && c.repWait, 'eine getroffene Stadt wartet');
+  const tr0 = a.troops, gd0 = a.gold; g.structHitBy(c, b, 0.4); ok(c.level < 10 && !c.repWait && a.troops < tr0, 'eine getroffene Stadt verliert Stufen und Menschen (' + G.fmtTroops(tr0 - a.troops) + ' Tote) und repariert sich von selbst');
+  run(g, 3000); ok(c.level === 10 && !c.repLv, 'danach ist sie wieder ganz, für Gold');
+  g.structHitBy(c, b, 5); ok(c.active && c.built && c.level === 1 && c.repLv === 9, 'auch ein schwerer Treffer lässt sie stehen, Stufe 1');
+  run(g, 4000); g.exec(a.id, { k: 'fix', t: -1, auto: 0 }); g.structHitBy(c, b, 0.4); const l = c.level; run(g, 900); ok(l < 10 && c.level === l && c.repWait, 'von selbst aus: eine getroffene Stadt wartet');
   const p0 = c.repC; ok(!g.exec(a.id, { k: 'fix', t: c.tile }), 'Klick: reparieren für ' + G.fmt(p0)); run(g, 3000); ok(c.level === 10 && !c.repLv, 'danach ist sie wieder ganz');
-  g.exec(a.id, { k: 'fix', t: -1, auto: 1 }); g.structHitBy(c, b, 0.4); ok(!c.repWait, 'oder es geht von selbst');
+  g.exec(a.id, { k: 'fix', t: -1, auto: 1 });
   const f = g.levelPlace(a, UT.SILO, 170, 30, 4); f.cls = 1; g.hangar(f)[UT.FIGHTER] = 8; g.structHitBy(f, b, 0.5); ok(g.airCount(f) === g.airSlots(f), 'Flugzeuge gehen mit dem Flugplatz unter');
   run(g, 60); const e = g.rails.find((x) => x.a.owner === a); ok(!!e, 'es gibt Gleise'); if (e) { const m = e.path[e.path.length >> 1]; g.cutRails(m % g.W, (m / g.W) | 0, 3); ok(!g.railOpen(a, e), 'eine Bombe unterbricht sie'); run(g, H.cut + 5); ok(g.railOpen(a, e), 'nach einer Minute fahren sie wieder'); g.techDone(a, 'Lrepar1'); g.techDone(a, 'Lrepar2'); g.cutRails(m % g.W, (m / g.W) | 0, 3); ok(e.cutUntil - g.ticks < 250, 'mit Schnellgleisen schneller'); }
 }

@@ -11,6 +11,9 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 29.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 349 | 29.12. | Rework: Gräben von nah, wie sie gegraben sind | Gleiche Karte wie 308, Zoom 28: zwei fertige Gräben und einer im Bau |
+| 348 | 29.12. | Rework: Eine bombardierte Stadt bleibt stehen und repariert sich | Eine Stadt auf Stufe 8 wird schwer getroffen, bleibt auf Stufe 1, verliert Truppen und repariert sich von selbst; danach wieder |
+| 347 | 29.12. | Rework: Dreimal so viel Geld, Krieg zehnmal teurer, zwei neue Optionen | Ein Angriff kostet sichtbar mehr, ohne Technik und ohne Versorgung (`mat`, `supply` im Szenen-Eintrag) |
 | 346 | 29.12. | Rework: Häfen handeln doppelt so weit | Gleiche Karte wie 326, zwei Häfen auf Stufe 2; der Kreis um den Hafen reicht doppelt so weit |
 | 345 | 29.12. | Rework: Zerstörer in zwei Versionen, U-Boote haben alles an Bord | Gleiche Meerenge wie 332: ein normaler Zerstörer, einer mit Luftabwehr und ein U-Boot; erforscht sind U-Jagd, Landziel-Raketen und Marschflugkörper für U-Boote, kein Stahl im Lager |
 | 344 | 28.12. | Rework: Flugzeuge bringen Öl und Güter aus Verträgen | Selvia hat nur eine Stadt und liefert Öl, ein Frachtflugzeug bringt es alle 30 Sekunden |

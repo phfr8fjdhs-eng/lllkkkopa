@@ -23,6 +23,9 @@
     // All sums are real money (26.12.2026, Lenno: «so hoch wie in Real Life»; sources in doku/welt.md): a jet costs what
     // it costs. unit: how much gold of the old prices (src/03_game.js) one of these is; steep: the ladder bends upwards
     unit: 20, big: 25e6,
+    // gain (29.12.2026, Lenno: «dreimal so viel Geld von überall»): every yield below and the incomes of the era ladder
+    // are gain times those of 26.12.; prices stay. warX: the troops in a war cost so many times the gold of before
+    gain: 3, warX: 10,
     base: 3e6, step: 4.5e6, steep: 0.06, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
     siteMul: 1.6, siteRich: 0.2,     // a factory in an area: x siteMul, + siteRich per star above one
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
@@ -70,6 +73,11 @@
     // that has it already takes techLess off it, down to techMin
     techLess: 0.08, techMin: 0.4, techLead: 1.6
   };
+  // 29.12.2026 (Lenno): gain times every yield, so also the incomes of the era ladder; the troops of a war cost warX times
+  // the gold of before (warShare is a share of the income, which is gain times larger already)
+  for (const k of ['base', 'city', 'fab', 'port', 'field']) W_[k] *= W_.gain;
+  for (const e of W_.era) e[0] *= W_.gain;
+  W_.warMin *= W_.warX; W_.warShare *= W_.warX / W_.gain;
   // The goods, in this order everywhere. mat: material for arms
   G.GOODS = ['oel', 'stahl', 'lux', 'elek'];
   G.GOOD = {
@@ -208,6 +216,9 @@
     if (type === UT.SAM || type === UT.SILO || G.isPlane(type) || W_.arms[type]) return 'elek';
     return '';
   };
+  // in a game: Technik only with the option «Technik als Material» (opts.mat; 29.12.2026, Lenno: «vorerst raus, ein Modus
+  // mit und einer ohne»); the start page leaves it off, a game made without the option (a test, a scene) has it
+  Game.prototype.matOf = function (type, cls) { const m = G.matOf(type, cls); return m === 'elek' && this.opts && this.opts.mat === false ? '' : m; };
   // Price with material: from the own store it costs nothing more, the rest comes from the world market.
   Game.prototype.ecoPrice = function (p, base, mat, take) {
     if (p.type === PT.HUMAN && this.opts.infiniteGold) return 0;
@@ -217,8 +228,8 @@
     if (!this.autoBuys(p)) return Math.round(base * (1 - W_.share));   // (a person needs it in the store: matWhy, src/04k_vorrat.js)
     return Math.round(base * (1 - W_.share) + rest * this.mkP[mat] * this.buyAt(p));
   };
-  Game.prototype.ecoCost = function (p, type, cls, i) { return this.ecoPrice(p, this.ecoBase(p, type, cls, i), G.matOf(type, cls)); };
-  Game.prototype.ecoTake = function (p, type, cls, i) { const m = G.matOf(type, cls); if (m) this.ecoPrice(p, this.ecoBase(p, type, cls, i), m, true); };
+  Game.prototype.ecoCost = function (p, type, cls, i) { return this.ecoPrice(p, this.ecoBase(p, type, cls, i), this.matOf(type, cls)); };
+  Game.prototype.ecoTake = function (p, type, cls, i) { const m = this.matOf(type, cls); if (m) this.ecoPrice(p, this.ecoBase(p, type, cls, i), m, true); };
 
   // Bought: the material leaves the store (c: as buildCheck gave it; the gold is taken by build and upgrade)
   Game.prototype.ecoPaid = function (p, type, cls, c) {
@@ -630,7 +641,7 @@
     if (this.airCount(u) >= this.airSlots(u)) return 'Kein Platz mehr: Flugplatz ausbauen';
     const c = this.ecoCost(p, type);
     if (p.gold < c) return 'Zu wenig Gold';
-    { const w = this.matWhy(p, this.ecoBase(p, type), G.matOf(type)); if (w) return w; }
+    { const w = this.matWhy(p, this.ecoBase(p, type), this.matOf(type)); if (w) return w; }
     this.ecoTake(p, type); this.spend(p, 'arms', c); this.putPlane(u, type, this.buyMk(p, type));
     return '';
   };

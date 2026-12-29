@@ -118,7 +118,7 @@
       '<div class="wbar"><i style="width:' + T + '%;background:' + (T > 50 ? '#e2553d' : 'var(--accent)') + '"></i></div><small class="notes">' + (T > 4 ? 'Wegen der Toten zahlen deine Städte ' + Math.round(G.HANDEL.tired * T) + ' % weniger. Ohne Verluste erholen sie sich.' : 'Viele Tote machen das Land müde: dann zahlen deine Städte weniger.') + '</small>' +
       '<div class="wbtns">' + btn('kw:' + (h.kw ? 0 : 1), (h.kw ? 'Zurück zur Friedenswirtschaft' : 'Auf Kriegswirtschaft umstellen') + ' <small>' + fmt(move) + '</small>', h.gold < move) + '</div><small class="notes">Kriegswirtschaft' + (h.kw ? ' läuft' : '') + ': Waffen ' + Math.round(100 - 100 * K.arms) + ' % und Angriffe ' + Math.round(100 - 100 * K.war) + ' % billiger, aber ' + Math.round(100 * K.less) + ' % weniger Einnahmen aus Städten und Fabriken.</small>' +
       (n ? '<div class="wbtns">' + btn('fix:-1', G.ui.svg('hammer', 16) + (n === 1 ? 'Beschädigtes Gebäude reparieren' : 'Alle ' + n + ' beschädigten Gebäude reparieren') + ' <small>' + fmt(c) + '</small>', false, '', 'go') + '</div>' : '') +
-      '<div class="wbtns">' + btn('auto:' + (h.autoRep ? 0 : 1), 'Von selbst reparieren: ' + (h.autoRep ? 'an' : 'aus'), false, 'Repariert jeden Schaden sofort, solange du Gold hast') + '</div></div>';
+      '<div class="wbtns">' + btn('auto:' + (h.autoRep !== 0 ? 0 : 1), 'Von selbst reparieren: ' + (h.autoRep !== 0 ? 'an' : 'aus'), false, 'Repariert jeden Schaden sofort, solange du Gold hast') + '</div></div>';
   };
   // the line in the card of a damaged building
   D.fixRow = function (g, h, u) {

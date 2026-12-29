@@ -223,12 +223,12 @@
       const l = this.planesAt(u, type), to = this.bestMk(p, type); let v = 0; n = 0; from = 0;
       for (let i = 1; i < to; i++) if (l[i] && (!only || only === i)) { from = from || i; n += l[i]; v += l[i] * (G.mkCost(to, type) - G.mkCost(i, type)); }
       if (!n) return null;
-      const base = this.modelBase(type) * v * S_.refit, mat = G.matOf(type);
+      const base = this.modelBase(type) * v * S_.refit, mat = this.matOf(type);
       return { n: n, from: from, to: to, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type) };
     }
     const to = this.bestMk(p, type, cls);
     if (!(n > 0) || to <= from) return null;
-    const base = this.modelBase(type, cls) * (G.mkCost(to, type, cls) - G.mkCost(from, type, cls)) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = G.matOf(type, cls);
+    const base = this.modelBase(type, cls) * (G.mkCost(to, type, cls) - G.mkCost(from, type, cls)) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = this.matOf(type, cls);
     return { n: n, from: from, to: to, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type, cls) };
   };
   Game.prototype.nearYard = function (p, u) { const r = S_.yard * this.S * (this.reach || 1); for (const v of p.units) if (v.type === UT.PORT && v.built && (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r * r) return true; return false; };
