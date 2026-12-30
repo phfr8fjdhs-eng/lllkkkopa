@@ -10,7 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  359: (g) => g.eco && !G.WELT.tanks && !g.tankRoom(g.human) && G.WELT.airR === 429 && G.PRODS.indexOf('panzer') < 0,   // (30.12.2026: no tanks, planes reach 30 % further)
+  360: (g) => g.eco && !G.WELT.tanks && !g.tankRoom(g.human) && G.WELT.airR === 429 && G.PRODS.indexOf('panzer') < 0,   // (30.12.2026: no tanks, planes reach 30 % further)
+  // (30.12.2026: the ways show on the page only, src/06q_flug.js; here that planes of both sides are on their way)
+  359: (g, s) => { for (const u of g.nukes) if (G.isPlane(u.type) && !u.leg) s[u.owner === g.human ? u.type : 'foe' + (u.tid === g.human.id)] = 1; return !!s[UT.BOMBER] && !!s[UT.FIGHTER] && !!s.foetrue; },
   358: (g) => g.eco && !G.TECH_BY.Lpanzer2 && !G.TECH_ECO.some((t) => t.line === 'panzer') && g.bestMk(g.human, 'tank') === 1,   // (30.12.2026: no research for tanks)
   357: (g) => g.deals.length > 0 && g.human.st.oel > 4e6,   // (30.12.2026: a contract asked for by the player, and the load arrives; test/handel.js)
   356: (g) => g.human.units.filter((u) => u.built && u.y > 60).length === 5 && g.human.units.filter((u) => G.isField(u)).length === 2,   // (test/inseln.js)

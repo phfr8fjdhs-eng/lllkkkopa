@@ -232,12 +232,26 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
-      n: 359, date: '30.12.2026', title: 'Rework: Keine Panzer mehr, Flugzeuge fliegen weiter', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      n: 360, date: '30.12.2026', title: 'Rework: Keine Panzer mehr, Flugzeuge fliegen weiter', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Panzer gibt es nicht mehr: Im Fenster «Armee» kann man keine kaufen, Fabriken bauen keine, und auch die Nationen haben keine. Alle Flugzeuge, Jäger, Bomber, Tarnflugzeuge und die vom Träger, fliegen 30 % weiter. Der Kreis um deinen Flugplatz zeigt es. Und U-Boote mit der Forschung «Atom-U-Boot» schiessen auch Wasserstoffbomben, sobald du sie erforscht hast.',
       map: { w: 300, h: 200, seed: 1009, rough: 5, shapes: [rect(10, 10, 290, 190)] },
       me: { x: 80, y: 100, box: [0, 0, 150, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 80, 100, 10], [UT.FACTORY, 100, 120, 6], [3.5, 70, 80, 4]] },
       foes: [{ name: 'Nordland', x: 220, y: 100, box: [150, 0, 300, 200], troops: 200000, build: [[UT.CITY, 220, 100, 6]] }],
       allow: ALL, quest: none, cam: [90, 100, 4]
+    },
+    {
+      n: 359, date: '30.12.2026', title: 'Rework: Du siehst, wohin deine Flugzeuge fliegen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Jedes Flugzeug zeigt jetzt seinen Weg. Hellblau gestrichelt: deine fliegen zum Ziel. Dort ist ein Fadenkreuz, daneben steht, wie viele kommen, welche es sind und in wie vielen Sekunden sie da sind. Punkte: sie fliegen nach Hause. Rot: ein Gegner kommt zu dir, sobald du ihn siehst. Fliegen mehrere zum gleichen Ziel, teilen sie sich eine Linie. Hier greifen Bomber und Jets die Südküste an, und die Südküste schickt Bomber zurück.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 900000, gold: 5000000000, build: [[3.5, 100, 24, 8], [3.5, 200, 24, 8], [UT.CITY, 160, 22, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 900000, gold: 5000000000, build: [[UT.CITY, 140, 172, 20], [UT.PORT, 210, 157, 20], [3.5, 80, 176, 8]] }],
+      allow: ALL, quest: none, cam: [150, 96, 5],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; for (const k of ['Lbomber1', 'Ljaeger2', 'Ljaeger3']) g.techDone(q, k); } g.declareWar(p, f); }]],
+      loop: [3, 5, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.filter(G.isField), E = f.units.find(G.isField); for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.troops = 900000; }
+        const go = function (q, s, type, x, y) { g.hangar(s)[type] = Math.max(g.hangar(s)[type] | 0, 2); g.exec(q.id, { k: 'build', u: type, t: g.levelTile(x, y), s: s.id }); };
+        if (F.length < 2) return; if (k % 3 === 1) { go(p, F[0], UT.BOMBER, 140, 172); go(p, F[0], UT.BOMBER, 140, 172); } else if (k % 3 === 2) { const c = f.units.find(function (u) { return u.type === UT.PORT; }); if (c) go(p, F[1], UT.FIGHTER, c.x * 300 / g.W, c.y * 200 / g.H); } else if (E) for (let i = 0; i < 2; i++) { g.hangar(E)[UT.BOMBER] = 2; g.launchPlane(f, UT.BOMBER, E, g.levelTile(160, 22), 0); }
+      }]
     },
     {
       n: 358, date: '30.12.2026', title: 'Rework: Keine Forschung mehr für Panzer', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,

@@ -4,9 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Flugwege der Flugzeuge (30.12.2026, nur «Rework», Szene 359)
+- **Flugwege** (`F.ways` in `src/06q_flug.js`, gerufen in `View.draw`, nur Anzeige; Wunsch: «man versteht nicht, wo die Flugzeuge hingehen»): Jedes eigene Flugzeug zeigt den Rest seines Wegs, so wie es ihn wirklich fliegt. Hellblau gestrichelt zum Ziel, dort Fadenkreuz und Schild (Anzahl, Modell, Sekunden). Blasse Punkte heisst Rückflug. Rot sind Gegner, die zu einem selbst fliegen, nur wenn man sie sieht (`fogHides`). Flugzeuge mit gleichem Start, Ziel und Typ teilen sich eine Linie, höchstens 40 Linien. Liegt das Ziel ausserhalb des Bilds oder unter der Bauleiste, steht das Schild dort, wo die Linie hinausgeht. Abfangjäger zeigen wie bisher, wen sie jagen (`G.Kampf.air`).
 
 
-## Rework: keine Panzer mehr, Flugzeuge fliegen 30 % weiter (30.12.2026, Szene 359)
+## Rework: keine Panzer mehr, Flugzeuge fliegen 30 % weiter (30.12.2026, Szene 360)
 - Wunsch Blackout: Panzer sind ganz weg (`G.WELT.tanks` = false in `src/04d_welt.js`): nicht zu kaufen, keine Panzerwerke in Fabriken, Nationen kaufen keine (`tankRoom` 0), im Fenster «Armee», in der Leiste, bei «Güter» und «Handel» steht nichts mehr davon, die Tipps im Fenster «Krieg» nennen sie nicht mehr. Die Mechanik bleibt im Code hinter dem Schalter (Tests schalten sie kurz ein).
 - Reichweite aller Flugzeuge +30 %: `G.WELT.airR` 330 → 429 (Jäger, Bomber, Tarnflugzeuge, Träger, Aufklärer; alles rechnet über `airRange`).
 - U-Boote und Wasserstoffbomben: Das ging schon (Atom-U-Boot plus Forschung «Wasserstoffbombe», `subCan`). Neu ist ein Test dafür in `test/waffen.js`.
@@ -14,6 +16,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 ## Rework: keine Forschung mehr für Panzer (30.12.2026, Szene 358)
 - Wunsch Blackout: Die Linie «Panzer» (Patton, M60, Abrams, Abrams X) ist aus dem Forschungsbaum unter «Land» entfernt (`NO_RES` in `src/04e_stufen.js`, Zeile im Baum in `src/07f_baum.js`). Panzer gibt es weiter (kaufen, Fabrik), alle sind das Modell vom Start (Sherman), Umrüsten fällt damit weg. Bei «Was hilft gegen Panzer» steht die Stufe Patton nicht mehr.
 - Test: `test/welt.js` prüft jetzt, dass es keine Panzer-Forschung gibt.
+
 ## Rework aufgeräumt: Handel, Chips, Schiffe, Atomwaffen, Flugabwehr mit Munition, Radar, Träger, Inseln (30.12.2026, nur «Rework», Szenen 350 bis 357)
 Auftrag vom 30.12. in 17 Punkten. Test für alles rund um Luft und Bomben: `test/luft.js`.
 - **Investieren weg:** Seite, Befehl und Geldtopf gibt es nicht mehr (`src/04i_invest.js` gelöscht). Was es brachte, steckt in den Forschungslinien der Wirtschaft (`growOf`, `fabMul`, `seaMul`, `ecoMul`). Die Einkommenskurve bleibt (`src/07i_kurve.js`).
