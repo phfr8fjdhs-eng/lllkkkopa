@@ -359,7 +359,7 @@
   R.stats = function () { return { made: made, kept: KEEP.size }; };
   R.pic = pic; R.ART = ART;
   // one picture at (x, y) (CSS pixels), len long, turned by a, on a context scaled by dpr
-  let SQ = 1;   // a picture shortened along its axis (R.weapon)
+  let SQ = 1; R.sq = 1;   // a picture shortened along its axis (R.weapon)
   function put(ctx, img, scale, x, y, a, dpr) {
     const c = Math.cos(a) * scale * dpr, s = Math.sin(a) * scale * dpr;
     ctx.setTransform(c * SQ, s * SQ, -s, c, x * dpr, y * dpr);
@@ -759,7 +759,7 @@
     soften(); if (sq === undefined) sq = 1;
     const w = WP[type] || WP[UT.CRUISE], L = Math.max(w.m, w.l * zz) * up; ctx.imageSmoothingEnabled = true;
     if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5 * sq, by = y - Math.sin(a) * L * 0.5 * sq; soft(ctx, 'glow', bx, by, L * 0.45 * burn, 0.5 * burn); flame(ctx, bx, by, a, L * (0.3 + 0.6 * burn) * (0.4 + 0.6 * sq), L * 0.12 * (0.6 + 0.6 * burn), now, dpr); }
-    ctx.globalAlpha = 1; SQ = sq; stamp(ctx, w.k, p, x, y, L, a, dpr); SQ = 1;
+    ctx.globalAlpha = 1; R.sq = SQ = sq; stamp(ctx, w.k, p, x, y, L, a, dpr); R.sq = SQ = 1;
     return L;
   };
   // a missile at one target, w as in G.Flug.shotAt; how it hits: 1 a ship at the waterline: a sheet of water on the side it came

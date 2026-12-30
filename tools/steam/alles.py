@@ -2,6 +2,7 @@
 can be stopped and started again at any time; a picture is made again when its record or the parts it uses have changed.
   python3 tools/steam/alles.py                      everything
   python3 tools/steam/alles.py factory city/8       only names that begin so
+  python3 tools/steam/alles.py einheiten [names]    everything that moves (einheiten.py), same skipping; names exact or with * at the end
   FEIN=2 STRAHLEN=16 JOBS=2 THREADS=2 ...           coarser, faster (a preview); --liste: only count
 Then: python3 tools/build.py steam"""
 import sys, os, json, time, hashlib, subprocess, pathlib, concurrent.futures as cf, re
@@ -37,10 +38,29 @@ def eins(b, Q, alt):
     return b['name'], dict(f=f, w=rec['w'], h=h, H=rec['h'], k=FEIN, own=own, meta=rec['meta']), time.time() - t0
 def schreiben(alt):                   # paket.js: name -> file, size, meta (what moves where, src/06p_rework.js)
     B = {n: dict(f=v['f'], w=v['w'], h=v['H'], k=v['k'], own=v['own'], meta=v.get('meta')) for n, v in sorted(alt.items())}
-    (OUT / 'stand.json').write_text(json.dumps(alt)); (OUT / 'paket.js').write_text('globalThis.STEAM_PAKET = ' + json.dumps(dict(bilder=B), separators=(',', ':')) + ';\n')
+    (OUT / 'stand.json').write_text(json.dumps(alt)); q = OUT / 'einheiten' / 'stand.json'; U = json.loads(q.read_text()) if q.exists() else {}
+    U = {n: {a: b for a, b in v.items() if a != 'key'} for n, v in sorted(U.items())}
+    (OUT / 'paket.js').write_text('globalThis.STEAM_PAKET = ' + json.dumps(dict(bilder=B, einheiten=U), separators=(',', ':')) + ';\n')
+def einheiten(a):                     # each in a process of its own; what looks the same as last time is not rendered again
+    p = OUT / 'einheiten' / 'stand.json'; p.parent.mkdir(parents=True, exist_ok=True); bad = 0; t0 = time.time()
+    r = subprocess.run([sys.executable, str(D / 'einheiten.py'), 'namen'], capture_output=True, text=True); N = r.stdout.split('NAMEN ')[-1].split() if 'NAMEN' in r.stdout else sys.exit(r.stderr[-900:])
+    N = [n for n in N if not a or any(n == x or x.endswith('*') and n.startswith(x[:-1]) for x in a)]; print(len(N), 'Einheiten')
+    if '--liste' in sys.argv: return 0
+    def eins_(n):
+        r = subprocess.run([sys.executable, str(D / 'einheiten.py'), 'packen', n], capture_output=True, text=True, env=dict(os.environ, THREADS=THR)); m = re.search(r'^EINHEIT (.*)$', r.stdout, re.M)
+        if not m: raise RuntimeError(n + ': ' + r.stdout[-300:] + r.stderr[-900:])
+        return n, json.loads(m.group(1))
+    with cf.ThreadPoolExecutor(int(os.environ.get('JOBS', 1))) as ex:
+        for i, j in enumerate(cf.as_completed([ex.submit(eins_, n) for n in N])):
+            try: n, v = j.result()
+            except Exception as e: bad += 1; print('FEHLER', e, flush=True); continue
+            if v:
+                alt = json.loads(p.read_text()) if p.exists() else {}; alt[n] = v; p.write_text(json.dumps(alt)); print(f'{i + 1}/{len(N)} {n}, gesamt {time.time() - t0:.0f} s', flush=True)
+    q = OUT / 'stand.json'; schreiben(json.loads(q.read_text()) if q.exists() else {}); print('fertig,', bad, 'Fehler,', round(sum(f.stat().st_size for f in p.parent.glob('*.webp')) / 1e6, 1), 'MB'); return bad
 if __name__ == '__main__':
     import liste
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; OUT.mkdir(parents=True, exist_ok=True)
+    if a and a[0] == 'einheiten': sys.exit(bool(einheiten(a[1:])))
     L = [b for b in liste.bilder() if not a or any(b['name'].startswith(x) for x in a)]; print(len(L), 'Bilder')
     if '--liste' in sys.argv: sys.exit()
     p = OUT / 'stand.json'; alt = json.loads(p.read_text()) if p.exists() else {}; Q = quellen(); n = 0; t0 = time.time(); bad = 0
