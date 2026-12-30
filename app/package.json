@@ -20,7 +20,7 @@
   "build": {
     "appId": "ch.blackout.grenzland",
     "productName": "Grenzland",
-    "files": ["main.js", "spiel/**"],
+    "files": ["main.js", "spiel/pixel.html"],
     "win": { "target": ["nsis", "portable"] },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "Grenzland-Setup.${ext}" },
     "portable": { "artifactName": "Grenzland-Portable.${ext}" }
