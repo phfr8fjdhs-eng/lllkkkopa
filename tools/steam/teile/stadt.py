@@ -576,6 +576,8 @@ def wall(N, R, q, w, g, frei, luecke=6.5):   # a bank of ploughed snow along one
             alt = P
 def mitte(A, B): return min(((A[i], A[i + 1]) for i in range(0, len(A), 2)), key=lambda p: min(math.hypot(p[0] - B[j], p[1] - B[j + 1]) for j in range(0, len(B), 2)))
 ROH = {'rect', 'disc', 'poly', 'line', 'ring', 'dash', 'conc', 'gable', 'hip', 'cone', 'chimney', 'truck', 'tank', 'pad', 'dome', 'road', 'flat'}
+def sparsam(k):                    # measured on stage 8: less than half the time of the usual settings, the difference is not to be seen
+    C = k.S.cycles; C.adaptive_threshold = .08; C.adaptive_min_samples = 8; C.max_bounces = 2; C.diffuse_bounces = 1; C.denoising_prefilter = 'FAST'; C.denoising_quality = 'BALANCED'
 @teil('plan:city')
 def stadt(k, rec):
     from kern import TEILE
@@ -588,7 +590,7 @@ def stadt(k, rec):
     for p in P:
         if p.get('blk') is None and p['part'] == 'rect' and isinstance(p['args'][4], dict) and p['args'][2] in (19, 21): a = p['args']; F.append((*welt(p, a[0] + a[2] / 2, a[1] + a[3] / 2), a[2] / 2 - 2, a[3] / 2 - 2, p['a'], p['b']))
     D, A = land(k, F, R, 13 if s < 2 else 19)
-    k.himmel = .6 + .03 * s
+    k.himmel = .6 + .03 * s; k.vorher = lambda: sparsam(k)
     # ---- blocks and what stands in them
     for i, (b, p) in BL.items():
         k.rahmen(p); k.blk, k.blkn = b.k, hsh(round(b.x / 9), round(b.y / 9), 3); q = random.Random(int(k.blkn * 1e6)); teile = [b]
