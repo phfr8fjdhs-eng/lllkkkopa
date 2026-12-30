@@ -3,3 +3,7 @@ preview/
 build/preview_*.png
 build/*.png
 node_modules/
+# die Steam-Version: Seite und Bildpaket (python3 tools/build.py steam, tools/steam/alles.py)
+app/spiel/
+app/dist/
+__pycache__/

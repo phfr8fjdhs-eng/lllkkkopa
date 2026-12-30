@@ -106,6 +106,7 @@
   // the ways of a town's cars get their lengths once
   function ready(M) { for (const c of (M.cars || []).concat(M.main || [])) { const q = c.way || c.loop, l = [0]; for (let i = 2; i < q.length; i += 2) l.push(l[l.length - 1] + Math.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1])); c.q = q; c.l = l; c.len = l[l.length - 1]; } return M; }
   function place(kind, s, o, ok, p, lv) {
+    if (G.Steam) { const q = G.Steam.place(kind, s, o, p, lv, ready); if (q !== undefined) return q; }   // (the Steam version: rendered in 3D, src/06z_steam.js)
     const still = lv >= 2, base = kind + s + '/' + ok + (still ? 's' : ''), key = base + '/' + lv + '/' + (G.PIX_STYLE.fill ? 'F' : '') + ownKey(p), e = KEEP.get(key);
     if (e) return touch(key, e);
     if (!OPEN.has(key) && !ASK.has(key) && !BAD.has(key)) ASK.set(key, { key: key, base: base, kind: kind, s: s, o: o, still: still, f: 1 << lv, rgb: p ? [p.r, p.g, p.b] : null, fill: p && G.PIX_STYLE.fill ? G.PIX_STYLE.fillNear : 0 });

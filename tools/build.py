@@ -12,8 +12,11 @@ build/rohstoffe-pixel.html  «Rohstoffe» in the pixel version: pixel.html plus 
 build/pixel-test.html the test page of the pixel style (src/pixel-test.html, plan «Pixel-Stil»,
                       doku/stil.md, and the map, plan «Karte mit Höhenkurven»); copied to
                       docs/pixel-test.html, next to docs/assets/
+app/spiel/steam.html  only with `python3 tools/build.py steam`: the Steam version (doku/plan-12-3d-steam.md): the
+                      pixel version plus STEAM_PAGE and the pack of pictures beside it (app/spiel/paket/,
+                      made by tools/steam/alles.py). Not in Git, not on the web page
 """
-import base64, json, pathlib
+import base64, json, pathlib, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 # The simulation (up to 05b_sync.js) goes into a script block of its own, «sim»: the page runs it,
 # and starts the same text again as the worker the game runs in (src/08b_host.js). The rest is
@@ -27,8 +30,10 @@ FILES = SIM + PAGE
 # the map. Only in the version «Langes Spiel – Pixel» (pixel.html), before 06_view.js. The ship
 # sheet goes in as a data URL.
 PIX_PAGE = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06f_pixdraw.js", "06g_pixarms.js", "06h_pixmap.js", "06j_pixworld.js", "06k_spur.js", "06l_plan.js", "06m_real.js", "06n_oben.js", "06o_orte.js", "06w_einheiten.js", "06p_rework.js", "06q_flug.js", "06r_fahrt.js", "06s_schiene.js", "06t_treffer.js", "06x_kampf.js", "06y_leben.js", "06u_zeichen.js", "06v_flaggen.js", "06w_anlagen.js"]
+# only in the Steam version, after everything else of the page
+STEAM_PAGE = ["06z_steam.js"]
 ECO_PAGE = ["07e_welt.js", "07f_baum.js", "07g_krieg.js", "07h_handel.js", "07i_invest.js"]
-PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE + ECO_PAGE
+PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE + ECO_PAGE + STEAM_PAGE
 PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06g_pixarms.js"]
 # The map picture (plan «Karte mit Höhenkurven», src/06h_pixmap.js) reads the climate of
 # 01_map.js; the test page shows it on cuts of the real maps (tools/karte_ausschnitte.js).
@@ -40,7 +45,9 @@ def pixel_js():
     js += "\nG.PIX_CUTS = " + (root / "src" / "assets" / "karte-ausschnitte.json").read_text() + ";\n"
     assert '"/*__PIX_SHEET__*/"' in js
     return js.replace('"/*__PIX_SHEET__*/"', json.dumps(sheet_url()))
-def page(name, files, head="", title=None, ctry=None, pre_js=""):
+STEAM = "steam" in sys.argv[1:]
+def page(name, files, head="", title=None, ctry=None, pre_js="", out=None):
+    if STEAM and not out: return
     sim = head + "\n".join((root / "src" / f).read_text() for f in files if f not in PAGE_ALL)
     js = pre_js + "\n".join((root / "src" / f).read_text() for f in files if f in PAGE_ALL)
     js = js.replace('"/*__PIX_SHEET__*/"', json.dumps(sheet_url()))      # the ship sheet of the pixel style
@@ -56,7 +63,8 @@ def page(name, files, head="", title=None, ctry=None, pre_js=""):
     if title: html = html.replace("<title>Grenzland</title>", "<title>" + title + "</title>")
     assert "</script" not in sim and "</script" not in js
     html = html.replace("/*__SIM__*/", sim).replace("/*__JS__*/", js).replace("/*__MAPS__*/", json.dumps(maps, ensure_ascii=False, separators=(",", ":")))
-    out = root / "build" / name
+    out = out or root / "build" / name
+    if STEAM: html = html.replace("<head>", "<head>\n<script src=\"paket/paket.js\"></script>", 1); assert "paket/paket.js" in html; out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
     print("wrote", out, len(html.encode()), "bytes")
 page("index.html", FILES)
@@ -81,6 +89,10 @@ pix_js = "G.PIXMAP_SRC = " + pixmap_src + ";\nG.PIX_SPRITES = " + json.dumps(spr
 i = pix_files.index("03_game.js") + 1
 page("pixel.html", pix_files[:i] + ["03c_res.js"] + pix_files[i:], head="globalThis.G = { VARIANT: 'pixel' };\n", title="Grenzland · Langes Spiel – Pixel", pre_js=pix_js,
      ctry=json.loads(laender.read_text()) if laender.exists() else None)
+if STEAM:
+    page("steam.html", pix_files[:i] + ["03c_res.js"] + pix_files[i:] + STEAM_PAGE, head="globalThis.G = { VARIANT: 'pixel', STEAM: true };\n", title="Grenzland", pre_js=pix_js,
+         ctry=json.loads(laender.read_text()) if laender.exists() else None, out=root / "app" / "spiel" / "steam.html")
+    sys.exit()
 # 25.12.2026: the pixel version with the raw materials of «Rohstoffe» (G.ROH). Everything new in the
 # pixel version is here too, from the same sources, so «Rohstoffe» no longer falls behind.
 if laender.exists():

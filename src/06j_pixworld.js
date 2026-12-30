@@ -90,7 +90,7 @@
     }
     return best;
   };
-  PW.zMax = function (K, dpr) { return (S.rework ? 8 : 4) * K / dpr; };   // («Rework»: its pictures have four points per art pixel, so twice as near)
+  PW.zMax = function (K, dpr) { return (S.rework ? G.STEAM ? 16 : 8 : 4) * K / dpr; };   // («Rework»: its pictures have four points per art pixel, so twice as near)
   // the zooms the camera may stand at, from the far stage up (13.12.2026, «zooming in and out is stuck»:
   // a click of the wheel is 30 %, a stage 100 %, so every second click did nothing and the next one
   // jumped; View.glideStep takes the next of these for each click)
