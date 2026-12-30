@@ -524,7 +524,7 @@ def feld(k, N, R, x, y, w, h):     # a field in rows
     for i in range(n): Y = y - h / 2 + h * (i + .5) / n; N.linie('gras', c[0], x - w / 2 + e[i][0], Y, x + w / 2 + e[i][1], Y, h / n * .62, .1, [.75, .4, .3, 1][art] + k0)
     R.random() < .5 and T == 0 and natur.hecke(k, x - w / 2, y - h / 2 - .8, x + w / 2, y - h / 2 - .8, .7, 1.6, R)
 def strassen(k, N, o, s, R):
-    T = k.typ; gross = s >= 4; asp = 0x343538; ha = asp if gross else (0x9a7c50 if T == 1 else 0x57554f if T == 0 else 0x4a4a4b); ne = (0xa08258 if T == 1 and s < 9 else asp if s >= 5 else 0x7d705c if T == 0 else 0x5a5856); (WU, wu, WV, wv), L = o['haupt'], o['neben']
+    T = k.typ; gross = s >= 4; asp = 0x4a4b4d; ha = asp if gross else (0x9a7c50 if T == 1 else 0x57554f if T == 0 else 0x4a4a4b); ne = (0xa08258 if T == 1 and s < 9 else asp if s >= 5 else 0x7d705c if T == 0 else 0x5a5856); (WU, wu, WV, wv), L = o['haupt'], o['neben']
     bord = [0x8d887c, 0xb39a70, 0x9a9da2][T]; fr = 'pflaster'; lagen = [(q, w) for q, w, _ in L]
     HA = ((WU, wu), (WV, wv)); E = []; S = []   # two blocks tell of the same street; and each layer lies above the last: faces in one plane would shade each other black
     for q, w in lagen:
@@ -590,7 +590,7 @@ def stadt(k, rec):
     for p in P:
         if p.get('blk') is None and p['part'] == 'rect' and isinstance(p['args'][4], dict) and p['args'][2] in (19, 21): a = p['args']; F.append((*welt(p, a[0] + a[2] / 2, a[1] + a[3] / 2), a[2] / 2 - 2, a[3] / 2 - 2, p['a'], p['b']))
     D, A = land(k, F, R, 13 if s < 2 else 19)
-    k.himmel = .6 + .03 * s; k.vorher = lambda: sparsam(k)
+    k.himmel = .62 + .055 * s; k.vorher = lambda: sparsam(k)
     # ---- blocks and what stands in them
     for i, (b, p) in BL.items():
         k.rahmen(p); k.blk, k.blkn = b.k, hsh(round(b.x / 9), round(b.y / 9), 3); q = random.Random(int(k.blkn * 1e6)); teile = [b]
