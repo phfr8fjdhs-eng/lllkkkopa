@@ -251,10 +251,10 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
 precision highp float; in vec2 vU; uniform sampler2D uN; uniform vec4 uP; out vec4 o;   // uP: chance, kind (0 a bowl, 1 an atom bomb's, 2 only burnt), -, one pixel
 float n1(vec2 p){ return textureLod(uN,p,0.).g; } float dm(vec2 p){ return textureLod(uN,p,0.).r; }
 float ang(vec2 p,float m,float s){ float a=atan(p.y,p.x)/6.28318+.5; return textureLod(uN,vec2(a*m+(n1(p*.35+uP.x)-.5)*.35,s+uP.x+length(p)*.13),3.4-log2(m)*.35).g; }
-float R0(vec2 p){ float m=uP.y>.5?.2:.35; return m*mix(1.,(.8+.4*ang(p,1.,.3))*(1.+.16*(ang(p,4.,.6)-.5)),smoothstep(.15,.9,length(p)/m)); }
+float R0(vec2 p){ float m=uP.y>.5?.2:.35; return m*mix(1.,(.62+.76*ang(p,1.,.3))*(1.+.34*(ang(p,3.,.6)-.5))*(1.+.12*(n1(p*1.3+uP.x)-.5)),smoothstep(.15,.9,length(p)/m)); }
 float H(vec2 p){ float r=length(p),q=R0(p),x=r/q,h; float ray=ang(p,3.,.13)*.6+ang(p,9.,.47)*.5;
  float bowl=x<1.?-(1.-x*x)*(1.-.25*x):0.; h=bowl*(uP.y>.5?.55:1.)*1.05;
- h+=(n1(p*2.7+uP.x*4.)-.5)*.2*smoothstep(1.3,.6,x)+.42*exp(-pow((x-1.08)/.2,2.))*(.55+.9*ang(p,6.,.8)); h+=.3*exp(-max(0.,x-1.1)*1.6)*(ray-.4)*step(1.,x+.05);
+ h+=(n1(p*2.7+uP.x*4.)-.5)*.2*smoothstep(1.3,.6,x)+.42*exp(-pow((x-1.08)/.2,2.))*(.55+.9*ang(p,6.,.8)); h+=.13*exp(-max(0.,x-1.1)*1.6)*(ray-.4)*step(1.,x+.05);
  h+=(dm(p*.55+uP.x)-.5)*.2*exp(-max(0.,x-1.)*1.4)+(n1(p*1.9+uP.x*2.)-.5)*.16*exp(-max(0.,x-1.2)*1.2);
  if(uP.y>.5){ for(int i=0;i<3;i++){ float w=.33+.17*float(i)+(ang(p,2.,float(i)*.21)-.5)*.2; h+=.12*exp(-pow((r-w)/.022,2.))*smoothstep(.42,.72,ang(p,5.,float(i)*.37)); } }
  for(int i=0;i<7;i++){ float f=float(i)+uP.x*7.; float a=fract(sin(f*12.98)*437.5)*6.283,d=q*(1.5+1.2*fract(sin(f*7.3)*91.7)); vec2 c=vec2(cos(a),sin(a))*d; float w=q*(.09+.1*fract(sin(f*3.1)*57.3)),y=length(p-c)/w; if(uP.y<.5) h+=(y<1.?-(1.-y*y)*.24:0.)+.1*exp(-pow((y-1.1)/.25,2.)); }
@@ -282,9 +282,13 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   function scar(x, y, r, life, al, kind, wait) { if (!dry(x, y)) return; if (DEC.length > 240) { let j = 0; for (let i = 1; i < 60; i++) if (DEC[i].r < DEC[j].r) j = i; DEC.splice(j, 1); } DEC.push({ x: x + 0.5, y: y + 0.5, r: r, t: now + 1000 * (wait || 0), life: life * 1000, al: al || 1, a: rnd() < 0.5 ? 1 : 0, i: kind === 1 ? 5 + ((rnd() * 2) | 0) : kind === 2 ? 7 + ((rnd() * 2) | 0) : (rnd() * 5) | 0 }); }
   function drawScars(ctx, v) {
     if (!DEC.length) return; const g0 = ctx.globalAlpha, s0 = ctx.imageSmoothingEnabled, dpr = v.dpr; ctx.imageSmoothingEnabled = true;
+    // from afar a hole as large as its blast looked like a mountain: there it is small, in a burnt patch; near it has its full size
+    const zA = z * dpr / (G.PixWorld ? G.PixWorld.K(game) : 6), u = within((zA - 0.8) / 3.2, 0, 1), nah = u * u * (3 - 2 * u);
     for (let i = DEC.length - 1; i >= 0; i--) {
       const s = DEC[i], k = (now - s.t) / s.life; if (k >= 1) { DEC.splice(i, 1); continue; } const r = s.r * z, x = s.x * z + ox, y = s.y * z + oy; if (r < 1.5 || x < -r || y < -r || x > v.cw + r || y > v.ch + r) continue;
-      const d = s.a ? 0 : dpr, m = s.a ? dpr : 0; ctx.setTransform(d, m, m, d, x * dpr, y * dpr); ctx.globalAlpha = g0 * s.al * within((now - s.t) / 250, 0, 1) * within((1 - k) / 0.55, 0, 1); const l = SCORCH[s.i]; let q = 0; while (q < l.length - 1 && l[q + 1].width >= 2 * r * dpr) q++; ctx.drawImage(l[q], -r, -r, 2 * r, 2 * r);   // (mirrored over the diagonal the light comes from)
+      const d = s.a ? 0 : dpr, m = s.a ? dpr : 0, al = g0 * s.al * within((now - s.t) / 250, 0, 1) * within((1 - k) / 0.55, 0, 1); ctx.setTransform(d, m, m, d, x * dpr, y * dpr);
+      const put = function (n, r, a) { const l = SCORCH[n]; let q = 0; while (q < l.length - 1 && l[q + 1].width >= 2 * r * dpr) q++; ctx.globalAlpha = a; ctx.drawImage(l[q], -r, -r, 2 * r, 2 * r); };
+      if (nah < 1 && s.i < 7) put(7 + (s.i & 1), r * 0.8, al * (1 - nah) * 0.7); put(s.i, s.i < 7 ? r * (0.42 + 0.58 * nah) : r, al);   // (mirrored over the diagonal the light comes from)
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = g0; ctx.imageSmoothingEnabled = s0;
   }

@@ -7,7 +7,7 @@ Stand 30.12.2026. Alle Effekte des Kriegs laufen in der Steam-Version auf der Gr
 - Vier Schichten mit festem Vorrat (`CAP`): Boden (Schatten, Staub, Gischt), Feuer und Rauch, Atomwolken, Licht. Ist eine Schicht voll, verschwindet das Älteste.
 - Rauch und Feuer sind keine Bilder: Beulen aus einer einmal gerechneten Rauschfläche, Licht von oben links, Glut in den Ritzen, die Ränder zerfallen. Gezeichnet wird in halben Kommazahlen (HDR), daraus kommt das Leuchten (Bloom).
 - `at(x, y, r, min)` setzt, wozu die nächsten Teilchen gehören: Mitte, Reichweite in Feldern, kleinste gezeigte Grösse in Bildpunkten. Weit weg wird der ganze Effekt zusammen grösser gezeigt, nicht jedes Teilchen für sich.
-- Krater (`scar`) kommen auf die Fläche des Spiels, unter die Gebäude, und verblassen nach 30 bis 220 Sekunden.
+- Krater (`scar`) kommen auf die Fläche des Spiels, unter die Gebäude, und verblassen nach 30 bis 220 Sekunden. Weit weg (unter etwa 4 Bildpunkten pro Kunstpixel) sind sie kleiner und liegen in einem Brandfleck, sonst sehen sie aus wie Kegelberge.
 - Schilder und Namen bleiben lesbar: `G.Steam.keep(x, y, w, h)` nimmt die Effekte an der Stelle zurück.
 - Ist nichts los, wird nichts gerechnet und die Fläche ist versteckt.
 
