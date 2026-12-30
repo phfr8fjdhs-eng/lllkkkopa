@@ -66,7 +66,7 @@ void main(){
  PUT(vec3(.95,.985,.99),side*str*speed*ss(.42-.55*bowf,.9-.55*bowf,web*.8+soft*.55)*(.42+.58*bowf));
  float nose=exp(-pow(max(0.,ay-hb)/(.014+.05*max(s,0.)),2.))*ss(-.045,0.,s)*ss(.24,.02,s); PUT(vec3(1.),nose*str*speed*ss(.12,.55,web*.55+soft*.7)*.95);
  // 5 lying still: a thin broken line of foam where the water laps at the hull
- float lap=in01*ss(.022,.004,abs(out0-.008-.006*sin(uT*1.1+w.x*3.)))*ss(.52,.95,web*.6+n3.g*.75); PUT(vec3(.85,.94,.95),lap*.42*(1.-go));
+ float lap=in01*ss(.022,.004,abs(out0-.008-.006*sin(uT*1.1+w.x*3.)))*ss(.52,.95,web*.6+n3.g*.75); PUT(vec3(.85,.94,.95),lap*.72*(1.-go));
  // 6 the propellers: jets of white water, streaming aft against the ship, then torn into lace that stands in the sea
  if(s>.9){
   float fl=uT*(1.1+.5*go); vec2 fw=vec2(d*1.35-fl,y*6.5+seed*7.); vec4 j=textureLod(uN,fw*vec2(.62,.42),LOD-.2),j2=textureLod(uN,vec2(d*2.6-fl*1.7,y*15.+seed),LOD+.6);
@@ -205,15 +205,16 @@ void main(){
     // afterburners: a jet at the start, on the attack, in a fight; else the glow of its engines
     const e = ENG[kind]; if (e && L > 20) {
       const full = fl.up < 1 && u.leg !== 1 || fl.dog || kind === 'fighter' && u.leg === 0, c = Math.cos(fl.a), s = Math.sin(fl.a), x = (fl.x + 0.5) * z, y = (fl.y + 0.5) * z, ox = FX.z ? -(FX.tileX(0) + 0.5) * z : 0, oy = FX.z ? -(FX.tileY(0) + 0.5) * z : 0;
-      if (full || kind === 'fighter') { F.blue = full ? 0.35 : 0.8; for (let i = -1; i < 2; i += 2) F.jet(x + ox + (c * e[0] - s * e[1] * i) * L, y + oy + (s * e[0] + c * e[1] * i) * L, fl.a, L * (full ? 0.34 : 0.1), L * (full ? 0.036 : 0.022), now + i * 777); F.blue = 0; }
+      if (full || kind === 'fighter') { F.blue = full ? 0.1 : 0.8; for (let i = -1; i < 2; i += 2) F.jet(x + ox + (c * e[0] - s * e[1] * i) * L, y + oy + (s * e[0] + c * e[1] * i) * L, fl.a, L * (full ? 0.6 : 0.1), L * (full ? 0.055 : 0.022), now + i * 777); F.blue = 0; }
     }
     return true;
   };
   function ribbon(w, off, z, ox, oy, now, life, dens, tip, S) {
-    const p = w.p, L = w.L * z, c0 = Math.cos(w.a), s0 = Math.sin(w.a); let first = true; join = true;
+    const p = w.p, L = w.L * z, c0 = Math.cos(w.a), s0 = Math.sin(w.a); let first = true, on = false; join = true;
     for (let i = -1; i < w.n; i++) {
       let X, Y, a, age, st; if (i < 0) { X = w.x; Y = w.y; a = w.a; age = 0; st = tip ? p[w.h * AF + 5] : p[w.h * AF + 4]; if (now - w.t > 60) continue; } else { const o = ((w.h - i + AN) % AN) * AF; X = p[o]; Y = p[o + 1]; a = p[o + 3]; age = (now - p[o + 2]) / 1000 / life; st = tip ? p[o + 5] : p[o + 4]; }
       if (first) { first = false; if (i < 0) { X -= c0 * w.L * (tip ? 0.12 : 0.34); Y -= s0 * w.L * (tip ? 0.12 : 0.34); } } else if (i >= 0 && Math.hypot(X - w.x, Y - w.y) < w.L * (tip ? 0.16 : 0.4)) continue;
+      if (!on && i >= 0) st = 0; on = true;   // (the plane itself is out of sight: the vapour begins softly)
       const last = i === w.n - 1 || age >= 1, q = Math.min(1, age), c = Math.cos(a), s = Math.sin(a), hw = (tip ? 0.006 + 0.03 * q : 0.014 + 0.15 * q) * L + 0.6, dr = age * life * S, x = (X + 0.5) * z + ox - s * off * L + dr * 0.1 * z, y = (Y + 0.5) * z + oy + c * off * L + dr * 0.07 * z, k = 1 / (w.L * 0.9), wx = (X % 256) * k, wy = (Y % 256) * k;
       for (const v of SIDES) V(x - s * hw * v, y + c * hw * v, v, last ? 1 : q, hw / L, 0, st * dens * w.al, 99, wx - s * hw * v / z * k, wy + c * hw * v / z * k, 1, w.s + off, 0, L, 0, 0);
       if (last) break;
@@ -232,8 +233,9 @@ void main(){
   };
   // ---------------------------------------------------------------- a torpedo: a dark body under the water, its track of bubbles coming up behind
   F.torpedo = function (ctx, u, x, y, c, s, zz, z, now) {
-    if (!FX || !FX.on || !FX.P || zz < 2) return false; const S = zz / z, l = Math.max(5, zz * 0.5), P = FX.P, K = FX.K, rr = FX.rr; let m = TP.get(u); if (!m) TP.set(u, m = { x: FX.tileX(x), y: FX.tileY(y) }); const X = FX.tileX(x), Y = FX.tileY(y), d = Math.hypot(X - m.x, Y - m.y), st = 0.22 * S, n = Math.min(12, Math.floor(d / st));
+    if (!FX || !FX.on || !FX.P || zz < 2) return false; const S = zz / z, l = Math.max(5, zz * 0.5), P = FX.P, K = FX.K, rr = FX.rr; let m = TP.get(u); if (!m) TP.set(u, m = { x: FX.tileX(x), y: FX.tileY(y) }); const X = FX.tileX(x), Y = FX.tileY(y), d = Math.hypot(X - m.x, Y - m.y), st = 0.11 * S, n = Math.min(24, Math.floor(d / st));
     for (let i = 1; i <= n; i++) { const q = i / n, w = 0.1 * S; FX.at(m.x + (X - m.x) * q - c * 0.3 * S, m.y + (Y - m.y) * q - s * 0.3 * S, w, 1); P(0, K.FOAM, 0.05, rr(1.8, 2.8), rr(-0.3, 0.3) * w, rr(-0.3, 0.3) * w, 0, 0, 0, w * 0.8, w * rr(2, 3.2), 0, 0, 0, 0.6, 0.86, 0.96, 0.97, 0); } if (n) { m.x = X; m.y = Y; }
+    if (R.skin && Z.unitLen && Z.unitLen('waffe-torpedo')) { ctx.globalAlpha = 0.6; const ok = R.skin(ctx, 'waffe-torpedo', u.owner, x, y, l * 2.4, Math.atan2(s, c), F.dpr, 0); ctx.globalAlpha = 1; if (ok) return true; }   // (its true shape, dim under the water)
     ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(s, c)); ctx.globalAlpha = 0.55; ctx.fillStyle = '#12222c'; ctx.beginPath(); ctx.ellipse(-l * 0.5, 0, l, l * 0.13, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#a8c8cc'; ctx.beginPath(); ctx.ellipse(-l * 0.4, -l * 0.04, l * 0.7, l * 0.03, 0, 0, TAU); ctx.fill(); ctx.restore(); void now; return true;
   };
   const TP = new WeakMap();
@@ -260,11 +262,12 @@ void main(){
   const cross = function (t, at0) { return t >= at0 && t - FX.dt < at0; };
   F.launch = function (px, py, z, t, big, sea, ty) {
     if (!FX || !FX.on || !FX.P || z < 2) return; const P = FX.P, K = FX.K, rr = FX.rr, r = within(z * 1.1, 3.5, 60) * big / z, cold = ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV ? R.COLD : 0; FX.at(FX.tileX(px), FX.tileY(py), r, 2.5);
+    if (big < 0.6) sea = false; const own = big < 0.6;   // (off a ship's deck: its own small blast only)
     if (sea && cross(t, 0.02)) {
       P(0, K.FOAM, 0, 4.2, 0, 0, 0, 0, 0, r * 0.4, r * 2.1, 0, 0, 0, 0.95, 0.9, 0.96, 0.98, 0); P(1, K.CROWN, 0, 1.1, 0, 0, 0, 0, 0, r * 1.5, r * 1.9, 0, 0, 0, 0.95, 0.86, 0.94, 0.97, 0); P(1, K.CROWN, 0.1, 0.8, 0, 0, 0, 0, 0, r * 0.9, r * 1.2, 0, 0, 0, 0.9, 0.95, 0.98, 1, 0);
       for (let i = 0; i < 14; i++) { const q = FX.rnd() * TAU, v = r * rr(0.6, 2.2); P(1, K.PUFF, rr(0, 0.15), rr(0.8, 1.7), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 2.2, r * 0.16, r * rr(0.4, 0.8), q, rr(-0.5, 0.5), -1, 0.5, 0.9, 0.95, 0.97, 0.6); }
     }
-    if (cross(t, cold + 0.01)) {
+    if (cross(t, cold + 0.01) && !own) {
       P(3, K.SHOCK, 0, 0.5, 0, 0, 0, 0, 0, r * 4.4, r * 4.4, 0, 0, 0, 0.45, 1, 1, 1, 0); P(3, K.GLOW, 0, 0.22, 0, 0, 0, 0, 0, r * 2, r * 3, 0, 0, 0, 1.2, 1.7, 1.1, 0.5, 1);
       if (sea) P(0, K.FOAM, 0, 2.6, 0, 0, 0, 0, 0, r * 0.6, r * 3.2, 0, 0, 1, 0.7, 0.9, 0.96, 0.98, 0); else P(0, K.SHOCK, 0, 1.5, 0, 0, 0, 0, 0, r * 4, r * 4, 0, 0, 1.2, 0.6, 0.6, 0.52, 0.4, 0);
     }
@@ -272,13 +275,13 @@ void main(){
   // a warhead coming down: its nose glows, plasma streams off it
   F.glow = function (px, py, a, L, k) {
     if (!FX || !FX.on || !FX.P || k <= 0 || L < 5) return; const P = FX.P, K = FX.K, z = FX.z || 1, l = L / z, c = Math.cos(a), s = Math.sin(a); FX.at(FX.tileX(px), FX.tileY(py), l, 0);
-    P(3, K.JET, 0, 0.004, c * l * 0.06, s * l * 0.06, 0, 0, 0, l * (0.7 + 0.7 * k), l, a + Math.PI, 0, (FX.clock || performance.now()) / 1000 % 60, 0.75 * k, 0, 0, 0, 0.13); P(3, K.GLOW, 0, 0.03, 0, 0, 0, 0, 0, l * 0.34, l * 0.34, 0, 0, 0, 1.3 * k, 1.8, 0.9, 0.35, 1); P(3, K.GLOW, 0, 0.03, 0, 0, 0, 0, 0, l * 1.7, l * 1.7, 0, 0, 0, 0.4 * k, 1.6, 0.55, 0.18, 0);
+    P(3, K.JET, 0, 0.004, c * l * 0.06, s * l * 0.06, 0, 0, 0, l * 0.5, l * 0.5, a + Math.PI, 0, (FX.clock || performance.now()) / 1000 % 60, 0.4 * k, 0, 0, 0, 0.045); P(3, K.GLOW, 0, 0.03, 0, 0, 0, 0, 0, l * 0.26, l * 0.26, 0, 0, 0, 1.1 * k, 1.8, 0.9, 0.35, 1); P(3, K.GLOW, 0, 0.03, 0, 0, 0, 0, 0, l * 1.7, l * 1.7, 0, 0, 0, 0.4 * k, 1.6, 0.55, 0.18, 0);
     for (let n = FX.rate(30 * k); n > 0; n--) { const q = FX.rr(-0.3, 0.3); P(3, K.STREAK, 0, FX.rr(0.25, 0.6), 0, 0, -c * l * 2 - s * q * l, -s * l * 2 + c * q * l, 1, l * 0.02, 0, 0, 0, 0, 0.8, 1.7, 0.7, 0.2, 0.08); }
   };
   // a big gun has fired over water: the blast presses the sea flat and tears spray off it
   F.pressed = function (x, y, a, r) {
     if (!FX.P || r * FX.z < 5) return; const g = G.debug && G.debug.game, c = Math.cos(a), s = Math.sin(a), P = FX.P, K = FX.K, X = x + c * r * 1.1, Y = y + s * r * 1.1; if (g && g.map.land && g.map.land[Math.round(Y) * g.W + Math.round(X)]) return; FX.at(X, Y, r, 0);
-    P(0, K.FOAM, 0.02, 1.5, 0, 0, c * r * 0.5, s * r * 0.5, 2, r * 0.35, r * 1.25, 0, 0, 1, 0.6, 0.9, 0.96, 0.98, 0);
+    P(0, K.FOAM, 0.02, 1.5, 0, 0, c * r * 0.5, s * r * 0.5, 2, r * 0.3, r * 1.1, 0, 0, 0, 0.42, 0.9, 0.96, 0.98, 0);
     for (let i = 0; i < 6; i++) { const q = a + FX.rr(-0.9, 0.9), v = r * FX.rr(0.8, 2.4); P(0, K.PUFF, 0.02, FX.rr(0.5, 1), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 3, r * 0.12, r * FX.rr(0.3, 0.55), q, 0, -1, 0.4, 0.9, 0.95, 0.97, 0.6); }
   };
 })();

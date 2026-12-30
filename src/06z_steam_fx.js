@@ -127,7 +127,7 @@ void main(){
  if(kd==4){ float ca=floor((atan(vU.y,vU.x)/6.28318+.5)*7.+seed); if(r*(1.05+.9*fract(sin(ca*12.9+seed)*437.5))>1.) discard; float s=sin(rot+vU.x*.4); float f=1.-smoothstep(.8,1.,k); vec3 c=col*(.75+.35*s)*(vU.y<-.1?1.25:.8); if(heat>0.) c+=fire(heat*(1.-min(1.,t*1.1)))*.8; o=vec4(c,1.)*f*al; return; }
  if(kd==5){ float f=1.-smoothstep(.8,1.,k); float g=(1.-smoothstep(.5,1.,abs(vU.x)))*(1.-smoothstep(.5,1.,abs(vU.y))); o=vec4(.03,.03,.08,1.)*g*f*al/(1.+vL.x*.6); return; }
  if(kd==6){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.23+vec2(seed*.37,seed*.71),lodOf(.23,px)); float g=smoothstep(.04,.75,(1.-r)*1.25+(n.g-.5)*heat); g*=smoothstep(0.,.12,k)*(1.-smoothstep(.6,1.,k)); o=vec4(col,1.)*g*al; return; }
- if(kd==7){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.5+vec2(seed*.37,seed*.71),lodOf(.5,px)),n2=textureLod(uN,vU*.21+vec2(seed*.17,seed*.51)+t*.006,lodOf(.21,px)); float rad=heat>0.?smoothstep(.0,.4,1.-abs(r-.72)*1.8):smoothstep(0.,.55,1.-r); float g=smoothstep(.15+.75*k,.42+.75*k,n.b*.62+n2.g*.55*rad+rad*.22-.18)*rad; o=vec4(col,1.)*g*al*(1.-smoothstep(.65,1.,k))*smoothstep(0.,.05,k); return; }
+ if(kd==7){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.5+vec2(seed*.37,seed*.71),lodOf(.5,px)),n2=textureLod(uN,vU*.21+vec2(seed*.17,seed*.51)+t*.006,lodOf(.21,px)); float rad=heat>0.?smoothstep(.0,.4,1.-abs(r-.72)*1.8)*smoothstep(1.,.78,r):smoothstep(0.,.55,1.-r); float g=smoothstep(.15+.75*k,.42+.75*k,n.b*.62+n2.g*.55*rad+rad*.22-.18)*rad; o=vec4(col,1.)*g*al*(1.-smoothstep(.65,1.,k))*smoothstep(0.,.05,k); return; }
  if(kd==8){                                                       // the cloud of an atom bomb, from right above: a ring of billows turning over
   float T=heat*(1.-smoothstep(.05,.62,k)), CX=1.22, a=atan(vU.y,vU.x), ta=a/6.28318+.5, wob=(textureLod(uN,vec2(ta*2.,seed*.3+k*.35),3.).r-.55)*.22+(textureLod(uN,vec2(ta*5.,seed*.7+k*.5),2.).r-.55)*.1; wob*=smoothstep(.12,.7,r);
   float roll=t*.085*(1.-.55*k), L=lodOf(.62,px); vec2 E=vec2(1.7/px+.004,0.); float H[3]; vec4 n0=vec4(0.); float ps=0.;
@@ -153,7 +153,7 @@ void main(){
   float bell=w*(1.+1.25*smoothstep(0.,.3,x)-.35*x)*(1.-.55*x*x), rim=y/bell; float len=1.-smoothstep(.52+.42*n,1.,x); float body=exp(-rim*rim*2.2)*len*(.62+.6*n2)*smoothstep(0.,.015,x);
   float sp=w*3.1+.02,ph=x/sp,f=fract(ph),dia=1.-abs(2.*f-1.); float dw=bell*(.18+.62*dia); float D=smoothstep(dw,dw*.25,y)*pow(dia,1.6)*exp(-ph*.3)*step(ph,7.);
   float core=exp(-pow(y/(bell*(.5-.3*x)),2.)*2.)*(1.-smoothstep(.1,.62+.2*n,x)); vec3 c0=mix(vec3(1.9,.62,.12),vec3(.45,.75,2.1),col.r); vec3 c=c0*body*.9+mix(vec3(1.5,.72,.2),vec3(.6,.85,1.7),col.r)*core*.8+mix(vec3(3.4,2.7,1.7),vec3(2.4,2.5,3.4),col.r)*D*1.25+vec3(2.6,2.2,1.6)*exp(-pow(y/(bell*.5),2.)*2.)*(1.-smoothstep(0.,.1,x));
-  o=vec4(c*al,0.); return; }
+  o=vec4(c*al*smoothstep(1.,.82,x)*smoothstep(.25,.2,y),0.); return; }
  if(kd==11){ float x=vU.x*.5+.5,w=.1+.75*x*(1.-x)*2.2,y=abs(vU.y)/w,n=textureLod(uN,vec2(x*.3-t*1.5,vU.y*.2+seed),2.).r; float g=max(0.,1.-y)*(1.-smoothstep(.45+.5*n,1.,x)); o=vec4(fire(g*1.7*(1.-k))*g*al,0.); return; }
  discard; }`;
   // the bright parts, four times smaller; then smeared both ways; then all together on the canvas
@@ -457,10 +457,10 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   // cur at (px, py) on the screen: smoke along the way it has come since the last frame. w: its width in fields, hot: the engine burns
   function trail(px, py, w, hot, al) {
     if (!cur) return; const x = TX(px), y = TY(py); let m = TR.get(cur); if (!m) { TR.set(cur, m = { x: x, y: y, t: now, k: 0 }); return; }
-    const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy), min = 1.3, W0 = Math.max(w, min / z), step = Math.max(W0 * 0.8, 3 / z); if (now - m.t > 900 || d > 260 * step) { m.x = x; m.y = y; m.t = now; return; } m.t = now;
+    const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy), min = 1.3, W0 = Math.max(w, min / z), step = Math.max(W0 * 0.8, 1.5 / z); if (now - m.t > 900 || d > 260 * step) { m.x = x; m.y = y; m.t = now; return; } m.t = now;
     if (hot > 0 && m.g !== now) { m.g = now; at(x, y, w, min); P(3, GLOW, 0, 0.05, 0, 0, 0, 0, 0, w * 6 * hot, w * 6 * hot, 0, 0, 0, 0.5, 1.6, 0.7, 0.22, 1); P(3, GLOW, 0, 0.05, 0, 0, 0, 0, 0, w * 22 * hot, w * 22 * hot, 0, 0, 0, 0.26, 1.5, 0.6, 0.2, 0); }
     if (d < step || !(hot > 0)) { if (!(hot > 0)) { m.x = x; m.y = y; } return; }
-    const n = Math.min(20, Math.floor(d / step)); 
+    const n = Math.min(32, Math.floor(d / step)); 
     for (let i = 1; i <= n; i++) {
       const q = i / n, c = rr(0.62, 0.92); at(m.x + dx * q, m.y + dy * q, w, min); m.k++;
       P(1, PUFF, 0, rr(2.4, 4.6), rr(-0.3, 0.3) * w, rr(-0.3, 0.3) * w, rr(-0.35, 0.35) * w, rr(-0.35, 0.35) * w, 0.4, w * rr(1, 1.5), w * rr(4.2, 7.5), rnd() * TAU, rr(-0.5, 0.5), -1, 0.6 * (al || 1), c, c, c * 1.02, 0.9);
@@ -479,9 +479,9 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
     if (h < burn) {
       const f = 1 - 0.5 * h / burn; P(3, GLOW, 0, 0.06, 0, 0, 0, 0, 0, r * 1.5, r * 1.5, 0, 0, 0, 1.7 * f * rr(0.8, 1.15), 1.6, 1.05, 0.5, 1); P(3, GLOW, 0, 0.06, 0, 0, 0, 0, 0, r * 5.5, r * 5.5, 0, 0, 0, 0.42 * f * rr(0.85, 1.1), 1.6, 0.68, 0.22, 0);
       for (let i = now2(34); i > 0; i--) { const q = rnd() * TAU; P(1, PUFF, 0, rr(0.3, 0.6), 0, 0, Math.cos(q) * r * rr(0.5, 2.5), Math.sin(q) * r * rr(0.5, 2.5), 4, r * 0.22, r * rr(0.35, 0.6), rnd() * TAU, 0, 1.5 * f, 0.95, 0.4, 0.32, 0.25, 0.2); }
-      for (let i = now2(46); i > 0; i--) {   // smoke rolling out over the ground, out of both vents of a shaft stronger
+      for (let i = now2(95); i > 0; i--) {   // smoke rolling out over the ground, out of both vents of a shaft stronger
         let q = rnd() * TAU; if (cold && rnd() < 0.62) q = (rnd() < 0.5 ? 0 : Math.PI) + rr(-0.3, 0.3); else if (ty === UT.CRUISE && a !== undefined) q = a + Math.PI + rr(-0.45, 0.45);
-        const v = r * rr(2, 5.5) * (cold ? 1.25 : 1), c = rr(0.62, 0.95) * wt; P(0, PUFF, 0, rr(2.6, 6), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 1.5, r * 0.22, r * rr(0.7, 1.55) * (ty === UT.CRUISE ? 0.6 : 1), rnd() * TAU, rr(-0.4, 0.4), -1, 0.62, c, c * 0.98, c * 0.95, 0.5);
+        const v = r * rr(0.7, 4.6) * (cold ? 1.25 : 1), c = rr(0.62, 0.95) * wt; P(0, PUFF, 0, rr(2.6, 6), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 1.5, r * 0.2, r * rr(0.5, 1.15) * (ty === UT.CRUISE ? 0.6 : 1), rnd() * TAU, rr(-0.4, 0.4), -1, 0.62, c, c * 0.98, c * 0.95, 0.5);
         if (rnd() < 0.3) P(1, PUFF, 0, rr(0.35, 0.8), 0, 0, Math.cos(q) * v * 0.8, Math.sin(q) * v * 0.8, 3, r * 0.2, r * rr(0.4, 0.8), rnd() * TAU, 0, 1.3 * f, 0.7, 0.3, 0.2, 0.12, 0.2);   // lit by the flame, near it
       }
       for (let i = now2(9); i > 0; i--) { const q = rnd() * TAU, v = r * rr(3, 8); P(3, STREAK, 0, rr(0.3, 0.7), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 2.5, r * 0.02, 0, 0, 0, 0, 0.8, 1.6, 0.8, 0.3, 0.07); }

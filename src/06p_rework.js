@@ -138,7 +138,7 @@
   let OIL = false;   // the merchant that is just being drawn has oil aboard: a tanker
   let GAME = null, MK = 0;   // the model of the warship that is just being drawn (u.mk), 0: the common picture
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
-    if (G.Steam && G.Steam.arm) kind = G.Steam.arm(kind); if (OIL) kind = 'tank' + kind[5]; const l = O.UNITS[kind] || G.Steam && G.Steam.unitLen(kind); if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
+    if (G.Steam && G.Steam.arm) { kind = G.Steam.arm(kind); if (!(Math.abs(a) < 1e6)) a = 0; } if (OIL) kind = 'tank' + kind[5]; const l = O.UNITS[kind] || G.Steam && G.Steam.unitLen(kind); if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
     if (sh === 1) return true;   // on the water: in the picture
     const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeOf(U * dpr), undefined, !!FLY[kind], U * dpr);
     if (!e) return false;
