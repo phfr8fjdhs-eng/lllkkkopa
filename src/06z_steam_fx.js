@@ -151,8 +151,8 @@ void main(){
  if(kd==15){                                                      // an engine's exhaust (src/06z_steam_fahrt.js): x along it, y across in its lengths; heat: the clock, vB.w: half as wide as the engine, col.r: how blue
   float x=vU.x*.5+.5,y=abs(vU.y)*.25,w=vB.w,T=heat,n=textureLod(uN,vec2(x*.55-T*2.6,vU.y*.35+seed*0.+T*.21),lodOf(.55,px)).r,n2=textureLod(uN,vec2(x*1.5-T*4.3,vU.y*.8),lodOf(1.5,px)).g;
   float bell=w*(1.+1.25*smoothstep(0.,.3,x)-.35*x)*(1.-.55*x*x), rim=y/bell; float len=1.-smoothstep(.52+.42*n,1.,x); float body=exp(-rim*rim*2.2)*len*(.62+.6*n2)*smoothstep(0.,.015,x);
-  float sp=w*3.6+.012,ph=x/sp,f=fract(ph),dia=1.-abs(2.*f-1.); float dw=bell*(.18+.62*dia); float D=smoothstep(dw,dw*.25,y)*pow(dia,1.6)*exp(-ph*.42)*step(ph,6.);
-  float core=exp(-pow(y/(bell*(.5-.3*x)),2.)*2.)*(1.-smoothstep(.1,.62+.2*n,x)); vec3 c0=mix(vec3(1.9,.62,.12),vec3(.45,.75,2.1),col.r); vec3 c=c0*body*.85+mix(vec3(3.4,2.3,1.1),vec3(1.7,2.1,3.2),col.r)*core+mix(vec3(4.2,3.4,2.2),vec3(3.2,3.,3.8),col.r)*D*1.1;
+  float sp=w*3.1+.02,ph=x/sp,f=fract(ph),dia=1.-abs(2.*f-1.); float dw=bell*(.18+.62*dia); float D=smoothstep(dw,dw*.25,y)*pow(dia,1.6)*exp(-ph*.3)*step(ph,7.);
+  float core=exp(-pow(y/(bell*(.5-.3*x)),2.)*2.)*(1.-smoothstep(.1,.62+.2*n,x)); vec3 c0=mix(vec3(1.9,.62,.12),vec3(.45,.75,2.1),col.r); vec3 c=c0*body*.9+mix(vec3(1.5,.72,.2),vec3(.6,.85,1.7),col.r)*core*.8+mix(vec3(3.4,2.7,1.7),vec3(2.4,2.5,3.4),col.r)*D*1.25+vec3(2.6,2.2,1.6)*exp(-pow(y/(bell*.5),2.)*2.)*(1.-smoothstep(0.,.1,x));
   o=vec4(c*al,0.); return; }
  if(kd==11){ float x=vU.x*.5+.5,w=.1+.75*x*(1.-x)*2.2,y=abs(vU.y)/w,n=textureLod(uN,vec2(x*.3-t*1.5,vU.y*.2+seed),2.).r; float g=max(0.,1.-y)*(1.-smoothstep(.45+.5*n,1.,x)); o=vec4(fire(g*1.7*(1.-k))*g*al,0.); return; }
  discard; }`;
@@ -457,13 +457,13 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   // cur at (px, py) on the screen: smoke along the way it has come since the last frame. w: its width in fields, hot: the engine burns
   function trail(px, py, w, hot, al) {
     if (!cur) return; const x = TX(px), y = TY(py); let m = TR.get(cur); if (!m) { TR.set(cur, m = { x: x, y: y, t: now, k: 0 }); return; }
-    const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy), min = 1.3, W0 = Math.max(w, min / z), step = Math.max(W0 * 1.1, 3 / z); if (now - m.t > 900 || d > 260 * step) { m.x = x; m.y = y; m.t = now; return; } m.t = now;
-    if (hot > 0 && m.g !== now) { m.g = now; at(x, y, w, min); P(3, GLOW, 0, 0.05, 0, 0, 0, 0, 0, w * 9 * hot, w * 9 * hot, 0, 0, 0, 1.15, 1.6, 0.8, 0.3, 1); P(3, GLOW, 0, 0.05, 0, 0, 0, 0, 0, w * 26 * hot, w * 26 * hot, 0, 0, 0, 0.3, 1.5, 0.6, 0.2, 0); }
+    const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy), min = 1.3, W0 = Math.max(w, min / z), step = Math.max(W0 * 0.8, 3 / z); if (now - m.t > 900 || d > 260 * step) { m.x = x; m.y = y; m.t = now; return; } m.t = now;
+    if (hot > 0 && m.g !== now) { m.g = now; at(x, y, w, min); P(3, GLOW, 0, 0.05, 0, 0, 0, 0, 0, w * 6 * hot, w * 6 * hot, 0, 0, 0, 0.5, 1.6, 0.7, 0.22, 1); P(3, GLOW, 0, 0.05, 0, 0, 0, 0, 0, w * 22 * hot, w * 22 * hot, 0, 0, 0, 0.26, 1.5, 0.6, 0.2, 0); }
     if (d < step || !(hot > 0)) { if (!(hot > 0)) { m.x = x; m.y = y; } return; }
-    const n = Math.min(16, Math.floor(d / step)); 
+    const n = Math.min(20, Math.floor(d / step)); 
     for (let i = 1; i <= n; i++) {
-      const q = i / n, c = rr(0.74, 0.9); at(m.x + dx * q, m.y + dy * q, w, min); m.k++;
-      P(1, PUFF, 0, rr(2.4, 4.6), rr(-0.3, 0.3) * w, rr(-0.3, 0.3) * w, rr(-0.35, 0.35) * w, rr(-0.35, 0.35) * w, 0.4, w * 0.95, w * rr(2.6, 4.4), rnd() * TAU, rr(-0.5, 0.5), -1, 0.62 * (al || 1), c, c, c * 1.02, 0.8);
+      const q = i / n, c = rr(0.62, 0.92); at(m.x + dx * q, m.y + dy * q, w, min); m.k++;
+      P(1, PUFF, 0, rr(2.4, 4.6), rr(-0.3, 0.3) * w, rr(-0.3, 0.3) * w, rr(-0.35, 0.35) * w, rr(-0.35, 0.35) * w, 0.4, w * rr(1, 1.5), w * rr(4.2, 7.5), rnd() * TAU, rr(-0.5, 0.5), -1, 0.6 * (al || 1), c, c, c * 1.02, 0.9);
       if (m.k & 1) P(1, PUFF, 0, rr(0.16, 0.34), 0, 0, 0, 0, 0, w * 1.1, w * 1.7, rnd() * TAU, 0, 1.5 * hot, 0.9, 0.3, 0.25, 0.2, 0);
     }
     m.x = x; m.y = y;
@@ -481,7 +481,8 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
       for (let i = now2(34); i > 0; i--) { const q = rnd() * TAU; P(1, PUFF, 0, rr(0.3, 0.6), 0, 0, Math.cos(q) * r * rr(0.5, 2.5), Math.sin(q) * r * rr(0.5, 2.5), 4, r * 0.22, r * rr(0.35, 0.6), rnd() * TAU, 0, 1.5 * f, 0.95, 0.4, 0.32, 0.25, 0.2); }
       for (let i = now2(46); i > 0; i--) {   // smoke rolling out over the ground, out of both vents of a shaft stronger
         let q = rnd() * TAU; if (cold && rnd() < 0.62) q = (rnd() < 0.5 ? 0 : Math.PI) + rr(-0.3, 0.3); else if (ty === UT.CRUISE && a !== undefined) q = a + Math.PI + rr(-0.45, 0.45);
-        const v = r * rr(2, 5.5) * (cold ? 1.25 : 1), c = rr(0.62, 0.95) * wt; P(0, PUFF, 0, rr(2.6, 6), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 1.5, r * 0.25, r * rr(1, 1.9), rnd() * TAU, rr(-0.4, 0.4), rnd() < 0.4 ? 0.45 * f : -1, 0.62, c, c * 0.98, c * 0.95, 0.5);
+        const v = r * rr(2, 5.5) * (cold ? 1.25 : 1), c = rr(0.62, 0.95) * wt; P(0, PUFF, 0, rr(2.6, 6), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 1.5, r * 0.22, r * rr(0.7, 1.55) * (ty === UT.CRUISE ? 0.6 : 1), rnd() * TAU, rr(-0.4, 0.4), -1, 0.62, c, c * 0.98, c * 0.95, 0.5);
+        if (rnd() < 0.3) P(1, PUFF, 0, rr(0.35, 0.8), 0, 0, Math.cos(q) * v * 0.8, Math.sin(q) * v * 0.8, 3, r * 0.2, r * rr(0.4, 0.8), rnd() * TAU, 0, 1.3 * f, 0.7, 0.3, 0.2, 0.12, 0.2);   // lit by the flame, near it
       }
       for (let i = now2(9); i > 0; i--) { const q = rnd() * TAU, v = r * rr(3, 8); P(3, STREAK, 0, rr(0.3, 0.7), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 2.5, r * 0.02, 0, 0, 0, 0, 0.8, 1.6, 0.8, 0.3, 0.07); }
       if (h < 0.12) shake(x, y, r * 4, cold ? 0.3 : 0.16);
@@ -617,7 +618,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   swap(W, 'plume', function (old, a) { if (a[7] === UT.CRUISE && a[8] !== undefined && !a[6]) mute(this, old, a); plume(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); });
   swap(W, 'ribbon', function () { /* the smoke is on the graphics card */ });
   swap(W, 'weapon', function (old, a) {   // (ctx, type, p, x, y, a, zz, up, dpr, now, burn, sq)
-    const L = old.apply(this, a), h = L * 0.5 * (a[11] === undefined ? 1 : a[11]); if (cur && a[10] > 0) trail(a[3] - Math.cos(a[5]) * h, a[4] - Math.sin(a[5]) * h, wide(a[1]) * (cur.type === undefined && cur.big ? 1.6 : 1), a[10]); return L;
+    const L = old.apply(this, a), h = L * (0.5 + (Z.Fahrt ? 0.62 * a[10] : 0)) * (a[11] === undefined ? 1 : a[11]); if (cur && a[10] > 0) trail(a[3] - Math.cos(a[5]) * h, a[4] - Math.sin(a[5]) * h, wide(a[1]) * (cur.type === undefined && cur.big ? 1.6 : 1), a[10]); return L;
   });
   swap(W, 'shot', function (old, a) { old.apply(this, a); if (cur && a[10] > 0) trail(a[3], a[4], (a[1] === 4 ? 0.1 : 0.06) * (game.S || 1), a[10], a[1] === 1 ? 0.6 : 0.9); });
   swap(G, 'UnitSign', function (old, a) { old.apply(this, a); if (cur && cur.type !== undefined && !G.isPlane(cur.type)) trail(a[3], a[4], wide(cur.type) * 1.3, 0.8); });

@@ -13,7 +13,7 @@
   'use strict';
   const G = globalThis.G, Z = G.Steam; if (!Z || typeof document === 'undefined' || !G.View || !G.Real || !G.Fahrt) return;
   const UT = G.UT, TAU = Math.PI * 2, R = G.Real, within = G.within, FX = Z.FX;
-  const F = Z.Fahrt = { ok: null, stats: { ribbons: 0, points: 0, js: 0 } };
+  const F = Z.Fahrt = { ok: null, stats: { ribbons: 0, points: 0, js: 0, all: 0 } };
 
   // ---------------------------------------------------------------- shaders
   // the foam's texture, periodic: r the web of bubbles, g soft patches, b fine grain, a long billows
@@ -41,7 +41,7 @@ float ss(float a,float b,float x){ return smoothstep(a,b,x); }
 void main(){
  float s=vA.w,y=vA.z*vB.x,ay=abs(y),age=clamp(vB.y,0.,1.),str=vB.z,B=vD.x,px=vD.y,go=vD.z,seed=vC.w; int kd=int(vC.z+.5); vec2 w=vC.xy;
  if(kd==1){                                                        // vapour behind a plane: s 0 fresh to 1 gone, y across
-  float q=1.-vA.z*vA.z; float n=texture(uN,w*.5).g,n2=texture(uN,w*1.7+seed).a; float th=.12+.75*s*s; float al=ss(th,th+.5,q*(.62+.5*n+.3*n2))*(1.-ss(.45,1.,s))*ss(0.,.05,s)*str; float li=.86+.14*ss(.5,-.5,vA.z); o=vec4(vec3(.95,.97,1.)*li,1.)*al; return; }
+  float q=1.-vA.z*vA.z; float n=texture(uN,w*.5).g,n2=texture(uN,w*1.7+seed).a; float th=.12+.75*s*s; float al=ss(th,th+.42,q*(.16+1.15*n+.42*n2))*(1.-ss(.45,1.,s))*ss(0.,.05,s)*str; float li=.86+.14*ss(.5,-.5,vA.z); o=vec4(vec3(.95,.97,1.)*li,1.)*al; return; }
  float LOD=max(0.,log2(512./max(px,1.)/1.)-.4);
  vec4 n1=textureLod(uN,w*.55+seed,LOD-.9),n2=textureLod(uN,w*1.55+seed*2.,LOD+.6),n3=textureLod(uN,w*.21+uT*.004,max(0.,LOD-2.2));
  float web=n1.r*.62+n2.r*.45,soft=n1.g*.55+n3.g*.45;
@@ -52,8 +52,8 @@ void main(){
  float lim=vB.w<9.?ss(vB.w,vB.w*.7,ay):1.;
  float speed=go*go,fa=ss(130.,30.,px);                              // fa: seen from afar everything is a little bolder, else it would be lost
  // 1 the water over which it went is lighter and full of air: turquoise, widest where it is oldest
- float d=max(0.,s-.93),pw=(B*(.62+.5*sqrt(d))+.02*d)*(1.+.6*fa); float core=exp(-pow(ay/pw,2.)*1.5)*step(.9,s);
- float air=core*(1.-ss(.25,1.,age))*ss(.9,1.02,s)*str; PUT(vec3(.33,.66,.68),air*(.62+.2*fa)*(.75+.5*soft));
+ float d=max(0.,s-.93),pw=(B*(.82+.62*sqrt(d))+.03*d)*(1.+.6*fa); float core=exp(-pow(ay/pw,2.)*1.5)*step(.9,s);
+ float air=core*(1.-ss(.25,1.,age))*ss(.9,1.02,s)*str; PUT(vec3(.36,.72,.73),air*(.78+.12*fa)*(.75+.5*soft));
  // 2 the arms of the bow wave: a crest with its trough, feathered into short waves
  float yb=B*.9+.185*pow(max(s,0.),.93); float wd=(.018+.034*s)*(1.+.6*fa); float e=(ay-yb)/wd; float fe=sin((s*1.2-ay*2.1)*26.+seed*20.)*.5+.5; float armA=str*(1.-age)*(1.-ss(.55,1.,age))*ss(.02,.16,s)*(.25+.75*speed);
  float crest=exp(-e*e*.9),trough=exp(-pow(e+1.7,2.)*.7);
@@ -70,10 +70,10 @@ void main(){
  // 6 the propellers: jets of white water, streaming aft against the ship, then torn into lace that stands in the sea
  if(s>.9){
   float fl=uT*(1.1+.5*go); vec2 fw=vec2(d*1.35-fl,y*6.5+seed*7.); vec4 j=textureLod(uN,fw*vec2(.62,.42),LOD-.2),j2=textureLod(uN,vec2(d*2.6-fl*1.7,y*15.+seed),LOD+.6);
-  float two=B*.42*(1.-ss(.0,.55,d)); float yy=abs(ay-two)/((B*(.3+.62*ss(0.,.7,d))+.03*d)*(1.+.7*fa)); float jet=exp(-yy*yy*1.6);
-  float hot=(1.-ss(.05,1.15,d))*str; float a6=jet*hot*ss(.18+.35*ss(.2,1.1,d),.72+.2*ss(.2,1.1,d),j.a*.5+j.g*.42+j2.b*.3+jet*.42);
+  float two=B*.42*(1.-ss(.0,.55,d)); float yy=abs(ay-two)/((B*(.42+.72*ss(0.,.9,d))+.04*d)*(1.+.7*fa)); float jet=exp(-yy*yy*1.6);
+  float hot=(1.-ss(.25,2.6,d))*str; float a6=jet*hot*ss(.12+.36*ss(.3,2.4,d),.66+.24*ss(.3,2.4,d),j.a*.5+j.g*.42+j2.b*.3+jet*.42);
   PUT(mix(vec3(.62,.87,.88),vec3(.985,1.,1.),ss(.35,.8,j.a*.6+j2.g*.55)),a6);
-  float g=ss(.1,.6,d)*str; float th=.30-.12*fa+.62*age+.35*pow(ay/pw,2.)*.6; float lace=ss(th,th+.3,web*.78+soft*.42+core*.12); PUT(vec3(.93,.98,.985),lace*g*core*1.25*(1.-ss(.55,1.,age))*.9);
+  float g=ss(.1,.6,d)*str; float th=.24-.12*fa+.60*age+.35*pow(ay/pw,2.)*.6; float lace=ss(th,th+.3,web*.78+soft*.42+core*.12); PUT(vec3(.93,.98,.985),lace*g*core*1.25*(1.-ss(.55,1.,age))*.9);
   float ed=exp(-pow((ay-pw*1.02)/(.012+.012*d),2.))*ss(.25,.9,d); PUT(vec3(.93,.98,.985),ed*g*ss(.45+.4*age,.85+.35*age,web*.7+soft*.5)*(1.-age)*.8);
  }
  al*=lim*ss(1.,.86,abs(vA.z)); o=vec4(col*al/max(1e-4,1.),al); o.rgb=col*al; }`;
@@ -114,7 +114,7 @@ void main(){
   // ---------------------------------------------------------------- the way of a ship
   // STEP: how far apart its points are, in lengths of the ship; NP of them; each: x, y, time, free water to port and to
   // starboard (fields), how fast it was there
-  const STEP = 0.14, NP = 50, PF = 6, WAY = new WeakMap(), Q = { x: 0, y: 0 };
+  const STEP = 0.14, NP = 72, PF = 6, WAY = new WeakMap(), Q = { x: 0, y: 0 };
   // half the beam in lengths, how much water it churns; the funnels in lengths from the middle, when the pack does not tell
   const SHAPE = { boat: [0.17, 0.95, []], trade0: [0.1, 0.8, [-0.3]], trade1: [0.095, 0.85, [-0.33]], trade2: [0.09, 0.9, [-0.36]], war0: [0.075, 1, [0, -0.12]], war1: [0.075, 1.05, [0.03, -0.11]], war2: [0.062, 0.8, []], war3: [0.118, 1.1, [-0.06]], war4: [0.078, 1, [-0.05]], war5: [0.095, 0.9, [-0.05]] };
   F.SHAPE = SHAPE;
@@ -133,7 +133,7 @@ void main(){
   }
 
   // ---------------------------------------------------------------- one ship's water. L pixels, S0: how strong (fading in, dived)
-  const LONG = 6.4, LIFE = 11000;
+  const LONG = 9.4, LIFE = 17000;
   function wash(g, u, w, L, L0, S0, z, ox, oy, now, dpr) {
     const kind = R.kind(u), sh = SHAPE[kind] || SHAPE.war0, B = sh[0], go = within(G.Fahrt.speed(u), 0, 1), x = (u.vx + 0.5) * z + ox, y = (u.vy + 0.5) * z + oy, a = u.va || 0, c = Math.cos(a), s = Math.sin(a), Lf = L / z, dl = L * dpr, seed = w.s, far = L < 26;
     const str = S0 * sh[1], wk = 1 / (L0 * 1.15), cx = Math.floor(u.vx / 512) * 512, cy = Math.floor(u.vy / 512) * 512;   // (the texture lies in the world; close numbers keep it sharp)
@@ -145,14 +145,14 @@ void main(){
     };
     join = true; for (let i = 0; i < 8; i++) { const d = -0.06 + 1.0 * i / 7, k = 0.5 - d; sect(x + c * k * L, y + s * k * L, -s, c, d, 0.02 * i / 7, str * go, lp, ls); }
     // behind the stern: first where the stern points, then onto the points of its way, which stand still
-    let px = x - c * 0.44 * L, py = y - s * 0.44 * L, d = 0.94, ux = x, uy = y, dc = 0, last = 0; const p = w.p;
+    let px = x - c * 0.44 * L, py = y - s * 0.44 * L, d = 0.94, ux = x, uy = y, dc = 0, all = 0; const p = w.p; { let X = u.vx, Y = u.vy; for (let i = 0; i < w.n; i++) { const o = ((w.h - i + NP) % NP) * PF; all += Math.hypot(p[o] - X, p[o + 1] - Y); X = p[o]; Y = p[o + 1]; } all /= Lf; }   // (how long the way is that is known: the foam thins out towards its end instead of stopping there)
     for (let i = 0; i < w.n; i++) {
       const o = ((w.h - i + NP) % NP) * PF, X0 = (p[o] + 0.5) * z + ox, Y0 = (p[o + 1] + 0.5) * z + oy; dc += Math.hypot(X0 - ux, Y0 - uy) / L; ux = X0; uy = Y0; if (dc < 0.52) continue;
       if (far && (i & 1)) continue; const d1 = dc + 0.5; if (d1 > LONG) break; let X = X0, Y = Y0; const m = within((1.15 - dc) / 0.6, 0, 1); if (m > 0) { const f = m * m * (3 - 2 * m); X += (x - c * dc * L - X) * f; Y += (y - s * dc * L - Y) * f; }
-      let nx = -(py - Y), ny = px - X; const l = Math.hypot(nx, ny); if (l < 0.03 * L) continue; nx /= l; ny /= l; const old = i < w.n - 1 ? 0 : 1, age = Math.max((now - p[o + 2]) / LIFE, Math.pow(d1 / LONG, 1.15), old); d = d1; last = age;
-      sect(X, Y, nx, ny, d, Math.min(1, age), str * (dc < 1 ? Math.min(go, p[o + 5]) * (1 - dc) + p[o + 5] * dc : p[o + 5]), p[o + 3] / Lf, p[o + 4] / Lf); px = X; py = Y; if (age >= 1) break;
+      let nx = -(py - Y), ny = px - X; const l = Math.hypot(nx, ny); if (l < 0.03 * L) continue; nx /= l; ny /= l; const old = i < w.n - 1 ? 0 : 1, age = Math.max((now - p[o + 2]) / LIFE, Math.pow(d1 / LONG, 1.15), old); d = d1;
+      sect(X, Y, nx, ny, d, Math.min(1, age), within((all - dc) / 1.1, 0, 1) * str * (dc < 1 ? Math.min(go, p[o + 5]) * (1 - dc) + p[o + 5] * dc : p[o + 5]), p[o + 3] / Lf, p[o + 4] / Lf); px = X; py = Y; if (age >= 1) break;
     }
-    void last; void d; F.stats.ribbons++;
+    void d; F.stats.ribbons++;
   }
   const SIDES = [-1, 1];
 
@@ -180,7 +180,7 @@ void main(){
       if (kind === 'war2') { const run = !!(u.path && u.pi < u.path.length - 1), up = u.shown > g.ticks || u.repair || !run ? 1 : 0; let d = DIVE.get(u); if (d === undefined) d = up; d += (up - d) * 0.03; DIVE.set(u, d); k *= 0.1 + 0.8 * d; }
       if (k > 0.02) { wash(g, u, w, L, L0, k, z, ox, oy, now, view.dpr); above(g, u, w, L, L0, k, z); }
     }
-    flush(ctx, view, now); F.stats.js += (performance.now() - t0 - F.stats.js) * 0.1;
+    F.stats.js += (performance.now() - t0 - F.stats.js) * 0.1; flush(ctx, view, now); F.stats.all += (performance.now() - t0 - F.stats.all) * 0.1;   // (js: working out; all: with the handing over to the graphics card)
   };
 
   // ---------------------------------------------------------------- the exhaust of an engine: one long flame with its shock diamonds
@@ -214,7 +214,7 @@ void main(){
     for (let i = -1; i < w.n; i++) {
       let X, Y, a, age, st; if (i < 0) { X = w.x; Y = w.y; a = w.a; age = 0; st = tip ? p[w.h * AF + 5] : p[w.h * AF + 4]; if (now - w.t > 60) continue; } else { const o = ((w.h - i + AN) % AN) * AF; X = p[o]; Y = p[o + 1]; a = p[o + 3]; age = (now - p[o + 2]) / 1000 / life; st = tip ? p[o + 5] : p[o + 4]; }
       if (first) { first = false; if (i < 0) { X -= c0 * w.L * (tip ? 0.12 : 0.34); Y -= s0 * w.L * (tip ? 0.12 : 0.34); } } else if (i >= 0 && Math.hypot(X - w.x, Y - w.y) < w.L * (tip ? 0.16 : 0.4)) continue;
-      const last = i === w.n - 1 || age >= 1, q = Math.min(1, age), c = Math.cos(a), s = Math.sin(a), hw = (tip ? 0.006 + 0.03 * q : 0.012 + 0.1 * q) * L + 0.6, dr = age * life * S, x = (X + 0.5) * z + ox - s * off * L + dr * 0.1 * z, y = (Y + 0.5) * z + oy + c * off * L + dr * 0.07 * z, k = 1 / (w.L * 0.9), wx = (X % 256) * k, wy = (Y % 256) * k;
+      const last = i === w.n - 1 || age >= 1, q = Math.min(1, age), c = Math.cos(a), s = Math.sin(a), hw = (tip ? 0.006 + 0.03 * q : 0.014 + 0.15 * q) * L + 0.6, dr = age * life * S, x = (X + 0.5) * z + ox - s * off * L + dr * 0.1 * z, y = (Y + 0.5) * z + oy + c * off * L + dr * 0.07 * z, k = 1 / (w.L * 0.9), wx = (X % 256) * k, wy = (Y % 256) * k;
       for (const v of SIDES) V(x - s * hw * v, y + c * hw * v, v, last ? 1 : q, hw / L, 0, st * dens * w.al, 99, wx - s * hw * v / z * k, wy + c * hw * v / z * k, 1, w.s + off, 0, L, 0, 0);
       if (last) break;
     }
