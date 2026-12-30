@@ -182,4 +182,76 @@ void main(){
     }
     flush(ctx, view, now); F.stats.js += (performance.now() - t0 - F.stats.js) * 0.1;
   };
+
+  // ---------------------------------------------------------------- the exhaust of an engine: one long flame with its shock diamonds
+  // in place of `flame` in src/06m_real.js; (x, y) the nozzle on the screen, a where it flies, l its length, w half its width
+  F.blue = 0;
+  F.jet = function (x, y, a, l, w, now) {
+    if (!FX || !FX.on || !FX.P) return false; const K = FX.K, z = FX.z || 1; if (l < 0.5) return true; const f = 0.93 + 0.07 * Math.sin(now * 0.083), L = l * 1.35 * f / z; FX.at(FX.tileX(x), FX.tileY(y), L, 0);
+    FX.P(3, K.JET, 0, 0.004, 0, 0, 0, 0, 0, L * 0.5, L * 0.5, a + Math.PI, 0, (now / 1000) % 60, 1, F.blue, 0, 0, within(w / (l * 1.35) * 0.62, 0.02, 0.16)); return true;
+  };
+
+  // ---------------------------------------------------------------- vapour behind planes: from the engines high up, from the wing tips in curves
+  // [engines: where from the middle line, wing tips, length of the vapour in seconds, how dense], in lengths of the plane
+  const AIR = { fighter: [[0.035], 0.33, 2.4, 0.5], bomber: [[0.16, 0.3], 0.52, 5.5, 0.8], stealth: [[], 0.55, 2, 0], recon: [[0.05], 0.6, 5, 0.6], cargo: [[0.17, 0.33], 0.52, 5, 0.7] };
+  const ENG = { fighter: [-0.47, 0.03], bomber: [-0.3, 0.1] };
+  const PW = new WeakMap(), PLANES = [], AN = 64, AF = 6;
+  F.vapour = function (g, u, fl, L, h, kind, z, now, al) {
+    if (!FX || !FX.on || !F.on()) return false; const S = g.S || 1, Lf = L / z; let w = PW.get(u);
+    if (!w || now - w.t > 1200 || now < w.t) { if (!w) PW.set(u, w = { p: new Float64Array(AN * AF), n: 0, h: 0, t: now, x: fl.x, y: fl.y, a: fl.a, tu: 0, v: 0, L: Lf, kind: kind, s: (u.id * 0.61) % 1, al: 1 }); w.n = 0; w.a = fl.a; w.x = fl.x; w.y = fl.y; }
+    if (PLANES.indexOf(w) < 0) { if (PLANES.length > 90) PLANES.shift(); PLANES.push(w); }
+    const dt = Math.max(1, now - w.t) / 1000; if (now > w.t) { const d = Math.hypot(fl.x - w.x, fl.y - w.y) / dt; w.v += (d - w.v) * Math.min(1, dt * 6); w.tu += (Math.atan2(Math.sin(fl.a - w.a), Math.cos(fl.a - w.a)) / dt - w.tu) * Math.min(1, dt * 7); } w.t = now; w.x = fl.x; w.y = fl.y; w.a = fl.a; w.L = Lf; w.al = al;
+    const o = w.h * AF, st = Math.max(0.24 * Lf, 0.4 * S * 0.5); if (!w.n || Math.hypot(fl.x - w.p[o], fl.y - w.p[o + 1]) >= st) { w.h = (w.h + 1) % AN; if (w.n < AN) w.n++; const q = w.h * AF; w.p[q] = fl.x; w.p[q + 1] = fl.y; w.p[q + 2] = now; w.p[q + 3] = fl.a; w.p[q + 4] = within((h - 0.72) / 0.25, 0, 1); w.p[q + 5] = within((Math.abs(w.tu) * w.v / S - 3.2) / 9, 0, 1) * within(h * 1.6, 0, 1); }
+    // afterburners: a jet at the start, on the attack, in a fight; else the glow of its engines
+    const e = ENG[kind]; if (e && L > 20) {
+      const full = fl.up < 1 && u.leg !== 1 || fl.dog || kind === 'fighter' && u.leg === 0, c = Math.cos(fl.a), s = Math.sin(fl.a), x = (fl.x + 0.5) * z, y = (fl.y + 0.5) * z, ox = FX.z ? -(FX.tileX(0) + 0.5) * z : 0, oy = FX.z ? -(FX.tileY(0) + 0.5) * z : 0;
+      if (full || kind === 'fighter') { F.blue = full ? 0.35 : 0.8; for (let i = -1; i < 2; i += 2) F.jet(x + ox + (c * e[0] - s * e[1] * i) * L, y + oy + (s * e[0] + c * e[1] * i) * L, fl.a, L * (full ? 0.34 : 0.1), L * (full ? 0.036 : 0.022), now + i * 777); F.blue = 0; }
+    }
+    return true;
+  };
+  function ribbon(w, off, z, ox, oy, now, life, dens, tip, S) {
+    const p = w.p, L = w.L * z, c0 = Math.cos(w.a), s0 = Math.sin(w.a); let first = true; join = true;
+    for (let i = -1; i < w.n; i++) {
+      let X, Y, a, age, st; if (i < 0) { X = w.x; Y = w.y; a = w.a; age = 0; st = tip ? p[w.h * AF + 5] : p[w.h * AF + 4]; if (now - w.t > 60) continue; } else { const o = ((w.h - i + AN) % AN) * AF; X = p[o]; Y = p[o + 1]; a = p[o + 3]; age = (now - p[o + 2]) / 1000 / life; st = tip ? p[o + 5] : p[o + 4]; }
+      if (first) { first = false; if (i < 0) { X -= c0 * w.L * (tip ? 0.12 : 0.34); Y -= s0 * w.L * (tip ? 0.12 : 0.34); } } else if (i >= 0 && Math.hypot(X - w.x, Y - w.y) < w.L * (tip ? 0.16 : 0.4)) continue;
+      const last = i === w.n - 1 || age >= 1, q = Math.min(1, age), c = Math.cos(a), s = Math.sin(a), hw = (tip ? 0.006 + 0.03 * q : 0.012 + 0.1 * q) * L + 0.6, dr = age * life * S, x = (X + 0.5) * z + ox - s * off * L + dr * 0.1 * z, y = (Y + 0.5) * z + oy + c * off * L + dr * 0.07 * z, k = 1 / (w.L * 0.9), wx = (X % 256) * k, wy = (Y % 256) * k;
+      for (const v of SIDES) V(x - s * hw * v, y + c * hw * v, v, last ? 1 : q, hw / L, 0, st * dens * w.al, 99, wx - s * hw * v / z * k, wy + c * hw * v / z * k, 1, w.s + off, 0, L, 0, 0);
+      if (last) break;
+    }
+    F.stats.ribbons++;
+  }
+  F.air = function (ctx, view, g, z, ox, oy, now) {
+    F.dpr = view.dpr;
+    if (!PLANES.length || !F.ok) return; begin(); const S = g.S || 1, m = 200;
+    for (let i = PLANES.length - 1; i >= 0; i--) {
+      const w = PLANES[i], A = AIR[w.kind] || AIR.cargo; if (now - w.t > A[2] * 1000 || now < w.t) { PLANES.splice(i, 1); continue; } const L = w.L * z, x = (w.x + 0.5) * z + ox, y = (w.y + 0.5) * z + oy, r = L * 14 + m; if (L < 9 || x < -r || y < -r || x > view.cw + r || y > view.ch + r) continue;
+      if (A[3] > 0) for (const e of A[0]) for (const v of SIDES) ribbon(w, e * v, z, ox, oy, now, A[2], A[3], false, S);
+      if (L > 22) for (const v of SIDES) ribbon(w, A[1] * v, z, ox, oy, now, 0.9, 0.75, true, S);
+    }
+    flush(ctx, view, now);
+  };
+  // ---------------------------------------------------------------- a torpedo: a dark body under the water, its track of bubbles coming up behind
+  F.torpedo = function (ctx, u, x, y, c, s, zz, z, now) {
+    if (!FX || !FX.on || !FX.P || zz < 2) return false; const S = zz / z, l = Math.max(5, zz * 0.5), P = FX.P, K = FX.K, rr = FX.rr; let m = TP.get(u); if (!m) TP.set(u, m = { x: FX.tileX(x), y: FX.tileY(y) }); const X = FX.tileX(x), Y = FX.tileY(y), d = Math.hypot(X - m.x, Y - m.y), st = 0.22 * S, n = Math.min(12, Math.floor(d / st));
+    for (let i = 1; i <= n; i++) { const q = i / n, w = 0.1 * S; FX.at(m.x + (X - m.x) * q - c * 0.3 * S, m.y + (Y - m.y) * q - s * 0.3 * S, w, 1); P(0, K.FOAM, 0.05, rr(1.8, 2.8), rr(-0.3, 0.3) * w, rr(-0.3, 0.3) * w, 0, 0, 0, w * 0.8, w * rr(2, 3.2), 0, 0, 0, 0.6, 0.86, 0.96, 0.97, 0); } if (n) { m.x = X; m.y = Y; }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(s, c)); ctx.globalAlpha = 0.55; ctx.fillStyle = '#12222c'; ctx.beginPath(); ctx.ellipse(-l * 0.5, 0, l, l * 0.13, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#a8c8cc'; ctx.beginPath(); ctx.ellipse(-l * 0.4, -l * 0.04, l * 0.7, l * 0.03, 0, 0, TAU); ctx.fill(); ctx.restore(); void now; return true;
+  };
+  const TP = new WeakMap();
+
+  // ---------------------------------------------------------------- the weapons themselves, from the pack (tools/steam/waffen.py)
+  // the painter's name for a missile and what R.arm says it is → the model; the old name when the pack has none
+  const ARM = { cruise: 'marsch', tact: 'srbm', icbm: 'atom', icbh: 'wasserstoff', icbm3: 'mirv', warhead: 'kopf', samm: 'sam0', ashm: 'schiffs', jdam: 'praezis', jassm: 'gleit' }, BY = { see: 'slbm', luft: 'luft', ram: 'sam0', sm2: 'sam1', sm6: 'sam2' };
+  BY[UT.CLUSTER] = 'streu'; BY[UT.BUNKER] = 'bunker'; BY[UT.THERMO] = 'thermo';
+  for (const m of [ARM, BY]) for (const k in m) m[k] = 'waffe-' + m[k];
+  Z.arm = function (kind) { const b = ARM[kind]; if (!b) return kind; const n = R.arm !== null && R.arm !== undefined && BY[R.arm] || b; return Z.unitLen && Z.unitLen(n) ? n : kind; };
+  const NAMES = {}; NAMES[UT.CRUISE] = 'cruise'; NAMES[UT.ATOM] = 'icbm'; NAMES[UT.HYDRO] = 'icbh'; NAMES[UT.MIRV] = 'icbm3'; NAMES[UT.WARHEAD] = 'warhead'; NAMES[UT.SAMM] = 'samm';
+  // its shadow on the ground below, in its own shape: smaller, fainter and farther off to the lower right the higher it is
+  F.shade = function (ctx, ty, p, x, y, dx, dy, L, h, al, dpr) {
+    if (!R.skin || al <= 0) return false; const k = NAMES[ty] || 'tact'; R.arm = ty; const n = Z.arm(k), g0 = ctx.globalAlpha; let ok = false;
+    if (n !== k) { ctx.globalAlpha = g0 * al * (0.42 - 0.24 * h); ok = R.skin(ctx, k, p, x + L * (0.1 + 0.55 * h), y + L * (0.12 + 0.65 * h), L * (1 - 0.2 * h), Math.atan2(dy, dx), dpr, 2); ctx.globalAlpha = g0; }
+    R.arm = null; if (ok) ctx.beginPath(); return ok;
+  };
+  // a bomb falling out of a bay: (ctx, x, y, cos, sin, length, its shadow)
+  F.dpr = 1;
+  F.bomb = function (ctx, a) { return !!(R.skin && Z.unitLen && Z.unitLen('waffe-bombe') && R.skin(ctx, 'waffe-bombe', null, a[1], a[2], a[5] * 1.5, Math.atan2(a[4], a[3]), F.dpr, a[6] ? 2 : 0)); };
 })();
