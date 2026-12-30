@@ -638,7 +638,7 @@
     let lead = null;
     const rank = function (u) { return u.cls === 3 ? 3 : u.cls === 1 ? 2 : 1; };
     for (const u of p.units) {
-      if (u.type !== UT.WARSHIP || !u.active || u.storing || u.repair || u.block) continue;   // (block: it closes a port)
+      if (u.type !== UT.WARSHIP || !u.active || u.storing || u.repair || u.lie > T) continue;
       if (u.cls === 2) { subs.push(u); continue; }
       own.push(u);
       if (!lead || rank(u) > rank(lead)) lead = u;

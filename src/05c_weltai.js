@@ -16,7 +16,6 @@
     kw: 0.3,                           // war economy: when the war costs so much of the income
     block: 600,                        // ticks between two looks at the enemy's ports
     gift: 0.08,                        // what it sends a realm that holds out against the giant
-    inv: 2, invSave: 3,                // a project may pay back so much slower than a level; so many minutes it saves for it
     save: 10,                          // minutes of the arms budget saved for one thing
     lean: [                            // what a nation likes: land, sea, air, missiles, trade
       { tank: 2.5, flak: 1.4 }, { dest: 2, battle: 2.2, sub: 1.6, carrier: 2.6, port: 1.4 }, { field: 1.8, fighter: 2.2, bomber: 2.2, stealth: 2.5, carrier: 1.4 },
@@ -108,7 +107,7 @@
     if (!goals.length) return false;
     const kinds = [];
     if (g.has(p, 'tarnb')) kinds.push(UT.STEALTH);
-    if (g.lineLv(p, 'agm')) kinds.push(UT.FIGHTER);           // from afar (src/04f_waffen.js, raid)
+    kinds.push(UT.FIGHTER);           // bombs that glide, later from afar (src/04f_waffen.js, raid)
     if (g.has(p, 'luft4')) kinds.push(UT.BOMBER);
     if (g.has(p, 'rak4')) kinds.push(UT.SRBM);
     if (g.has(p, 'rak1')) kinds.push(UT.CRUISE);
@@ -121,12 +120,12 @@
       for (let k = 0; k < 5; k++) {
         const u = r.pick(goals), c = g.buildCheck(p, type, u.tile);
         if (!c.ok || !c.silo) continue;
-        const s = u.level * (u.type === UT.CITY ? 1.5 : u.type === UT.SAM ? 1.6 : 1) - (type === UT.FIGHTER ? 4 : 12) * g.samsOnPath(p, c.silo.x, c.silo.y, u.x, u.y, type).length;
+        const s = u.level * (u.type === UT.CITY ? 1.5 : u.type === UT.SAM ? 1.6 : 1) - (type === UT.FIGHTER ? 4 : 12) * g.samsOnPath(p, c.silo.x, c.silo.y, u.x, u.y, type).reduce(function (n, v) { return n + (g.isDry(v) ? 0 : Math.min(1, g.ammo(v) / 6)); }, 0);   // (an empty air defence does not count)
         if (s > bs) { bs = s; best = u; from = c.silo; }
       }
       if (!best || bs < -30) continue;
       // missiles against a guarded place in a volley, so that some get through
-      const n = !G.isPlane(type) && bs < 0 ? 3 : 1;
+      const o = g.passOdds(p, type === UT.FIGHTER ? UT.CRUISE : type, from.x, from.y, best.x, best.y, 1), n = o.through > 0.6 ? 1 : type === UT.STEALTH ? 1 : Math.min(G.isPlane(type) ? 4 : 5, Math.ceil(0.9 / Math.max(0.15, o.through)));
       for (let k = 0; k < n; k++) if (g.build(p, type, best.tile, 0, false, from.id)) done++;
     }
     return done > 0;
@@ -215,11 +214,6 @@
     const want = [['city', by.city, 1.1], ['fab', by.fab, (lean.fab || 1) * (free ? 1.5 : 1)], ['port', by.port, (lean.port || 1) * 0.9]];
     while (left-- > 0) {
       const price = g.ecoLevel(p);
-      // a great project instead, once it pays back sooner than one more level (src/04i_invest.js): it saves for it, not for ever
-      const big = by.city.length && by.fab.length ? g.invBest(p) : null;
-      if (big && big.mins < g.levelMins(p) * P_.inv) {
-        if (p.gold - this.armsG >= big.cost) { if (!g.invest(p, big.id)) continue; } else if (big.cost - (p.gold - this.armsG) < inc * P_.invSave) break;
-      }
       if (p.gold - this.armsG - price * (min < 4 ? 0 : 0.1) < price) break;
       let k = null, ks = Infinity;
       for (const w of want) if (!(this.skip[w[0]] > T)) { const s = (lv(w[1]) + 0.5) / w[2]; if (s < ks) { ks = s; k = w; } }
@@ -264,7 +258,7 @@
     if (sea.length && g.berths(p) > 0) {
       this.fitOut(ships);
       const ship = function (k, cls, n, tech) { if (!tech || g.has(p, tech)) add(k, n, g.ecoCost(p, UT.WARSHIP, cls), function () { return !!g.build(p, UT.WARSHIP, r.pick(sea).water, cls); }); };
-      ship('dest', 0, ships[0]); if (ships[0] > 1 && !ships[5] && g.has(p, 'auf2')) ship('eye', 5, 0); if (ships[0]) { ship('battle', 1, ships[1] * 1.5); ship('sub', 2, ships[2] * 1.3, 'ub1'); ship('carrier', 3, ships[3] * 2, 'traeger'); }
+      ship('dest', this.dest, ships[0]); if (ships[0] > 1 && !ships[5] && g.has(p, 'auf2')) ship('eye', 5, 0); if (ships[0]) { ship('battle', 1, ships[1] * 1.5); ship('sub', 2, ships[2] * 1.3, 'ub1'); ship('carrier', 3, ships[3] * 2, 'traeger'); }
     }
     opt.sort(function (a, b) { return b.s - a.s || (a.k < b.k ? -1 : 1); });
     let n = 0;
@@ -313,14 +307,12 @@
     if (n.tank > 5) { set('wehr', 5); set('artil', 6); }
     return o;
   };
-  // how its next ships are fitted out: against planes first, one in three against submarines, the rest against the coast
+  // which destroyer it builds next: against planes if it needs that, else the normal one
   A.fitOut = function (ships) {
     const g = this.g, p = this.p, n = g.threat(p), have = {}; let c = 0;
     for (const u of p.units) if (u.type === UT.WARSHIP && !u.cls) { have[u.fit || ''] = (have[u.fit || ''] || 0) + 1; c++; }
-    const can = function (f) { return g.fitWhy(p, 0, f) === ''; }, few = function (f, part) { return can(f) && (have[f] || 0) < Math.max(1, c * part); };
-    let f = ''; if ((n.planes > 2 || ships[3]) && few('luft', 0.34)) f = 'luft';   // (29.12.2026: the normal one has U-Jagd and land missiles once researched)
-    if (((p.fitN && p.fitN[0]) || '') !== f) g.setFit(p, 0, 0, f);
-    const b = ships[1] % 2 && g.fitWhy(p, 1, 'land') === '' ? 'land' : ''; if (((p.fitN && p.fitN[1]) || '') !== b) g.setFit(p, 0, 1, b);
+    const few = function (f, part) { return g.has(p, 'Laegis1') && (have[f] || 0) < Math.max(1, c * part); };
+    this.dest = (n.planes > 2 || ships[3]) && few('luft', 0.34) ? 4 : 0;
   };
   // ---------- pressure, the war economy, help against the giant ----------
   A.press = function () {
@@ -336,7 +328,7 @@
     const other = p.inc.find(function (a) { return a.active && a.a.type !== PT.BOT; });
     for (const q of wars) {
       if (!((p.tireN || 0) > 35 || (other && other.a !== q)) || !(q.will > 45) || g.pressOf(p, q)[0] < G.HANDEL.press.free) continue;
-      let good = 'gold'; if (p.fl) for (const k of ['oel', 'stahl', 'elek']) if (p.fl['u' + k] > p.fl[k] * 1.3 + 5000 * W_.unit && !g.wantWhy(p, q, k, true)) good = k;
+      let good = 'gold'; if (p.fl) for (const k of g.chips() ? ['oel', 'elek', 'stahl'] : ['oel', 'stahl']) if (p.fl['u' + k] > p.fl[k] * 1.3 + 5000 * W_.unit && !g.wantWhy(p, q, k, true)) good = k;
       if (!g.wantWhy(p, q, good, true)) { g.demand(p, q, good, true); break; }
     }
     // attacked by a stronger one, or at war with the giant: it calls the world to sanctions
@@ -348,18 +340,15 @@
       g.send(p, q, 'gold', P_.gift); break;
     }
   };
-  // ---------- the fleet closes the enemy's ports ----------
+  // ---------- the fleet cuts the enemy's sea lanes ----------
   const fleet0 = A.fleet;
   A.fleet = function () {
     const g = this.g, p = this.p, T = g.ticks;
     if (g.eco && p.cnt[UT.WARSHIP] > 0 && T >= (this.blockAt || 0)) {
       this.blockAt = T + P_.block;
-      let best = null, bs = 0; const mine = p.units.filter(function (u) { return u.type === UT.WARSHIP && u.active; });
-      for (const q of g.warsOf(p)) if (q.type !== PT.BOT && q.cnt[UT.PORT] > 0 && mine.length >= 2 && mine.length >= q.cnt[UT.WARSHIP] * 0.8) { const s = q.cnt[UT.PORT] / (1 + q.cnt[UT.WARSHIP]); if (s > bs) { bs = s; best = q; } }
-      if (best) { if (this.blockQ !== best.id || !mine.some(function (u) { return u.block; })) g.blockade(p, best); this.blockQ = best.id; }
-      else if (this.blockQ) { this.blockQ = 0; for (const u of mine) if (u.block) u.block = 0; }
-      // too few for his ports: then his merchants out at sea (src/04h_handel.js, hunt)
-      if (!best) { let q = null; for (const o of g.warsOf(p)) if (o.type !== PT.BOT && o.cnt[UT.PORT] > 0 && (!q || (o.income || 0) > (q.income || 0))) q = o; if (q) g.hunt(p, q); }
+      // the richest enemy that lives from the sea: its merchants (src/04h_handel.js, hunt)
+      let q = null; for (const o of g.warsOf(p)) if (o.type !== PT.BOT && o.cnt[UT.PORT] > 0 && (!q || (o.income || 0) > (q.income || 0))) q = o;
+      if (q) g.hunt(p, q);
     }
     return fleet0.call(this);
   };
@@ -367,7 +356,7 @@
   A.deals = function () {
     const g = this.g, p = this.p, f = p.fl;
     if (!f) return;
-    for (const k of ['oel', 'stahl', 'elek']) {
+    for (const k of g.chips() ? ['oel', 'elek', 'stahl'] : ['oel', 'stahl']) {
       if (f['u' + k] < f[k] * 1.3 + 5000 * W_.unit) continue;
       let best = null, bs = 0;
       for (const q of g.players) {

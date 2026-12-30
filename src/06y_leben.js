@@ -1,6 +1,6 @@
 // Pixel version, «Rework»: life on the map (26.12.2026, Lenno: «more animations, not always the same ones, only when
 // near, with a soft transition, and each must make sense»). What is shown says something about the place: a hurt town
-// has its fire brigade out, every kind of factory works in its own way, a blockaded port stands still,
+// has its fire brigade out, every kind of factory works in its own way, 
 // a flak battery is loaded again after it has fired. No birds, no small soldiers and guns at the front (Lenno, 26.12.2026).
 // Only looks: everything comes from the clock and the numbers of the place, nothing is written into the game.
 // Called by src/06p_rework.js (`moving`) for a place. Nothing here
@@ -66,13 +66,12 @@
     H.T('fire', q[0], q[1], q[2], 16); blue(ctx, H, q[0], q[1], t); for (let i = 0; i < 12; i++) { const v = (t * 1.7 + i / 12) % 1, u1 = 4 * v * (1 - v); H.dot(q[0] + nx * (3 + (d - 4) * v) + (rnd(i, 1) - 0.5) * 3 * v, q[1] + ny * (3 + (d - 4) * v) - u1 * 4 + (rnd(i, 2) - 0.5) * 3 * v, i % 3 ? '#bfe9ff' : '#ffffff', 1.3); }
   }
   function port(ctx, g, u, M, H, t, id) {
-    const C = M.cranes && M.cranes[0], shut = u.shut > 0;
-    if (C) {   // fork-lifts between the crane and the stacks; at a closed port they stand
+    const C = M.cranes && M.cranes[0];
+    if (C) {   // fork-lifts between the crane and the stacks
       const q = C[1] + 4, x0 = M.cranes[M.cranes.length - 1][0] + 12, l = 34;
-      for (let i = 0; i < Math.min(2, M.cranes.length); i++) { const k = shut ? 0.2 + i * 0.3 : (t / (9 + i * 2.3) + i * 0.4 + rnd(id, i)) % 1, go = k < 0.5, e = ease(go ? k * 2 : 2 - k * 2), y = q - 15 - i * 5; H.T('fork', x0 - 6 - l * e, y, go ? Math.PI : 0, 16, go ? 1 : 0); }
-      if (shut) for (let i = 0; i < 3; i++) if (Math.floor(t * 1.4) % 2) H.dot(x0 - 20 + i * 14, q - 1, '#ff4a36', 2);
+      for (let i = 0; i < Math.min(2, M.cranes.length); i++) { const k = (t / (9 + i * 2.3) + i * 0.4 + rnd(id, i)) % 1, go = k < 0.5, e = ease(go ? k * 2 : 2 - k * 2), y = q - 15 - i * 5; H.T('fork', x0 - 6 - l * e, y, go ? Math.PI : 0, 16, go ? 1 : 0); }
       // a tug goes round in the harbour
-      const F = M.freight; if (F && !shut) { const a = t / 9 + id, r = 9, x = F[0] - F[2] / 2 - 16 + Math.cos(a) * r, y = F[1] + 20 + Math.sin(a) * r * 0.7; for (let i = 1; i < 5; i++) soft(ctx, 'foam', H.X(x + Math.sin(a) * i * 3.4, y - Math.cos(a) * i * 2.4), H.Y(x + Math.sin(a) * i * 3.4, y - Math.cos(a) * i * 2.4), (1.6 + i * 0.7) * H.U, 0.3 - i * 0.05); H.T('tug', x, y, a + Math.PI / 2, 32, undefined, false, 0.7); }
+      const F = M.freight; if (F) { const a = t / 9 + id, r = 9, x = F[0] - F[2] / 2 - 16 + Math.cos(a) * r, y = F[1] + 20 + Math.sin(a) * r * 0.7; for (let i = 1; i < 5; i++) soft(ctx, 'foam', H.X(x + Math.sin(a) * i * 3.4, y - Math.cos(a) * i * 2.4), H.Y(x + Math.sin(a) * i * 3.4, y - Math.cos(a) * i * 2.4), (1.6 + i * 0.7) * H.U, 0.3 - i * 0.05); H.T('tug', x, y, a + Math.PI / 2, 32, undefined, false, 0.7); }
     }
   }
   // what a factory sells is what leaves its gate; its yard shows how it is made

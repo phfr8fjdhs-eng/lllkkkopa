@@ -38,21 +38,8 @@ $$P = 4{,}5\,\text{Mio}\cdot\left(1+x+0{,}06\,x^2\right)$$
 - **Eroberte Gebäude** behalten ein Drittel ihrer Stufen und stehen 3 Minuten still.
 - **Land** gibt nur noch 35 % des alten Platzes für Truppen. Eine Stadtstufe gibt 90 000, eine Fabrikstufe in einem Nahrungsgebiet 40 000.
 
-## Investitionen (`src/04i_invest.js`, `src/07i_invest.js`, Zahlen `G.INV`, `G.INVEST`)
-Fenster «Wirtschaft», Seite «Investieren» (oder der Hammer in der Leiste). Vier Linien mit je fünf Projekten, eines nach dem anderen, jedes einmal. Ein Projekt vermehrt, was das Land schon hat. Darum lohnt es sich umso mehr, je grösser die Wirtschaft ist, und das Einkommen biegt sich nach oben, ohne Uhr.
-
-| Linie | Wirkt auf | Projekte (Preis eines mittleren Landes) |
-| --- | --- | --- |
-| Finanzen | Steuern aus Städten | Nationalbank 30 Mio, Börse 220 Mio, Finanzplatz 0,8 Mrd, Staatsfonds 2,5 Mrd, Weltbank 9 Mrd |
-| Energie | Fabriken und Güter | Kohlekraftwerk 40 Mio, Staudamm 280 Mio, Windpark auf See 1 Mrd, Kernkraftwerk 4 Mrd, Fusionsreaktor 15 Mrd |
-| Verkehr | Häfen und Frachtflüge | Autobahnen 35 Mio, Containerhafen 250 Mio, Grossflughafen 0,9 Mrd, Kanal 3 Mrd, Magnetbahn 10 Mrd |
-| Technik | alles ein wenig, Forschung 10 % billiger pro Projekt | Universitäten 50 Mio, Forschungspark 320 Mio, Satelliten 1 Mrd, Chipfabrik 4 Mrd, KI-Rechenzentrum 14 Mrd |
-
-- Die Schritte einer Linie bringen 40, 60, 90, 130 und 180 % mehr (Technik 8 bis 35 % auf alles). Sie bauen 45 bis 150 Sekunden.
-- Grosse Länder zahlen mehr (bis das 2,5-Fache). Jedes Land, das ein Projekt schon hat, macht es für die andern 5 % billiger, höchstens 55 %: Wer hinten liegt, holt so auf.
-- Die Seite zeigt zu jedem Projekt, was es dir jetzt bringt und nach wie vielen Minuten es bezahlt ist. Seite «Finanzen»: die Kurve deines Einkommens.
-- **Erst aufbauen, dann Krieg:** Eine Nation beginnt eigene Kriege erst, wenn ihre Wirtschaft so weit ist wie sonst etwa bei Minute 9 bis 20, jede hat ihre eigene Marke (`ripe`, `G.AI_WELT.bold`). Vorher nimmt sie Bots und wehrt sich. Gemessen bei Minute 8: vorher 35 Reiche im Krieg, jetzt 0 bis 4. Schuld waren vor allem Landungen mit Booten, die jede Regel umgingen.
-- Nationen legen für Forschung ein Viertel der Einnahmen zur Seite (`S_.nat`), für Waffen 10 bis 45 %, und sparen auf ein Projekt, wenn es schneller zurückzahlt als zwei Stufen.
+## Investitionen: seit dem 30.12.2026 weg
+Was die zwanzig Projekte brachten, steckt jetzt in den Forschungslinien der Wirtschaft (`S_.grow`, `growOf`, `fabMul`, `seaMul`, `ecoMul` in `src/04e_stufen.js`). Es gibt keinen eigenen Topf und keine eigene Seite mehr.
 
 ### Preise und echte Vorbilder
 | Im Spiel | Preis | In echt |
@@ -65,7 +52,7 @@ Fenster «Wirtschaft», Seite «Investieren» (oder der Hammer in der Leiste). V
 | Flugabwehr | 40 Mio, jede Stufe 10 Mio | Iron Dome 50 bis 100, NASAMS 250 bis 350 Mio [3] |
 | Raketenabwehr | 800 Mio, ein Schuss 14 Mio | THAAD 1,5 bis 2 Mrd, ein Schuss 12 bis 15 Mio [3] |
 | Flugzeugträger | 1,5, 6, 13 Mrd | aus dem Kopf, nicht nachgeschlagen |
-| Panzer, Schlachtschiffe, U-Boote, Raketen, Investitionen | siehe `S_.mk`, `G.WELT.arms` | aus dem Kopf, der Grössenordnung nach |
+| Panzer, Schlachtschiffe, U-Boote, Raketen | siehe `S_.mk`, `G.WELT.arms` | aus dem Kopf, der Grössenordnung nach |
 
 [1] [247wallst, teuerste Flugzeuge](https://247wallst.com/military/2025/10/11/the-most-expensive-aircraft-in-the-us-air-force-2/), [2] [F-35, Air & Space Forces](https://www.airandspaceforces.com/what-an-f-35-costs-right-now-variants-2026/), [3] [Kosten der Flugabwehr](https://norskluftvern.com/2026/01/03/air-defense-systems-cost-database-acquisition-interceptor-and-lifecycle-costs/), [4] [CBO, Schiffbau 2025](https://www.cbo.gov/system/files/2025-01/60873-shipbuilding-outlook.pdf). Aus Victoria 3 übernommen: keine Obergrenzen, sondern Lohnt-es-sich als Bremse.
 
@@ -79,8 +66,10 @@ Seit dem 27.12.2026 gibt es nur noch vier Dinge (Lenno: «es soll stahl öl gold
 | Öl | Ölfeld | Unterhalt von Schiffen, Flugzeugen und Panzern |
 | Stahl | Stahlwerk | Schiffe, Panzer, Technik |
 | Gold | Mine | ist sofort Geld |
-| Technik | Technikwerk, das mit Stahl und Gold verbunden ist | Flugzeuge, Raketen, Flugabwehr |
+| Chips (bis 29.12.2026 «Technik») | Chipwerk, das Stahl und Gold an der Bahn oder nah dabei hat | Flugzeuge, Raketen, Flugabwehr |
 | Güter | jede Fabrik ohne Gebiet | nur zum Verkaufen |
+
+**Chips (30.12.2026):** gezählt in Stück, eines ist 5 Mio wert. Was x Millionen kostet, braucht etwa 0,4 · x^0,6 Stück, höchstens die Hälfte des Preises. Am Anfang liegen 10 da, das Lager fasst 200. Alles dazu steht nur auf der Seite «Chips», und nur wenn der Schalter «Chips» der Startseite an ist. Gute Orte: Stahl und Gold nah beieinander (`chipSpots`). Öl ist seit demselben Tag seltener, und Öl und Chips können auf dem Weltmarkt drei- und viermal so teuer werden (`G.WELT.range`).
 
 ### Vorrat: Öl ist Unterhalt, Stahl und Technik sind Material (28.12.2026, `src/04k_vorrat.js`, Szene 336)
 Lenno: «man sollte überhaupt Öl brauchen, damit man unterhalten kann, man hat so Minimum-Bedarf, aber mehr Schiffe, Flugzeuge, dann braucht man, immer wenn die fliegen; wenn man kein Öl mehr hat, bleiben Schiffe liegen; Stahl braucht man einfach für die Herstellung, nicht so ein komischer Buff». Die Boni und Abzüge der ersten Fassung (schneller, langsamer, billiger) sind darum weg.
@@ -177,6 +166,26 @@ Lenno nahm die Abfangjäger testweise raus. Zurückholen: `G.JAGD = true` (`src/
 - **U-Boote:** Wer einen Marschflugkörper oder eine Atomrakete abschiesst, wird dadurch nicht mehr gesehen (nur nach einem Torpedo). Von dort, wo sie schiessen, reichen sie etwa zehnmal so weit wie die Rakete eines Jets. Preis 200 statt 150 Mio, Öl auf See nur 30 % (`oilSub`).
 - **Gemessen** (`test/waffen.js`): Tarnbomber gegen eine Flugabwehr kommt zu 100 % durch, mit Satellit und Radar zu 0 %, mit einem F-47 auf Patrouille zu 0 %.
 
+### Flugabwehr, Radar und Tarnung (30.12.2026, `src/04m_luft.js`, Zahlen `G.LUFT`, Szenen 351 und 352)
+**Munition.** Jede Stellung hat ein Magazin (`magMax`): Flugabwehr 5 + 2 pro Stufe, Raketenabwehr 2 + 1 pro Stufe, Kanone 24 + 5 pro Stufe. Ein Schuss kostet eine Rakete, sie kommen einzeln wieder (voll nach 90, 150 und 45 s). Leer schiesst sie erst wieder, wenn ein Drittel da ist (`dryT`). Dicht nebeneinander laden sie langsamer. Ein Treffer auf die Stellung kostet 40 % des Magazins.
+**Überlasten.** Sie führt nur wenige Raketen zugleich (`guides`: 2, alle 3 Stufen eine mehr) und schiesst eine nach der anderen. Was einer Rakete entkommt, ist 4 s lang nicht mehr im Visier.
+**Treffen** (`hitOdds`): pro Rakete 42 bis 80 %, je nach Ziel; weniger gegen neuere Modelle, tief fliegende und Hyperschall-Raketen, mehr mit Forschung und Radar.
+
+| Es kommen durch, Flugabwehr Stufe 5 | Anteil |
+| --- | --- |
+| 1 Bomber B-47 | 33 % |
+| 12 Bomber | 48 % |
+| 1 Marschflugkörper | 33 % |
+| 10 Marschflugkörper | 81 % |
+| 6 Bomber gegen drei Stellungen | 29 % |
+| 1 Atombombe, Raketenabwehr Stufe 5 | 8 % |
+
+(`test/luft.js`, je 12 Versuche)
+
+**Sehen** (`ecoSeen`, `stealthLeft`): Tarnung des Flugzeugs (`planeEye`) minus 1 und die Stufe von «Aufklärung», wenn die Stellung in einem Radarkreis steht; geortet zählt sie halb. Pro übrigem Punkt sieht sie es 10 % später, ab 7,5 gar nicht. Tarnung: F-4 1, F-16 2, F-15E 1, F-22 7, F-47 9, Bomber 0 bis 4, F-117 7, B-2 8, B-21 9. Dieselbe Regel sagt, welche fremden Flugzeuge man auf der Karte sieht (`fogBomb`).
+**Anzeige:** Balken unter der Stellung, wenn sie nicht voll ist oder man zielt; «leer, 12 s»; im Fenster der Stellung Magazin und Liste «Gut, Erst nah, Gar nicht»; beim Zielen «Kommt durch: etwa 40 %» (`passOdds`, eine Schätzung).
+**Bomben unter Flugzeugen:** `nukeField`, `G.carries`. Der B-21 wirft keine Gratis-Atombombe mehr.
+
 ### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szenen 315 und 317)
 Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht». Zahlen in `G.WAFFEN.jet`, `dog`, `cap`.
 
@@ -218,7 +227,7 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 70 Meter am Tag voran ([CSIS](https://www.csis.org/analysis/russias-battlefield-woes-ukraine), nur die Zusammenfassung gelesen), im offenen Land viel schneller. Im Spiel ist der Unterschied kleiner, damit ein Reich zu besiegen bleibt.
 
 ### Abwehr am Boden (27.12.2026, `src/04j_abwehr.js`, Zahlen `G.ABWEHR`, Szene 330)
-- **Streubomben:** zwei Jäger werfen sie auf Truppen an der Front, nur bis zur halben Reichweite des Flugplatzes. Gebäude bleiben ganz.
+- **Streubomben:** ein Bomber trägt eine grosse Ladung in voller Reichweite, sonst werfen zwei Jets eine kleine, nur bis zur halben Reichweite des Flugplatzes. Sie wirken stärker, wo Truppen dicht stehen. Ein Gebäude verliert höchstens eine Stufe (35 %), nie die letzte.
 - **Bomber** legen über Truppen eine Reihe von fünf Bomben.
 - **Versorgung treffen:** siehe «Die drei Angriffe».
 - **Keile:** ein Gegenangriff nimmt höchstens die Hälfte eines Keils.
@@ -236,10 +245,12 @@ Lenno: «Man überlegt sich, ob man einen Krieg macht, weil alles extrem teuer i
 ## Handel, Druck und Preis des Krieges (`src/04h_handel.js`, Zahlen `G.HANDEL`, Plan 8, Schritt 4)
 Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder «Druck machen» (`src/07h_handel.js`).
 - **Schicken** (Befehl `send`): Gold, Öl, Stahl, Technik, Panzer, A-10 an jeden, mit dem kein Krieg und kein Handelsstopp ist; Jäger und Bomber über «Verlegen». Wer etwas bekommt, mag dich lieber (10 bis 60 Punkte, je nach Wert), seine Feinde nicht.
-- **Blockade** (`blockTick`): Stehen feindliche Kriegsschiffe vor einem Hafen (26 Felder × S, mindestens 12) und sind sie stärker als die eigenen dort, ist er zu (`u.shut`): keine Handelsschiffe, kein Geld. «Feindlich» heisst Krieg oder ein eigener Handelsstopp. Sind alle Häfen zu, kommen Verträge nur noch von Nachbarn durch, und der Weltmarkt ist 60 % teurer. «Häfen blockieren» (`block`) schickt die nächsten freien Schiffe hin, sie bleiben still stehen.
+- **Blockade eines Hafens:** seit dem 30.12.2026 weg (fühlte sich fehlerhaft an). Es bleibt «Seewege sperren».
+- **Anfragen** (`askDeal`, Befehl `deal`): Man fragt ein Land selbst, kaufen oder verkaufen, auf Wunsch ein Viertel mehr. `dealHard` sagt, was gar nicht geht (Krieg, kein Weg), `dealMind`, ob es will. Die Antwort kommt nach 2 bis 4 Sekunden (`askTick`), ein Mensch entscheidet per Klick (`dealans`).
+- **Fracht** fährt in echten Frachtern oder Flugzeugen; wer sie kapert, hat die Ladung.
 - **Seewege sperren** (`hunt`, nur im Krieg): freie Zerstörer und U-Boote legen sich dorthin, wo die meisten Frachter von und zu seinen Häfen durchfahren, und kapern sie. Fährt gerade keiner, warten sie vor den Häfen. Nationen machen das, wenn ihre Flotte für eine Blockade zu klein ist.
 - **Sanktionen** (`sanction`, Zahlen `H_.sank`): Man ruft die Welt auf, nicht mehr mit einem Land zu handeln, höchstens alle 3 Minuten. Es machen mit: Verbündete, seine Feinde, wer dich deutlich lieber mag als ihn, und gegen ein sehr grosses Reich alle, die nicht seine Freunde sind. Sie halten sich 8 Minuten daran. Es zählt nicht, wie viele es sind, sondern welchen Anteil der Weltwirtschaft sie haben (`q.sanK`): machen alle mit, kauft das Land 80 % teurer ein, verkauft 40 % billiger und hat 45 mehr Druck.
-- **Druck** (`pressOf`, 0 bis 100): verlorener Wille (halb), Bomben (Anteil der zerstörten Stufen, höchstens 45, alle 10 s 3 % weniger), Blockade (höchstens 25), grössere Armee (höchstens 20). Ab 30 verkauft das Land wieder Öl, Stahl oder Technik, ab 55 liefert es zehn Minuten lang umsonst oder zahlt 15 % seiner Einnahmen. Damit ist der Krieg zwischen beiden vorbei. Einen Menschen kann man nur fragen.
+- **Druck** (`pressOf`, 0 bis 100): verlorener Wille (halb), Bomben (Anteil der zerstörten Stufen, höchstens 45, alle 10 s 3 % weniger), versenkte und gekaperte Frachter, grössere Armee (höchstens 20). Ab 30 verkauft das Land wieder Öl, Stahl oder Technik, ab 55 liefert es zehn Minuten lang umsonst oder zahlt 15 % seiner Einnahmen. Damit ist der Krieg zwischen beiden vorbei. Einen Menschen kann man nur fragen.
 - **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten). Angriffe kosten nur Gold, keinen Stahl (seit 28.12.2026). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
 - **Reparieren:** von selbst für Gold (40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte); wer es ausschaltet (`p.autoRep` 0), klickt (`u.repWait`). Eine Stadt fällt unter konventionellen Treffern nie ganz, eine Stufe bleibt, und jede verlorene Stufe kostet Menschen (`cityDead`, 29.12.2026). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
 - **Preise der Raketen:** Kurzstrecke 30 bis 60 Mio, Atombombe 2 Mrd, Wasserstoffbombe 6 Mrd, MIRV 25 Mrd (`G.WELT.arms`).
@@ -280,7 +291,7 @@ Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
 - Besitzt ein Reich mehr als 10 % der Welt, gehen die Nachbarn gemeinsam gegen es los (`giant`).
 
 ## Bedienung
-Leiste oben: Einkommen, Vorräte, Panzer, Flugzeuge, Verträge. Ein Klick öffnet das Fenster mit den Seiten Finanzen, Investieren, Güter, Handel, Armee, Hangar und Krieg. Ein Klick auf Fabrik, Flugplatz oder Hafen zeigt, was man dort wählen, kaufen und umrüsten kann. Shift + B zeigt, welches Gut auf Zügen, Schiffen und Flugzeugen unterwegs ist. Beim Bauen einer Fabrik sieht man die Kreise der Gebiete.
+Leiste oben: Einkommen, Vorräte, Panzer, Flugzeuge, Verträge. Ein Klick öffnet das Fenster mit den Seiten Finanzen, Güter, Chips, Handel, Armee, Hangar und Krieg. Ein Klick auf Fabrik, Flugplatz oder Hafen zeigt, was man dort wählen, kaufen und umrüsten kann. Shift + B zeigt, welches Gut auf Zügen, Schiffen und Flugzeugen unterwegs ist. Beim Bauen einer Fabrik sieht man die Kreise der Gebiete.
 
 ## Gemessen
 Siehe `aenderungen.md` (Eintrag vom 26.12.2026), mit `node --max-old-space-size=4096 test/land.js 60 <startwert>`. Regeln: `node test/welt.js`.

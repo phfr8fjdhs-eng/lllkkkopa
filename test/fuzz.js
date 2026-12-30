@@ -7,7 +7,7 @@
 //   node test/fuzz.js lang 6000 11            one mode (klassisch, grenzen, lang), ticks, seed
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const ALL = ['klassisch', 'grenzen', 'lang', 'rework', 'welt'];   // klassisch fights as «Grenzland» (the default)
 const which = process.argv[2] && process.argv[2] !== 'alle' ? [process.argv[2]] : ALL;
@@ -37,7 +37,7 @@ function run(mode) {
   const J = () => junk[rnd(junk.length)];
   const kinds = ['strike', 'feed', 'ship', 'dock', 'folge', 'build', 'salvo', 'peace', 'spy', 'host', 'uni', 'fund', 'research', 'resstop', 'queue', 'unqueue', 'techoffer', 'techtake',
     'evac', 'shelter', 'up', 'mesh', 'even', 'ret', 'bret', 'ally', 'ans', 'renew', 'break', 'don', 'emb', 'nonsense'];
-  if (ECO) for (const k of ['tank', 'pbuy', 'pmove', 'deal', 'dealans', 'dealend', 'refit', 'prod', 'pbuy', 'deal', 'refit', 'prod', 'mkt', 'fit']) kinds.push(k);
+  if (ECO) for (const k of ['tank', 'pbuy', 'pmove', 'deal', 'dealans', 'dealend', 'refit', 'prod', 'pbuy', 'deal', 'refit', 'prod', 'mkt']) kinds.push(k);
   const types = Object.keys(UT).map((k) => UT[k]);
   let orders = 0, asked = 0;
   for (let i = 0; i < TICKS; i++) {
