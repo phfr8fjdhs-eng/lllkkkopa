@@ -64,7 +64,9 @@ class Boden:
         r = (1 - glatt(.004, .012, np.abs(R - .5))) * glatt(.5, .6, b.n('H', sl, 9)); col = col * (1 - .42 * r)[..., None]; return col, h - .3 * r
     def erde(b, sl, c=0x7b6a4a):
         G, H, M, F = (b.n(q, sl, 4) for q in 'GHMF'); t = np.clip((G - .5) * 1.3 + (M - .5) * .5 + .5, 0, 1)[..., None]; col = rgb(c) * (.74 + .4 * t) * (1 + (F - .5) * .3)[..., None]
-        g = (glatt(.6, .74, b.n('H', sl, 12)) * glatt(.42, .6, b.n('M', sl, 7)))[..., None] * .8; col = col * (1 - g) + rgb(0x626b39) * (.85 + .3 * F[..., None]) * g; return col, (M - .5) * .5 + (F - .5) * .25
+        g = (glatt(.6, .74, b.n('H', sl, 12)) * glatt(.42, .6, b.n('M', sl, 7)))[..., None] * .8; col = col * (1 - g) + rgb(0x626b39) * (.85 + .3 * F[..., None]) * g
+        if b.k.rec and b.k.rec['kind'] != 'city': col = col * np.array([.82, .77, .66], np.float32)   # as deep as the soil of the landscape
+        return col, (M - .5) * .5 + (F - .5) * .25
     def gras(b, sl, c=0x5a6a30):
         G, M, F = (b.n(q, sl, 6) for q in 'GMF'); col = rgb(c) * (1 + (G - .5) * .5)[..., None] * (1 + (F - .5) * .75 + (M - .5) * .45)[..., None]
         d = glatt(.58, .78, b.n('H', sl, 11))[..., None] * .55; return col * (1 - d) + rgb(0x857a4a) * (.8 + .4 * F[..., None]) * d, (F - .5) * .9 + (M - .5) * .5
@@ -185,7 +187,7 @@ class Boden:
         # the land beyond the rim: trodden soil and grass that thin out
         S = np.clip(b.A, 0, 1); t = np.clip(weich(np.maximum(S, (z > .5) * .8), 5 * RES) * 2, 0, 1) if S.max() > 0 else S; o = glatt(.34, 1.05, t + (M - .5) * 1.1 + (H - .5) * .9) * .86 * (t > .04)
         if b.nass is not None: o = o * b.nass
-        g = glatt(.42, .6, H * .6 + M * .4)[..., None]; c = {1: (0xa88f62, 0x8f7c54), 2: (0xb9bec4, 0x9aa0a4)}.get(k.typ, (0x7f7250, 0x67703c)); c = (rgb(c[0]) * (1 - g) + rgb(c[1]) * g) * (.72 + .56 * F)[..., None]
+        g = glatt(.42, .6, H * .6 + M * .4)[..., None]; c = {1: (0xa88f62, 0x8f7c54), 2: (0xb9bec4, 0x9aa0a4)}.get(k.typ, (0x5f5434, 0x4d5a28) if k.rec and k.rec['kind'] != 'city' else (0x7f7250, 0x67703c)); c = (rgb(c[0]) * (1 - g) + rgb(c[1]) * g) * (.72 + .56 * F)[..., None]
         An = S + o * (1 - S); w = (S / np.maximum(An, 1e-4))[..., None]; b.C = b.C * w + c * (1 - w); b.A = An
         b.bild(k); b.bueschel(k, R, S, t)
     def bild(b, k):
@@ -202,7 +204,7 @@ class Boden:
     def bueschel(b, k, R, S, t):             # tufts of grass and stones along the rim and round the feet of things
         rand = (t > .22) & (S < .6); 
         if b.nass is not None: rand &= b.nass > .6
-        q = np.argwhere(rand[::4, ::4]) * 4; far = [k.mat('halm%d' % i, c, rough=.9, var=.35, scale=.8, dirtk=.1) for i, c in enumerate({1: (0x7d7a45, 0x8f8650, 0x66693a), 2: (0x8d948c, 0xa9afa9, 0x6b7464)}.get(k.typ, (0x4f6128, 0x66713a, 0x827c46)))]
+        q = np.argwhere(rand[::4, ::4]) * 4; far = [k.mat('halm%d' % i, c, rough=.9, var=.35, scale=.8, dirtk=.1) for i, c in enumerate({1: (0x7d7a45, 0x8f8650, 0x66693a), 2: (0x8d948c, 0xa9afa9, 0x6b7464)}.get(k.typ, (0x43561f, 0x55642c, 0x716c3a)))]
         V = [[], [], []]; E = [[], [], []]; sv, se = [], []
         if not len(q): return
         for _ in range(min(900, len(q) // 9)):

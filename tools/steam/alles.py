@@ -15,7 +15,7 @@ def quellen():                        # the source of every part by its name: a 
         t = p.read_text(); h = hashlib.md5(t.encode()).hexdigest()
         for m in re.finditer(r'@(?:kern\.)?teil\(([^)]*)\)', t):
             for n in re.findall(r"['\"](\w+)['\"]", m.group(1)): q[n] = h
-        if p.stem.startswith('_'): q['_'] += h
+        if p.stem.startswith('_') or '@teil(' not in t: q['_'] += h   # (streu.py has no part of its own)
     return q
 def aufnehmen(b):
     r = subprocess.run(['node', str(D / 'aufnahme.js'), b['art'], str(b['s']), str(b['saat']), str(b['typ']), json.dumps(b['o'])], capture_output=True, text=True)

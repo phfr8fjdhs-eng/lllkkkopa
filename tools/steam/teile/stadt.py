@@ -418,7 +418,7 @@ def b_school(k, N, b, R, s):
         m = 48; r = h / 2; bahn = lambda q: rund(w - 2 * q, h - 2 * q, r, ox, oy, 11); N.deck('matt', 0x9a4a34, bahn(0), z + .06); [N.ring('matt', 0xc4bdb0, bahn(q), bahn(q + .12), z + .09, z + .09) for q in (.3, 1, 1.7)]; N.deck(BODEN[T], [0x40682a, 0x64742f, 0xcfd9e4][T], bahn(2.3), z + .1); T != 2 and spielfeld(N, ox, oy, w - h * .75, h - 5.4, z + .14, T, 6)
     ok = lambda X, Y: abs(X - ox) > w / 2 + 2 or abs(Y - oy) > h / 2 + 2
     baeume(N, R, b, int(b.w * b.h / 90), (1.8, 2.8), 2.8, lambda X, Y: ok(X, Y) and (X - b.x) * v > -a + 11 and (Y - b.y) * v > -e + 11)
-def parkplatz(N, R, x0, y0, w, h, z=.4):   # rows of bays with cars
+def parkplatz(N, R, x0, y0, w, h, z=.46):   # rows of bays with cars
     N.box('asphalt', 0x37383c, x0, y0, w, h, 0, z, .06); n = int(w / 2.7); m = max(1, int((h + 2) / 13))
     for j in range(2 * m if h > 11 else 1):
         y = y0 + (h * (j // 2 * 2 + 1) / (2 * m) + (-1 if j % 2 else 1) * (h / m / 2 - 2.8) if h > 11 else h - 2.8)
@@ -524,7 +524,7 @@ def feld(k, N, R, x, y, w, h):     # a field in rows
     for i in range(n): Y = y - h / 2 + h * (i + .5) / n; N.linie('gras', c[0], x - w / 2 + e[i][0], Y, x + w / 2 + e[i][1], Y, h / n * .62, .1, [.75, .4, .3, 1][art] + k0)
     R.random() < .5 and T == 0 and natur.hecke(k, x - w / 2, y - h / 2 - .8, x + w / 2, y - h / 2 - .8, .7, 1.6, R)
 def strassen(k, N, o, s, R):
-    T = k.typ; gross = s >= 4; asp = 0x343538; ha = asp if gross else (0x9a7c50 if T == 1 else 0x57554f if T == 0 else 0x4a4a4b); ne = (0xa08258 if T == 1 and s < 9 else asp if s >= 5 else 0x7d705c if T == 0 else 0x5a5856); (WU, wu, WV, wv), L = o['haupt'], o['neben']
+    T = k.typ; gross = s >= 4; asp = 0x4a4b4d; ha = asp if gross else (0x9a7c50 if T == 1 else 0x57554f if T == 0 else 0x4a4a4b); ne = (0xa08258 if T == 1 and s < 9 else asp if s >= 5 else 0x7d705c if T == 0 else 0x5a5856); (WU, wu, WV, wv), L = o['haupt'], o['neben']
     bord = [0x8d887c, 0xb39a70, 0x9a9da2][T]; fr = 'pflaster'; lagen = [(q, w) for q, w, _ in L]
     HA = ((WU, wu), (WV, wv)); E = []; S = []   # two blocks tell of the same street; and each layer lies above the last: faces in one plane would shade each other black
     for q, w in lagen:
@@ -576,6 +576,8 @@ def wall(N, R, q, w, g, frei, luecke=6.5):   # a bank of ploughed snow along one
             alt = P
 def mitte(A, B): return min(((A[i], A[i + 1]) for i in range(0, len(A), 2)), key=lambda p: min(math.hypot(p[0] - B[j], p[1] - B[j + 1]) for j in range(0, len(B), 2)))
 ROH = {'rect', 'disc', 'poly', 'line', 'ring', 'dash', 'conc', 'gable', 'hip', 'cone', 'chimney', 'truck', 'tank', 'pad', 'dome', 'road', 'flat'}
+def sparsam(k):                    # measured on stage 8: less than half the time of the usual settings, the difference is not to be seen
+    C = k.S.cycles; C.adaptive_threshold = .08; C.adaptive_min_samples = 8; C.max_bounces = 2; C.diffuse_bounces = 1; C.denoising_prefilter = 'FAST'; C.denoising_quality = 'BALANCED'
 @teil('plan:city')
 def stadt(k, rec):
     from kern import TEILE
@@ -588,7 +590,7 @@ def stadt(k, rec):
     for p in P:
         if p.get('blk') is None and p['part'] == 'rect' and isinstance(p['args'][4], dict) and p['args'][2] in (19, 21): a = p['args']; F.append((*welt(p, a[0] + a[2] / 2, a[1] + a[3] / 2), a[2] / 2 - 2, a[3] / 2 - 2, p['a'], p['b']))
     D, A = land(k, F, R, 13 if s < 2 else 19)
-    k.himmel = .6 + .03 * s
+    k.himmel = .62 + .055 * s; k.vorher = lambda: sparsam(k)
     # ---- blocks and what stands in them
     for i, (b, p) in BL.items():
         k.rahmen(p); k.blk, k.blkn = b.k, hsh(round(b.x / 9), round(b.y / 9), 3); q = random.Random(int(k.blkn * 1e6)); teile = [b]

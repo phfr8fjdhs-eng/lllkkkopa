@@ -17,7 +17,8 @@
 
 ## Einstellen
 - `G.Steam.guete` (`low`, `medium`, `high`, `auto`): `LEVELS`. Bei `auto` geht es eine Stufe zurück, wenn die Bilder beim Schieben weiter als 23 ms auseinander liegen. Ohne Grafikkarte steht das Wasser still.
-- Farbe der Länder: nah 5 % und ein Band an der Grenze, weit weg 56 %.
+- Farbe der Länder: nah 10 % und ein Band an der Grenze, weit weg 56 %. Die Linie läuft als Kurve durch die Stufen der Felder (gewichtete Umgebung von 3 Feldern) und endet an der Küste.
+- Prüfbilder auf der Erde: `node test/steamland.js <ordner> "alpen@1,4;nil@1"`, mit Nebel `NEBEL=1`. Am Schluss steht, wie viel ein Bild auf der Seite kostet.
 - `G.Steam.boden.info(x, y)`: Wasser, Fluss und Tiefe an einem Feld. Für Tests: `boden.zeit` hält das Wasser an, `boden.film = true` lässt es ohne Grafikkarte laufen.
 
 In der Steam-Seite malen die Orte (`06o_orte.js`) keinen eigenen Rasen, Wald, Strand und kein Wasser mehr; das kommt alles von hier.

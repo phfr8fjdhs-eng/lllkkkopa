@@ -110,8 +110,8 @@ void main(){
   bool dust=heat<0.; if(kd==13){ float wb=textureLod(uN,vU*.16+seed*.27+k*.05,2.).g*.6+textureLod(uN,vU*.42+seed*.61,2.).g*.4; r=min(.999,r*(.62+.85*wb)+smoothstep(.8,1.,r)*.4); } float dm=sqrt(max(0.,1.-r*r)); vec2 gr=vec2(hx-n.r,hy-n.r)/e*(dust?.2:.5)+(-vU/max(dm,.45))*(dust?.35:.62); vec3 no=normalize(vec3(-gr,1.15)); float li=dot(no,LI)*.5+.5; li*=li;
   float den=(1.-r)*1.7+(n.r-.55)*(dust?.75:1.1)+(n.g-.5)*(dust?1.3:1.35), er=mix(dust?.3:.2,1.25,pow(k,1.5)), a=smoothstep(er,er+(dust?.85:.42),den)*smoothstep(1.,mix(.05,.64,smoothstep(7.,34.,px)),r)*(1.-smoothstep(.66,1.,k))*smoothstep(0.,min(.07,.25*life),t)*al;
   if(a<.004) discard;
-  float T=heat*(1.-smoothstep(0.,.8,k)); vec3 sm=col*mix(dust?.72:.42,dust?1.28:1.75,li)*mix(dust?.9:.66,1.12,n.r);
-  vec3 em=vec3(0.); if(T>.01){ float lo=T*1.3+((.52-n.g)*1.5+(.6-n.r)*.6)*min(1.,T*1.5)-(1.-T)*.1-r*r*.3; em=fire(lo); sm*=1.-.55*min(1.,T); }
+  float T=heat*(1.-smoothstep(0.,.68,k)); vec3 sm=col*mix(dust?.72:.42,dust?1.28:1.75,li)*mix(dust?.9:.66,1.12,n.r);
+  vec3 em=vec3(0.); if(T>.01){ float lo=T*1.3+((.52-n.g)*1.5+(.6-n.r)*.6)*min(1.,T*1.5)-(1.-T)*.1-r*r*.3+(kd==13?(.5-r)*.5:0.); em=fire(lo)*smoothstep(.03,.5,T); sm*=1.-.55*min(1.,T); }
   o=vec4((sm+em)*a,a); return; }
  if(kd==1){ float g=max(0.,1.-r); g=g*g*(.35+.65*g)+vB.w*exp(-r*r*18.); float f=(1.-k); f*=f; if(heat>0.) f*=.75+.25*sin(t*47.+seed*9.); o=vec4(col*g*f*al,0.); return; }
  if(kd==2){ float x=vU.x*.5+.5,g=exp(-vU.y*vU.y*4.5)*x*x*smoothstep(1.,.93,x),f=1.-k*k; vec3 c=mix(col,vec3(1.5,1.35,1.1),smoothstep(.75,1.,x)*(1.-k)); if(heat<0.){ o=vec4(col,1.)*g*f*al; return; } o=vec4(c*g*f*al*2.2,0.); return; }
@@ -121,18 +121,18 @@ void main(){
  if(kd==14){ if(r>=1.) discard;                                    // a wall of dust and smoke that runs outwards behind a pressure wave: one ring of rolling billows, lit from within at first
   float a=atan(vU.y,vU.x)/6.28318+.5, rad=.06+.8*(1.-pow(1.-k,2.3))+(textureLod(uN,vec2(a*2.,seed*.31),3.).g-.5)*.16+(textureLod(uN,vec2(a*7.,seed*.67+k*.3),2.).g-.5)*.07, W=.1+.3*k, L=lodOf(2.1,px), H[3], e=2./px+.004, n1=0.;
   vec2 rd=vU/max(r,.001),td=vec2(-rd.y,rd.x); for(int i=0;i<3;i++){ float rr=r+(i==1?e:0.), aa=a+(i==2?e/max(r,.05)/6.28318:0.); float y=(rad-rr)/W; vec4 na=textureLod(uN,vec2(aa*8.,rr*2.1-t*.16+seed),L),nb=textureLod(uN,vec2(aa*19.,rr*5.-t*.3+seed*2.),L); float f=na.r*.62+nb.r*.38; if(i==0) n1=f*.75+na.g*.45; H[i]=f*.2+.3*sqrt(max(0.,1.-pow(clamp(y*1.7-.85,-1.,1.),2.))); }
-  float y=(rad-r)/W, g=smoothstep(0.,.16,y)*smoothstep(1.25,.15,y); g=smoothstep(.12+.75*k*k,.5+.75*k*k,n1*.8+g*.55-.18)*smoothstep(0.,.1,g); vec3 no=normalize(vec3(-(rd*(H[1]-H[0])+td*(H[2]-H[0]))/e*.8,1.));
-  float li=.28+.95*clamp(dot(no,LI),0.,1.); vec3 c=col*li*mix(.55,1.1,smoothstep(.3,.8,n1)); float gl=max(0.,1.-t/2.6)*heat; c+=vec3(1.7,.62,.16)*gl*(.25+.9*clamp(-dot(no.xy,rd),0.,1.));
-  o=vec4(c,1.)*g*al*(1.-smoothstep(.72,1.,k)); return; }
+  float y=(rad-r)/W, g=smoothstep(0.,.16,y)*smoothstep(1.25,.15,y); g=smoothstep(.06+.8*k,.62+.8*k,n1*.85+g*.6-.18)*smoothstep(0.,.35,g); vec3 no=normalize(vec3(-(rd*(H[1]-H[0])+td*(H[2]-H[0]))/e*mix(.6,.22,k),1.));
+  float li=.42+.75*clamp(dot(no,LI),0.,1.); vec3 c=col*li*mix(mix(.42,.72,min(1.,k*3.)),1.08,smoothstep(.35,.75,n1)); float gl=max(0.,1.-t/2.6)*heat; c+=vec3(1.7,.62,.16)*gl*(.25+.9*clamp(-dot(no.xy,rd),0.,1.));
+  o=vec4(c,1.)*g*al*(1.-smoothstep(.4,1.,k))*smoothstep(.0,.24,k); return; }
  if(kd==4){ float ca=floor((atan(vU.y,vU.x)/6.28318+.5)*7.+seed); if(r*(1.05+.9*fract(sin(ca*12.9+seed)*437.5))>1.) discard; float s=sin(rot+vU.x*.4); float f=1.-smoothstep(.8,1.,k); vec3 c=col*(.75+.35*s)*(vU.y<-.1?1.25:.8); if(heat>0.) c+=fire(heat*(1.-min(1.,t*1.1)))*.8; o=vec4(c,1.)*f*al; return; }
  if(kd==5){ float f=1.-smoothstep(.8,1.,k); float g=(1.-smoothstep(.5,1.,abs(vU.x)))*(1.-smoothstep(.5,1.,abs(vU.y))); o=vec4(.03,.03,.08,1.)*g*f*al/(1.+vL.x*.6); return; }
  if(kd==6){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.23+vec2(seed*.37,seed*.71),lodOf(.23,px)); float g=smoothstep(.04,.75,(1.-r)*1.25+(n.g-.5)*heat); g*=smoothstep(0.,.12,k)*(1.-smoothstep(.6,1.,k)); o=vec4(col,1.)*g*al; return; }
- if(kd==7){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.5+vec2(seed*.37,seed*.71),lodOf(.5,px)),n2=textureLod(uN,vU*.21+vec2(seed*.17,seed*.51)+t*.006,lodOf(.21,px)); float rad=heat>0.?smoothstep(.0,.4,1.-abs(r-.72)*1.8)*smoothstep(1.,.78,r):smoothstep(0.,.55,1.-r); float g=smoothstep(.15+.75*k,.42+.75*k,n.b*.62+n2.g*.55*rad+rad*.22-.18)*rad; o=vec4(col,1.)*g*al*(1.-smoothstep(.65,1.,k))*smoothstep(0.,.05,k); return; }
+ if(kd==7){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.5+vec2(seed*.37,seed*.71),lodOf(.5,px)),n2=textureLod(uN,vU*.21+vec2(seed*.17,seed*.51)+t*.006,lodOf(.21,px)); float ro=r+(n2.g-.5)*.42+(n2.r-.5)*.16, rad=(heat>0.?exp(-pow((ro-.6)/.2,2.)):smoothstep(0.,.75,1.-ro))*smoothstep(1.,.74,r); float g=smoothstep(.15+.75*k,.42+.75*k,n.b*.62+n2.g*.55*rad+rad*.22-.18)*rad; o=vec4(col,1.)*g*al*(1.-smoothstep(.65,1.,k))*smoothstep(0.,.05,k); return; }
  if(kd==8){                                                       // the cloud of an atom bomb, from right above: a ring of billows turning over
   float T=heat*(1.-smoothstep(.05,.62,k)), CX=1.22, a=atan(vU.y,vU.x), ta=a/6.28318+.5, wob=(textureLod(uN,vec2(ta*2.,seed*.3+k*.35),3.).r-.55)*.22+(textureLod(uN,vec2(ta*5.,seed*.7+k*.5),2.).r-.55)*.1; wob*=smoothstep(.12,.7,r);
   float roll=t*.085*(1.-.55*k), L=lodOf(.62,px); vec2 E=vec2(1.7/px+.004,0.); float H[3]; vec4 n0=vec4(0.); float ps=0.;
   for(int i=0;i<3;i++){ vec2 u=vU+(i==1?E.xy:i==2?E.yx:vec2(0.)); float q=length(u)*CX-wob, aa=atan(u.y,u.x)/6.28318+.5; float x=(q-.6)/.4, tube=sqrt(max(0.,1.-x*x)); float ph=acos(clamp(x,-1.,1.))/3.14159;   // 0 outside, 1 at the inner side
-   float in0=smoothstep(.52,.1,q); vec4 na=textureLod(uN,vec2(aa*3.,ph*.62+roll+seed*.13),L),nb=textureLod(uN,vec2(aa*7.,ph*1.3+roll*2.1+seed*.29),L+1.),nc=textureLod(uN,u*.42+seed*.11+roll*.15,L);
+   float in0=smoothstep(.6,.24,q); vec4 na=textureLod(uN,vec2(aa*3.,ph*.62+roll+seed*.13),L),nb=textureLod(uN,vec2(aa*7.,ph*1.3+roll*2.1+seed*.29),L+1.),nc=textureLod(uN,u*.42+seed*.11+roll*.15,L);
    float f=mix(na.r*.62+nb.r*.38,nc.r,in0); H[i]=mix(tube,.58,in0)*.42+f*.27; if(i==0){ n0=vec4(f,na.g,nc.r,na.a); ps=ph; } }
   float q=r*CX-wob, edge=1.-smoothstep(.93,1.02,q), er=smoothstep(.42,1.,k); float a1=edge*smoothstep(er*1.1-.35,er*1.1,n0.x*.45+textureLod(uN,vU*.31+seed*.4+k*.12,1.).g*.62+(1.-q)*.12)*(1.-smoothstep(.86,1.,k))*al;
   if(a1<.004&&T<.01) discard;
@@ -143,8 +143,8 @@ void main(){
   float b0=1.-smoothstep(.0,1.25,t); float ball=1.-smoothstep(.82,1.,r*1.16); vec3 hot=mix(vec3(3.4,1.5,.42),vec3(7.,6.2,5.),smoothstep(.55,0.,r)+b0*.5)*(.72+.5*n0.x);   // the ball of fire of the first second
   c=mix(c+em,hot,b0*b0); a1=mix(a1,max(a1,ball),b0); o=vec4(c*a1,a1); return; }
  if(kd==9){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.55+vec2(seed*.37,seed*.71),lodOf(.55,px)),n2=textureLod(uN,vU*.2+seed*.21,lodOf(.2,px)); float g=pow(n.a,5.)*smoothstep(0.,.7,(1.-r)*1.2+(n2.g-.5)*.8); o=vec4(fire((1.-k)*(.35+g*1.1))*g*al*(1.-k)*smoothstep(0.,.08,k),0.); return; }
- if(kd==10){ if(r>=1.) discard; float a=atan(vU.y,vU.x)/6.28318+.5, g1=textureLod(uN,vec2(a*3.,seed*.37),2.).r,g2=textureLod(uN,vec2(a*11.,seed*.71+r*.12),2.).r; float reach=(.1+.95*(g1*.95+g2*.45-.17))*(1.-pow(1.-min(1.,k*1.5),2.6)); float n=textureLod(uN,vec2(a*9.,r*.7-k*.35+seed),lodOf(.7,px)).r;   // earth or water thrown out all round
-  float in0=smoothstep(.05,.6,k)*.7*reach; float g=smoothstep(reach+.02,reach-.3,r)*smoothstep(in0-.3,in0+.1,r)*smoothstep(.1+.8*k,.65+.8*k,n+.2); float li=.7+.55*dot(normalize(vU+1e-4),LI.xy)*-1.*.6+.35*n; o=vec4(col*li,1.)*g*al*(1.-smoothstep(.5,1.,k)); return; }
+ if(kd==10){ if(r>=1.) discard; float a=atan(vU.y,vU.x)/6.28318+.5, g1=textureLod(uN,vec2(a*3.,seed*.37),2.).r,g2=textureLod(uN,vec2(a*11.,seed*.71+r*.12),2.).r; float reach=(.1+.95*(g1*.95+g2*.45-.17))*(1.-pow(1.-min(1.,k*1.5),2.6)); reach=reach/(1.+.35*reach*reach); float n=textureLod(uN,vec2(a*9.,r*.7-k*.35+seed),lodOf(.7,px)).r;   // earth or water thrown out all round
+  float in0=smoothstep(.05,.6,k)*.7*reach; float g=smoothstep(reach+.02,reach-.3,r)*smoothstep(in0-.3,in0+.1,r)*smoothstep(.1+.8*k,.65+.8*k,n+.2); float li=.7+.55*dot(normalize(vU+1e-4),LI.xy)*-1.*.6+.35*n; o=vec4(col*li,1.)*g*al*(1.-smoothstep(.5,1.,k))*smoothstep(1.,.8,r); return; }
  if(kd==12){                                                      // ash that comes down and drifts off, some of it still glowing
   if(r>=1.) discard; vec4 c=vec4(0.); for(int i=0;i<3;i++){ float g=26.+15.*float(i); vec2 u=vU*g+vec2(-t*(.32+.14*float(i)),-t*(.22+.1*float(i)))*g*.05+seed*float(i+3),id=floor(u),f=fract(u)-.5; vec2 h=fract(sin(vec2(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3))))*43758.5453); f+=(h-.5)*.55+.12*sin(t*(1.+h.yx*1.7)+h*40.); float w=.05+.05*h.x,e=max(.02,g/px); float d=smoothstep(w+e,w-e*.3,length(f*vec2(1.,1.5+sin(t*2.+h.y*30.))))*step(.45,h.y); if(h.x>.955) c+=vec4(vec3(2.2,.75,.15)*d,0.); else c+=vec4(vec3(.5,.47,.44)*(.6+.6*h.x),1.)*d*.75*(1.-c.a); }
   o=c*al*smoothstep(1.,.45,r)*smoothstep(0.,.15,k)*(1.-smoothstep(.6,1.,k)); return; }
@@ -219,6 +219,7 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
     let any = flashA > 0.004; F.live = 0;
     for (const L of LAY) if (L.end > tNow) { while (L.tail !== L.head && L.d[L.tail * N + 2] + L.d[L.tail * N + 3] <= tNow) L.tail = L.tail + 1 === L.n ? 0 : L.tail + 1; F.live += (L.head - L.tail + L.n) % L.n; any = true; } else { L.tail = L.head; L.a = -1; L.wrap = false; }
     if (!any) { if (!empty) { empty = true; cv.hidden = true; } F.stats.idle++; T0 = now; tNow = 0; for (const L of LAY) L.end = 0; return; }
+    if (F.skip) return;   // (test/steamfx.js: only the last picture of a stretch of time is drawn)
     const v = view, full = v.cv.width * v.cv.height, sc = Math.min(1, Math.sqrt(2.4e6 / full)), w = Math.max(1, Math.round(v.cv.width * sc)), h = Math.max(1, Math.round(v.cv.height * sc));
     if (empty) { empty = false; cv.hidden = false; }
     if (tw !== w || th !== h) { tw = cv.width = w; th = cv.height = h; }
@@ -251,10 +252,10 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
 precision highp float; in vec2 vU; uniform sampler2D uN; uniform vec4 uP; out vec4 o;   // uP: chance, kind (0 a bowl, 1 an atom bomb's, 2 only burnt), -, one pixel
 float n1(vec2 p){ return textureLod(uN,p,0.).g; } float dm(vec2 p){ return textureLod(uN,p,0.).r; }
 float ang(vec2 p,float m,float s){ float a=atan(p.y,p.x)/6.28318+.5; return textureLod(uN,vec2(a*m+(n1(p*.35+uP.x)-.5)*.35,s+uP.x+length(p)*.13),3.4-log2(m)*.35).g; }
-float R0(vec2 p){ float m=uP.y>.5?.2:.35; return m*mix(1.,(.8+.4*ang(p,1.,.3))*(1.+.16*(ang(p,4.,.6)-.5)),smoothstep(.15,.9,length(p)/m)); }
+float R0(vec2 p){ float m=uP.y>.5?.2:.35; return m*mix(1.,(.62+.76*ang(p,1.,.3))*(1.+.34*(ang(p,3.,.6)-.5))*(1.+.12*(n1(p*1.3+uP.x)-.5)),smoothstep(.15,.9,length(p)/m)); }
 float H(vec2 p){ float r=length(p),q=R0(p),x=r/q,h; float ray=ang(p,3.,.13)*.6+ang(p,9.,.47)*.5;
  float bowl=x<1.?-(1.-x*x)*(1.-.25*x):0.; h=bowl*(uP.y>.5?.55:1.)*1.05;
- h+=(n1(p*2.7+uP.x*4.)-.5)*.2*smoothstep(1.3,.6,x)+.42*exp(-pow((x-1.08)/.2,2.))*(.55+.9*ang(p,6.,.8)); h+=.3*exp(-max(0.,x-1.1)*1.6)*(ray-.4)*step(1.,x+.05);
+ h+=(n1(p*2.7+uP.x*4.)-.5)*.2*smoothstep(1.3,.6,x)+.42*exp(-pow((x-1.08)/.2,2.))*(.55+.9*ang(p,6.,.8)); h+=.13*exp(-max(0.,x-1.1)*1.6)*(ray-.4)*step(1.,x+.05);
  h+=(dm(p*.55+uP.x)-.5)*.2*exp(-max(0.,x-1.)*1.4)+(n1(p*1.9+uP.x*2.)-.5)*.16*exp(-max(0.,x-1.2)*1.2);
  if(uP.y>.5){ for(int i=0;i<3;i++){ float w=.33+.17*float(i)+(ang(p,2.,float(i)*.21)-.5)*.2; h+=.12*exp(-pow((r-w)/.022,2.))*smoothstep(.42,.72,ang(p,5.,float(i)*.37)); } }
  for(int i=0;i<7;i++){ float f=float(i)+uP.x*7.; float a=fract(sin(f*12.98)*437.5)*6.283,d=q*(1.5+1.2*fract(sin(f*7.3)*91.7)); vec2 c=vec2(cos(a),sin(a))*d; float w=q*(.09+.1*fract(sin(f*3.1)*57.3)),y=length(p-c)/w; if(uP.y<.5) h+=(y<1.?-(1.-y*y)*.24:0.)+.1*exp(-pow((y-1.1)/.25,2.)); }
@@ -262,11 +263,11 @@ float H(vec2 p){ float r=length(p),q=R0(p),x=r/q,h; float ray=ang(p,3.,.13)*.6+a
 void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.); return; } float e=uP.w*1.5,h=H(p),q=R0(p),x=r/q; vec3 no=normalize(vec3(-(H(p+vec2(e,0.))-h)/e,-(H(p+vec2(0.,e))-h)/e,1.05));
  float li=clamp(dot(no,normalize(vec3(-.6,-.6,.55))),0.,1.); float ray=smoothstep(.42,.78,ang(p,4.,.13)*.55+ang(p,13.,.47)*.55), fn=n1(p*2.3+uP.x),ln=n1(p*.5+uP.x*3.);
  vec4 rg=textureLod(uN,p*.7+uP.x*1.7,0.); float crack=smoothstep(.86,.97,rg.a)*smoothstep(3.1,1.2,x)*smoothstep(.9,1.2,x);
- float burnt=uP.y>.5?smoothstep(.98,.1,r+(ln-.5)*.55):smoothstep(2.5,.4,x+(ln-.5)*1.5); vec3 soil=mix(vec3(.36,.27,.18),vec3(.52,.42,.3),fn*.8), ash=mix(vec3(.07,.06,.05),vec3(.24,.21,.185),fn);
- vec3 c=mix(soil,ash,clamp(burnt*(.75+.4*(1.-ray)),0.,1.)); if(x<1.) c=mix(c,mix(vec3(.13,.095,.065),vec3(.36,.27,.185),n1(p*4.1+uP.x)*.5+fn*.6),smoothstep(1.12,.8,x)*.92); c=mix(c,vec3(.045,.04,.037),smoothstep(.85,.1,x+(ln-.5)*.7)*.7); c=mix(c,mix(vec3(.4,.31,.21),vec3(.66,.53,.38),fn),exp(-pow((x-1.1)/.2,2.))*(uP.y>.5?.35:.7));
+ float burnt=uP.y>.5?smoothstep(.98,.1,r+(ln-.5)*.55):smoothstep(2.9,1.1,x+(ln-.5)*1.5); vec3 soil=mix(vec3(.36,.27,.18),vec3(.52,.42,.3),fn*.8), ash=mix(vec3(.07,.06,.05),vec3(.24,.21,.185),fn);
+ vec3 c=mix(soil,ash,clamp(burnt*(.75+.4*(1.-ray)),0.,1.)); if(x<1.) c=mix(c,mix(vec3(.13,.095,.065),vec3(.36,.27,.185),n1(p*4.1+uP.x)*.5+fn*.6),smoothstep(1.12,.8,x)*.92); c=mix(c,vec3(.045,.04,.037),smoothstep(.85,.1,x+(ln-.5)*.7)*.7); c=mix(c,mix(vec3(.4,.31,.21),vec3(.66,.53,.38),fn),exp(-pow((x-1.1)/.2,2.))*(uP.y>.5?.55:.7));
  if(uP.y>.5){ float gl=smoothstep(.34,.1,r); c=mix(c,vec3(.13,.17,.13)*(.6+.8*fn),gl*.75); }
  c*=(.5+1.2*li)*mix(.72,1.,smoothstep(.0,.9,x)); if(uP.y>.5) c+=vec3(.55,.62,.5)*pow(clamp(dot(no,normalize(vec3(-.35,-.35,.85))),0.,1.),36.)*smoothstep(.34,.1,r)*.5; c*=1.-.75*crack;
- float al=uP.y>.5?smoothstep(1.,.35,r+(ray-.5)*.42+(fn-.5)*.3)*.9:max(smoothstep(1.45,1.15,x),max(smoothstep(2.5,1.1,x+(ln-.5)*.9)*.82,ray*smoothstep(.99,.45,r)*.72*(.6+.7*fn))); al=max(al,crack*.8); al*=smoothstep(1.,.86,r);
+ float al=uP.y>.5?smoothstep(1.,.35,r+(ray-.5)*.42+(fn-.5)*.3)*.9:max(smoothstep(1.45,1.15,x),max(smoothstep(2.9,1.,x+(ln-.5)*1.3)*.86,ray*smoothstep(.99,.45,r)*.72*(.6+.7*fn))); al=max(al,crack*.8); al*=smoothstep(1.,.86,r);
  if(uP.y>1.5){ al=smoothstep(.95,.2,r+(ln-.5)*.9+(fn-.5)*.35)*.86; c=ash*(.7+.6*li); }
  o=vec4(c*al,al); }`;
   function decals() {   // the craters, made once on the graphics card: 0 to 4 bowls, 5 and 6 of atom bombs, 7 and 8 only burnt; each also small
@@ -282,9 +283,13 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   function scar(x, y, r, life, al, kind, wait) { if (!dry(x, y)) return; if (DEC.length > 240) { let j = 0; for (let i = 1; i < 60; i++) if (DEC[i].r < DEC[j].r) j = i; DEC.splice(j, 1); } DEC.push({ x: x + 0.5, y: y + 0.5, r: r, t: now + 1000 * (wait || 0), life: life * 1000, al: al || 1, a: rnd() < 0.5 ? 1 : 0, i: kind === 1 ? 5 + ((rnd() * 2) | 0) : kind === 2 ? 7 + ((rnd() * 2) | 0) : (rnd() * 5) | 0 }); }
   function drawScars(ctx, v) {
     if (!DEC.length) return; const g0 = ctx.globalAlpha, s0 = ctx.imageSmoothingEnabled, dpr = v.dpr; ctx.imageSmoothingEnabled = true;
+    // from afar a hole as large as its blast looked like a mountain: there it is small, in a burnt patch; near it has its full size
+    const zA = z * dpr / (G.PixWorld ? G.PixWorld.K(game) : 6), u = within((zA - 0.8) / 3.2, 0, 1), nah = u * u * (3 - 2 * u);
     for (let i = DEC.length - 1; i >= 0; i--) {
       const s = DEC[i], k = (now - s.t) / s.life; if (k >= 1) { DEC.splice(i, 1); continue; } const r = s.r * z, x = s.x * z + ox, y = s.y * z + oy; if (r < 1.5 || x < -r || y < -r || x > v.cw + r || y > v.ch + r) continue;
-      const d = s.a ? 0 : dpr, m = s.a ? dpr : 0; ctx.setTransform(d, m, m, d, x * dpr, y * dpr); ctx.globalAlpha = g0 * s.al * within((now - s.t) / 250, 0, 1) * within((1 - k) / 0.55, 0, 1); const l = SCORCH[s.i]; let q = 0; while (q < l.length - 1 && l[q + 1].width >= 2 * r * dpr) q++; ctx.drawImage(l[q], -r, -r, 2 * r, 2 * r);   // (mirrored over the diagonal the light comes from)
+      const d = s.a ? 0 : dpr, m = s.a ? dpr : 0, al = g0 * s.al * within((now - s.t) / 250, 0, 1) * within((1 - k) / 0.55, 0, 1); ctx.setTransform(d, m, m, d, x * dpr, y * dpr);
+      const put = function (n, r, a) { const l = SCORCH[n]; let q = 0; while (q < l.length - 1 && l[q + 1].width >= 2 * r * dpr) q++; ctx.globalAlpha = a; ctx.drawImage(l[q], -r, -r, 2 * r, 2 * r); };
+      if (nah < 1 && s.i < 7) put(7 + (s.i & 1), r * 0.8, al * (1 - nah) * 0.7); put(s.i, s.i < 7 ? r * (0.42 + 0.58 * nah) : r, al);   // (mirrored over the diagonal the light comes from)
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = g0; ctx.imageSmoothingEnabled = s0;
   }
@@ -300,7 +305,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
       const f = FIRES[i]; if (now >= f.t1) { FIRES[i] = FIRES[FIRES.length - 1]; FIRES.pop(); continue; } if (now < f.t0) continue;
       const m = f.r * 7 * z + 40, X = (f.x + 0.5) * z + ox, Y = (f.y + 0.5) * z + oy; if (X < -m || Y < -m || X > v.cw + 0.4 * m || Y > v.ch + 0.4 * m) continue;
       const p = f.r * z, q = Math.min(1, (now - f.t0) / 900) * Math.min(1, (f.t1 - now) / 6000), far = p < 3 ? 0.45 : 1, r = f.r * (0.55 + 0.45 * q); at(f.x, f.y, f.r, f.min || 2.2);
-      f.a += dt * 20 * far * S * (0.3 + q); while (f.a > 1) { f.a--; const a = rnd() * TAU, d = r * 0.85 * Math.sqrt(rnd()); P(1, PUFF, 0, rr(0.35, 0.8), Math.cos(a) * d, Math.sin(a) * d, r * rr(-0.2, 0.9), r * rr(-0.2, 0.7), 0, r * rr(0.3, 0.62), r * rr(0.1, 0.25), rnd() * TAU, rr(-2, 2), rr(0.6, 1.05) * (0.5 + 0.5 * q), 0.95, 0.09, 0.07, 0.06, 0.6); }
+      f.a += dt * 20 * Math.min(1, 14 / FIRES.length) * far * S * (0.3 + q); while (f.a > 1) { f.a--; const a = rnd() * TAU, d = r * 0.85 * Math.sqrt(rnd()); P(1, MASS, 0, rr(0.35, 0.8), Math.cos(a) * d, Math.sin(a) * d, r * rr(-0.2, 0.9), r * rr(-0.2, 0.7), 0, r * rr(0.45, 0.95), r * rr(0.2, 0.45), rnd() * TAU, rr(-2, 2), rr(0.6, 1.05) * (0.5 + 0.5 * q), 0.95, 0.09, 0.07, 0.06, 0.6); }
       f.b += dt * 3.4 * far * S * f.s * (0.35 + 0.65 * q); while (f.b > 1) { f.b--; const a = rnd() * TAU, d = r * 0.3 * rnd(), g = rr(0.055, 0.13); P(1, PUFF, 0, rr(3.6, 6.2), Math.cos(a) * d + r * 0.25, Math.sin(a) * d + r * 0.2, r * rr(0.35, 0.75), r * rr(0.22, 0.55), 0.15, r * rr(0.3, 0.5), r * rr(1.5, 2.6), rnd() * TAU, rr(-0.35, 0.35), 0.34 * q, 0.62, g, g * 0.95, g * 0.95, 1.6); }
       f.c += dt * 4 * far * S; while (f.c > 1) { f.c--; P(3, GLOW, 0, 0.42, 0, 0, 0, 0, 0, r * rr(2.4, 3.2), r * 2.8, 0, 0, 1, 0.3 * q, 1.5, 0.5, 0.1, 0); if (p > 6 && rnd() < 0.55) P(3, STREAK, 0, rr(0.7, 1.6), 0, 0, r * rr(0.2, 2.6), r * rr(-0.6, 1.9), 0.5, r * 0.035, 0, 0, 0, 0, 0.8, 1.5, 0.55, 0.12, 0.05); }
     }
@@ -320,14 +325,16 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   function small(x, y, r, w, o) {
     o = o || 0; const min = o.min === undefined ? 4 : o.min, p = lod(r, min), sea = o.sea === undefined ? !dry(x, y) : o.sea, al = o.al || 1; at(x, y, r, min); w = w || 0;
     P(3, GLOW, w, 0.13, 0, 0, 0, 0, 0, r * 2.6, r * 3, 0, 0, 0, 1.5 * al, 1.6, 1.25, 0.8, 1); P(3, GLOW, w, 0.5, 0, 0, 0, 0, 0, r * 2.3, r * 1.6, 0, 0, 0, 0.42 * al, 1.6, 0.55, 0.14, 0);
-    for (let i = cnt(5) + 1; i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.6, 2.6); P(1, PUFF, w, rr(0.5, 1.05), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 5, r * 0.22, r * rr(0.42, 0.7), rnd() * TAU, rr(-1.5, 1.5), rr(1.05, 1.45), al, 0.12, 0.1, 0.09, 0.4); }
+    P(1, MASS, w, 1.15, 0, 0, 0, 0, 0, r * 0.35, r * 1.15, rnd() * TAU, 0.3, 1.4, al, 0.13, 0.11, 0.1, 0.4);
+    for (let i = cnt(3) + 1; i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.6, 2.6); P(1, PUFF, w, rr(0.35, 0.75), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 5, r * 0.22, r * rr(0.42, 0.7), rnd() * TAU, rr(-1.5, 1.5), rr(1.05, 1.45), al, 0.12, 0.1, 0.09, 0.4); }
     if (sea) { P(0, FOAM, w, 1.8, 0, 0, 0, 0, 0, r * 0.4, r * 1.9, 0, 0, 1, 0.75 * al, 0.86, 0.94, 0.97, 0); P(1, CROWN, w, 0.95, 0, 0, 0, 0, 0, r * 1.7, r * 1.9, 0, 0, 0, 0.9 * al, 0.86, 0.93, 0.97, 0); }
     else {
       if (p > 5) P(0, CROWN, w, 0.6, 0, 0, 0, 0, 0, r * 1.5, r * 1.8, 0, 0, 0, 0.6 * al, 0.27, 0.2, 0.13, 0);
       for (let i = cnt(5); i > 0; i--) { const a = rnd() * TAU, v = r * rr(1.2, 3); P(0, PUFF, w, rr(1.2, 2.4), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 3.4, r * 0.25, r * rr(0.7, 1.25), rnd() * TAU, rr(-0.6, 0.6), -1, 0.5 * al, 0.5, 0.41, 0.3, 0.8); }
-      if (!o.noscar) { P(0, STAIN, w, 2, 0, 0, 0, 0, 0, r * 0.8, r * 1.05, 0, 0, 1.1, 0.4 * al, 0.05, 0.04, 0.03, 0); scar(x, y, r * 1.5, 75, 0.9 * al); }
+      if (!o.noscar) { P(0, STAIN, w, 2, 0, 0, 0, 0, 0, r * 0.8, r * 1.05, 0, 0, 1.1, 0.4 * al, 0.05, 0.04, 0.03, 0); scar(x, y, r * (o.hole || 1.5), 75, 0.9 * al); }
     }
-    for (let i = cnt(3) + 1; i > 0; i--) { const a = rnd() * TAU, g = rr(0.1, 0.24); P(1, PUFF, w + rr(0.05, 0.25), rr(1.6, 3.6), 0, 0, Math.cos(a) * r * rr(0.2, 1.1), Math.sin(a) * r * rr(0.2, 0.9), 1.4, r * 0.35, r * rr(0.8, 1.35), rnd() * TAU, rr(-0.5, 0.5), 0.3, 0.55 * al, g, g * 0.95, g * 0.92, 1.3); }
+    P(1, MASS, w + 0.25, rr(3, 4.5), 0, 0, 0, 0, 0, r * 0.6, r * 1.8, rnd() * TAU, 0.05, 0.05, 0.5 * al, 0.17, 0.16, 0.15, 1.4);
+    for (let i = cnt(2) + 1; i > 0; i--) { const a = rnd() * TAU, g = rr(0.1, 0.24); P(1, PUFF, w + rr(0.05, 0.25), rr(1.6, 3.6), 0, 0, Math.cos(a) * r * rr(0.2, 1.1), Math.sin(a) * r * rr(0.2, 0.9), 1.4, r * 0.35, r * rr(0.8, 1.35), rnd() * TAU, rr(-0.5, 0.5), 0, 0.5 * al, g, g * 0.95, g * 0.92, 1.3); }
     if (p > 7) for (let i = cnt(7); i > 0; i--) { const a = rnd() * TAU, v = r * rr(4, 11); P(3, STREAK, w, rr(0.25, 0.7), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 3.5, r * rr(0.02, 0.04), 0, 0, 0, 0, al, 1.6, 0.7, 0.18, 0.09); }
   }
   // pieces thrown up and lying about after it, of what `at` says
@@ -369,7 +376,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   // a bunker buster: a hole punched in, nothing for a moment, then the ground heaves up from below: earth, hardly any fire
   function bunker(x, y, r, al) {
     small(x, y, r * 0.35, 0, { al: al, noscar: true }); at(x, y, r, 7); lod(r, 7); const w = 0.42;
-    P(0, EMBER, 0.12, 1.1, 0, 0, 0, 0, 0, r * 0.7, r * 1.3, 0, 0, 0, 1.6 * al, 1, 1, 1, 0); P(3, GLOW, w, 0.3, 0, 0, 0, 0, 0, r * 1.6, r * 1.9, 0, 0, 0, 1.3 * al, 1.6, 1, 0.5, 1); P(3, SHOCK, w, 0.6, 0, 0, 0, 0, 0, r * 3, r * 3, 0, 0, 0, 0.6 * al, 1, 1, 1, 0); P(0, SHOCK, w, 2.2, 0, 0, 0, 0, 0, r * 3.3, r * 3.3, 0, 0, 1.6, 0.75 * al, 0.52, 0.42, 0.3, 0);
+    P(0, EMBER, 0.12, 0.8, 0, 0, 0, 0, 0, r * 0.4, r * 0.75, 0, 0, 0, 0.9 * al, 1, 1, 1, 0); P(3, GLOW, w, 0.3, 0, 0, 0, 0, 0, r * 1.6, r * 1.9, 0, 0, 0, 1.3 * al, 1.6, 1, 0.5, 1); P(3, SHOCK, w, 0.6, 0, 0, 0, 0, 0, r * 3, r * 3, 0, 0, 0, 0.6 * al, 1, 1, 1, 0); P(0, SHOCK, w, 2.2, 0, 0, 0, 0, 0, r * 3.3, r * 3.3, 0, 0, 1.6, 0.75 * al, 0.52, 0.42, 0.3, 0);
     for (let j = 0; j < 3; j++) P(1, CROWN, w + j * 0.13, 1.7, 0, 0, 0, 0, 0, r * (2.3 - 0.5 * j), r * (2.7 - 0.5 * j), 0, 0, 0, al, 0.25 + 0.05 * j, 0.18 + 0.04 * j, 0.115 + 0.03 * j, 0);
     P(1, MASS, w, 4.2, 0, 0, 0, 0, 0, r * 0.4, r * 1.75, rnd() * TAU, 0.08, -1, 0.95 * al, 0.42, 0.33, 0.235, 0.5); for (let i = cnt(8); i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.2, 1.4); P(1, PUFF, w + 0.05, rr(0.7, 1.3), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 4, r * 0.15, r * rr(0.25, 0.45), rnd() * TAU, 0, 1.3, al, 0.15, 0.12, 0.1, 0.2); }
     for (let i = cnt(26); i > 0; i--) { const a = rnd() * TAU, v = r * rr(2, 6); P(0, PUFF, w + rr(0, 0.3), rr(2.6, 5), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 2.4, r * 0.2, r * rr(0.7, 1.3), rnd() * TAU, rr(-0.5, 0.5), -1, 0.55 * al, 0.5, 0.41, 0.3, 0.6); }
@@ -387,7 +394,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   }
   // a torpedo: it goes off under the keel. A white column of water stands up and falls back, hardly any fire
   function torpedo(x, y, r, al) {
-    at(x, y, r, 6); lod(r, 6); P(3, GLOW, 0, 0.35, 0, 0, 0, 0, 0, r * 1.8, r * 2.4, 0, 0, 0, 1.1 * al, 0.7, 1.25, 1.4, 1); P(0, FOAM, 0, 5, 0, 0, 0, 0, 0, r * 0.4, r * 2.6, 0, 0, 1, 0.9 * al, 0.88, 0.95, 0.98, 0); P(0, FOAM, 0.4, 6.5, 0, 0, 0, 0, 0, r * 0.6, r * 1.6, 0, 0, 0, al, 0.9, 0.96, 0.98, 0);
+    at(x, y, r, 6); lod(r, 6); P(3, GLOW, 0, 0.35, 0, 0, 0, 0, 0, r * 1.8, r * 2.4, 0, 0, 0, 1.1 * al, 0.7, 1.25, 1.4, 1); P(0, FOAM, 0, 5, 0, 0, 0, 0, 0, r * 0.4, r * 2.6, 0, 0, 1, 0.55 * al, 0.88, 0.95, 0.98, 0); P(0, FOAM, 0.4, 6.5, 0, 0, 0, 0, 0, r * 0.9, r * 2.3, 0, 0, 0, 0.75 * al, 0.9, 0.96, 0.98, 0);
     P(1, CROWN, 0, 1.7, 0, 0, 0, 0, 0, r * 1.9, r * 2.3, 0, 0, 0, al, 0.84, 0.92, 0.97, 0); P(1, MASS, 0.03, 1.9, 0, 0, 0, 0, 0, r * 0.3, r * 1.25, rnd() * TAU, 0.2, -1, al, 0.95, 0.98, 1, 0.2); for (let i = cnt(18); i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.6, 3.6); P(1, PUFF, rr(0, 0.35), rr(1, 2.2), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 2.6, r * 0.2, r * rr(0.4, 0.8), rnd() * TAU, rr(-0.5, 0.5), -1, 0.8 * al, 0.9, 0.95, 0.98, 0.4); }
     for (let i = 0; i < 5; i++) { const a = rnd() * TAU, v = r * rr(0.5, 1.6); P(1, PUFF, 0.08, rr(0.6, 1), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 4, r * 0.12, r * 0.35, rnd() * TAU, 0, 1.1, al, 0.14, 0.13, 0.13, 0.2); } fire(x, y, r * 0.2, 7, 0.9, 1.2, 2); shake(x, y, r * 2, 0.35);
   }
@@ -412,17 +419,17 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
     for (let i = cnt(34 * n); i > 0; i--) { const a = rnd() * TAU, v = R0 * rr(0.6, 2.6); P(3, STREAK, rr(0, 0.15), rr(0.8, 2.2), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 1.5, R0 * rr(0.004, 0.009), 0, 0, 0, 0, 1, 1.7, 0.7, 0.18, 0.12); }
     if (!mini) {   // a second front of pressure, a thin ring of mist over the cloud, the second storey of a hydrogen bomb, ash coming down
       P(3, SHOCK, 0.85, big ? 3.2 : 2.5, 0, 0, 0, 0, 0, R0 * 1.45, R0 * 1.45, 0, 0, 0, 0.6, 1, 1, 1, 0); P(0, WALL, 0.95, big ? 11 : 8.5, 0, 0, 0, 0, 0, R0 * 1.05, R0 * 1.15, 0, 0, sea ? 0.3 : 0.9, 0.92, dr * 0.8, dg * 0.8, db * 0.8, 0);
-      if (big) P(2, CLOUD, 2.6, T - 3.2, 0, 0, 0, 0, 0, cap * 0.2, cap * 0.62, 0, 0, 0.9, 0.97, 0.78, 0.71, 0.64, 0.11);
+      if (big) P(2, CLOUD, 2.6, T - 3.2, 0, 0, 0, 0, 0, cap * 0.2, cap * 0.62, 0, 0, 0.7, 0.97, 0.78, 0.71, 0.64, 0.24);
       P(3, ASH, T * 0.4, 16, 0, 0, 0, 0, 0, R0 * 1.1, R0 * 1.3, 0, 0, 0, 0.85, 1, 1, 1, 0);
     }
-    for (let i = 0; i < (mini ? 1 : 4); i++) { const c = rr(0.24, 0.36), a = rnd() * TAU; P(1, MASS, T * (0.55 + 0.12 * i), T * rr(0.8, 1.2), Math.cos(a) * cap * 0.35 + cap * 0.2, Math.sin(a) * cap * 0.35 + cap * 0.2, 0, 0, 0, cap * 0.45, cap * rr(0.8, 1.15), rnd() * TAU, 0.03, 0.1, 0.55, c, c * 0.96, c * 0.92, 0.5); }
+    for (let i = 0; i < (mini ? 1 : 4); i++) { const c = rr(0.24, 0.36), a = rnd() * TAU; later(T * (0.5 + 0.12 * i) * 1000, function () { at(x, y, R0, min); P(1, MASS, 0, T * rr(1, 1.5), Math.cos(a) * cap * 0.35 + cap * 0.35, Math.sin(a) * cap * 0.35 + cap * 0.32, 0, 0, 0, cap * 0.6, cap * rr(1, 1.4), rnd() * TAU, 0.03, 0.08, 0.62, c, c * 0.96, c * 0.92, 0.16); }); }   // (made when they are due: the fires would have pushed them out by then)
     // what stays: a wide veil of smoke, and the ground burning in many places
-    for (let i = cnt(26 * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * 0.62 * Math.sqrt(rnd()), c = rr(0.16, 0.34); P(1, PUFF, T * rr(0.42, 0.8), rr(7, 13), Math.cos(a) * d, Math.sin(a) * d, 0, 0, 0, R0 * 0.14, R0 * rr(0.3, 0.55), rnd() * TAU, rr(-0.12, 0.12), 0.12, 0.42, c, c * 0.95, c * 0.9, 0.16); }
+    later(T * 480, function () { at(x, y, R0, min); for (let i = cnt(26 * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * 0.62 * Math.sqrt(rnd()), c = rr(0.16, 0.34); P(1, PUFF, T * rr(0, 0.35), rr(7, 13), Math.cos(a) * d, Math.sin(a) * d, 0, 0, 0, R0 * 0.14, R0 * rr(0.3, 0.55), rnd() * TAU, rr(-0.12, 0.12), 0.12, 0.42, c, c * 0.95, c * 0.9, 0.16); } });
     if (!sea) for (let i = Math.round((big ? 30 : 22) * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * rr(0.2, 0.92); fire(x + Math.cos(a) * d, y + Math.sin(a) * d, R0 * rr(0.014, 0.034), rr(14, 40), T * rr(0.15, 0.5), 0.8, 1.6); }
     shake(x, y, R0 * 2, mini ? 0.45 : 1); if (!mini) { later(900, function () { shake(x, y, R0 * 2, 0.5); }); flash(x, y, R0 * 2, big ? 0.6 : 0.5); }
   }
   // cluster bombs: many small ones over the whole field; a carpet: a row along the flight
-  function cluster(x, y, r, al) { const n = Math.round(26 * (0.5 + 0.5 * Z.fxStaerke)); for (let i = 0; i < n; i++) { const a = i * 2.39996 + rnd() * 0.5, d = r * 0.92 * Math.sqrt((i + 0.5) / n), k = (i * 7) % n; small(x + Math.cos(a) * d, y + Math.sin(a) * d, r * rr(0.15, 0.25), 0.02 + k * 0.045 + rnd() * 0.05, { al: al, min: 2.5 }); } at(x, y, r, 7); P(3, GLOW, 0, 1.4, 0, 0, 0, 0, 0, r * 1.7, r * 1.7, 0, 0, 1, 0.5, 1.6, 0.6, 0.16, 0);  shake(x, y, r * 2, 0.32); }
+  function cluster(x, y, r, al) { const n = Math.round(26 * (0.5 + 0.5 * Z.fxStaerke)); for (let i = 0; i < n; i++) { const a = i * 2.39996 + rnd() * 0.5, d = r * 0.92 * Math.sqrt((i + 0.5) / n), k = (i * 7) % n; small(x + Math.cos(a) * d, y + Math.sin(a) * d, r * rr(0.15, 0.25), 0.02 + k * 0.045 + rnd() * 0.05, { al: al, min: 2.5, hole: rr(0.8, 1.25) }); } at(x, y, r, 7); P(3, GLOW, 0, 1.4, 0, 0, 0, 0, 0, r * 1.7, r * 1.7, 0, 0, 1, 0.5, 1.6, 0.6, 0.16, 0);  shake(x, y, r * 2, 0.32); }
   function carpet(x, y, r, o, al) { const c = Math.cos(o.h), s = Math.sin(o.h), n = o.n || 7; for (let i = 0; i < n; i++) { const l = (i - (n - 1) / 2) * r * 0.27, sdw = (i % 2 ? 1 : -1) * r * 0.05, X = x + c * l - s * sdw, Y = y + s * l + c * sdw; const q = r * 0.34; later((i * 0.13 + (o.lag || 0)) * 1000, one, X, Y, q, al); } }
   const one = function (x, y, r, al) { boom(x, y, r, { al: al, burn: 5, min: 5, shake: 0.3 }); };
   // in the sky: no earth, no ring on the ground. big: a warhead of an atom bomb
@@ -520,23 +527,26 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
     if (at0.cx === undefined || at0.cx < x0 || at0.cx > x1 || at0.cy < y0 || at0.cy > y1 || !G.fogSeen(g, at0.cy * Wd + at0.cx)) return;   // the wars of the others: only where one of their heads is seen
     for (let y = Math.max(1, at0.cy - 7); y <= Math.min(g.H - 2, at0.cy + 7); y++) for (let x = Math.max(1, at0.cx - 7); x <= Math.min(Wd - 2, at0.cx + 7); x++) put(y * Wd + x);
   }
-  const dig = function (x, y, r, w, al) { small(x, y, r, w, { al: al, min: 3.2 }); };
+  const dig = function (x, y, r, w, al) { small(x, y, r, w, { al: al, min: 3.2, hole: 1.2 }); };
   function fronts(g) {
     if (!g.attacks || g.phase !== 'play') return; const s = g.S || 1, U = Math.max(s, 6 / z), h = g.human; let snd = 0;
     for (const a of g.attacks) {
       if (!a.active || !a.tid || !a.a || !(a.troops >= 1)) continue; const mine = h && (a.a === h || a.tid === h.id); let m = FR.get(a); if (!m) FR.set(a, m = { p: new Float32Array(NS * 4), n: 0, seen: 0, at: -1e9, e: rnd(), b: rnd(), c: rnd(), f: rnd() });
       if (now - m.at > 330) { m.at = now; scan(g, a, m); } if (!m.n) continue;
-      const hard = within(0.35 + 0.2 * Math.log10(1 + a.troops / 1500), 0.35, 1.25) * (mine ? 1 : 0.75), L = m.seen * z, q = Z.fxStaerke * hard, S = dt * Math.min(14, 1.2 + L / 55) * q; snd = Math.max(snd, q);
+      const hard = within(0.35 + 0.2 * Math.log10(1 + a.troops / 1500), 0.35, 1.25) * (mine ? 1 : 0.75), L = m.seen * z, q = Z.fxStaerke * hard, S = dt * Math.min(16, 1.4 + L / 48) * q; snd = Math.max(snd, q);
       const pick = function () { const i = ((rnd() * m.n) | 0) * 4, l = Math.hypot(m.p[i + 2], m.p[i + 3]) || 1; PT.x = m.p[i]; PT.y = m.p[i + 1]; PT.dx = m.p[i + 2] / l; PT.dy = m.p[i + 3] / l; const t = Math.atan2(PT.dy, PT.dx) + rr(-0.5, 0.5); PT.dx = Math.cos(t); PT.dy = Math.sin(t); };
       m.e += S * 1.25; let k = 0;
       while (m.e > 1 && k++ < 6) {   // a gun behind one line, its shell on the other side a moment later
         m.e--; pick(); const back = rnd() < 0.36 ? -1 : 1, d0 = U * rr(2.2, 5.5), d1 = U * rr(0.6, 3), o = U * rr(-2, 2), X = PT.x + back * PT.dx * d1 - PT.dy * o, Y = PT.y + back * PT.dy * d1 + PT.dx * o, x = PT.x - back * PT.dx * d0, y = PT.y - back * PT.dy * d0;
-        if (rnd() < 0.7) gun(x, y, Math.atan2(Y - y, X - x), U * 0.62, 0, 0.9); if (rnd() < 0.86) dig(X, Y, U * rr(0.36, 0.85) * (rnd() < 0.09 ? 1.8 : 1), rr(0.35, 0.6), 0.9);
+        if (rnd() < 0.7) gun(x, y, Math.atan2(Y - y, X - x), U * 0.62, 0, 0.9); if (rnd() < 0.9) dig(X, Y, U * rr(0.4, 0.8) * (rnd() < 0.1 ? 1.8 : 1), rr(0.35, 0.6), 0.9);
+        if (rnd() < 0.22) for (let i = 0, n = 3 + ((rnd() * 3) | 0); i < n; i++) dig(X - PT.dy * U * rr(-2.4, 2.4) + PT.dx * U * rr(-0.8, 0.8), Y + PT.dx * U * rr(-2.4, 2.4) + PT.dy * U * rr(-0.8, 0.8), U * rr(0.32, 0.6), 0.6 + i * rr(0.12, 0.22), 0.9);   // a salvo on one place
       }
-      m.b += S * 2.1; k = 0;
-      while (m.b > 1 && k++ < 8) { m.b--; pick(); const back = rnd() < 0.42 ? -1 : 1, d0 = U * rr(0.8, 2), d1 = U * rr(1, 3.4), o = U * rr(-1.4, 1.4), x = PT.x - back * PT.dx * d0, y = PT.y - back * PT.dy * d0, X = PT.x + back * PT.dx * d1 - PT.dy * o, Y = PT.y + back * PT.dy * d1 + PT.dx * o; tracers(x, y, X, Y, 3 + ((rnd() * 4) | 0), 0.07, U * 13, 0.75, back < 0, 0, 2.4); if (rnd() < 0.5) { at(x, y, U, 2.4); P(3, GLOW, 0, 0.16, 0, 0, 0, 0, 0, U * 0.5, U * 0.5, 0, 0, 1, 0.9, 1.6, 0.9, 0.35, 1); } }
-      m.c += S * 2; k = 0;
-      while (m.c > 1 && k++ < 5) { m.c--; pick(); at(PT.x, PT.y, U, 2.4); const c = rr(0.2, 0.5), du = rnd() < 0.45; P(1, PUFF, 0, rr(3.5, 6.5), rr(-1.5, 1.5) * U, rr(-1.5, 1.5) * U, rr(-0.2, 0.2) * U, rr(-0.2, 0.2) * U, 0, U * rr(0.5, 0.9), U * rr(1.7, 3), rnd() * TAU, rr(-0.2, 0.2), -1, du ? 0.3 : 0.32, du ? 0.5 : c, du ? 0.41 : c * 0.96, du ? 0.3 : c * 0.92, 2.2); }
+      m.b += S * 3.6; k = 0;
+      while (m.b > 1 && k++ < 12) { m.b--; pick(); const back = rnd() < 0.42 ? -1 : 1, d0 = U * rr(0.8, 2), d1 = U * rr(1, 3.4), o = U * rr(-1.4, 1.4), x = PT.x - back * PT.dx * d0, y = PT.y - back * PT.dy * d0, X = PT.x + back * PT.dx * d1 - PT.dy * o, Y = PT.y + back * PT.dy * d1 + PT.dx * o; tracers(x, y, X, Y, 3 + ((rnd() * 4) | 0), 0.07, U * 13, 0.75, back < 0, 0, 2.4); if (rnd() < 0.5) { at(x, y, U, 2.4); P(3, GLOW, 0, 0.16, 0, 0, 0, 0, 0, U * 0.5, U * 0.5, 0, 0, 1, 0.9, 1.6, 0.9, 0.35, 1); } }
+      m.g = (m.g || 0) + S * 7; k = 0;   // rifles all along both lines
+      while (m.g > 1 && k++ < 16) { m.g--; pick(); const b = rnd() < 0.42 ? -1 : 1, d = U * rr(0.3, 1.6), o = U * rr(-1, 1); at(PT.x - b * PT.dx * d - PT.dy * o, PT.y - b * PT.dy * d + PT.dx * o, U, 2.4); for (let i = 0; i < 3; i++) P(3, GLOW, i * rr(0.08, 0.13), 0.06, rr(-0.06, 0.06) * U, rr(-0.06, 0.06) * U, 0, 0, 0, U * 0.26, U * 0.2, 0, 0, 0, 0.8, 1.6, 1.05, 0.5, 1); }
+      m.c += S * 1.5; k = 0;
+      while (m.c > 1 && k++ < 5) { m.c--; pick(); at(PT.x, PT.y, U, 2.4); const c = rr(0.2, 0.5), du = rnd() < 0.45; P(1, MASS, 0, rr(4.5, 8), rr(-1.2, 1.2) * U, rr(-1.2, 1.2) * U, rr(-0.15, 0.15) * U, rr(-0.15, 0.15) * U, 0, U * rr(1, 1.6), U * rr(2.6, 4), rnd() * TAU, rr(-0.08, 0.08), -1, du ? 0.34 : 0.36, du ? 0.5 : c, du ? 0.41 : c * 0.96, du ? 0.3 : c * 0.92, 2.2); }
       m.f += S * 0.22; if (m.f > 1) { m.f--; pick(); fire(PT.x - PT.dx * U, PT.y - PT.dy * U, U * rr(0.22, 0.4), rr(4, 8), 0, 0.8, 2); }
     }
     if (snd > 0.2 && rnd() < dt * 3.2 * snd && G.Audio && G.Audio.play) G.Audio.play(rnd() < 0.35 ? 'shellFar' : 'shell', 0.18);

@@ -41,7 +41,7 @@ STEAM_PAGE = [
     "06z_steam_titel.js",
     "06z_steam_szene.js",
 ]
-ECO_PAGE = ["07e_welt.js", "07f_baum.js", "07g_krieg.js", "07h_handel.js", "07i_invest.js"]
+ECO_PAGE = ["07e_welt.js", "07f_baum.js", "07g_krieg.js", "07h_handel.js", "07i_kurve.js"]
 PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE + ECO_PAGE + STEAM_PAGE
 PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06g_pixarms.js"]
 # The map picture (plan «Karte mit Höhenkurven», src/06h_pixmap.js) reads the climate of
@@ -94,7 +94,7 @@ sprites = {p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).d
 pix_files = FILES[:i] + PIX_PAGE + FILES[i:]
 # «Rework»: economy and war of the pixel version (src/04d_welt.js, doku/welt.md) and the areas' raw materials
 j = pix_files.index("04c_lang.js") + 1
-pix_files = pix_files[:j] + ["04d_welt.js", "04e_stufen.js", "04f_waffen.js", "04g_front.js", "04h_handel.js", "04i_invest.js", "04j_abwehr.js", "04k_vorrat.js", "04l_angriff.js", "05_ai.js", "05c_weltai.js"] + pix_files[j + 1:]
+pix_files = pix_files[:j] + ["04d_welt.js", "04e_stufen.js", "04f_waffen.js", "04g_front.js", "04h_handel.js", "04j_abwehr.js", "04k_vorrat.js", "04l_angriff.js", "04m_luft.js", "05_ai.js", "05c_weltai.js"] + pix_files[j + 1:]
 pix_files += ECO_PAGE
 pix_js = "G.PIXMAP_SRC = " + pixmap_src + ";\nG.PIX_SPRITES = " + json.dumps(sprites) + ";\nG.PIX_FONT = " + json.dumps(font_url) + ";\n"
 i = pix_files.index("03_game.js") + 1

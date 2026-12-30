@@ -20,7 +20,7 @@ const dir = process.argv[2], orte = (process.argv[3] || 'stadt,hafen').split(','
     const g = G.debug.game, v = G.debug.view, h = g.human, UT = G.UT, P = {}; if (v.nwTour) { v.nwTour.off = true; v.nwTour.done = true; }
     if (!text) { const s = document.createElement('style'); s.textContent = 'body>*:not(canvas):not(:has(canvas)){visibility:hidden!important}#nwBar,#hotbar,.modal{display:none!important}'; document.head.appendChild(s); for (const id of ['nwBar', 'lvBar', 'hud', 'hotbar', 'panel', 'top', 'weBar', 'bar']) { const e = document.getElementById(id); if (e) e.style.visibility = 'hidden'; } }
     const put = (name, t, x, y, lv) => { try { const u = g.levelPlace(h, t, x, y, lv); if (u === null) return; P[name] = [x, y]; } catch (e) { console.error('Steam put', name, e.message); } };
-    put('silo', UT.SILO, 8, 11, 12); put('flugplatz', UT.AIRFIELD, 22, 11, 15); put('radar', UT.RADAR, 15, 5, 12); put('posten', UT.DEFENSE, 42, 18, 12); put('abwehr2', UT.SAM2, 36, 5, 10);
+    put('silo', UT.SILO, 8, 11, 12); put('flugplatz', 3.5, 22, 11, 15); put('radar', UT.RADAR, 15, 5, 12); put('posten', UT.DEFENSE, 42, 18, 12); put('abwehr2', UT.SAM2, 36, 5, 10);
     Object.assign(P, { stadt: [25, 19], stadt5: [32, 19], stadt3: [18, 19], hafen: [34, 26], fabrik: [41, 11], abwehr: [30, 4], see: [34, 31], front: [45, 14], all: [24, 16] }); return P;
   }, E.TEXT);
   if (E.JS) await p.evaluate(E.JS);

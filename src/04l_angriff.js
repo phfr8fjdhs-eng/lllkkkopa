@@ -61,7 +61,8 @@
   // sinks and rises over some seconds), at.dep: the tile that feeds it, at.cutT: until then a blow has cut it
   Game.prototype.supplyTick = function (at, a, t) {
     const C = A_.sup, T = this.ticks, all = a.troops + a.out.reduce(function (s, o) { return s + (o.active && o.tid ? o.troops : 0); }, 0), v = a.vor || (a.vor = {});
-    const need = at.land !== undefined || at.troops < C.least || a.type === PT.BOT ? 0 : G.supNeed(Math.max(at.od, all / Math.max(1, t.troops)));
+    const need = at.land !== undefined || at.troops < C.least || a.type === PT.BOT || this.opts.supply === false ? 0 :   // (option «Versorgung der Front», 29.12.2026)
+      G.supNeed(Math.max(at.od, all / Math.max(1, t.troops)));
     const e = v[at.tid] || (v[at.tid] = [0, T]); if (e[1] !== T) { e[0] = Math.max(0, e[0] - Math.max(0, T - e[1] - 10)) + 10; e[1] = T; }   // it fills up again while nobody fights
     at.st = Math.max(0, C.stock - e[0]);
     if (!(need > 0) || at.cx === undefined) { at.dep = -1; at.sv = 1; at.sk = 0; return; }

@@ -202,13 +202,13 @@
   // Is city u evacuated (an order not older than G.LANG.evacHold)?
   Game.prototype.evacuated = function (u) { return u.evac !== undefined && this.ticks - u.evac <= G.LANG.evacHold; };
   // A bomb hits a city (inner ring or outer): it loses levels, its people die (fewer if evacuated).
-  Game.prototype.cityHit = function (u, type, inner) {
+  Game.prototype.cityHit = function (u, type, inner, by, take) {
     const L = G.LANG, p = u.owner, L0 = u.level;
     let f = L.cityHit[type] * (inner ? 1 : 0.5);
     if (u.shelter) f *= this.shelterF(p);
-    const lost = f >= 1 ? L0 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
+    const lost = take || (f >= 1 ? L0 : Math.min(L0, Math.max(1, Math.round(L0 * f))));
     const L1 = L0 - lost, evac = this.evacuated(u);
-    let dead = evac ? L.evacDie * this.cityPeople(p, L1 > 0 ? L1 : L0) : this.cityPeople(p, L0);
+    let dead = evac ? L.evacDie * this.cityPeople(p, L1 > 0 ? L1 : L0) : this.cityPeople(p, take || L0);
     if (!inner) dead *= 0.5;
     if (u.shelter) dead *= this.shelterF(p);
     dead = Math.min(dead, p.troops);
@@ -410,7 +410,7 @@
   Game.prototype.langLaunch = function (p, u) {
     const T = this.ticks, type = u.type;
     if (type === UT.CRUISE) { const l = p.cruiseT || (p.cruiseT = []); l.push(T); while (l.length && l[0] < T - G.LANG.cruiseCool) l.shift(); }
-    if (!NUCLEAR(type) && !(type === UT.STEALTH && u.pay)) return;
+    if (!NUCLEAR(type) && !u.pay) return;
     p.outlawUntil = T + G.LANG.outlaw;
     for (const id of Array.from(p.allies.keys())) { const q = this.players[id]; if (q) this.breakAlliance(p, q); }
     this.say(p === this.human ? 'Du hast eine Atomwaffe eingesetzt: Bündnisse gebrochen, ' + Math.round(G.LANG.outlaw / 600) + ' Minuten kein Handel, alle kämpfen härter gegen dich' : p.name + ' hat eine Atomwaffe eingesetzt und ist geächtet', 'bad');
@@ -515,16 +515,24 @@
   Game.prototype.structHitBy = function (v, by, share) {
     const o = v.owner, L0 = v.level;
     let f = share || (by && this.has(by, 'rakA2') ? 0.5 : by && this.has(by, 'rakA1') ? 0.35 : G.LANG.share);
+    if (!share && this.eco) f += G.WAFFEN.cruMore;
     if (v.shelter) f *= this.shelterF(o);
-    const lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
+    let lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
+    // «Rework» (29.12.2026, Lenno): a bombed city is never gone, it keeps one level and repairs the rest for gold;
+    // people die for every level it loses (cityDead)
+    const city = this.eco && v.type === UT.CITY, dead = city ? this.cityDead(o, Math.min(lost, L0)) : 0;
+    if (dead > 0) { o.troops -= dead; this.tire(o, dead); }
+    if (city && lost >= L0 && L0 > 1) lost = L0 - 1;
     if (lost >= L0) { if (!this.knockOut(v)) this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
     if (v.type === UT.CITY) o.cityLv -= lost;
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
     this.cityHurt(v, lost);
-    if (o === this.human) this.say(NAME(v) + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + this.repSay(v), 'bad');
+    if (o === this.human) this.say(NAME(v) + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + (dead > 0 ? ', ' + G.fmtTroops(dead) + ' Tote' : '') + this.repSay(v), 'bad');
   };
+  // the people a conventional hit kills in a city that loses `lost` levels (only «Rework», G.HANDEL.bombDead)
+  Game.prototype.cityDead = function (p, lost) { return this.eco ? Math.min(Math.max(0, p.troops), G.HANDEL.bombDead * this.cityPeople(p, lost)) : 0; };
 
   // ---------- who shot it down (27.11.2026) ----------
   // A message to both sides: «Dein Bomber wurde von der Raketenabwehr von X abgeschossen».
@@ -1301,7 +1309,9 @@
     u.x = u.dx; u.y = u.dy;
     if (u.leg === 1) { if (this.eco) this.planeBack(u); this.removeUnit(u); return; }
     // over the target
-    if (u.type === UT.BOMBER) { this.detonate({ type: UT.CLUSTER, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); this.bombHit(u); }   // one bomber: troops and buildings (29.11.2026)
+    if (this.eco && u.pay) { this.detonate({ type: u.pay, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); u.pay = 0; }
+    else if (u.job === 'streu') this.clusterDrop(u);
+    else if (u.type === UT.BOMBER) { this.detonate({ type: UT.CLUSTER, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); this.bombHit(u); }   // one bomber: troops and buildings (29.11.2026)
     else if (u.type === UT.STEALTH && this.eco && !u.pay) this.bombHit(u);
     else if (u.type === UT.STEALTH && u.pay) { this.detonate({ type: u.pay, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); u.pay = 0; }
     else if (u.type === UT.RECON) { const l = u.owner.recon || (u.owner.recon = []); for (let i = l.length - 1; i >= 0; i--) if (l[i].until <= this.ticks) l.splice(i, 1); l.push({ x: u.dx, y: u.dy, until: this.ticks + G.LANG.reconTicks }); }
@@ -1316,7 +1326,7 @@
       if (!v.active || !v.built || v.type > UT.CLOAK || v.owner === u.owner || this.friendly(v.owner, u.owner)) continue;
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
-    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.eco ? this.bombLoad(u) : this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
+    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.eco ? this.bombLoad(u) * G.WAFFEN.bombMore : this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     if (this.eco) this.cutRails(cx, cy, r * 0.7);
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
     if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');
@@ -1518,7 +1528,7 @@
     const c = u.cls || 0, p = u.owner;
     return G.SHIP_CLASS[c].hp * G.LANG.shipHp * ((c === 1 && this.has(p, 'bs2')) || (c === 0 && this.has(p, 'zPanz')) ? 1.3 : 1) * (c === 3 ? G.LANG.carrierHp * (this.has(p, 'tPanz') ? 1.4 : 1) : 1);
   };
-  Game.prototype.shipSpeed = function (u) { const c = u.cls || 0, p = u.owner; return G.SHIP_CLASS[c].speed * ((c === 0 && this.has(p, 'mar2')) || (c === 1 && this.has(p, 'bsS')) || (c === 2 && this.has(p, 'ubS')) ? 1.25 : 1); };
+  Game.prototype.shipSpeed = function (u) { const c = u.cls || 0, p = u.owner; return G.SHIP_CLASS[c].speed * (this.eco && (c === 2 || c === 3) ? 1.3 : 1) * ((c === 0 && this.has(p, 'mar2')) || (c === 1 && this.has(p, 'bsS')) || (c === 2 && this.has(p, 'ubS')) ? 1.25 : 1); };
   Game.prototype.langShip = function (u) {
     u.hp = this.shipFull(u);
     if (u.cls === 3) { u.ready = []; for (let i = 0; i < G.LANG.carrierSlots; i++) u.ready.push(0); }
@@ -1608,7 +1618,7 @@
       }
       if (u.leg === 'prey' && (T + u.id) % 20 !== 0) return;   // on its way to one: looked at every two seconds
     }
-    let still = u.cls === 2 || u.cls === 3 || !!u.block || !!this.eco; if (!still) for (const v of u.owner.units) if (v.fol === u.id && v.type === UT.WARSHIP) { still = true; break; }
+    let still = u.cls === 2 || u.cls === 3 || !!this.eco; if (!still) for (const v of u.owner.units) if (v.fol === u.id && v.type === UT.WARSHIP) { still = true; break; }
     if (still) { if (left === 0 || out) if ((u.x - px) * (u.x - px) + (u.y - py) * (u.y - py) > 9 * S * S + 2) this.sail(u, u.patrol, false, 'patrol'); return; }
     const C = G.SHIP_CLASS[u.cls || 0], r0 = this.R.warPatrol * 0.3, a = T * this.paceWar * IDLE / r0 + 1, r = r0 * C.speed;
     const t = seaAt(this, px + Math.cos(a) * r, py + Math.sin(a) * r, this.map.wcomp[u.tile], Math.max(2, Math.round(C.deep * 0.5 * S)));

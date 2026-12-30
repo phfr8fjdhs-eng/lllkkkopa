@@ -3,7 +3,7 @@
 //   node --max-old-space-size=4096 test/inseln.js
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, load = require('./load.js');
 (async () => {
   const fs = require('fs'), def = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'build', 'erde.json'), 'utf8'));
@@ -30,6 +30,19 @@ const G = globalThis.G, load = require('./load.js');
   const g = new G.Game(m, { seed: 7, bots: 0, nations: true, lang: true, difficulty: 1 }); g.setup(null);
   const on = g.players.filter((p) => p && p.type === G.PT.NATION && p.units && [...p.border || []].some((t) => m.isle.has(t)));
   check('keine Nation startet auf einer Stützpunkt-Insel', on.length === 0, on.map((p) => p.name).join(', '));
+  // «Rework» (opt.isles 2): bigger islands with an uneven coast, more of them, room for a base
+  const im = await gray(def.png), mg = await gray(def.mag), hg = await gray(def.hgt), b2 = G.buildWorld(def, im, mg, hg, { isles: 2 });
+  const g2 = new G.Game(b2, { seed: 7, bots: 0, nations: true, lang: true, rework: true, zellen: true, difficulty: 1 }); g2.setup(null);
+  const gap = g2.R.structDist, line = [], joined = [];
+  for (const it of G.ISLES.concat(G.ISLES_MORE)) {
+    let y = 0; while (y < b2.H - 1 && lats[y] > it[2]) y++;
+    const lon = it[1] < G.EARTH_LON0 ? it[1] + 360 : it[1], x = Math.floor((lon - G.EARTH_LON0) / 360 * W), seen = new Set([y * W + x]), q = [y * W + x];
+    for (let i = 0; i < q.length && q.length < 5000; i++) for (const u of [q[i] - 1, q[i] + 1, q[i] - W, q[i] + W]) if (b2.land[u] && !seen.has(u)) { seen.add(u); q.push(u); }
+    const at = [], d = g2.structGap(q[0]); for (const t of q) { const X = t % W, Y = (t / W) | 0; if (at.every((p) => (p[0] - X) ** 2 + (p[1] - Y) ** 2 >= d * d)) at.push([X, Y]); if (at.length > 11) break; }
+    line.push(it[0] + ' ' + q.length + '/' + at.length); if (at.length < 4 || !b2.land[q[0]]) check(it[0] + ' hat Platz für vier Gebäude', false, q.length + ' Felder, ' + at.length + ' Plätze');
+    if (q.length >= 5000 && G.ISLES_BIG[it[0]]) joined.push(it[0]);
+  }
+  check('grössere Inseln (Felder/Gebäude, Abstand ' + gap + ')', true, line.join(', ')); check('keine wächst an ein Festland', !joined.length, joined.join(', '));
   if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
   console.log('alles gut');
 })();
