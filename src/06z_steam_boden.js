@@ -118,14 +118,20 @@
       };
       for (const t of all) { const o = seen.get(t); if (o.length !== 2) for (const b of o) if (!used.has(ek(t, b))) walk(t, b); }
       for (const t of all) for (const b of seen.get(t)) if (!used.has(ek(t, b))) walk(t, b);
+      const mouths = [];
       for (let i = 0; i < lines.length; i++) {
         const l = lines[i], P = [], great = l.filter(function (t) { return pk[t] & 32; }).length * 2 > l.length;
         for (const t of l) P.push([t % W + 0.5, Math.floor(t / W) + 0.5]);
         // an end beside water runs out into it
-        for (const e of [0, 1]) { const t = e ? l[l.length - 1] : l[0]; if (seen.get(t).length > 1) continue; const x = t % W, y = (t - x) / W; for (const [dx, dy] of NEAR) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H || land(Y * W + X)) continue; const u = 1 / Math.sqrt(dx * dx + dy * dy), a = [x + 0.5 + dx * (1 - 0.2 * u), y + 0.5 + dy * (1 - 0.2 * u)], b = [x + 0.5 + dx * (1 + 0.7 * u), y + 0.5 + dy * (1 + 0.7 * u)]; b[2] = 1; if (e) P.push(a, b); else P.unshift(b, a); break; } }
+        for (const e of [0, 1]) { const t = e ? l[l.length - 1] : l[0]; if (seen.get(t).length > 1) continue; const x = t % W, y = (t - x) / W; for (const [dx, dy] of NEAR) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H || land(Y * W + X)) continue; const u = 1 / Math.sqrt(dx * dx + dy * dy), a = [x + 0.5 + dx * (1 - 0.2 * u), y + 0.5 + dy * (1 - 0.2 * u)], b = [x + 0.5 + dx * (1 + 0.7 * u), y + 0.5 + dy * (1 + 0.7 * u)]; b[2] = 1; mouths.push(t); if (e) P.push(a, b); else P.unshift(b, a); break; } }
         for (let k = 0; k < 3; k++) for (let j = 1, p = P[0]; j < P.length - 1; j++) { const o = P[j], u = P[j + 1], v = [(p[0] + 2 * o[0] + u[0]) / 4, (p[1] + 2 * o[1] + u[1]) / 4]; p = o; P[j] = v; }
         const tip = [0, 1].map(function (e) { const t = e ? l[l.length - 1] : l[0], o = seen.get(t); return o.length > 1 ? (!great && o.some(function (b) { return pk[b] & 32; }) ? 1.7 : 1) : P[e ? P.length - 1 : 0][2] ? 1.5 : 0.12; });
         lines[i] = { p: P, g: great, tip: tip };
+      }
+      // a river two fields wide ends in a little ring instead of an end: where it touches water and nothing runs out yet, it does
+      for (const t of all) {
+        const x = t % W, y = (t - x) / W; if (!x || !y || x === W - 1 || y === H - 1 || (land(t - 1) && land(t + 1) && land(t - W) && land(t + W) && land(t - W - 1) && land(t - W + 1) && land(t + W - 1) && land(t + W + 1)) || mouths.some(function (q) { return Math.abs(q % W - x) < 7 && Math.abs(Math.floor(q / W) - y) < 7; })) continue;
+        for (const [dx, dy] of NEAR.slice(0, 8)) { if (land(t + dy * W + dx)) continue; mouths.push(t); const o = seen.get(t); let p = null; for (const q of o) { const a = q % W - x, b = Math.floor(q / W) - y; if (!p || a * dx + b * dy < p[2]) p = [a, b, a * dx + b * dy]; } const c = [x + 0.5, y + 0.5]; lines.push({ p: [p ? [c[0] + p[0], c[1] + p[1]] : c, c, [c[0] + dx * 0.9, c[1] + dy * 0.9], [c[0] + dx * 1.8, c[1] + dy * 1.8]], g: !!(pk[t] & 32), tip: [1, 1.6] }); break; }
       }
       lines.sort(function (a, b) { return (b.g ? 1 : 0) - (a.g ? 1 : 0); });
     }
@@ -334,7 +340,7 @@ void main() {
   if (f.x < 0.0 || f.y < 0.0 || f.x > uWH.x || f.y > uWH.y) water = 1.0;
   if (water > 0.004) {
     vec4 n1 = texture(uNo, A / 61.0), n2 = texture(uNo, A / 337.0 + 0.31), n3 = texture(uNo, f / 173.0 + 0.7), mk = texture(uMask, px * uMk.xy + uMk.zw); vec2 cs = coast(f, n1, n2);
-    float out_ = max(0.0, length(max(max(-f, f - uWH), 0.0)) - 0.0), dF = (cs.y > 2.2 ? cs.y : max(0.0, -cs.x)) + out_, dA = dF * uK, sea = smoothstep(0.25, -0.1, cs.x), sh; if (out_ > 0.0) sea = 1.0; vec4 mf = texelFetch(uMask, ivec2((px * uMk.xy + uMk.zw) * vec2(textureSize(uMask, 0))), 0); if (mf.b > 0.99 && mk.r > 0.5) { bas = 1.0; dA = max(dA, max(0.0, mk.r - 0.583) * 26.0 + 1.0); sea = 1.0; }
+    float out_ = max(0.0, length(max(max(-f, f - uWH), 0.0)) - 0.0), dF = (cs.y > 2.2 ? cs.y : max(0.0, -cs.x)) + out_, dA = dF * uK, sea = smoothstep(0.25, -0.1, cs.x), sh; if (out_ > 0.0) sea = 1.0; vec4 mf = texelFetch(uMask, ivec2((px * uMk.xy + uMk.zw) * vec2(textureSize(uMask, 0))), 0); if (mf.b > 0.99 && mk.r > 0.5) { bas = 1.0; dA = max(dA, min(4.5, max(0.0, mk.r - 0.583) * 26.0 + 1.0)); sea = 1.0; }
     vec3 wv = wave(A, zA, sh); float calm = mix(0.42, 1.0, smoothstep(2.0, 60.0, dA)) * mix(0.55, 1.0, sea);
     // the swell: long crests that bend, lighter at their backs
     vec2 sw = A * mat2(0.86, -0.5, 0.5, 0.86) + (n2.rg - 0.5) * 60.0; float gust = smoothstep(0.3, 0.7, n3.g * 0.6 + n2.g * 0.4), sp1 = (sw.x * 0.062 - uT * 0.55 + n1.g * 1.6), sp2 = sw.x * 0.031 + sw.y * 0.017 - uT * 0.36, swf = smoothstep(0.5, 1.6, zA) * smoothstep(8.0, 60.0, dA) * sea * mix(0.4, 1.0, gust);
@@ -390,7 +396,7 @@ void main() {
     float d = max(w, 1.0); d = mix(min(ds, 2.6), d, smoothstep(1.4, 3.0, w));
     float dp = d * uS * uZ / uDpr, big = smoothstep(1.0, 12.0, zA / uDpr), W = (own ? 2.6 : 1.9) + big * 1.6, edge = 1.0 + big * 0.6, glow = (own ? 13.0 : 10.0) + big * 16.0, y = dot(c, vec3(0.3, 0.55, 0.15));
     // the tint lets light and grain of the land through
-    vec3 tn = mix(pv, p, 0.5) * (0.30 + 1.15 * y); float over = smoothstep(0.0, 0.5, dry) * (1.0 - bas * water); dry *= 1.0 - water * 0.8; float ti = max(uTint, uFill) * dry; c = mix(c, tn, ti);
+    vec3 tn = mix(pv, p, 0.5) * (0.30 + 1.15 * y); float over = smoothstep(0.0, 0.5, dry) * (1.0 - bas * water); dry *= 1.0 - water * mix(0.8, 1.0, bas); float ti = max(uTint, uFill) * dry; c = mix(c, tn, ti);
     float in_ = max(0.0, dp - edge - W), has = step(d, ${RM - 1}.0), gl = (exp(-in_ / glow * 3.4) * 0.72 + exp(-in_ / glow * 1.15) * 0.26) * has; c = mix(c, pv * (0.40 + 0.95 * y), gl * (own ? 0.8 : 0.66) * dry);
     float ln = smoothstep(edge + W + 0.7, edge + W - 0.5, dp), dk = smoothstep(edge + 0.6, edge - 0.6, dp), core = smoothstep(W * 0.5 + 0.5, 0.0, abs(dp - edge - W * 0.5)); vec3 lc = mix(pv * 1.05, vec3(1.0), (own ? 0.42 : 0.12) * core);
     line = ln * over; c = mix(c, lc, line * 0.96); c = mix(c, vec3(0.04, 0.045, 0.05), dk * 0.85 * over);
