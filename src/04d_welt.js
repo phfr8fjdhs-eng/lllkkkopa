@@ -36,6 +36,12 @@
     cityTroops: 100000, tileShare: 0.35,   // room for troops: a city level, and the share land still counts
     // ---------- goods ----------
     share: 0.35,                     // so much of the price of arms is material (steel or electronics)
+    // Chips (elek, only with the switch «Chips», G.Game.chips; 30.12.2026, Lenno: «eine Kanone soll nicht Millionen von
+    // Chips kosten»): few pieces, each worth much. chip: gold value of one; chipUse: a thing that costs x million needs
+    // chipUse[0] x x^chipUse[1] of them, at most chipUse[2] of its price; what lies in the store at the start, its room
+    chip: 5e6, chipUse: [0.4, 0.6, 0.5], chipStart: 10, chipStore: 200,
+    // the world price of each good stays between these (1 = usual): what is rare can become really dear
+    range: { oel: [0.6, 3], stahl: [0.6, 2.5], elek: [0.6, 4] },
     buy: 1.25, sell: 0.8, deal: 1,   // world market: buying, selling; a contract, times the price of the good
     store: 40e6, storeMin: 5,     // room: store + so many minutes of what is made or used (the larger one): a big fleet has a big store
     storeInc: 3,                     // a person's store also grows by so many minutes of the income: what a carrier needs must fit in
@@ -47,14 +53,14 @@
     oilBase: 0.02, oilShip: 0.015, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.004, oilSortie: 1.5e6, oilStart: 5e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
-    ship: [100e6, 200e6, 200e6, 1500e6, 300e6, 250e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
+    ship: [60e6, 160e6, 240e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 16e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
-    berth: 2,                        // warships per port level
+    berth: 3,                        // warships per port level
     // ---------- air ----------
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
     airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56 }, up: 30,   // reach, pace, ticks before a fighter is up
-    civil: { oel: 180000, stahl: 40000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
+    civil: { oel: 300000, stahl: 60000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     climb: 12, scramble: 120, airHit: 0.6, again: 25,   // fighters on alarm: ticks in the air before the first missile, between two starts of a field, chance to hit, ticks to the second missile
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
     stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 2.5e6, abmShot: 14e6,
@@ -82,21 +88,26 @@
   G.GOODS = ['oel', 'stahl', 'lux', 'elek'];
   G.GOOD = {
     oel: { name: 'Öl', col: '#1d1d22', what: 'Treibstoff für Schiffe, Flugzeuge und Panzer', icon: 'oel' },
-    stahl: { name: 'Stahl', col: '#74808c', what: 'Material für Schiffe, Panzer und Technik', icon: 'eisen' },
-    lux: { name: 'Gold', col: '#e2b33c', what: 'Ist sofort Geld. Dazu braucht es die Technik', icon: 'gold' },
-    elek: { name: 'Technik', col: '#7a5cd6', what: 'Für Flugzeuge, Raketen und Abwehr', icon: 'chips' }
+    stahl: { name: 'Stahl', col: '#74808c', what: 'Material für Panzer und moderne Fabriken', icon: 'eisen' },
+    lux: { name: 'Gold', col: '#e2b33c', what: 'Ist sofort Geld', icon: 'gold' },
+    elek: { name: 'Chips', col: '#7a5cd6', what: 'Für Flugzeuge, Raketen und Abwehr', icon: 'chips' }
   };
   // 27.12.2026 (Lenno: «es soll Stahl, Öl, Gold geben, mehr nicht»): three kinds of areas. Technik (elek) comes out of
   // no ground, a factory makes it from steel and gold (src/04e_stufen.js); a factory without an area makes «Güter»
   const STOCK = ['oel', 'stahl', 'elek'];
+  // A gold value of good k as it is shown: chips are counted in pieces, everything else by its value
+  G.goodN = function (k, v) { return k === 'elek' ? Math.round(v / W_.chip * 10) / 10 : v; };
+  G.goodT = function (k, v) { const n = G.goodN(k, v); return k === 'elek' ? (Math.abs(n) < 10 ? n : Math.round(n)).toLocaleString('de-CH') : fmt(Math.round(n)); };
+  // is the switch «Chips» on? (opts.mat of the start page; a game made without it, a test or a scene, has them)
+  Game.prototype.chips = function () { return !!this.eco && !(this.opts && this.opts.mat === false); };
   // which good a raw material of the countries' table (src/03c_res.js) stands for
   const RAW_GOOD = {
     oel: 'oel', gas: 'oel', kohle: 'stahl', eisen: 'stahl', kupfer: 'stahl', gold: 'lux', edel: 'lux', lith: 'lux', selt: 'lux', uran: 'lux'
   };
-  const MADE = { oel: 'oel', stahl: 'eisen', lux: 'gold' }, REST = ['eisen', 'gold', 'oel', 'eisen', 'gold'];
+  const MADE = { oel: 'oel', stahl: 'eisen', lux: 'gold' }, REST = ['eisen', 'gold', 'eisen', 'eisen', 'gold'];
   // the area a raw material of the table becomes: what lies in no ground here (corn, fish, wood …) one of the three
   const areaOf = function (raw, h) { return RAW_GOOD[raw] ? MADE[RAW_GOOD[raw]] : REST[h % REST.length]; };
-  const GEN = ['oel', 'eisen', 'gold', 'eisen', 'oel', 'gold', 'eisen'];   // on maps without countries
+  const GEN = ['oel', 'eisen', 'gold', 'eisen', 'gold', 'eisen', 'gold'];   // on maps without countries (30.12.2026: oil is rare, one in seven)
   // ---------- the areas ----------
   const hash = function (i) { let h = Math.imul((i + 0x9E3779B9) | 0, 0x85EBCA6B); h ^= h >>> 15; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 13; return h >>> 0; };
   const siteR = function (map, rich) { return Math.round((26 + 10 * rich) * map.S); };
@@ -122,7 +133,7 @@
       if (best >= 0 && (bs >= 1 || (must && bs >= 0.35))) { put(map, best, raw, name, rich); return true; }
       return false;
     };
-    const ok = function (t) { return land[t] && !map.shore[t] && !(map.feat && map.feat[t]) && map.mag[t] < 20 && !(map.isle && map.isle[t]); };
+    const ok = function (t) { return land[t] && !map.shore[t] && !(map.feat && map.feat[t]) && map.mag[t] < 20 && !(map.isle && map.isle.has(t)); };
     if (def && G.COUNTRY_GOODS) {
       const n = def.list.length, SL = 40, cw = def.w, ch = def.h, sh = cw * 2 > W + 2 ? 0 : 1;
       const area = new Int32Array(n + 1), best = new Float64Array((n + 1) * SL).fill(-1), at = new Int32Array((n + 1) * SL).fill(-1);
@@ -141,7 +152,7 @@
         const e = def.list[c - 1], raws = G.COUNTRY_GOODS(e[0], e[1]), list = [];
         for (let j = 0; j < SL; j++) if (at[c * SL + j] >= 0) list.push(at[c * SL + j]);
         const share = area[c] / all, num = within(Math.round(Math.sqrt(share * 900)), 1, 9);
-        for (let i = 0; i < num; i++) spot(list, areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? GEN[(c + i) % GEN.length] : raws[i % raws.length], hash(c * 13 + i)), e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
+        for (let i = 0; i < num; i++) spot(list, areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? REST[(c + i) % REST.length] : raws[i % raws.length], hash(c * 13 + i)), e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
       }
       return;
     }
@@ -172,7 +183,7 @@
     this.mkH = { oel: [], stahl: [], elek: [] };    // price every 20 s, for the curve
     this.deals = []; this.dealN = 0; this.siteLv = [];
   };
-  const bag = function (p) { return p.st || (p.st = { oel: W_.oilStart, stahl: 0, elek: 0 }); };
+  const bag = function (p) { return p.st || (p.st = { oel: W_.oilStart, stahl: 0, elek: W_.chipStart * W_.chip }); };
   const flow = function (p) { return p.fl || (p.fl = { oel: 0, stahl: 0, elek: 0, uoel: 0, ustahl: 0, uelek: 0 }); };   // gold value a minute: made, and used (u)
   // Income by where it comes from: k in city, fab, site, sea, air, sale, deal, base, loot; costs: war, buy, oil. A minute's mean.
   Game.prototype.earn = function (p, k, n) {
@@ -204,7 +215,7 @@
       case UT.DEFENSE: return Math.min(W_.post[2], W_.post[0] + W_.post[1] * (p.cnt[type] + i));
       case UT.SILO: return cls ? lad(W_.fieldP, this.classLv(p, type, 1)) : lad(W_.silo, p.cnt[type] - this.classLv(p, type, 1));
       case UT.SAM: return cls === 2 ? W_.radar : cls ? lad(W_.abm, this.classLv(p, type, 1)) : lad(W_.sam, p.cnt[type] - this.classLv(p, type, 1) - this.classLv(p, type, 2));
-      case UT.WARSHIP: return W_.ship[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, cls), type, cls);
+      case UT.WARSHIP: { const c = cls === 4 ? 0 : cls || 0; return W_.ship[c] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, c), type, c) * (cls === 4 ? G.WAFFEN.aaShip : c === 2 ? G.subPrice(this.subArms(p)) : 1); }
       case UT.MINE: return this.px(G.LANG.mineCost);
     }
     if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.buyMk(p, type), type);
@@ -218,15 +229,21 @@
   };
   // in a game: Technik only with the option «Technik als Material» (opts.mat; 29.12.2026, Lenno: «vorerst raus, ein Modus
   // mit und einer ohne»); the start page leaves it off, a game made without the option (a test, a scene) has it
-  Game.prototype.matOf = function (type, cls) { const m = G.matOf(type, cls); return m === 'elek' && this.opts && this.opts.mat === false ? '' : m; };
+  Game.prototype.matOf = function (type, cls) { const m = G.matOf(type, cls); return m === 'elek' && !this.chips() ? '' : m; };
+  // How much of a price is material, at its usual value; and what p needs of it (chips in whole pieces)
+  const pieces = function (base) { return base < 1e6 ? 0 : Math.max(1, Math.round(Math.min(W_.chipUse[0] * Math.pow(Math.max(0, base) / 1e6, W_.chipUse[1]), W_.chipUse[2] * base / W_.chip))); };
+  Game.prototype.matPart = function (base, mat) { return mat === 'elek' ? Math.min(base, pieces(base) * W_.chip) : base * W_.share; };
+  Game.prototype.matNeed = function (p, base, mat) {
+    const k = this.has(p, 'indu') ? 0.75 : 1; return mat === 'elek' ? Math.ceil(pieces(base) * k) * W_.chip : base * W_.share * k;
+  };
   // Price with material: from the own store it costs nothing more, the rest comes from the world market.
   Game.prototype.ecoPrice = function (p, base, mat, take) {
     if (p.type === PT.HUMAN && this.opts.infiniteGold) return 0;
     if (!mat) return base;
-    const need = base * W_.share * (this.has(p, 'indu') ? 0.75 : 1), st = bag(p), own = Math.min(need, st[mat]), rest = need - own;
+    const need = this.matNeed(p, base, mat), gold = base - this.matPart(base, mat), st = bag(p), own = Math.min(need, st[mat]), rest = need - own;
     if (take) { st[mat] -= own; this.mkD[mat] += this.autoBuys(p) ? need : own; const f = flow(p); f['u' + mat] += need * 0.6; }
-    if (!this.autoBuys(p)) return Math.round(base * (1 - W_.share));   // (a person needs it in the store: matWhy, src/04k_vorrat.js)
-    return Math.round(base * (1 - W_.share) + rest * this.mkP[mat] * this.buyAt(p));
+    if (!this.autoBuys(p)) return Math.round(gold);   // (a person needs it in the store: matWhy, src/04k_vorrat.js)
+    return Math.round(gold + rest * this.mkP[mat] * this.buyAt(p));
   };
   Game.prototype.ecoCost = function (p, type, cls, i) { return this.ecoPrice(p, this.ecoBase(p, type, cls, i), this.matOf(type, cls)); };
   Game.prototype.ecoTake = function (p, type, cls, i) { const m = this.matOf(type, cls); if (m) this.ecoPrice(p, this.ecoBase(p, type, cls, i), m, true); };
@@ -284,7 +301,7 @@
         if (u.site === undefined) { const s = G.siteAt(this.map, u.x, u.y); u.site = s ? s.id : -1; }
         let v = u.level;
         const fm = this.fabMul(p) * this.railMul(p), job = p.type === PT.BOT ? (u.site >= 0 ? 'raw' : 'ware') : this.prodOf(u);
-        if (job === 'elek' && (u.lk === undefined || ((T / 10 | 0) + u.id) % 5 === 0)) u.lk = this.railMates(u);
+        if (job === 'elek' && (u.lk === undefined || ((T / 10 | 0) + u.id) % 5 === 0)) u.lk = this.chipPlace(u);
         if (job !== 'raw') {
           bag(p);
           v = this.prodMake(p, u, job, fm * (p.type === PT.BOT ? 0.3 : 1), per);
@@ -301,7 +318,7 @@
         u.acc = Math.min((u.acc || 0) + v, v * 300);
         u.make = v * 60;                                    // gold value a minute, shown on the page
         if (!this.railTargets(u).length) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, u.site >= 0 ? this.map.sites[u.site].good : '', n, u); }
-      } else if (u.type === UT.PORT) { const v = this.isShut(u) ? 0 : u.level * W_.port * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
+      } else if (u.type === UT.PORT) { const v = u.level * W_.port * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
       else { const v = u.level * W_.field * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
     }
     this.ecoDeals();
@@ -326,7 +343,7 @@
       }
     }
   };
-  Game.prototype.storeOfGood = function (p, k) { const f = flow(p); return (W_.store + (p.type === PT.HUMAN ? (p.income || 0) * 60 * W_.storeInc : 0) + Math.max(f[k], f['u' + k]) * W_.storeMin) * (this.has(p, 'lager') ? 2 : 1); };
+  Game.prototype.storeOfGood = function (p, k) { const f = flow(p); if (k === 'elek') return (W_.chipStore * W_.chip + f.elek * 3) * (this.has(p, 'lager') ? 2 : 1); return (W_.store + (p.type === PT.HUMAN ? (p.income || 0) * 60 * W_.storeInc : 0) + Math.max(f[k], f['u' + k]) * W_.storeMin) * (this.has(p, 'lager') ? 2 : 1); };
   // burn oil worth n (0: nothing left and no gold for more)
   Game.prototype.burnOil = function (p, n) {
     if (p.type === PT.HUMAN && this.opts.infiniteGold) return true;
@@ -342,6 +359,7 @@
   // Goods worth n gold have arrived: into the store, or straight into gold
   Game.prototype.ecoGoods = function (p, good, n, from) {
     if (!(n > 0)) return 0;
+    if (good === 'elek' && !this.chips()) good = '';
     if (STOCK.indexOf(good) >= 0 && p.type !== PT.BOT) {
       bag(p)[good] += n; flow(p)[good] += n * 0.6; this.mkS[good] += n;
       return 0;
@@ -353,18 +371,21 @@
   // ---------- the world market: a price rises when more is used than made ----------
   Game.prototype.ecoMarket = function () {
     // what the towns of the world use themselves, whoever owns them: keeps every good worth something
-    let towns = 0; for (const p of this.players) if (p && p.alive) towns += p.cityLv || 0;
+    let towns = 0, all = 0, n = 0; for (const p of this.players) if (p && p.alive) { towns += p.cityLv || 0; if (p.type !== PT.BOT) { all += this.fabMul(p); n++; } }
+    all = n ? all / n : 1;   // (richer factories make more, the towns use more)
     for (const k of STOCK) {
-      this.mkD[k] += towns * W_.civil[k] * (this.invAll || 1);
-      const goal = within(Math.sqrt((this.mkD[k] + 5e5 * W_.unit) / (this.mkS[k] + 5e5 * W_.unit)), 0.6, 2.5);
+      if (k === 'elek' && !this.chips()) continue;
+      this.mkD[k] += towns * W_.civil[k] * (k === 'elek' ? Math.sqrt(all) : all);
+      const goal = within(Math.sqrt((this.mkD[k] + 5e5 * W_.unit) / (this.mkS[k] + 5e5 * W_.unit)), W_.range[k][0], W_.range[k][1]);
       this.mkP[k] = Math.round((this.mkP[k] + (goal - this.mkP[k]) * 0.08) * 1000) / 1000;
       this.mkD[k] *= 0.9; this.mkS[k] *= 0.9;
       if (this.ticks % 200 === 56) { const h = this.mkH[k]; h.push(this.mkP[k]); if (h.length > 90) h.shift(); }
     }
   };
-  // Buying (r > 0) or selling (r < 0) at once on the world market: this share of the store's room
+  // Buying (r > 0) or selling (r < 0) at once on the world market: this share of the store's room; of chips so many pieces
   Game.prototype.tradeNow = function (p, k, r) {
-    if (STOCK.indexOf(k) < 0 || !(Math.abs(r) <= 1) || !r) return 'Nicht möglich';
+    if (k === 'elek' && this.chips()) r = within(r * W_.chip / this.storeOfGood(p, k), -1, 1);
+    if (STOCK.indexOf(k) < 0 || (k === 'elek' && !this.chips()) || !(Math.abs(r) <= 1) || !r) return 'Nicht möglich';
     const st = bag(p), cap = this.storeOfGood(p, k); let n = Math.min(Math.abs(r) * cap, r > 0 ? cap - st[k] : st[k]);
     if (!(n > 1)) return r > 0 ? 'Dein Lager ist voll' : 'Dein Lager ist leer';
     const price = this.mkP[k] * (r > 0 ? this.buyAt(p) : this.sellAt(p));
@@ -375,52 +396,100 @@
     return '';
   };
   // ---------- contracts ----------
-  // {id, a: seller, b: buyer, good, until, sum}: the seller's store fills the buyer's
-  Game.prototype.dealWhy = function (p, q, good, sell) {
-    if (!this.eco || !q || !q.alive || q === p || q.type === PT.BOT || STOCK.indexOf(good) < 0) return 'Nicht möglich';
-    if (this.atWar(p, q) || !this.canTrade(p, q)) return 'Kein Handel mit ' + q.name;
-    const a = sell ? p : q, b = sell ? q : p;
-    for (const d of this.deals) if (d.a === a.id && d.b === b.id && d.good === good) return 'Läuft schon';
-    let n = 0; for (const d of this.deals) if (d.a === p.id || d.b === p.id) n++;
-    if (n >= 6) return 'Höchstens 6 Verträge';
-    const fa = flow(a), fb = flow(b);
-    if (fa[good] < 2500 * W_.unit && bag(a)[good] < 25000 * W_.unit) return a.name + ' hat zu wenig ' + G.GOOD[good].name;
-    if (q.type === PT.NATION) {
-      if (this.relation(q, p) < -20) return q.name + ' traut dir nicht';
-      if (sell && fb[good] > fb['u' + good] * 1.2 + 2500 * W_.unit) return q.name + ' hat selbst genug';
-      if (!sell && fa[good] < fa['u' + good]) return q.name + ' braucht es selbst';
-    }
+  // {id, a: seller, b: buyer, good, until, sum, px}: the seller's store fills the buyer's.
+  // 30.12.2026 (Lenno: «man kann selbst keine Anfragen stellen»): a person asks whomever they like (askDeal). Only what
+  // cannot work at all stops them (dealHard: a war, no way there …); whether the other side wants to is its answer a few
+  // seconds later (dealMind), with the reason if it is no. p.asks: { id, q, good, sell, more, at, ans (0 open, 1 yes,
+  // 2 no), why }. Whoever offers more (d.px) is refused less
+  Game.prototype.dealMax = function (p) { return p.type === PT.HUMAN ? 8 : 6; };
+  Game.prototype.dealHard = function (p, q, good, sell) {
+    if (!this.eco || !q || !q.alive || q === p || q.type === PT.BOT || STOCK.indexOf(good) < 0 || (good === 'elek' && !this.chips())) return 'Nicht möglich';
+    if (this.atWar(p, q)) return 'Ihr seid im Krieg';
+    if (p.embargo.has(q.id)) return 'Du hast den Handel gestoppt';
+    if (!this.canTrade(p, q)) return q.name + ' handelt nicht mit dir';
+    const a = sell ? p : q, b = sell ? q : p; let n = 0, m = 0;
+    for (const d of this.deals) { if (d.a === a.id && d.b === b.id && d.good === good) return 'Läuft schon'; if (d.a === p.id || d.b === p.id) n++; if (d.a === q.id || d.b === q.id) m++; }
+    if (n >= this.dealMax(p)) return 'Du hast schon ' + n + ' Verträge';
+    if (m >= this.dealMax(q)) return q.name + ' hat schon zu viele Verträge';
+    if (sell && this.noneOf(p, good)) return 'Du hast kein ' + G.GOOD[good].name.replace('Chips', 'Chip') + ' zum Liefern';
     return '';
   };
+  // nothing made and next to nothing in the store
+  Game.prototype.noneOf = function (p, good) { return flow(p)[good] < 2500 * W_.unit && bag(p)[good] < (good === 'elek' ? 3 * W_.chip : 25000 * W_.unit); };
+  // What nation q thinks of it: '' it agrees, or why not
+  Game.prototype.dealMind = function (p, q, good, sell, more) {
+    const f = flow(q), name = G.GOOD[good].name, st = bag(q)[good];
+    if (!sell && this.noneOf(q, good)) return q.name + (good === 'elek' ? ' hat keine Chips' : ' hat kein ' + name);
+    if (q.type !== PT.NATION) return '';
+    if (this.relation(q, p) < (more ? -45 : -20)) return q.name + ' traut dir nicht: ein Geschenk hilft';
+    if (sell && (st > this.storeOfGood(q, good) * 0.85 || (!more && f[good] > f['u' + good] * 1.5 + 2500 * W_.unit))) return q.name + ' hat selbst genug';
+    if (!sell && f[good] < f['u' + good] * (more ? 0.3 : 0.8) && st < this.storeOfGood(q, good) * (more ? 0.12 : 0.3)) return q.name + ' braucht es selbst';
+    return '';
+  };
+  Game.prototype.dealWhy = function (p, q, good, sell) { return this.dealHard(p, q, good, sell) || this.dealMind(p, q, good, sell); };
+  // p asks q: it answers a few seconds later (askTick), a person when they click
+  Game.prototype.askDeal = function (p, q, good, sell, more) {
+    const why = this.dealHard(p, q, good, sell); if (why) return why;
+    const l = p.asks || (p.asks = []);
+    if (l.some(function (e) { return !e.ans && e.q === q.id && e.good === good && e.sell === (sell ? 1 : 0); })) return q.name + ' überlegt noch';
+    if (l.length > 7) { const i = l.findIndex(function (e) { return e.ans; }); if (i < 0) return 'Warte erst die offenen Anfragen ab'; l.splice(i, 1); }
+    const e = { id: ++this.dealN, q: q.id, good: good, sell: sell ? 1 : 0, more: more ? 1 : 0, at: this.ticks, ans: 0, why: '' };
+    for (let i = l.length; i-- > 0;) if (l[i].ans && l[i].q === q.id && l[i].good === good && l[i].sell === e.sell) l.splice(i, 1);
+    l.push(e);
+    if (q.type === PT.HUMAN) this.putAsk(p, q, good, sell, e.more, e.id);
+    return '';
+  };
+  // a question on the table of person q
+  Game.prototype.putAsk = function (p, q, good, sell, more, id) {
+    const l = q.dealAsk || (q.dealAsk = []);
+    if (!l.some(function (e) { return e.p === p.id && e.good === good && e.sell === (sell ? 1 : 0); })) l.push({ id: id || ++this.dealN, p: p.id, good: good, sell: sell ? 1 : 0, more: more ? 1 : 0, at: this.ticks });
+    if (l.length > 4) l.shift();
+    if (q === this.human) this.emit({ k: 'deal', id: l[l.length - 1].id, p: p.id, good: good, sell: sell ? 1 : 0 });
+  };
+  // the answers, once a second; an answered question stays to be read for a minute, one nobody answers is over after two
+  Game.prototype.askTick = function () {
+    const T = this.ticks, h = this.human;
+    for (const p of this.players) {
+      if (!p || !p.asks || !p.asks.length) continue;
+      for (let i = p.asks.length - 1; i >= 0; i--) {
+        const e = p.asks[i], q = this.players[e.q];
+        if (e.ans) { if (T - e.at > 600) p.asks.splice(i, 1); continue; }
+        let why = '';
+        if (!q || !q.alive || !p.alive) why = 'Das Land gibt es nicht mehr';
+        else if (q.type === PT.HUMAN) { if (T - e.at < 1200) continue; why = 'Keine Antwort'; }
+        else { if (T - e.at < 20 + (e.id * 7) % 20) continue; why = this.dealHard(p, q, e.good, e.sell) || this.dealMind(p, q, e.good, e.sell, e.more); }
+        e.ans = why ? 2 : 1; e.why = why; e.at = T;
+        if (!why) this.addDeal(e.sell ? p : q, e.sell ? q : p, e.good, 0, e.more ? (e.sell ? 0.8 : 1.25) : 0);
+        else if (p === h) this.say('Handel mit ' + (q ? q.name : 'dem Land') + ' abgelehnt: ' + why, 'warn');
+      }
+    }
+  };
+  // a nation closes a contract at once with a nation; a person has to agree
   Game.prototype.makeDeal = function (p, q, good, sell) {
     const why = this.dealWhy(p, q, good, sell);
     if (why) return why;
-    if (q.type === PT.HUMAN) {   // a person has to agree
-      const l = q.dealAsk || (q.dealAsk = []);
-      if (!l.some(function (e) { return e.p === p.id && e.good === good && e.sell === (sell ? 1 : 0); })) l.push({ id: ++this.dealN, p: p.id, good: good, sell: sell ? 1 : 0, at: this.ticks });
-      if (l.length > 4) l.shift();
-      if (q === this.human) this.emit({ k: 'deal', id: l[l.length - 1].id, p: p.id, good: good, sell: sell ? 1 : 0 });
-      return '';
-    }
+    if (q.type === PT.HUMAN) { this.putAsk(p, q, good, sell); return ''; }
     this.addDeal(sell ? p : q, sell ? q : p, good);
     return '';
   };
   // free: 1 = the seller has to (a demand, src/04h_handel.js): nothing is paid, and after ten minutes it is over
-  Game.prototype.addDeal = function (a, b, good, free) {
-    this.deals.push({ id: ++this.dealN, a: a.id, b: b.id, good: good, until: this.ticks + W_.dealTicks, from: this.ticks, sum: 0, rate: 0, free: free ? 1 : 0 });
+  // px: the price, times the one of the world market (0: the usual one)
+  Game.prototype.addDeal = function (a, b, good, free, px) {
+    this.deals.push({ id: ++this.dealN, a: a.id, b: b.id, good: good, until: this.ticks + W_.dealTicks, from: this.ticks, sum: 0, rate: 0, free: free ? 1 : 0, px: px || 0 });
     if (free) return;
     this.relate(a, b, 10); this.relate(b, a, 10);
     const h = this.human;
-    if (h && (a === h || b === h)) this.say('Vertrag: ' + (a === h ? b : a).name + (a === h ? ' kauft dein ' : ' liefert dir ') + G.GOOD[good].name, 'good');
+    if (h && (a === h || b === h)) this.say('Vertrag: ' + (a === h ? b : a).name + (a === h ? good === 'elek' ? ' kauft deine ' : ' kauft dein ' : ' liefert dir ') + G.goodName(good), 'good');
   };
   Game.prototype.answerDeal = function (p, id, yes) {
     const l = p.dealAsk || [], i = l.findIndex(function (e) { return e.id === id; });
     if (i < 0) return 'Nicht möglich';
     const e = l[i], q = this.players[e.p]; l.splice(i, 1);
-    if (!yes) return '';
+    const mine = q && q.asks ? q.asks.find(function (o) { return o.id === id; }) : null; if (mine) { mine.ans = yes ? 1 : 2; mine.at = this.ticks; mine.why = yes ? '' : p.name + ' will nicht'; }
+    if (!yes) { if (q && q === this.human) this.say(p.name + ' lehnt deine Anfrage ab', 'warn'); return ''; }
     if (e.want && q && q.alive) { this.giveIn(q, p, e.good, e.free); return ''; }
     if (!q || !q.alive || this.atWar(p, q) || !this.canTrade(p, q)) return 'Nicht möglich';
-    this.addDeal(e.sell ? q : p, e.sell ? p : q, e.good);
+    this.addDeal(e.sell ? q : p, e.sell ? p : q, e.good, 0, e.more ? (e.sell ? 0.8 : 1.25) : 0);
     return '';
   };
   Game.prototype.endDeal = function (p, id) {
@@ -431,7 +500,10 @@
     this.dealDrop(d); this.deals.splice(i, 1); this.relate(q, p, -10);
     return '';
   };
+  // what a contract pays, times the price of the world market: long partners a little more
+  Game.prototype.dealPay = function (d) { return d.free ? 0 : (d.px || W_.deal) + Math.min(0.15, (this.ticks - d.from) / 60000); };
   Game.prototype.ecoDeals = function () {
+    this.askTick();
     const T = this.ticks, h = this.human;
     for (let i = this.deals.length - 1; i >= 0; i--) {
       const d = this.deals[i], a = this.players[d.a], b = this.players[d.b];
@@ -445,20 +517,21 @@
         d.until = T + W_.dealTicks;
       }
       if (T % 50 === 6 || d.way === undefined) d.way = d.good === 'gold' ? 'bank' : this.dealWay(a, b);
-      if (!d.way) { d.rate = 0; continue; }                // no link (the ports are blockaded, the airfield is gone): it waits
+      if (!d.way) { d.rate = 0; continue; }                // no link (the port or the airfield is gone): it waits
       if (d.good === 'gold') { const n = Math.min(Math.max(0, a.gold), (a.income || 0) * G.HANDEL.tribute); this.spend(a, 'deal', n); this.earn(b, 'deal', n); d.sum += n; d.rate += (n * 60 - d.rate) * 0.05; continue; }
       const sa = bag(a), sb = bag(b), k = d.good, cb = this.storeOfGood(b, k);
       // as much a second as the seller makes, from what lies in its store; long partners pay a little more
-      let n = Math.min(sa[k] * 0.02, Math.max(1000 * W_.unit, flow(a)[k] / 30), (cb - sb[k]) * 0.2) * (d.way === 'luft' ? 0.5 : 1);
-      const price = d.free ? 0 : this.mkP[k] * (W_.deal + Math.min(0.15, (T - d.from) / 60000));
+      let n = Math.min(sa[k] * 0.02, Math.max(1000 * W_.unit, flow(a)[k] / 30), (cb - sb[k]) * 0.2) * (G.WAYS[d.way] ? G.WAYS[d.way][2] : 1);
+      const price = this.mkP[k] * this.dealPay(d);
       if (n * price > b.gold * 0.1) n = b.gold * 0.1 / price;
       if (!(n > 1)) { d.rate *= 0.95; continue; }
-      // by air and with a person in it: the good is loaded and really flies over (28.12.2026, Lenno: «der soll auch Öl und
-      // so transportieren, ein Flugzeug»); it is there and paid when the plane lands. Among nations it goes over at once
-      if (d.way === 'luft' && (a.type === PT.HUMAN || b.type === PT.HUMAN)) {
+      // By air and by sea it is loaded and really goes over, if a person is in it or at war with one of the two (28.12.2026,
+      // Lenno: «der soll auch Öl und so transportieren, ein Flugzeug»; 30.12.2026: ships too, so that a route is worth
+      // guarding and worth cutting); it is there and paid when it arrives. Among nations it goes over at once
+      if ((d.way === 'luft' || d.way === 'see') && this.dealSeen(a, b)) {
         sa[k] -= n; d.load = (d.load || 0) + n;
         if (d.flyT === undefined) d.flyT = T + 60;   // (the first one waits for a load worth the way)
-        if (!(d.flyT > T) && this.dealFly(d, a, b)) d.flyT = T + G.HANDEL.airEvery;
+        if (!(d.flyT > T) && (d.way === 'luft' ? this.dealFly(d, a, b) : this.dealSail(d, a, b))) d.flyT = T + (d.way === 'luft' ? G.HANDEL.airEvery : G.HANDEL.seaEvery);
       } else { sa[k] -= n; sb[k] += n; this.spend(b, 'buy', n * price); this.earn(a, 'deal', n * price); }
       d.sum += n; d.rate += (n * 60 - d.rate) * 0.05;
     }
@@ -717,7 +790,7 @@
   Game.prototype.ecoStart = function (p, type, field, u) {
     if (this.hangar(field)[type] > 0) this.takePlane(field, type, u.mk);
     field.airOut = (field.airOut | 0) + 1; this.burnOil(p, W_.oilSortie);
-    if (type === UT.STEALTH && this.can(u, 'tarnA') && this.has(p, 'atom')) u.pay = UT.ATOM;
+    if (this.bombIn) u.pay = this.bombIn;   // (an atom or hydrogen bomb, src/04m_luft.js)
   };
   // ---------- air defence ----------
   // The flak stops everything that flies low and every plane; the missile defence what comes from above.
@@ -797,7 +870,7 @@
         for (; i < n && !why; i++) why = q ? this.sendPlane(p, c.s | 0, c.u | 0, q, mk) : this.movePlane(p, c.s | 0, c.u | 0, c.to | 0, mk);
         return i > 1 ? '' : why;
       }
-      case 'deal': return q ? this.makeDeal(p, q, c.g, !!c.sell) : 'Nicht möglich';
+      case 'deal': return q ? this.askDeal(p, q, c.g, !!c.sell, !!c.more) : 'Nicht möglich';
       case 'dealans': return this.answerDeal(p, c.id | 0, !!c.y);
       case 'dealend': return this.endDeal(p, c.id | 0);
       case 'refit': return this.refit(p, c.s | 0, c.u === 'tank' ? 'tank' : c.u | 0, c.m | 0);

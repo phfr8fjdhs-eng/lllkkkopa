@@ -2,7 +2,7 @@
 //   node test/schiffe.js [bild.svg]     (mit einem Dateinamen: die gefahrenen Wege als Bild)
 const path = require('path'), fs = require('fs'), src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
-(0, eval)(fs.readFileSync(path.join(src, '06r_fahrt.js'), 'utf8'));   // (und wie die Pixel-Version sie zeigt)
+for (const f of ['06q_flug.js', '06r_fahrt.js']) (0, eval)(fs.readFileSync(path.join(src, f), 'utf8'));   // (und wie die Pixel-Version sie zeigt)
 const G = globalThis.G, UT = G.UT, L0 = G.NEUES.find((x) => x.n === 261), norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 function start(pixel) {

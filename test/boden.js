@@ -3,7 +3,7 @@
 // a ship sails home to change its outfit.
 //   node test/boden.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, S = G.NEUES.find((x) => x.n === 303); let bad = 0;
 const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 function make(o) {
@@ -47,8 +47,8 @@ const mid = (g, at) => { let x = 0, y = 0, n = 0; for (const t of at.front) { x 
   ok(foe.white && foe.alive && foe.tiles >= f0 && me.tiles <= m0, 'ein Land gibt auf: niemand bekommt sein Gebiet geschenkt'); ok(!foe.out.length && w < t0 * 0.35 && foe.troops <= w, 'es greift nicht mehr an, seine Armee geht heim und wächst nicht');
   const at = g.attack(me, foe.id, 20000, -1); for (let i = 0; i < 200; i++) g.tick(); ok(at && foe.tiles < f0, 'auch ein kleiner Angriff nimmt sein Land');
 }
-{ // a ship sails home for its outfit
-  const N = G.NEUES.find((x) => x.n === 302), { g, me } = make({ map: N.map, me: N.me, foes: N.foes }); me.gold = 1e11; me.tech = {}; g.techDone(me, 'Laegis1'); const port = me.units.find((u) => u.type === UT.PORT), u = g.build(me, UT.WARSHIP, 100 * g.W + 150, 0); for (let i = 0; i < 900; i++) g.tick();
-  const d = Math.hypot(u.x - port.x, u.y - port.y); G.STUFEN.yard = 8; ok(g.exec(me.id, { k: 'fit', s: u.id, c: 0, f: 'luft' }) === '' && u.toFit === 'luft', 'unterwegs umgerüstet: es fährt heim (' + Math.round(d) + ' Felder)'); for (let i = 0; i < 1500 && u.toFit !== undefined; i++) g.tick(); ok(u.fit === 'luft' && u.toFit === undefined, 'im Hafen hat es Flugabwehr');
+{ // a ship sails home for its refit
+  const N = G.NEUES.find((x) => x.n === 302), { g, me } = make({ map: N.map, me: N.me, foes: N.foes }); me.gold = 1e11; me.tech = {}; const port = me.units.find((u) => u.type === UT.PORT), u = g.build(me, UT.WARSHIP, 100 * g.W + 150, 0); for (let i = 0; i < 900; i++) g.tick();
+  const d = Math.hypot(u.x - port.x, u.y - port.y); G.STUFEN.yard = 8; g.techDone(me, 'Lzerst2'); const m0 = u.mk, h0 = u.hp; ok(g.exec(me.id, { k: 'refit', s: u.id, u: 0 }) === '' && u.toFit === 1, 'unterwegs umgerüstet: es fährt heim (' + Math.round(d) + ' Felder)'); for (let i = 0; i < 1500 && u.toFit !== undefined; i++) g.tick(); ok(u.mk > m0 && u.hp > h0 && u.toFit === undefined, 'im Hafen wird es das neue Modell');
 }
 console.log(bad ? bad + ' Fehler' : 'alles gut'); process.exit(bad ? 1 : 0);
