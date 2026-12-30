@@ -17,7 +17,6 @@ html.steam body.pix {
 html.steam body.pix .panel {
   border: 1px solid #050708; border-radius: 3px;
   background:
-    linear-gradient(var(--stGold), var(--stGold)) 0 0 / 18px 1px no-repeat, linear-gradient(var(--stGold), var(--stGold)) 0 0 / 1px 10px no-repeat,
     linear-gradient(90deg, rgba(222, 234, 240, .34), rgba(222, 234, 240, .06)) 0 0 / 100% 1px no-repeat,
     var(--stKorn), linear-gradient(180deg, rgba(41, 48, 53, .965), rgba(22, 26, 29, .965) 46px, rgba(15, 18, 20, .97));
   box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .10), 0 10px 28px rgba(0, 0, 0, .42), 0 1px 0 rgba(255, 255, 255, .03);
@@ -42,7 +41,7 @@ html.steam body.pix .btn.ghost:hover:not(:disabled) { filter: none; background: 
 html.steam body.pix .btn.alt { color: #06131f; background: linear-gradient(180deg, #b3dbf5, #6fb1de); }
 html.steam body.pix .btn.danger, html.steam body.pix .btn.sure { color: #fff; background: linear-gradient(180deg, #d9503c, #a02a1c); box-shadow: inset 0 1px 0 rgba(255, 210, 200, .45), 0 2px 10px rgba(0, 0, 0, .45); }
 html.steam body.pix .btn:disabled { opacity: 1; color: #929b9f; background: #262c30; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .08); }
-html.steam body.pix .seg:not(button) { border: 0; border-radius: 2px; gap: 1px; padding: 1px; background: #07090a; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .12); }
+html.steam body.pix .seg:not(button) { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 0; border-radius: 2px; gap: 1px; padding: 1px; background: #07090a; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .12); }
 html.steam body.pix .seg:not(button) button { min-height: 38px; border: 0; font: 600 15px var(--display); letter-spacing: .02em; color: #c6ced1; background: linear-gradient(180deg, #2c3338, #21272b); transition: background-color .12s, color .12s; }
 html.steam body.pix .seg:not(button) button:hover { color: #fff; background: #3a4349; }
 html.steam body.pix .seg:not(button) button[aria-pressed=true] { color: var(--stGoldInk); background: linear-gradient(180deg, #f2cb76, #cf9834); font-weight: 700; }
@@ -52,7 +51,8 @@ html.steam body.pix input[type=range] { -webkit-appearance: none; appearance: no
 html.steam body.pix input[type=range]:not(#ratio)::-webkit-slider-runnable-track { height: 6px; background: #0a0d0f; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .22); }
 html.steam body.pix #ratio::-webkit-slider-runnable-track { height: 8px; border-radius: 0; background: linear-gradient(90deg, #a8701a, var(--stGold) var(--p, 20%), #0a0d0f var(--p, 20%)); box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .24); }
 html.steam body.pix input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 22px; margin-top: -8px; border: 1px solid #0a0c0d; border-radius: 2px; background: linear-gradient(90deg, #cfd6d8, #fff 45%, #aab3b6); box-shadow: 0 2px 6px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .4); cursor: ew-resize; }
-html.steam body.pix #ratio::-webkit-slider-thumb { margin-top: -7px; }
+html.steam body.pix #ratio::-webkit-slider-thumb { width: 12px; height: 22px; margin-top: -7px; border: 1px solid #0a0c0d; border-radius: 2px; background: linear-gradient(90deg, #cfd6d8, #fff 45%, #aab3b6); box-shadow: 0 2px 6px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .4); cursor: ew-resize; }
+html.steam body.pix #ratio:hover::-webkit-slider-thumb { background: linear-gradient(90deg, #f1cf85, #fff3d3 45%, #dba83f); }
 html.steam body.pix input[type=range]:hover::-webkit-slider-thumb { background: linear-gradient(90deg, #f1cf85, #fff3d3 45%, #dba83f); }
 html.steam body.pix input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; flex: none; margin: 0; background: #0b0e10; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .28); cursor: pointer; }
 html.steam body.pix input[type=checkbox]:checked { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5L8.5 14.5L15.5 6' fill='none' stroke='%231d1403' stroke-width='3'/%3E%3C/svg%3E") center / 100% no-repeat, linear-gradient(180deg, #f2cb76, #cf9834); }
@@ -151,6 +151,7 @@ html.steam body.pix #nwBar { border-color: #07090a; } html.steam body.pix #nwBar
 
 /* ---------- windows ---------- */
 html.steam body.pix #modal { background: radial-gradient(90% 90% at 50% 45%, rgba(6, 8, 9, .52), rgba(3, 4, 5, .84)); }
+html.steam body.pix #modalCard:not(:has(.stStart, .bmPage)) { border-top: 2px solid #b98a35; }
 html.steam body.pix #modalCard { padding: 22px 26px 30px; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .10), 0 30px 90px rgba(0, 0, 0, .7); animation: stCard .18s ease-out; }
 @keyframes stCard { from { opacity: 0; transform: translateY(10px); } }
 html.steam body.pix #modalCard:not(.techWide):not(:has(#weCard)):not(:has(.stStart)) { width: min(100%, 520px); }
@@ -167,11 +168,16 @@ html.steam body.pix .go.main:hover:not(:disabled) { filter: brightness(1.08); ba
 html.steam body.pix .nwItem, html.steam body.pix .lvSt, html.steam body.pix .lvInfo, html.steam body.pix .item, html.steam body.pix .plist div, html.steam body.pix .scard { border-radius: 2px !important; border: 0; background: linear-gradient(180deg, #2a3136, #1f2529); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .12), 0 0 0 1px #07090a; }
 html.steam body.pix .nwItem:hover, html.steam body.pix .lvSt:hover:not(:disabled), html.steam body.pix .item:hover:not(:disabled) { background: linear-gradient(180deg, #3d474d, #2a3237); box-shadow: inset 0 0 0 1px rgba(230, 182, 85, .55), 0 0 0 1px #07090a; }
 html.steam body.pix .lvSt[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--stGold), 0 0 0 1px #07090a; } html.steam body.pix .lvSt small { font-size: 12px; } html.steam body.pix .nwItem small { font-size: 14px; color: #b9c2c5; }
+html.steam body.pix .lvSt:disabled { opacity: .66; } html.steam body.pix #modalCard:not(.techWide):has(.lvGrid) { width: min(100%, 700px); } html.steam body.pix #modalCard:not(.techWide):has(.nwItem) { width: min(100%, 780px); } html.steam body.pix .lvSt { padding: 12px 4px 10px; }
 html.steam body.pix .chipb { border-radius: 2px !important; } html.steam body.pix .sw { width: 34px; height: 34px; border: 2px solid #0a0c0d; box-shadow: 0 0 0 1px rgba(196, 208, 214, .3); } html.steam body.pix .sw[aria-pressed=true] { border-color: #0a0c0d; box-shadow: 0 0 0 2px #fff; }
 html.steam body.pix .mapc { border: 0; background: #1b2124; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(196, 208, 214, .12); } html.steam body.pix .mapc b { font: 700 17px/1.1 var(--display); } html.steam body.pix .mapc small { font-size: 12.5px; color: #b0b9bd; }
 html.steam body.pix .mapc:hover { box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(230, 182, 85, .7); } html.steam body.pix .mapc[aria-pressed=true] { background: linear-gradient(180deg, #51431f, #2c2514); box-shadow: 0 0 0 2px var(--stGold), 0 0 24px rgba(230, 170, 60, .25); } html.steam body.pix .mapc[aria-pressed=true] b { color: #ffe1a1; } html.steam body.pix .mapc[aria-pressed=true] small { color: #dccda6; }
 html.steam body.pix .setv { grid-template-columns: 90px 1fr 56px; font: 500 15px var(--body); } html.steam body.pix .setv b { font: 700 17px var(--display); font-variant-numeric: tabular-nums; }
 html.steam body.pix .stGrafik { padding: 2px 16px 12px; margin: 18px -16px 4px; background: rgba(0, 0, 0, .28); box-shadow: inset 3px 0 0 var(--stGold); } html.steam body.pix .stGrafik h4 { margin-top: 12px; }
+
+/* the settings in two columns, so sound, graphics and keys stand side by side */
+@media (min-width: 1000px) { html.steam body.pix #modal[data-kind=settings] > #modalCard { width: min(100%, 1040px) !important; columns: 2; column-gap: 48px; } html.steam body.pix #modal[data-kind=settings] :is(h2, [data-act=setDone]) { column-span: all; } html.steam body.pix #modal[data-kind=settings] :is(.stGrafik, .setk, .seg) { break-inside: avoid; } html.steam body.pix #modal[data-kind=settings] :is(h4, h5) { break-after: avoid; } html.steam body.pix #modal[data-kind=settings] h2 { margin-bottom: 4px; } }
+html.steam body.pix #modal[data-kind=settings] .stGrafik { margin-inline: 0; }
 
 /* economy, war, trade: the same frame for every window of «Rework» */
 html.steam body.pix #weCard .wtabs { gap: 2px; border-bottom: 1px solid var(--line); margin-right: 40px; } html.steam body.pix #weCard .wtabs button { height: 42px; border: 0; font: 600 16px var(--display); color: #b9c2c5; }
@@ -204,7 +210,7 @@ html.steam body.pix #modalCard:has(.stStart) { width: 100%; height: 100%; max-wi
 .stHead { position: absolute; left: calc(var(--e) * 104); top: calc(var(--e) * 92); width: calc(var(--e) * 800); }
 .stLogo { display: block; width: 100%; height: auto; overflow: visible; color: #000; }
 .stRiss { animation: stGlut 5.2s ease-in-out infinite; } @keyframes stGlut { 0%, 100% { opacity: .86; } 38% { opacity: 1; } 52% { opacity: .80; } 61% { opacity: 1; } }
-html.steam body.pix .card .stText { margin: calc(var(--e) * 14) 0 0 calc(var(--e) * 16); font: 500 max(14px, calc(var(--e) * 23))/1.3 var(--body); color: #d5d9d8; text-shadow: 0 1px 6px #000; }
+html.steam body.pix .card .stText { margin: calc(var(--e) * 14) 0 0 calc(var(--e) * 20); font: 500 max(14px, calc(var(--e) * 23))/1.3 var(--body); color: #d5d9d8; text-shadow: 0 1px 6px #000; }
 .stNav { position: absolute; left: calc(var(--e) * 104); top: calc(var(--e) * 372); width: calc(var(--e) * 470); display: flex; flex-direction: column; gap: calc(var(--e) * 3); }
 html.steam body.pix .stItem { position: relative; display: block; width: 100%; padding: calc(var(--e) * 11) calc(var(--e) * 20); border: 0; text-align: left; color: #d9dedf; background: linear-gradient(90deg, rgba(230, 182, 85, 0), rgba(230, 182, 85, 0)); cursor: pointer; transition: transform .16s ease-out, color .12s, background-color .16s; }
 .stItem::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: max(3px, calc(var(--e) * 4)); background: var(--stGold); transform: scaleY(0); transition: transform .16s ease-out; }
@@ -231,7 +237,7 @@ html.steam body.pix .stBack { padding: 8px 12px; border: 0; background: none; fo
 html.steam body.pix .stMap .mapc b { padding: 8px 10px 0; } html.steam body.pix .stMap .mapc small { padding: 2px 10px 0; }
 .stFoot { padding: clamp(10px, calc(var(--e) * 20), 40px) clamp(20px, calc(var(--e) * 48), 80px) clamp(14px, calc(var(--e) * 34), 60px); background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent); box-shadow: 0 -1px 0 rgba(196, 208, 214, .12); }
 .stFoot .goes { margin: 0; display: grid; grid-template-columns: 1.7fr 1fr; gap: 12px; } html.steam body.pix .stFoot .go.main b { font-size: max(22px, calc(var(--e) * 28)); } html.steam body.pix .stFoot .go { min-height: 62px; }
-.stStart[data-view=plan] .stBase .credit { max-width: calc(var(--e) * 540); } .stStart[data-view=plan] #stVersion { display: none; } .stStart[data-view=plan] .stHead { width: calc(var(--e) * 560); } .stHead { transition: width .2s ease-out; }
+html.steam body.pix .card .stStart[data-view=plan] .stBase .credit { max-width: calc(var(--e) * 540); } .stStart[data-view=plan] #stVersion { display: none; } .stStart[data-view=plan] .stHead { width: calc(var(--e) * 560); } .stHead { transition: width .2s ease-out; }
 .stStart[data-view=plan] .stNav .stItem:not([aria-expanded=true]):not(:hover):not(:focus-visible) { opacity: .72; }
 @media (max-height: 780px) { .stBox .field { margin-top: 9px; } .stBox { margin-bottom: 14px; } }
 
@@ -251,8 +257,10 @@ html.steam body.pix #modal[data-ende=niederlage] { background: radial-gradient(8
 html.steam body.pix #modal[data-ende] > #modalCard { width: 100% !important; max-width: none; padding: 34px max(24px, calc(50vw - 420px)) 38px; text-align: center; border-width: 1px 0; border-radius: 0; background: linear-gradient(90deg, transparent, rgba(16, 19, 21, .94) 22%, rgba(16, 19, 21, .94) 78%, transparent), linear-gradient(90deg, transparent, var(--endC, #e6b655) 50%, transparent) 0 0 / 100% 2px no-repeat, linear-gradient(90deg, transparent, var(--endC, #e6b655) 50%, transparent) 0 100% / 100% 2px no-repeat; border-color: transparent; box-shadow: none; animation: stBand .5s cubic-bezier(.2, .8, .2, 1); overflow: visible; } @keyframes stBand { from { opacity: 0; transform: scaleY(.6); } }
 html.steam body.pix #modal[data-ende=niederlage] { --endC: #d8422c; } html.steam body.pix #modal[data-ende=andere] { --endC: #7fa9c4; }
 .stOrden { width: 112px; height: 112px; margin: -92px auto 2px; color: var(--endC, #e6b655); filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .8)); animation: stOrden .7s .15s cubic-bezier(.2, .8, .2, 1) backwards; } @keyframes stOrden { from { opacity: 0; transform: scale(1.5); } }
-html.steam body.pix #modal[data-ende] h2 { font: 700 clamp(64px, 9vw, 150px)/.92 var(--display); letter-spacing: .02em; color: transparent; background: linear-gradient(180deg, #fffaf0 12%, #f3cd7c 48%, #a8701a 92%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .8)); }
+html.steam body.pix #modal[data-ende] h2 { font: 700 clamp(64px, 9vw, 150px)/1.02 var(--display); padding-bottom: .1em; letter-spacing: .01em; color: transparent; background: linear-gradient(180deg, #fffaf0 12%, #f3cd7c 48%, #a8701a 92%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .8)); }
 html.steam body.pix #modal[data-ende=niederlage] h2 { background-image: linear-gradient(180deg, #ffece6 12%, #ee6a50 50%, #7c1a0e 94%); } html.steam body.pix #modal[data-ende=andere] h2 { font-size: clamp(44px, 5.4vw, 96px); background-image: linear-gradient(180deg, #fff, #b9d1e0 55%, #54748a); }
+html.steam body.pix #modal[data-ende]::before { content: ""; position: absolute; left: 50%; top: 40%; width: 190vmax; height: 190vmax; margin: -95vmax; pointer-events: none; opacity: .34; background: repeating-conic-gradient(var(--endC, #e6b655) 0 2.2deg, transparent 5deg 12deg, var(--endC, #e6b655) 15deg, transparent 17deg 30deg); -webkit-mask: radial-gradient(closest-side, #000 4%, transparent 56%); mask: radial-gradient(closest-side, #000 4%, transparent 56%); animation: stStrahl 90s linear infinite; } @keyframes stStrahl { to { transform: rotate(360deg); } }
+html.steam body.pix #modal[data-ende=niederlage]::before { opacity: .16; } html.steam body.pix #modal[data-ende] { overflow: hidden; }
 html.steam body.pix #modal[data-ende] p { font-size: 19px; color: #dbe0df; } html.steam body.pix #modal[data-ende] .facts { margin-top: 20px; } html.steam body.pix #modal[data-ende] .facts b { font-size: 34px; } html.steam body.pix #modal[data-ende] .facts small { font-size: 14px; }
 html.steam body.pix #modal[data-ende] .btn { max-width: 420px; margin-inline: auto; }
 @media (prefers-reduced-motion: reduce) { html.steam *, html.steam *::before, html.steam *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

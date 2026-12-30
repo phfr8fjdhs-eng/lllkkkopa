@@ -108,7 +108,8 @@
     const go = { stCamp: 'fCamp', stHost: 'fHost', stNews: 'fNews', stHelp: 'fHelp', stSet: 'fSet' };
     nav.addEventListener('click', function (e) { const b = e.target.closest('.stItem'); if (!b) return; if (b.id === 'stNeu') { show(view === 'plan' ? 'menu' : 'plan'); return; } if (b.id === 'stEnde') { leave(b); return; } if (go[b.id] && $(go[b.id])) { lastFocus = b.id; $(go[b.id]).click(); } });
     // the line under «Neues Spiel» follows the form
-    const st = $('fStart') && $('fStart').querySelector('small'); if (st && $('stNeu')) new MutationObserver(function () { const s = $('stNeu') && $('stNeu').querySelector('small'); if (s) s.textContent = plain(st.textContent); }).observe(st, { childList: true, characterData: true, subtree: true });
+    const st = $('fStart') && $('fStart').querySelector('small'); if (st && $('stNeu')) new MutationObserver(function () { const s = $('stNeu') && $('stNeu').querySelector('small'), t = plain(st.textContent); if (st.textContent !== t) st.textContent = t; if (s) s.textContent = t; }).observe(st, { childList: true, characterData: true, subtree: true });
+    if (st) st.textContent = plain(st.textContent);
     show(view, true);
     const f = $(lastFocus); if (f && view === 'menu' && root.classList.contains('stTasten')) f.focus({ preventScroll: true });
   }

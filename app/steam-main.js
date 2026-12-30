@@ -71,6 +71,9 @@ function open() {
   wc.session.setPermissionRequestHandler((w, p, done) => done(p === 'fullscreen' || p === 'clipboard-sanitized-write' || p === 'pointerLock'));
   wc.on('render-process-gone', (e, d) => { console.error('Seite abgestürzt:', d.reason); if (d.reason !== 'clean-exit') win.loadURL(HOME); });
   const tell = () => { if (win) wc.send('gl:voll', win.isFullScreen()); };
+  // a 4K screen without scaling in Windows: everything larger, so the controls stay readable (the map gets the same finer dots)
+  const scale = () => { if (!win) return; const h = win.getContentBounds().height, z = h > 1500 ? Math.min(2, Math.round(h / 1350 * 20) / 20) : 1; if (Math.abs(wc.getZoomFactor() - z) > 0.01) wc.setZoomFactor(z); };
+  win.on('resize', scale); wc.on('did-finish-load', scale);
   win.on('enter-full-screen', tell); win.on('leave-full-screen', tell);
   win.on('close', () => writeState(win)); win.on('closed', () => { win = null; });
   win.loadURL(HOME + (E.GRENZLAND_FRAGE || ''));

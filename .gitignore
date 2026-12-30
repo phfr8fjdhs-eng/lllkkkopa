@@ -7,3 +7,4 @@ node_modules/
 app/spiel/
 app/dist/
 __pycache__/
+app/steamworks_sdk/
