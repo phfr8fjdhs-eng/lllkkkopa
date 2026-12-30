@@ -183,36 +183,46 @@
   // f: how many times halved; null while it loads
   function tinted(name, p, f) {
     const b = BN[name.split('.')[0]], key = name + '/' + f + '/' + (p ? p.r + ',' + p.g + ',' + p.b : ''); let c = OWN.get(key); if (c) return c;
-    const im = Z.image('bahn/' + name + '.webp'), own = p && b.own && !(b.none && b.none[name]) ? Z.image('bahn/' + name + '.own.webp') : null; if (!im || (p && b.own && !own && name.indexOf('.sch') < 0 && !OFF[name])) return null;
+    const im = Z.image('bahn/' + name + '.webp'), has = p && (b.own === true ? name.indexOf('.sch') < 0 : b.own && b.own[name.split('.')[1]]), own = has ? Z.image('bahn/' + name + '.own.webp') : null; if (!im || (has && !own)) return null;
     if (OWN.size > 700) OWN.clear(); c = Z.mix(im, own, p, b.w >> f, b.h >> f); OWN.set(key, c); return c;
   }
-  const OFF = { 'gueter.u': 1, 'halt.u': 1, 'bahnhof1.u': 1, 'bahnhof2.u': 1, 'bahnhof3.u': 1, 'gueter.o': 1 };   // (nothing in the owner's colour on these)
 
   // ---------------------------------------------------------------- trains
-  const LOAD = [['w3', 'w3', 'w3'], ['tank', 'tank', 'w3'], ['erz', 'erz', 'erz'], ['w3', 'tank', 'w3'], ['panzer2', 'panzer2', 'w3'], ['person', 'person', 'person'], ['erz', 'w3', 'tank']];
+  if (BN.lok1) { G.Schiene.CARS = [5.6, 4.8, 4.8, 4.8, 4.8, 4.8]; G.Schiene.LEN = 32.6; }   // (longer than in the browser)
+  const W3 = 'w3', LOAD = [['lok1', W3, 'wa', 'wb', W3, 'wa'], ['lok3', 'lok3b', 'erz', 'erz', 'erz', 'erz'], ['lok2', 'person', 'person', 'person', 'person', 'person'], ['lok1', 'tank', 'tank', 'gas', 'tank', 'silo'],
+    ['lok3', 'lok3b', 'panzer2', 'rakete', 'panzer2', 'panzer2'], ['lok2', 'kuehl', 'autos', 'wb', 'autos', 'kuehl'], ['lok1', 'holz', 'holz', 'silo', 'wa', 'tank']], BOXES = ['w0', 'w1', 'w2', W3], CRATES = { w3: 1, wa: 1, wb: 1 };
   Z.trainId = 0;
   const kindOf = function (k, cargo) {   // what a car is, by the train's number; its load goes off at the platform
-    const id = Z.trainId; if (!k) return LOAD[id % 7][0] === 'person' || id % 3 === 1 ? 'lok2' : 'lok1'; const w = LOAD[id % 7][k - 1];
-    if (w === 'w3') return 'w' + cargo; if (w === 'erz') return cargo > 1 ? 'erz' : 'erz0'; if (w === 'panzer2') return cargo > 2 ? 'panzer2' : cargo > 0 ? 'panzer1' : 'w0'; return w;
+    const w = LOAD[Z.trainId % 7][k]; if (cargo > 2) return w; if (CRATES[w]) return BOXES[cargo]; if (w === 'erz') return cargo > 1 ? w : 'erz0'; if (w === 'panzer2') return cargo > 0 ? 'panzer1' : 'w0'; if (w === 'holz' || w === 'rakete' || w === 'autos') return cargo > 1 ? w : 'w0'; return w;
   };
+  // the diesel's breath: puffs left behind where its engine was, drifting with the wind
+  const SMOKE = new Map(); let puff = null;
+  function smoke(ctx, t, x, y, a, z, ox, oy, us, al) {
+    const now = performance.now(); let q = SMOKE.get(Z.trainId); if (!q) { if (SMOKE.size > 200) SMOKE.clear(); SMOKE.set(Z.trainId, q = { at: 0, i: 0, p: new Float64Array(14 * 3) }); }
+    if (now - q.at > 130) { q.at = now; q.p[q.i * 3] = x; q.p[q.i * 3 + 1] = y; q.p[q.i * 3 + 2] = now; q.i = (q.i + 1) % 14; }
+    if (!puff) { puff = canvas(48, 48); const c = puff.getContext('2d'), g = c.createRadialGradient(24, 24, 1, 24, 24, 23); g.addColorStop(0, 'rgba(70,70,74,.6)'); g.addColorStop(0.5, 'rgba(96,96,100,.26)'); g.addColorStop(1, 'rgba(120,120,124,0)'); c.fillStyle = g; c.fillRect(0, 0, 48, 48); }
+    for (let i = 0; i < 14; i++) { const k = (now - q.p[i * 3 + 2]) / 1800; if (k < 0 || k >= 1) continue; const r = us * (0.35 + 1.5 * Math.sqrt(k)), X = (q.p[i * 3] + 0.5) * z + ox + us * 2.2 * k, Y = (q.p[i * 3 + 1] + 0.5) * z + oy - us * 1.6 * k; ctx.globalAlpha = al * 0.62 * (1 - k) * Math.min(1, k * 6); ctx.drawImage(puff, X - r, Y - r, 2 * r, 2 * r); }
+    ctx.globalAlpha = al;
+  }
   let beam = null;
   const light = function () { if (beam) return beam; beam = canvas(96, 64); const c = beam.getContext('2d'), q = c.createRadialGradient(4, 32, 1, 4, 32, 88); q.addColorStop(0, 'rgba(255,240,196,.85)'); q.addColorStop(0.3, 'rgba(255,234,178,.3)'); q.addColorStop(1, 'rgba(255,230,170,0)'); c.fillStyle = q; c.beginPath(); c.moveTo(0, 27); c.lineTo(96, 2); c.lineTo(96, 62); c.lineTo(0, 37); c.fill(); return beam; };
-  const AT = [0, 0, 0, 0];
-  // P: the four places of src/06_view.js (TPOS); us: CSS pixels per art pixel, z per tile. False: not loaded
+  let asked = false;
+  // P: the places of the cars (TPOS in src/06_view.js); us: CSS pixels per art pixel, z per tile. False: not loaded
   Z.train = function (ctx, P, p, cargo, z, ox, oy, us, dpr) {
-    if (!BN.lok1) return false; const CARS = G.Schiene.CARS; cargo = cargo === undefined ? 3 : cargo; const s = Math.max(1, 4.2 / (CARS[0] * us)), size = 8 * us * s, px = size * dpr; let f = 0; while (f < 3 && (128 >> (f + 1)) >= px * 0.98) f++;
-    for (let k = 0; k < 4; k++) {
-      if (!P[k].on) continue; const n = kindOf(k, cargo); if (!BN[n] || !tinted(n, p, f) || !tinted(n + '.sch', null, f)) return false;
-      const c = P[k], q = k ? P[k - 1] : P[1], dx = k ? q.px - c.px : c.px - q.px, dy = k ? q.py - c.py : c.py - q.py; let a = c.a; if (dx || dy) { let w = Math.atan2(dy, dx) - a; w = Math.atan2(Math.sin(w), Math.cos(w)); if (Math.abs(w) < 1.2) a += w * 0.5; } AT[k] = a;
-    }
+    if (!BN.lok1) return false; const CARS = G.Schiene.CARS, N = CARS.length; cargo = cargo === undefined ? 3 : cargo; const s = Math.max(1, 4.2 / (CARS[0] * us)), size = 8 * us * s, px = size * dpr; let f = 0; while (f < 3 && (128 >> (f + 1)) >= px * 0.98) f++;
+    if (!asked) { asked = true; for (const n in BN) if (BN[n].c === 128) { Z.image('bahn/' + n + '.webp'); Z.image('bahn/' + n + '.sch.webp'); if (BN[n].own) Z.image('bahn/' + n + '.own.webp'); } }
+    for (let k = 0; k < N; k++) if (P[k].on) { const n = kindOf(k, cargo); if (!BN[n] || !tinted(n, p, f) || !tinted(n + '.sch', null, f)) return false; }
     ctx.save(); ctx.imageSmoothingEnabled = true; const cell = 128 >> f, t = ctx.getTransform(), al = ctx.globalAlpha;
     const at = function (k, cv) {
-      const a = AT[k], d = ((Math.round(a / TAU * 32) % 32) + 32) % 32, r = a - d / 32 * TAU, x = (P[k].px + 0.5) * z + ox, y = (P[k].py + 0.5) * z + oy, c = Math.cos(r), q = Math.sin(r);
+      const a = P[k].a, d = ((Math.round(a / TAU * 32) % 32) + 32) % 32, r = a - d / 32 * TAU, x = (P[k].px + 0.5) * z + ox, y = (P[k].py + 0.5) * z + oy, c = Math.cos(r), q = Math.sin(r);
       ctx.setTransform(t.a * c, t.a * q, -t.a * q, t.a * c, t.a * x + t.e, t.a * y + t.f); ctx.drawImage(cv, (d % 8) * cell, (d >> 3) * cell, cell, cell, -size / 2, -size / 2, size, size);
     };
-    for (let k = 3; k >= 0; k--) if (P[k].on) at(k, tinted(kindOf(k, cargo) + '.sch', null, f));
-    for (let k = 3; k >= 0; k--) if (P[k].on) at(k, tinted(kindOf(k, cargo), p, f));
-    if (P[0].on && us > 1.5) { const a = AT[0], c = Math.cos(a), q = Math.sin(a), l = 7 * us * s, x = (P[0].px + 0.5) * z + ox + c * 2.7 * us * s, y = (P[0].py + 0.5) * z + oy + q * 2.7 * us * s; ctx.setTransform(t.a * c, t.a * q, -t.a * q, t.a * c, t.a * x + t.e, t.a * y + t.f); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.45; ctx.drawImage(light(), 0, -l / 3, l, l / 1.5); }
+    for (let k = N - 1; k >= 0; k--) if (P[k].on) at(k, tinted(kindOf(k, cargo) + '.sch', null, f));
+    for (let k = N - 1; k >= 0; k--) if (P[k].on) at(k, tinted(kindOf(k, cargo), p, f));
+    if (P[0].on && us > 1.5) {
+      const a = P[0].a, c = Math.cos(a), q = Math.sin(a), l = 7 * us * s, x = (P[0].px + 0.5) * z + ox + c * 2.7 * us * s, y = (P[0].py + 0.5) * z + oy + q * 2.7 * us * s; ctx.setTransform(t.a * c, t.a * q, -t.a * q, t.a * c, t.a * x + t.e, t.a * y + t.f); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.45; ctx.drawImage(light(), 0, -l / 3, l, l / 1.5);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = al; ctx.setTransform(t); if (us > 2 && LOAD[Z.trainId % 7][0] !== 'lok2') smoke(ctx, t, P[0].px - c * 0.6 * us / z, P[0].py - q * 0.6 * us / z, a, z, ox, oy, us, al);
+    }
     ctx.restore(); return true;
   };
 
@@ -221,9 +231,9 @@
   Z.station = function (ctx, E, kind, p, part) {
     if (E.bare || (!E.ux && !E.uy)) return true; const n = kind !== 'city' ? 'gueter' : E.lvl >= 15 ? 'bahnhof3' : E.lvl >= 7 ? 'bahnhof2' : E.lvl >= 3 ? 'bahnhof1' : 'halt', b = BN[n]; if (!b) return false;
     const t = ctx.getTransform(), k0 = t.a; let f = 0; while (f < 4 && (b.k >> (f + 1)) >= k0 * 0.98) f++; const cv = tinted(n + '.' + part, p, f); if (!cv) return false;
-    const i = E.ux > 0 ? 0 : E.uy > 0 ? 1 : E.ux < 0 ? 2 : 3, S = b.c / b.k, x = E.x + E.ux * b.hin - S / 2, y = E.y + E.uy * b.hin - S / 2, m = b.k >> f, C = b.c >> f; let u0 = 0, v0 = 0, u1 = S, v1 = S;
-    if (E.L < b.L - 0.3) { const l = S / 2 - b.hin + E.L; if (E.ux > 0) u1 = l; else if (E.ux < 0) u0 = S - l; else if (E.uy > 0) v1 = l; else v0 = S - l; }   // (a short track: cut off where the platform would end)
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, (i % 2) * C + u0 * m, (i >> 1) * C + v0 * m, (u1 - u0) * m, (v1 - v0) * m, x + u0, y + v0, u1 - u0, v1 - v0); return true;
+    // a short straight before the next bend: the whole picture drawn together along the track
+    const i = E.ux > 0 ? 0 : E.uy > 0 ? 1 : E.ux < 0 ? 2 : 3, S = b.c / b.k, C = b.c >> f, q = clamp(Math.min(E.st, E.T / 2 - 0.5) / b.L, 0.5, 1), w = E.ux ? S * q : S, h = E.uy ? S * q : S;
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, (i % 2) * C, (i >> 1) * C, C, C, E.x + E.ux * b.hin * q - w / 2, E.y + E.uy * b.hin * q - h / 2, w, h); return true;
   };
 
   // ---------------------------------------------------------------- the signs of the buildings

@@ -13,7 +13,7 @@
   // ---------------------------------------------------------------- the line
   // the corner points of a route (tiles) with rounded bends: [x, y] lists in tiles
   S.round = function (P) {
-    const n = P.length, out = [P[0]];
+    const n = P.length, out = [P[0]], FINE = G.Steam ? 32 : 8;
     // a jog (a short leg between two running the same way): one long S over it, not two hard bends
     const cut = new Float64Array(n);   // how much of leg i (from point i to i + 1) is used up at its start
     const len = (i) => Math.abs(P[i + 1][0] - P[i][0]) + Math.abs(P[i + 1][1] - P[i][1]);
@@ -24,14 +24,14 @@
         if (wx === ux && wy === uy) {
           const lc = len(i + 1), h = Math.min(1.3 * lb + 0.7, la - 0.05, lc / (i + 3 < n ? 2 : 1));
           if (h > 0.3) {
-            for (let k = 0; k <= 12; k++) { const t = k / 12, s = t * t * t * (t * (6 * t - 15) + 10); out.push([b[0] - ux * h + ux * 2 * h * t + vx * lb * s, b[1] - uy * h + uy * 2 * h * t + vy * lb * s]); }
+            for (let k = 0; k <= FINE * 1.5; k++) { const t = k / (FINE * 1.5), s = t * t * t * (t * (6 * t - 15) + 10); out.push([b[0] - ux * h + ux * 2 * h * t + vx * lb * s, b[1] - uy * h + uy * 2 * h * t + vy * lb * s]); }
             cut[i + 1] = h; i++; continue;
           }
         }
       }
       const r = Math.max(0, Math.min(RAD, la - 0.02, i + 2 < n ? lb / 2 : lb));
       if (r < 0.05) { out.push(b); continue; }
-      for (let k = 0; k <= 8; k++) { const t = k / 8 * HALF, p = r * Math.sin(t), q = r * (1 - Math.cos(t)); out.push([b[0] - ux * r + ux * p + vx * q, b[1] - uy * r + uy * p + vy * q]); }
+      for (let k = 0; k <= FINE; k++) { const t = k / FINE * HALF, p = r * Math.sin(t), q = r * (1 - Math.cos(t)); out.push([b[0] - ux * r + ux * p + vx * q, b[1] - uy * r + uy * p + vy * q]); }
       cut[i] = r;
     }
     out.push(P[n - 1]);
@@ -90,7 +90,7 @@
     const n = o.xs.length, a = j ? n - 1 : 0, d = j ? -1 : 1, dx = o.xs[a + d] - o.xs[a], dy = o.ys[a + d] - o.ys[a], h = Math.abs(dx) >= Math.abs(dy), ux = h ? Math.sign(dx) : 0, uy = h ? 0 : Math.sign(dy);
     let i = a + d; while (i + d >= 0 && i + d < n && Math.abs(h ? o.ys[i + d] - o.ys[a] : o.xs[i + d] - o.xs[a]) < 0.02) i += d;
     const st = (h ? Math.abs(o.xs[i] - o.xs[a]) : Math.abs(o.ys[i] - o.ys[a])) * K, l = u.level, city = kd(u) === 'city', L = !city ? 8 : l >= 15 ? 15 : l >= 7 ? 11 : l >= 3 ? 8 : 5;
-    return { city: city, x: (o.xs[a] + 0.5) * K, y: (o.ys[a] + 0.5) * K, ux: ux, uy: uy, nx: Math.abs(uy), ny: Math.abs(ux), st: st, L: Math.max(3, Math.min(L, st, o.T / 2 - 0.5)), lvl: l, bare: o.bare };
+    return { city: city, x: (o.xs[a] + 0.5) * K, y: (o.ys[a] + 0.5) * K, ux: ux, uy: uy, nx: Math.abs(uy), ny: Math.abs(ux), st: st, L: Math.max(3, Math.min(L, st, o.T / 2 - 0.5)), lvl: l, bare: o.bare, T: o.T };
   }
   S.at = function (o, s, out) {
     const A = o.at; let a = 0, b = A.length - 1; s = Math.max(0, Math.min(o.T, s)); while (b - a > 1) { const m = (a + b) >> 1; if (A[m] <= s) a = m; else b = m; }
