@@ -1531,17 +1531,19 @@
     const z = c.z, ox = cw / 2 - c.x * z, oy = ch / 2 - c.y * z;
     shipLook(this.game && this.game.lang);   // ?grafik=neu: the new ship pictures only in «Langes Spiel»
     // the pixel page: where its landscape covers the view, the plain map under it is not drawn
-    const pwAll = !!(this.game && this.game.lang && G.PixWorld && this.map && G.PixWorld.covers(this, this.game, z, ox, oy));
+    // (the Steam version: its own landscape on its own canvas instead of the tiles, src/06z_steam_boden.js)
+    const bod = !!(G.Steam && G.Steam.boden && this.map) && G.Steam.boden.draw(this, z, ox, oy, now);
+    const pwAll = bod || !!(this.game && this.game.lang && G.PixWorld && this.map && G.PixWorld.covers(this, this.game, z, ox, oy));
     // the pixel page on the graphics card (round 11, block 1): its landscape is drawn there when it
     // covers the view, or over the plain map of the graphics card (this canvas, see-through, carries the rest)
     // (round 12: always when there is a game, the tiles live only as textures, PixWorld glKeep; the
     // small plain map then goes there too)
-    const pgl = !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn());
+    const pgl = !bod && !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn());
     if (!PIPE_WARM && this.game && this.game.lang && G.VARIANT === 'pixel') { PIPE_WARM = true; pipeWarm(); }
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
       if (this.map) { this.glm.hidden = pwAll; if (this.game) this.glm.render(); if (!pwAll) { if (this.glm.pixR && this.game && this.game.lang && G.PixWorld && G.PixWorld.realmLook) this.glm.pixSet(G.PixWorld.palOf(this.game), this.game.human ? this.game.human.id : -1, G.PixWorld.realmLook(this.game, z, dpr)); this.glm.draw(z, ox, oy, dpr, SEA_RGB); } }   // (17.12.2026: the pixel version's far map by the landscape's rule, src/06b_gl.js pixDraw)
-    } else if (pgl) ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+    } else if (pgl || bod) ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     else {
       ctx.fillStyle = SEA;
       ctx.fillRect(0, 0, this.cv.width, this.cv.height);
@@ -1565,7 +1567,7 @@
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
     if (!(this.game && this.game.lang && G.PixWorld) && this.fogCv && this.fogCv.parentNode && !this.fogCv.hidden) this.fogCv.hidden = true;   // (no game of «Langes Spiel»: no fog layer)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.fogShow(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.fogShow(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); if (bod) G.PixWorld.rest(this.game); else G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;

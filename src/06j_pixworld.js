@@ -400,6 +400,7 @@
   }
   // for the loading screen: the share of it that is there (1: nothing to load ahead)
   PW.stock = function (g) {
+    if (G.Steam && G.Steam.boden && !G.Steam.boden.bad) return 1;   // (no tiles there)
     if ((SPARK ? G.spar('n') : DEVF < 2) || !WK || !WK.length || typeof document === 'undefined') return 1;
     if (STOCK.g !== g) {
       STOCK.g = g; STOCK.list = stockList(g); STOCK.need = STOCK.list.filter(function (a) { return a[0] < 4; }).length; STOCK.i = STOCK.n = 0; STOCK.open.length = 0;
@@ -414,7 +415,8 @@
     if (!ws.length) return 1;
     if (ws.some(function (s) { return s.map !== g.map; })) mapMsgs(g.map, ws);
     ovWorker();
-    return ws.filter(function (s) { return s.warm; }).length / ws.length;
+    const own = G.Steam && G.Steam.boden ? G.Steam.boden.warm(g) : 1;
+    return Math.min(own, ws.filter(function (s) { return s.warm; }).length / ws.length);
   };
   function done(slot, m) {
     const job = slot.job;
@@ -515,6 +517,7 @@
   //    frayed by a fixed noise, a row of mixed pixels at the rim; never the cells' squares.
   let TVER = null, TW = 0, TH2 = 0;
   PW.mark = function (g, dirty, n) {
+    if (G.Steam && G.Steam.boden) G.Steam.boden.mark(g, dirty, n);
     const W = g.W, F = S.tile;
     if (!TVER || TW !== Math.ceil(W / F)) { TW = Math.ceil(W / F); TH2 = Math.ceil(g.H / F); TVER = new Uint32Array(TW * TH2); }
     for (let i = 0; i < n; i++) { const t = dirty[i], x = t % W, y = (t - x) / W; TVER[((y / F) | 0) * TW + ((x / F) | 0)]++; }
@@ -1447,6 +1450,7 @@ void main() {
   };
   // (orig: the river as it ran before a track's leg moved it square under the track, mask 4 and 5)
   PW.riverPx = function (g, ax, ay, orig) {
+    if (G.Steam && G.Steam.boden && G.Steam.boden.on) { const r = G.Steam.boden.river(g, ax, ay); if (r !== null) return r; }
     const K = PW.K(g), F = fieldsOf(0), tx = Math.floor(ax / K / F), ty = Math.floor(ay / K / F), t = CACHE.get(keyOf(0, tx, ty));
     if (t && t.maskA && t.aw) {
       const x = Math.floor(ax) - t.ax0, y = Math.floor(ay) - t.ay0;
@@ -2131,6 +2135,8 @@ void main() {
     }
     return true;
   };
+  // the Steam version draws its own landscape (src/06z_steam_boden.js): only what the buildings, roads and rails ask for
+  PW.rest = function (g) { if (GAME !== g) { PW.clear(); GAME = g; } FRAME++; OVN = 0; if (LIVE.f) liveFree(); PW.lastDrawn = []; };
   // Draws the landscape, the tint and the borders for the camera (z CSS pixels per tile, ox, oy
   // the screen position of tile 0).
   PW.draw = function (viewObj, ctx, g, z, ox, oy) {
