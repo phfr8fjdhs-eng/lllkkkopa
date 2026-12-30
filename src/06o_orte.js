@@ -97,7 +97,7 @@ G.OBEN_FNS.push(function () {
     }
     // the beach: sand where no quay is, parasols on it
     const sea = (x, y) => { let k = 0; for (let j = -24; j <= 24; j += 8) for (let i = -24; i <= 24; i += 8) if (wet(x + i, y + j)) k++; return k > 13; };   // (no beach on a river: of 49 places round it)
-    if (T === 2) return; const sand = P.tint(K.sand, 0.12), dk = P.tint(K.sandD, 0.12); let m = 0;
+    if (T === 2 || G.STEAM) return; const sand = P.tint(K.sand, 0.12), dk = P.tint(K.sandD, 0.12); let m = 0;
     for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
       const i = (P.cy + y) * w + P.cx + x; if (x * x + y * y > (R - 4) * (R - 4) || wet(x, y) || P.occ[i] || P.Z[i] > 0) continue; const e = 5 * noise(x * 0.06 + 50, y * 0.06 + 50, seed + 41) + 1.5; let near = false; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (wet(x + Math.round(a * e), y + Math.round(b * e))) near = true; if (!near || !(wet(x + 26, y) || wet(x - 26, y) || wet(x, y + 26) || wet(x, y - 26)) || !sea(x, y)) continue;
       P.C[i] = hash(x, y, 44) < 0.12 ? dk : sand; P.A[i] = 255; if (m < 12 && hash(x, y, 45) < 0.008 && !wet(x + 3, y) && !wet(x, y + 3)) { m++; P.disc(x, y, 2.1, (dx, dy) => (Math.atan2(dy, dx) * 1.9 + 9 | 0) % 2 ? K.white : [0xd8412f, 0x3e8fc4, 0xe8b83a][m % 3], 3); }
@@ -111,6 +111,7 @@ G.OBEN_FNS.push(function () {
   // how far the clearing goes) larger ones in the forest's colour, over its cut edge. inside(x, y): may one stand there
   const CLR = (x, y, seed) => 7 + 13 * noise(x * 0.05 + 30, y * 0.05 + 30, seed + 6);
   function grow(P, land, T, seed, inside, thin, D) {
+    if (G.STEAM) return;
     const wood = woodIn(land), wet = wetIn(land), st = 6; treesOf(P, land);
     for (let j = -Math.ceil(P.cy / st); j <= P.cy / st; j++) for (let i = -Math.ceil(P.cx / st); i <= P.cx / st; i++) {
       const h = hash(i, j, seed + 3), x = (i + (hash(i, j, seed + 1) - 0.5) * 0.9 + (j & 1) * 0.5) * st, y = (j + (hash(i, j, seed + 2) - 0.5) * 0.9) * st; if (!inside(x, y) || wet(x, y)) continue;
@@ -131,7 +132,8 @@ G.OBEN_FNS.push(function () {
   function yards(P, D, seed, gr, wet) { const w = P.w; for (let i = 0; i < D.length; i++) { const d = D[i]; if (d <= 0 || d > 16 || P.C[i] >= 0) continue; const X = i % w - P.cx, Y = Math.floor(i / w) - P.cy, k = 1 - d / (5 + 11 * noise(X * 0.09 + 40, Y * 0.09 + 40, seed + 4)); if (k <= 0 || wet(X, Y)) continue; P.C[i] = gr[noise(X * 0.07 + 40, Y * 0.07 + 40, 12) > 0.6 ? 1 : 0]; P.A[i] = Math.round(180 * Math.min(1, k * 1.6)); } }
   // the clearing in the forest: the bare ground as far as CLR, in the open land's colour
   function clearing(P, land, D, seed, g0, g1, inside) {
-    if (!land.wood) return; const wood = woodIn(land), wet = wetIn(land), w = P.w;
+    if (!land.wood || G.STEAM) return;   // (the Steam version: src/06z_steam_boden.js clears its own forest and grows its own trees)
+    const wood = woodIn(land), wet = wetIn(land), w = P.w;
     for (let y = 1; y < P.h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (D[i] <= 0 || D[i] > 21) continue; const X = x - P.cx, Y = y - P.cy; if (!wood(X, Y) || wet(X, Y) || !inside(X, Y)) continue; const e = CLR(X, Y, seed) - D[i] + (hash(X >> 1, Y >> 1, 12) - 0.5) * 2; if (e <= 0) continue; if (P.C[i] < 0) P.C[i] = noise(X * 0.08 + 20, Y * 0.08 + 20, 14) > 0.55 ? g0 : g1; P.A[i] = Math.max(P.A[i] === 255 ? 0 : P.A[i], e < 2 ? 190 : 250); }
   }
   const G0 = [[K.grass, K.grassD, K.grassL], [K.sand, K.sandD, K.sandL], [K.snow, K.snowD, K.snowL]];
@@ -195,11 +197,11 @@ G.OBEN_FNS.push(function () {
       const a = Math.floor(r() * 4) * Math.PI / 2 + (r() - 0.5) * 0.5; if (!P.free(x, y, 17, 10, a, 1)) continue; P.take(x, y, 17, 10, a); P.at(x, y, a, () => bit(P, L[Math.floor(r() * L.length)], r)); n++;
     }
     if (n) D = farOf(P, wet);
-    // worn ground round all of it, thinner outwards, in uneven tongues
+    // worn ground round all of it, thinner outwards, in uneven tongues (the Steam version's own ground is worn there)
     const soil = T === 2 ? 0xd4dce8 : T === 1 ? 0xd2b27a : 0xa3966a, c0 = P.tint(soil, 0.55), c1 = P.tint(soil, 0.78);
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, d = D[i]; if (P.C[i] >= 0 || d >= W || d <= 0) continue; const X = x - P.cx, Y = y - P.cy; if (wet(X, Y)) continue; const k = 1 - d / (W * (0.35 + 0.85 * noise(X * 0.09 + 70, Y * 0.09 + 70, seed + 9))); if (k <= 0) continue; P.C[i] = hash(X, Y, 8) < 0.06 ? c0 : k > 0.55 ? c0 : c1; P.A[i] = Math.round(215 * Math.min(1, k * 1.5)); }
+    for (let y = 1; y < h - 1 && !G.STEAM; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, d = D[i]; if (P.C[i] >= 0 || d >= W || d <= 0) continue; const X = x - P.cx, Y = y - P.cy; if (wet(X, Y)) continue; const k = 1 - d / (W * (0.35 + 0.85 * noise(X * 0.09 + 70, Y * 0.09 + 70, seed + 9))); if (k <= 0) continue; P.C[i] = hash(X, Y, 8) < 0.06 ? c0 : k > 0.55 ? c0 : c1; P.A[i] = Math.round(215 * Math.min(1, k * 1.5)); }
 const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y); return X > 4 && Y > 4 && X < w - 9 && Y < h - 9; };
-    if (kind === 'port' && land.wet) { if (T !== 2) shore(P, D, seed, wet, T); roads(P, seed, wet, P.stage); }
+    if (kind === 'port' && land.wet) { if (T !== 2 && !G.STEAM) shore(P, D, seed, wet, T); roads(P, seed, wet, P.stage); }
     if (FENCED[kind]) fence(P, D, wet);
     clearing(P, land, D, seed, P.tint(G0[T][0], 0.8), c0, at); grow(P, land, T, seed, (x, y) => at(x, y) && D[Math.round(P.cy + y) * w + Math.round(P.cx + x)] > 2.6, 1, D);
   }
@@ -306,7 +308,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
   // ---------------------------------------------------------------- port and naval base (the sea at +y)
   PL.port = function (P, s, M, o) {
     const hw = P.W2 - 4, far = Math.min(P.D - 4, o.reach || 999), q = 10, top = -P.U + 6;   // q: the edge of the quay
-    const shoal = (x0, y0, x1, y1) => { P.rect(x0 - 5, y0, x1 - x0 + 10, y1 - y0 + 5, (u, v) => { const d = Math.max(x0 - u, u - x1, v - y1); return o.wet || d > 0 ? -1 : 0x5fa8b8; }, 0, { under: true }); };
+    const shoal = (x0, y0, x1, y1) => { P.rect(x0 - 5, y0, x1 - x0 + 10, y1 - y0 + 5, (u, v) => { const d = Math.max(x0 - u, u - x1, v - y1); return o.wet || d > 0 || G.STEAM ? -1 : 0x5fa8b8; }, 0, { under: true }); };
     // the coast is seldom straight at the quay: the harbour's basin is dredged where land or beach lies before it
     // (o.wet: the water round it in art pixels, world's way up), with walls where it cuts into the land
     if (o.wet) {
@@ -314,7 +316,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
       const land = (a, b) => { const X = Math.floor(P.mx * (c * a - sn * b) / O.SP) + w.R, Y = Math.floor(P.my * (sn * a + c * b) / O.SP) + w.R; return X < 0 || Y < 0 || X >= n || Y >= n ? false : !w.m[Y * n + X]; };
       const near = (a, b) => { for (let j = -16; j <= 16; j += 8) for (let i = -16; i <= 16; i += 8) if (land(a + i, b + j)) return true; return false; };
       const edge = (a, b) => s ? Math.min(bx - Math.abs(a), by - b) : Math.min(bx - Math.abs(a), by - b) - 5 * noise(a * 0.12 + 7, b * 0.12, 5);
-      P.rect(-bx, e0, 2 * bx, by - e0, (u, v) => { const d = edge(u, v); if (d < 0 || !near(u, v)) return -1; if (d < 3 && land(u, v)) return s ? 0xe2e1da : 0xe9f3f2; return (Math.floor(u / 2) * 7 + Math.floor(v / 2) * 13) % 97 === 0 ? 0x86c5d0 : 0x5fa8b8; }, 0, { under: true });
+      P.rect(-bx, e0, 2 * bx, by - e0, (u, v) => { const d = edge(u, v); if (d < 0 || !near(u, v)) return -1; if (d < 3 && land(u, v)) return s ? 0xe2e1da : G.STEAM ? -1 : 0xe9f3f2; if (G.STEAM) return -1; return (Math.floor(u / 2) * 7 + Math.floor(v / 2) * 13) % 97 === 0 ? 0x86c5d0 : 0x5fa8b8; }, 0, { under: true });
     }
     const pier = (x, w, y1, wood) => { if (wood) { P.rect(x - w / 2, q - 4, w, y1 - q + 4, (u, v) => Math.floor(v) % 3 === 0 ? K.woodD : K.wood, 2.5); for (let y = q + 6; y < y1; y += 9) for (const sd of [-1, 1]) P.rect(x + sd * w / 2 - 1, y, 2, 2, K.woodD, 3.5); } else { P.rect(x - w / 2, q - 2, w, y1 - q + 2, (u, v) => Math.floor(v - q) % 14 === 13 ? K.conc2 : Math.abs(u - x) > w / 2 - 1.5 ? 0xe2e1da : K.conc, 3); for (let y = q + 6; y < y1; y += 11) for (const sd of [-1, 1]) P.rect(x + sd * (w / 2 - 1) - 0.8, y, 1.6, 1.6, K.yel, 4); } };
     M.ships = [];

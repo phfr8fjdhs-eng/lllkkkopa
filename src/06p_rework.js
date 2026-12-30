@@ -82,7 +82,7 @@
     if (WK) return WK;
     WK = [];
     try {
-      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: [] };\n(' + G.OBEN_FNS[0].toString() + ')();\n(' + G.OBEN_FNS[1].toString() + ')();\n(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
+      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: []' + (G.STEAM ? ', STEAM: true' : '') + ' };\n(' + G.OBEN_FNS[0].toString() + ')();\n(' + G.OBEN_FNS[1].toString() + ')();\n(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
       const n = (navigator.hardwareConcurrency || 2) >= 8 ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, n: 0 };
