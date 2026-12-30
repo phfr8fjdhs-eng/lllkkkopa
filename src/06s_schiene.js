@@ -127,6 +127,7 @@
       for (const [o, e] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, 'rgba(22,24,26,.5)', Math.max(2.2 * px, 2.6)); const p = e.a.owner; line(ctx, 'rgb(' + [p.r, p.g, p.b].map((v) => Math.round(v + (235 - v) * 0.45)).join(',') + ')', Math.max(1.1 * px, 1.1)); }
       return;
     }
+    if (G.Steam && G.Steam.tracks(ctx, g, list, now)) return;   // (the Steam version: src/06z_steam_front.js)
     for (const [o] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, 'rgba(38,32,24,.16)', 4.6); line(ctx, 'rgba(70,62,50,.4)', 3.6); }
     for (const [o] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, '#8b8478', 2.9); ctx.setLineDash([0.35, 0.8, 0.5, 1.1]); line(ctx, '#9b9488', 2.9); ctx.setLineDash([]); }
     for (const [o, e] of G2) for (const b of S.bridges(o, g, e)) bridge(ctx, o, b[0], b[1]);
@@ -151,6 +152,7 @@
   const pen = (ctx, E) => { const sd = E.ux ? -1 : 1; return function (t, d, w, h, col) { const x0 = E.x + E.ux * t + E.nx * d * sd, y0 = E.y + E.uy * t + E.ny * d * sd, x1 = E.x + E.ux * (t + w) + E.nx * (d + h) * sd, y1 = E.y + E.uy * (t + w) + E.ny * (d + h) * sd; ctx.fillStyle = col; ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); }; };
   // a town's station: a platform (from level 3 on two), its house; a port or a factory: a loading ramp
   S.station = function (ctx, E, kind, p) {
+    if (G.Steam && G.Steam.station(ctx, E, kind, p, 'u')) return;
     if (E.bare) return; const q = pen(ctx, E), L = E.L;
     if (kind !== 'city') { q(0, 1.9, L, 1.7, '#8f8f8a'); q(0, 1.9, L, 0.35, '#d9b944'); for (let i = 0; i < 3 && 1 + i * 2.4 < L - 1.6; i++) { q(1.2 + i * 2.4, 2.4, 1.9, 0.95, 'rgba(12,16,20,.35)'); q(1 + i * 2.4, 2.25, 1.9, 0.95, ['#a8553a', '#3d6f9c', '#7a838c'][i]); } return; }
     const two = E.lvl >= 7;
@@ -158,6 +160,7 @@
   };
   // what stands over the trains: the shed they run into, roofs over the platforms, the station's house beside
   S.stationTop = function (ctx, E, kind, p) {
+    if (G.Steam && G.Steam.station(ctx, E, kind, p, 'o')) return;
     if (E.bare) return; const q = pen(ctx, E), L = E.L, r = roofOf(p), shade = 'rgba(8,12,18,.3)';
     const gable = function (t, d, w, h, c, along) { q(t + 0.5, d - (E.ux ? 0.6 : -0.5), w, h, shade); q(t, d, w, h, css(mix(c, K0, 0.45))); if (along) { q(t + 0.15, d + 0.15, w - 0.3, h / 2 - 0.15, css(mix(c, K0, 0.18))); q(t + 0.15, d + h / 2, w - 0.3, h / 2 - 0.15, css(mix(c, W0, 0.14))); } else { q(t + 0.15, d + 0.15, w / 2 - 0.15, h - 0.3, css(mix(c, W0, 0.14))); q(t + w / 2, d + 0.15, w / 2 - 0.15, h - 0.3, css(mix(c, K0, 0.18))); } };
     const steel = [128, 137, 143];

@@ -51,7 +51,7 @@
   }
   const plate = function (s) { return { name: s.foe ? s.foe.name : '', num: G.fmtTroops(s.troops), more: !s.inc && s.want >= 1 ? '+' + G.fmtTroops(s.want) + ' unterwegs' : '' }; };
   function chevron(ctx, x, y, r) { ctx.moveTo(x - r * 0.55, y - r); ctx.lineTo(x + r * 0.45, y); ctx.lineTo(x - r * 0.55, y + r); }
-  function arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt) {
+  function arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt, dpr) {
     const seen = [], e = 1 - Math.exp(-dt * 5), r = within(6 + z * 0.3, 6.5, 10), go = (now / 1500) % 1, p = h, col = s.inc ? '#ff4a3a' : 'rgb(' + [p.r, p.g, p.b].map(function (c) { return Math.round(c + (255 - c) * 0.55); }).join(',') + ')';
     for (const [k, q] of s.spots) {
       q.k += ((q.on ? 1 : 0) - q.k) * (1 - Math.exp(-dt * 4)); if (!q.on && q.k < 0.03) { s.spots.delete(k); continue; }
@@ -60,6 +60,7 @@
       if (q.on) seen.push([x, y, k]);
       if (!s.foe) continue;   // (free land: nobody to point at)
       ctx.save(); ctx.translate(x, y); ctx.rotate(q.a); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (G.Steam) { G.Steam.dpr = dpr; G.Steam.arrow(ctx, s.inc ? '255,66,48' : col.slice(4, -1), r * 1.15, q.k, go); ctx.restore(); continue; }
       for (let i = 0; i < 2; i++) {
         const f = (go + i * 0.5) % 1, X = (f - 0.5) * 3.6 * r, al = q.k * Math.min(1, 1.5 * Math.sin(Math.PI * f)); if (al < 0.03) continue;
         ctx.globalAlpha = al; ctx.beginPath(); chevron(ctx, X, 0, r); ctx.lineWidth = r * 0.95; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.stroke();
@@ -78,7 +79,7 @@
     if (hot > 0) { ctx.beginPath(); ctx.roundRect(px - 4 - 3 * hot, py - 4 - 3 * hot, w + 8 + 6 * hot, hh + 8 + 6 * hot, 10); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,74,58,' + (0.75 * hot).toFixed(2) + ')'; ctx.stroke(); }
     ctx.fillStyle = s.inc ? 'rgba(150,26,18,.95)' : 'rgba(13,20,27,.93)';
     if (!edge) { const X = within(x, px + 10, px + w - 10); ctx.beginPath(); ctx.moveTo(X - 5, py + hh - 0.5); ctx.lineTo(X, py + hh + 6); ctx.lineTo(X + 5, py + hh - 0.5); ctx.closePath(); ctx.fill(); }
-    ctx.beginPath(); ctx.roundRect(px, py, w, hh, 6); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = s.inc ? 'rgba(255,170,160,.85)' : 'rgba(255,255,255,.4)'; ctx.stroke();
+    if (G.Steam) G.Steam.plate(ctx, px, py, w, hh, s.inc, s.foe); else { ctx.beginPath(); ctx.roundRect(px, py, w, hh, 6); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = s.inc ? 'rgba(255,170,160,.85)' : 'rgba(255,255,255,.4)'; ctx.stroke(); }
     if (fl) ctx.drawImage(fl, px + 8, py + (hh - fl.height / dpr) / 2, fl.width / dpr, fl.height / dpr);
     ctx.fillStyle = '#fff'; ctx.fillText(t1, px + 8 + fw, py + hh / 2 + 0.5); ctx.fillStyle = s.inc ? '#ffd6cf' : '#cfe0ee'; ctx.fillText(L.num, px + 8 + fw + w1, py + hh / 2 + 0.5);
     if (L.more) { ctx.fillStyle = '#ffd27a'; ctx.fillText(L.more, px + 16 + fw + w1 + w2, py + hh / 2 + 0.5); }
@@ -145,7 +146,7 @@
     words(ctx, z, ox, oy, now);
     if (g.eco) for (const s of sides.values()) if (s.live) feeds(ctx, g, s, z, ox, oy, cw, ch);
     for (const s of sides.values()) {
-      const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt); if (!s.live || !s.any) continue;
+      const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt, dpr); if (!s.live || !s.any) continue;
       // where the plate stands: the stretch it stood at, as long as that is well in the picture, else the one nearest the middle
       let b = null, bd = 1e18; for (const q of seen) { if (K.low && q[0] < K.low[0] + 40 && q[1] > K.low[1]) continue; if (q[0] < 30 || q[1] < 84 || q[0] > cw - 30 || q[1] > ch - 90) continue; const d = q[2] === s.at ? -1 : Math.hypot(q[0] - cw / 2, q[1] - ch / 2); if (d < bd) { bd = d; b = q; } }
       // a landing: the plate stands over the beach and not on the few tiles that are won (28.12.2026)

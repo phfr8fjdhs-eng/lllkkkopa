@@ -119,6 +119,13 @@
   K.ground = function (ctx, g, z, ox, oy, v, now, dpr) {
     if (!g.eco || z < 0.5) return;
     const cw = v.cw, ch = v.ch, m = 4 * z, near = z >= 7;
+    // the Steam version: dug in 3D (src/06z_steam_front.js), what is still being dug as before
+    const dug = near && !!G.Steam && G.Steam.trenches(ctx, g, z, ox, oy, dpr, now, function (fn) {
+      for (const p of g.players) {
+        if (!p || !p.alive || !p.gr || !p.gr.length) continue; const s = shape(g, p), all = p === g.human || g.friendly(p, g.human);
+        for (const a of s.seg) { const x = a[0] * z + ox, y = a[1] * z + oy; if (x < -12 * z || y < -12 * z || x > cw + 12 * z || y > ch + 12 * z || g.ticks - p.gr[a[4] + 1] < G.FRONT.ticks || (!all && !G.fogSeen(g, g.trenchTile(a[5])))) continue; fn(a, p.gr[a[4] + 2] < 0.6); }
+      }
+    });
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const p of g.players) {
       if (!p || !p.alive || !p.gr || !p.gr.length) continue;
@@ -137,6 +144,7 @@
         continue;
       }
       line(young, 0.3 * z, 'rgba(48,34,24,.55)', [z * 0.5, z * 0.7]);
+      if (dug) continue;
       line(all, 0.95 * z, 'rgba(48,32,22,.2)'); line(all, 0.66 * z, '#ab9068'); line(all, 0.32 * z, '#3b2b20'); line(all, 0.09 * z, '#5d4734');
       line(hurt, 0.74 * z, '#a08a68', [z * 0.6, z * 1.8]);   // shot to pieces: filled in here and there
     }

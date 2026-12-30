@@ -2190,6 +2190,7 @@
         if (G.PIX_STYLE.era === 'mittelalter') roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr);
         TRK.push(e); continue;
       }
+      if (G.Steam) { G.Steam.farRail(ctx, g, e, z, ox, oy, zz); continue; }
       if (!detail) {
         ctx.beginPath();
         for (let i = 0; i < n; i++) {
@@ -2224,8 +2225,10 @@
     if (RL && TRK.length && G.PIX_STYLE.era !== 'mittelalter') {
       const K = G.PixWorld.K(g), lv = G.PixWorld.artStage(K, z, this.dpr), k0 = z * this.dpr / K, X = Math.round(ox * this.dpr), Y = Math.round(oy * this.dpr);
       ctx.save(); ctx.setTransform(k0, 0, 0, k0, X, Y);
-      if (!lv) for (const e of TRK) eachEnd(pixRailGeo(e, g), e, K, z, ox, oy, function (E, u, kd) { G.Schiene.station(ctx, E, kd, u.owner); });
+      const ends = function () { if (!lv) for (const e of TRK) eachEnd(pixRailGeo(e, g), e, K, z, ox, oy, function (E, u, kd) { G.Schiene.station(ctx, E, kd, u.owner); }); };
+      if (!G.Steam) ends();
       G.Schiene.tracks(ctx, g, TRK, lv, 1 / k0, NOW);
+      if (G.Steam) ends();   // (its platforms stand on the ballast)
       ctx.restore(); TRK.length = 0;
     }
     for (const e of TRK) { trackPix(ctx, e, g, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, this.dpr); }
@@ -4006,6 +4009,7 @@
   function placeIcon(ctx, u, x, y, k, sign, grey) { return structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : u.cls === 3 ? 4.3 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, sign, grey); }
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
+    if (G.Steam) { const s = ICON_PX * k * (ICON_FILL[type] || 0.85) * 0.6; G.Steam.sign(ctx, type, x, y, side, r, rim, p, built, sign, grey, shape, function (c) { glyph(c, signOf(type, 1), 0, type === UT.SILO ? r * 0.18 : 0, s); }); return side; }
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
     shape(ctx, type, x, y, r);
     ctx.fillStyle = built ? (grey ? p.cssIg : p.cssI) : '#c6c6c6'; ctx.fill();
@@ -4032,6 +4036,7 @@
     ctx.globalAlpha = a0;
   }
   function levelTag0(ctx, n, x, y, s, fsMin) {
+    if (G.Steam) { G.Steam.level(ctx, n, x, y, s, fsMin); return; }
     const fs = Math.round(Math.max(fsMin || 9, s * 0.3)), ty = y - s * 0.45 - fs * 0.35;
     ctx.font = '800 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -4111,6 +4116,7 @@
     this.drawStructuresSym(ctx, g, z, ox, oy);
   };
   View.prototype.drawStructuresSym = function (ctx, g, z, ox, oy) {
+    if (G.Steam) G.Steam.dpr = this.dpr;
     const cw = this.cw, ch = this.ch, T = g.ticks, h = g.human, zz = z * (g.S || 1);
     const far = zz <= 1.2, k = iconScaleAt(zz), m = ICON_PX * k;
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
@@ -4812,6 +4818,7 @@
       // (Zug-Zoom: further out there is no station; the train ran on into the town, trainFar)
       if (geo && geo.simple && (RL || G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr))) {
         const K = G.PixWorld.K(g);
+        if (G.Steam) G.Steam.trainId = p.u.id;
         if (p.fs === null || !farCars(ctx, geo, p.n, p.dir, p.fs + p.v * (now - p.t1), K, p.u.owner, 3, z / K, this.dpr, ox, oy)) p.fs = null;
         continue;
       }
@@ -5538,6 +5545,7 @@
   // entered it), beyond either end straight on and cut off there (its town or its yard is the edge)
   // (25.12.2026) the cars drawn smooth, each turned between its two neighbours' directions: no snap at a bend
   function realCars(ctx, p, cargo, z, ox, oy, us, dpr) {
+    if (G.Steam && G.Steam.train(ctx, TPOS, p, cargo, z, ox, oy, us, dpr)) return;
     for (let k = 3; k >= 0; k--) {
       const c = TPOS[k]; if (!c.on) continue;
       let a = c.a; const f = k ? TPOS[k - 1] : TPOS[1], dx = k ? f.px - c.px : c.px - f.px, dy = k ? f.py - c.py : c.py - f.py;
@@ -5584,6 +5592,7 @@
   // zoomed in again it runs on from where it is drawn.
   View.prototype.trainFar = function (ctx, g, t, u, z, ox, oy, geo, dir, n, simS, T, now, K, cargo) {
     const e = u.edge, us = z / K, dpr = this.dpr, p = u.owner;
+    if (G.Steam) G.Steam.trainId = u.id;
     if (t.lt && t.lE === e && simS > t.ls && now > t.lt) { const v = (simS - t.ls) / (now - t.lt); if (v < 1) { t.v = t.v ? t.v * 0.9 + v * 0.1 : v; TS_V = t.v; } }
     const dt = t.lt ? Math.min(100, now - t.lt) : 0, v = t.v || TS_V;
     t.ls = simS; t.lE = e; t.lt = now;
@@ -6697,12 +6706,12 @@
       // when the wanted one is a full pixel off, so it neither trembles nor is measured anew in every picture)
       const PF = PW_U && !RL, big = PF ? Math.min(1, Math.max(0, (fs - 22) / 8)) : 1;
       if (PF) fs = big >= 0.5 ? 20 : 10;
-      else if (RL) { const w = within(fs * 0.62, 11.5, 24); if (!(Math.abs(w - p.nmFs) < 0.9)) p.nmFs = Math.round(w); fs = p.nmFs; }
+      else if (RL) { const w = G.Steam ? G.Steam.nameSize(fs) : within(fs * 0.62, 11.5, 24); if (!(Math.abs(w - p.nmFs) < 0.9)) p.nmFs = Math.round(w); fs = p.nmFs; }
       if (PF) { x = Math.round(x); y = Math.round(y); }   // (whole pixels: the pixel font sharp and still while the map glides)
       const font = PF ? fs + 'px GrenzlandPixelAll, ' + FONT : '700 ' + fs.toFixed(1) + 'px ' + FONT;
       ctx.font = font;
       // the width of the label, measured again only when the text or the size changes
-      if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = ctx.measureText(label).width; }
+      if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = G.Steam ? G.Steam.nameWidth(ctx, label, fs) : ctx.measureText(label).width; }
       // 27.12.2026: the flag stands before the name, as high as its letters; name and flag together are in the middle
       const fl = RL && G.Flaggen && G.Flaggen.has(p.flag) ? Math.round(fs * 0.78) : 0, fw = fl ? fl * 1.5 + 2 * Math.max(1, fl / 11) + fs * 0.26 : 0;
       const hw = (p.nmW + fw) / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
@@ -6735,16 +6744,20 @@
         continue;
       }
       ctx.globalAlpha = a0n * na;
-      ctx.strokeText(label, x + fw / 2, y - fs * 0.36);
-      ctx.fillText(label, x + fw / 2, y - fs * 0.36);
+      if (G.Steam) { G.Steam.name(ctx, label, x + fw / 2, y - fs * 0.36, fs, p.nmW, foe ? 'foe' : ally ? 'ally' : p === h ? 'me' : p.type === PT.BOT ? 'bot' : 'nation', p); if (fs >= 15) G.Steam.rule(ctx, p, x, y + fs * 0.12, Math.max(60, p.nmW + fw)); }
+      else {
+        ctx.strokeText(label, x + fw / 2, y - fs * 0.36);
+        ctx.fillText(label, x + fw / 2, y - fs * 0.36);
+      }
       if (fl) { const e = G.Flaggen.pic(p.flag, fl * this.dpr), ew = e.width / this.dpr, eh = e.height / this.dpr, sm = ctx.imageSmoothingEnabled, d = this.dpr; ctx.imageSmoothingEnabled = true; ctx.drawImage(e, Math.round((x - (p.nmW + fw) / 2) * d) / d, Math.round((y - fs * 0.4 - eh / 2) * d) / d, ew, eh); ctx.imageSmoothingEnabled = sm; }
       const fs2 = PF ? (fs >= 20 ? 10 : 0) : RL ? (fs >= 15 ? Math.max(10, fs * 0.66) : 0) : fs * 0.66;
       if (fs2 >= 8) {
         const tr = G.troopsSeen(g, p);
         ctx.font = PF ? '10px GrenzlandPixelAll, ' + FONT : '600 ' + fs2.toFixed(1) + 'px ' + FONT;
         ctx.lineWidth = PF ? 2 : Math.max(2, fs2 / 5.5);
-        ctx.strokeText(tr, x, y + fs * 0.46);
-        ctx.fillText(tr, x, y + fs * 0.46);
+        const yt = y + fs * (G.Steam ? 0.6 : 0.46);
+        ctx.strokeText(tr, x, yt);
+        ctx.fillText(tr, x, yt);
       }
       ctx.globalAlpha = a0n;
     }
