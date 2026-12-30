@@ -9,26 +9,28 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
   const p = await b.newPage({ viewport: { width: +(E.W || 1600), height: +(E.H || 900) } }), bad = [];
   p.on('pageerror', (e) => bad.push(e.stack || e.message)); p.on('console', (m) => { if (m.type() === 'error' || /Steam/.test(m.text())) bad.push(m.text()); });
   await p.goto('file://' + path.resolve(path.join(__dirname, '../app/spiel/steam.html')) + '?worker=0'); await p.waitForFunction(() => globalThis.G && G.Neuheiten && G.debug, null, { timeout: 60000 });
-  await p.evaluate(() => G.Neuheiten.start(163)); await p.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 });
-  await p.waitForFunction(() => { const g = G.debug.game; return [].concat(...Object.keys(g).filter((k) => Array.isArray(g[k])).map((k) => g[k])).some((u) => u && u.edge && u.pi !== undefined); }, null, { timeout: 60000 });
+  await p.evaluate((n) => G.Neuheiten.start(n), +(E.SZENE || 163)); await p.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 });
+  if (!E.SZENE) await p.waitForFunction(() => { const g = G.debug.game; return [].concat(...Object.keys(g).filter((k) => Array.isArray(g[k])).map((k) => g[k])).some((u) => u && u.edge && u.pi !== undefined); }, null, { timeout: 60000 });
   await p.evaluate((mode) => {
     const g = G.debug.game, v = G.debug.view, UT = G.UT; if (v.nwTour) { v.nwTour.off = true; v.nwTour.done = true; }
     const s = document.createElement('style'); s.textContent = 'body>*:not(canvas):not(:has(canvas)){visibility:hidden!important}#nwBar,#hotbar,.modal{display:none!important}'; document.head.appendChild(s); for (const id of ['nwBar', 'lvBar', 'hud', 'hotbar', 'panel', 'top', 'weBar', 'bar']) { const e = document.getElementById(id); if (e) e.style.visibility = 'hidden'; }
     const T = globalThis.TB = { key: null, first: null }; for (const k in g) if (Array.isArray(g[k])) { const u = g[k].find((u) => u && u.edge && u.pi !== undefined); if (u) { T.key = k; T.first = u; } }
-    if (mode.graben) {
+    if (mode.graben && g.eco) for (let i = 0; i < (mode.ticks || 240); i++) g.tick();
+    if (mode.graben && !g.eco) {
       const l = [], put = (x, y) => l.push(g.trenchCell(y * g.W + x)); for (let x = 6; x <= 38; x += 4) put(x, 15); for (let y = 15; y <= 23; y += 4) put(38, y); put(30, 11); put(26, 7);
       g.human.gr = [].concat(...l.map((c, i) => [c, g.ticks - 9000, i === 3 || i === 4 ? 0.3 : 1]));
     }
     if (mode.angriff) { const q = g.players.find((q) => q && q !== g.human && q.alive); g.human.troops = 9e5; q.troops = 5e5; const W = g.W; for (let i = 0; i < g.owner.length; i++) { const x = i % W; if (x >= 40 && x < 52 && g.map.land[i] && !g.owner[i]) g.conquer(x < 44 ? g.human : q, i); } g.attack(g.human, q.id, 200000); g.attack(q, g.human.id, 120000); }
-  }, { graben: what.includes('graben'), angriff: what.includes('angriff') });
-  await p.waitForTimeout(what.includes('angriff') ? 2500 : 600);
+  }, { ticks: +E.TICKS || 0, graben: what.some((o) => /^graben/.test(o)), angriff: what.includes('angriff') });
+  await p.waitForTimeout(what.includes('angriff') ? 2500 : 600); console.log(await p.evaluate(() => { const g = G.debug.game; return 'eco ' + !!g.eco + ' gr ' + (g.human.gr || []).length + ' ticks ' + g.ticks; }));
   await p.evaluate(() => { G.debug.game.tick = function () {}; }); fs.mkdirSync(dir, { recursive: true });
   for (const o of what) for (const z of zooms) {
     const q = await p.evaluate(([o, z]) => {
       const g = G.debug.game, v = G.debug.view, K = G.PixWorld.K(g), T = globalThis.TB, m = o.split(':'); let x = 24, y = 17;
       if (m[0] === 'liste') return g.rails.map((e, i) => i + ' ' + e.a.type + '/' + e.a.level + ' (' + e.a.x + ',' + e.a.y + ') - ' + e.b.type + '/' + e.b.level + ' (' + e.b.x + ',' + e.b.y + ') ' + G.Schiene.geo(e, g, performance.now()).T.toFixed(0)).join('\n');
       if (m[0] === 'angriff') { x = 43; y = 12; }
-      if (m[0] === 'graben') { x = +(m[1] || 30); y = +(m[2] || 15); }
+      if (m[0] === 'graben') { const q = g.players.find((q) => q && q.gr && q.gr.length), t = q ? g.trenchTile(q.gr[Math.floor(q.gr.length / 6) * 3]) : 0; x = +(m[1] || t % g.W); y = +(m[2] || Math.floor(t / g.W)); }
+      if (m[0] === 'ort') { x = +m[1]; y = +m[2]; }
       if (m[0] === 'gleis') {
         const e = g.rails[+m[1]], geo = G.Schiene.geo(e, g, performance.now()), at = +m[3] < 0 ? geo.T + +m[3] : +m[3], n = e.path.length, P = {}; G.Schiene.at(geo, at, P); x = P.x; y = P.y;
         const u = Object.assign(Object.create(Object.getPrototypeOf(T.first)), T.first, { id: 7000 + +m[2], edge: e, pi: at / geo.T * (n - 1), mv: 0, st: -1, fwd: m[4] !== 'r' }); g[T.key] = g[T.key].filter((q) => !(q && q.edge && q.pi !== undefined)); g[T.key].push(u); v.tSeen = new Map(); v.tPark = [];

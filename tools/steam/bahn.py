@@ -457,9 +457,10 @@ def einschnitt(k, P, T, innen):        # innen: what lies in the ground; else wh
             gelaender(k, P, T - 3, s * (A - .1), 1.6)
             k.box(T - 2.2, min(s * (B0 - .5), s * (A + 1)), 2.6, 3, -3, 2.3, hell, .25)
         # a stair down along the wall on the side of the house
-        n, x0, x1 = 16, P + 7, P + 27; k.box(x0 - 1, A + 3.9, x1 - x0 + 1, 1, -TIEF, 1.2, hell, .12); k.box(x0 - 1.8, A, 1, 4.9, -TIEF, 1.2, hell, .12)
+        n, x0, x1 = (16, P + 7, P + 27) if T - P > 30 else (0, P + 7, P + 7)
+        if n: k.box(x0 - 1, A + 3.9, x1 - x0 + 1, 1, -TIEF, 1.2, hell, .12); k.box(x0 - 1.8, A, 1, 4.9, -TIEF, 1.2, hell, .12)
         for i in range(n): x = x1 - (i + 1) * (x1 - x0) / n; k.box(x, A, (x1 - x0) / n + .02, 3.9, -TIEF, .3 - i * .72, k.mat('stufe', 0xbdb9ae, rough=.85, dirtk=.3), .06); k.box(x + (x1 - x0) / n - .28, A, .28, 3.9, .3 - i * .72, .36 - i * .72, k.mat('kantes', 0xe9c23a, rough=.7), 0)
-        gelaender(k, x0 - 1, x1, A + 4.4, 1.2)
+        if n: gelaender(k, x0 - 1, x1, A + 4.4, 1.2)
         k.rohr([(T - 5, -A - 2.4, 0), (T - 5, -A - 2.4, 9)], .3, k.mat('mast', 0x6b7276, rough=.5, metal=.5)); k.box(T - 5.8, -A - 3.2, 1.6, 1.6, 8.4, 11, k.mat('signal', 0x15181b, rough=.5), .2); k.dreh(T - 5, -A - 2.4, [(.5, 11), (.5, 11.15)], k.mat('gruen', 0x35ff7a, emit=5), 12)
     # the portal: its roof is ground again, with a parapet over the mouth
     W = A + 5.4; k.box(-6, -W, P + 5.2, 2 * W, .2 if not innen else -2, 1.7, k.mat('platte', 0x9b988f, rough=.9, var=.12, dirtk=.4, bump=.2), .15)
@@ -474,7 +475,7 @@ def einschnitt(k, P, T, innen):        # innen: what lies in the ground; else wh
     k.box(-3, -2.3, 5.4, 4.6, 1.7, 4, k.mat('luefter', 0x7f888d, rough=.5, metal=.4), .3); k.dreh(-.3, 0, [(1.7, 4), (1.7, 4.4), (1.5, 4.5)], k.mat('luefterd', 0x2b3035, rough=.7), 28)
     if not innen:                      # frames for the wire over the cutting
         st = k.mat('joch', 0x59636a, rough=.45, metal=.5)
-        for x in (P + 9, T - 6):
+        for x in (P + 9, T - 6) if T - P > 30 else (P + 11,):
             for d in (-.45, .45): k.rohr([(x + d, -A - 1.2, 9), (x + d, A + 1.2, 9)], .2, st)
             for i in range(-7, 8): k.rohr([(x + (.45 if i % 2 else -.45), i * 1.25, 9), (x + (-.45 if i % 2 else .45), (i + 1) * 1.25, 9)], .1, st)
             for s in (-1, 1): k.box(x - .7, s * (A + 1.2) - .7, 1.4, 1.4, 0, 9.4, st, .1)
@@ -499,7 +500,7 @@ def satteldach(k, t, d, w, h, z, c, laengs=True, wand=0xb9b2a4, steil=.2):
     fm = k.mat('dachf%x' % c, __import__('kern').tone(c, .16), rough=.55, dirtk=.15)
     if laengs: k.box(t - .1, d + h / 2 - .35, w + .2, .7, z + f - .1, z + f + .25, fm, .12)
     else: k.box(t + w / 2 - .35, d - .1, .7, h + .2, z + f - .1, z + f + .25, fm, .12)
-LAENGE = dict(gueter=10, halt=12, bahnhof1=13, bahnhof2=13, bahnhof3=16); PORT = 10.5; TOR = 21
+LAENGE = dict(kurz=7, guek=6, gueter=10, halt=12, bahnhof1=13, bahnhof2=13, bahnhof3=16); PORT = 10.5; TOR = 21
 def bahnhof(art):
     L = LAENGE[art] * 4
     def leute(k, R, x, y):
@@ -517,17 +518,20 @@ def bahnhof(art):
         def steig(x0, x1, d, h, innen):
             k.box(x0, d, x1 - x0, h, -1, 2.3, beton, .15); k.box(x0, d if innen > 0 else d + h - .8, x1 - x0, .8, 2.28, 2.42, kante, 0); q = d + 1.3 if innen > 0 else d + h - 1.7; k.box(x0, q, x1 - x0, .4, 2.28, 2.4, gelb, 0)
             for i in range(1, int((x1 - x0) / 4)): k.box(x0 + i * 4 - .06, d, .12, h, 2.29, 2.36, k.mat('fuge', 0x7c7a72, rough=.9), 0)
-        if art == 'gueter':
+        if art in ('gueter', 'guek'):
             platz = k.mat('hof', 0xa09d94, rough=.9, var=.16, dirtk=.55, bump=.2)
             for a, b in ((-15, -3.4), (-2.2, 2.2), (3.4, 15)):
-                for i in range(6): k.box(-3 + i * 6.4, a, 6.3, b - a, -1, 1.9, platz, .06)
-            for s in (-1, 1): k.box(-3, s * 2.72 - .3, 38.4, .6, 1, 2.03, k.mat('kopf', 0xf2f5f7, rough=.3, metal=.25, dirtk=0), 0); k.box(TOR, s * 6.6 - .2, L - TOR - 5, .4, 1.9, 1.95, gelb, 0)
+                for i in range(6 if art == 'gueter' else 4): k.box(-3 + i * 6.4, a, 6.3, b - a, -1, 1.9, platz, .06)
+            for s in (-1, 1): k.box(-3, s * 2.72 - .3, 38.4 if art == 'gueter' else 25.6, .6, 1, 2.03, k.mat('kopf', 0xf2f5f7, rough=.3, metal=.25, dirtk=0), 0); k.box(TOR, s * 6.6 - .2, max(.5, L - TOR - 5), .4, 1.9, 1.95, gelb, 0)
+            if art == 'guek': return
             for i, c in enumerate((0xa8553a, 0x3d6f9c, 0x7a838c, 0xb98a35, 0x4f7a52)): kiste(k, TOR + 4 + (i % 2) * 7.6, 9.4 + (i // 2) * 4 if i < 4 else -11, 7, 3.6, 1.9, 6.6 + (i == 1) * 0, c)
             hub = k.mat('gelbm', 0xe0a21e, rough=.5, dirtk=.2); k.box(TOR + 6, -9.4, 3.2, 2.1, 2.2, 4.4, hub, .3); k.box(TOR + 6.4, -9.1, 1.6, 1.5, 4.4, 5.6, glas(k), .2); k.box(TOR + 9.2, -9.2, 1.8, .35, 2, 2.4, stahl, 0); k.box(TOR + 9.2, -7.9, 1.8, .35, 2, 2.4, stahl, 0)
             for i in range(7): x, y = TOR + 2 + i * 1.7, -13; k.box(x, y, 1.4, 1.4, 1.9, R.uniform(2.6, 4.2), k.mat('palette', 0x9a7448, rough=.9, var=.3), .08)
             return
         if not gross:
-            einschnitt(k, PORT, L, True); platz = k.mat('hof', 0xb0aca1, rough=.9, var=.12, dirtk=.4, bump=.2)
+            einschnitt(k, PORT, L, True)
+            if art == 'kurz': return
+            platz = k.mat('hof', 0xb0aca1, rough=.9, var=.12, dirtk=.4, bump=.2)
             for i in range(5):
                 for j in range(3): k.box(PORT + 3.5 + i * 5, 13.1 + j * 4.4, 4.9, 4.3, -1, .5, platz, .06)
             for i in range(6): x, y = PORT + 5 + i * 3.6, R.uniform(13.8, 15.2); leute(k, R, x, y) if i != 2 else k.box(x, 14, 2.4, .9, .6, 1.4, k.mat('bank', 0x7f5a36, rough=.8), .1)
@@ -539,7 +543,7 @@ def bahnhof(art):
             for i in range(int(L * .55)): leute(k, R, R.uniform(H0, L - 1), s * R.uniform(8.9, 13.2))
     def oben(k):
         gr, dd = k.mat('grau', 0x59636a, rough=.5, metal=.4), k.mat('dunkel', 0x23282c, rough=.6)
-        if art == 'gueter':
+        if art in ('gueter', 'guek'):
             satteldach(k, -4, -9.6, TOR + 4, 19.2, 14, 0x8d989f, wand=0x7f888d, steil=.16)
             for s in (-1, 1): k.bei(0, 0, 0, lambda: [k.box(1 + i * 5.6, s * 5 - 1.1, 3.4, 2.2, 15.2, 16.05, k.mat('licht', 0x7fb0c6, rough=.12, metal=.3), .12) for i in range(3)])
             for x in (-1, 7.6, 16): k.dreh(x, 0, [(1, 16.8), (1, 18.6), (1.3, 18.7), (1.3, 19.1), (0, 19.6)], gr, 18)
@@ -547,6 +551,7 @@ def bahnhof(art):
             k.box(TOR - 1.4, -8.4, 2.4, 16.8, 9, 15.2, gr, .2)
             for i in range(14): k.box(TOR - .1, -8.4 + i * 1.2, 1.2, 1.2, 9, 15.3, k.mat('warn%d' % (i % 2), 0xe8b422 if i % 2 else 0x1d2023, rough=.6), 0)
             for s in (-1, 1): k.box(TOR + .2, s * 7 - .5, 1, 1, 14, 16, k.mat('rot', 0xff5a30, emit=3), .15)
+            if art == 'guek': return
             # a crane over track and yard
             g, x = k.mat('kran', 0xe0a21e, rough=.45, metal=.1, dirtk=.25), TOR + 9
             for d in (-1.6, 1.6): k.box(x + d - .45, -14, .9, 29, 13, 14.8, g, .12)
@@ -555,6 +560,7 @@ def bahnhof(art):
             k.box(x - 2, 9, 4, 3.4, 14.6, 16.4, k.mat('katze', 0x39424a, rough=.5, metal=.3), .25); k.box(x - 2.6, 5.4, 1.8, 2.4, 11, 14.6, glas(k), .2); return
         if not gross:
             einschnitt(k, PORT, L, False)
+            if art == 'kurz': return
             if art == 'halt': haus(k, PORT + 6, 19, 14, 8.4, 9)
             else: haus(k, PORT + 4, 19, 22, 10, 11); vordach(k, PORT + 5, 14.4, 20, 4.4, 7)
             return
@@ -572,7 +578,8 @@ def bahnhof(art):
         for s in (1, -1): vordach(k, H0 + HL - 1, 7.8 if s > 0 else -13.4, L - H0 - HL + .2, 5.6, 9.4)
     return unten, oben, L
 def loch(art, L):                      # the hole a cutting leaves in the ground: [(t0, t1, d0, d1)]
-    if art not in ('halt', 'bahnhof1'): return None
+    if art not in ('halt', 'bahnhof1', 'kurz'): return None
+    if art == 'kurz': return [(PORT - 6, L, -B0 - 1.2, B0 + 1.2)]
     return [(PORT - 6, L, -B0 - 1.2, B0 + 1.2), (PORT + 5.5, PORT + 27, B0 + 1, B0 + 6)]
 def boden_loch(k, H, z):               # catches shadows around the holes: strips along t
     m = k.mat('fang', 0x8f8a70, dirtk=0); T = sorted({-24, 88, *(v for h in H for v in h[:2])}); out = []
@@ -618,7 +625,7 @@ ALLES = dict(gleis=gleis, bruecke=bruecke, brueckeG=brueckeG, kopf=kopf, graben=
 ZUEGE = dict(lok1=lok1, lok2=lok2, w0=wagen(0), w1=wagen(1), w2=wagen(2), w3=wagen(3), tank=tank, erz=erz(True), erz0=erz(False), panzer1=panzer(1), panzer2=panzer(2), person=person,
     lok3=lok3(22.4), lok3b=lok3(20.4), wa=wagen2, wb=wagen3, gas=gas, rakete=rakete, kuehl=kuehl, holz=holz, silo=silo, autos=autos)
 for _n, _b in ZUEGE.items(): ALLES[_n] = (lambda n, b: lambda: zug(n, b))(_n, _b)
-for _n in ('gueter', 'halt', 'bahnhof1', 'bahnhof2', 'bahnhof3'): ALLES[_n] = (lambda n: lambda: station(n))(_n)
+for _n in ('gueter', 'guek', 'kurz', 'halt', 'bahnhof1', 'bahnhof2', 'bahnhof3'): ALLES[_n] = (lambda n: lambda: station(n))(_n)
 
 def index():                           # for alles.py: what the page needs, the strips as text
     p = OUT / 'stand.json'; B = json.loads(p.read_text()) if p.exists() else {}; out = {}
