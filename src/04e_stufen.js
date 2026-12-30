@@ -22,7 +22,7 @@
     // Larger factories and richer economies make more, but less and less (lvUp; the root of what research gives)
     need: 0.4, goldIn: 0.2, out: [0.6, 1.2, 2.6], near: 95, lvUp: 0.7,
     prodLv: 2, fine: [6, 10], fineUp: 0.25,        // from which level a factory makes products; from which it works better, and how much
-    nuke: 8,                                       // nations with a silo study nuclear weapons as if they were nearly a tier lower
+    nuke: 18,                                      // nations with a silo study nuclear weapons nearly two tiers earlier
     nat: 0.33,                                     // a nation's share of the income for research
     opt: 4, band: 0.25, spar: 0.45,                // from which level a factory can be set up: more output, or less material
     yard: 30                                       // how near a port (tiles x S) a ship is refitted
