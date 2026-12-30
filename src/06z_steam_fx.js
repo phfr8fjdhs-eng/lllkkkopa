@@ -264,7 +264,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
  float li=clamp(dot(no,normalize(vec3(-.6,-.6,.55))),0.,1.); float ray=smoothstep(.42,.78,ang(p,4.,.13)*.55+ang(p,13.,.47)*.55), fn=n1(p*2.3+uP.x),ln=n1(p*.5+uP.x*3.);
  vec4 rg=textureLod(uN,p*.7+uP.x*1.7,0.); float crack=smoothstep(.86,.97,rg.a)*smoothstep(3.1,1.2,x)*smoothstep(.9,1.2,x);
  float burnt=uP.y>.5?smoothstep(.98,.1,r+(ln-.5)*.55):smoothstep(2.9,1.1,x+(ln-.5)*1.5); vec3 soil=mix(vec3(.36,.27,.18),vec3(.52,.42,.3),fn*.8), ash=mix(vec3(.07,.06,.05),vec3(.24,.21,.185),fn);
- vec3 c=mix(soil,ash,clamp(burnt*(.75+.4*(1.-ray)),0.,1.)); if(x<1.) c=mix(c,mix(vec3(.13,.095,.065),vec3(.36,.27,.185),n1(p*4.1+uP.x)*.5+fn*.6),smoothstep(1.12,.8,x)*.92); c=mix(c,vec3(.045,.04,.037),smoothstep(.85,.1,x+(ln-.5)*.7)*.7); c=mix(c,mix(vec3(.4,.31,.21),vec3(.66,.53,.38),fn),exp(-pow((x-1.1)/.2,2.))*(uP.y>.5?.35:.7));
+ vec3 c=mix(soil,ash,clamp(burnt*(.75+.4*(1.-ray)),0.,1.)); if(x<1.) c=mix(c,mix(vec3(.13,.095,.065),vec3(.36,.27,.185),n1(p*4.1+uP.x)*.5+fn*.6),smoothstep(1.12,.8,x)*.92); c=mix(c,vec3(.045,.04,.037),smoothstep(.85,.1,x+(ln-.5)*.7)*.7); c=mix(c,mix(vec3(.4,.31,.21),vec3(.66,.53,.38),fn),exp(-pow((x-1.1)/.2,2.))*(uP.y>.5?.55:.7));
  if(uP.y>.5){ float gl=smoothstep(.34,.1,r); c=mix(c,vec3(.13,.17,.13)*(.6+.8*fn),gl*.75); }
  c*=(.5+1.2*li)*mix(.72,1.,smoothstep(.0,.9,x)); if(uP.y>.5) c+=vec3(.55,.62,.5)*pow(clamp(dot(no,normalize(vec3(-.35,-.35,.85))),0.,1.),36.)*smoothstep(.34,.1,r)*.5; c*=1.-.75*crack;
  float al=uP.y>.5?smoothstep(1.,.35,r+(ray-.5)*.42+(fn-.5)*.3)*.9:max(smoothstep(1.45,1.15,x),max(smoothstep(2.9,1.,x+(ln-.5)*1.3)*.86,ray*smoothstep(.99,.45,r)*.72*(.6+.7*fn))); al=max(al,crack*.8); al*=smoothstep(1.,.86,r);
@@ -301,7 +301,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
       const f = FIRES[i]; if (now >= f.t1) { FIRES[i] = FIRES[FIRES.length - 1]; FIRES.pop(); continue; } if (now < f.t0) continue;
       const m = f.r * 7 * z + 40, X = (f.x + 0.5) * z + ox, Y = (f.y + 0.5) * z + oy; if (X < -m || Y < -m || X > v.cw + 0.4 * m || Y > v.ch + 0.4 * m) continue;
       const p = f.r * z, q = Math.min(1, (now - f.t0) / 900) * Math.min(1, (f.t1 - now) / 6000), far = p < 3 ? 0.45 : 1, r = f.r * (0.55 + 0.45 * q); at(f.x, f.y, f.r, f.min || 2.2);
-      f.a += dt * 20 * far * S * (0.3 + q); while (f.a > 1) { f.a--; const a = rnd() * TAU, d = r * 0.85 * Math.sqrt(rnd()); P(1, PUFF, 0, rr(0.35, 0.8), Math.cos(a) * d, Math.sin(a) * d, r * rr(-0.2, 0.9), r * rr(-0.2, 0.7), 0, r * rr(0.3, 0.62), r * rr(0.1, 0.25), rnd() * TAU, rr(-2, 2), rr(0.6, 1.05) * (0.5 + 0.5 * q), 0.95, 0.09, 0.07, 0.06, 0.6); }
+      f.a += dt * 20 * Math.min(1, 14 / FIRES.length) * far * S * (0.3 + q); while (f.a > 1) { f.a--; const a = rnd() * TAU, d = r * 0.85 * Math.sqrt(rnd()); P(1, MASS, 0, rr(0.35, 0.8), Math.cos(a) * d, Math.sin(a) * d, r * rr(-0.2, 0.9), r * rr(-0.2, 0.7), 0, r * rr(0.45, 0.95), r * rr(0.2, 0.45), rnd() * TAU, rr(-2, 2), rr(0.6, 1.05) * (0.5 + 0.5 * q), 0.95, 0.09, 0.07, 0.06, 0.6); }
       f.b += dt * 3.4 * far * S * f.s * (0.35 + 0.65 * q); while (f.b > 1) { f.b--; const a = rnd() * TAU, d = r * 0.3 * rnd(), g = rr(0.055, 0.13); P(1, PUFF, 0, rr(3.6, 6.2), Math.cos(a) * d + r * 0.25, Math.sin(a) * d + r * 0.2, r * rr(0.35, 0.75), r * rr(0.22, 0.55), 0.15, r * rr(0.3, 0.5), r * rr(1.5, 2.6), rnd() * TAU, rr(-0.35, 0.35), 0.34 * q, 0.62, g, g * 0.95, g * 0.95, 1.6); }
       f.c += dt * 4 * far * S; while (f.c > 1) { f.c--; P(3, GLOW, 0, 0.42, 0, 0, 0, 0, 0, r * rr(2.4, 3.2), r * 2.8, 0, 0, 1, 0.3 * q, 1.5, 0.5, 0.1, 0); if (p > 6 && rnd() < 0.55) P(3, STREAK, 0, rr(0.7, 1.6), 0, 0, r * rr(0.2, 2.6), r * rr(-0.6, 1.9), 0.5, r * 0.035, 0, 0, 0, 0, 0.8, 1.5, 0.55, 0.12, 0.05); }
     }
@@ -372,7 +372,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   // a bunker buster: a hole punched in, nothing for a moment, then the ground heaves up from below: earth, hardly any fire
   function bunker(x, y, r, al) {
     small(x, y, r * 0.35, 0, { al: al, noscar: true }); at(x, y, r, 7); lod(r, 7); const w = 0.42;
-    P(0, EMBER, 0.12, 1.1, 0, 0, 0, 0, 0, r * 0.7, r * 1.3, 0, 0, 0, 1.6 * al, 1, 1, 1, 0); P(3, GLOW, w, 0.3, 0, 0, 0, 0, 0, r * 1.6, r * 1.9, 0, 0, 0, 1.3 * al, 1.6, 1, 0.5, 1); P(3, SHOCK, w, 0.6, 0, 0, 0, 0, 0, r * 3, r * 3, 0, 0, 0, 0.6 * al, 1, 1, 1, 0); P(0, SHOCK, w, 2.2, 0, 0, 0, 0, 0, r * 3.3, r * 3.3, 0, 0, 1.6, 0.75 * al, 0.52, 0.42, 0.3, 0);
+    P(0, EMBER, 0.12, 0.8, 0, 0, 0, 0, 0, r * 0.4, r * 0.75, 0, 0, 0, 0.9 * al, 1, 1, 1, 0); P(3, GLOW, w, 0.3, 0, 0, 0, 0, 0, r * 1.6, r * 1.9, 0, 0, 0, 1.3 * al, 1.6, 1, 0.5, 1); P(3, SHOCK, w, 0.6, 0, 0, 0, 0, 0, r * 3, r * 3, 0, 0, 0, 0.6 * al, 1, 1, 1, 0); P(0, SHOCK, w, 2.2, 0, 0, 0, 0, 0, r * 3.3, r * 3.3, 0, 0, 1.6, 0.75 * al, 0.52, 0.42, 0.3, 0);
     for (let j = 0; j < 3; j++) P(1, CROWN, w + j * 0.13, 1.7, 0, 0, 0, 0, 0, r * (2.3 - 0.5 * j), r * (2.7 - 0.5 * j), 0, 0, 0, al, 0.25 + 0.05 * j, 0.18 + 0.04 * j, 0.115 + 0.03 * j, 0);
     P(1, MASS, w, 4.2, 0, 0, 0, 0, 0, r * 0.4, r * 1.75, rnd() * TAU, 0.08, -1, 0.95 * al, 0.42, 0.33, 0.235, 0.5); for (let i = cnt(8); i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.2, 1.4); P(1, PUFF, w + 0.05, rr(0.7, 1.3), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 4, r * 0.15, r * rr(0.25, 0.45), rnd() * TAU, 0, 1.3, al, 0.15, 0.12, 0.1, 0.2); }
     for (let i = cnt(26); i > 0; i--) { const a = rnd() * TAU, v = r * rr(2, 6); P(0, PUFF, w + rr(0, 0.3), rr(2.6, 5), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 2.4, r * 0.2, r * rr(0.7, 1.3), rnd() * TAU, rr(-0.5, 0.5), -1, 0.55 * al, 0.5, 0.41, 0.3, 0.6); }
@@ -390,7 +390,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   }
   // a torpedo: it goes off under the keel. A white column of water stands up and falls back, hardly any fire
   function torpedo(x, y, r, al) {
-    at(x, y, r, 6); lod(r, 6); P(3, GLOW, 0, 0.35, 0, 0, 0, 0, 0, r * 1.8, r * 2.4, 0, 0, 0, 1.1 * al, 0.7, 1.25, 1.4, 1); P(0, FOAM, 0, 5, 0, 0, 0, 0, 0, r * 0.4, r * 2.6, 0, 0, 1, 0.9 * al, 0.88, 0.95, 0.98, 0); P(0, FOAM, 0.4, 6.5, 0, 0, 0, 0, 0, r * 0.6, r * 1.6, 0, 0, 0, al, 0.9, 0.96, 0.98, 0);
+    at(x, y, r, 6); lod(r, 6); P(3, GLOW, 0, 0.35, 0, 0, 0, 0, 0, r * 1.8, r * 2.4, 0, 0, 0, 1.1 * al, 0.7, 1.25, 1.4, 1); P(0, FOAM, 0, 5, 0, 0, 0, 0, 0, r * 0.4, r * 2.6, 0, 0, 1, 0.55 * al, 0.88, 0.95, 0.98, 0); P(0, FOAM, 0.4, 6.5, 0, 0, 0, 0, 0, r * 0.9, r * 2.3, 0, 0, 0, 0.75 * al, 0.9, 0.96, 0.98, 0);
     P(1, CROWN, 0, 1.7, 0, 0, 0, 0, 0, r * 1.9, r * 2.3, 0, 0, 0, al, 0.84, 0.92, 0.97, 0); P(1, MASS, 0.03, 1.9, 0, 0, 0, 0, 0, r * 0.3, r * 1.25, rnd() * TAU, 0.2, -1, al, 0.95, 0.98, 1, 0.2); for (let i = cnt(18); i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.6, 3.6); P(1, PUFF, rr(0, 0.35), rr(1, 2.2), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 2.6, r * 0.2, r * rr(0.4, 0.8), rnd() * TAU, rr(-0.5, 0.5), -1, 0.8 * al, 0.9, 0.95, 0.98, 0.4); }
     for (let i = 0; i < 5; i++) { const a = rnd() * TAU, v = r * rr(0.5, 1.6); P(1, PUFF, 0.08, rr(0.6, 1), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 4, r * 0.12, r * 0.35, rnd() * TAU, 0, 1.1, al, 0.14, 0.13, 0.13, 0.2); } fire(x, y, r * 0.2, 7, 0.9, 1.2, 2); shake(x, y, r * 2, 0.35);
   }
@@ -418,9 +418,9 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
       if (big) P(2, CLOUD, 2.6, T - 3.2, 0, 0, 0, 0, 0, cap * 0.2, cap * 0.62, 0, 0, 0.7, 0.97, 0.78, 0.71, 0.64, 0.24);
       P(3, ASH, T * 0.4, 16, 0, 0, 0, 0, 0, R0 * 1.1, R0 * 1.3, 0, 0, 0, 0.85, 1, 1, 1, 0);
     }
-    for (let i = 0; i < (mini ? 1 : 4); i++) { const c = rr(0.24, 0.36), a = rnd() * TAU; P(1, MASS, T * (0.55 + 0.12 * i), T * rr(0.8, 1.2), Math.cos(a) * cap * 0.35 + cap * 0.2, Math.sin(a) * cap * 0.35 + cap * 0.2, 0, 0, 0, cap * 0.45, cap * rr(0.8, 1.15), rnd() * TAU, 0.03, 0.1, 0.55, c, c * 0.96, c * 0.92, 0.5); }
+    for (let i = 0; i < (mini ? 1 : 4); i++) { const c = rr(0.24, 0.36), a = rnd() * TAU; later(T * (0.5 + 0.12 * i) * 1000, function () { at(x, y, R0, min); P(1, MASS, 0, T * rr(1, 1.5), Math.cos(a) * cap * 0.35 + cap * 0.35, Math.sin(a) * cap * 0.35 + cap * 0.32, 0, 0, 0, cap * 0.6, cap * rr(1, 1.4), rnd() * TAU, 0.03, 0.08, 0.62, c, c * 0.96, c * 0.92, 0.16); }); }   // (made when they are due: the fires would have pushed them out by then)
     // what stays: a wide veil of smoke, and the ground burning in many places
-    for (let i = cnt(26 * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * 0.62 * Math.sqrt(rnd()), c = rr(0.16, 0.34); P(1, PUFF, T * rr(0.42, 0.8), rr(7, 13), Math.cos(a) * d, Math.sin(a) * d, 0, 0, 0, R0 * 0.14, R0 * rr(0.3, 0.55), rnd() * TAU, rr(-0.12, 0.12), 0.12, 0.42, c, c * 0.95, c * 0.9, 0.16); }
+    later(T * 480, function () { at(x, y, R0, min); for (let i = cnt(26 * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * 0.62 * Math.sqrt(rnd()), c = rr(0.16, 0.34); P(1, PUFF, T * rr(0, 0.35), rr(7, 13), Math.cos(a) * d, Math.sin(a) * d, 0, 0, 0, R0 * 0.14, R0 * rr(0.3, 0.55), rnd() * TAU, rr(-0.12, 0.12), 0.12, 0.42, c, c * 0.95, c * 0.9, 0.16); } });
     if (!sea) for (let i = Math.round((big ? 30 : 22) * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * rr(0.2, 0.92); fire(x + Math.cos(a) * d, y + Math.sin(a) * d, R0 * rr(0.014, 0.034), rr(14, 40), T * rr(0.15, 0.5), 0.8, 1.6); }
     shake(x, y, R0 * 2, mini ? 0.45 : 1); if (!mini) { later(900, function () { shake(x, y, R0 * 2, 0.5); }); flash(x, y, R0 * 2, big ? 0.6 : 0.5); }
   }

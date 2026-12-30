@@ -34,9 +34,9 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
     S.draw = () => draw.call(v, 0, F.clock); S.run = (ms) => { const n = Math.max(1, Math.round(ms / (ms > 1500 ? 90 : 45))); for (let i = 0; i < n; i++) { F.clock += ms / n; if (S.step) S.step(ms / n); F.skip = i < n - 1; S.draw(); } F.skip = false; };
   });
   for (const n of names) {
-    const ok = await p.evaluate(([n, zoom]) => { const d = SCENES[n], v = G.debug.view, F = G.Steam.FX; if (!d) return false; for (const f of SZ.off) f(); SZ.off = []; v.fxList.length = 0; F.clear(); v.fly = null; v.cam.x = d[0] + 0.5; v.cam.y = d[1] + 0.5; v.cam.z = zoom * G.PixWorld.K(G.debug.game) / v.dpr; v.clampCam(); SZ.step = d[3]; SZ.run(33); return true; }, [n, ZOOM]);
+    const ok = await p.evaluate(([n, zoom]) => { const d = SCENES[n], v = G.debug.view, F = G.Steam.FX; if (!d) return false; for (const f of SZ.off) f(); SZ.off = []; v.fxList.length = 0; F.clear(); v.fly = null; v.cam.x = d[0] + 0.5; v.cam.y = d[1] + 0.5; v.cam.z = zoom * G.PixWorld.K(G.debug.game) / v.dpr; v.clampCam(); SZ.step = null; SZ.run(33); return true; }, [n, ZOOM]);
     if (!ok) { console.log('keine Szene', n); continue; } for (let i = 0; i < 6; i++) { await p.waitForTimeout(250); await p.evaluate(() => SZ.run(33)); }
-    await p.evaluate((n) => { SCENES[n][2](); }, n); let was = 0;
+    await p.evaluate((n) => { SCENES[n][2](); SZ.step = SCENES[n][3]; }, n); let was = 0;
     for (const ms of MS) { const st = await p.evaluate((d) => { SZ.run(d); return { live: G.Steam.FX.live, js: +G.Steam.FX.stats.js.toFixed(2) }; }, ms - was); was = ms; if (dir) { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, n + '_' + ZOOM + '_' + String(ms).padStart(5, '0') + '.png'); await p.screenshot({ path: f }); console.log(f, JSON.stringify(st)); } }
   }
   // what it costs: 5000 particles alive, the page's side only; and nothing at all when nothing happens
