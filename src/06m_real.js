@@ -406,7 +406,7 @@
     SOFT.flame = cv;
   }
   function soft(ctx, name, x, y, r, al) {
-    if (al <= 0.01 || r <= 0.2) return;
+    if (al <= 0.01 || r <= 0.2 || R.mute) return;   // (mute: the Steam version has them on the graphics card, src/06z_steam_fx.js)
     if (!SOFT.glow) soften();   // (26.12.2026: an A-10 before the first blast found nothing here, and the frame broke off)
     ctx.globalAlpha = al > 1 ? 1 : al; ctx.drawImage(SOFT[name], x - r, y - r, 2 * r, 2 * r);
   }
@@ -863,6 +863,7 @@
   // ---------------------------------------------------------------- blasts
   // k 0..1; r: how far the fire reaches (screen pixels); o: { smoke, sparks, sea, seed }
   function blast(ctx, x, y, r, k, seed, sparks, sea) {
+    if (R.mute) return;
     soften(); ctx.imageSmoothingEnabled = true;
     if (r < 3.2) { const f = 1 - k; if (k < 0.35) soft(ctx, 'glow', x, y, r * 1.8, 0.9 * (1 - k / 0.35)); soft(ctx, 'grey0', x, y - r * k, r * (0.8 + k), 0.45 * f); ctx.globalAlpha = 1; return; }
     const e = 1 - Math.pow(1 - k, 2.4), S = 6;

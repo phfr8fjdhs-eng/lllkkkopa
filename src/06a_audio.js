@@ -174,6 +174,7 @@
     win: function (t) { [60, 64, 67, 72, 76, 79, 84].forEach(function (m, i) { tone(sfxBus, 'triangle', hz(m), t + i * 0.11, i === 6 ? 1.2 : 0.3, 0.13); }); },
     lose: function (t) { [69, 65, 62, 57, 50].forEach(function (m, i) { tone(sfxBus, 'sawtooth', hz(m), t + i * 0.2, i === 4 ? 1.2 : 0.34, 0.07); }); }
   };
+  if (G.STEAM) A.kit = { SFX: SFX, tone: tone, noise: noise, bus: function () { return sfxBus; } };   // (src/06z_steam_fx.js)
   A.names = Object.keys(SFX);
   A.play = function (name, gap) {
     if (!ctx || !A.on.sfx || ctx.state !== 'running' || !SFX[name]) return;
