@@ -235,29 +235,44 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
   }
 
   // ---------------------------------------------------------------- craters: stamped on the game's canvas, under the buildings
-  const DEC = [], SCORCH = []; let dirty = 0;
-  function decals() {   // four burnt patches with rays and a rim, made once
-    for (let v = 0; v < 4; v++) {
-      const n = 192, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), d = im.data, ph = []; for (let i = 0; i < 40; i++) ph.push(rnd() * TAU);
-      const wave = function (a, o) { let s = 0, w = 1; for (let i = 0; i < 6; i++) { s += w * Math.sin(a * (3 + i * 4 + o) + ph[(i * 5 + o * 7 + v) % 40]); w *= 0.8; } return s / 3.7; };
-      const spot = function (px, py) { let s = 0, w = 1, f = 0.05; for (let i = 0; i < 4; i++) { s += w * Math.sin(px * f + ph[i] + 2 * Math.sin(py * f * 1.3 + ph[i + 4])) * Math.sin(py * f + ph[i + 8] + 2 * Math.sin(px * f * 0.9 + ph[i + 12])); f *= 2.1; w *= 0.62; } return s / 2; };
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const px = i - n / 2 + 0.5, py = j - n / 2 + 0.5, r = Math.hypot(px, py) / (n / 2), a = Math.atan2(py, px), s = spot(i, j), ray = within(0.5 + 0.9 * wave(a, 0), 0, 1), o = (j * n + i) * 4;
-        const core = within((0.36 + 0.05 * wave(a, 1) - r) / 0.09, 0, 1), burnt = within((0.62 + 0.12 * wave(a, 2) + 0.14 * s - r) / 0.42, 0, 1), rays = ray * within((0.98 - r) / 0.55, 0, 1) * within((r - 0.2) / 0.2, 0, 1) * (0.55 + 0.45 * s);
-        const rim = Math.exp(-Math.pow((r - 0.36 - 0.05 * wave(a, 1)) / 0.045, 2)) * (0.6 + 0.4 * s), lit = (px + py) / (r * n / 2 + 1e-3) * 0.7;   // (the light from the upper left: the far wall of the hole is lit)
-        const al = within(0.62 * core + 0.66 * burnt * (0.8 + 0.3 * s) + 0.42 * rays + 0.3 * rim, 0, 0.9), g = within(26 + 26 * s + core * lit * 30 - rim * lit * 60 + rim * 22, 4, 130);
-        d[o] = g * 1.12; d[o + 1] = g * 0.96; d[o + 2] = g * 0.8; d[o + 3] = al * 255;
-      }
-      x.putImageData(im, 0, 0); SCORCH.push(c);
-    }
+  const DEC = [], SCORCH = [], FCRATER = `#version 300 es
+precision highp float; in vec2 vU; uniform sampler2D uN; uniform vec4 uP; out vec4 o;   // uP: chance, kind (0 a bowl, 1 an atom bomb's, 2 only burnt), -, one pixel
+float n1(vec2 p){ return textureLod(uN,p,0.).g; } float dm(vec2 p){ return textureLod(uN,p,0.).r; }
+float ang(vec2 p,float m,float s){ float a=atan(p.y,p.x)/6.28318+.5; return textureLod(uN,vec2(a*m,s+uP.x),1.).g; }
+float R0(vec2 p){ return (uP.y>.5?.2:.35)*(.8+.4*ang(p,1.,.3))*(1.+.16*(ang(p,4.,.6)-.5)); }
+float H(vec2 p){ float r=length(p),q=R0(p),x=r/q,h; float ray=ang(p,3.,.13)*.6+ang(p,9.,.47)*.5;
+ float bowl=x<1.?-(1.-x*x)*(1.-.25*x):0.; h=bowl*(uP.y>.5?.55:1.)*1.05;
+ h+=.42*exp(-pow((x-1.08)/.2,2.))*(.55+.9*ang(p,6.,.8)); h+=.3*exp(-max(0.,x-1.1)*1.6)*(ray-.4)*step(1.,x+.05);
+ h+=(dm(p*.55+uP.x)-.5)*.2*exp(-max(0.,x-1.)*1.4)+(n1(p*1.9+uP.x*2.)-.5)*.16*exp(-max(0.,x-1.2)*1.2);
+ if(uP.y>.5){ for(int i=0;i<3;i++){ float w=.33+.17*float(i)+(ang(p,2.,float(i)*.21)-.5)*.07; h+=.12*exp(-pow((r-w)/.018,2.))*(.4+.8*ang(p,7.,float(i)*.37)); } }
+ for(int i=0;i<7;i++){ float f=float(i)+uP.x*7.; float a=fract(sin(f*12.98)*437.5)*6.283,d=q*(1.5+1.2*fract(sin(f*7.3)*91.7)); vec2 c=vec2(cos(a),sin(a))*d; float w=q*(.09+.1*fract(sin(f*3.1)*57.3)),y=length(p-c)/w; if(uP.y<.5) h+=(y<1.?-(1.-y*y)*.24:0.)+.1*exp(-pow((y-1.1)/.25,2.)); }
+ return h*q; }
+void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.); return; } float e=uP.w*1.5,h=H(p),q=R0(p),x=r/q; vec3 no=normalize(vec3(-(H(p+vec2(e,0.))-h)/e,-(H(p+vec2(0.,e))-h)/e,.62));
+ float li=clamp(dot(no,normalize(vec3(-.6,-.6,.55))),0.,1.); float ray=smoothstep(.42,.78,ang(p,4.,.13)*.55+ang(p,13.,.47)*.55), fn=n1(p*2.3+uP.x),ln=n1(p*.5+uP.x*3.);
+ vec4 rg=textureLod(uN,p*.7+uP.x*1.7,0.); float crack=smoothstep(.86,.97,rg.a)*smoothstep(3.1,1.2,x)*smoothstep(.9,1.2,x);
+ float burnt=uP.y>.5?smoothstep(.98,.1,r+(ln-.5)*.55):smoothstep(2.5,.4,x+(ln-.5)*1.5); vec3 soil=mix(vec3(.36,.27,.18),vec3(.52,.42,.3),fn*.8), ash=mix(vec3(.05,.045,.04),vec3(.17,.155,.145),fn);
+ vec3 c=mix(soil,ash,clamp(burnt*(.75+.4*(1.-ray)),0.,1.)); if(x<1.) c=mix(c,mix(vec3(.035,.03,.028),vec3(.15,.11,.08),fn),smoothstep(1.,.45,x)*.9);
+ if(uP.y>.5){ float gl=smoothstep(.34,.1,r); c=mix(c,vec3(.13,.17,.13)*(.6+.8*fn),gl*.75); }
+ c*=(.34+1.35*li); if(uP.y>.5) c+=vec3(.55,.62,.5)*pow(clamp(dot(no,normalize(vec3(-.35,-.35,.85))),0.,1.),36.)*smoothstep(.34,.1,r)*.5; c*=1.-.75*crack;
+ float al=uP.y>.5?smoothstep(1.,.35,r+(ray-.5)*.42+(fn-.5)*.3)*.9:max(smoothstep(1.45,1.15,x),max(smoothstep(2.5,1.1,x+(ln-.5)*.9)*.82,ray*smoothstep(.99,.45,r)*.72*(.6+.7*fn))); al=max(al,crack*.8); al*=smoothstep(1.,.86,r);
+ if(uP.y>1.5){ al=smoothstep(.95,.2,r+(ln-.5)*.9+(fn-.5)*.35)*.86; c=ash*(.7+.6*li); }
+ o=vec4(c*al,al); }`;
+  function decals() {   // the craters, made once on the graphics card: 0 to 4 bowls, 5 and 6 of atom bombs, 7 and 8 only burnt; each also small
+    const pr = program(QUAD, FCRATER), make = function (n, kind, v) {
+      cv.width = cv.height = n; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, n, n); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(pr.p); gl.bindVertexArray(F.vao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(pr.u.uN, 0); gl.uniform4f(pr.u.uP, 0.137 + v * 0.271, kind, 0, 2 / n); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const l = []; let from = cv; for (let m = n; m >= 32; m >>= 1) { const c = document.createElement('canvas'); c.width = c.height = m; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, m, m); l.push(c); from = c; } SCORCH.push(l);
+    };
+    SCORCH.length = 0; for (let v = 0; v < 5; v++) make(384, 0, v); make(1024, 1, 5); make(1024, 1, 6); make(384, 2, 7); make(384, 2, 8); gl.deleteProgram(pr.p); tw = th = 0;
   }
   const dry = function (x, y) { const g = game, X = Math.round(x), Y = Math.round(y); return !(g && g.map && g.map.land) || X < 0 || Y < 0 || X >= g.W || Y >= g.H || !!g.map.land[Y * g.W + X]; };
-  function scar(x, y, r, life, al) { if (!dry(x, y)) return; if (DEC.length > 200) DEC.shift(); DEC.push({ x: x + 0.5, y: y + 0.5, r: r, t: now, life: life * 1000, al: al || 1, a: rnd() * TAU, i: (rnd() * 4) | 0 }); }
+  // a crater of the radius r (with all that was thrown out: the hole itself is a third of it); kind: 0 a hole, 1 an atom bomb's, 2 only burnt.
+  // It stays for life seconds. The light must come from the upper left, so none is turned: there are enough of them, and half are mirrored
+  function scar(x, y, r, life, al, kind) { if (!dry(x, y)) return; if (DEC.length > 240) { let j = 0; for (let i = 1; i < 60; i++) if (DEC[i].r < DEC[j].r) j = i; DEC.splice(j, 1); } DEC.push({ x: x + 0.5, y: y + 0.5, r: r, t: now, life: life * 1000, al: al || 1, a: rnd() < 0.5 ? 1 : 0, i: kind === 1 ? 5 + ((rnd() * 2) | 0) : kind === 2 ? 7 + ((rnd() * 2) | 0) : (rnd() * 5) | 0 }); }
   function drawScars(ctx, v) {
     if (!DEC.length) return; const g0 = ctx.globalAlpha, s0 = ctx.imageSmoothingEnabled, dpr = v.dpr; ctx.imageSmoothingEnabled = true;
     for (let i = DEC.length - 1; i >= 0; i--) {
       const s = DEC[i], k = (now - s.t) / s.life; if (k >= 1) { DEC.splice(i, 1); continue; } const r = s.r * z, x = s.x * z + ox, y = s.y * z + oy; if (r < 1.5 || x < -r || y < -r || x > v.cw + r || y > v.ch + r) continue;
-      const c = Math.cos(s.a) * dpr, n = Math.sin(s.a) * dpr; ctx.setTransform(c, n, -n, c, x * dpr, y * dpr); ctx.globalAlpha = g0 * s.al * Math.min(1, (now - s.t) / 250) * within((1 - k) / 0.45, 0, 1); ctx.drawImage(SCORCH[s.i], -r, -r, 2 * r, 2 * r);
+      const d = s.a ? 0 : dpr, m = s.a ? dpr : 0; ctx.setTransform(d, m, m, d, x * dpr, y * dpr); ctx.globalAlpha = g0 * s.al * Math.min(1, (now - s.t) / 250) * within((1 - k) / 0.55, 0, 1); const l = SCORCH[s.i]; let q = 0; while (q < l.length - 1 && l[q + 1].width >= 2 * r * dpr) q++; ctx.drawImage(l[q], -r, -r, 2 * r, 2 * r);   // (mirrored over the diagonal the light comes from)
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = g0; ctx.imageSmoothingEnabled = s0;
   }
@@ -298,10 +313,18 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
     else {
       if (p > 5) P(0, CROWN, w, 0.6, 0, 0, 0, 0, 0, r * 1.5, r * 1.8, 0, 0, 0, 0.6 * al, 0.27, 0.2, 0.13, 0);
       for (let i = cnt(5); i > 0; i--) { const a = rnd() * TAU, v = r * rr(1.2, 3); P(0, PUFF, w, rr(1.2, 2.4), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 3.4, r * 0.25, r * rr(0.7, 1.25), rnd() * TAU, rr(-0.6, 0.6), -1, 0.5 * al, 0.5, 0.41, 0.3, 0.8); }
-      if (!o.noscar) { P(0, STAIN, w, 9, 0, 0, 0, 0, 0, r * 0.8, r * 1.05, 0, 0, 1.1, 0.5 * al, 0.05, 0.04, 0.03, 0); scar(x, y, r * 1.35, 32, 0.6 * al); }
+      if (!o.noscar) { P(0, STAIN, w, 2, 0, 0, 0, 0, 0, r * 0.8, r * 1.05, 0, 0, 1.1, 0.4 * al, 0.05, 0.04, 0.03, 0); scar(x, y, r * 1.5, 75, 0.9 * al); }
     }
     for (let i = cnt(3) + 1; i > 0; i--) { const a = rnd() * TAU, g = rr(0.1, 0.24); P(1, PUFF, w + rr(0.05, 0.25), rr(1.6, 3.6), 0, 0, Math.cos(a) * r * rr(0.2, 1.1), Math.sin(a) * r * rr(0.2, 0.9), 1.4, r * 0.35, r * rr(0.8, 1.35), rnd() * TAU, rr(-0.5, 0.5), 0.3, 0.55 * al, g, g * 0.95, g * 0.92, 1.3); }
     if (p > 7) for (let i = cnt(7); i > 0; i--) { const a = rnd() * TAU, v = r * rr(4, 11); P(3, STREAK, w, rr(0.25, 0.7), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 3.5, r * rr(0.02, 0.04), 0, 0, 0, 0, al, 1.6, 0.7, 0.18, 0.09); }
+  }
+  // pieces thrown up and lying about after it, of what `at` says
+  function pieces(r, w, al, n, far) {
+    for (let i = cnt(n); i > 0; i--) {
+      const a = rnd() * TAU, fl = rr(0.6, 1.3), v = r * rr(0.7, 2.3) * far / fl, s = r * rr(0.02, 0.055), as = rr(0.35, 0.9), ro = rnd() * TAU, rv = rr(-9, 9), h = r * rr(0.5, 1.3), life = fl + rr(3, 8), c = rr(0.12, 0.34), hot = rnd() < 0.4 ? 1.1 : 0;
+      P(1, CHSHADOW, w, life, 0, 0, Math.cos(a) * v, Math.sin(a) * v, fl, s, as, ro, rv, 0, 0.5, 0, 0, 0, h); P(1, CHUNK, w, life, 0, 0, Math.cos(a) * v, Math.sin(a) * v, fl, s, as, ro, rv, hot, 1, c, c * 0.92, c * 0.85, h);
+      if (hot && rnd() < 0.6) for (let j = 0; j < 5; j++) { const q = (j + 1) / 6; P(1, PUFF, w + fl * q, rr(0.9, 1.8), Math.cos(a) * v * fl * q, Math.sin(a) * v * fl * q, 0, 0, 0, s * 1.2, s * 4.5, rnd() * TAU, 0, 0.7 * (1 - q), 0.5, 0.16, 0.15, 0.15, 0.6); }   // a burning piece draws smoke behind it
+    }
   }
   // a rocket or heavy bomb: flash, ball of fire, sparks, ring, a crown of earth, dust along the ground, black smoke, pieces
   function boom(x, y, r, o) {
@@ -313,25 +336,53 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
       P(0, FOAM, w, 3.4, 0, 0, 0, 0, 0, r * 0.5, r * 2.3, 0, 0, 1, 0.85 * al, 0.86, 0.94, 0.97, 0); P(0, FOAM, w, 2.8, 0, 0, 0, 0, 0, r * 0.4, r * 1.3, 0, 0, 0, 0.9 * al, 0.9, 0.96, 0.98, 0); P(1, CROWN, w, 1.3, 0, 0, 0, 0, 0, r * 2.1, r * 2.5, 0, 0, 0, 0.95 * al, 0.84, 0.92, 0.97, 0);
       for (let i = cnt(12); i > 0; i--) { const a = rnd() * TAU, v = r * rr(1.5, 4); P(1, PUFF, w, rr(0.8, 1.7), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 3.2, r * 0.2, r * rr(0.5, 0.95), rnd() * TAU, rr(-0.6, 0.6), -1, 0.6 * al, 0.82, 0.9, 0.95, 0.4); }
     } else {
-      P(0, SHOCK, w, 1.5, 0, 0, 0, 0, 0, r * 3, r * 3, 0, 0, 1.2, 0.62 * al, 0.56, 0.45, 0.32, 0); P(0, STAIN, w, 14, 0, 0, 0, 0, 0, r * 0.95, r * 1.15, 0, 0, 1.3, 0.72 * al, 0.045, 0.038, 0.032, 0);
+      P(0, SHOCK, w, 1.5, 0, 0, 0, 0, 0, r * 3, r * 3, 0, 0, 1.2, 0.62 * al, 0.56, 0.45, 0.32, 0); P(0, STAIN, w, 2.6, 0, 0, 0, 0, 0, r * 0.95, r * 1.15, 0, 0, 1.3, 0.5 * al, 0.045, 0.038, 0.032, 0);
       P(0, CROWN, w, 1.05, 0, 0, 0, 0, 0, r * 2.1, r * 2.4, 0, 0, 0, 0.95 * al, 0.24, 0.175, 0.115, 0); P(1, CROWN, w + 0.04, 0.8, 0, 0, 0, 0, 0, r * 1.5, r * 1.8, 0, 0, 0, 0.8 * al, 0.33, 0.25, 0.17, 0);
       for (let i = cnt(20); i > 0; i--) { const a = rnd() * TAU, v = r * rr(3, 6.5); P(0, PUFF, w + rr(0, 0.12), rr(1.6, 3.4), Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, Math.cos(a) * v, Math.sin(a) * v, 3.1, r * 0.2, r * rr(0.75, 1.35), rnd() * TAU, rr(-0.6, 0.6), -1, 0.46 * al, rr(0.46, 0.56), 0.42, 0.31, 0.7); }
-      if (!o.noscar) scar(x, y, r * 2.05, 100, 0.95 * al);
+      if (!o.noscar) { scar(x, y, r * (o.hole || 1.9), 260, al); P(0, EMBER, w + 0.6, 16, 0, 0, 0, 0, 0, r * 0.75, r * 0.85, 0, 0, 0, 0.85 * al, 1, 1, 1, 0); };
     }
-    // the ball of fire: hot small billows in the middle, larger ones pushed out that turn into smoke
+    // the ball of fire: one mass that turns into smoke, billows pushed out at its rim
+    P(1, MASS, w, 2.6, 0, 0, 0, 0, 0, r * 0.35, r * 1.5, rnd() * TAU, 0.1, 1.55, al, 0.14, 0.12, 0.11, 0.3);
     for (let i = cnt(20) + 2; i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.6, 4.6), c = rr(0.09, 0.17); P(1, PUFF, w + rr(0, 0.07), rr(0.8, 1.7), Math.cos(a) * r * 0.1, Math.sin(a) * r * 0.1, Math.cos(a) * v, Math.sin(a) * v, 5, r * 0.22, r * rr(0.36, 0.78), rnd() * TAU, rr(-1, 1), rr(0.95, 1.5), al, c, c * 0.88, c * 0.8, 0.35); }
     for (let i = cnt(4); i > 0; i--) P(1, PUFF, w + rr(0.02, 0.1), rr(0.6, 0.95), rr(-0.2, 0.2) * r, rr(-0.2, 0.2) * r, 0, 0, 0, r * 0.35, r * rr(0.7, 0.95), rnd() * TAU, rr(-1, 1), 1.7, al, 0.15, 0.12, 0.1, 0.2);
     // smoke that rises out of it and drifts off with the wind
+    P(1, MASS, w + 0.7, 5.6, 0, 0, r * 0.12, r * 0.1, 0.5, r * 0.8, r * 1.9, rnd() * TAU, 0.06, 0.35, 0.72 * al, 0.15, 0.14, 0.135, 1.2);
     for (let i = cnt(12) + 2; i > 0; i--) { const a = rnd() * TAU, d = r * 0.6 * rnd(), c = rr(0.08, 0.27); P(1, PUFF, w + rr(0.3, 1.5), rr(2.6, 5), Math.cos(a) * d, Math.sin(a) * d, r * (Math.cos(a) * 0.75 + 0.12), r * (Math.sin(a) * 0.75 + 0.1), 0.8, r * 0.38, r * rr(0.7, 1.6), rnd() * TAU, rr(-0.4, 0.4), rr(0.2, 0.55), 0.66 * al, c, c * 0.95, c * 0.92, 1.5); }
     // sparks and pieces
     for (let i = cnt(30); i > 0; i--) { const a = rnd() * TAU, v = r * rr(4, 15); P(3, STREAK, w, rr(0.35, 1.15), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 3.2, r * rr(0.012, 0.03), 0, 0, 0, 0, al, 1.7, 0.75, 0.2, 0.085); }
-    if (p > 14 && !sea) for (let i = cnt(15); i > 0; i--) {
-      const a = rnd() * TAU, fl = rr(0.6, 1.3), v = r * rr(0.7, 2.3) / fl, s = r * rr(0.025, 0.07), as = rr(0.35, 0.9), ro = rnd() * TAU, rv = rr(-9, 9), h = r * rr(0.5, 1.3), life = fl + rr(3, 8), c = rr(0.12, 0.34), hot = rnd() < 0.4 ? 1.1 : 0;
-      P(1, CHSHADOW, w, life, 0, 0, Math.cos(a) * v, Math.sin(a) * v, fl, s, as, ro, rv, 0, 0.5, 0, 0, 0, h); P(1, CHUNK, w, life, 0, 0, Math.cos(a) * v, Math.sin(a) * v, fl, s, as, ro, rv, hot, 1, c, c * 0.92, c * 0.85, h);
-      if (hot && rnd() < 0.6) for (let j = 0; j < 5; j++) { const q = (j + 1) / 6; P(1, PUFF, w + fl * q, rr(0.9, 1.8), Math.cos(a) * v * fl * q, Math.sin(a) * v * fl * q, 0, 0, 0, s * 1.2, s * 4.5, rnd() * TAU, 0, 0.7 * (1 - q), 0.5, 0.16, 0.15, 0.15, 0.6); }   // a burning piece draws smoke behind it
-    }
+    if (p > 14 && !sea) pieces(r, w, al, 15, 1);
     if (!sea && o.burn !== 0) fire(x, y, r * 0.3, o.burn || 7, w + 0.8, 1);
     shake(x, y, r * 2, o.shake || 0.42);
+  }
+  // a bunker buster: a hole punched in, nothing for a moment, then the ground heaves up from below: earth, hardly any fire
+  function bunker(x, y, r, al) {
+    small(x, y, r * 0.35, 0, { al: al, noscar: true }); at(x, y, r, 7); lod(r, 7); const w = 0.42;
+    P(0, EMBER, 0.12, 1.1, 0, 0, 0, 0, 0, r * 0.7, r * 1.3, 0, 0, 0, 1.6 * al, 1, 1, 1, 0); P(3, GLOW, w, 0.3, 0, 0, 0, 0, 0, r * 1.6, r * 1.9, 0, 0, 0, 1.3 * al, 1.6, 1, 0.5, 1); P(3, SHOCK, w, 0.6, 0, 0, 0, 0, 0, r * 3, r * 3, 0, 0, 0, 0.6 * al, 1, 1, 1, 0); P(0, SHOCK, w, 2.2, 0, 0, 0, 0, 0, r * 3.3, r * 3.3, 0, 0, 1.6, 0.75 * al, 0.52, 0.42, 0.3, 0);
+    for (let j = 0; j < 3; j++) P(1, CROWN, w + j * 0.13, 1.7, 0, 0, 0, 0, 0, r * (2.3 - 0.5 * j), r * (2.7 - 0.5 * j), 0, 0, 0, al, 0.25 + 0.05 * j, 0.18 + 0.04 * j, 0.115 + 0.03 * j, 0);
+    P(1, MASS, w, 4.2, 0, 0, 0, 0, 0, r * 0.4, r * 1.75, rnd() * TAU, 0.08, -1, 0.95 * al, 0.42, 0.33, 0.235, 0.5); for (let i = cnt(8); i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.2, 1.4); P(1, PUFF, w + 0.05, rr(0.7, 1.3), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 4, r * 0.15, r * rr(0.25, 0.45), rnd() * TAU, 0, 1.3, al, 0.15, 0.12, 0.1, 0.2); }
+    for (let i = cnt(26); i > 0; i--) { const a = rnd() * TAU, v = r * rr(2, 6); P(0, PUFF, w + rr(0, 0.3), rr(2.6, 5), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 2.4, r * 0.2, r * rr(0.7, 1.3), rnd() * TAU, rr(-0.5, 0.5), -1, 0.55 * al, 0.5, 0.41, 0.3, 0.6); }
+    pieces(r, w, al, 22, 1.7); scar(x, y, r * 2.6, 300, al); fire(x, y, r * 0.2, 10, w + 1.4, 1.5); shake(x, y, r * 2, 0.6);
+  }
+  // a thermobaric bomb: a pale cloud of fuel spreads, then all of it burns at once; the air rushes back in
+  function thermo(x, y, r, al) {
+    at(x, y, r, 8); lod(r, 8); const w = 0.45; P(3, GLOW, 0, 0.15, 0, 0, 0, 0, 0, r * 0.8, r * 0.8, 0, 0, 0, 1, 1.6, 1.2, 0.7, 1);
+    for (let i = cnt(18) + 3; i > 0; i--) { const a = rnd() * TAU, v = r * rr(1.5, 6.5); P(1, PUFF, 0, 0.6, 0, 0, Math.cos(a) * v, Math.sin(a) * v, 5, r * 0.2, r * rr(0.45, 0.7), rnd() * TAU, 0, -1, 0.5 * al, 0.86, 0.84, 0.78, 0.1); }
+    P(3, GLOW, w, 0.35, 0, 0, 0, 0, 0, r * 3.4, r * 4, 0, 0, 0, 1.7 * al, 1.6, 1.15, 0.6, 1); P(3, GLOW, w, 2.6, 0, 0, 0, 0, 0, r * 3.8, r * 2.8, 0, 0, 1, 0.8 * al, 1.6, 0.58, 0.14, 0); P(3, SHOCK, w, 0.8, 0, 0, 0, 0, 0, r * 3.7, r * 3.7, 0, 0, 0, al, 1, 1, 1, 0); P(0, SHOCK, w + 0.05, 2, 0, 0, 0, 0, 0, r * 3.4, r * 3.4, 0, 0, 1.5, 0.75 * al, 0.55, 0.44, 0.31, 0);
+    P(1, MASS, w, 3.4, 0, 0, 0, 0, 0, r * 1.2, r * 2, rnd() * TAU, 0.15, 1.75, al, 0.12, 0.1, 0.09, 0.15); for (let i = cnt(24) + 3; i > 0; i--) { const a = rnd() * TAU, d = r * 1.15 * Math.sqrt(rnd()); P(1, PUFF, w + rr(0, 0.25), rr(1.1, 2.4), Math.cos(a) * d, Math.sin(a) * d, Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, 2, r * 0.3, r * rr(0.45, 0.8), rnd() * TAU, rr(-0.8, 0.8), rr(1.1, 1.6), al, 0.12, 0.1, 0.09, 0.2); }
+    for (let i = cnt(26); i > 0; i--) { const a = rnd() * TAU, d = r * rr(1.6, 2.9); P(0, PUFF, w + rr(0.7, 1.2), rr(1.2, 2.2), Math.cos(a) * d, Math.sin(a) * d, -Math.cos(a) * r * 1.5, -Math.sin(a) * r * 1.5, 0.6, r * 0.25, r * 0.7, rnd() * TAU, 0, -1, 0.42 * al, 0.52, 0.42, 0.31, 0); }
+    P(1, MASS, w + 1.5, 7, 0, 0, 0, 0, 0, r * 0.9, r * 2.2, rnd() * TAU, 0.05, 0.4, 0.8 * al, 0.1, 0.095, 0.09, 1.3); P(0, EMBER, w + 0.6, 20, 0, 0, 0, 0, 0, r * 1.5, r * 1.6, 0, 0, 0, al, 1, 1, 1, 0);
+    scar(x, y, r * 2.4, 240, al, 2); for (let i = 0; i < 7; i++) { const a = rnd() * TAU, d = r * rr(0.2, 1.4); fire(x + Math.cos(a) * d, y + Math.sin(a) * d, r * rr(0.12, 0.22), rr(9, 18), w + rr(0.8, 1.6), 1); } shake(x, y, r * 2, 0.6);
+  }
+  // a torpedo: it goes off under the keel. A white column of water stands up and falls back, hardly any fire
+  function torpedo(x, y, r, al) {
+    at(x, y, r, 6); lod(r, 6); P(3, GLOW, 0, 0.35, 0, 0, 0, 0, 0, r * 1.8, r * 2.4, 0, 0, 0, 1.1 * al, 0.7, 1.25, 1.4, 1); P(0, FOAM, 0, 5, 0, 0, 0, 0, 0, r * 0.4, r * 2.6, 0, 0, 1, 0.9 * al, 0.88, 0.95, 0.98, 0); P(0, FOAM, 0.4, 6.5, 0, 0, 0, 0, 0, r * 0.6, r * 1.6, 0, 0, 0, al, 0.9, 0.96, 0.98, 0);
+    P(1, CROWN, 0, 1.7, 0, 0, 0, 0, 0, r * 1.9, r * 2.3, 0, 0, 0, al, 0.84, 0.92, 0.97, 0); P(1, MASS, 0.03, 1.9, 0, 0, 0, 0, 0, r * 0.3, r * 1.25, rnd() * TAU, 0.2, -1, al, 0.95, 0.98, 1, 0.2); for (let i = cnt(18); i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.6, 3.6); P(1, PUFF, rr(0, 0.35), rr(1, 2.2), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 2.6, r * 0.2, r * rr(0.4, 0.8), rnd() * TAU, rr(-0.5, 0.5), -1, 0.8 * al, 0.9, 0.95, 0.98, 0.4); }
+    for (let i = 0; i < 5; i++) { const a = rnd() * TAU, v = r * rr(0.5, 1.6); P(1, PUFF, 0.08, rr(0.6, 1), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 4, r * 0.12, r * 0.35, rnd() * TAU, 0, 1.1, al, 0.14, 0.13, 0.13, 0.2); } fire(x, y, r * 0.2, 7, 0.9, 1.2, 2); shake(x, y, r * 2, 0.35);
+  }
+  // a laser: a thin steady ray, and where it lands the metal sprays
+  function laser(x, y, X, Y, al) {
+    const dx = X - x, dy = Y - y, s = game.S || 1; at(X, Y, s, 0); P(3, STREAK, 0, 1, 0, 0, dx * 0.004, dy * 0.004, 0, s * 0.09, s * 0.05, 0, 0, 0, 1.5 * al, 1.7, 0.42, 0.28, 250); at(x, y, s, 0); P(3, STREAK, 0, 1, 0, 0, -dx * 0.004, -dy * 0.004, 0, s * 0.07, s * 0.04, 0, 0, 0, 1.2 * al, 1.7, 0.42, 0.28, 250); P(3, GLOW, 0, 0.9, 0, 0, 0, 0, 0, s * 0.7, s * 0.5, 0, 0, 1, 0.9 * al, 1.6, 0.4, 0.25, 1);
+    at(X, Y, s, 4); P(3, GLOW, 0, 1, 0, 0, 0, 0, 0, s * 0.9, s * 1.6, 0, 0, 1, 1.1 * al, 1.6, 0.8, 0.5, 1); for (let i = 0; i < 34; i++) { const a = rnd() * TAU, v = s * rr(2, 9); P(3, STREAK, rnd() * 0.85, rr(0.2, 0.5), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 2, s * 0.03, 0, 0, 0, 0, al, 1.7, 0.95, 0.5, 0.06); }
   }
   // an atom bomb (R: how far it destroys, fields)
   function nuke(x, y, R0, big, mini) {
@@ -340,19 +391,25 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
     // the pressure wave: a thin bright rim, the dust it lifts running behind it
     P(3, SHOCK, 0.08, mini ? 1 : big ? 2.6 : 2, 0, 0, 0, 0, 0, R0 * 1.75, R0 * 1.75, 0, 0, 0, 1.05, 1, 1, 1, 0); P(0, SHOCK, 0.1, mini ? 1.8 : big ? 4.6 : 3.6, 0, 0, 0, 0, 0, R0 * 1.6, R0 * 1.6, 0, 0, 1.5, 0.8, dr, dg, db, 0);
     if (sea) P(0, FOAM, 0.2, T * 0.7, 0, 0, 0, 0, 0, R0 * 0.3, R0 * 1.3, 0, 0, 1, 0.8, 0.88, 0.95, 0.98, 0);
-    else { P(0, STAIN, 0.3, T + 12, 0, 0, 0, 0, 0, R0 * 0.95, R0 * 1.05, 0, 0, 1.1, 0.7, 0.05, 0.04, 0.032, 0); P(0, EMBER, 0.4, T + 7, 0, 0, 0, 0, 0, R0 * 0.72, R0 * 0.78, 0, 0, 0, 1, 1, 1, 1, 0); scar(x, y, R0 * 1.05, mini ? 90 : 220, 1); }
+    else { P(0, STAIN, 0.3, T + 12, 0, 0, 0, 0, 0, R0 * 0.95, R0 * 1.05, 0, 0, 1.1, 0.7, 0.05, 0.04, 0.032, 0); P(0, EMBER, 0.4, T + 7, 0, 0, 0, 0, 0, R0 * 0.72, R0 * 0.78, 0, 0, 0, 1, 1, 1, 1, 0); scar(x, y, R0 * 1.12, mini ? 260 : 700, 1, 1); }
     for (let i = cnt(74 * n); i > 0; i--) { const a = rnd() * TAU, q = rnd(), v = R0 * rr(0.55, 1.5); P(0, PUFF, 0.12 + q * 0.5, rr(0.5, 1) * T * 0.62, Math.cos(a) * R0 * 0.12, Math.sin(a) * R0 * 0.12, Math.cos(a) * v, Math.sin(a) * v, 1.25, R0 * 0.06, R0 * rr(0.16, 0.32), rnd() * TAU, rr(-0.3, 0.3), q < 0.2 ? 0.45 : -1, 0.6, dr * rr(0.85, 1.1), dg, db, 0.12); }
     // the great shadow of the cloud: the higher it rises, the farther it falls to the lower right
     P(0, STAIN, 0.5, T - 0.5, R0 * 0.1, R0 * 0.09, R0 * 0.075, R0 * 0.062, 0.12, cap * 0.5, cap * 1.28, 0, 0, 0.35, 0.62, 0.02, 0.02, 0.055, 0);
     P(2, CLOUD, 0, T, 0, 0, 0, 0, 0, cap * 0.34, cap * 1.22, 0, 0, 1.25, 1, sea ? 0.8 : 0.7, sea ? 0.8 : 0.62, sea ? 0.82 : 0.54, big ? 0.1 : 0.12);
     for (let i = cnt(34 * n); i > 0; i--) { const a = rnd() * TAU, v = R0 * rr(0.6, 2.6); P(3, STREAK, rr(0, 0.15), rr(0.8, 2.2), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 1.5, R0 * rr(0.004, 0.009), 0, 0, 0, 0, 1, 1.7, 0.7, 0.18, 0.12); }
+    if (!mini) {   // a second front of pressure, a thin ring of mist over the cloud, the second storey of a hydrogen bomb, ash coming down
+      P(3, SHOCK, 0.75, big ? 3.2 : 2.5, 0, 0, 0, 0, 0, R0 * 1.45, R0 * 1.45, 0, 0, 0, 0.75, 1, 1, 1, 0); P(0, SHOCK, 0.85, big ? 4.6 : 3.6, 0, 0, 0, 0, 0, R0 * 1.25, R0 * 1.25, 0, 0, 1.4, 0.7, dr, dg, db, 0);
+      for (let i = cnt(40); i > 0; i--) { const a = (i + rnd()) / 40 * TAU, u = rr(0.9, 1.05); P(0, PUFF, 0.25 + rnd() * 0.15, rr(2.4, 4), Math.cos(a) * R0 * 0.3, Math.sin(a) * R0 * 0.3, Math.cos(a) * R0 * 1.5 * u, Math.sin(a) * R0 * 1.5 * u, 1.05, R0 * 0.07, R0 * rr(0.14, 0.24), rnd() * TAU, rr(-0.4, 0.4), i % 4 ? -1 : 0.3, 0.75, dr * 0.95, dg * 0.95, db * 0.95, 0.05); }
+      if (big) P(2, CLOUD, 2.6, T - 3.2, 0, 0, 0, 0, 0, cap * 0.2, cap * 0.62, 0, 0, 0.9, 0.97, 0.78, 0.71, 0.64, 0.11);
+      P(3, ASH, T * 0.4, 16, 0, 0, 0, 0, 0, R0 * 1.1, R0 * 1.3, 0, 0, 0, 0.85, 1, 1, 1, 0);
+    }
     // what stays: a wide veil of smoke, and the ground burning in many places
     for (let i = cnt(26 * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * 0.62 * Math.sqrt(rnd()), c = rr(0.16, 0.34); P(1, PUFF, T * rr(0.42, 0.8), rr(7, 13), Math.cos(a) * d, Math.sin(a) * d, 0, 0, 0, R0 * 0.14, R0 * rr(0.3, 0.55), rnd() * TAU, rr(-0.12, 0.12), 0.12, 0.42, c, c * 0.95, c * 0.9, 0.16); }
     if (!sea) for (let i = Math.round((big ? 20 : 14) * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * rr(0.2, 0.92); fire(x + Math.cos(a) * d, y + Math.sin(a) * d, R0 * rr(0.018, 0.045), rr(10, 26), T * rr(0.15, 0.5), 0.8, 1.6); }
     shake(x, y, R0 * 2, mini ? 0.45 : 1); if (!mini) { later(900, function () { shake(x, y, R0 * 2, 0.5); }); flash(x, y, R0 * 2, big ? 0.6 : 0.5); }
   }
   // cluster bombs: many small ones over the whole field; a carpet: a row along the flight
-  function cluster(x, y, r, al) { const n = Math.round(26 * (0.5 + 0.5 * Z.fxStaerke)); for (let i = 0; i < n; i++) { const a = i * 2.39996 + rnd() * 0.5, d = r * 0.92 * Math.sqrt((i + 0.5) / n), k = (i * 7) % n; small(x + Math.cos(a) * d, y + Math.sin(a) * d, r * rr(0.15, 0.25), 0.02 + k * 0.045 + rnd() * 0.05, { al: al, min: 2.5 }); } at(x, y, r, 7); P(3, GLOW, 0, 1.4, 0, 0, 0, 0, 0, r * 1.7, r * 1.7, 0, 0, 1, 0.5, 1.6, 0.6, 0.16, 0); scar(x, y, r * 0.9, 60, 0.5); shake(x, y, r * 2, 0.32); }
+  function cluster(x, y, r, al) { const n = Math.round(26 * (0.5 + 0.5 * Z.fxStaerke)); for (let i = 0; i < n; i++) { const a = i * 2.39996 + rnd() * 0.5, d = r * 0.92 * Math.sqrt((i + 0.5) / n), k = (i * 7) % n; small(x + Math.cos(a) * d, y + Math.sin(a) * d, r * rr(0.15, 0.25), 0.02 + k * 0.045 + rnd() * 0.05, { al: al, min: 2.5 }); } at(x, y, r, 7); P(3, GLOW, 0, 1.4, 0, 0, 0, 0, 0, r * 1.7, r * 1.7, 0, 0, 1, 0.5, 1.6, 0.6, 0.16, 0);  shake(x, y, r * 2, 0.32); }
   function carpet(x, y, r, o, al) { const c = Math.cos(o.h), s = Math.sin(o.h), n = o.n || 7; for (let i = 0; i < n; i++) { const l = (i - (n - 1) / 2) * r * 0.27, sdw = (i % 2 ? 1 : -1) * r * 0.05, X = x + c * l - s * sdw, Y = y + s * l + c * sdw; const q = r * 0.34; later((i * 0.13 + (o.lag || 0)) * 1000, one, X, Y, q, al); } }
   const one = function (x, y, r, al) { boom(x, y, r, { al: al, burn: 5, min: 5, shake: 0.3 }); };
   // in the sky: no earth, no ring on the ground. big: a warhead of an atom bomb
@@ -485,7 +542,7 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
     else if (k === 'defense') { boom(x, y, r * 0.55, { w: 0.05, burn: 0 }); for (let i = 0; i < 12; i++) { const p = sp(0.5); small(p[0], p[1], r * 0.14, 0.7 + i * 0.17 + 0.2 * rnd(), { min: 2.5 }); } fires(3, 0.4, 0.11); }
     else if (k === 'factory') { boom(x - 0.2 * r, y, r * 0.42, { w: 0.05, burn: 0 }); boom(x + 0.32 * r, y + 0.1 * r, r * 0.62, { w: 0.45, burn: 0 }); fire(x + 0.32 * r, y + 0.1 * r, r * 0.22, T * 1.2, 0.9, 1.7, 2); fires(3, 0.5, 0.13); }
     else { boom(x, y, r * 0.55, { w: 0.05, burn: 0 }); fires(3, 0.45, 0.12); }
-    if (o.gone) { at(x, y, r, 6); for (let i = 0; i < 26; i++) { const a = rnd() * TAU, v = r * rr(0.6, 2); P(0, PUFF, 0.3 + rnd() * 1.1, rr(3, 6), Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, Math.cos(a) * v, Math.sin(a) * v, 1.7, r * 0.2, r * rr(0.5, 0.95), rnd() * TAU, rr(-0.3, 0.3), -1, 0.6, 0.6, 0.55, 0.48, 0.5); } scar(x, y, r * 1.05, 150, 0.9); }
+    if (o.gone) { at(x, y, r, 6); for (let i = 0; i < 26; i++) { const a = rnd() * TAU, v = r * rr(0.6, 2); P(0, PUFF, 0.3 + rnd() * 1.1, rr(3, 6), Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, Math.cos(a) * v, Math.sin(a) * v, 1.7, r * 0.2, r * rr(0.5, 0.95), rnd() * TAU, rr(-0.3, 0.3), -1, 0.6, 0.6, 0.55, 0.48, 0.5); } scar(x, y, r * 1.5, 300, 1); }
   }
 
   // ---------------------------------------------------------------- in place of the old drawing
@@ -496,20 +553,22 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
   const mute = function (self, old, a) { R.mute = true; try { return old.apply(self, a); } finally { R.mute = false; } };
   const once = function () { if (!fcur || fcur.gx) return false; fcur.gx = 1; return true; };
   const dimOf = function () { return fcur && fcur.fog === 1 ? 0.6 : 1; };
-  let airy = false;
+  let airy = false; const TORP = [];   // (where torpedoes are on their way to: the hit itself does not say what it was)
 
   swap(V, 'drawFx', function (old, a) { z = a[2]; ox = a[3]; oy = a[4]; return old.apply(this, a); });
   swap(V, 'drawFxReal', function (old, a) {   // (ctx, g, f, x, y, z, k, ms, now)
     const f = a[2], g = a[1]; fcur = f; airy = false;
     try {
-      if (f.beam) return old.apply(this, a);
+      if (f.beam) { if (f.k !== 'burst') return old.apply(this, a); if (once()) { laser(f.x, f.y, f.tx, f.ty, 1); if (f.hit) later(850, function () { air(f.tx, f.ty, 0.5 * (g.S || 1), false); }); } return old.apply(this, a); }
+      if (f.k === 'muzzle' && f.ship && f.ship.cls === 2 && !f.g3) { f.g3 = 1; if (TORP.length > 20) TORP.shift(); TORP.push({ x: f.tx, y: f.ty, t: a[8] }); }
+      if (f.k === 'pop' && f.hit && f.gx === undefined && TORP.length) { const s = g.S || 1, i = TORP.findIndex(function (t) { return a[8] - t.t < 40000 && Math.hypot(t.x - f.x, t.y - f.y) < 10 * s; }); if (i >= 0) { TORP.splice(i, 1); f.gx = 1; torpedo(f.x, f.y, 0.95 * s, dimOf()); return true; } }
       if (f.k === 'boom') {
         const al = dimOf(), r = f.r * 0.42;
         if (f.w > 1) { if (once()) strike(f.w, f.x, f.y, r, 0, al); return true; }
         if (f.t === UT.ATOM || f.t === UT.HYDRO || f.t === UT.WARHEAD) { if (once()) nuke(f.x, f.y, f.r * (f.t === UT.WARHEAD ? 1 : 1.05), f.t === UT.HYDRO, f.t === UT.WARHEAD); return true; }
         if (f.bombs && !(g.eco && (f.t === UT.CRUISE || f.t === UT.SRBM))) { mute(this, old, a); if (f.row && once()) carpet(f.x, f.y, f.r, f.row, al); return true; }
         if (f.t === UT.CLUSTER) { if (!f.bombs && R.stick(f.x, f.y, a[8])) return true; if (once()) cluster(f.x, f.y, f.r, al); return true; }
-        if (once()) { if (f.bombs) boom(f.x, f.y, r * 0.8, { al: al }); else if (f.t === UT.CRUISE) { small(f.x, f.y, r * 0.5, 0, { al: al }); boom(f.x, f.y, r, { al: al, w: 0.2 }); } else boom(f.x, f.y, r * (f.t === UT.SRBM ? 1.15 : 1), { al: al, burn: 9 }); } return true;
+        if (once()) { if (f.t === UT.BUNKER) bunker(f.x, f.y, Math.max(r * 1.2, 1.1 * (g.S || 1)), al); else if (f.t === UT.THERMO) thermo(f.x, f.y, r * 1.1, al); else if (f.bombs) boom(f.x, f.y, r * 0.8, { al: al }); else if (f.t === UT.CRUISE) { small(f.x, f.y, r * 0.5, 0, { al: al }); boom(f.x, f.y, r, { al: al, w: 0.2 }); } else { if (f.t === UT.SRBM) { at(f.x, f.y, r, 7); lod(r, 7); for (let i = 0; i < 2; i++) P(1, CROWN, 0.08 + 0.12 * i, 1.5, 0, 0, 0, 0, 0, r * 2.6, r * 3, 0, 0, 0, 0.95 * al, 0.27, 0.2, 0.13, 0); } boom(f.x, f.y, r * (f.t === UT.SRBM ? 1.15 : 1), { al: al, burn: 9, hole: f.t === UT.SRBM ? 2.4 : 1.9, shake: 0.5 }); } } return true;
       }
       if (f.k === 'tracer' && !f.sam) { if (!f.slow && !f.aam && once()) { const d = Math.hypot(f.tx - f.x, f.ty - f.y); gun(f.x, f.y, Math.atan2(f.ty - f.y, f.tx - f.x), 0.5 * (g.S || 1)); tracers(f.x, f.y, f.tx, f.ty, 6, 0.06, Math.max(1, d / 0.4), 0.95); } return true; }
       return old.apply(this, a);
@@ -564,7 +623,7 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
     if (F.clock !== undefined) nw = F.clock;   // (test/steamfx.js: the same picture every time)
     const g = this.game; if (!g || !this.map || !g.lang || !(G.Rework && G.Rework.on) || !(Z.fxStaerke > 0) || G.PIX_STYLE && !G.PIX_STYLE.rework) { if (F.on) { F.on = false; if (cv) cv.hidden = true; empty = true; clear(); } return draw0.call(this, alpha, nw); }
     if (!cv) start(this); if (!F.ok) { F.on = false; return draw0.call(this, alpha, nw); }
-    if (game !== g || !F.on) { game = g; clear(); T0 = nw; last = nw; } F.on = true; view = this; now = nw; tNow = (nw - T0) / 1000; dt = within((nw - last) / 1000, 0, 0.1); last = nw; keepN = 0;
+    if (game !== g || !F.on) { game = g; clear(); T0 = nw; last = nw; } F.on = true; view = this; now = nw; tNow = (nw - T0) / 1000; dt = within((nw - last) / 1000, 0, 0.1); last = nw; keepN = 0; F.dt = dt; F.z = this.cam.z;
     const c = this.cam; let sx = 0, sy = 0;
     if (shk > 0.01) { const s = 11 * shk * shk, t = nw / 1000; sx = s * (Math.sin(t * 71) * 0.6 + Math.sin(t * 113 + 1) * 0.4) / c.z; sy = s * (Math.sin(t * 83 + 2) * 0.6 + Math.sin(t * 127) * 0.4) / c.z; shk = Math.max(0, shk - dt * 1.5); c.x += sx; c.y += sy; }
     z = c.z; ox = this.cw / 2 - c.x * z; oy = this.ch / 2 - c.y * z; F.t = 0;
@@ -575,7 +634,8 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
       render(); const q = F.stats.js1 = performance.now() - t0; F.stats.js += (q - F.stats.js) * 0.1;
     }
   };
-  Object.assign(F, { boom: boom, small: small, nuke: nuke, cluster: cluster, carpet: carpet, air: air, shipDown: shipDown, strike: strike, fire: fire, flak: flak, gun: gun, tracers: tracers, scar: scar, clear: clear, LAY: LAY, fires: FIRES, scars: DEC });
+  Object.assign(F, { boom: boom, small: small, nuke: nuke, cluster: cluster, carpet: carpet, air: air, shipDown: shipDown, strike: strike, fire: fire, flak: flak, gun: gun, tracers: tracers, scar: scar, clear: clear, bunker: bunker, thermo: thermo, torpedo: torpedo, laser: laser, plume: plume, trail: trail, shake: shake, flash: flash, later: later, at: at, P: P, rnd: rnd, rr: rr, rate: now2, tileX: TX, tileY: TY,
+    K: { PUFF: PUFF, GLOW: GLOW, STREAK: STREAK, SHOCK: SHOCK, CHUNK: CHUNK, CHSHADOW: CHSHADOW, STAIN: STAIN, FOAM: FOAM, CLOUD: CLOUD, EMBER: EMBER, CROWN: CROWN, MUZZLE: MUZZLE, ASH: ASH, MASS: MASS }, LAY: LAY, fires: FIRES, scars: DEC });
 
   // ---------------------------------------------------------------- deeper sounds, out of the same parts as the others (A.kit in src/06a_audio.js)
   const K = G.Audio && G.Audio.kit; if (K) {
