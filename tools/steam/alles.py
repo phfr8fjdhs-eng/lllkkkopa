@@ -38,9 +38,10 @@ def eins(b, Q, alt):
     return b['name'], dict(f=f, w=rec['w'], h=h, H=rec['h'], k=FEIN, own=own, meta=rec['meta']), time.time() - t0
 def schreiben(alt):                   # paket.js: name -> file, size, meta (what moves where, src/06p_rework.js)
     B = {n: dict(f=v['f'], w=v['w'], h=v['H'], k=v['k'], own=v['own'], meta=v.get('meta')) for n, v in sorted(alt.items())}
+    import bahn                       # railways, trains, trenches (their own folder and index)
     (OUT / 'stand.json').write_text(json.dumps(alt)); q = OUT / 'einheiten' / 'stand.json'; U = json.loads(q.read_text()) if q.exists() else {}
     U = {n: {a: b for a, b in v.items() if a != 'key'} for n, v in sorted(U.items())}
-    (OUT / 'paket.js').write_text('globalThis.STEAM_PAKET = ' + json.dumps(dict(bilder=B, einheiten=U), separators=(',', ':')) + ';\n')
+    (OUT / 'paket.js').write_text('globalThis.STEAM_PAKET = ' + json.dumps(dict(bilder=B, einheiten=U, bahn=bahn.index()), separators=(',', ':')) + ';\n')
 def einheiten(a):                     # each in a process of its own; what looks the same as last time is not rendered again
     p = OUT / 'einheiten' / 'stand.json'; p.parent.mkdir(parents=True, exist_ok=True); bad = 0; t0 = time.time()
     r = subprocess.run([sys.executable, str(D / 'einheiten.py'), 'namen'], capture_output=True, text=True); N = r.stdout.split('NAMEN ')[-1].split() if 'NAMEN' in r.stdout else sys.exit(r.stderr[-900:]); W = dict(n.split('=') for n in N if '=' in n); N = [n for n in N if '=' not in n]
@@ -72,4 +73,5 @@ if __name__ == '__main__':
             except Exception as e: bad += 1; print('FEHLER', e); continue
             if dt: print(f'{n}/{len(L)} {name} {dt:.0f} s, gesamt {time.time() - t0:.0f} s', flush=True)
             if n % 10 == 0: schreiben(alt)
+    if not a or 'bahn' in a: import bahn; bad += bahn.bauen()
     schreiben(alt); print('fertig,', bad, 'Fehler,', round(sum(q.stat().st_size for q in OUT.glob('*.webp')) / 1e6, 1), 'MB'); sys.exit(bool(bad))
