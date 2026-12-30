@@ -156,6 +156,28 @@
     const a = strip('graben', r), k = strip('grabenK', r); if (!a) return null; const A = sheet(N * N);
     for (const L of list) lay(A, L.hurt && k ? k : a, L, x0, y0, N, r, { sc: L.sc, cap: true, from: undefined }); return [A];
   });
+  // what stands at the trenches: nests, dugouts, holes of shells. Each trench has its own, always the same; upright pictures, no bend pulls at them
+  const POST = [], near = function (L, h, side, n, q, off, sc) {
+    const i = Math.max(1, Math.min(L.x.length - 1, Math.round(q * (L.x.length - 1)))), X0 = L.x[i - 1], Y0 = L.y[i - 1], dx = L.x[i] - X0, dy = L.y[i] - Y0, l = Math.hypot(dx, dy) || 1, c = dx / l * side, v = dy / l * side;   // (its y points away from the trench)
+    POST.push(n, (X0 + L.x[i]) / 2 - v * off, (Y0 + L.y[i]) / 2 + c * off, ((Math.round(Math.atan2(v, c) / TAU * 32) + h) % 32 + 32) % 32, sc);
+  };
+  function place(list) {
+    POST.length = 0;
+    for (const L of list) {
+      const h = (Math.imul(Math.round(L.x[0] * 7), 73856093) ^ Math.imul(Math.round(L.y[0] * 7), 19349663)) >>> 0, r = (k) => ((Math.imul(h + k * 977, 2654435761) >>> 8) & 1023) / 1024, u = L.sc, side = h & 32 ? 1 : -1, m = Math.floor(L.x.length / 2) / (L.x.length - 1);
+      for (let k = 0, n = (L.hurt ? 3 : 1) + (r(1) > 0.6 ? 1 : 0); k < n; k++) near(L, Math.floor(r(k + 20) * 32), r(k + 5) > 0.5 ? 1 : -1, 'trichter', 0.1 + 0.8 * r(k + 9), (6.6 + 3.5 * r(k + 13)) * u, (0.45 + 0.6 * r(k + 17)) * u);
+      if (L.hurt) continue;
+      if (h % 3 === 0) near(L, 0, side, 'nest', m, 3.3 * u, u); else if (h % 3 === 1) near(L, 0, side, 'unterstand', m, 2.6 * u, u);
+    }
+  }
+  function posts(ctx, k0, X, Y, K) {
+    const t = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; const W = ctx.canvas.width, H = ctx.canvas.height;
+    for (let s = 0; s < 2; s++) for (let i = 0; i < POST.length; i += 5) {
+      const n = POST[i], w = 8 * k0 * POST[i + 4], x = POST[i + 1] * k0 + X, y = POST[i + 2] * k0 + Y; if (!BN[n] || x < -w || y < -w || x > W + w || y > H + w) continue;
+      let f = 0; while (f < 3 && (128 >> (f + 1)) >= w * 0.98) f++; const cv = tinted(s ? n : n + '.sch', null, f), d = POST[i + 3], c = 128 >> f; if (cv) ctx.drawImage(cv, (d % 8) * c, (d >> 3) * c, c, c, x - w / 2, y - w / 2, w, w);
+    }
+    ctx.restore(); ctx.setTransform(t);
+  }
   const DUGL = new Map(); let dugGame = null, dugAt = 0, dugKey = '';
   // segs(p, hurt or full): called for every trench to be shown: fn(seg [x0, y0, x1, y1, ...], hurt)
   Z.trenches = function (ctx, g, z, ox, oy, dpr, now, each) {
@@ -178,9 +200,9 @@
         }
         l.push(L); key += L.key;
       });
-      if (key !== dugKey) { dugKey = key; DUG.index(l); }
+      if (key !== dugKey) { dugKey = key; DUG.index(l); place(l); }
     }
-    DUG.draw(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), ctx.canvas.width, ctx.canvas.height); return true;
+    DUG.draw(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), ctx.canvas.width, ctx.canvas.height); posts(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), K); return true;
   };
   all = [RAILS, DUG];
 
@@ -202,12 +224,12 @@
     const w = LOAD[Z.trainId % 7][k]; if (cargo > 2) return w; if (CRATES[w]) return BOXES[cargo]; if (w === 'erz') return cargo > 1 ? w : 'erz0'; if (w === 'panzer2') return cargo > 0 ? 'panzer1' : 'w0'; if (w === 'holz' || w === 'rakete' || w === 'autos') return cargo > 1 ? w : 'w0'; return w;
   };
   // the diesel's breath: puffs left behind where its engine was, drifting with the wind
-  const SMOKE = new Map(); let puff = null;
+  const SMOKE = new Map(), PUFFS = 22; let puff = null;
   function smoke(ctx, t, x, y, a, z, ox, oy, us, al) {
-    const now = performance.now(); let q = SMOKE.get(Z.trainId); if (!q) { if (SMOKE.size > 200) SMOKE.clear(); SMOKE.set(Z.trainId, q = { at: 0, i: 0, p: new Float64Array(14 * 3) }); }
-    if (now - q.at > 130) { q.at = now; q.p[q.i * 3] = x; q.p[q.i * 3 + 1] = y; q.p[q.i * 3 + 2] = now; q.i = (q.i + 1) % 14; }
-    if (!puff) { puff = canvas(48, 48); const c = puff.getContext('2d'), g = c.createRadialGradient(24, 24, 1, 24, 24, 23); g.addColorStop(0, 'rgba(70,70,74,.6)'); g.addColorStop(0.5, 'rgba(96,96,100,.26)'); g.addColorStop(1, 'rgba(120,120,124,0)'); c.fillStyle = g; c.fillRect(0, 0, 48, 48); }
-    for (let i = 0; i < 14; i++) { const k = (now - q.p[i * 3 + 2]) / 1800; if (k < 0 || k >= 1) continue; const r = us * (0.35 + 1.5 * Math.sqrt(k)), X = (q.p[i * 3] + 0.5) * z + ox + us * 2.2 * k, Y = (q.p[i * 3 + 1] + 0.5) * z + oy - us * 1.6 * k; ctx.globalAlpha = al * 0.62 * (1 - k) * Math.min(1, k * 6); ctx.drawImage(puff, X - r, Y - r, 2 * r, 2 * r); }
+    const now = performance.now(); let q = SMOKE.get(Z.trainId); if (!q) { if (SMOKE.size > 200) SMOKE.clear(); SMOKE.set(Z.trainId, q = { at: 0, i: 0, p: new Float64Array(PUFFS * 3) }); }
+    if (now - q.at > 130) { q.at = now; q.p[q.i * 3] = x; q.p[q.i * 3 + 1] = y; q.p[q.i * 3 + 2] = now; q.i = (q.i + 1) % PUFFS; }
+    if (!puff) { puff = canvas(48, 48); const c = puff.getContext('2d'), g = c.createRadialGradient(24, 24, 1, 24, 24, 23); g.addColorStop(0, 'rgba(58,58,62,.75)'); g.addColorStop(0.5, 'rgba(104,104,108,.34)'); g.addColorStop(1, 'rgba(120,120,124,0)'); c.fillStyle = g; c.fillRect(0, 0, 48, 48); }
+    for (let i = 0; i < PUFFS; i++) { const k = (now - q.p[i * 3 + 2]) / 2600; if (k < 0 || k >= 1) continue; const r = us * (0.45 + 2.3 * Math.sqrt(k)), X = (q.p[i * 3] + 0.5) * z + ox + us * 3.4 * k, Y = (q.p[i * 3 + 1] + 0.5) * z + oy - us * 1.6 * k; ctx.globalAlpha = al * 0.8 * (1 - k) * Math.min(1, k * 6); ctx.drawImage(puff, X - r, Y - r, 2 * r, 2 * r); }
     ctx.globalAlpha = al;
   }
   let beam = null;
@@ -218,7 +240,7 @@
     if (!BN.lok1) return false; const CARS = G.Schiene.CARS, N = CARS.length; cargo = cargo === undefined ? 3 : cargo; const s = Math.max(1, 4.2 / (CARS[0] * us)), size = 8 * us * s, px = size * dpr; let f = 0; while (f < 3 && (128 >> (f + 1)) >= px * 0.98) f++;
     if (!asked) { asked = true; for (const n in BN) if (BN[n].c === 128) { Z.image('bahn/' + n + '.webp'); Z.image('bahn/' + n + '.sch.webp'); if (BN[n].own) Z.image('bahn/' + n + '.own.webp'); } }
     for (let k = 0; k < N; k++) if (P[k].on) { const n = kindOf(k, cargo); if (!BN[n] || !tinted(n, p, f) || !tinted(n + '.sch', null, f)) return false; }
-    ctx.save(); ctx.imageSmoothingEnabled = true; const cell = 128 >> f, t = ctx.getTransform(), al = ctx.globalAlpha;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true; const cell = 128 >> f, t = ctx.getTransform(), al = ctx.globalAlpha;
     const at = function (k, cv) {
       const a = P[k].a, d = ((Math.round(a / TAU * 32) % 32) + 32) % 32, r = a - d / 32 * TAU, x = (P[k].px + 0.5) * z + ox, y = (P[k].py + 0.5) * z + oy, c = Math.cos(r), q = Math.sin(r);
       ctx.setTransform(t.a * c, t.a * q, -t.a * q, t.a * c, t.a * x + t.e, t.a * y + t.f); ctx.drawImage(cv, (d % 8) * cell, (d >> 3) * cell, cell, cell, -size / 2, -size / 2, size, size);

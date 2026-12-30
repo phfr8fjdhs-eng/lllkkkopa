@@ -556,7 +556,11 @@ void main() {
       if (kd === 'port' && u.built && G.Real && G.Real.seaSide) {   // the basin before the quay is water, as deep as the harbour's picture is laid out (06o_orte.js)
         const O = G.Oben, sz = O.SIZE.port[O.stage ? O.stage(u.level) : 0]; if (!sz) continue; const D = [[0, 1], [-1, 0], [0, -1], [1, 0]][G.Real.seaSide(g, u) || 0], q = 1 / (O.SP * K), hw = (sz[0] - 4) * q, b0 = 10 * q, b1 = (function () { let t = 1; while (t < 8 && g.map.land[(u.y + D[1] * t) * W + u.x + D[0] * t]) t++; return Math.max(sz[2] - 4, Math.min(170, (t + 0.6) * K * O.SP)) * q; })(); if (b1 > b0 + 2 * hw) bas.push(x + D[0] * (b0 + hw), y + D[1] * (b0 + hw), x + D[0] * (b1 - hw), y + D[1] * (b1 - hw), hw, 0.25 * K); else { const m = (b1 - b0) / 2, E = [Math.abs(D[1]), Math.abs(D[0])], l = Math.max(0, hw - m); bas.push(x + D[0] * (b0 + m) - E[0] * l, y + D[1] * (b0 + m) - E[1] * l, x + D[0] * (b0 + m) + E[0] * l, y + D[1] * (b0 + m) + E[1] * l, m, 0.25 * K); }
       } }
-    for (const e of g.rails || []) { const p = e.path && (e.path.pts || e.path); if (!p) continue; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], ax = a % W, bx = b % W; o.push(ax + 0.5, (a - ax) / W + 0.5, bx + 0.5, (b - bx) / W + 0.5, 1.6 / K, 1.6 / K); } }
+    for (const e of g.rails || []) {
+      const p = e.path && (e.path.pts || e.path); if (!p) continue;
+      if (G.Schiene && p.length > 1) { const q = G.Schiene.geo(e, g, performance.now()), X = q.xs, Y = q.ys; if (!q.bare) for (let i = 0, j; i < X.length - 1; i = j) { j = i + 1; while (j < X.length - 1 && Math.hypot(X[j] - X[i], Y[j] - Y[i]) < 0.35) j++; o.push(X[i] + 0.5, Y[i] + 0.5, X[j] + 0.5, Y[j] + 0.5, 1.6 / K, 1.6 / K); } continue; }   // (as it is drawn)
+      for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], ax = a % W, bx = b % W; o.push(ax + 0.5, (a - ax) / W + 0.5, bx + 0.5, (b - bx) / W + 0.5, 1.6 / K, 1.6 / K); }
+    }
     YARD.n = o.length / 6; YARD.b = bas.length / 6; for (const v of bas) o.push(v); YARD.d = new Float32Array(o); YARD.up = true; return true;
   }
   function mask(C) {

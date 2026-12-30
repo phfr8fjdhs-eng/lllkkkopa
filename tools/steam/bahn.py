@@ -182,7 +182,43 @@ def kopf():                            # the end of a bridge on its bank: x 0 ..
     return streifen('kopf', 48, bau, lang=24, kreis=False, fang=-.6)
 
 # ------------------------------------------------------------------------------------------------ trenches
-TRICHTER = [(9, 21.5, 3.6), (31, -22, 4.4), (47, 22.6, 2.6), (71, -21.4, 3), (86, 21.8, 4.2), (57, -23.4, 1.9), (20, 23.8, 1.7)]   # shells that fell short: x, y, radius
+TAU2 = math.tau
+def ballen(x, y, z0, a, m, q):  # a sandbag
+    n, h = 12, 6; v, f = [], []; lx, ly, lz = 1.62, .92, .62
+    for j in range(h + 1):
+        p = math.pi * (j / h - .5)
+        for i in range(n): t = TAU * i / n; e2 = lambda u: math.copysign(abs(u) ** .6, u); v.append((lx * e2(math.cos(t)) * math.cos(p) ** .45, ly * e2(math.sin(t)) * math.cos(p) ** .5, lz * math.sin(p)))
+    c, s0 = math.cos(a), math.sin(a); v = [(x + p[0] * c - p[1] * s0, y + p[0] * s0 + p[1] * c, z0 + p[2]) for p in v]; f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(h) for i in range(n)]
+    return v, f
+def nest(k):                           # stands before the lip of a trench (x along it, y away from it); a sheet of its own, so that no bend pulls it out of shape
+    import bpy
+    def bau():
+        mx, s, R = 0, 1, random.Random(4); sack, ei, lauf, ol = rand_mat(k, 'sack', [0x8d7f58, 0x7d704c, 0x998b64, 0x726644, 0x867852], .95), k.mat('eisenm', 0x2c3034, rough=.4, metal=.7), k.mat('lauf', 0x1e2124, rough=.35, metal=.8), k.mat('olivk', 0x59603c, rough=.8, var=.14, dirtk=.35)
+        V, F = [], []
+        for lg in range(3):
+            for i in range(11): a = -.25 + i * (math.pi + .5) / 10 + lg * .14; q = R.uniform(-.08, .08); v, f = ballen(mx + 5.2 * math.cos(a), s * (10.4 + 4.6 * math.sin(a)), 4.1 + lg * .95, s * (a + math.pi / 2) + q, None, R); n = len(V); V += v; F += [tuple(n + t for t in e1) for e1 in f]
+        me = bpy.data.meshes.new('nest'); me.from_pydata(V, [], F); me.materials.append(sack); me.shade_smooth(); k.setze(me); k.scheibe(mx, s * 11.4, 4, 3.6, k.mat('nestb', 0x3b2f1f, rough=1, var=.3), 32)
+        for t in (-1, 0, 1): k.rohr([(mx, s * 11.6, 5.6), (mx + t * 1.7, s * (10 if t else 14), 3.8)], .2, ei)
+        k.box(mx - .45, s * 11.6 - 1.4, .9, 2.8, 5.6, 6.4, ei, .15); k.rohr([(mx, s * 12.6, 6.1), (mx, s * 16.6, 6.2)], .24, lauf); k.rohr([(mx, s * 13, 6.1), (mx, s * 14.8, 6.15)], .42, lauf); k.box(mx + .5, s * 11.8 - .6, 1, 1.2, 5.4, 6.2, ol, .1); k.box(mx + 2, s * 9.6 - .7, 1.6, 1.4, 3.8, 4.9, ol, .1)
+    k.bei(0, -13, 0, bau)
+def unterstand(k):
+    import bpy
+    def bau():
+        mx, s, R = 0, 1, random.Random(6); sack, ei, h1, h2 = rand_mat(k, 'sack', [0x8d7f58, 0x7d704c, 0x998b64, 0x726644, 0x867852], .95), k.mat('eisenm', 0x2c3034, rough=.4, metal=.7), k.mat('holz', 0xa07b50, rough=.85, var=.3, scale=.8, dirtk=.5), k.mat('holz2', 0x7b5c3b, rough=.85, var=.3, scale=.8, dirtk=.4)
+        for i in range(9): k.rohr([(mx - 5 + i * 1.25, s * 5.6, 4.4), (mx - 5 + i * 1.25, s * 15.2, 4.6)], .62, (h1, h2)[i % 2])
+        k.box(mx - 2, min(s * 3.4, s * 5.9), 4, 2.5, -9, 1.5, k.mat('loch', 0x050403, rough=1, dirtk=0), 0); k.box(mx - 2.6, min(s * 3.2, s * 6), .7, 2.8, -10, 3.4, h1, .08); k.box(mx + 1.9, min(s * 3.2, s * 6), .7, 2.8, -10, 3.4, h1, .08); k.box(mx - 3, min(s * 3.2, s * 6), 6, 2.8, 2.8, 3.7, h2, .1)
+        steine(k, [(mx + R.uniform(-5.2, 5.2), s * R.uniform(9.4, 15.4), 5.1 + R.random() * .5, R.uniform(.5, 1.1)) for _ in range(150)], rand_mat(k, 'decke', [0x5f4e32, 0x6a5836, 0x4b3d27, 0x7a6644]), R)
+        V, F = [], []
+        for i in range(7): v, f = ballen(mx - 5 + i * 1.66, s * 8.2, 5.7, R.uniform(-.1, .1), None, R); n = len(V); V += v; F += [tuple(n + t for t in e1) for e1 in f]
+        me = bpy.data.meshes.new('dachsack'); me.from_pydata(V, [], F); me.materials.append(sack); me.shade_smooth(); k.setze(me); k.dreh(mx + 3.4, s * 12.6, [(.45, 5), (.45, 7.6), (.7, 7.7), (.7, 8.1)], ei, 14)
+    k.bei(0, -10, 0, bau)
+def trichter(k):                       # the hole of a shell: thrown up earth around a dark bowl
+    n, L = 40, [(0, .12), (.25, .14), (.45, .3), (.62, .75), (.78, 1.5), (.9, 2), (1.02, 1.9), (1.2, 1.1), (1.42, .45), (1.7, .02)]; R = random.Random(9); w = [R.random() * TAU for _ in range(4)]
+    f = lambda a: 1 + .05 * math.sin(3 * a + w[0]) + .04 * math.sin(5 * a + w[1]) + .03 * math.sin(9 * a + w[2]); v = [(q * 6.6 * f(a) * math.cos(a), q * 6.6 * f(a) * math.sin(a), z * (1 + .18 * math.sin(4 * a + w[3])) + R.uniform(-.05, .05)) for q, z in L for a in (TAU * i / n for i in range(n))]
+    k.mesh('trichter', v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(L) - 1) for i in range(n)], k.mat('boden', 0x6a5836, rough=1, var=.34, scale=.5, dirt=0x2c2317, dirtk=.65, bump=.6, bscale=2.2), smooth=True)
+    k.scheibe(0, 0, .3, 2.6, k.mat('russ', 0x1d1812, rough=1, var=.3), 32); P = []
+    for _ in range(190): a, q = R.random() * TAU, 5 + abs(R.gauss(0, 4)); P.append((q * math.cos(a), q * math.sin(a), max(.1, 2 - abs(q - 6) * .5), R.uniform(.15, .5))) if q < 14.5 else None
+    steine(k, P, rand_mat(k, 'brocken', [0x5f4e32, 0x7a6644, 0x4b3d27, 0x867350, 0x716349]), R)
 def graben_bau(kaputt):
     def bau(k, R):
         import numpy as np, bpy
@@ -194,8 +230,7 @@ def graben_bau(kaputt):
         gx, gy = np.meshgrid(X, Y, indexing='ij'); e = np.sin(TAU * gx / LANG * 3 + 1) * .35 + np.sin(TAU * gx / LANG * 7) * .25; a = np.abs(gy + e)
         wall = 4.2 * np.exp(-((a - 10.4) / 3.7) ** 2) * (1 + .25 * np.sin(TAU * gx / LANG * 5 + np.sign(gy)))
         z = wall + welle(26, .75, gx, gy) * .55 + r.normal(0, .07, gx.shape); s = 1 / (1 + np.exp(-(a - 5.3 - np.sin(TAU * gx / LANG * 11 + np.sign(gy)) * .18) * 3.2)); z = z * s + (-11 + welle(20, .8, gx, gy) * .2) * (1 - s)
-        kr = list(TRICHTER)
-        if kaputt: kr += [(18, -5, 9), (50, 6, 11), (80, -2, 9.5), (66, -15, 5), (34, 16, 5)]
+        kr = [] if not kaputt else [(18, -5, 9), (50, 6, 11), (80, -2, 9.5), (66, -15, 5), (34, 16, 5)]
         for cx, cy, cr in kr:
             for q in (-LANG, 0, LANG):
                 d = np.hypot(gx - cx - q, gy - cy) / cr; hoch = 1.4 * np.exp(-((d - 1.12) / .22) ** 2) * cr * .14; m = np.clip(1.05 - d, 0, 1); k0 = np.clip(m * 4, 0, 1)
@@ -221,13 +256,6 @@ def graben_bau(kaputt):
                 if weg(x + 6, s * 6): continue
                 for t in range(4): k.box(x + .15, s * 5.15 - .22, 11.7, .44, -10 + t * 2.5, -7.8 + t * 2.5, holz2 if (i + t) % 2 else holz, .06)
                 k.dreh(x, s * 4.7, [(.45, -11), (.45, .4), (.34, .6)], holz2, 10)
-        def ballen(x, y, z0, a, m, q):  # a sandbag
-            n, h = 12, 6; v, f = [], []; lx, ly, lz = 1.62, .92, .62
-            for j in range(h + 1):
-                p = math.pi * (j / h - .5)
-                for i in range(n): t = TAU * i / n; e2 = lambda u: math.copysign(abs(u) ** .6, u); v.append((lx * e2(math.cos(t)) * math.cos(p) ** .45, ly * e2(math.sin(t)) * math.cos(p) ** .5, lz * math.sin(p)))
-            c, s0 = math.cos(a), math.sin(a); v = [(x + p[0] * c - p[1] * s0, y + p[0] * s0 + p[1] * c, z0 + p[2]) for p in v]; f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(h) for i in range(n)]
-            return v, f
         V, F = [], []
         for s in (-1, 1):
             for lage in (0, 1, 2):
@@ -260,20 +288,6 @@ def graben_bau(kaputt):
             else: k.rohr(P, .11, draht); k.rohr([(-20, y, 3.9), (LANG + 20, y, 3.9)], .09, draht)
         if not kaputt:
             ei, lauf, ol = k.mat('eisenm', 0x2c3034, rough=.4, metal=.7), k.mat('lauf', 0x1e2124, rough=.35, metal=.8), k.mat('olivk', 0x59603c, rough=.8, var=.14, dirtk=.35)
-            for mx, s in ((24, -1), (72, 1)):   # a nest: a ring of bags before the lip, a machine gun on its tripod
-                V, F = [], []
-                for lg in range(3):
-                    for i in range(11): a = -.25 + i * (math.pi + .5) / 10 + lg * .14; q = R.uniform(-.08, .08); v, f = ballen(mx + 5.2 * math.cos(a), s * (10.4 + 4.6 * math.sin(a)), 4.1 + lg * .95, s * (a + math.pi / 2) + q, None, R); n = len(V); V += v; F += [tuple(n + t for t in e1) for e1 in f]
-                me = bpy.data.meshes.new('nest'); me.from_pydata(V, [], F); me.materials.append(sack); me.shade_smooth(); k.setze(me); k.scheibe(mx, s * 11.4, 4, 3.6, k.mat('nestb', 0x3b2f1f, rough=1, var=.3), 32)
-                for t in (-1, 0, 1): k.rohr([(mx, s * 11.6, 5.6), (mx + t * 1.7, s * (10 if t else 14), 3.8)], .2, ei)
-                k.box(mx - .45, s * 11.6 - 1.4, .9, 2.8, 5.6, 6.4, ei, .15); k.rohr([(mx, s * 12.6, 6.1), (mx, s * 16.6, 6.2)], .24, lauf); k.rohr([(mx, s * 13, 6.1), (mx, s * 14.8, 6.15)], .42, lauf); k.box(mx + .5, s * 11.8 - .6, 1, 1.2, 5.4, 6.2, ol, .1); k.box(mx + 2, s * 9.6 - .7, 1.6, 1.4, 3.8, 4.9, ol, .1)
-            for mx, s in ((48, -1), (4, 1)):    # a dugout: a roof of logs under earth and bags, its black mouth to the trench
-                for i in range(9): k.rohr([(mx - 5 + i * 1.25, s * 5.6, 4.4), (mx - 5 + i * 1.25, s * 15.2, 4.6)], .62, (holz, holz2)[i % 2])
-                k.box(mx - 2, min(s * 3.4, s * 5.9), 4, 2.5, -9, 1.5, k.mat('loch', 0x050403, rough=1, dirtk=0), 0); k.box(mx - 2.6, min(s * 3.2, s * 6), .7, 2.8, -10, 3.4, holz, .08); k.box(mx + 1.9, min(s * 3.2, s * 6), .7, 2.8, -10, 3.4, holz, .08); k.box(mx - 3, min(s * 3.2, s * 6), 6, 2.8, 2.8, 3.7, holz2, .1)
-                steine(k, [(mx + R.uniform(-5.2, 5.2), s * R.uniform(9.4, 15.4), 5.1 + R.random() * .5, R.uniform(.5, 1.1)) for _ in range(150)], rand_mat(k, 'decke', [0x5f4e32, 0x6a5836, 0x4b3d27, 0x7a6644]), R)
-                V, F = [], []
-                for i in range(7): v, f = ballen(mx - 5 + i * 1.66, s * 8.2, 5.7, R.uniform(-.1, .1), None, R); n = len(V); V += v; F += [tuple(n + t for t in e1) for e1 in f]
-                me = bpy.data.meshes.new('dachsack'); me.from_pydata(V, [], F); me.materials.append(sack); me.shade_smooth(); k.setze(me); k.dreh(mx + 3.4, s * 12.6, [(.45, 5), (.45, 7.6), (.7, 7.7), (.7, 8.1)], ei, 14)
             for mx, my in ((36, 12.6), (39.4, 13.2), (37.4, 15.4), (84, -12.8), (87, -13.6), (62, -12.6)): z1 = hz(mx, my) - .2; k.bei(mx, my, R.uniform(-.4, .4), lambda: (k.box(-1.4, -.95, 2.8, 1.9, z1, z1 + 1.8, ol if my > 0 else brett[2], .12), k.box(-1.45, -.12, 2.9, .24, z1, z1 + 1.88, brett[1], .03), k.box(-1, -1, .24, 2, z1, z1 + 1.88, brett[1], .03), k.box(.76, -1, .24, 2, z1, z1 + 1.88, brett[1], .03)))
             for mx, s in ((14, -1), (62, 1), (90, -1)):   # ladders
                 for t in (-.7, .7): k.rohr([(mx + t, s * 3, -9.8), (mx + t, s * 6, 3.6)], .2, brett[2])
@@ -288,8 +302,6 @@ def graben_nach(a):                    # the edge runs out into the ground
         for j in (0, 1): n[j] += np.sin(TAU * m * x / L + r.rand() * TAU) / m ** .55
     y = (np.arange(h) + .5 - h / 2) / FEIN; e = 21.5 + np.where(y[:, None] < 0, n[0][None], n[1][None]) * 1.1; g = r.rand(h, w)
     t = np.clip((e - np.abs(y)[:, None]) / 9 + (g - .5) * .16, 0, 1)
-    for cx, cy, cr in TRICHTER:
-        for q in (-LANG, 0, LANG): t = np.maximum(t, np.clip(1.75 - np.hypot(x[None] / FEIN - cx - q, y[:, None] - cy) / cr / 1.0 + (g - .5) * .2, 0, 1))
     a = a.copy(); d = a[..., :3].mean(-1) ; t = np.where((np.abs(y)[:, None] > 17) & (d > 135), np.maximum(t, .55), t); a[..., 3] *= t * t * (3 - 2 * t); return a
 def graben(): return streifen('graben', 56, graben_bau(False), graben_nach)
 def grabenK(): return streifen('grabenK', 56, graben_bau(True), graben_nach)
@@ -423,7 +435,10 @@ def zug(name, bau, zelle=32):
     if hat: sichern(np.dstack([a[..., :3], np.clip(own, 0, 1) * 255]), name + '.own', 88)
     boden(k)
     for o in teile: o.visible_camera = False
-    b, _ = knips(k); sichern(np.dstack([b[..., :3] * 0 + 10, b[..., 3] * .8]), name + '.sch', 80)
+    b, _ = knips(k); n = zelle * FEIN
+    for r in range(4):                 # shadows fall right and down only: what lies left or above is the neighbour's
+        for q in range(8): c = (slice(r * n, r * n + n), slice(q * n, q * n + n)); m = a[c][..., 3] > 120; b[c][:max(0, np.where(m.any(1))[0][0] - 3), :, 3] = 0; b[c][:, :max(0, np.where(m.any(0))[0][0] - 3), 3] = 0
+    sichern(np.dstack([b[..., :3] * 0 + 10, b[..., 3] * .8]), name + '.sch', 80)
     return dict(w=size[0], h=size[1], c=zelle * FEIN, k=16, own=hat)
 
 # ------------------------------------------------------------------------------------------------ stations (t along the track from its end, d to the side of the house)
@@ -622,7 +637,7 @@ def station(art):
     return info
 
 ALLES = dict(gleis=gleis, bruecke=bruecke, brueckeG=brueckeG, kopf=kopf, graben=graben, grabenK=grabenK)
-ZUEGE = dict(lok1=lok1, lok2=lok2, w0=wagen(0), w1=wagen(1), w2=wagen(2), w3=wagen(3), tank=tank, erz=erz(True), erz0=erz(False), panzer1=panzer(1), panzer2=panzer(2), person=person,
+ZUEGE = dict(lok1=lok1, lok2=lok2, w0=wagen(0), w1=wagen(1), w2=wagen(2), w3=wagen(3), tank=tank, erz=erz(True), erz0=erz(False), panzer1=panzer(1), panzer2=panzer(2), person=person, nest=nest, unterstand=unterstand, trichter=trichter,
     lok3=lok3(22.4), lok3b=lok3(20.4), wa=wagen2, wb=wagen3, gas=gas, rakete=rakete, kuehl=kuehl, holz=holz, silo=silo, autos=autos)
 for _n, _b in ZUEGE.items(): ALLES[_n] = (lambda n, b: lambda: zug(n, b))(_n, _b)
 for _n in ('gueter', 'guek', 'kurz', 'halt', 'bahnhof1', 'bahnhof2', 'bahnhof3'): ALLES[_n] = (lambda n: lambda: station(n))(_n)

@@ -33,12 +33,12 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
       if (m[0] === 'ort') { x = +m[1]; y = +m[2]; }
       if (m[0] === 'gleis') {
         const e = g.rails[+m[1]], geo = G.Schiene.geo(e, g, performance.now()), at = +m[3] < 0 ? geo.T + +m[3] : +m[3], n = e.path.length, P = {}; G.Schiene.at(geo, at, P); x = P.x; y = P.y;
-        const u = Object.assign(Object.create(Object.getPrototypeOf(T.first)), T.first, { id: 7000 + +m[2], edge: e, pi: at / geo.T * (n - 1), mv: 0, st: -1, fwd: m[4] !== 'r' }); g[T.key] = g[T.key].filter((q) => !(q && q.edge && q.pi !== undefined)); g[T.key].push(u); v.tSeen = new Map(); v.tPark = [];
+        const u = Object.assign(Object.create(Object.getPrototypeOf(T.first)), T.first, { id: 7000 + +m[2], x: Math.round(x), y: Math.round(y), px: x, py: y, tile: Math.round(y) * g.W + Math.round(x), edge: e, pi: at / geo.T * (n - 1), mv: 0, st: -1, fwd: m[4] !== 'r' }); g[T.key] = g[T.key].filter((q) => !(q && q.edge && q.pi !== undefined)); g[T.key].push(u); v.tSeen = new Map(); v.tPark = [];
       }
       v.fly = null; v.cam.x = x + 0.5; v.cam.y = y + 0.5; v.cam.z = z * K / v.dpr; v.clampCam(); return null;
     }, [o, z]);
     if (q) { console.log(q); break; }
-    await p.waitForTimeout(+(E.WARTE || 2500)); const f = path.join(dir, o.replace(/[:-]/g, '_') + '_' + z + '.png'); await p.screenshot({ path: f }); console.log(f);
+    await p.waitForTimeout(+(E.WARTE || 2500)); const f = path.join(dir, o.replace(/[:-]/g, '_') + '_' + z + '.png'); await p.screenshot({ path: f }); console.log(f, E.WAS ? await p.evaluate((w) => { const g = G.debug.game, v = G.debug.view; return JSON.stringify((0, eval)(w)(g, v)); }, E.WAS) : '');
   }
   const s = await p.evaluate(() => new Promise((r) => { const v = G.debug.view, t = []; let n = 0; const f = () => { const a = performance.now(); v.draw(0, performance.now()); t.push(performance.now() - a); if (++n < 20) requestAnimationFrame(f); else { t.sort((x, y) => x - y); r({ bild_ms: +t[10].toFixed(1), zellen_ms: +G.Steam.Front.ms.toFixed(1) }); } }; f(); }));
   console.log(JSON.stringify(s)); if (bad.length) { console.log('FEHLER', bad.slice(0, 6)); process.exitCode = 1; } await b.close();
