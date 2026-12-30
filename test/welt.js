@@ -124,8 +124,10 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
 }
 { // ---------- growth comes with research: Industrie, Handel, Städte (30.12.2026, the great investments are gone)
   const { g, me } = start(); const set = (l, n) => { for (let i = 1; i <= n; i++) me.tech['L' + l + i] = 1; };
-  const c0 = g.ecoMul(me), f0 = g.fabMul(me), s0 = g.seaMul(me); for (const l of ['stadt', 'indu', 'handel']) set(l, 5);
-  ok(g.ecoMul(me) / c0 > 9 && g.fabMul(me) / f0 > 9 && g.seaMul(me) / s0 > 9, 'ganz erforscht bringen Städte, Fabriken und Häfen rund zehnmal so viel: ' + (g.ecoMul(me) / c0).toFixed(1));
+  const c0 = g.ecoMul(me), f0 = g.fabMul(me), s0 = g.seaMul(me), t0 = (me.dev = 0, g.techGold(me, 'Lstoff1')); for (const l of ['stadt', 'indu', 'handel']) set(l, 5);
+  ok(near(g.ecoMul(me) / c0, 1.4, 0.01) && near(g.fabMul(me) / f0, 1.5, 0.01) && near(g.seaMul(me) / s0, 1.5, 0.01), 'ganz erforscht bringen Städte 40 %, Fabriken und Häfen 50 % mehr');
+  const dv = function (e) { me.dev = e; return g.devMul(me); }, d0 = dv(0), d1 = dv(7.5e9), t1 = g.techGold(me, 'Lstoff1'), d2 = dv(95e9), d3 = dv(1e15);
+  ok(d0 === 1 && d1 > 2 && d1 < 4 && d2 > 9 && d2 < 14 && d3 < 22 && t1 < t0, 'je mehr ein Land verdient hat, desto mehr bringt jede Stufe (' + d1.toFixed(1) + '-mal, ' + d2.toFixed(1) + '-mal, höchstens ' + d3.toFixed(0) + '-mal), Forschung wird billiger');
   ok(g.exec(me.id, { k: 'inv', g: 'geld' }) !== '' && !G.INVEST, 'Investieren gibt es nicht mehr');
 }
 { // ---------- chips: few pieces, and with the switch off none at all (30.12.2026)

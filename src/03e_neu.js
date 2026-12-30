@@ -232,6 +232,30 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 359, date: '30.12.2026', title: 'Rework: Du siehst, wohin deine Flugzeuge fliegen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Jedes Flugzeug zeigt jetzt seinen Weg. Hellblau gestrichelt: deine fliegen zum Ziel. Dort ist ein Fadenkreuz, daneben steht, wie viele kommen, welche es sind und in wie vielen Sekunden sie da sind. Punkte: sie fliegen nach Hause. Rot: ein Gegner kommt zu dir, sobald du ihn siehst. Fliegen mehrere zum gleichen Ziel, teilen sie sich eine Linie. Hier greifen Bomber und Jets die Südküste an, und die Südküste schickt Bomber zurück.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 900000, gold: 5000000000, build: [[3.5, 100, 24, 8], [3.5, 200, 24, 8], [UT.CITY, 160, 22, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 900000, gold: 5000000000, build: [[UT.CITY, 140, 172, 20], [UT.PORT, 210, 157, 20], [3.5, 80, 176, 8]] }],
+      allow: ALL, quest: none, cam: [150, 96, 5],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; for (const k of ['Lbomber1', 'Ljaeger2', 'Ljaeger3']) g.techDone(q, k); } g.declareWar(p, f); }]],
+      loop: [3, 5, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.filter(G.isField), E = f.units.find(G.isField); for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.troops = 900000; }
+        const go = function (q, s, type, x, y) { g.hangar(s)[type] = Math.max(g.hangar(s)[type] | 0, 2); g.exec(q.id, { k: 'build', u: type, t: g.levelTile(x, y), s: s.id }); };
+        if (F.length < 2) return; if (k % 3 === 1) { go(p, F[0], UT.BOMBER, 140, 172); go(p, F[0], UT.BOMBER, 140, 172); } else if (k % 3 === 2) { const c = f.units.find(function (u) { return u.type === UT.PORT; }); if (c) go(p, F[1], UT.FIGHTER, c.x * 300 / g.W, c.y * 200 / g.H); } else if (E) for (let i = 0; i < 2; i++) { g.hangar(E)[UT.BOMBER] = 2; g.launchPlane(f, UT.BOMBER, E, g.levelTile(160, 22), 0); }
+      }]
+    },
+    {
+      n: 358, date: '30.12.2026', title: 'Rework: Du verdienst wieder so viel wie vorher', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Das Geld ist wieder wie vor dem Umbau vom 30.12. Die Forschung bringt nur noch 8 bis 10 % pro Stufe. Den Rest bringt deine Wirtschaft von selbst: Je mehr du im ganzen Spiel verdient hast, desto mehr bringen deine Städte, Fabriken und Häfen, und desto billiger wird die Forschung. Hier geht das im Zeitraffer: Schau oben, wie das Einkommen steigt, ohne dass etwas gebaut wird. Im Fenster «Finanzen» steht, wie viel mehr sie gerade bringen.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 22, 'oel', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 25000000, build: [[UT.CITY, 110, 24, 8], [UT.CITY, 190, 24, 8], [UT.FACTORY, 72, 26, 8], [UT.PORT, 150, 43, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 90000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 100, 174, 8], [UT.PORT, 150, 157, 6]] }],
+      allow: ALL, quest: none, cam: [150, 60, 5.5],
+      events: [[1, function (Q) { for (const q of [Q.me, Q.foe[0]]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; }]],
+loop: [3, 3, function (Q) { Q.me.dev = Math.min(3e10, (Q.me.dev || 0) + 1.5e9); }]
+    },
+    {
       n: 357, date: '30.12.2026', title: 'Rework: Handeln, jetzt auch von dir aus', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true,
       text: 'Oben in der Mitte steht, was du hast und was pro Minute dazukommt oder fehlt. Tippe auf ein Gut oder auf «Verträge»: Da siehst du, wer es verkauft und wer es braucht, und schickst selbst eine Anfrage, kaufen oder verkaufen. Nach ein paar Sekunden kommt die Antwort, bei Nein mit dem Grund. Der Frachter fährt wirklich: Wird er gekapert, ist die Ladung weg. Den Hafen blockieren gibt es nicht mehr, Seewege sperren schon. Chips haben ihre eigene Seite und sind so selten wie Öl: Hier liegen Stahl und Gold nebeneinander, ein guter Ort dafür.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [96, 22, 'gold', 3], [230, 178, 'oel', 3]],
@@ -725,7 +749,7 @@
     },
     {
       n: 319, date: '26.12.2026', title: 'Rework: Echte Preise', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Alles kostet jetzt etwa so viel wie in echt: ein F-22 140 Millionen, ein neuer Zerstörer 2.2 Milliarden. Dafür verdienst du auch viel mehr. (Die Seite «Investieren» gibt es seit dem 30.12. nicht mehr: was sie brachte, steckt jetzt in der Forschung.) Unter «Finanzen» siehst du die Kurve deines Einkommens.',
+      text: 'Alles kostet jetzt etwa so viel wie in echt: ein F-22 140 Millionen, ein neuer Zerstörer 2.2 Milliarden. Dafür verdienst du auch viel mehr. (Die Seite «Investieren» gibt es seit dem 30.12. nicht mehr: was sie brachte, kommt jetzt von selbst, je grösser deine Wirtschaft ist.) Unter «Finanzen» siehst du die Kurve deines Einkommens.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 22, 'oel', 3]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 25000000, build: [[UT.CITY, 110, 24, 12], [UT.CITY, 190, 24, 10], [UT.FACTORY, 72, 26, 8], [UT.PORT, 150, 43, 8]] },
       foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 90000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 100, 174, 8], [UT.PORT, 150, 157, 6]] }],

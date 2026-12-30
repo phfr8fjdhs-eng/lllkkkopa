@@ -39,7 +39,7 @@ $$P = 4{,}5\,\text{Mio}\cdot\left(1+x+0{,}06\,x^2\right)$$
 - **Land** gibt nur noch 35 % des alten Platzes für Truppen. Eine Stadtstufe gibt 90 000, eine Fabrikstufe in einem Nahrungsgebiet 40 000.
 
 ## Investitionen: seit dem 30.12.2026 weg
-Was die zwanzig Projekte brachten, steckt jetzt in den Forschungslinien der Wirtschaft (`S_.grow`, `growOf`, `fabMul`, `seaMul`, `ecoMul` in `src/04e_stufen.js`). Es gibt keinen eigenen Topf und keine eigene Seite mehr.
+Was die zwanzig Projekte brachten, kommt jetzt von selbst (`devMul`, `G.STUFEN.dev`, `learn` in `src/04e_stufen.js`, Szene 358): Hat ein Land im ganzen Spiel $E$ Gold verdient (`p.dev`), bringen Städte, Fabriken und Häfen $1 + 20\cdot\dfrac{E}{E + 80\,\text{Mrd}}$-mal so viel (nähert sich 21), und Forschung kostet $0{,}5\cdot\dfrac{E}{E + 8\,\text{Mrd}}$ weniger. Nach der Zahl der Stufen gerechnet lief es davon (Reiche bei Minute 10: 4,6 statt 0,5 Mrd). Die Forschungslinien geben nur 8 bis 10 % pro Stufe (`fab`, `sea`, `city`). Einige Stunden lang (30.12.) steckte alles in der Forschung (25 bis 110 % pro Stufe), damit verdiente man spät nur halb so viel. Es gibt keinen eigenen Topf und keine eigene Seite mehr.
 
 ### Preise und echte Vorbilder
 | Im Spiel | Preis | In echt |

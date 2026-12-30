@@ -6243,6 +6243,30 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 359, date: '30.12.2026', title: 'Rework: Du siehst, wohin deine Flugzeuge fliegen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Jedes Flugzeug zeigt jetzt seinen Weg. Hellblau gestrichelt: deine fliegen zum Ziel. Dort ist ein Fadenkreuz, daneben steht, wie viele kommen, welche es sind und in wie vielen Sekunden sie da sind. Punkte: sie fliegen nach Hause. Rot: ein Gegner kommt zu dir, sobald du ihn siehst. Fliegen mehrere zum gleichen Ziel, teilen sie sich eine Linie. Hier greifen Bomber und Jets die Südküste an, und die Südküste schickt Bomber zurück.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 900000, gold: 5000000000, build: [[3.5, 100, 24, 8], [3.5, 200, 24, 8], [UT.CITY, 160, 22, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 900000, gold: 5000000000, build: [[UT.CITY, 140, 172, 20], [UT.PORT, 210, 157, 20], [3.5, 80, 176, 8]] }],
+      allow: ALL, quest: none, cam: [150, 96, 5],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; for (const k of ['Lbomber1', 'Ljaeger2', 'Ljaeger3']) g.techDone(q, k); } g.declareWar(p, f); }]],
+      loop: [3, 5, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.filter(G.isField), E = f.units.find(G.isField); for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.troops = 900000; }
+        const go = function (q, s, type, x, y) { g.hangar(s)[type] = Math.max(g.hangar(s)[type] | 0, 2); g.exec(q.id, { k: 'build', u: type, t: g.levelTile(x, y), s: s.id }); };
+        if (F.length < 2) return; if (k % 3 === 1) { go(p, F[0], UT.BOMBER, 140, 172); go(p, F[0], UT.BOMBER, 140, 172); } else if (k % 3 === 2) { const c = f.units.find(function (u) { return u.type === UT.PORT; }); if (c) go(p, F[1], UT.FIGHTER, c.x * 300 / g.W, c.y * 200 / g.H); } else if (E) for (let i = 0; i < 2; i++) { g.hangar(E)[UT.BOMBER] = 2; g.launchPlane(f, UT.BOMBER, E, g.levelTile(160, 22), 0); }
+      }]
+    },
+    {
+      n: 358, date: '30.12.2026', title: 'Rework: Du verdienst wieder so viel wie vorher', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Das Geld ist wieder wie vor dem Umbau vom 30.12. Die Forschung bringt nur noch 8 bis 10 % pro Stufe. Den Rest bringt deine Wirtschaft von selbst: Je mehr du im ganzen Spiel verdient hast, desto mehr bringen deine Städte, Fabriken und Häfen, und desto billiger wird die Forschung. Hier geht das im Zeitraffer: Schau oben, wie das Einkommen steigt, ohne dass etwas gebaut wird. Im Fenster «Finanzen» steht, wie viel mehr sie gerade bringen.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 22, 'oel', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 25000000, build: [[UT.CITY, 110, 24, 8], [UT.CITY, 190, 24, 8], [UT.FACTORY, 72, 26, 8], [UT.PORT, 150, 43, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 90000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 100, 174, 8], [UT.PORT, 150, 157, 6]] }],
+      allow: ALL, quest: none, cam: [150, 60, 5.5],
+      events: [[1, function (Q) { for (const q of [Q.me, Q.foe[0]]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; }]],
+loop: [3, 3, function (Q) { Q.me.dev = Math.min(3e10, (Q.me.dev || 0) + 1.5e9); }]
+    },
+    {
       n: 357, date: '30.12.2026', title: 'Rework: Handeln, jetzt auch von dir aus', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true,
       text: 'Oben in der Mitte steht, was du hast und was pro Minute dazukommt oder fehlt. Tippe auf ein Gut oder auf «Verträge»: Da siehst du, wer es verkauft und wer es braucht, und schickst selbst eine Anfrage, kaufen oder verkaufen. Nach ein paar Sekunden kommt die Antwort, bei Nein mit dem Grund. Der Frachter fährt wirklich: Wird er gekapert, ist die Ladung weg. Den Hafen blockieren gibt es nicht mehr, Seewege sperren schon. Chips haben ihre eigene Seite und sind so selten wie Öl: Hier liegen Stahl und Gold nebeneinander, ein guter Ort dafür.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [96, 22, 'gold', 3], [230, 178, 'oel', 3]],
@@ -6736,7 +6760,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 319, date: '26.12.2026', title: 'Rework: Echte Preise', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Alles kostet jetzt etwa so viel wie in echt: ein F-22 140 Millionen, ein neuer Zerstörer 2.2 Milliarden. Dafür verdienst du auch viel mehr. (Die Seite «Investieren» gibt es seit dem 30.12. nicht mehr: was sie brachte, steckt jetzt in der Forschung.) Unter «Finanzen» siehst du die Kurve deines Einkommens.',
+      text: 'Alles kostet jetzt etwa so viel wie in echt: ein F-22 140 Millionen, ein neuer Zerstörer 2.2 Milliarden. Dafür verdienst du auch viel mehr. (Die Seite «Investieren» gibt es seit dem 30.12. nicht mehr: was sie brachte, kommt jetzt von selbst, je grösser deine Wirtschaft ist.) Unter «Finanzen» siehst du die Kurve deines Einkommens.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 22, 'oel', 3]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 25000000, build: [[UT.CITY, 110, 24, 12], [UT.CITY, 190, 24, 10], [UT.FACTORY, 72, 26, 8], [UT.PORT, 150, 43, 8]] },
       foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 90000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 100, 174, 8], [UT.PORT, 150, 157, 6]] }],
@@ -13303,6 +13327,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!p || !p.alive) continue;
       const base = this.baseRate(p) * 10, rate = this.goldRate(p) * 10, f0 = p.fin || (p.fin = {});
       p.earnN = (p.earnN || 0) + rate; f0.base = (f0.base || 0) + base; f0.city = (f0.city || 0) + rate - base;
+      if (p.type !== PT.BOT) p.dev = (p.dev || 0) + (p.earnN || 0);   // all it has earned (devMul, src/04e_stufen.js)
       p.income = p.income === undefined ? (p.earnN || 0) : p.income + ((p.earnN || 0) - p.income) / Math.min(W_.incomeSecs, 5 + T / 20);
       p.earnN = 0;
       const f = p.fin, m = p.finM || (p.finM = {});
@@ -13870,9 +13895,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const S_ = G.STUFEN = {
     gold: [6e6, 40e6, 200e6, 750e6, 2.5e9],      // the price of a level by its tier, times the line's w
     refit: 1.1,                                    // refitting costs the difference between the two models x refit
-    // the three lines every income hangs on (30.12.2026, the great investments are gone, what they gave is here now): what
-    // each level adds, times the one before
-    grow: [0.25, 0.4, 0.6, 0.8, 1.1],
+    fab: 0.1, sea: 0.1, city: 0.08,                // industry, trade, towns: what a level of research adds to its income
+    // What the great investments brought (gone since 30.12.2026) comes by itself: the more gold a country has earned in the
+    // whole match (p.dev), the more its towns, factories and ports yield: x 1 + dev[0] x E / (E + dev[1]). It nears a limit,
+    // so it cannot run away (by the number of levels it did: 20 Mrd a minute at minute 10). learn: how much cheaper research is
+    dev: [20, 80e9], learn: [0.5, 8e9],
     room: 0.06, rail: 0.08, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
     hp: 0.2, dmg: 0.15, speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
@@ -13881,7 +13908,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // Larger factories and richer economies make more, but less and less (lvUp; the root of what research gives)
     need: 0.4, goldIn: 0.2, out: [0.6, 1.2, 2.6], near: 95, lvUp: 0.7,
     prodLv: 2, fine: [6, 10], fineUp: 0.25,        // from which level a factory makes products; from which it works better, and how much
-    nat: 0.33,                                     // a nation's share of the income for research
+    nat: 0.25,                                     // a nation's share of the income for research
     opt: 4, band: 0.25, spar: 0.45,                // from which level a factory can be set up: more output, or less material
     yard: 30                                       // how near a port (tiles x S) a ship is refitted
   };
@@ -13889,10 +13916,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //  {n: what the first level needs besides, or: only one of these, vs: what the line helps against, buy: where it is bought}]
   // Plan 8 (26.12.2026): the lines are the branches of one big tree now, five areas, each a screen of its own (src/07f_baum.js).
   const L_ = [
-    ['indu', 'Wirtschaft', 'Industrie', 'factory', 1, 0, 1.5, [['Dampf', 'Fabriken bringen 25 % mehr'], ['Fliessband', 'Fabriken bringen nochmals 40 % mehr'], ['Rüstungswerke', 'Fabriken nochmals 60 % mehr, Waffen brauchen 25 % weniger Material', ['indu']], ['Roboter', 'Fabriken bringen nochmals 80 % mehr'], ['Künstliche Intelligenz', 'Fabriken bringen nochmals 110 % mehr']]],
+    ['indu', 'Wirtschaft', 'Industrie', 'factory', 1, 0, 1, [['Dampf', 'Fabriken bringen 10 % mehr'], ['Fliessband', 'Fabriken bringen nochmals 10 % mehr'], ['Rüstungswerke', 'Fabriken 10 % mehr, Waffen brauchen 25 % weniger Material', ['indu']], ['Roboter', 'Fabriken bringen nochmals 10 % mehr'], ['Künstliche Intelligenz', 'Fabriken bringen nochmals 10 % mehr']]],
     ['bahn', 'Wirtschaft', 'Eisenbahn', 'net', 1, 0, 0.8, [['Stahlschienen', 'Züge bringen 8 % mehr'], ['Diesellok', 'Züge 8 % mehr, Truppen fahren auf Schienen schneller', ['heer2']], ['Güterzentrum', 'Züge bringen nochmals 8 % mehr'], ['Elektrolok', 'Züge bringen nochmals 8 % mehr'], ['Hochleistungsnetz', 'Züge bringen nochmals 8 % mehr']]],
-    ['handel', 'Wirtschaft', 'Handel', 'port', 1, 0, 1.5, [['Handelsflotte', 'Häfen und Frachtflüge bringen 25 % mehr'], ['Container', 'Häfen und Frachtflüge nochmals 40 % mehr'], ['Freihandel', 'Häfen und Frachtflüge nochmals 60 % mehr'], ['Megafrachter', 'Häfen und Frachtflüge nochmals 80 % mehr'], ['Weltkonzern', 'Häfen und Frachtflüge nochmals 110 % mehr']]],
-    ['stadt', 'Wirtschaft', 'Städte', 'city', 1, 0, 1.5, [['Strassennetz', 'Städte: 25 % mehr Steuern, 6 % mehr Platz für Truppen'], ['Infrastruktur', 'Nochmals 40 % mehr Steuern, 6 % mehr Platz, Städte versorgen im doppelten Umkreis', ['infra']], ['Hochhäuser', 'Nochmals 60 % mehr Steuern, 6 % mehr Platz'], ['Metropole', 'Nochmals 80 % mehr Steuern, 6 % mehr Platz'], ['Megacity', 'Nochmals 110 % mehr Steuern, 6 % mehr Platz']]],
+    ['handel', 'Wirtschaft', 'Handel', 'port', 1, 0, 1, [['Handelsflotte', 'Häfen und Frachtflüge bringen 10 % mehr'], ['Container', 'Häfen und Frachtflüge nochmals 10 % mehr'], ['Freihandel', 'Häfen und Frachtflüge nochmals 10 % mehr'], ['Megafrachter', 'Häfen und Frachtflüge nochmals 10 % mehr'], ['Weltkonzern', 'Häfen und Frachtflüge nochmals 10 % mehr']]],
+    ['stadt', 'Wirtschaft', 'Städte', 'city', 1, 0, 1, [['Strassennetz', 'Städte: 8 % mehr Steuern, 6 % mehr Platz für Truppen'], ['Infrastruktur', 'Dazu versorgen Städte im doppelten Umkreis', ['infra']], ['Hochhäuser', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz'], ['Metropole', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz'], ['Megacity', 'Nochmals 8 % mehr Steuern, 6 % mehr Platz']]],
     ['stoff', 'Wirtschaft', 'Rohstoffe', 'gold', 1, 0, 0.7, [['Grosse Lager', 'Doppelt so viel Platz in allen Lagern', ['lager']], ['Tiefbohrung', 'Fabriken in Gebieten bringen 8 % mehr'], ['Sparsame Motoren', 'Schiffe und Panzer brauchen 25 % weniger Öl', ['sprit']], ['Recycling', 'Fabriken brauchen 25 % weniger Material'], ['Tiefseebergbau', 'Fabriken in Gebieten bringen nochmals 15 % mehr']]],
     ['angriff', 'Land', 'Angriff', 'sword', 1, 0, 1, [['Blitzkrieg', 'Truppen marschieren schneller, Stösse starten mit mehr Schwung', ['blitz']], ['Sturmtruppen', 'Deine Angriffe verlieren 5 % weniger Truppen'], ['Luftunterstützung', 'Nochmals 5 % weniger Verluste, nahe eigener Flugplätze 15 %', ['heer3a']], ['Panzerkeil', 'Nochmals 5 % weniger Verluste, Schwung hält 30 % länger', ['heer4']], ['Pioniere', 'Nochmals 5 %, Berge, Wald und Flüsse bremsen weniger', ['pionier']]]],
     ['wehr', 'Land', 'Verteidigung', 'defense', 1, 0, 1, [['Stacheldraht', 'Gezeichnete Gräben halten 15 % besser', ['heer1']], ['Minenfelder', 'Angreifer verlieren 5 % mehr, Verteidigungsposten sind stärker', ['posten', 'tief']], ['Durchhaltewille', 'Dein Reich gibt später auf, Angreifer verlieren nochmals 5 % mehr', ['moral']], ['Kampfhub\u00ADschrauber', 'Feinde kommen hinter deiner Front langsamer voran', ['heer3b']], ['Bunkerlinie', 'Gräben halten nochmals 15 % besser, Bomben schaden ihnen nur halb', ['heer5']]], { vs: 'Angriffe an Land', buy: 'Verteidigung zeichnen (Knopf «Graben»)' }],
@@ -14004,16 +14031,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.techGold = function (p, id) {
     const t = TECH[id]; let n = 0;
     for (const q of this.players) if (q && q !== p && q.alive && q.type !== PT.BOT && this.has(q, id)) n++;
-    return Math.round(S_.gold[t.tier - 1] * t.w * Math.max(W_.techMin, (t.tier > 2 ? W_.techLead : 1) - W_.techLess * n) / 1e5) * 1e5;
+    return Math.round(S_.gold[t.tier - 1] * t.w * (1 - S_.learn[0] * (p.dev || 0) / ((p.dev || 0) + S_.learn[1])) * Math.max(W_.techMin, (t.tier > 2 ? W_.techLead : 1) - W_.techLess * n) / 1e5) * 1e5;
   };
 
   // ---------- what the passive lines give ----------
-  Game.prototype.growOf = function (p, id) { let m = 1; for (let i = this.lineLv(p, id); i-- > 0;) m *= 1 + S_.grow[i]; return m; };
-  Game.prototype.fabMul = function (p) { return this.growOf(p, 'indu'); };
+  Game.prototype.devMul = function (p) { const e = p.dev || 0; return 1 + S_.dev[0] * e / (e + S_.dev[1]); };
+  Game.prototype.fabMul = function (p) { return (1 + S_.fab * this.lineLv(p, 'indu')) * this.devMul(p); };
   Game.prototype.railMul = function (p) { return 1 + S_.rail * this.lineLv(p, 'bahn'); };
   Game.prototype.siteMul = function (p) { const n = this.lineLv(p, 'stoff'); return 1 + (n > 1 ? 0.08 : 0) + (n > 4 ? 0.15 : 0); };
-  Game.prototype.seaMul = function (p) { return this.growOf(p, 'handel'); };
-  Game.prototype.ecoMul = function (p) { return this.growOf(p, 'stadt'); };           // taxes of the cities
+  Game.prototype.seaMul = function (p) { return (1 + S_.sea * this.lineLv(p, 'handel')) * this.devMul(p); };
+  Game.prototype.ecoMul = function (p) { return (1 + S_.city * this.lineLv(p, 'stadt')) * this.devMul(p); };           // taxes of the cities
   Game.prototype.roomMul = function (p) { return 1 + S_.room * this.lineLv(p, 'stadt'); };
   Game.prototype.strike = function (a, t) { return (1 - S_.loss * Math.max(0, this.lineLv(a, 'angriff') - 1)) * (1 + S_.wall * Math.max(0, Math.min(2, this.lineLv(t, 'wehr') - 1))); };
 
@@ -32592,6 +32619,42 @@ G.OBEN_FNS[1]();
       draw(u);
     }
   };
+  // ---------- where they go (30.12.2026, Lenno: «one does not understand where the planes go») ----------
+  // From every own plane the rest of its way as it will really be flown: out a clear line of running dashes to its target,
+  // with a cross there, how many of what and the seconds left; home a faint line of dots to its runway. Of others only those
+  // seen that come for the person, in red. Planes of one order share a line. hid(u): not seen in the fog
+  const WAYS = new Map(), BLUE = '#8fe0ff', RED = '#ff7a68', DARK = 'rgba(9,15,22,.55)', MAXWAY = 40;
+  F.ways = function (ctx, g, alpha, z, ox, oy, cw, ch, now, hid) {
+    const h = g.human; if (!h || !g.nukes) return; const S = g.S || 1, cell = 7 * S; WAYS.clear();
+    for (const u of g.nukes) {
+      if (!u.active || !G.isPlane(u.type) || u.type === UT.CARGO || u.delay > 0 || u.dogE || (u.type === UT.FIGHTER && u.leg === 0 && !u.job) || (u.job === 'cap' && u.leg !== 1 && u.prog >= 1)) continue;
+      const own = u.owner === h; if (!own && (u.leg === 1 || u.tid !== h.id || (hid && hid(u)))) continue;
+      const t = u.leg !== 1 && u.tgt && u.tgt.active ? u.tgt : null, tx = t ? t.x : u.dx, ty = t ? t.y : u.dy;
+      const key = u.owner.id + ':' + (u.leg === 1 ? 1 : 0) + ':' + u.home + ':' + (u.leg === 1 ? Math.round(u.sx / cell) * 9973 + Math.round(u.sy / cell) : Math.round(tx / cell) * 9973 + Math.round(ty / cell)) + ':' + u.type;
+      const e = WAYS.get(key), left = (1 - u.prog) * u.dist / u.speed;
+      if (!e) { if (WAYS.size < MAXWAY) WAYS.set(key, { u: u, n: 1, own: own, tx: tx, ty: ty, on: !!t, first: left, last: left }); }
+      else { e.n++; e.first = Math.min(e.first, left); if (left > e.last) { e.last = left; e.u = u; } }   // the line starts at the last of them
+    }
+    if (!WAYS.size) return;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '600 13px "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
+    for (const e of WAYS.values()) {
+      const u = e.u, back = u.leg === 1, X = (e.tx + 0.5) * z + ox, Y = (e.ty + 0.5) * z + oy, x0 = (u.x + 0.5) * z + ox, y0 = (u.y + 0.5) * z + oy, m = 60;
+      if (Math.max(x0, X) < -m || Math.max(y0, Y) < -m || Math.min(x0, X) > cw + m || Math.min(y0, Y) > ch + m) continue;
+      const f = F.plane(g, u, alpha, now), left = f.left, c = e.own ? BLUE : RED; if (!(left > 0) || left > 1e8) continue;
+      const N = Math.max(8, Math.min(28, Math.ceil(left * z / 24))); let ex = NaN, ey = 0; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const p = f.at(-left * i / N), x = (p.x + 0.5) * z + ox, y = (p.y + 0.5) * z + oy; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); if (x > 24 && y > 110 && x < cw - 24 && y < ch - 150) { ex = x; ey = y; } }   // the last point well in the picture
+      if (back) { ctx.setLineDash([1, 7]); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1; continue; }
+      if (e.on) ctx.lineTo(X, Y);   // (its missiles fly the rest)
+      ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = DARK; ctx.stroke();
+      ctx.setLineDash([9, 8]); ctx.lineDashOffset = -(now / 40) % 17; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      const off = X < 0 || Y < 0 || X > cw || Y > ch, out = off || Y < 110 || Y > ch - 150; if (off && ex !== ex) continue; const at = out && ex === ex, lx0 = at ? ex : X, ly = at ? ey : Y;   // a target outside the picture or under the bars: the words stand where the line leaves it
+      const r = Math.max(8, Math.min(15, z * 1.4)); if (!off) { ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); for (let i = 0; i < 4; i++) { const a = Math.cos(i * TAU / 4), b = Math.sin(i * TAU / 4); ctx.moveTo(X + a * r * 0.55, Y + b * r * 0.55); ctx.lineTo(X + a * r * 1.45, Y + b * r * 1.45); }
+      ctx.lineWidth = 4.5; ctx.strokeStyle = DARK; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); }
+      const sec = Math.max(1, Math.ceil(e.first / 10)), name = u.job === 'cap' ? 'Patrouille' : G.modelName(G.modelLine(u.type), u.mk) || 'Drohne', txt = (e.n > 1 ? e.n + ' × ' : '') + name + ' · ' + sec + ' s';
+      const w = ctx.measureText(txt).width + 12, lx = lx0 + r * 1.6 + 4 + w > cw ? lx0 - r * 1.6 - 4 - w : lx0 + r * 1.6 + 4; ctx.fillStyle = e.own ? 'rgba(13,20,27,.88)' : 'rgba(150,26,18,.92)'; ctx.beginPath(); ctx.roundRect(lx, ly - 10, w, 20, 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, lx + 6, ly + 0.5);
+    }
+    ctx.restore();
+  };
   // A fighter after a bomber or a cruise missile (27.12.2026, Lenno: «they just spawn; let them start cleanly and fly a
   // real curve»): the simulation's hunt is reckoned ahead once, then its way is laid from the runway or the catapult in
   // arcs to where it fires, so that it is there in time: beside or behind the bomber as it is shown then, nose to it; or
@@ -35747,6 +35810,7 @@ G.OBEN_FNS[1]();
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     if (RL && G.Kampf && g.eco) G.Kampf.air(ctx, g, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null);   // whom the interceptors hunt
+    if (RL && G.Flug && g.eco) { G.Flug.aim = aimAt; G.Flug.ways(ctx, g, alpha, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null); }   // where the planes go
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; if (u.type === UT.TRANSPORT && u.path && g.human && (u.owner === g.human || u.tid === g.human.id)) this.boatLine(ctx, g, u, z, ox, oy, 0, 0.5 * k); G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
@@ -47266,7 +47330,7 @@ G.OBEN_FNS[1]();
     let a = 0, b = 0, s = '', t = '';
     for (const e of inc) { const n = v(e[0]); a += n; if (n > 1e4 || e[0] === 'base' || e[0] === 'city') s += row(sv(e[1]), e[2], n, e[3]); }
     for (const e of out) { const n = v(e[0]); b += n; if (n < -1e4) t += row(sv(e[1]), e[2], n, e[3]); }
-    return '<p class="big">' + mio((h.income || 0) * 60) + ' <small>Einnahmen pro Minute</small></p>' + (idle ? '<p class="notes">' + idle + (idle === 1 ? ' erobertes Gebäude steht' : ' eroberte Gebäude stehen') + ' noch still.</p>' : '') +
+    return '<p class="big">' + mio((h.income || 0) * 60) + ' <small>Einnahmen pro Minute</small></p>' + (g.devMul(h) > 1.05 ? '<p class="notes">Deine Wirtschaft wächst mit allem, was du verdienst: Städte, Fabriken und Häfen bringen jetzt ' + (Math.round(g.devMul(h) * 10) / 10).toLocaleString('de-CH') + '-mal so viel.</p>' : '') + (idle ? '<p class="notes">' + idle + (idle === 1 ? ' erobertes Gebäude steht' : ' eroberte Gebäude stehen') + ' noch still.</p>' : '') +
       (g.homeMul(h) < 0.97 ? '<p class="notes">Deine Städte zahlen nur ' + Math.round(100 * g.homeMul(h)) + ' %: ' + (h.kw ? 'Kriegswirtschaft' : '') + (h.kw && h.tireN > 4 ? ' und ' : '') + (h.tireN > 4 ? 'das Land ist kriegsmüde' : '') + ' (Seite «Krieg»).</p>' : '') + G.Kurve.curve(g) + '<h3>Einnahmen</h3>' + s + '<h3>Ausgaben</h3>' + (t || '<p class="notes">Gerade keine.</p>') + G.Kurve.people(g, h) + '<p class="notes">Mittel der letzten Minute. Bleibt übrig: <b>' + mio(a + b) + '</b></p>' + tip(g, h);
   }
   // One line that says what would help most now

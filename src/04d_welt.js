@@ -326,6 +326,7 @@
       if (!p || !p.alive) continue;
       const base = this.baseRate(p) * 10, rate = this.goldRate(p) * 10, f0 = p.fin || (p.fin = {});
       p.earnN = (p.earnN || 0) + rate; f0.base = (f0.base || 0) + base; f0.city = (f0.city || 0) + rate - base;
+      if (p.type !== PT.BOT) p.dev = (p.dev || 0) + (p.earnN || 0);   // all it has earned (devMul, src/04e_stufen.js)
       p.income = p.income === undefined ? (p.earnN || 0) : p.income + ((p.earnN || 0) - p.income) / Math.min(W_.incomeSecs, 5 + T / 20);
       p.earnN = 0;
       const f = p.fin, m = p.finM || (p.finM = {});

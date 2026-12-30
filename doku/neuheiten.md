@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 359 | 30.12. | Rework: Du siehst, wohin deine Flugzeuge fliegen | Bomber und Jets greifen die Südküste an, sie schickt Bomber zurück: Wege, Fadenkreuz, Sekunden |
+| 358 | 30.12. | Rework: Du verdienst wieder so viel wie vorher | Die Wirtschaft wächst im Zeitraffer, das Einkommen steigt, ohne dass etwas gebaut wird |
 | 357 | 30.12. | Rework: Handeln, jetzt auch von dir aus | Du fragst Selvia nach Öl, sie sagt zu, der Frachter bringt es; Stahl und Gold liegen nebeneinander |
 | 356 | 30.12. | Rework: Mehr Platz auf kleinen Inseln | Drei Inseln mit Flugplatz, Hafen, Flugabwehr und Silo |
 | 355 | 30.12. | Rework: Jets auf Träger, und bessere Raketen gegen Schiffe | Zwei F-15 ziehen auf den fahrenden Träger um, dann greifen sie von dort ein Schlachtschiff an |
