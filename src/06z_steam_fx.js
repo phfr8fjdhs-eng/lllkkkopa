@@ -121,9 +121,9 @@ void main(){
  if(kd==14){ if(r>=1.) discard;                                    // a wall of dust and smoke that runs outwards behind a pressure wave: one ring of rolling billows, lit from within at first
   float a=atan(vU.y,vU.x)/6.28318+.5, rad=.06+.8*(1.-pow(1.-k,2.3))+(textureLod(uN,vec2(a*2.,seed*.31),3.).g-.5)*.16+(textureLod(uN,vec2(a*7.,seed*.67+k*.3),2.).g-.5)*.07, W=.1+.3*k, L=lodOf(2.1,px), H[3], e=2./px+.004, n1=0.;
   vec2 rd=vU/max(r,.001),td=vec2(-rd.y,rd.x); for(int i=0;i<3;i++){ float rr=r+(i==1?e:0.), aa=a+(i==2?e/max(r,.05)/6.28318:0.); float y=(rad-rr)/W; vec4 na=textureLod(uN,vec2(aa*8.,rr*2.1-t*.16+seed),L),nb=textureLod(uN,vec2(aa*19.,rr*5.-t*.3+seed*2.),L); float f=na.r*.62+nb.r*.38; if(i==0) n1=f*.75+na.g*.45; H[i]=f*.2+.3*sqrt(max(0.,1.-pow(clamp(y*1.7-.85,-1.,1.),2.))); }
-  float y=(rad-r)/W, g=smoothstep(0.,.16,y)*smoothstep(1.25,.15,y); g=smoothstep(.12+.75*k*k,.5+.75*k*k,n1*.8+g*.55-.18)*smoothstep(0.,.1,g); vec3 no=normalize(vec3(-(rd*(H[1]-H[0])+td*(H[2]-H[0]))/e*.8,1.));
-  float li=.28+.95*clamp(dot(no,LI),0.,1.); vec3 c=col*li*mix(.55,1.1,smoothstep(.3,.8,n1)); float gl=max(0.,1.-t/2.6)*heat; c+=vec3(1.7,.62,.16)*gl*(.25+.9*clamp(-dot(no.xy,rd),0.,1.));
-  o=vec4(c,1.)*g*al*(1.-smoothstep(.72,1.,k)); return; }
+  float y=(rad-r)/W, g=smoothstep(0.,.16,y)*smoothstep(1.25,.15,y); g=smoothstep(.06+.8*k,.62+.8*k,n1*.85+g*.6-.18)*smoothstep(0.,.35,g); vec3 no=normalize(vec3(-(rd*(H[1]-H[0])+td*(H[2]-H[0]))/e*mix(.6,.22,k),1.));
+  float li=.42+.75*clamp(dot(no,LI),0.,1.); vec3 c=col*li*mix(.72,1.08,smoothstep(.3,.8,n1)); float gl=max(0.,1.-t/2.6)*heat; c+=vec3(1.7,.62,.16)*gl*(.25+.9*clamp(-dot(no.xy,rd),0.,1.));
+  o=vec4(c,1.)*g*al*(1.-smoothstep(.4,1.,k))*smoothstep(.0,.13,k); return; }
  if(kd==4){ float ca=floor((atan(vU.y,vU.x)/6.28318+.5)*7.+seed); if(r*(1.05+.9*fract(sin(ca*12.9+seed)*437.5))>1.) discard; float s=sin(rot+vU.x*.4); float f=1.-smoothstep(.8,1.,k); vec3 c=col*(.75+.35*s)*(vU.y<-.1?1.25:.8); if(heat>0.) c+=fire(heat*(1.-min(1.,t*1.1)))*.8; o=vec4(c,1.)*f*al; return; }
  if(kd==5){ float f=1.-smoothstep(.8,1.,k); float g=(1.-smoothstep(.5,1.,abs(vU.x)))*(1.-smoothstep(.5,1.,abs(vU.y))); o=vec4(.03,.03,.08,1.)*g*f*al/(1.+vL.x*.6); return; }
  if(kd==6){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.23+vec2(seed*.37,seed*.71),lodOf(.23,px)); float g=smoothstep(.04,.75,(1.-r)*1.25+(n.g-.5)*heat); g*=smoothstep(0.,.12,k)*(1.-smoothstep(.6,1.,k)); o=vec4(col,1.)*g*al; return; }
@@ -132,7 +132,7 @@ void main(){
   float T=heat*(1.-smoothstep(.05,.62,k)), CX=1.22, a=atan(vU.y,vU.x), ta=a/6.28318+.5, wob=(textureLod(uN,vec2(ta*2.,seed*.3+k*.35),3.).r-.55)*.22+(textureLod(uN,vec2(ta*5.,seed*.7+k*.5),2.).r-.55)*.1; wob*=smoothstep(.12,.7,r);
   float roll=t*.085*(1.-.55*k), L=lodOf(.62,px); vec2 E=vec2(1.7/px+.004,0.); float H[3]; vec4 n0=vec4(0.); float ps=0.;
   for(int i=0;i<3;i++){ vec2 u=vU+(i==1?E.xy:i==2?E.yx:vec2(0.)); float q=length(u)*CX-wob, aa=atan(u.y,u.x)/6.28318+.5; float x=(q-.6)/.4, tube=sqrt(max(0.,1.-x*x)); float ph=acos(clamp(x,-1.,1.))/3.14159;   // 0 outside, 1 at the inner side
-   float in0=smoothstep(.52,.1,q); vec4 na=textureLod(uN,vec2(aa*3.,ph*.62+roll+seed*.13),L),nb=textureLod(uN,vec2(aa*7.,ph*1.3+roll*2.1+seed*.29),L+1.),nc=textureLod(uN,u*.42+seed*.11+roll*.15,L);
+   float in0=smoothstep(.6,.24,q); vec4 na=textureLod(uN,vec2(aa*3.,ph*.62+roll+seed*.13),L),nb=textureLod(uN,vec2(aa*7.,ph*1.3+roll*2.1+seed*.29),L+1.),nc=textureLod(uN,u*.42+seed*.11+roll*.15,L);
    float f=mix(na.r*.62+nb.r*.38,nc.r,in0); H[i]=mix(tube,.58,in0)*.42+f*.27; if(i==0){ n0=vec4(f,na.g,nc.r,na.a); ps=ph; } }
   float q=r*CX-wob, edge=1.-smoothstep(.93,1.02,q), er=smoothstep(.42,1.,k); float a1=edge*smoothstep(er*1.1-.35,er*1.1,n0.x*.45+textureLod(uN,vU*.31+seed*.4+k*.12,1.).g*.62+(1.-q)*.12)*(1.-smoothstep(.86,1.,k))*al;
   if(a1<.004&&T<.01) discard;
@@ -219,6 +219,7 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
     let any = flashA > 0.004; F.live = 0;
     for (const L of LAY) if (L.end > tNow) { while (L.tail !== L.head && L.d[L.tail * N + 2] + L.d[L.tail * N + 3] <= tNow) L.tail = L.tail + 1 === L.n ? 0 : L.tail + 1; F.live += (L.head - L.tail + L.n) % L.n; any = true; } else { L.tail = L.head; L.a = -1; L.wrap = false; }
     if (!any) { if (!empty) { empty = true; cv.hidden = true; } F.stats.idle++; T0 = now; tNow = 0; for (const L of LAY) L.end = 0; return; }
+    if (F.skip) return;   // (test/steamfx.js: only the last picture of a stretch of time is drawn)
     const v = view, full = v.cv.width * v.cv.height, sc = Math.min(1, Math.sqrt(2.4e6 / full)), w = Math.max(1, Math.round(v.cv.width * sc)), h = Math.max(1, Math.round(v.cv.height * sc));
     if (empty) { empty = false; cv.hidden = false; }
     if (tw !== w || th !== h) { tw = cv.width = w; th = cv.height = h; }
@@ -262,11 +263,11 @@ float H(vec2 p){ float r=length(p),q=R0(p),x=r/q,h; float ray=ang(p,3.,.13)*.6+a
 void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.); return; } float e=uP.w*1.5,h=H(p),q=R0(p),x=r/q; vec3 no=normalize(vec3(-(H(p+vec2(e,0.))-h)/e,-(H(p+vec2(0.,e))-h)/e,1.05));
  float li=clamp(dot(no,normalize(vec3(-.6,-.6,.55))),0.,1.); float ray=smoothstep(.42,.78,ang(p,4.,.13)*.55+ang(p,13.,.47)*.55), fn=n1(p*2.3+uP.x),ln=n1(p*.5+uP.x*3.);
  vec4 rg=textureLod(uN,p*.7+uP.x*1.7,0.); float crack=smoothstep(.86,.97,rg.a)*smoothstep(3.1,1.2,x)*smoothstep(.9,1.2,x);
- float burnt=uP.y>.5?smoothstep(.98,.1,r+(ln-.5)*.55):smoothstep(2.5,.4,x+(ln-.5)*1.5); vec3 soil=mix(vec3(.36,.27,.18),vec3(.52,.42,.3),fn*.8), ash=mix(vec3(.07,.06,.05),vec3(.24,.21,.185),fn);
+ float burnt=uP.y>.5?smoothstep(.98,.1,r+(ln-.5)*.55):smoothstep(2.9,1.1,x+(ln-.5)*1.5); vec3 soil=mix(vec3(.36,.27,.18),vec3(.52,.42,.3),fn*.8), ash=mix(vec3(.07,.06,.05),vec3(.24,.21,.185),fn);
  vec3 c=mix(soil,ash,clamp(burnt*(.75+.4*(1.-ray)),0.,1.)); if(x<1.) c=mix(c,mix(vec3(.13,.095,.065),vec3(.36,.27,.185),n1(p*4.1+uP.x)*.5+fn*.6),smoothstep(1.12,.8,x)*.92); c=mix(c,vec3(.045,.04,.037),smoothstep(.85,.1,x+(ln-.5)*.7)*.7); c=mix(c,mix(vec3(.4,.31,.21),vec3(.66,.53,.38),fn),exp(-pow((x-1.1)/.2,2.))*(uP.y>.5?.35:.7));
  if(uP.y>.5){ float gl=smoothstep(.34,.1,r); c=mix(c,vec3(.13,.17,.13)*(.6+.8*fn),gl*.75); }
  c*=(.5+1.2*li)*mix(.72,1.,smoothstep(.0,.9,x)); if(uP.y>.5) c+=vec3(.55,.62,.5)*pow(clamp(dot(no,normalize(vec3(-.35,-.35,.85))),0.,1.),36.)*smoothstep(.34,.1,r)*.5; c*=1.-.75*crack;
- float al=uP.y>.5?smoothstep(1.,.35,r+(ray-.5)*.42+(fn-.5)*.3)*.9:max(smoothstep(1.45,1.15,x),max(smoothstep(2.5,1.1,x+(ln-.5)*.9)*.82,ray*smoothstep(.99,.45,r)*.72*(.6+.7*fn))); al=max(al,crack*.8); al*=smoothstep(1.,.86,r);
+ float al=uP.y>.5?smoothstep(1.,.35,r+(ray-.5)*.42+(fn-.5)*.3)*.9:max(smoothstep(1.45,1.15,x),max(smoothstep(2.9,1.,x+(ln-.5)*1.3)*.86,ray*smoothstep(.99,.45,r)*.72*(.6+.7*fn))); al=max(al,crack*.8); al*=smoothstep(1.,.86,r);
  if(uP.y>1.5){ al=smoothstep(.95,.2,r+(ln-.5)*.9+(fn-.5)*.35)*.86; c=ash*(.7+.6*li); }
  o=vec4(c*al,al); }`;
   function decals() {   // the craters, made once on the graphics card: 0 to 4 bowls, 5 and 6 of atom bombs, 7 and 8 only burnt; each also small

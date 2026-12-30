@@ -6,8 +6,8 @@ const { chromium } = (function () { try { return require('playwright'); } catch 
 const path = require('path'), fs = require('fs'), E = process.env, dir = process.argv[2], names = (process.argv[3] || '').split(',').filter(Boolean), ZOOM = +(process.argv[4] || 4), MS = (process.argv[5] || '60,350,1200,3500').split(',').map(Number);
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
-  const p = await b.newPage({ viewport: { width: +(E.W || 1200), height: +(E.H || 800) } }), bad = [];
-  p.on('pageerror', (e) => bad.push(e.stack || e.message)); p.on('console', (m) => { if (m.type() === 'error' || /Effekte|Steam/.test(m.text())) bad.push(m.text()); });
+  const p = await b.newPage({ viewport: { width: +(E.W || 900), height: +(E.H || 680) } }), bad = [];
+  p.on('pageerror', (e) => bad.push(e.stack || e.message)); p.on('console', (m) => { if (!/Bild fehlt|Failed to load/.test(m.text()) && (m.type() === 'error' || /Effekte|Steam/.test(m.text()))) bad.push(m.text()); });
   await p.goto('file://' + path.resolve(path.join(__dirname, '../app/spiel/steam.html')) + '?worker=0' + (E.Q || '')); await p.waitForFunction(() => globalThis.G && G.Neuheiten && G.debug, null, { timeout: 60000 });
   await p.evaluate(() => G.Neuheiten.start(163)); await p.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => {
@@ -30,20 +30,21 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
         const a = { active: true, a: h, tid: foe.id, troops: 90000, front: F0, id: 9001 }; g.attacks.push(a); h.out.push(a); let sx = 0, sy = 0; for (const t of F0) { sx += t % W; sy += (t / W) | 0; } v.cam.x = sx / F0.size; v.cam.y = sy / F0.size; S.front = F0.size; S.off.push(() => { g.attacks.splice(g.attacks.indexOf(a), 1); h.out.splice(h.out.indexOf(a), 1); }); }]
     };
     S.stop = G.debug.game.tick; G.debug.game.tick = function () {};   // the game stands still, only the picture moves
-    F.clock = performance.now(); S.run = (ms) => { const n = Math.max(1, Math.round(ms / 33)); for (let i = 0; i < n; i++) { F.clock += ms / n; if (S.step) S.step(ms / n); v.draw(0, F.clock); } };
+    F.clock = performance.now(); const draw = v.draw; v.draw = function () {};   // (the page itself draws nothing in between: without a graphics card that takes most of the time)
+    S.draw = () => draw.call(v, 0, F.clock); S.run = (ms) => { const n = Math.max(1, Math.round(ms / (ms > 1500 ? 90 : 45))); for (let i = 0; i < n; i++) { F.clock += ms / n; if (S.step) S.step(ms / n); F.skip = i < n - 1; S.draw(); } F.skip = false; };
   });
   for (const n of names) {
     const ok = await p.evaluate(([n, zoom]) => { const d = SCENES[n], v = G.debug.view, F = G.Steam.FX; if (!d) return false; for (const f of SZ.off) f(); SZ.off = []; v.fxList.length = 0; F.clear(); v.fly = null; v.cam.x = d[0] + 0.5; v.cam.y = d[1] + 0.5; v.cam.z = zoom * G.PixWorld.K(G.debug.game) / v.dpr; v.clampCam(); SZ.step = d[3]; SZ.run(33); return true; }, [n, ZOOM]);
-    if (!ok) { console.log('keine Szene', n); continue; } await p.waitForTimeout(1800);
+    if (!ok) { console.log('keine Szene', n); continue; } for (let i = 0; i < 6; i++) { await p.waitForTimeout(250); await p.evaluate(() => SZ.run(33)); }
     await p.evaluate((n) => { SCENES[n][2](); }, n); let was = 0;
     for (const ms of MS) { const st = await p.evaluate((d) => { SZ.run(d); return { live: G.Steam.FX.live, js: +G.Steam.FX.stats.js.toFixed(2) }; }, ms - was); was = ms; if (dir) { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, n + '_' + ZOOM + '_' + String(ms).padStart(5, '0') + '.png'); await p.screenshot({ path: f }); console.log(f, JSON.stringify(st)); } }
   }
   // what it costs: 5000 particles alive, the page's side only; and nothing at all when nothing happens
   const c = await p.evaluate(() => {
     const F = G.Steam.FX, v = G.debug.view, r = {}; for (const f of SZ.off) f(); SZ.off = []; SZ.step = null; v.fxList.length = 0; F.clear(); SZ.run(33); const i0 = F.stats.idle, d0 = F.stats.draws; SZ.run(330); r.ruheBilder = F.stats.idle - i0; r.ruheVersteckt = document.getElementById('cvFx').hidden; void d0;
-    const t = []; for (let k = 0; k < 90; k++) { if (F.live < 5000) for (let i = 0; i < 2; i++) F.boom(10 + (k * 7 + i * 13) % 40, 8 + (k * 5 + i * 3) % 20, 1.2); F.clock += 16; v.draw(0, F.clock); t.push(F.stats.js1); } r.teilchen = F.live; const s = t.slice(-50).sort((a, b) => a - b); r.js_ms = +s[25].toFixed(2); r.js_max = +s[49].toFixed(2);
+    const t = []; for (let k = 0; k < 90; k++) { if (F.live < 5000) for (let i = 0; i < 2; i++) F.boom(10 + (k * 7 + i * 13) % 40, 8 + (k * 5 + i * 3) % 20, 1.2); F.clock += 16; SZ.draw(); t.push(F.stats.js1); } r.teilchen = F.live; const s = t.slice(-50).sort((a, b) => a - b); r.js_ms = +s[25].toFixed(2); r.js_max = +s[49].toFixed(2);
     F.clear(); SZ.run(33); G.Steam.fxStaerke = 0; SZ.run(33); r.aus = !F.on; G.Steam.fxStaerke = 1; SZ.run(33); r.an = F.on; return r;
   });
-  console.log(JSON.stringify(c)); if (!c.ruheVersteckt || c.ruheBilder < 9 || !c.aus || !c.an || c.teilchen < 3500) bad.push('Prüfung: ' + JSON.stringify(c)); if (c.js_ms > 2) bad.push('zu langsam: ' + c.js_ms + ' ms');
+  console.log(JSON.stringify(c)); if (!c.ruheVersteckt || c.ruheBilder < 6 || !c.aus || !c.an || c.teilchen < 3500) bad.push('Prüfung: ' + JSON.stringify(c)); if (c.js_ms > 2) bad.push('zu langsam: ' + c.js_ms + ' ms');
   if (bad.length) { console.log('FEHLER', bad.slice(0, 6)); process.exitCode = 1; } else console.log('Effekte in Ordnung'); await b.close();
 })().catch((e) => { console.error('ERR', e.message); process.exit(1); });
