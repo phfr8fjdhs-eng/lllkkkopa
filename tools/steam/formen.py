@@ -9,10 +9,10 @@ O = OWN + 128
 TAU = math.pi * 2
 
 # ---------------------------------------------------------------- surfaces
-def stoff(k, c, rough=.5, metal=0, var=.12, schmutz=.3, platten=None, fuge=.55, planken=0, rillen=0, emit=0, sc=.12, streif=0, bump=0, ton=0):
+def stoff(k, c, rough=.5, metal=0, var=.12, schmutz=.3, platten=None, fuge=.55, planken=0, rillen=0, emit=0, sc=.12, streif=0, bump=0, ton=0, tarn=()):
     """c: colour or the owner's. platten (l, b): plates with seams and slightly different tones; planken: width of planks along x;
-    rillen: ribs across x, so many units apart; streif: streaks of dirt along x; emit: glows."""
-    key = ('E', c, rough, metal, var, schmutz, platten, fuge, planken, rillen, emit, sc, streif, bump, ton)
+    tarn: camouflage, ((colour, scale, how much 0..1, seed), ...); rillen: ribs across x, so many units apart; streif: streaks of dirt along x; emit: glows."""
+    key = ('E', c, rough, metal, var, schmutz, platten, fuge, planken, rillen, emit, sc, streif, bump, ton, tarn)
     if key in k.mats: return k.mats[key]
     own = c >= OWN
     if own: g = max(.08, min(.95, .5 + (c - OWN - 128) / 128 * .45)); base = [g, g, g, 1]
@@ -32,6 +32,9 @@ def stoff(k, c, rough=.5, metal=0, var=.12, schmutz=.3, platten=None, fuge=.55, 
         r = n.new('ShaderNodeMapRange'); r.inputs[1].default_value = a; r.inputs[2].default_value = z; r.inputs[3].default_value = lo; r.inputs[4].default_value = hi; l.new(src, r.inputs[0]); return r.outputs[0]
     f = lambda q: [min(1, v * q) for v in base[:3]] + [1]
     a = mix(ramp(noise(sc, 5, .6), .32, .68), f(1 - var), f(1 + var))
+    for tc_, ts, wie, sa in tarn:     # soft-edged fields seen from above, the same through all parts
+        q = n.new('ShaderNodeMapping'); q.inputs['Location'].default_value = (sa * 7.3, sa * 3.1, 0); q.inputs['Scale'].default_value = (.75, 1.1, 0); l.new(tc.outputs['Object'], q.inputs[0]); t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = ts; t.inputs['Detail'].default_value = 1.2; t.inputs['Roughness'].default_value = .4; l.new(q.outputs[0], t.inputs['Vector']); e_ = .5 + (.5 - wie) * .42
+        a = mix(ramp(t.outputs[0], e_ - .006, e_ + .006), a, mix(ramp(noise(sc, 5, .6), .32, .68), [v * (1 - var) for v in lin(tc_)[:3]] + [1], [v * (1 + var) for v in lin(tc_)[:3]] + [1]))
     if platten or planken:
         t = n.new('ShaderNodeTexBrick'); p = platten or (planken * 9, planken); t.offset = .5; t.inputs['Scale'].default_value = 1; t.inputs['Brick Width'].default_value = p[0]; t.inputs['Row Height'].default_value = p[1]; t.inputs['Mortar Size'].default_value = .07 if platten else .06; t.inputs['Mortar Smooth'].default_value = .4
         d = ton or (.09 if platten else .16); t.inputs['Color1'].default_value = (1 - d, 1 - d, 1 - d, 1); t.inputs['Color2'].default_value = (1, 1, 1, 1); t.inputs['Mortar'].default_value = (1 - fuge,) * 3 + (1,)
@@ -126,7 +129,7 @@ def _baum(k):
         if o.type != 'MESH' or o.get('marke'): continue
         b = len(V); V += [o.matrix_world @ v.co for v in o.data.vertices]; F += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
     k.bvh = (BVHTree.FromPolygons(V, F) if F else None, n); return k.bvh[0]
-def marke(k, pts, m, fein=1.2, hoch=.04):
+def marke(k, pts, m, fein=.6, hoch=.07):
     """A flat patch (outline [(x, y), ...]) painted on whatever lies below it."""
     T = _baum(k)
     if not T: return
@@ -164,7 +167,7 @@ def marke(k, pts, m, fein=1.2, hoch=.04):
     me = bpy.data.meshes.new('marke'); bm.to_mesh(me); bm.free(); me.materials.append(m)
     for f in me.polygons: f.use_smooth = True
     n = k.bvh; o = k.setze(me); o['marke'] = 1; k.bvh = (n[0], len(k.col.objects)); return o
-def strich(k, pts, w, m, fein=1.2, **o):                        # a painted line along points
+def strich(k, pts, w, m, fein=.8, **o):                        # a painted line along points
     for (a, b), (c, d) in zip(pts, pts[1:]):
         l = math.hypot(c - a, d - b) or 1; x, y = -(d - b) / l * w / 2, (c - a) / l * w / 2; marke(k, [(a + x, b + y), (c + x, d + y), (c - x, d - y), (a - x, b - y)], m, fein, **o)
 def reifen(k, x, y, r0, r1, m, a0=0, a1=TAU, n=40):              # a painted ring

@@ -216,8 +216,8 @@ def boote(k, x, y, z, n=3, l=4.4):  # ship's boats of old: clinker built, thwart
 def ankerketten(k, x0, x1, z, b=1):
     for s in (-1, 1): k.rohr([(x0, s * b, z + .2), (x1, s * b * .6, z + .2)], .2, dunkel(k, 0x1e2226)); zyl(k, x0, s * b, .75, z, z + 1, stahl(k), 16); zyl(k, x0 - 2, s * b * 1.6, .4, z, z + .6, stahl(k), 12)
 def war1(k):                       # Iowa
-    H = 4; L, B, F = 122, 8.4, F_IOWA; rumpf(k, L, B, F, H); holzdeck(k, L, B, F, -46, 46, H); ankerketten(k, 47, 56, H); wellenbrecher(k, 44, 3.4, H); landeplatz(k, -52.6, 9.4, 3.6, H)
-    barbette(k, 25.6, 3.6, H, 6.6); barbette(k, 36, 3.6, H, 4.4); barbette(k, -36, 3.6, H, 4.4); stufe(k, -27.4, 20.4, 6.6, H, 6.6, haus(k), 2.4, 2); block(k, -21.6, 18, 5, 6.6, 9.4, haus(k, HELL), 2, 1.4)
+    H = 4; L, B, F = 122, 8.4, F_IOWA; rumpf(k, L, B, F, H); holzdeck(k, L, B, F, -46, 46, H); ankerketten(k, 47, 56, H); wellenbrecher(k, 44, 1.9, H); landeplatz(k, -52.6, 9.4, 3.6, H)
+    barbette(k, 25.6, 3.6, H, 6.6); barbette(k, 36, 2.7, H, 4.4); barbette(k, -36, 3.6, H, 4.4); stufe(k, -27.4, 20.4, 6.6, H, 6.6, haus(k), 2.4, 2); block(k, -21.6, 18, 5, 6.6, 9.4, haus(k, HELL), 2, 1.4)
     for s in (-1, 1):
         for x in (-17, -9.6, 3, 10.6): mittel(k, x, s * 6.3, 6.6 if abs(x) > 5 else 6.6, s * 1.35, .85)
         for x, y in ((-23.6, 5), (-31, 5.6), (18.6, 3.6), (31.4, 2.9), (-42, 4.2), (-5.6, 6.6), (6.8, 6.6)): flak(k, x, s * y, H if abs(x) > 28 else 6.6, s * 1.2, .8)
@@ -329,7 +329,7 @@ def traeger(k, m):                 # m: 0 Midway, 1 Nimitz, 2 Ford
     P = form(142, 8.6, F, 1); 
     for s in (-1, 1): k.prisma([(66, s * 5), (48, s * 8.4), (38, s * 12), (-38, s * 12.6), (-60, s * 11), (-68, s * 8), (-68, 0), (66, 0)], 4.6, Z - 1.6, s_, .1)   # the hull widens under the deck
     innen = rein(D, .75); k.prisma(D, Z - 1, Z - .12, eigen(k), .1); fl = stoff(k, c, rough=.92, var=.14, schmutz=.4, platten=(10, 5) if m else None, planken=0 if m else 1.1, fuge=.35, streif=.35, ton=.1); k.prisma(innen, Z - .3, Z, fl, .06)
-    for x, y in ((60, -9.4), (-66, -11.9), (-64, 13.1), (54, 10.4)): kasten(k, x, y, 5, 4, Z - 2.4, Z - 1.2, haus(k)); k.bei(x, y + (-.7 if y < 0 else .7), 0, lambda: mass(k, .7, lambda: ciws(k, 0, 0, 0, 1.6 if y > 0 else -1.6)), Z - 1.2)
+    for x, y in ((60, -8.9), (-65, -12.3), (-63, 13.6), (54, 9.9)): k.prisma([(x - 4.4, y * .82), (x + 4.4, y * .82), (x + 2.4, y + math.copysign(1.9, y)), (x - 2.4, y + math.copysign(1.9, y))], Z - 4, Z - 1.3, s_, .1); kasten(k, x, y, 4.6, 3.4, Z - 2.4, Z - 1.2, haus(k)); k.bei(x, y + (-.7 if y < 0 else .7), 0, lambda: mass(k, .7, lambda: ciws(k, 0, 0, 0, 1.6 if y > 0 else -1.6)), Z - 1.2)
     lifts = (((27, 1), (-34, 1), (-30, -1)), ((33, 1), (15, 1), (-39, 1), (-43, -1)), ((24, 1), (2, 1), (-46, -1)))[m]; hub = stoff(k, tone(c, .13), rough=.9, var=.1, schmutz=.35, platten=(5, 3.2), fuge=.3)
     for x, s in lifts: y0, y1 = (8.8, 15.6) if s > 0 else (-20.4, -13.4); kasten(k, x, (y0 + y1) / 2, 10.6, y1 - y0, Z - 1, Z + .04, hub, .06); [k.box(a, y0, .28, y1 - y0, Z, Z + .07, gelb, 0) for a in (x - 5.3, x + 5.02)]; [k.box(x - 5.3, b, 10.6, .28, Z, Z + .07, gelb, 0) for b in (y0, y1 - .28)]
     def T(x, y): a = -.158; return (-27 + x * math.cos(a) - y * math.sin(a), -6.2 + x * math.sin(a) + y * math.cos(a))
@@ -425,7 +425,7 @@ def trade2(k):
 def tanker(l, b, seite, n):
     def f(k):
         H = 5; h = l / 2; x0, x1 = -h + l * .24, h - 8; frachtrumpf(k, l, b, seite, 0x6e2f22); rot = stoff(k, 0x5c261b, rough=.7); r_ = stoff(k, 0xb9a48f, rough=.5, schmutz=.35); gr = stoff(k, 0x8d9488, rough=.5)
-        for i in range(n + 1): kasten(k, x0 + (x1 - x0) * i / n, 0, .5, 2 * b - 3.4, H, H + .4, rot, 0)
+        for i in range(n): kasten(k, x0 + (x1 - x0) * i / n, 0, .5, 2 * b - 3.4, H, H + .4, rot, 0)
         for y, m, z in ((-1.7, r_, .9), (-.9, gr, .9), (0, r_, 1.1), (.9, stoff(k, 0xa9782e, rough=.5), .9), (1.7, r_, .9)): k.rohr([(x0 - 2, y, H + z), (x1, y, H + z)], .3, m)
         for i in range(round((x1 - x0) / 4)): kasten(k, x0 + 2 + i * 4, 0, .4, 4.6, H, H + .8, rot, 0)
         k.box(x0, 2.5, x1 - x0, 1, H + 1.4, H + 1.6, stoff(k, 0x757c80, rillen=.5), 0); xm = x0 + (x1 - x0) * .48     # the catwalk, the manifold across
@@ -434,7 +434,7 @@ def tanker(l, b, seite, n):
             xx = x0 + (x1 - x0) * (i + .5) / n
             for s in (-1, 1): zyl(k, xx, s * b * .56, .8, H, H + .7, stoff(k, 0x9a8f80), 18); zyl(k, xx - 1.6, s * b * .56, .3, H, H + 2, weiss(k), 8); k.rohr([(xx, s * 1.8, H + .7), (xx, s * b * .5, H + .7)], .2, r_)
         for s in (-1, 1): g = stoff(k, 0xc9962c, rough=.6); zyl(k, xm - 4, s * b * .34, .9, H, H + 5, g, 16); stab(k, (xm - 4, s * b * .34, H + 5), (xm - 4 + l * .1, s * b * .42, H + 5.8), .34, g)
-        landeplatz(k, x0 + (x1 - x0) * .8, 7, 3.4, H, False) if l > 90 else None; wohnhaus(k, -h + l * .155, l * .1, 2 * b - 1.6, H, h=10); winde(k, h - 9.4, H, 3); kram(k, -h + 2.4, -h + 5, -b * .5, b * .5, H, 5, 3)
+        wohnhaus(k, -h + l * .155, l * .1, 2 * b - 1.6, H, h=10); winde(k, h - 9.4, H, 3); kram(k, -h + 2.4, -h + 5, -b * .5, b * .5, H, 5, 3)
     return f
 def boot(k):                       # the landing craft with its load
     H = 3.2; A = [(23, -6.4), (21.4, -8.2), (-19, -8.6), (-22.4, -7), (-23, -4), (-23, 4), (-22.4, 7), (-19, 8.6), (21.4, 8.2), (23, 6.4)]; f = lambda d: [(x - d if x > 0 else x + d, y - math.copysign(d, y)) for x, y in A]; s_ = rumpfstoff(k, 0x66717a)
@@ -452,7 +452,7 @@ def fitjagd(k):
     zyl(k, 0, 0, 8.8, 0, .4, deck(k), 48); reifen(k, 0, 0, 7.6, 8.2, weiss(k)); scheibe(k, 0, 0, 7.2, eigen(k, -20), 40); L.heli(k)
 def fitland(k):
     for s in (-1, 1): k.bei(0, s * 4.1, 0, lambda: (kasten(k, 0, 0, 14, 6, 0, 3, haus(k, 0x59654a)), [kasten(k, -.4, q, 12, 2.2, 3, 4.6, stoff(k, 0x6d7a56, rough=.6, rillen=2.4), .3) for q in (-1.45, 1.45)], [zyl(k, 5.9, q, .8, 3, 4.4, dunkel(k), 16) for q in (-1.45, 1.45)], k.box(-5, -2.9, 1.2, 5.8, 4.58, 4.66, eigen(k), 0)))
-def fitlaser(k): zyl(k, 0, 0, 5.2, 0, .8, haus(k), 32); zyl(k, 0, 0, 3.6, .8, 3, haus(k, HELL), 28); dom(k, 0, 0, 3.4, 2.4, haus(k, 0xaab2b8), .2); k.rohr([(1.4, 0, 6), (6, 0, 6)], 1.5, haus(k, 0x48515a)); k.rohr([(6, 0, 6), (6.3, 0, 6)], 1.1, stoff(k, 0xff5030, emit=3, schmutz=0)); marke(k, [(-2.6, -1), (-.8, -1.4), (-.8, 1.4), (-2.6, 1)], eigen(k))
+def fitlaser(k): zyl(k, 0, 0, 5.2, 0, .8, haus(k), 32); zyl(k, 0, 0, 3.6, .8, 3, haus(k, HELL), 28); dom(k, 0, 0, 3.4, 2.4, haus(k, 0xaab2b8), .2); k.rohr([(1.4, 0, 6), (6, 0, 6)], 1.5, haus(k, 0x48515a)); k.rohr([(6, 0, 6), (6.3, 0, 6)], 1.1, stoff(k, 0xff5030, emit=3, schmutz=0)); marke(k, [(-5, -1.5), (-3.8, -2), (-3.8, 2), (-5, 1.5)], eigen(k))
 def balken(k): m = weiss(k); k.box(-.7, -5, 1.4, 10, 5, 5.7, m, .15); k.box(-1.3, -4.8, .6, 9.6, 5.1, 5.6, stahl(k, 0x4f585f), .05); zyl(k, -.6, 0, .9, 4.4, 5.2, stahl(k), 16)
 def schlepp(k):                    # a harbour tug
     H = 2; F = [[0, 0], [.05, .45], [.15, .8], [.3, 1], [.8, 1], [.95, .85], [1, .7]]; rumpf(k, 16, 3.2, F, H, stoff(k, 0x6e3022, rough=.8), stoff(k, 0x1f2429)); k.rohr([(x, y, H) for x, y in form(16, 3.1, F, 0)], .3, dunkel(k), True); bruecke(k, -1.6, 4.4, 1.9, H, H + 3.6, .9, weiss(k), weiss(k)); schornstein(k, -3, H, H + 2.4) if False else k.bei(-2.6, 0, 0, lambda: [zyl(k, 0, s * 1.2, .5, H, H + 3, eigen(k), 12) for s in (-1, 1)]); zyl(k, -5, 0, .8, H, H + .9, stahl(k), 14); mast(k, 1, H + 3.4, H + 7, 1)

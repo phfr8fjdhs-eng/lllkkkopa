@@ -36,7 +36,7 @@ def panzer(k, c=GRUEN, turm=False): # 16 long as the painter's; the turret by it
     if turm: turmpz(k, c)
 def turmpz(k, c=GRUENH):
     m = matt(k, c); d = matt(k, tone(c, -.25)); P = [(3, -1.5), (.8, -2.7), (-3.4, -2.4), (-4.4, -1.8), (-4.4, 1.8), (-3.4, 2.4), (.8, 2.7), (3, 1.5)]; schraeg(k, P, [(x * .82 - .3, y * .82) for x, y in P], 3, 5, m, .14); k.rohr([(2, 0, 4), (3.6, 0, 4.1)], .7, d); k.rohr([(3.4, 0, 4.1), (11, 0, 4.4)], .36, matt(k, 0x3f4538)); k.rohr([(6.4, 0, 4.2), (7.4, 0, 4.25)], .52, d); k.rohr([(10.5, 0, 4.38), (11.2, 0, 4.4)], .46, dunkel(k))
-    zyl(k, -1.2, 1.1, .85, 5, 5.5, d, 18); zyl(k, -1.2, 1.1, .5, 5.5, 5.6, dunkel(k), 14); zyl(k, -1, -1.1, .65, 5, 5.3, d, 16); kasten(k, -3.8, 0, .9, 3.4, 4.2, 5, d); marke(k, [(-3, -.8), (-2, -1.6), (-.4, -.35), (-.4, .35), (-2, .4), (-3, .4)], eigen(k)); k.rohr([(-1, 1.4, 5.9), (1, 1.4, 5.9)], .12, dunkel(k)); [zyl(k, 1.2, s * 1.5, .3, 4.6, 5.2, dunkel(k), 10) for s in (-1, 1)]; stab(k, (-3.4, -1.6, 5), (-4.2, -1.6, 9), .06, dunkel(k))
+    zyl(k, -1.2, 1.1, .85, 5, 5.5, d, 18); zyl(k, -1.2, 1.1, .5, 5.5, 5.6, dunkel(k), 14); zyl(k, -1, -1.1, .65, 5, 5.3, d, 16); kasten(k, -3.8, 0, .9, 3.4, 4.2, 5, d); marke(k, [(-3.3, -1.7), (-2.15, -1.9), (-2.15, 1.9), (-3.3, 1.7)], eigen(k)); k.rohr([(-1, 1.4, 5.9), (1, 1.4, 5.9)], .12, dunkel(k)); [zyl(k, 1.2, s * 1.5, .3, 4.6, 5.2, dunkel(k), 10) for s in (-1, 1)]; stab(k, (-3.4, -1.6, 5), (-4.2, -1.6, 9), .06, dunkel(k))
 def werfer(k, n, s, c=GRUEN):      # a flak launcher on its trailer, 20 long
     def f():
         m = matt(k, c); d = matt(k, tone(c, -.3)); [stab(k, (e, 0, 1), (e + (-2 if e < 0 else 2), q * 6, .4), .5, d) for q in (-1, 1) for e in (-6, 5)]; [zyl(k, e + (-2 if e < 0 else 2), q * 6, .9, 0, .4, d, 14) for q in (-1, 1) for e in (-6, 5)]
@@ -98,7 +98,7 @@ def dazu(name, fn, l, **o): EINHEITEN[name] = dict(fn=fn, l=l, **o)
 W, ROT, GELB = 0xdcdedb, 0xa8241a, 0xd09c2a
 for n, c in (('car0', W), ('car1', ROT), ('car2', OWN + 128), ('car3', GELB)): dazu(n, (lambda c: lambda k: pkw(k, c))(c), 9, n=16)
 dazu('police', lambda k: (pkw(k, 0x20407c), kasten(k, -.4, 0, .5, 1.5, 1.6, 1.85, stoff(k, 0x3a8cff, emit=1.5, schmutz=0), 0), k.box(-2.3, -.9, .7, 1.8, 1.05, 1.1, lack(k, W), 0)), 10, n=16)
-dazu('bus', lambda k: (raeder(k, (-3, 3), 1.75, .6, .5), k.box(-5, -1.75, 10, 3.5, .5, 3.2, stoff(k, OWN + 128, rough=.35), .25), k.box(4.5, -1.55, .55, 3.1, 1.6, 2.9, glas(k), .05), k.box(-4.2, -.9, 2.6, 1.8, 3.2, 3.6, lack(k, W), .15), k.box(1, -.8, 1.8, 1.6, 3.2, 3.4, lack(k, W), .1)), 13, n=16)
+dazu('bus', lambda k: (raeder(k, (-3, 3), 1.75, .6, .5), k.box(-5, -1.75, 10, 3.5, .5, 3.2, stoff(k, OWN + 128, rough=.35), .25), k.box(4.5, -1.55, .55, 3.1, 1.6, 2.9, glas(k), .05), k.box(-4.2, -.9, 2.6, 1.8, 3.2, 3.6, lack(k, W), .15), k.box(1, -.8, 1.8, 1.6, 3.2, 3.4, lack(k, W), .1), [k.box(-4.6, s * 1.52 - .1, 9, .2, 3.2, 3.26, lack(k, W), 0) for s in (-1, 1)], [k.box(-4.4, s * 1.72 - .06, 8.6, .12, 1.7, 2.8, glas(k), 0) for s in (-1, 1)]), 13, n=16)
 dazu('truck', lambda k: lkw(k, 12, GRUEN, plane=True), 16, n=16); dazu('fuel', lambda k: tankwagen(k, 10, 0xd8b23c, GELB), 14, n=16); dazu('van', lambda k: lkw(k, 9, W), 12, n=16); dazu('fire', feuerwehr, 17, n=16); dazu('ambul', ambulanz, 14, n=16)
 dazu('plough', lambda k: (lkw(k, 12, 0xc4561f), k.mesh('pf', [(6.4, -3, .3), (7.6, 2.4, .3), (7.1, 2.5, 1.9), (5.9, -2.9, 1.9)], [(0, 1, 2, 3)], stoff(k, GELB))), 18, n=16)
 dazu('tanker', lambda k: tankwagen(k, 14, 0xb9c1c8, 0x4b545c), 18, n=16); dazu('steel', lambda k: lkw(k, 16, 0x24344c, last=lambda a, b: (k.box(a, -1.7, b - a, 3.4, 1, 1.3, dunkel(k), 0), [k.box(a + .2, -1.5 + i * .62, b - a - .4, .5, 1.3, 2.1, stoff(k, 0x8d979f, metal=.6, rough=.35), .06) for i in range(5)], [k.box(a + (b - a) * q, -1.75, .3, 3.5, 1.2, 2.25, dunkel(k), 0) for q in (.2, .75)])), 20, n=16)
@@ -117,12 +117,3 @@ for i in range(11): dazu(f'tel/{i / 10:g}', (lambda u: lambda k: tel(k, u))(i / 
 def t_car(k, x, y, ang, c): anfang(k); k.bei(x, y, ang, lambda: pkw(k, c))
 @teil('truck')
 def t_truck(k, x, y, ang, c, len=None, *a): anfang(k); k.bei(x, y, ang, lambda: lkw(k, len or 10, tone(c, -.12) if c < OWN else c, 0xd4d6d2, plane=(c in (0x7f8d4a, 0x5b6838, 0x9dab63))))
-@teil('tankV')
-def t_tank(k, x, y, ang, s, col=None, tur=None, gun=None, *a):
-    anfang(k); c = tone(col, -.2) if col and col < OWN else col or GRUEN; k.bei(x, y, ang, lambda: mass(k, s / 16, lambda: (panzer(k, c), k.bei(-.5, 0, tur, lambda: turmpz(k, tone(c, .1))) if tur is not None else None)))
-@teil('launcher')
-def t_launcher(k, x, y, ang, s, n, col=None, *a): anfang(k); k.bei(x, y, ang, lambda: werfer(k, n, s, tone(col, -.2) if col else GRUEN))
-@teil('flatRadar')
-def t_flat(k, x, y, ang, s, col=None, *a): anfang(k); k.bei(x, y, ang, lambda: flachradar(k, s, tone(col, -.2) if col else GRUEN))
-@teil('tel')
-def t_tel(k, x, y, ang, s, up=None, col=None, *a): anfang(k); k.bei(x, y, ang, lambda: mass(k, s / 25, lambda: tel(k, up if up and up < 5 else 0)))
