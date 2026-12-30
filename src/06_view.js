@@ -5561,12 +5561,16 @@
   function farCars(ctx, geo, n, dir, s, K, p, cargo, us, dpr, ox, oy) {
     const T = geo.T || 1, per = (n - 1) / T, st = dir > 0 ? 0 : n - 1;
     let at = 0, any = false;
-    const TLEN = RL ? G.Schiene.CARS : TLEN0, gap = RL ? G.Schiene.GAP : 1;
-    for (let k = 0; k < 4; k++) {
+    const TLEN = RL ? G.Schiene.CARS : TLEN0, gap = RL ? G.Schiene.GAP : 1, NC = RL && G.Steam ? TLEN.length : 4; while (TPOS.length < NC) TPOS.push({ x: 0, y: 0, d: 0 });
+    for (let k = 0; k < NC; k++) {
       if (k) at += TLEN[k - 1] / 2 + gap + TLEN[k] / 2;
       const a0 = s - at, f = st + dir * a0 * per, fc = within(f, 0, n - 1);
       railAt(geo, fc, RP);
       if (f !== fc) { const ex = (f - fc) / per / K; RP.x += Math.cos(RP.a) * ex; RP.y += Math.sin(RP.a) * ex; }
+      else if (G.Steam) {   // it stands on its two bogies: smooth through every bend
+        const h = TLEN[k] * 0.33 * per, f1 = f + dir * h, f0 = f - dir * h;
+        if (f1 >= 0 && f1 <= n - 1 && f0 >= 0 && f0 <= n - 1) { railAt(geo, f0, RP); const x0 = RP.x, y0 = RP.y; railAt(geo, f1, RP); const a = Math.atan2(RP.y - y0, RP.x - x0); RP.x = (RP.x + x0) / 2; RP.y = (RP.y + y0) / 2; RP.a = dir < 0 ? a - Math.PI : a; }
+      }
       const a = RP.a + (dir < 0 ? Math.PI : 0), c = TPOS[k];
       c.d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; c.x = Math.round((RP.x + 0.5) * K - 0.5); c.y = Math.round((RP.y + 0.5) * K - 0.5); c.px = RP.x; c.py = RP.y; c.a = a;
       c.on = a0 > -TLEN[k] / 2 && a0 < T + TLEN[k] / 2;   // (wholly beyond an end: in the town, not drawn)
