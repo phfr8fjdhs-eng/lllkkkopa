@@ -14,6 +14,7 @@
   Z.has = function (name) { return VAR.has(name); };
   // the picture of a place: the best name that is in the pack (its land, its product, its side), its variant by the seed
   Z.nameOf = function (kind, s, o) {
+    if (kind === 'cloak') s = 0;   // (one picture for all levels)
     const seed = Math.abs(o.seed | 0), t = o.type | 0, tails = kind === 'port' ? ['d' + (o.dir | 0)] : kind === 'factory' && o.made ? ['m' + o.made, ''] : [''];
     const find = function (q, e) { for (const ty of t ? [t, 0] : [0]) { const n = kind + '/' + q + '/' + ty + (e ? '/' + e : ''), v = VAR.get(n); if (v) return n + '#' + seed % v; } return null; };
     for (const e of tails) {

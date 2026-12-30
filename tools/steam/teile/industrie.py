@@ -203,7 +203,7 @@ def feld(k, x, y, w, h, c0, c1):      # rows of a crop
         for i in range(q + 1): X = x + .3 + (w - .6) * i / q; a = R.uniform(.5, .78); v += [(X, Y - a, 0), (X, Y + R.uniform(-.2, .2), R.uniform(.7, 1.25)), (X, Y + a, 0)]
         f += [(o + 3 * i + e, o + 3 * i + e + 1, o + 3 * i + e + 4, o + 3 * i + e + 3) for i in range(q) for e in (0, 1)]
     k.mesh('feld', v, f, m, smooth=True)
-def glut(k): return k.mat('glut', 0xf04a0c, rough=.8, dirt=0x6b2008, dirtk=.45, emit=1)
+def glut(k): return k.mat('glut', 0xe03800, rough=.8, dirt=0x5a1804, dirtk=.6, emit=.35)
 def pier(k, x, y, w, h, wood):
     b = boden(k); b.fuss(P4(x, y, w, h), 3); 
     if wood:
@@ -354,7 +354,8 @@ def own_of(r):
 def platz(k, x, y, w, h, r, c):       # trodden ground with a soft rim
     b = boden(k); sl, a = b.maske(P4(x, y, w, h)); _, d = b.raster(sl, r); q = b.brock(d * a, sl, 5); from teile.boden import art_von
     if art_von(c, 30) == 'erde': col, z = b.erde(sl, st.echt(c))
-    else: col, z = b.beton(sl, 0, c=0x6e695e); col = col * (1 + (b.n('F', sl, 2) - .5) * .5)[..., None]; z = z + (b.n('F', sl, 2) - .5)
+    else: col, z = b.beton(sl, 0, c=0x5d584c); col = col * (1 + (b.n('F', sl, 2) - .5) * .5)[..., None]; z = z + (b.n('F', sl, 2) - .5)
+    q = q * (1 - .62 * glatt(.5, .68, b.n('H', sl, 33) * .7 + b.n('M', sl, 34) * .3))   # the land shows through where nobody walks
     b.lege(sl, q, col, 3, z); return True
 def ufer(k, x, yk):                   # the port: no dirt and grass on the water beyond the quay
     b = boden(k); alles = (slice(0, b.H), slice(0, b.W)); _, v = b.ort(alles); b.nass = (v < yk - 1).astype(np.float32); return True
