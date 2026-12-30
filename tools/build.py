@@ -72,7 +72,7 @@ def page(name, files, head="", title=None, ctry=None, pre_js="", out=None):
     assert "</script" not in sim and "</script" not in js
     html = html.replace("/*__SIM__*/", sim).replace("/*__JS__*/", js).replace("/*__MAPS__*/", json.dumps(maps, ensure_ascii=False, separators=(",", ":")))
     out = out or root / "build" / name
-    if STEAM: html = html.replace("<head>", "<head>\n<script src=\"paket/paket.js\"></script>", 1); assert "paket/paket.js" in html; out.parent.mkdir(parents=True, exist_ok=True)
+    if STEAM: html = html.replace("<head>", "<head>\n<script src=\"paket/paket.js\"></script>\n<script src=\"paket/boden.js\"></script>", 1); assert "paket/paket.js" in html; out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
     print("wrote", out, len(html.encode()), "bytes")
 page("index.html", FILES)
