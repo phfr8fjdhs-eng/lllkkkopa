@@ -201,15 +201,15 @@ void main() {
   vec2 cs = coast(f, n1, n2); float d = cs.x, dA = d * uK, aa = 0.75 / uZ, land = smoothstep(-aa, aa, d);
   vec2 fw = f + ((n1.gb - 0.5) * 9.0 + (n2.gb - 0.5) * 22.0) / uK;   // (edges between kinds of land run unevenly)
   vec4 t1 = at(uT1, fw), t2 = at(uT2, fw), t3 = at(uT3, f);
-  float te = t2.g * 80.0 - 40.0 + (n2.r - 0.5) * 3.0, el = t2.b * t2.b * 8850.0, ro = t2.a, yard = mk.g;
+  float te = t2.g * 80.0 - 40.0 + (n2.r - 0.5) * 3.0, el = t2.b * t2.b * 8850.0, ro = t2.a, yard = smoothstep(0.30, 0.72, mk.g + ((n1.r - 0.5) * 0.9 + (n2.g - 0.5) * 0.5) * mk.g * (1.0 - mk.g) * 3.0);
   vec2 rn = (t3.rg - 0.5) * 2.0; float fine = (n1.a - 0.5) * 0.5 + (n2.a - 0.5) * 0.9;
   // the ranges: worn valleys in two sizes, where the land is rough
-  vec3 berg = vec3(0.0); float bh = 0.5;
-  if (ro > 0.03 && land > 0.0) {
+  vec3 berg = vec3(0.0); float bh = 0.5, high = smoothstep(900.0, 3200.0, el);
+  float rb = max(ro, high * 0.55); if (rb > 0.03 && land > 0.0) {
     float p1 = 300.0, p2 = 82.0; vec4 g1 = textureLod(uNor, vec3(A / p1, 8), max(0.0, log2(uTx / p1 / zA))), g2 = textureLod(uNor, vec3(R(0.7) * A / p2, 8), max(0.0, log2(uTx / p2 / zA)));
-    berg.xy = (g1.rg - 0.5) * 2.0 * 0.85 + (g2.rg - 0.5) * 2.0 * R(0.7) * 0.5; bh = g1.b * 0.7 + g2.b * 0.3; berg *= smoothstep(0.03, 0.55, ro) * (1.0 - yard);
+    berg.xy = (g1.rg - 0.5) * 2.0 * 0.85 + (g2.rg - 0.5) * 2.0 * R(0.7) * 0.5; bh = g1.b * 0.7 + g2.b * 0.3; berg *= smoothstep(0.03, 0.55, rb) * (1.0 - yard);
   }
-  vec3 N0 = normalize(vec3(rn * 1.25 + berg.xy, 1.0)); float slope = 1.0 - N0.z, high = smoothstep(900.0, 3200.0, el);
+  vec3 N0 = normalize(vec3(rn * 1.25 + berg.xy, 1.0)); float slope = 1.0 - N0.z;
   // the kinds of ground: 0 meadow, 1 steppe, 2 sand, 3 soil, 4 wood, 5 rock, 6 scree, 7 snow
   float w[8]; for (int i = 0; i < 8; i++) w[i] = 0.0;
   float dry = clamp(smoothstep(10.0, 24.0, te) * 0.66 + 0.02 + fine * 0.85 + (n3.r - 0.5) * 0.75 - t2.r, 0.0, 1.0), cold = smoothstep(3.0, -5.0, te + fine * 4.0);
@@ -221,7 +221,7 @@ void main() {
   float shore = smoothstep(3.2 + n1.g * 5.0 + n2.g * 5.0, 0.8, dA) * (1.0 - cold * 0.7) * (1.0 - 0.8 * smoothstep(0.1, 0.3, ro)), bed = 1.0 - land;
   float left = 1.0;
   #define PUT(i, v) { float v_ = left * clamp(v, 0.0, 1.0); w[i] += v_; left -= v_; }
-  PUT(2, max(shore, bed)); PUT(7, snow); PUT(5, rock); PUT(6, scree); PUT(4, wood * (1.0 - uTree)); PUT(3, farm * 0.45 + wood * uTree * 0.5); PUT(2, sandy); PUT(6, cold * 0.35 * n1.a); PUT(1, dry * (1.0 - farm * 0.6) + yard * 0.6); PUT(0, 1.0);
+  PUT(2, max(shore, bed)); PUT(7, snow); PUT(5, rock); PUT(6, scree); PUT(4, wood * (1.0 - uTree)); PUT(3, farm * 0.45 + wood * uTree * 0.5); PUT(2, sandy); PUT(6, cold * 0.35 * n1.a); PUT(1, dry * (1.0 - farm * 0.6) + yard * (0.15 + 0.4 * n1.b)); PUT(0, 1.0);
   // read what is there, higher points of a ground stand out between the points of the other
   vec3 col[8]; vec2 nr[8]; float hh[8], mx = 0.0;
   for (int i = 0; i < 8; i++) { col[i] = vec3(0.0); nr[i] = vec2(0.0); hh[i] = 0.0; if (w[i] < 0.02) continue; float per = i == 4 ? 104.0 : i == 5 ? 88.0 : i == 6 ? 52.0 : i == 2 ? 70.0 : 58.0; vec4 m = mat(i, A, per, nr[i]); col[i] = m.rgb * m.rgb; hh[i] = w[i] + m.a * 0.45 * min(1.0, w[i] * 4.0); mx = max(mx, hh[i]); }
@@ -240,7 +240,7 @@ void main() {
     vec3 fc = pq * (0.66 + 0.34 * lum) * (1.0 + rows * 0.13); fc = mix(fc, vec3(0.075, 0.105, 0.035), pc.a * 0.75 * pfade); c = mix(c, mix(vec3(0.27, 0.27, 0.105), fc, pfade), farm * 0.9); nn.x += rows * 0.12 * farm;
   }
   c *= 1.0 + (n2.b - 0.5) * 0.34 + (n3.b - 0.5) * 0.3 + (n1.b - 0.5) * 0.14;
-  c = mix(c, c * vec3(1.12, 1.04, 0.92) + 0.012, yard * 0.55);
+  c = mix(c, c * vec3(1.06, 1.02, 0.94) + 0.006, yard * 0.5);
   // banks of the rivers: green, then dark wet earth at the water
   float bank = smoothstep(0.05, 0.4, mk.r) * land; c = mix(c, c * mix(vec3(0.66, 0.86, 0.5), vec3(1.05, 0.98, 0.85), max(sandy, snow) * 0.8), bank * 0.75); c = mix(c, c * 0.55, smoothstep(0.42, 0.56, mk.r) * land);
   float wet = smoothstep(1.7, 0.1, dA + n1.g * 0.6) * land; c *= 1.0 - wet * 0.36;   // the wet edge of a beach
@@ -552,9 +552,9 @@ void main() {
     let k = g.rails ? g.rails.length : 0; for (const u of g.structAt.values()) k = (Math.imul(k, 31) + u.id * 7 + (u.built ? 1 : 0) + (u.level | 0) * 131) | 0;
     if (YARD.key === k && YARD.g === g) return false;
     YARD.key = k; YARD.g = g; const o = [], bas = [], W = g.W;
-    for (const u of g.structAt.values()) { const kd = G.PixDraw.kindOf(u); if (!kd) continue; let r = 14, off = null; try { const f = PW.foot(kd, u.built ? PW.lvlOf(u, kd) : 1); r = f[2]; off = PW.placeOf(u); } catch (e) { /* a building without a yard */ } r *= kd === 'city' ? 0.94 : 0.84; const x = u.x + 0.5 + (off ? off[0] / K : 0), y = u.y + 0.5 + (off ? off[1] / K : 0); o.push(x, y, x, y, r / K, 5 / K);
+    for (const u of g.structAt.values()) { const kd = G.PixDraw.kindOf(u); if (!kd) continue; let r = 14, off = null; try { const f = PW.foot(kd, u.built ? PW.lvlOf(u, kd) : 1); r = f[2]; off = PW.placeOf(u); } catch (e) { /* a building without a yard */ } r *= kd === 'city' ? 0.94 : 0.84; const x = u.x + 0.5 + (off ? off[0] / K : 0), y = u.y + 0.5 + (off ? off[1] / K : 0); o.push(x, y, x, y, r * 0.86 / K, r * 0.5 / K);
       if (kd === 'port' && u.built && G.Real && G.Real.seaSide) {   // the basin before the quay is water, as deep as the harbour's picture is laid out (06o_orte.js)
-        const O = G.Oben, sz = O.SIZE.port[O.stage ? O.stage('port', PW.lvlOf(u, kd)) : 0]; if (!sz) continue; const D = [[0, 1], [-1, 0], [0, -1], [1, 0]][G.Real.seaSide(g, u) || 0], q = 1 / (O.SP * K), hw = (sz[0] - 4) * q, b0 = 10 * q, b1 = (function () { let t = 1; while (t < 8 && g.map.land[(u.y + D[1] * t) * W + u.x + D[0] * t]) t++; return Math.max(sz[2] - 4, Math.min(170, (t + 0.6) * K * O.SP)) * q; })(); if (b1 > b0 + 2 * hw) bas.push(x + D[0] * (b0 + hw), y + D[1] * (b0 + hw), x + D[0] * (b1 - hw), y + D[1] * (b1 - hw), hw, 0.25 * K); else { const m = (b1 - b0) / 2, E = [Math.abs(D[1]), Math.abs(D[0])], l = Math.max(0, hw - m); bas.push(x + D[0] * (b0 + m) - E[0] * l, y + D[1] * (b0 + m) - E[1] * l, x + D[0] * (b0 + m) + E[0] * l, y + D[1] * (b0 + m) + E[1] * l, m, 0.25 * K); }
+        const O = G.Oben, sz = O.SIZE.port[O.stage ? O.stage(u.level) : 0]; if (!sz) continue; const D = [[0, 1], [-1, 0], [0, -1], [1, 0]][G.Real.seaSide(g, u) || 0], q = 1 / (O.SP * K), hw = (sz[0] - 4) * q, b0 = 10 * q, b1 = (function () { let t = 1; while (t < 8 && g.map.land[(u.y + D[1] * t) * W + u.x + D[0] * t]) t++; return Math.max(sz[2] - 4, Math.min(170, (t + 0.6) * K * O.SP)) * q; })(); if (b1 > b0 + 2 * hw) bas.push(x + D[0] * (b0 + hw), y + D[1] * (b0 + hw), x + D[0] * (b1 - hw), y + D[1] * (b1 - hw), hw, 0.25 * K); else { const m = (b1 - b0) / 2, E = [Math.abs(D[1]), Math.abs(D[0])], l = Math.max(0, hw - m); bas.push(x + D[0] * (b0 + m) - E[0] * l, y + D[1] * (b0 + m) - E[1] * l, x + D[0] * (b0 + m) + E[0] * l, y + D[1] * (b0 + m) + E[1] * l, m, 0.25 * K); }
       } }
     for (const e of g.rails || []) { const p = e.path && (e.path.pts || e.path); if (!p) continue; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], ax = a % W, bx = b % W; o.push(ax + 0.5, (a - ax) / W + 0.5, bx + 0.5, (b - bx) / W + 0.5, 1.6 / K, 1.6 / K); } }
     YARD.n = o.length / 6; YARD.b = bas.length / 6; for (const v of bas) o.push(v); YARD.d = new Float32Array(o); YARD.up = true; return true;
