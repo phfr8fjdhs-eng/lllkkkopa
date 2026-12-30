@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Forschung der Wirtschaft schwächer (30.12.2026, nur «Rework», Szene 358)
+Wunsch: Upgrades, die die Wirtschaft um 30 oder 50 % erhöhen, nicht streichen, aber schlechter machen.
+- **Industrie, Handel, Städte** (`G.STUFEN.grow`): 10, 12, 15, 18, 20 % pro Stufe statt 25, 40, 60, 80, 110 %. Alle fünf zusammen ×2,1 statt ×10,6. Preise und die anderen Wirkungen (Platz für Truppen, weniger Material) bleiben.
+- **Öl, Stahl, Chips** (`good`) und **Handelsmacht** (`trade`): 15 statt 25 %.
+- **Gemessen** (`test/land.js 48`, Startwerte 5 und 9; mittleres Reich pro Minute, vorher Startwert 5): Minute 5 etwa 50 Mio (vorher 56), Minute 10 170 (235), Minute 16 340 (575), Minute 20 455 (951). Forschungsstufen pro Reich bei Minute 20: 25 (34).
+
 ## Rework aufgeräumt: Handel, Chips, Schiffe, Atomwaffen, Flugabwehr mit Munition, Radar, Träger, Inseln (30.12.2026, nur «Rework», Szenen 350 bis 357)
 Auftrag vom 30.12. in 17 Punkten. Test für alles rund um Luft und Bomben: `test/luft.js`.
 - **Investieren weg:** Seite, Befehl und Geldtopf gibt es nicht mehr (`src/04i_invest.js` gelöscht). Was es brachte, steckt in den Forschungslinien der Wirtschaft (`growOf`, `fabMul`, `seaMul`, `ecoMul`). Die Einkommenskurve bleibt (`src/07i_kurve.js`).

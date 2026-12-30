@@ -10,7 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  357: (g) => g.deals.length > 0 && g.human.st.oel > 4e6,   // (30.12.2026: a contract asked for by the player, and the load arrives; test/handel.js)
+  358: (g) => { const p = g.human, m = g.ecoMul(p); return p.tech.Lstadt3 === 1 && p.tech.Lhandel1 === 1 && m > 1.4 && m < 2.2; },
+  357: (g, s) => { if (!g.human.st) return false; const o = g.human.st.oel; if (g.ticks > 60) { if (s.o !== undefined && o > s.o + 5e5 && g.deals.length) s.in = 1; s.o = o; } return !!s.in; },   // (30.12.2026: a contract asked for by the player, and the load arrives; test/handel.js)
   356: (g) => g.human.units.filter((u) => u.built && u.y > 60).length === 5 && g.human.units.filter((u) => G.isField(u)).length === 2,   // (test/inseln.js)
   355: (g, s) => { const c = g.human.units.find((u) => u.type === UT.WARSHIP && u.cls === 3); if (c && c.air && c.air[UT.FIGHTER] > 0) s.d = 1; for (const u of g.nukes) if (u.w === 1 && u.kl === 2) s.m = 1; return !!(s.d && s.m); },   // (test/luft.js)
   354: (g, s) => { for (const u of g.nukes) if (u.job === 'streu') s['j' + u.type] = 1; return !!(s['j' + UT.BOMBER] && s['j' + UT.FIGHTER]); },

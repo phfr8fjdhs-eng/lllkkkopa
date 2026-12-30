@@ -39,7 +39,7 @@ $$P = 4{,}5\,\text{Mio}\cdot\left(1+x+0{,}06\,x^2\right)$$
 - **Land** gibt nur noch 35 % des alten Platzes für Truppen. Eine Stadtstufe gibt 90 000, eine Fabrikstufe in einem Nahrungsgebiet 40 000.
 
 ## Investitionen: seit dem 30.12.2026 weg
-Was die zwanzig Projekte brachten, steckt jetzt in den Forschungslinien der Wirtschaft (`S_.grow`, `growOf`, `fabMul`, `seaMul`, `ecoMul` in `src/04e_stufen.js`). Es gibt keinen eigenen Topf und keine eigene Seite mehr.
+Was die zwanzig Projekte brachten, steckt jetzt in den Forschungslinien der Wirtschaft (`S_.grow`, `growOf`, `fabMul`, `seaMul`, `ecoMul` in `src/04e_stufen.js`). Es gibt keinen eigenen Topf und keine eigene Seite mehr. Seit dem 30.12.2026 (Szene 358) schwächer: 10, 12, 15, 18, 20 % pro Stufe, zusammen gut das Doppelte (zuerst 25, 40, 60, 80, 110 %, zusammen das Zehnfache). Öl, Stahl und Chips pro Stufe (`S_.good`) und «Handelsmacht» (`S_.trade`) 15 statt 25 %.
 
 ### Preise und echte Vorbilder
 | Im Spiel | Preis | In echt |

@@ -125,7 +125,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
 { // ---------- growth comes with research: Industrie, Handel, Städte (30.12.2026, the great investments are gone)
   const { g, me } = start(); const set = (l, n) => { for (let i = 1; i <= n; i++) me.tech['L' + l + i] = 1; };
   const c0 = g.ecoMul(me), f0 = g.fabMul(me), s0 = g.seaMul(me); for (const l of ['stadt', 'indu', 'handel']) set(l, 5);
-  ok(g.ecoMul(me) / c0 > 9 && g.fabMul(me) / f0 > 9 && g.seaMul(me) / s0 > 9, 'ganz erforscht bringen Städte, Fabriken und Häfen rund zehnmal so viel: ' + (g.ecoMul(me) / c0).toFixed(1));
+  ok(g.ecoMul(me) / c0 > 1.9 && g.ecoMul(me) / c0 < 2.2 && g.fabMul(me) / f0 > 1.9 && g.seaMul(me) / s0 > 1.9, 'ganz erforscht bringen Städte, Fabriken und Häfen rund doppelt so viel: ' + (g.ecoMul(me) / c0).toFixed(1));
   ok(g.exec(me.id, { k: 'inv', g: 'geld' }) !== '' && !G.INVEST, 'Investieren gibt es nicht mehr');
 }
 { // ---------- chips: few pieces, and with the switch off none at all (30.12.2026)
