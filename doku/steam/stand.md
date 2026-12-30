@@ -1,5 +1,7 @@
 # Steam-Version: Stand und Arbeitsregeln
 
+Neu hier? Zuerst `uebergabe.md` (was fertig ist, was als Nächstes kommt).
+
 Auftrag: `../plan-steam.md` und `../plan-12-3d-steam.md`. Zielbild: rechte Hälfte von `vergleich.jpg` und `probe-nah.jpg`. Blackout, 30.12.2026: «Mach alles richtig krass», auch die Kampfkarte und Effekte.
 
 ## So hängt es zusammen
@@ -11,6 +13,9 @@ Auftrag: `../plan-steam.md` und `../plan-12-3d-steam.md`. Zielbild: rechte Hälf
 | Ein Gebäude ansehen | `node tools/steam/aufnahme.js factory 5 3 > x.json`, dann `BLAU=1 python3 tools/steam/bauen.py x.json x 4 24` → `x.blau.jpg` |
 | Liste aller Bilder, ganzes Paket | `tools/steam/liste.py`, `python3 tools/steam/alles.py [namen]` → `app/spiel/paket/` (überspringt Fertiges) |
 | Landschaft: Boden, Meer, Flüsse, Bäume, Grenzen, Nebel | `src/06z_steam_boden.js`, `tools/steam/boden.py`, `tools/steam/baeume.py`; Aufbau in `boden.md` |
+| Effekte; Waffen im Flug und Kielwasser | `src/06z_steam_fx.js` (`effekte.md`); `src/06z_steam_fahrt.js` (`fahrt.md`) |
+| Züge, Gleise, Gräben | `src/06z_steam_front.js`, `tools/steam/bahn.py` |
+| Bildpaket in Git, gepackt | `tools/steam/paket.sh einpacken`, `auspacken` (`steam-paket/`) |
 | Seite bauen | `python3 tools/build.py steam` → `app/spiel/steam.html` (nicht in Git) |
 | Bilder laden, Spielerfarbe einsetzen | `src/06z_steam.js` (`G.Steam`), eingehängt in `place` (`src/06p_rework.js`) |
 | Im Spiel ansehen | `node test/steambild.js <ordner> stadt,fabrik,hafen 2,6,16` |
@@ -27,7 +32,7 @@ Zoom: 16 Bildpunkte pro Kunstpixel ist ganz nah (Browser: 8). Ein Bild hat 4 Bil
 - Licht von oben links, Schatten nach rechts unten, genau von oben. Echt und satt wie das Zielbild, nicht bunt, kein Spielzeug-Look.
 - Fehlt ein Bild, zeigt das Spiel das heutige.
 - Keine fremden Modelle, Bilder oder Logos. Oberflächen erzeugen wir im Skript.
-- `build/` und `docs/` baut nur, wer zusammenführt. Bilder kommen nicht in Git, ausser kleinen Vorschauen in `doku/steam/` (unter 300 KB).
+- `build/` und `docs/` baut nur, wer zusammenführt. Einzelne Bilder kommen nicht in Git, nur gepackt in `steam-paket/` und kleine Vorschauen in `doku/steam/` (unter 300 KB).
 - Rechnen teilen: Rendern und Browser-Tests immer über `tools/steam/schwer.sh <befehl>`.
 
 ## Bahn, Züge, Gräben, Schilder (`tools/steam/bahn.py`, `src/06z_steam_front.js`)
