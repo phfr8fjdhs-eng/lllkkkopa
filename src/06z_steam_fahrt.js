@@ -50,12 +50,12 @@ void main(){
  vec3 col=vec3(0.); float al=0.;
  #define PUT(C,A) { float q=clamp(A,0.,1.); col=mix(col,C,q); al=al+(1.-al)*q; }
  float lim=vB.w<9.?ss(vB.w,vB.w*.7,ay):1.;
- float speed=go*go;
+ float speed=go*go,fa=ss(130.,30.,px);                              // fa: seen from afar everything is a little bolder, else it would be lost
  // 1 the water over which it went is lighter and full of air: turquoise, widest where it is oldest
- float d=max(0.,s-.93),pw=B*(.62+.5*sqrt(d))+.02*d; float core=exp(-pow(ay/pw,2.)*1.5)*step(.9,s);
- float air=core*(1.-ss(.25,1.,age))*ss(.9,1.02,s)*str; PUT(vec3(.33,.66,.68),air*.62*(.75+.5*soft));
+ float d=max(0.,s-.93),pw=(B*(.62+.5*sqrt(d))+.02*d)*(1.+.6*fa); float core=exp(-pow(ay/pw,2.)*1.5)*step(.9,s);
+ float air=core*(1.-ss(.25,1.,age))*ss(.9,1.02,s)*str; PUT(vec3(.33,.66,.68),air*(.62+.2*fa)*(.75+.5*soft));
  // 2 the arms of the bow wave: a crest with its trough, feathered into short waves
- float yb=B*.9+.185*pow(max(s,0.),.93); float wd=.018+.034*s; float e=(ay-yb)/wd; float fe=sin((s*1.2-ay*2.1)*26.+seed*20.)*.5+.5; float armA=str*(1.-age)*(1.-ss(.55,1.,age))*ss(.02,.16,s)*(.25+.75*speed);
+ float yb=B*.9+.185*pow(max(s,0.),.93); float wd=(.018+.034*s)*(1.+.6*fa); float e=(ay-yb)/wd; float fe=sin((s*1.2-ay*2.1)*26.+seed*20.)*.5+.5; float armA=str*(1.-age)*(1.-ss(.55,1.,age))*ss(.02,.16,s)*(.25+.75*speed);
  float crest=exp(-e*e*.9),trough=exp(-pow(e+1.7,2.)*.7);
  PUT(vec3(.02,.10,.16),trough*armA*.34*(.5+.7*fe));
  float brk=ss(.25+.5*s*.35+.35*age,.62+.5*s*.35+.35*age,web*.75+soft*.45+.18*fe); PUT(vec3(.86,.94,.96),crest*armA*(.24*(.4+.8*fe)+.86*brk*(1.-ss(.7,2.6,s))));
@@ -70,10 +70,10 @@ void main(){
  // 6 the propellers: jets of white water, streaming aft against the ship, then torn into lace that stands in the sea
  if(s>.9){
   float fl=uT*(1.1+.5*go); vec2 fw=vec2(d*1.35-fl,y*6.5+seed*7.); vec4 j=textureLod(uN,fw*vec2(.62,.42),LOD-.2),j2=textureLod(uN,vec2(d*2.6-fl*1.7,y*15.+seed),LOD+.6);
-  float two=B*.42*(1.-ss(.0,.55,d)); float yy=abs(ay-two)/(B*(.3+.62*ss(0.,.7,d))+.03*d); float jet=exp(-yy*yy*1.6);
+  float two=B*.42*(1.-ss(.0,.55,d)); float yy=abs(ay-two)/((B*(.3+.62*ss(0.,.7,d))+.03*d)*(1.+.7*fa)); float jet=exp(-yy*yy*1.6);
   float hot=(1.-ss(.05,1.15,d))*str; float a6=jet*hot*ss(.18+.35*ss(.2,1.1,d),.72+.2*ss(.2,1.1,d),j.a*.5+j.g*.42+j2.b*.3+jet*.42);
   PUT(mix(vec3(.62,.87,.88),vec3(.985,1.,1.),ss(.35,.8,j.a*.6+j2.g*.55)),a6);
-  float g=ss(.1,.6,d)*str; float th=.30+.62*age+.35*pow(ay/pw,2.)*.6; float lace=ss(th,th+.3,web*.78+soft*.42+core*.12); PUT(vec3(.93,.98,.985),lace*g*core*1.25*(1.-ss(.55,1.,age))*.9);
+  float g=ss(.1,.6,d)*str; float th=.30-.12*fa+.62*age+.35*pow(ay/pw,2.)*.6; float lace=ss(th,th+.3,web*.78+soft*.42+core*.12); PUT(vec3(.93,.98,.985),lace*g*core*1.25*(1.-ss(.55,1.,age))*.9);
   float ed=exp(-pow((ay-pw*1.02)/(.012+.012*d),2.))*ss(.25,.9,d); PUT(vec3(.93,.98,.985),ed*g*ss(.45+.4*age,.85+.35*age,web*.7+soft*.5)*(1.-age)*.8);
  }
  al*=lim*ss(1.,.86,abs(vA.z)); o=vec4(col*al/max(1e-4,1.),al); o.rgb=col*al; }`;
@@ -254,4 +254,31 @@ void main(){
   // a bomb falling out of a bay: (ctx, x, y, cos, sin, length, its shadow)
   F.dpr = 1;
   F.bomb = function (ctx, a) { return !!(R.skin && Z.unitLen && Z.unitLen('waffe-bombe') && R.skin(ctx, 'waffe-bombe', null, a[1], a[2], a[5] * 1.5, Math.atan2(a[4], a[3]), F.dpr, a[6] ? 2 : 0)); };
+
+  // ---------------------------------------------------------------- a launch, once each, beside the flame and the smoke of FX.plume:
+  // the blast runs out over the ground as a ring of dust, or the sea bulges up into a dome and breaks (a submarine)
+  const cross = function (t, at0) { return t >= at0 && t - FX.dt < at0; };
+  F.launch = function (px, py, z, t, big, sea, ty) {
+    if (!FX || !FX.on || !FX.P || z < 2) return; const P = FX.P, K = FX.K, rr = FX.rr, r = within(z * 1.1, 3.5, 60) * big / z, cold = ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV ? R.COLD : 0; FX.at(FX.tileX(px), FX.tileY(py), r, 2.5);
+    if (sea && cross(t, 0.02)) {
+      P(0, K.FOAM, 0, 4.2, 0, 0, 0, 0, 0, r * 0.4, r * 2.1, 0, 0, 0, 0.95, 0.9, 0.96, 0.98, 0); P(1, K.CROWN, 0, 1.1, 0, 0, 0, 0, 0, r * 1.5, r * 1.9, 0, 0, 0, 0.95, 0.86, 0.94, 0.97, 0); P(1, K.CROWN, 0.1, 0.8, 0, 0, 0, 0, 0, r * 0.9, r * 1.2, 0, 0, 0, 0.9, 0.95, 0.98, 1, 0);
+      for (let i = 0; i < 14; i++) { const q = FX.rnd() * TAU, v = r * rr(0.6, 2.2); P(1, K.PUFF, rr(0, 0.15), rr(0.8, 1.7), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 2.2, r * 0.16, r * rr(0.4, 0.8), q, rr(-0.5, 0.5), -1, 0.5, 0.9, 0.95, 0.97, 0.6); }
+    }
+    if (cross(t, cold + 0.01)) {
+      P(3, K.SHOCK, 0, 0.5, 0, 0, 0, 0, 0, r * 4.4, r * 4.4, 0, 0, 0, 0.45, 1, 1, 1, 0); P(3, K.GLOW, 0, 0.22, 0, 0, 0, 0, 0, r * 2, r * 3, 0, 0, 0, 1.2, 1.7, 1.1, 0.5, 1);
+      if (sea) P(0, K.FOAM, 0, 2.6, 0, 0, 0, 0, 0, r * 0.6, r * 3.2, 0, 0, 1, 0.7, 0.9, 0.96, 0.98, 0); else P(0, K.SHOCK, 0, 1.5, 0, 0, 0, 0, 0, r * 4, r * 4, 0, 0, 1.2, 0.6, 0.6, 0.52, 0.4, 0);
+    }
+  };
+  // a warhead coming down: its nose glows, plasma streams off it
+  F.glow = function (px, py, a, L, k) {
+    if (!FX || !FX.on || !FX.P || k <= 0 || L < 5) return; const P = FX.P, K = FX.K, z = FX.z || 1, l = L / z, c = Math.cos(a), s = Math.sin(a); FX.at(FX.tileX(px), FX.tileY(py), l, 0);
+    P(3, K.JET, 0, 0.004, c * l * 0.06, s * l * 0.06, 0, 0, 0, l * (0.7 + 0.7 * k), l, a + Math.PI, 0, (FX.clock || performance.now()) / 1000 % 60, 0.75 * k, 0, 0, 0, 0.13); P(3, K.GLOW, 0, 0.03, 0, 0, 0, 0, 0, l * 0.34, l * 0.34, 0, 0, 0, 1.3 * k, 1.8, 0.9, 0.35, 1); P(3, K.GLOW, 0, 0.03, 0, 0, 0, 0, 0, l * 1.7, l * 1.7, 0, 0, 0, 0.4 * k, 1.6, 0.55, 0.18, 0);
+    for (let n = FX.rate(30 * k); n > 0; n--) { const q = FX.rr(-0.3, 0.3); P(3, K.STREAK, 0, FX.rr(0.25, 0.6), 0, 0, -c * l * 2 - s * q * l, -s * l * 2 + c * q * l, 1, l * 0.02, 0, 0, 0, 0, 0.8, 1.7, 0.7, 0.2, 0.08); }
+  };
+  // a big gun has fired over water: the blast presses the sea flat and tears spray off it
+  F.pressed = function (x, y, a, r) {
+    if (!FX.P || r * FX.z < 5) return; const g = G.debug && G.debug.game, c = Math.cos(a), s = Math.sin(a), P = FX.P, K = FX.K, X = x + c * r * 1.1, Y = y + s * r * 1.1; if (g && g.map.land && g.map.land[Math.round(Y) * g.W + Math.round(X)]) return; FX.at(X, Y, r, 0);
+    P(0, K.FOAM, 0.02, 1.5, 0, 0, c * r * 0.5, s * r * 0.5, 2, r * 0.35, r * 1.25, 0, 0, 1, 0.6, 0.9, 0.96, 0.98, 0);
+    for (let i = 0; i < 6; i++) { const q = a + FX.rr(-0.9, 0.9), v = r * FX.rr(0.8, 2.4); P(0, K.PUFF, 0.02, FX.rr(0.5, 1), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 3, r * 0.12, r * FX.rr(0.3, 0.55), q, 0, -1, 0.4, 0.9, 0.95, 0.97, 0.6); }
+  };
 })();

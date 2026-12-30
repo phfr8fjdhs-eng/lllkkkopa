@@ -5991,7 +5991,7 @@
   // column, widens and fades. `t`: seconds since the start (0 to 3), `big`: size.
   const PLUME = []; for (let i = 0; i <= 20; i++) PLUME.push('rgba(238,240,244,' + (0.6 * i / 20).toFixed(3) + ')');
   function launchPlume(ctx, x, y, z, t, big, sea, ty, a) {
-    if (RL) { RL.plume(ctx, x, y, z, t, big, sea, ty, a); return; }
+    if (RL) { RL.plume(ctx, x, y, z, t, big, sea, ty, a); if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.launch(x, y, z, t, big, sea, ty); return; }
     const r = within(z * 1.9, 6, 15) * big, k = t / 3, e = 1 - (1 - k) * (1 - k);
     for (let i = 0; i < 4; i++) {
       const h = r * (0.2 + i * 0.9) * (0.4 + 0.6 * e), pr = r * (0.55 + 0.18 * i) * (0.6 + 0.7 * e);
@@ -6059,6 +6059,7 @@
       const r = L * 0.16 * (1 + hgt); ctx.beginPath(); if (!(G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.shade(ctx, ty, u.owner, gx, gy, dx, dy, L, hgt, Math.min(1, up / L - 0.8), this.dpr))) ctx.ellipse(gx, gy, r * 1.5, r * 0.8, 0, 0, 6.2832); ctx.fillStyle = 'rgba(0,0,0,' + (0.24 * Math.min(1, up / L - 0.8) * (1 - 0.55 * hgt)).toFixed(3) + ')'; ctx.fill();
     }
     const burn = t < RL.COLD ? 0 : (prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12)) * Math.min(1, (t - RL.COLD) / 0.4);
+    if (G.Steam && G.Steam.Fahrt && prog > 0.6) G.Steam.Fahrt.glow(x, y, a, L, within((prog - 0.6) / 0.25, 0, 1));
     ctx.save(); if (up < L * 1.7) { ctx.beginPath(); ctx.rect(sx - L * 4, sy - L * 6, L * 8, L * 6); ctx.clip(); }
     RL.weapon(ctx, ty, u.owner, x - c * L * 0.5, y - s * L * 0.5, a, zz, 1, this.dpr, now, burn); ctx.restore(); ctx.imageSmoothingEnabled = false;
   };
