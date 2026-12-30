@@ -1,1 +1,185 @@
-// Steam version only.
+// Steam version only: what drives things and what they leave behind (doku/steam/fahrt.md): the water behind the ships
+// (propeller wash, bow wave, wake), the exhaust of rockets and jets, their vapour, spray and funnel smoke.
+//
+// The water and the vapour are ribbons along the way a thing was really shown on: every so often a point of that way is
+// kept, with its time and how far the land is there. The points stand still in the world and the foam's texture lies in
+// the world too, so the foam stays where it was churned up while the ship goes on, bends with its course, breaks up and
+// is gone. A WebGL 2 canvas of its own draws them; it is copied onto the game's canvas under the ships (water) and under
+// the planes (air), so that nothing lies over a hull. What sprays, burns and smokes above that are particles of
+// src/06z_steam_fx.js.
+//
+// Display only. Without WebGL 2 everything is drawn as before.
+(function () {
+  'use strict';
+  const G = globalThis.G, Z = G.Steam; if (!Z || typeof document === 'undefined' || !G.View || !G.Real || !G.Fahrt) return;
+  const UT = G.UT, TAU = Math.PI * 2, R = G.Real, within = G.within, FX = Z.FX;
+  const F = Z.Fahrt = { ok: null, stats: { ribbons: 0, points: 0, js: 0 } };
+
+  // ---------------------------------------------------------------- shaders
+  // the foam's texture, periodic: r the web of bubbles, g soft patches, b fine grain, a long billows
+  const NOISE = `#version 300 es
+precision highp float; in vec2 vU; out vec4 o;
+float h1(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31); }
+vec2 h2(vec2 p){ return vec2(h1(p+3.7),h1(p*1.3+19.1)); }
+float vn(vec2 p,float n){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(mod(i,n)),h1(mod(i+vec2(1,0),n)),f.x),mix(h1(mod(i+vec2(0,1),n)),h1(mod(i+vec2(1,1),n)),f.x),f.y); }
+float web(vec2 p,float n){ vec2 i=floor(p),f=fract(p); float a=9.,b=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),c=g+h2(mod(i+g,n))*.94+.03-f; float d=length(c); if(d<a){ b=a; a=d; } else b=min(b,d); } return 1.-smoothstep(0.,.34,b-a); }
+void main(){ vec2 p=vU,w=vec2(vn(p*7.,7.),vn(p*7.+31.,7.))-.5; vec2 q=p+w*.075+(vec2(vn(p*26.,26.),vn(p*26.+9.,26.))-.5)*.02;
+ float g=0.,k=.5; for(float n=4.;n<140.;n*=2.){ g+=k*vn(q*n,n); k*=.55; } float b=vn(q*96.,96.)*.5+vn(q*200.,200.)*.5;
+ float a=0.; k=.5; for(float n=6.;n<60.;n*=2.){ a+=k*(1.-abs(2.*vn(q*n+5.,n)-1.)); k*=.5; }
+ o=vec4(web(q*13.,13.)*.55+web(q*29.,29.)*.32+web(q*61.,61.)*.22,g/1.1,b,a); }`;
+  const QUAD = `#version 300 es
+out vec2 vU; void main(){ vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.; vU=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
+  // a: place (CSS pixels), across (-1 to 1), along (lengths of the ship from its bow); b: half width (lengths), time it has
+  // stood (0 fresh, 1 gone), strength, free water on this side (lengths); c: place in the world for the texture, kind, seed;
+  // d: half beam (lengths), length (device pixels), speed 0..1, turn (-1..1)
+  const VS = `#version 300 es
+precision highp float; layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec4 c; layout(location=3) in vec4 d;
+uniform vec2 uHalf; out vec4 vA,vB,vC; flat out vec4 vD; void main(){ vA=a; vB=b; vC=c; vD=d; gl_Position=vec4((a.xy/uHalf-1.)*vec2(1.,-1.),0.,1.); }`;
+  const FS = `#version 300 es
+precision highp float; in vec4 vA,vB,vC; flat in vec4 vD; uniform sampler2D uN; uniform float uT; out vec4 o;
+float ss(float a,float b,float x){ return smoothstep(a,b,x); }
+void main(){
+ float s=vA.w,y=vA.z*vB.x,ay=abs(y),age=clamp(vB.y,0.,1.),str=vB.z,B=vD.x,px=vD.y,go=vD.z,seed=vC.w; int kd=int(vC.z+.5); vec2 w=vC.xy;
+ if(kd==1){                                                        // vapour behind a plane: s 0 fresh to 1 gone, y across
+  float q=1.-vA.z*vA.z; float n=texture(uN,w*.5).g,n2=texture(uN,w*1.7+seed).a; float th=.12+.75*s*s; float al=ss(th,th+.5,q*(.62+.5*n+.3*n2))*(1.-ss(.45,1.,s))*ss(0.,.05,s)*str; float li=.86+.14*ss(.5,-.5,vA.z); o=vec4(vec3(.95,.97,1.)*li,1.)*al; return; }
+ float LOD=max(0.,log2(512./max(px,1.)/1.)-.4);
+ vec4 n1=textureLod(uN,w*.55+seed,LOD-.9),n2=textureLod(uN,w*1.55+seed*2.,LOD+.6),n3=textureLod(uN,w*.21+uT*.004,max(0.,LOD-2.2));
+ float web=n1.r*.62+n2.r*.45,soft=n1.g*.55+n3.g*.45;
+ // the hull seen from above: how wide it is s behind the bow
+ float hb=B*(s<.34?pow(clamp(s/.34,0.,1.),.62):s>.86?1.-.28*ss(.86,1.,s):1.); float out0=ay-hb; float in01=step(0.,s)*step(s,1.);
+ vec3 col=vec3(0.); float al=0.;
+ #define PUT(C,A) { float q=clamp(A,0.,1.); col=mix(col,C,q); al=al+(1.-al)*q; }
+ float lim=vB.w<9.?ss(vB.w,vB.w*.7,ay):1.;
+ float speed=go*go;
+ // 1 the water over which it went is lighter and full of air: turquoise, widest where it is oldest
+ float d=max(0.,s-.93),pw=B*(.62+.5*sqrt(d))+.02*d; float core=exp(-pow(ay/pw,2.)*1.5)*step(.9,s);
+ float air=core*(1.-ss(.25,1.,age))*ss(.9,1.02,s)*str; PUT(vec3(.33,.66,.68),air*.62*(.75+.5*soft));
+ // 2 the arms of the bow wave: a crest with its trough, feathered into short waves
+ float yb=B*.9+.185*pow(max(s,0.),.93); float wd=.018+.034*s; float e=(ay-yb)/wd; float fe=sin((s*1.2-ay*2.1)*26.+seed*20.)*.5+.5; float armA=str*(1.-age)*(1.-ss(.55,1.,age))*ss(.02,.16,s)*(.25+.75*speed);
+ float crest=exp(-e*e*.9),trough=exp(-pow(e+1.7,2.)*.7);
+ PUT(vec3(.02,.10,.16),trough*armA*.34*(.5+.7*fe));
+ float brk=ss(.25+.5*s*.35+.35*age,.62+.5*s*.35+.35*age,web*.75+soft*.45+.18*fe); PUT(vec3(.86,.94,.96),crest*armA*(.24*(.4+.8*fe)+.86*brk*(1.-ss(.7,2.6,s))));
+ // 3 between the arms: low waves across, light on their far side
+ float in2=ss(yb,yb*.45,ay)*ss(1.05,1.5,s); float tr=sin(s*17.+ay*ay*7.); PUT(tr>0.?vec3(.72,.88,.92):vec3(.02,.10,.16),in2*abs(tr)*armA*.15*(1.-core));
+ // 4 the foam pushed aside at the bow and running along the hull
+ float bw=.012+.05*ss(0.,.3,s)*ss(1.,.35,s)*speed; float side=in01*ss(bw*1.5,0.,out0)*ss(-.03,-.005,out0); float bowf=ss(.62,.03,s);
+ PUT(vec3(.95,.985,.99),side*str*speed*ss(.42-.55*bowf,.9-.55*bowf,web*.8+soft*.55)*(.42+.58*bowf));
+ float nose=exp(-pow(max(0.,ay-hb)/(.014+.05*max(s,0.)),2.))*ss(-.045,0.,s)*ss(.24,.02,s); PUT(vec3(1.),nose*str*speed*ss(.12,.55,web*.55+soft*.7)*.95);
+ // 5 lying still: a thin broken line of foam where the water laps at the hull
+ float lap=in01*ss(.022,.004,abs(out0-.008-.006*sin(uT*1.1+w.x*3.)))*ss(.52,.95,web*.6+n3.g*.75); PUT(vec3(.85,.94,.95),lap*.42*(1.-go));
+ // 6 the propellers: jets of white water, streaming aft against the ship, then torn into lace that stands in the sea
+ if(s>.9){
+  float fl=uT*(1.1+.5*go); vec2 fw=vec2(d*1.35-fl,y*6.5+seed*7.); vec4 j=textureLod(uN,fw*vec2(.62,.42),LOD-.2),j2=textureLod(uN,vec2(d*2.6-fl*1.7,y*15.+seed),LOD+.6);
+  float two=B*.42*(1.-ss(.0,.55,d)); float yy=abs(ay-two)/(B*(.3+.62*ss(0.,.7,d))+.03*d); float jet=exp(-yy*yy*1.6);
+  float hot=(1.-ss(.05,1.15,d))*str; float a6=jet*hot*ss(.18+.35*ss(.2,1.1,d),.72+.2*ss(.2,1.1,d),j.a*.5+j.g*.42+j2.b*.3+jet*.42);
+  PUT(mix(vec3(.62,.87,.88),vec3(.985,1.,1.),ss(.35,.8,j.a*.6+j2.g*.55)),a6);
+  float g=ss(.1,.6,d)*str; float th=.30+.62*age+.35*pow(ay/pw,2.)*.6; float lace=ss(th,th+.3,web*.78+soft*.42+core*.12); PUT(vec3(.93,.98,.985),lace*g*core*1.25*(1.-ss(.55,1.,age))*.9);
+  float ed=exp(-pow((ay-pw*1.02)/(.012+.012*d),2.))*ss(.25,.9,d); PUT(vec3(.93,.98,.985),ed*g*ss(.45+.4*age,.85+.35*age,web*.7+soft*.5)*(1.-age)*.8);
+ }
+ al*=lim*ss(1.,.86,abs(vA.z)); o=vec4(col*al/max(1e-4,1.),al); o.rgb=col*al; }`;
+
+  // ---------------------------------------------------------------- the canvas of its own
+  let cv = null, gl = null, pr = null, noise = null, buf = null, vao = null; const NF = 16, CAPV = 9000, D = new Float32Array(CAPV * NF); let nv = 0, bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+  function program(vs, fs) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+  function build() {
+    const pn = program(QUAD, NOISE), t = gl.createTexture(), f = gl.createFramebuffer(), v0 = gl.createVertexArray(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.viewport(0, 0, 512, 512); gl.useProgram(pn); gl.bindVertexArray(v0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteProgram(pn);
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); noise = t;
+    const p = program(VS, FS); pr = { p: p, half: gl.getUniformLocation(p, 'uHalf'), t: gl.getUniformLocation(p, 'uT'), n: gl.getUniformLocation(p, 'uN') };
+    buf = gl.createBuffer(); vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, D.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, NF * 4, i * 16); }
+  }
+  function ready() {
+    if (F.ok !== null) return F.ok; cv = document.createElement('canvas');
+    try {
+      gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false, stencil: false, preserveDrawingBuffer: false }); if (!gl) throw new Error('kein WebGL 2'); build(); F.ok = true;
+      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); F.ok = false; }); cv.addEventListener('webglcontextrestored', function () { try { build(); F.ok = true; } catch (e) { F.ok = false; } });
+    } catch (e) { F.ok = false; console.warn('Steam: Kielwasser ohne WebGL 2:', e.message); } return F.ok;
+  }
+  F.on = function () { return !!(Z.fxStaerke !== 0) && ready(); };
+  function begin() { nv = 0; bx0 = by0 = 1e9; bx1 = by1 = -1e9; F.stats.ribbons = 0; }
+  // one corner; the strips of all ribbons hang together, joined by empty triangles
+  let join = false;
+  function V(x, y, c, s, hw, age, str, lim, wx, wy, kind, seed, beam, px, go, turn) {
+    if (nv > CAPV - 4) return; let o = nv * NF; if (join && nv) { D.copyWithin(o, o - NF, o); o += NF; nv++; } for (let k = join ? 2 : 1; k > 0; k--) { D[o] = x; D[o + 1] = y; D[o + 2] = c; D[o + 3] = s; D[o + 4] = hw; D[o + 5] = age; D[o + 6] = str; D[o + 7] = lim; D[o + 8] = wx; D[o + 9] = wy; D[o + 10] = kind; D[o + 11] = seed; D[o + 12] = beam; D[o + 13] = px; D[o + 14] = go; D[o + 15] = turn; o += NF; nv++; } join = false;
+    if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+  }
+  function flush(ctx, v, now) {
+    F.stats.points = nv; if (nv < 4) return; const dpr = v.dpr, W = v.cv.width, H = v.cv.height, x0 = Math.max(0, Math.floor(bx0 * dpr)), y0 = Math.max(0, Math.floor(by0 * dpr)), x1 = Math.min(W, Math.ceil(bx1 * dpr)), y1 = Math.min(H, Math.ceil(by1 * dpr)); if (x1 <= x0 || y1 <= y0) return;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, H - y1, x1 - x0, y1 - y0); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(pr.p); gl.uniform2f(pr.half, v.cw / 2, v.ch / 2); gl.uniform1f(pr.t, (now / 1000) % 4000); gl.uniform1i(pr.n, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, nv * NF); gl.drawArrays(gl.TRIANGLE_STRIP, 0, nv);
+    const sm = ctx.imageSmoothingEnabled, al = ctx.globalAlpha; ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = sm; ctx.globalAlpha = al;
+  }
+
+  // ---------------------------------------------------------------- the way of a ship
+  // STEP: how far apart its points are, in lengths of the ship; NP of them; each: x, y, time, free water to port and to
+  // starboard (fields), how fast it was there
+  const STEP = 0.14, NP = 50, PF = 6, WAY = new WeakMap(), Q = { x: 0, y: 0 };
+  // half the beam in lengths, how much water it churns; the funnels in lengths from the middle, when the pack does not tell
+  const SHAPE = { boat: [0.17, 0.95, []], trade0: [0.1, 0.8, [-0.3]], trade1: [0.095, 0.85, [-0.33]], trade2: [0.09, 0.9, [-0.36]], war0: [0.075, 1, [0, -0.12]], war1: [0.075, 1.05, [0.03, -0.11]], war2: [0.062, 0.8, []], war3: [0.118, 1.1, [-0.06]], war4: [0.078, 1, [-0.05]], war5: [0.095, 0.9, [-0.05]] };
+  F.SHAPE = SHAPE;
+  function free(g, x, y, nx, ny, far) { const L = g.map && g.map.land; if (!L) return 99; const n = Math.ceil(far); for (let i = 1; i <= n; i++) { const X = Math.round(x + nx * i), Y = Math.round(y + ny * i); if (X < 0 || Y < 0 || X >= g.W || Y >= g.H) return 99; if (L[Y * g.W + X]) return i - 0.7; } return 99; }
+  function add(g, w, x, y, t, nx, ny, sp, far) { w.h = (w.h + 1) % NP; if (w.n < NP) w.n++; const o = w.h * PF, p = w.p; p[o] = x; p[o + 1] = y; p[o + 2] = t; p[o + 3] = free(g, x, y, nx, ny, far); p[o + 4] = free(g, x, y, -nx, -ny, far); p[o + 5] = sp; }
+  // L0: its true length in fields
+  function step(g, u, L0, now) {
+    let w = WAY.get(u); const x = u.vx, y = u.vy, a = u.va || 0, go = G.Fahrt.speed(u);
+    if (!w || now - w.t > 1500 || now < w.t || Math.hypot(x - w.x, y - w.y) > 4 * L0) {   // just come into view: its way as far as the game's display knows it
+      if (!w) WAY.set(u, w = { p: new Float64Array(NP * PF), n: 0, h: 0, t: now, x: x, y: y, v: 0, a: a, tu: 0, s: (u.id * 0.37) % 1, sm: 0, sp: 0 }); w.n = 0; w.v = 0; w.a = a;
+      if (go > 0.3) { const st = STEP * L0; for (let i = NP - 1; i > 0; i--) { if (!G.Fahrt.behind(u, i * st, Q)) continue; const X = Q.x, Y = Q.y; if (!G.Fahrt.behind(u, (i - 1) * st, Q)) continue; const d = Math.hypot(Q.x - X, Q.y - Y) || 1; add(g, w, X, Y, now - i * STEP * 900, -(Q.y - Y) / d, (Q.x - X) / d, go, 2 * L0); } }
+    }
+    const dt = Math.max(1, now - w.t) / 1000, d = Math.hypot(x - w.x, y - w.y); if (now > w.t) { w.v += (d / dt - w.v) * Math.min(1, dt * 5); w.tu += (Math.atan2(Math.sin(a - w.a), Math.cos(a - w.a)) / dt - w.tu) * Math.min(1, dt * 4); } w.t = now; w.x = x; w.y = y; w.a = a;
+    const o = w.h * PF; if (!w.n || Math.hypot(x - w.p[o], y - w.p[o + 1]) >= STEP * L0) { const ddx = w.n ? x - w.p[o] : Math.cos(a), ddy = w.n ? y - w.p[o + 1] : Math.sin(a), l = Math.hypot(ddx, ddy) || 1; add(g, w, x, y, now, -ddy / l, ddx / l, go, 2 * L0); }
+    return w;
+  }
+
+  // ---------------------------------------------------------------- one ship's water. L pixels, S0: how strong (fading in, dived)
+  const LONG = 6.4, LIFE = 11000;
+  function wash(g, u, w, L, L0, S0, z, ox, oy, now, dpr) {
+    const kind = R.kind(u), sh = SHAPE[kind] || SHAPE.war0, B = sh[0], go = within(G.Fahrt.speed(u), 0, 1), x = (u.vx + 0.5) * z + ox, y = (u.vy + 0.5) * z + oy, a = u.va || 0, c = Math.cos(a), s = Math.sin(a), Lf = L / z, dl = L * dpr, seed = w.s, far = L < 26;
+    const str = S0 * sh[1], wk = 1 / (L0 * 1.15), cx = Math.floor(u.vx / 512) * 512, cy = Math.floor(u.vy / 512) * 512;   // (the texture lies in the world; close numbers keep it sharp)
+    const half = function (d) { return d < 1 ? B + 0.07 + 0.2 * Math.max(0, d) : B + 0.07 + 0.2 * Math.pow(d, 0.93) + 0.04 * (d - 1); };
+    const lp = w.n ? w.p[w.h * PF + 3] / Lf : 99, ls = w.n ? w.p[w.h * PF + 4] / Lf : 99;
+    const sect = function (X, Y, nx, ny, d, age, st, fr, fl) {   // n: to starboard
+      const hw = half(d), wx = (X - ox) / z - cx, wy = (Y - oy) / z - cy;
+      for (const q of SIDES) { const o = q * hw; V(X + nx * o * L, Y + ny * o * L, q, d, hw, age, st, q > 0 ? fr : fl, (wx + nx * o * Lf) * wk, (wy + ny * o * Lf) * wk, 0, seed, B, dl, go, w.tu); }
+    };
+    join = true; for (let i = 0; i < 8; i++) { const d = -0.06 + 1.0 * i / 7, k = 0.5 - d; sect(x + c * k * L, y + s * k * L, -s, c, d, 0.02 * i / 7, str * go, lp, ls); }
+    // behind the stern: first where the stern points, then onto the points of its way, which stand still
+    let px = x - c * 0.44 * L, py = y - s * 0.44 * L, d = 0.94, ux = x, uy = y, dc = 0, last = 0; const p = w.p;
+    for (let i = 0; i < w.n; i++) {
+      const o = ((w.h - i + NP) % NP) * PF, X0 = (p[o] + 0.5) * z + ox, Y0 = (p[o + 1] + 0.5) * z + oy; dc += Math.hypot(X0 - ux, Y0 - uy) / L; ux = X0; uy = Y0; if (dc < 0.52) continue;
+      if (far && (i & 1)) continue; const d1 = dc + 0.5; if (d1 > LONG) break; let X = X0, Y = Y0; const m = within((1.15 - dc) / 0.6, 0, 1); if (m > 0) { const f = m * m * (3 - 2 * m); X += (x - c * dc * L - X) * f; Y += (y - s * dc * L - Y) * f; }
+      let nx = -(py - Y), ny = px - X; const l = Math.hypot(nx, ny); if (l < 0.03 * L) continue; nx /= l; ny /= l; const old = i < w.n - 1 ? 0 : 1, age = Math.max((now - p[o + 2]) / LIFE, Math.pow(d1 / LONG, 1.15), old); d = d1; last = age;
+      sect(X, Y, nx, ny, d, Math.min(1, age), str * (dc < 1 ? Math.min(go, p[o + 5]) * (1 - dc) + p[o + 5] * dc : p[o + 5]), p[o + 3] / Lf, p[o + 4] / Lf); px = X; py = Y; if (age >= 1) break;
+    }
+    void last; void d; F.stats.ribbons++;
+  }
+  const SIDES = [-1, 1];
+
+  // ---------------------------------------------------------------- spray at the bow, smoke of the funnels
+  function above(g, u, w, L, L0, S0, z) {
+    if (!FX || !FX.on || !FX.P || L < 34) return; const P = FX.P, K = FX.K, rr = FX.rr, kind = R.kind(u), sh = SHAPE[kind] || SHAPE.war0, a = u.va || 0, c = Math.cos(a), s = Math.sin(a), go = G.Fahrt.speed(u), Lf = L / z, B = sh[0] * Lf, v = w.v;
+    if (go > 0.55 && kind !== 'war2') for (let n = FX.rate(26 * within(L / 120, 0.3, 1) * S0); n > 0; n--) {
+      const q = FX.rnd() < 0.5 ? 1 : -1, k = 0.5 - 0.16 * FX.rnd(), o = q * B * (0.25 + 1.5 * (0.5 - k)), out = v * rr(0.12, 0.34) * q; FX.at(u.vx + c * k * Lf - s * o, u.vy + s * k * Lf + c * o, 0.03 * Lf, 0.5);
+      P(1, K.PUFF, 0, rr(0.35, 0.8), 0, 0, c * v * 0.45 - s * out, s * v * 0.45 + c * out, 1.6, 0.01 * Lf, Lf * rr(0.022, 0.045), FX.rnd() * TAU, rr(-1, 1), -1, 0.55 * S0, 0.93, 0.97, 0.98, 0.3);
+    }
+    const E = Z.paket.einheiten, e = E && E[kind], f = e && e.anker && e.anker.schlot, l = G.Oben.UNITS[kind] || 80, n0 = f ? f.length : sh[2].length; if (kind === 'war2') return;
+    for (let i = 0; i < n0; i++) for (let n = FX.rate((go > 0.3 ? 5.5 : 1.3) * S0); n > 0; n--) {
+      const X = (f ? f[i][0] / l : sh[2][i]) * Lf, Y = (f ? f[i][1] / l : 0) * Lf, g0 = kind[0] === 't' ? rr(0.2, 0.34) : rr(0.36, 0.55), r = 0.045 * Lf; FX.at(u.vx + c * X - s * Y, u.vy + s * X + c * Y, r, 0.6);
+      P(1, K.PUFF, 0, rr(2, 3.8), 0, 0, c * v * 0.5, s * v * 0.5, 1.1, r * 0.32, r * rr(1.5, 2.6), FX.rnd() * TAU, rr(-0.4, 0.4), 0, 0.2 * S0 * (0.5 + 0.5 * go), g0, g0, g0 * 1.02, 2.6);
+    }
+    void L0;
+  }
+
+  // ---------------------------------------------------------------- the ships of this frame, before their hulls are drawn
+  const DIVE = new WeakMap(); F.draws = false;
+  F.water = function (ctx, view, g, list, z, ox, oy, zz, now) {
+    F.draws = false; if (!list.length || !F.on()) return; const t0 = performance.now(); F.draws = true; begin();
+    for (let i = 0; i < list.length; i++) {
+      const u = list[i], kind = R.kind(u), L = R.len(kind, zz), L0 = R.len(kind, 100) / 100 * (g.S || 1), w = step(g, u, L0, now); let k = G.Fahrt.fade(u, now); if (L < 9) continue;
+      if (kind === 'war2') { const run = !!(u.path && u.pi < u.path.length - 1), up = u.shown > g.ticks || u.repair || !run ? 1 : 0; let d = DIVE.get(u); if (d === undefined) d = up; d += (up - d) * 0.03; DIVE.set(u, d); k *= 0.1 + 0.8 * d; }
+      if (k > 0.02) { wash(g, u, w, L, L0, k, z, ox, oy, now, view.dpr); above(g, u, w, L, L0, k, z); }
+    }
+    flush(ctx, view, now); F.stats.js += (performance.now() - t0 - F.stats.js) * 0.1;
+  };
+})();

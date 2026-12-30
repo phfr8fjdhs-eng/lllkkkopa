@@ -5009,7 +5009,7 @@
       if (x < -m || y < -m || x > cw + m || y > ch + m) continue;
       L.push(u);
     }
-    L.sort(byVy);
+    L.sort(byVy); if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.water(ctx, this, g, L, z, ox, oy, zz, now);   // (the Steam version: src/06z_steam_fahrt.js)
     for (let i = 0; i < L.length; i++) {
       const u = L[i];
       if (G.Fahrt) G.Real.dim = G.Fahrt.fade(u, now);
