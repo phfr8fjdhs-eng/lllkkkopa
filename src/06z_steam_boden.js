@@ -129,9 +129,12 @@
         lines[i] = { p: P, g: great, tip: tip };
       }
       // a river two fields wide ends in a little ring instead of an end: where it touches water and nothing runs out yet, it does
-      for (const t of all) {
-        const x = t % W, y = (t - x) / W; if (!x || !y || x === W - 1 || y === H - 1 || (land(t - 1) && land(t + 1) && land(t - W) && land(t + W) && land(t - W - 1) && land(t - W + 1) && land(t + W - 1) && land(t + W + 1)) || mouths.some(function (q) { return Math.abs(q % W - x) < 7 && Math.abs(Math.floor(q / W) - y) < 7; })) continue;
-        for (const [dx, dy] of NEAR.slice(0, 8)) { if (land(t + dy * W + dx)) continue; mouths.push(t); const o = seen.get(t); let p = null; for (const q of o) { const a = q % W - x, b = Math.floor(q / W) - y; if (!p || a * dx + b * dy < p[2]) p = [a, b, a * dx + b * dy]; } const c = [x + 0.5, y + 0.5]; lines.push({ p: [p ? [c[0] + p[0], c[1] + p[1]] : c, c, [c[0] + dx * 0.9, c[1] + dy * 0.9], [c[0] + dx * 1.8, c[1] + dy * 1.8]], g: !!(pk[t] & 32), tip: [1, 1.6] }); break; }
+      const thin = function (t) { let n = 0; for (const [dx, dy] of NEAR) if (dx * dx + dy * dy < 9 && isR(t + dy * W + dx)) n++; return n; }, wetAt = all.filter(function (t) { return t > W && t < N - W && !(land(t - 1) && land(t + 1) && land(t - W) && land(t + W) && land(t - W - 1) && land(t - W + 1) && land(t + W - 1) && land(t + W + 1)); }).map(function (t) { return [t, thin(t)]; }).sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; });
+      const near = new Map(); for (const l of lines) for (const q of l.p) { const k = Math.floor(q[1]) * W + Math.floor(q[0]), o = near.get(k); if (o) o.push(q); else near.set(k, [q]); }   // the drawn lines' points by field
+      for (const [t] of wetAt) {   // (the tip first)
+        const x = t % W, y = (t - x) / W; if (!x || !y || x === W - 1 || y === H - 1 || mouths.some(function (q) { return Math.abs(q % W - x) < 7 && Math.abs(Math.floor(q / W) - y) < 7; })) continue;
+        for (const [dx, dy] of NEAR.slice(0, 8)) { if (land(t + dy * W + dx)) continue; mouths.push(t); const c = [x + 0.5, y + 0.5]; let p = null, pd = 9; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (const q of near.get(t + j * W + i) || []) { const d = (q[0] - c[0]) * (q[0] - c[0]) + (q[1] - c[1]) * (q[1] - c[1]); if (d < pd) { pd = d; p = q; } }
+          if (!p) p = c; const e = [c[0] + dx * 1.8, c[1] + dy * 1.8]; lines.push({ p: [p, [p[0] * 0.67 + e[0] * 0.33, p[1] * 0.67 + e[1] * 0.33], [p[0] * 0.33 + e[0] * 0.67, p[1] * 0.33 + e[1] * 0.67], e], g: !!(pk[t] & 32), tip: [1, 1.6] }); break; }
       }
       lines.sort(function (a, b) { return (b.g ? 1 : 0) - (a.g ? 1 : 0); });
     }
@@ -253,10 +256,10 @@ void main() {
   c *= 1.0 + (n2.b - 0.5) * 0.34 + (n3.b - 0.5) * 0.3 + (n1.b - 0.5) * 0.14;
   c = mix(c, c * vec3(1.06, 1.02, 0.94) + 0.006, yard * 0.5);
   // banks of the rivers: green, then dark wet earth at the water
-  float edge_ = mk.r + (n1.g - 0.5) * 0.16 * smoothstep(0.1, 0.4, mk.r), bank = smoothstep(0.03, 0.42, edge_) * land, reed = smoothstep(0.44, 0.62, n2.r * 0.55 + n1.b * 0.45) * (1.0 - max(sandy, snow) * 0.8);
+  float edge_ = mk.r + (n1.g - 0.5) * 0.16 * smoothstep(0.1, 0.4, mk.r), bank = smoothstep(0.03, 0.42, edge_) * (1.0 - bed), reed = smoothstep(0.44, 0.62, n2.r * 0.55 + n1.b * 0.45) * (1.0 - max(sandy, snow) * 0.8);
   c = mix(c, c * mix(vec3(0.66, 0.86, 0.5), vec3(1.05, 0.98, 0.85), max(sandy, snow) * 0.8), bank * 0.75);
-  c = mix(c, vec3(0.30, 0.25, 0.155) * (0.72 + 0.6 * n1.a), smoothstep(0.40, 0.52, edge_) * (1.0 - reed) * 0.75 * land * (1.0 - snow * 0.8)); c = mix(c, vec3(0.045, 0.085, 0.022) * (0.6 + 0.9 * n1.r), smoothstep(0.34, 0.5, edge_) * reed * 0.8 * land); c = mix(c, c * 0.62, smoothstep(0.52, 0.585, mk.r) * land);
-  float wet = smoothstep(1.7, 0.1, dA + n1.g * 0.6) * land; c *= 1.0 - wet * 0.36;   // the wet edge of a beach
+  c = mix(c, vec3(0.30, 0.25, 0.155) * (0.72 + 0.6 * n1.a), smoothstep(0.40, 0.52, edge_) * (1.0 - reed) * 0.75 * (1.0 - bed) * (1.0 - snow * 0.8)); c = mix(c, vec3(0.045, 0.085, 0.022) * (0.6 + 0.9 * n1.r), smoothstep(0.34, 0.5, edge_) * reed * 0.8 * (1.0 - bed)); c = mix(c, c * 0.62, smoothstep(0.52, 0.585, mk.r) * (1.0 - bed));
+  float wet = smoothstep(1.7, 0.1, dA + n1.g * 0.6) * (1.0 - bed); c *= 1.0 - wet * 0.36;   // the wet edge of a beach
   // light
   vec3 N = normalize(vec3(rn * 2.3 + berg.xy * 2.5 + nn * mix(0.95, 0.55, smoothstep(2.0, 0.2, zA)), 1.0)); float li = max(0.0, dot(N, L)) / L.z, schatten = 1.0 - 0.60 * smoothstep(0.12, 0.7, t3.a - (bh - 0.5) * 0.5 + (n1.a - 0.5) * 0.1) * land;
   float hol = clamp(1.0 + (t3.b - 0.5) * 1.1 + (bh - 0.5) * 1.3 * smoothstep(0.03, 0.4, max(ro, high * 0.8)), 0.4, 1.45);
