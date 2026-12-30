@@ -468,7 +468,7 @@ void main() {
       if (!gl) throw new Error('kein WebGL 2');
       const inf = gl.getExtension('WEBGL_debug_renderer_info'); SOFT = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(inf ? String(gl.getParameter(inf.UNMASKED_RENDERER_WEBGL)) : ''); B.soft = SOFT;
       const m = /[?&]guete=(\w+)/.exec(LOC); let v = m && m[1]; if (!v) try { v = localStorage.getItem('steam.guete'); } catch (e) { /* no storage */ }
-      if (LEVELS[v]) { LV = v; AUTO = false; } else if (SOFT) LV = 'mittel';
+      v = OLD[v] || v; if (LEVELS[v]) { LV = v; AUTO = false; } else if (SOFT) LV = 'medium';
       P = { ground: prog(VS, FS_GROUND), strip: prog(VS_STRIP, FS_STRIP), yard: prog(VS_YARD.replace('out float r;', 'out float r; flat out vec2 vX;'), FS_YARD), tree: prog(VS_TREE, FS_TREE), r0: prog(VS, FS_REALM(false)), r1: prog(VS, FS_REALM(true)), wx: prog(VS, FS_WAYX), wy: prog(VS, FS_WAYY), out: prog(VS, FS_OUT) };
       X.vao = gl.createVertexArray(); X.yb = gl.createBuffer(); X.yv = gl.createVertexArray(); gl.bindVertexArray(X.yv); gl.bindBuffer(gl.ARRAY_BUFFER, X.yb);
       for (const [i, n, o] of [[0, 4, 0], [1, 2, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 24, o); gl.vertexAttribDivisor(i, 1); }
@@ -633,7 +633,7 @@ void main() {
   function pace(dt, busy) {
     if (!AUTO || SOFT || dt <= 0 || dt > 400 || !busy) return;
     L.gap += (dt - L.gap) * 0.06; if (++L.n < 110) return;
-    if (L.gap > 23) { LV = LV === 'hoch' ? 'mittel' : 'niedrig'; L.gap = 16; L.n = 0; dirtyAll(); }
+    if (L.gap > 23) { LV = LV === 'high' ? 'medium' : 'low'; L.gap = 16; L.n = 0; dirtyAll(); }
   }
   // is the art pixel (ax, ay) river, as it is drawn here (bridges of roads and rails, PixWorld.riverPx)?
   let RIV = null;

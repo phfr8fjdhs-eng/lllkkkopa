@@ -3,7 +3,7 @@
   "productName": "Grenzland",
   "extraMetadata": { "main": "steam-main.js" },
   "directories": { "output": "dist/steam" },
-  "files": ["steam-main.js", "preload.js", "steam.js", "erfolge.json", "steam_appid.txt", "spiel/steam.html", "spiel/paket/**", "!spiel/paket/_tmp/**", "!spiel/paket/stand.json",
+  "files": ["steam-main.js", "preload.js", "steam.js", "erfolge.json", "steam_appid.txt", "spiel/steam.html", "spiel/paket/**", "!spiel/paket/_tmp/**", "!spiel/paket/**/stand.json",
     { "from": "node_modules/steamworks-ffi-node", "to": "node_modules/steamworks-ffi-node" },
     { "from": "node_modules/koffi", "to": "node_modules/koffi" }],
   "extraFiles": [{ "from": "steamworks_sdk/redistributable_bin", "to": "resources/app.asar.unpacked/steamworks_sdk/redistributable_bin" }],

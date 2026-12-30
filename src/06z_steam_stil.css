@@ -83,7 +83,7 @@ html.steam body.pix #weBar small { font-size: 12.5px; }
 
 /* ---------- in the game: the troop panel ---------- */
 html.steam body.pix #ctrl { padding: 14px 16px 12px; }
-html.steam body.pix .stats { gap: 10px; }
+html.steam body.pix .stats { gap: 8px; justify-content: space-between; } html.steam body.pix .stat { flex: 0 1 auto; } html.steam body.pix .stat b { white-space: nowrap; }
 html.steam body.pix .stat { gap: 9px; }
 html.steam body.pix .stat > span:not(#goldPop) { width: 38px; height: 38px; color: #dfe6e8; background: linear-gradient(180deg, #39434a, #20272b); border-radius: 2px; box-shadow: inset 0 1px 0 rgba(226, 238, 244, .24), 0 0 0 1px #07090a; }
 html.steam body.pix .stat.gold > span:not(#goldPop) { color: #f3cd79; background: linear-gradient(180deg, #55431d, #2b2210); }
@@ -168,7 +168,7 @@ html.steam body.pix .go.main:hover:not(:disabled) { filter: brightness(1.08); ba
 html.steam body.pix .nwItem, html.steam body.pix .lvSt, html.steam body.pix .lvInfo, html.steam body.pix .item, html.steam body.pix .plist div, html.steam body.pix .scard { border-radius: 2px !important; border: 0; background: linear-gradient(180deg, #2a3136, #1f2529); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .12), 0 0 0 1px #07090a; }
 html.steam body.pix .nwItem:hover, html.steam body.pix .lvSt:hover:not(:disabled), html.steam body.pix .item:hover:not(:disabled) { background: linear-gradient(180deg, #3d474d, #2a3237); box-shadow: inset 0 0 0 1px rgba(230, 182, 85, .55), 0 0 0 1px #07090a; }
 html.steam body.pix .lvSt[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--stGold), 0 0 0 1px #07090a; } html.steam body.pix .lvSt small { font-size: 12px; } html.steam body.pix .nwItem small { font-size: 14px; color: #b9c2c5; }
-html.steam body.pix .lvSt:disabled { opacity: .66; } html.steam body.pix #modalCard:not(.techWide):has(.lvGrid) { width: min(100%, 700px); } html.steam body.pix #modalCard:not(.techWide):has(.nwItem) { width: min(100%, 780px); } html.steam body.pix .lvSt { padding: 12px 4px 10px; }
+html.steam body.pix .lvSt:disabled { opacity: .66; } html.steam body.pix #modalCard:not(.techWide):has(.lvGrid) { width: min(100%, 760px) !important; } html.steam body.pix #modalCard:not(.techWide):has(.nwItem) { width: min(100%, 980px) !important; } html.steam body.pix .card .lvFoot { bottom: -30px; margin: 0 -26px -30px; padding: 26px 26px 18px; background: linear-gradient(180deg, rgba(22, 26, 28, 0), #16191b 26px); } html.steam body.pix .card .lvFoot .linkb { font: 600 17px var(--display); color: #ffdf9c; } html.steam body.pix .lvSt { padding: 12px 4px 10px; }
 html.steam body.pix .chipb { border-radius: 2px !important; } html.steam body.pix .sw { width: 34px; height: 34px; border: 2px solid #0a0c0d; box-shadow: 0 0 0 1px rgba(196, 208, 214, .3); } html.steam body.pix .sw[aria-pressed=true] { border-color: #0a0c0d; box-shadow: 0 0 0 2px #fff; }
 html.steam body.pix .mapc { border: 0; background: #1b2124; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(196, 208, 214, .12); } html.steam body.pix .mapc b { font: 700 17px/1.1 var(--display); } html.steam body.pix .mapc small { font-size: 12.5px; color: #b0b9bd; }
 html.steam body.pix .mapc:hover { box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(230, 182, 85, .7); } html.steam body.pix .mapc[aria-pressed=true] { background: linear-gradient(180deg, #51431f, #2c2514); box-shadow: 0 0 0 2px var(--stGold), 0 0 24px rgba(230, 170, 60, .25); } html.steam body.pix .mapc[aria-pressed=true] b { color: #ffe1a1; } html.steam body.pix .mapc[aria-pressed=true] small { color: #dccda6; }
@@ -178,6 +178,8 @@ html.steam body.pix .stGrafik { padding: 2px 16px 12px; margin: 18px -16px 4px; 
 /* the settings in two columns, so sound, graphics and keys stand side by side */
 @media (min-width: 1000px) { html.steam body.pix #modal[data-kind=settings] > #modalCard { width: min(100%, 1040px) !important; columns: 2; column-gap: 48px; } html.steam body.pix #modal[data-kind=settings] :is(h2, [data-act=setDone]) { column-span: all; } html.steam body.pix #modal[data-kind=settings] :is(.stGrafik, .setk, .seg) { break-inside: avoid; } html.steam body.pix #modal[data-kind=settings] :is(h4, h5) { break-after: avoid; } html.steam body.pix #modal[data-kind=settings] h2 { margin-bottom: 4px; } }
 html.steam body.pix #modal[data-kind=settings] .stGrafik { margin-inline: 0; }
+html.steam body.pix .card .kr.setk { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 1px 0; border-bottom: 1px solid rgba(196, 208, 214, .07); } html.steam body.pix .card .kr.setk .keyb { flex: 0 0 auto; min-width: 74px; }
+@media (min-width: 1000px) { html.steam body.pix #modalCard:has(.help) { width: min(100%, 1040px) !important; } html.steam body.pix .card .help { columns: 2; column-gap: 44px; } html.steam body.pix .card .help li { break-inside: avoid; } html.steam body.pix #modalCard:has(.nwItem) .nwItem { display: inline-block; vertical-align: top; width: calc(50% - 8px); min-height: 98px; margin-right: 8px; } }
 
 /* economy, war, trade: the same frame for every window of «Rework» */
 html.steam body.pix #weCard .wtabs { gap: 2px; border-bottom: 1px solid var(--line); margin-right: 40px; } html.steam body.pix #weCard .wtabs button { height: 42px; border: 0; font: 600 16px var(--display); color: #b9c2c5; }
@@ -187,7 +189,7 @@ html.steam body.pix #weCard :is(.wb, .hdP, .wp, .hdTabs button, .lbGroups button
 html.steam body.pix #weCard :is(.wb, .hdP, .wp, .hdTabs button, .lbGroups button):hover:not(:disabled) { background: linear-gradient(180deg, #465259, #303a3f); }
 html.steam body.pix #weCard :is(.wb, .hdP, .wp, .hdTabs button, .lbGroups button)[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--stGold); background: linear-gradient(180deg, #584a24, #352c15); color: #fff; }
 html.steam body.pix #weCard .wb.go { color: var(--stGoldInk); background: linear-gradient(180deg, #f5d080, #cf9834); } html.steam body.pix #weCard :is(.wbox, .ivL, .lbLine) { border: 0; border-radius: 2px; background: rgba(0, 0, 0, .26); box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .1); }
-html.steam body.pix #weCard small { font-size: 13px; }
+html.steam body.pix #weCard small { font-size: 13px; } html.steam body.pix #modalCard:has(#weCard) { max-width: none; width: min(100%, 820px) !important; } html.steam #techCard .tuni { border-radius: 2px; }
 
 /* the research tree */
 html.steam body.pix #modal:has(.bmPage) { background: #0b0e10; } html.steam body.pix #modalCard:has(> .bmPage) { padding: 0; width: 100%; border: 0; background: var(--stKorn), radial-gradient(110% 80% at 30% 0, #263038, #0e1214 75%); }
@@ -200,7 +202,7 @@ html.steam body.pix .bmBox, html.steam body.pix .bmPic { border-radius: 2px; } h
 html.steam body.pix .bmB { border: 0; border-radius: 2px; background: linear-gradient(180deg, #3a4349, #272e33); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .2), 0 0 0 1px #07090a; } html.steam body.pix .bmB.go { background: linear-gradient(180deg, #f5d080, #dda640 55%, #c48c2a); color: var(--stGoldInk); }
 
 /* ---------- title screen ---------- */
-#stScene { position: absolute; inset: 0; z-index: 48; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s ease-out; transform-origin: 62% 46%; } #stScene.da { opacity: 1; }
+#stScene { position: absolute; inset: 0; z-index: 48; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .9s ease-out; transform-origin: 62% 46%; } #stScene.da { opacity: 1; }
 html.steam .stHide { display: none !important; }
 html.steam.stTitel body { background: #0a0c0e; } html.steam.stTitel #cv, html.steam.stTitel #cvMap { visibility: hidden; }
 html.steam.stTitel body.pix #modal { background: rgba(6, 8, 9, .35); }
@@ -222,7 +224,7 @@ html.steam body.pix .stItem:is(:hover, :focus-visible, [aria-expanded=true]) { c
 .stItem:is(:hover, :focus-visible, [aria-expanded=true])::before { transform: scaleY(1); } .stItem:is(:hover, :focus-visible, [aria-expanded=true])::after { opacity: 1; }
 .stItem:is(:hover, :focus-visible, [aria-expanded=true]) small { color: #f0e3c4; } .stItem.sure b { color: #ff9384; }
 .stBase { position: absolute; left: calc(var(--e) * 124); right: calc(var(--e) * 60); bottom: calc(var(--e) * 34); display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; font: 500 max(12px, calc(var(--e) * 14.5))/1.4 var(--body); color: #b7bfc1; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
-html.steam body.pix .card .stBase .credit { max-width: 72ch; margin: 0; font: inherit; color: inherit; opacity: 1; } .stBase span { white-space: nowrap; }
+html.steam body.pix .card .stBase .credit { max-width: 72ch; margin: 0; font: inherit; color: inherit; opacity: 1; } .stBase span { white-space: nowrap; } .stBase { pointer-events: none; } .stBase > * { pointer-events: auto; }
 /* the form: a table of plans that slides in from the right */
 .stPlan { position: absolute; right: 0; top: 0; bottom: 0; width: min(calc(var(--e) * 1210), 66vw); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--stKorn), linear-gradient(90deg, rgba(20, 24, 27, .93), rgba(14, 17, 19, .97)); box-shadow: inset 1px 0 0 rgba(222, 234, 240, .28), -30px 0 80px rgba(0, 0, 0, .5); transform: translateX(3%); opacity: 0; visibility: hidden; transition: opacity .2s ease-out, transform .2s ease-out, visibility 0s .2s; }
 .stStart[data-view=plan] .stPlan { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
@@ -259,7 +261,7 @@ html.steam body.pix #modal[data-ende=niederlage] { --endC: #d8422c; } html.steam
 .stOrden { width: 112px; height: 112px; margin: -92px auto 2px; color: var(--endC, #e6b655); filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .8)); animation: stOrden .7s .15s cubic-bezier(.2, .8, .2, 1) backwards; } @keyframes stOrden { from { opacity: 0; transform: scale(1.5); } }
 html.steam body.pix #modal[data-ende] h2 { font: 700 clamp(64px, 9vw, 150px)/1.02 var(--display); padding-bottom: .1em; letter-spacing: .01em; color: transparent; background: linear-gradient(180deg, #fffaf0 12%, #f3cd7c 48%, #a8701a 92%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .8)); }
 html.steam body.pix #modal[data-ende=niederlage] h2 { background-image: linear-gradient(180deg, #ffece6 12%, #ee6a50 50%, #7c1a0e 94%); } html.steam body.pix #modal[data-ende=andere] h2 { font-size: clamp(44px, 5.4vw, 96px); background-image: linear-gradient(180deg, #fff, #b9d1e0 55%, #54748a); }
-html.steam body.pix #modal[data-ende]::before { content: ""; position: absolute; left: 50%; top: 40%; width: 190vmax; height: 190vmax; margin: -95vmax; pointer-events: none; opacity: .34; background: repeating-conic-gradient(var(--endC, #e6b655) 0 2.2deg, transparent 5deg 12deg, var(--endC, #e6b655) 15deg, transparent 17deg 30deg); -webkit-mask: radial-gradient(closest-side, #000 4%, transparent 56%); mask: radial-gradient(closest-side, #000 4%, transparent 56%); animation: stStrahl 90s linear infinite; } @keyframes stStrahl { to { transform: rotate(360deg); } }
+html.steam body.pix #modal[data-ende]::before { content: ""; position: absolute; left: 50%; top: 40%; width: 190vmax; height: 190vmax; margin: -95vmax; pointer-events: none; opacity: .2; filter: blur(5px); background: repeating-conic-gradient(var(--endC, #e6b655) 0deg, transparent 6deg 11deg, var(--endC, #e6b655) 15deg, transparent 20deg 30deg); -webkit-mask: radial-gradient(closest-side, transparent 3%, #000 13%, transparent 50%); mask: radial-gradient(closest-side, transparent 3%, #000 13%, transparent 50%); animation: stStrahl 90s linear infinite; } @keyframes stStrahl { to { transform: rotate(360deg); } }
 html.steam body.pix #modal[data-ende=niederlage]::before { opacity: .16; } html.steam body.pix #modal[data-ende] { overflow: hidden; }
 html.steam body.pix #modal[data-ende] p { font-size: 19px; color: #dbe0df; } html.steam body.pix #modal[data-ende] .facts { margin-top: 20px; } html.steam body.pix #modal[data-ende] .facts b { font-size: 34px; } html.steam body.pix #modal[data-ende] .facts small { font-size: 14px; }
 html.steam body.pix #modal[data-ende] .btn { max-width: 420px; margin-inline: auto; }

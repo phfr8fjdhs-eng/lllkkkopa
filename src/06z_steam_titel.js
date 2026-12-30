@@ -17,7 +17,7 @@
   const known = function (k) { return GUETE.some(function (q) { return q[0] === k; }); };
   let Q = null; try { Q = new URLSearchParams(location.search); } catch (e) { /* no address */ }
   try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (known(s.guete)) set.guete = s.guete; if ('fx' in s) set.fx = num(s.fx, 0, 1.5, 1); if ('wackeln' in s) set.wackeln = num(s.wackeln, 0, 1, 1); } catch (e) { /* storage may be unavailable */ }
-  if (Q) { if (known(Q.get('guete'))) set.guete = Q.get('guete'); if (Q.get('fx')) set.fx = num(Q.get('fx'), 0, 1.5, 1); if (Q.get('wackeln')) set.wackeln = num(Q.get('wackeln'), 0, 1, 1); }
+  if (Q) { { const g = { niedrig: 'low', mittel: 'medium', hoch: 'high' }[Q.get('guete')] || Q.get('guete'); if (known(g)) set.guete = g; } if (Q.get('fx')) set.fx = num(Q.get('fx'), 0, 1.5, 1); if (Q.get('wackeln')) set.wackeln = num(Q.get('wackeln'), 0, 1, 1); }
   function use() { Z.guete = set.guete; Z.fxStaerke = set.fx; Z.wackeln = set.wackeln; root.dataset.guete = set.guete; }
   use();
   function change(k, v) { set[k] = v; use(); try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { /* this time only */ } try { window.dispatchEvent(new CustomEvent('steam:grafik', { detail: { guete: set.guete, fxStaerke: set.fx, wackeln: set.wackeln } })); } catch (e) { /* no one listens */ } }
