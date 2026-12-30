@@ -37,6 +37,7 @@ class Kern:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         k.w, k.h, k.S, k.R, k.mats, k.n = w, h, bpy.context.scene, random.Random(seed), {}, 0
         k.col, k.M, k.typ, k.meta, k.catch, k.netz = k.S.collection, Matrix(), 0, {}, boden, None
+        k.himmel = .55      # light of the sky: more of it, brighter shadows (streets between high-rises)
         k.protos, k.spaeter = {}, []   # spaeter: run when all parts stand (teile/_netz.py: collected faces become meshes)
     # ------------------------------------------------ frame
     def rahmen(k, p):              # the frame of a recorded call: turn (a, b), place (tx, ty), mirror (mx, my)
@@ -142,11 +143,11 @@ class Kern:
         shadow in the alpha) and out.own.png (the parts in the owner's colour, alpha = how much) if there are any."""
         S = k.S; sun = bpy.data.lights.new('s', 'SUN'); sun.energy = sonne; sun.angle = .014; sun.color = (1, .93, .82); so = bpy.data.objects.new('s', sun); k.col.objects.link(so)
         so.rotation_euler = Vector((1, -1, -1.35)).to_track_quat('-Z', 'Y').to_euler()
-        w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.45, .6, .95, 1); bg.inputs[1].default_value = .55
+        w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.45, .6, .95, 1); bg.inputs[1].default_value = k.himmel
         c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = max(k.w, k.h); c.clip_end = 2000; co = bpy.data.objects.new('c', c); k.col.objects.link(co); co.location = (k.w / 2, -k.h / 2, 800); S.camera = co
         if k.catch:
             k.M = Matrix(); e = 200; g = k.flach([(-e, e), (k.w + e, e), (k.w + e, -k.h - e), (-e, -k.h - e)], -.02, k.mat('fang', 0x8f8a70, dirtk=0)); g.is_shadow_catcher = True
-        r = S.render; r.engine = 'CYCLES'; C = S.cycles; C.device = 'CPU'; C.samples = spp; C.use_denoising = True; C.max_bounces = 4; C.use_adaptive_sampling = True; C.adaptive_threshold = .03
+        r = S.render; r.engine = 'CYCLES'; C = S.cycles; C.device = 'CPU'; C.samples = spp; C.use_denoising = True; C.max_bounces = 4; C.diffuse_bounces = 2; C.transparent_max_bounces = 6; C.use_adaptive_sampling = True; C.adaptive_threshold = .03
         if threads: r.threads_mode = 'FIXED'; r.threads = threads
         r.film_transparent = True; r.resolution_x = round(k.w * fein); r.resolution_y = round(k.h * fein); r.resolution_percentage = 100
         V = S.view_layers[0]

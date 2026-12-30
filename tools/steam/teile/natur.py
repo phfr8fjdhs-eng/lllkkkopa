@@ -57,7 +57,7 @@ def palme(b, v):
             for sd in (-1, 1):
                 dx, dy = c * .62 - s * sd, s * .62 + c * sd; g = ll / 1.18
                 b.karte(d * c, d * s, z, .024, (c * .35 - s * sd * .5, s * .35 + c * sd * .5, .85), R.choice((0x8a7440, 0x76613a)) if old else R.choice(cs), (dx * g, dy * g, -.1 * ll))
-    for t in range(9): b.karte(R.gauss(0, .02) + .03 * t, .02 * t, 2.3 - t * .25, .07, (-.5, .5, .7), 0x7a6444)
+    for t in range(40): b.karte(R.gauss(0, .015) + .006 * t, .004 * t, 2.3 - t * .057, .055, (-.5, .5, .7), 0x7a6444)
     for i in range(12): b.karte(R.gauss(0, .07), R.gauss(0, .07), 2.36, .05, (0, 0, 1), R.choice((0x6d4a22, 0x8f6a2c)))
 def strauch(b, v): cs = [GRUEN[1], GRUEN[0], (0x5d5030, 0x6c6034, 0x57632c), (0x5a6b3a, 0x7a8a4a, 0x6b7a40)][v % 4]; [b.ball(b.R.gauss(0, .38), b.R.gauss(0, .38), b.R.uniform(.25, .6), b.R.uniform(.35, .6), .4, 90, .1, cs) for _ in range(5)]
 def heckst(b, v):                  # a piece of clipped hedge, 2 long, 1 wide, 1 high
@@ -83,7 +83,7 @@ def setz(k, art, x, y, r, hoch=1, R=None, v=None, z=0, ang=None):
 @teil('tree')
 def baum(k, x, y, r, kind=None, R=None, z=0):
     R = R or k.R; kind = kind if kind is not None else 0; r *= R.uniform(.92, 1.18)
-    if kind == 1: return setz(k, 'palme', x, y, r * 1.35, R.uniform(1, 1.5), R, z=z)
+    if kind == 1: return setz(k, 'palme', x, y, r * 1.35, R.uniform(.55, .85), R, z=z)
     if kind == 2: return setz(k, 'kahl', x, y, r * 1.1, 1, R, z=z) if R.random() < .14 else setz(k, 'schneetanne', x, y, r * 1.12, 1.15, R, z=z)
     f = R.random()
     if f < .2: return setz(k, 'tanne', x, y, r * 1.02, 1.25, R, z=z)

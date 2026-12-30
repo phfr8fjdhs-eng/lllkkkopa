@@ -4,13 +4,14 @@ what each block is, the houses and towers stand where the painter put them. Near
 faces of teile/_netz.py. Lands: k.typ 0 temperate, 1 desert, 2 snow. Heights are the length of the shadows."""
 import math, random
 import numpy as np
+from mathutils import Vector as V3
 from kern import teil, tone, OWN
 from teile import natur
 from teile._netz import netz, kreis, ein, TAU
 EIGEN = OWN + 128
 STEIN, WEISS, DUNKEL, STAHL = 0x8f8a7e, 0xc6c4bc, 0x24262a, 0x8b9299
 AUTO = [0xb9bcbf, 0xd2d2cc, 0x22252a, 0x7a1f1a, 0x1f3a66, 0x4b5056, 0x8a8f94, 0x9c7a22, 0x2c4a3a, 0xa34a1c]
-LAND = [(0x5b6f33, 0x4f6430, 0x74783f), (0xb8955c, 0xab8850, 0xc4a570), (0xdfe6ee, 0xd3dce7, 0xeaeff4)]   # the ground of the three lands
+LAND = [(0x56642f, 0x4a5a2c, 0x767045), (0xb8955c, 0xab8850, 0xc4a570), (0xdfe6ee, 0xd3dce7, 0xeaeff4)]   # the ground of the three lands
 BODEN = ['gras', 'sand', 'schneeland']
 PFLASTER = [0x9d978a, 0xb59c72, 0xa7a9ac]
 def hsh(*a):
@@ -81,14 +82,12 @@ def technik(N, R, x, y, w, h, z, voll=1., zentrale=True, snow=False):   # what s
     if R.random() < .4 * voll:
         q = platz(1, 1)
         if q: N.mast(0xb5b8ba, *q, .16, z, z + R.uniform(5, 10)); [N.linie('glatt', 0xa4a8ab, q[0] - .7, q[1] + i * .5, q[0] + .7, q[1] + i * .5, .1, z + 3.4, z + 3.5) for i in (-1, 0, 1)]
-def flachdach(N, R, P, z, wand, dach, fam='kies', h=.95, dick=.5, snow=False):   # parapet, its coping, the roof behind it
+def flachdach(N, R, P, z, wand, dach, fam='kies', h=.95, dick=.4, snow=False):   # parapet, its coping, the roof behind it
     Q = ein(P, dick); r = tone(wand, .12) if wand < OWN else wand
     N.ring('putz', r, P, Q, z, z + .04); N.ring('putz', tone(r, -.2), Q, Q, z, z - h); N.deck('schnee' if snow else fam, 0xe2e9f1 if snow else dach, Q, z - h + .02); return z - h + .02
 DACHF = [0x55565a, 0x6b6963, 0x3b3d42, 0x86837a, 0x9d9a90, 0x4a4440, 0x5c5f58]
-def rand(N, k):                    # how high something here may be: its shadow must stay on the sheet
-    p = k.M.to_translation(); return p
-def grenze(k, x, y, m):
-    q = k.M @ __import__('mathutils').Vector((x, y, 0)); return max(8, (min(k.w - q.x, k.h + q.y) - m / 2 - 5) * 1.35)
+def grenze(k, x, y, m):            # how high something here may be: its shadow must stay on the sheet
+    q = k.M @ V3((x, y, 0)); return max(8, (min(k.w - q.x, k.h + q.y) - m / 2 - 5) * 1.35)
 
 # ---------------------------------------------------------------- high-rises
 def helipad(N, x, y, r, z):
@@ -96,7 +95,7 @@ def helipad(N, x, y, r, z):
     q = r * .34; [N.mbox('matt', 0xd8d8d2, x + a, y, .22 * r * .8, 2 * q, z + .5, z + .56, 0) for a in (-q, q)]; N.mbox('matt', 0xd8d8d2, x, y, 2 * q, .2 * r * .8, z + .5, z + .565, 0)
     for i in range(8): a = TAU * i / 8; N.zyl('licht', 0xffd890, x + math.cos(a) * r, y + math.sin(a) * r, .16, z + .5, z + .7, 0, 6)
 def dachgarten(N, R, x, y, w, h, z, T, pool=True):
-    k = N.k; N.deck('gras' if T == 0 else BODEN[T], [0x4d6a2c, 0x5f7434, 0xdde5ee][T] , eck(x, y, w, h), z + .12) if T != 1 else N.deck('gras', 0x56702e, eck(x, y, w, h), z + .12)
+    k = N.k; N.deck('gras' if T == 0 else BODEN[T], [0x435a28, 0x4a5a2a, 0xdde5ee][T] , eck(x, y, w, h), z + .12) if T != 1 else N.deck('gras', 0x4a5a2a, eck(x, y, w, h), z + .12)
     N.linie('matt', 0x8a6a48, x - w / 2, y, x + w / 2, y, 1.1, z + .2); N.linie('matt', 0x8a6a48, x + w * .1, y - h / 2, x + w * .1, y + h / 2, 1.1, z + .21)
     if pool and T != 2: N.mbox('putz', 0xc9c4b6, x - w * .22, y + h * .26, w * .4, h * .26, z, z + .4, .05, 'wasser', 0x2f97a8)
     for _ in range(max(2, int(w * h / 16))):
@@ -109,9 +108,11 @@ def turm(N, c, A, B, z0, z1): N.ring('fassade', c, A, B, z0, z1, True)
 @teil('sky')
 def sky(k, x, y, w, h, z, col, q=0, snow=None):
     N = netz(k); R = k.R; T = k.typ; s = getattr(k, 'stufe', 8); m = min(w, h); z = min(z * (1.12 + .035 * s), grenze(k, x, y, m)); snow = T == 2 and (bool(snow) or R.random() < .5)
-    c = satt(col, .62); dach = R.choice(DACHF); t = min(2.0, .5 + m * .075); K = lambda W, H, f=0: rund(W, H, ecke, x, y, em); ecke, em = R.choice(((.05, 1), (.05, 1), (1.6, 1), (m * .2, 5), (m * .12, 1)))
-    wand = R.choice((0x9a968c, 0xb5b0a4, 0x6c7378, 0x4d555c, 0x8a7a66)) if T != 1 else R.choice((0xc2a97e, 0xb3966a, 0x9a9184))
+    c = satt(col, .62); dach = R.choice(DACHF + [0x6e4a3e, 0x59654b]); t = min(2.9, .8 + m * .1); K = lambda W, H, f=0: rund(W, H, ecke, x, y, em); ecke, em = R.choice(((.05, 1), (.05, 1), (1.6, 1), (m * .2, 5), (m * .12, 1)))
+    wand = R.choice((0x8a867c, 0xa39d90, 0x5c6368, 0x3d454c, 0x7a6a56, 0x7d4e3a)) if T != 1 else R.choice((0xc2a97e, 0xb3966a, 0x9a9184))
     dk = lambda P, zz, cc=None, fam='kies': flachdach(N, R, P, zz, wand, dach if cc is None else cc, fam, snow=snow)
+    if s >= 10 and k.meta.get('beacon') and math.dist((k.meta['beacon'][0] + k.w // 2, -k.meta['beacon'][1] - k.h // 2), tuple(k.M @ V3((x, y, 0)))[:2]) < 2:
+        wahrzeichen(k, N, R, x, y, w, h, grenze(k, x, y, m), T, s); return
     if q == 1:
         r = m / 2; A, B = kreis(x, y, r, 36), kreis(x, y, r - t, 36); turm(N, c, A, B, 0, z); d = dk(B, z); [N.zyl('glatt', wand, x + math.cos(a) * (r - t - .2), y + math.sin(a) * (r - t - .2), .22, z - 1, z + .5, 0, 6) for a in (TAU * i / 18 for i in range(18))]
         if m > 13 and R.random() < .45: helipad(N, x, y, r * .5, d + 1.2)
@@ -153,6 +154,18 @@ def sky(k, x, y, w, h, z, col, q=0, snow=None):
     if q == 7 and m > 9: d = dk(B, z); helipad(N, x, y, (m - t * 1.5) * .37, d + 1.4); [klima(N, x + a * (W / 2 - 1.8), y + b * (H / 2 - 1.8), d) for a, b in ((1, 1), (-1, 1), (-1, -1))]; N.mbox('glatt', 0x8d9194, x + W * .36, y - H * .36, W * .18, H * .18, d, d + 2.4); return
     if R.random() < .3: d = dk(B, z, tone(c, -.05), 'glas'); N.mbox('glatt', 0x9da1a2, x, y, W * .4, H * .34, d, d + 2.6, .2, 'kies', 0x55585a); [klima(N, x + a * W * .33, y + b * H * .34, d) for a in (-1, 1) for b in (-1, 1)]; return
     technik(N, R, x, y, W - 1.8, H - 1.8, dk(B, z), 1.2, True, snow)
+def wahrzeichen(k, N, R, x, y, w, h, zm, T, s):   # the town's own tower: glass, star-shaped, turning as it narrows, a gold crown and a needle
+    m = min(w, h); z = min(zm * .84, 66 + (s - 10) * 11); c = [0x3f7f92, 0xa8874a, 0x4f7f9f][T]; g = [0xb08a3a, 0xc9a040, 0xc8ced2][T]; st = lambda r, a: [(x + r * (1 if i % 2 else .8) * math.cos(a + TAU * i / 16), y + r * (1 if i % 2 else .8) * math.sin(a + TAU * i / 16)) for i in range(16)]
+    n = 7; L = st(m * .52, 0); N.ring('fassade', c, L, L, 0, 4)
+    for i in range(1, n + 1):
+        q = i / n; P = st(m * (.52 - .3 * q ** 1.4), .7 * q); N.ring('fassade', tone(c, .1 * (i % 2)), L, P, 4 + (z - 4) * (i - 1) / n, 4 + (z - 4) * q, True)
+        if i < n: Q = ein(P, .5); N.ring('glatt', g, P, Q, 4 + (z - 4) * q, 4 + (z - 4) * q); L = Q; T != 2 and i % 2 and [natur.busch(k, *P[j], .45, 0, R, 4 + (z - 4) * q) for j in range(0, 16, 2)]
+        else: L = P
+    N.ring('glatt', g, L, ein(L, .5), z, z + 1.5); N.deck('glas', c, ein(L, .5), z + .4); r = m * .1; N.zyl('glatt', g, x, y, r, z, z + 3, .1, 16, r * .7); N.zyl('glatt', 0xd0d4d6, x, y, r * .6, z + 3, z + 6, 0, 12, .3); N.mast(0xe0e2e2, x, y, .35, z + 5, z + 5 + m * .7)
+def fernsehturm(k, N, x, y, T, s):   # a television tower: a needle with its pulpit, from above mostly a long shadow
+    z = min(grenze(k, x, y, 12) * .8, 58 + 8 * (s - 9)); c = 0xa5a49c; N.zyl('pflaster', PFLASTER[T], x, y, 6.5, .3, .8, .1, 32); N.zyl('glatt', 0x7d8488, x, y, 4.4, .5, 3.4, .3, 28, None, 'glas', 0x31505f); N.zyl('putz', c, x, y, 1.8, 0, z * .74, 0, 16, 1.1)
+    N.zyl('putz', c, x, y, 1.2, z * .7, z * .74, 0, 28, 4.2); N.zyl('fassade', 0x3f6f8e, x, y, 4.2, z * .74, z * .79, .2, 28); N.zyl('glatt', EIGEN, x, y, 4, z * .79, z * .8, .1, 28, 3.2); N.zyl('glatt', 0xb5b9b8, x, y, 2.6, z * .8, z * .84, .2, 24, 1.8)
+    N.zyl('putz', 0xb5b9b8, x, y, .8, z * .84, z * .9, 0, 10, .6); [N.zyl('putz', 0xa3221a if i % 2 else 0xd0d0ca, x, y, .5 - i * .06, z * (.9 + i * .03), z * (.93 + i * .03), 0, 8, .45 - i * .06) for i in range(5)]
 @teil('tower')
 def tower(k, x, y, w, h, z, c, q=0): sky(k, x, y, w, h, z, c, {0: 0, 1: 0, 2: 7, 3: 6, 4: 2, 5: 9}.get(q or 0, 0))
 def altbau(k, x, y, w, h, z, c):   # an older block of flats: cornice, a roof that is lived on
@@ -210,7 +223,7 @@ def mansarde(N, R, x, y, w, h, z, T, c=None):   # a steep slated edge with dorme
     for sx, sy, L in ((0, -1, w), (0, 1, w), (-1, 0, h), (1, 0, h)):
         n = int((L - 2.2) / 2.7)
         for i in range(n):
-            u = (i + .5) / n * (L - 2.6) - (L - 2.6) / 2; X, Y = (x + u, y + sy * (h / 2 - d * .55)) if sy else (x + sx * (w / 2 - d * .55), y + u); a, b = (1.15, d * 1.05) if sy else (d * 1.05, 1.15); N.mbox('putz', tone(wand, .1), X, Y, a, b, z + .3, z + 2.4, .1, 'blech', top)
+            u = (i + .5) / n * (L - 2.6) - (L - 2.6) / 2; X, Y = (x + u, y + sy * (h / 2 - d * .55)) if sy else (x + sx * (w / 2 - d * .55), y + u); a, b = (.95, d * .8) if sy else (d * .8, .95); N.mbox('putz', tone(wand, -.25), X, Y, a, b, z + .3, z + 2.1, .1, 'matt', tone(c, .12))
     for i in range(R.randint(1, 3)): a = R.uniform(-.3, .3) * w; N.mbox('matt', 0x87503a, x + a, y + R.choice((-1, 1)) * h * .27, 2.2, .75, z + hh, z + hh + 2.4, .08); [N.zyl('matt', 0x9a4a2e, x + a + j * .55, y + h * .27 * 0, .001, 0, .001, 0, 3) for j in ()]
 def flachhaus(N, R, x, y, w, h, z, T, c):   # a modern flat house, partly a terrace
     P = eck(x, y, w, h); N.ring('putz', c, P, P, 0, z); d = flachdach(N, R, P, z, c, R.choice(DACHF), h=.6, dick=.35, snow=T == 2)
@@ -308,23 +321,26 @@ def b_square(k, N, b, R, s):
         for _ in range(26):
             x, y = R.uniform(b.x0 + 3, b.x1 - 3), R.uniform(b.y1 - b.h * .3, b.y1 - 5)
             if not zu(x, y) and T != 2: schirm(N, x, y, F[R.randrange(2)] if R.random() < .85 else EIGEN)
-def pfad(N, b, q, w, z, T): N.streifen('pflaster', [0xa8987a, 0xc4a878, 0x8f9296][T], q, w + .5, z + .03); N.streifen('sand' if T < 2 else 'pflaster', [0xa89268, 0xcfb688, 0x9a9da0][T], q, w, z + .06)
+def pfad(N, b, q, w, z, T, i=0):
+    z += i * .015; N.streifen('pflaster', [0xa8987a, 0xc4a878, 0x8f9296][T], q, w + .5, z + .03); N.streifen('sand' if T < 2 else 'pflaster', [0xa89268, 0xcfb688, 0x9a9da0][T], q, w, z + .06)
 def b_park(k, N, b, R, s):
-    T = k.typ; z = rasen(N, b, 1.4, [0x4f6f2c, 0x64742f, None][T]); w, h = b.w, b.h; bg = lambda p, q, n=16: [v for i in range(n + 1) for v in (p[0] + (q[0] - p[0]) * i / n + math.sin(i / n * TAU) * w * .03, p[1] + (q[1] - p[1]) * i / n + math.sin(i / n * TAU + 1) * h * .05)]
-    G = [bg((b.x0 + 1, b.y0 + h * .2), (b.x1 - 1, b.y1 - h * .3)), bg((b.x0 + w * .72, b.y0 + 1), (b.x0 + w * .28, b.y1 - 1))]; [pfad(N, b, q, 1.9, z, T) for q in G]
+    T = k.typ; z = rasen(N, b, 1.4, [0x46602a, 0x55622c, None][T]); w, h = b.w, b.h; bg = lambda p, q, n=16: [v for i in range(n + 1) for v in (p[0] + (q[0] - p[0]) * i / n + math.sin(i / n * TAU) * w * .03, p[1] + (q[1] - p[1]) * i / n + math.sin(i / n * TAU + 1) * h * .05)]
+    G = [bg((b.x0 + 1, b.y0 + h * .2), (b.x1 - 1, b.y1 - h * .3)), bg((b.x0 + w * .72, b.y0 + 1), (b.x0 + w * .28, b.y1 - 1))]; [pfad(N, b, q, 1.9, z, T, i) for i, q in enumerate(G)]
     tx, ty = b.x + w * .14, b.y + h * .14; a, c = w * .2, h * .2; ph = R.uniform(0, 6); see = [(tx + math.cos(t) * a * (1 + .16 * math.sin(3 * t + ph)), ty + math.sin(t) * c * (1 + .14 * math.sin(2 * t + ph))) for t in (TAU * i / 40 for i in range(40))]
     N.deck('putz', 0x8d8672, ein(see, -.7), z + .1); N.deck('sand', [0x6f6a44, 0xb09a66, 0xd5dde6][T], ein(see, -.35), z + .14); N.deck('schnee' if T == 2 else 'wasser', [0x23585c, 0x2a8088, 0xb4d0de][T], see, z + .18)
     q = 11; Q = kreis(b.x0 + w * .28, b.y1 - h * .27, min(4.4, h * .14), 24); N.deck('pflaster', [0xa8987a, 0xc4a878, 0x8f9296][T], Q, z + .09); beet(N, R, b.x0 + w * .28, b.y1 - h * .27, min(2.4, h * .08))
-    if w > 30: N.zyl('putz', 0xb5ad9c, b.x0 + w * .2, b.y0 + h * .55, 2, z, z + 2.6, 0, 8); N.kegel('blech', 0x3f7765, b.x0 + w * .2, b.y0 + h * .55, 2.6, z + 2.6, z + 4.4, 8)
+    turm = s >= 9 and not getattr(k, 'fern', False) and w > 34 and h > 24 and grenze(k, b.x0 + w * .28, b.y0 + h * .6, 12) > 60
+    if turm: k.fern = True; fernsehturm(k, N, b.x0 + w * .28, b.y0 + h * .62, T, s)
+    elif w > 30: N.zyl('putz', 0xb5ad9c, b.x0 + w * .2, b.y0 + h * .55, 2, z, z + 2.6, 0, 8); N.kegel('blech', 0x3f7765, b.x0 + w * .2, b.y0 + h * .55, 2.6, z + 2.6, z + 4.4, 8)
     weg = [(p[i], p[i + 1]) for p in G for i in range(0, len(p), 2)]
-    ok = lambda x, y: math.hypot((x - tx) / (a + 2.4), (y - ty) / (c + 2.4)) > 1 and min(math.hypot(x - u, y - v) for u, v in weg) > 2.4 and math.hypot(x - b.x0 - w * .28, y - b.y1 + h * .27) > 5
+    ok = lambda x, y: math.hypot((x - tx) / (a + 2.4), (y - ty) / (c + 2.4)) > 1 and min(math.hypot(x - u, y - v) for u, v in weg) > 2.4 and math.hypot(x - b.x0 - w * .28, y - b.y1 + h * .27) > 5 and not (turm and math.hypot(x - b.x0 - w * .28, y - b.y0 - h * .62) < 8)
     baeume(N, R, b, int(w * h / (30 if T != 1 else 46)), (1.7, 3.6), 2.6, ok)
     for _ in range(int(w * h / 40)):
         x, y = R.uniform(b.x0 + 2, b.x1 - 2), R.uniform(b.y0 + 2, b.y1 - 2); ok(x, y) and natur.busch(k, x, y, R.uniform(.5, 1), 1 if T == 1 else 0, R, z)
     if T != 2 and w > 20: [natur.hecke(k, *q, R=R) for q in ((b.x0 + 2.2, b.y0 + 2.2, b.x0 + w * .6, b.y0 + 2.2), (b.x0 + w * .4, b.y1 - 2.2, b.x1 - 2.2, b.y1 - 2.2))]
     if T == 0: [beet(N, R, *p, .95) for p in ((b.x0 + w * .5, b.y0 + h * .2), (b.x1 - 4, b.y0 + 4)) if ok(*p)]
 def spielfeld(N, x, y, w, h, z, T, n=10):   # a pitch, mown in stripes, its lines
-    g = 0x4a7a2a; [N.deck('gras', tone(g, .13 * (i % 2)), eck(x - w / 2 + w * (i + .5) / n, y, w / n, h), z) for i in range(n)]; q = .28; L = lambda *a: N.linie('matt', 0xd5d5cc, *a, q, z + .06)
+    g = 0x40682a; [N.deck('gras', tone(g, .13 * (i % 2)), eck(x - w / 2 + w * (i + .5) / n, y, w / n, h), z) for i in range(n)]; q = .28; L = lambda *a: N.linie('matt', 0xd5d5cc, *a, q, z + .06)
     a, c, d, e = x - w / 2 + .7, x + w / 2 - .7, y - h / 2 + .7, y + h / 2 - .7; L(a, d, c, d); L(a, e, c, e); L(a, d, a, e); L(c, d, c, e); L(x, d, x, e); N.ring('matt', 0xd5d5cc, kreis(x, y, h * .15, 24), kreis(x, y, h * .15 - q, 24), z + .06, z + .06)
     for g, X in ((1, a), (-1, c)): L(X, y - h * .26, X + g * w * .13, y - h * .26); L(X, y + h * .26, X + g * w * .13, y + h * .26); L(X + g * w * .13, y - h * .26, X + g * w * .13, y + h * .26); N.mbox('glatt', 0xd5d5cc, X - g * .4, y, .8, h * .16, z, z + 1.2, 0)
 def b_stadium(k, N, b, R, s):
@@ -334,7 +350,7 @@ def b_stadium(k, N, b, R, s):
     for i in range(st):            # the stands: rows of seats in the owner's colour, stairs between the sectors
         g0, g1 = 2 + (di - 2) * i / st, 2 + (di - 2) * (i + 1) / st; z = H - 1.4 - (H - 3) * i / st; A, B = O(1, g0), O(1, g1)
         for j in range(m): e = j % 8 == 0; col = 0x8c8a84 if e else EIGEN + (35 if (j // 8 + (i > 4)) % 2 else -18); q = (j + 1) % m; N.fl('putz', col, [(*A[j], z), (*A[q], z), (*B[q], z), (*B[j], z)]); N.fl('putz', col if e else EIGEN - 60, [(*B[j], z), (*B[q], z), (*B[q], z - H / st), (*B[j], z - H / st)])
-    sx, sy = a - di - .6, c - di - .6; N.deck('gras', 0x4a7a2a, O(1, di + .2), 1.0); spielfeld(N, x, y, sx * 1.62, sy * 1.5, 1.15, T)
+    sx, sy = a - di - .6, c - di - .6; N.deck('gras', 0x40682a, O(1, di + .2), 1.0); spielfeld(N, x, y, sx * 1.62, sy * 1.5, 1.15, T)
     A, B = O(1, -.4), O(1, di * .5)   # the roof: a ring of white membrane on ribs, open in the middle
     for j in range(m): q = (j + 1) % m; col = 0xc4c6c4 if T != 2 else 0xe2e9f1; zz = H + 1.6 - (j % 2) * .5; za = H + 1.6 - (q % 2) * .5; N.fl('glatt' if T != 2 else 'schnee', col, [(*A[j], zz), (*A[q], za), (*B[q], za + 1), (*B[j], zz + 1)])
     for j in range(0, m, 4): N.linie('glatt', 0x6f777c, *A[j], *B[j], .3, H + 1.6, H + 2.9)
@@ -391,7 +407,7 @@ def b_school(k, N, b, R, s):
     y = b.y + v * (-e + 4.5); technik(N, R, b.x + v * 5, y, 2 * a - 14, 6.6, d, 1, False, T == 2); solar(N, b.x + v * (-a + 4.5) - 3, b.y - e * .6, 6, e * 1.2, d) if T != 2 else 0
     ox, oy = b.x + v * 5, b.y + v * 5; w, h = 2 * a - 14, 2 * e - 14
     if w > 13 and h > 9:
-        m = 48; r = h / 2; bahn = lambda q: rund(w - 2 * q, h - 2 * q, r, ox, oy, 11); N.deck('matt', 0x9a4a34, bahn(0), z + .06); [N.ring('matt', 0xc4bdb0, bahn(q), bahn(q + .12), z + .09, z + .09) for q in (.3, 1, 1.7)]; N.deck(BODEN[T], [0x4a7a2a, 0x64742f, 0xe2e9f1][T], bahn(2.3), z + .1); T != 2 and spielfeld(N, ox, oy, w - h * .75, h - 5.4, z + .14, T, 6)
+        m = 48; r = h / 2; bahn = lambda q: rund(w - 2 * q, h - 2 * q, r, ox, oy, 11); N.deck('matt', 0x9a4a34, bahn(0), z + .06); [N.ring('matt', 0xc4bdb0, bahn(q), bahn(q + .12), z + .09, z + .09) for q in (.3, 1, 1.7)]; N.deck(BODEN[T], [0x40682a, 0x64742f, 0xe2e9f1][T], bahn(2.3), z + .1); T != 2 and spielfeld(N, ox, oy, w - h * .75, h - 5.4, z + .14, T, 6)
     ok = lambda X, Y: abs(X - ox) > w / 2 + 2 or abs(Y - oy) > h / 2 + 2
     baeume(N, R, b, int(b.w * b.h / 90), (1.8, 2.8), 2.8, lambda X, Y: ok(X, Y) and (X - b.x) * v > -a + 11 and (Y - b.y) * v > -e + 11)
 def parkplatz(N, R, x0, y0, w, h, z=.4):   # rows of bays with cars
@@ -502,10 +518,12 @@ def feld(k, N, R, x, y, w, h):     # a field in rows
 def strassen(k, N, o, s, R):
     T = k.typ; gross = s >= 4; asp = 0x343538; ha = asp if gross else (0x9a7c50 if T == 1 else 0x57554f if T == 0 else 0x4a4a4b); ne = (0xa08258 if T == 1 and s < 9 else asp if s >= 5 else 0x7d705c if T == 0 else 0x5a5856); (WU, wu, WV, wv), L = o['haupt'], o['neben']
     bord = [0x8d887c, 0xb39a70, 0x9a9da2][T]; fr = 'pflaster'; lagen = [(q, w) for q, w, _ in L]
+    HA = ((WU, wu), (WV, wv)); E = {}   # each layer a little above the last: faces in one plane would shade each other black
     for i, (q, w) in enumerate(lagen):
-        N.streifen(fr, bord, q, w + 2.4, .1 + i * .0004); N.streifen('asphalt', ne, q, w, .17 + i * .0004)
-        for X, Y in ((q[0], q[1]), (q[-2], q[-1])): N.deck(fr, bord, kreis(X, Y, w / 2 + 1.2, 16), .1 + i * .0004); N.deck('asphalt', ne, kreis(X, Y, w / 2, 16), .17 + i * .0004)
-    for i, (q, w) in enumerate(((WU, wu), (WV, wv))): N.streifen(fr, bord, q, w + 2.6, .14 + i * .002); N.streifen('asphalt', ha, q, w, .22 + i * .002)
+        N.streifen(fr, bord, q, w + 2.4, .1 + i % 10 * .004); N.streifen('asphalt', ne, q, w, .17 + i % 10 * .004)
+        for X, Y in ((q[0], q[1]), (q[-2], q[-1])): E[(round(X), round(Y))] = max(E.get((round(X), round(Y)), 0), w)
+    for (X, Y), w in E.items(): N.deck(fr, bord, kreis(X, Y, w / 2 + 1.2, 16), .145); N.deck('asphalt', ne, kreis(X, Y, w / 2, 16), .215)
+    for i, (q, w) in enumerate(HA): N.streifen(fr, bord, q, w + 2.6, .15 + i * .006); N.streifen('asphalt', ha, q, w, .225 + i * .006)
     if T == 2: # snow ploughed to the kerbs, wheel tracks left in the slush
         for q, w in lagen + [(WU, wu), (WV, wv)]:
             for i in range(0, len(q) - 3, 2):
@@ -547,6 +565,7 @@ def stadt(k, rec):
         elif p.get('blk') is None and p['part'] in ('house', 'clay'): x, y, w, h, a = p['args'][:5]; t = math.atan2(p['b'], p['a']) + a; F.append((*welt(p, x, y), w / 2 + 4, h / 2 + 4, math.cos(t), math.sin(t)))
         elif p['part'] == 'road': q = p['args'][0]; F += [(*welt(p, q[i], q[i + 1]), 3, 3, 1, 0) for i in range(0, len(q), 2)]
     D, A = land(k, F, R, 13 if s < 2 else 19)
+    k.himmel = .6 + .03 * s
     # ---- blocks and what stands in them
     for i, (b, p) in BL.items():
         k.rahmen(p); k.blk, k.blkn = b.k, hsh(round(b.x / 9), round(b.y / 9), 3); q = random.Random(int(k.blkn * 1e6)); teile = [b]
@@ -568,7 +587,7 @@ def stadt(k, rec):
                 x, y, w, h, z, c = a[:6]
                 if art == 'high': sockel(N, k.R, x, y, w, h, z + 1.5, T, 0x6f7a80) if z == 5 else altbau(k, x, y, w, h, z * (1 + .03 * s), c)
                 elif z > 4: blockrand(k, N, k.R, x, y, w, h, z + 3 + s * .3, c)
-            elif n == 'rect' and art == 'high' and a[4] == rec_grund(P, 1): x, y, w, h = a[0] + a[2] / 2, a[1] + a[3] / 2, a[2], a[3]; N.mbox('putz', 0x8f887a, x, y, w, h, .3, .8, .1, BODEN[T], LAND[T][0]); T != 2 and natur.hecke(k, x - w / 2 + .6, y + h / 2 - .7, x + w / 2 - .6, y + h / 2 - .7, .7, 1.2, k.R)
+            elif n == 'rect' and art == 'high' and a[4] == rec_grund(P, 1): x, y, w, h = a[0] + a[2] / 2, a[1] + a[3] / 2, a[2], a[3]; N.mbox('putz', 0x8f887a, x, y, w, h, .3, .8, .1, BODEN[T], LAND[T][0]); T != 2 and natur.hecke(k, x - w / 2 + .6, y + h / 2 - .7, x + w / 2 - .6, y + h / 2 - .7, .7, 1.2, k.R); [natur.baum(k, x + k.R.uniform(-.38, .38) * w, y + k.R.uniform(-.36, .3) * h, k.R.uniform(1.5, 2.6), T, k.R) for _ in range(int(w * h / 38))]
             elif n == 'house' and art == 'gardens': haus_im_garten(k, N, k.R, a, T, BL[bk][0])
             elif n == 'clay' and art == 'gardens': garten(k, N, k.R, a[0], a[1], min(14, a[2] + 5), 12, T, (a[0], a[1], a[2], a[3])); clay(k, *a)
             elif n not in ROH and n in TEILE: TEILE[n](k, *a)

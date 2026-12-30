@@ -75,7 +75,7 @@ def f_schnee(s, c): s.out(s.sc(c, s.map(s.noise(.4, 3), .3, .7, .88, 1.04)), .75
 def saum(s, h): s.set(s.b.inputs['Alpha'], s.map(s.add(s.col.outputs['Alpha'], s.mul(s.add(h, -.5), 1.1)), .32, .62, 0, 1))   # how much of the land it covers (alpha of the face); its edge breaks up into tufts
 def f_gras(s, c):                  # lawn and land: tufts, dry patches
     h = s.noise(1.5, 4, ro=.75); k = s.mul(s.map(h, .28, .72, .55, 1.45), s.map(s.noise(.16, 3), .3, .7, .8, 1.2))
-    q = s.n.new('ShaderNodeVectorMath'); q.operation = 'MULTIPLY'; s.l.new(c, q.inputs[0]); q.inputs[1].default_value = (1.45, 1.08, .8); d = s.mix(s.map(s.noise(.28, 4, ro=.7), .5, .7, 0, .8), c, q.outputs[0])
+    q = s.n.new('ShaderNodeVectorMath'); q.operation = 'MULTIPLY'; s.l.new(c, q.inputs[0]); q.inputs[1].default_value = (1.32, 1.02, .8); d = s.mix(s.map(s.noise(.28, 4, ro=.7), .5, .7, 0, .8), c, q.outputs[0])
     s.out(s.sc(d, k), 1, 0, .1); saum(s, h); s.bump(h, .6, .4)
 def f_sand(s, c): h = s.noise(1.1, 4, ro=.7); s.out(s.sc(c, s.mul(s.map(h, .3, .7, .84, 1.14), s.map(s.noise(.14, 3), .3, .7, .86, 1.12))), 1, 0, .1); saum(s, h); s.bump(h, .35, .4)
 def f_schneeland(s, c): h = s.noise(.8, 4, ro=.65); s.out(s.sc(c, s.map(s.noise(.2, 3), .3, .7, .88, 1.04)), .8); saum(s, h); s.bump(h, .5, .6)
