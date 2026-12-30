@@ -455,7 +455,7 @@
       const dt = within(now - s.t, 0, 100); s.t = now; s.v = want > s.v ? Math.min(1, s.v + dt / 1000) : Math.max(0, s.v - dt / 2200); up = s.v;
       if (near && up > 0.02 && up < 0.98) { const q = Math.sin(Math.PI * up); soft(ctx, 'foam', x, y, L * (0.5 + 0.25 * up), 0.75 * q); for (let i = 0; i < 7; i++) soft(ctx, 'white' + i % 3, x + Math.cos(a) * L * (rnd(u.id, i) - 0.5) * 0.9 + (rnd(i, 3) - 0.5) * L * 0.16, y + Math.sin(a) * L * (rnd(u.id, i) - 0.5) * 0.9, L * 0.07 * (1 + rnd(i, now >> 7)), 0.5 * q); }
     }
-    if (L > 13 && up > 0.1) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * D * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
+    if (L > 13 && up > 0.1 && !(G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.draws)) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * D * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
     const p = u.owner;
     if (up < 1) { ctx.globalAlpha = D * 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = D * (0.3 + 0.7 * up); }
     else { ctx.globalAlpha = 0.3 * D; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = D; }
@@ -483,7 +483,7 @@
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = 0.3; show(ctx, look(u.type, u.mk), u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
     // thin vapour behind the engines, high up, along the way it came; a jet's burner at the start
-    if (h > 0.7 && L > 13) {
+    const vap = G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.vapour(g, u, fl, L, h, kind, z, now, ctx.globalAlpha); if (h > 0.7 && L > 13 && !vap) {
       ctx.lineCap = 'round'; const tl = L * (kind === 'fighter' ? 1.6 : 2.4) / z, sp = kind === 'cargo' ? 0.24 : kind === 'bomber' ? 0.1 : 0.04, n = 6, b0 = 0.42 * L / z; let ax = 0, ay = 0, nx = 0, ny = 0;
       ctx.strokeStyle = '#f4f8fb';
       for (let i = 0; i <= n; i++) {
@@ -493,7 +493,7 @@
       }
       ctx.lineCap = 'butt';
     }
-    if ((kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
+    if (!vap && (kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
     if (fl.dog) dogfight(ctx, fl, x, y, L, z, zz, dpr, now);
     ctx.globalAlpha = 1; show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs (below)
@@ -550,6 +550,7 @@
     ctx.globalAlpha = 1;
   };
   function bomb(ctx, x, y, c, s, l, dark) {
+    if (G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.bomb(ctx, arguments)) return;
     const w = l * 0.17, P = function (u, v) { ctx.lineTo(x + c * u * l - s * v * w, y + s * u * l + c * v * w); };
     ctx.fillStyle = dark ? '#10141c' : '#3d4636'; ctx.beginPath(); P(0.5, 0); P(0.3, 1); P(-0.15, 1); P(-0.36, 0.4); P(-0.5, 1.5); P(-0.5, -1.5); P(-0.36, -0.4); P(-0.15, -1); P(0.3, -1); ctx.closePath(); ctx.fill();
     if (dark || l < 5) return; ctx.fillStyle = '#7d8a68'; ctx.beginPath(); P(0.4, -0.3); P(0.28, -0.8); P(-0.15, -0.8); P(-0.15, -0.2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e2b93b'; ctx.beginPath(); P(0.26, 1); P(0.18, 1); P(0.18, -1); P(0.26, -1); ctx.closePath(); ctx.fill();
@@ -585,6 +586,7 @@
   };
   R.FALL = FALL + HIT + 1.3; R.HIT = HIT;
   function flame(ctx, x, y, a, l, w, now, dpr) {
+    if (G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.jet(x, y, a, l, w, now)) return;   // (the Steam version: on the graphics card)
     const f = 0.82 + 0.18 * Math.sin(now * 0.061) + 0.1 * Math.sin(now * 0.173), c = Math.cos(a), s = Math.sin(a), kx = l * f / 94 * dpr, ky = w * 2 / 32 * dpr;
     ctx.globalAlpha = 1; ctx.setTransform(c * kx, s * kx, -s * ky, c * ky, x * dpr, y * dpr); ctx.drawImage(SOFT.flame, -94, -16); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -742,7 +744,7 @@
     for (let i = 1; i <= 14; i++) { const q = e - i * 0.05; at(Math.max(0.06, q), HM); if (e <= 0.06) break; ctx.globalAlpha = 0.62 * (1 - i / 15); ctx.lineWidth = Math.max(0.8, L * 0.12 * (1 + i * 0.13)); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(HM.x, HM.y); ctx.stroke(); X = HM.x; Y = HM.y; if (q <= 0.06) break; }
     ctx.globalAlpha = 1; at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || h, b = e < 0.06 ? 0 : 1;
     if (b) { soft(ctx, 'glow', hx - Math.cos(a) * L * 0.5, hy - Math.sin(a) * L * 0.5, L * 0.7, 0.6); flame(ctx, hx - Math.cos(a) * L * 0.45, hy - Math.sin(a) * L * 0.45, a, L * 0.9, L * 0.14, now, dpr); }
-    ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr);
+    ctx.globalAlpha = 1; R.arm = 'luft'; show(ctx, 'samm', p, hx, hy, L, a, dpr); R.arm = null;
   };
   const HM = { x: 0, y: 0 };
   // The smoke behind a rocket: one tapered ribbon through the points P (x, y, ... n of them, the oldest first), wide and
@@ -759,7 +761,7 @@
     soften(); if (sq === undefined) sq = 1;
     const w = WP[type] || WP[UT.CRUISE], L = Math.max(w.m, w.l * zz) * up; ctx.imageSmoothingEnabled = true;
     if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5 * sq, by = y - Math.sin(a) * L * 0.5 * sq; soft(ctx, 'glow', bx, by, L * 0.45 * burn, 0.5 * burn); flame(ctx, bx, by, a, L * (0.3 + 0.6 * burn) * (0.4 + 0.6 * sq), L * 0.12 * (0.6 + 0.6 * burn), now, dpr); }
-    ctx.globalAlpha = 1; R.sq = SQ = sq; stamp(ctx, w.k, p, x, y, L, a, dpr); R.sq = SQ = 1;
+    ctx.globalAlpha = 1; R.sq = SQ = sq; R.arm = type; stamp(ctx, w.k, p, x, y, L, a, dpr); R.arm = null; R.sq = SQ = 1;
     return L;
   };
   // a missile at one target, w as in G.Flug.shotAt; how it hits: 1 a ship at the waterline: a sheet of water on the side it came
@@ -769,7 +771,7 @@
   R.shot = function (ctx, w, p, x, y, a, zz, up, dpr, now, burn) {
     soften(); const q = SH[w] || SH[4], L = Math.max(q[2], q[1] * zz) * up; ctx.imageSmoothingEnabled = true;
     if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5, by = y - Math.sin(a) * L * 0.5; soft(ctx, 'glow', bx, by, L * 0.5 * burn, 0.45); flame(ctx, bx, by, a, L * (0.2 + 0.65 * burn), L * 0.13 * (0.6 + 0.5 * burn), now, dpr); }
-    ctx.globalAlpha = 1; stamp(ctx, q[0], p, x, y, L, a, dpr);
+    ctx.globalAlpha = 1; R.arm = w === 4 ? 'see' : null; stamp(ctx, q[0], p, x, y, L, a, dpr); R.arm = null;
   };
   R.strike = function (ctx, w, x, y, r, t, seed, a) {
     soften(); ctx.imageSmoothingEnabled = true; const sp = r > 9 ? 10 : 0, c = Math.cos(a), s = Math.sin(a);
@@ -856,7 +858,7 @@
     if (t < 0.9) for (let i = 0; i < 4; i++) soft(ctx, 'white' + i % 3, x + (i - 1.5) * L * 0.35 * (1 + t), y - L * 0.3 * t, L * (0.4 + 0.8 * t), 0.6 * (1 - t / 0.9));
     const n = 16; at(e, HM); let px = HM.x, py = HM.y; const hx = px, hy = py; ctx.strokeStyle = '#eef2f5'; ctx.lineCap = 'butt';
     for (let i = 1; i <= n; i++) { at(e * (1 - i / n), HM); ctx.globalAlpha = 0.7 * fade * (1 - 0.65 * i / n); ctx.lineWidth = Math.max(1, L * (small ? 0.1 : 0.17) * (1 + 0.8 * i / n + old)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(HM.x, HM.y); ctx.stroke(); px = HM.x; py = HM.y; }
-    if (k < 1) { at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || 0; soft(ctx, 'glow', hx, hy, L * 0.8, 0.7); flame(ctx, hx - Math.cos(a) * L * 0.4, hy - Math.sin(a) * L * 0.4, a, L * 0.9, L * 0.16, now, dpr); ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr); }
+    if (k < 1) { at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || 0; soft(ctx, 'glow', hx, hy, L * 0.8, 0.7); flame(ctx, hx - Math.cos(a) * L * 0.4, hy - Math.sin(a) * L * 0.4, a, L * 0.9, L * 0.16, now, dpr); ctx.globalAlpha = 1; R.arm = kind; show(ctx, 'samm', p, hx, hy, L, a, dpr); R.arm = null; }
     else if (old < 0.6) blast(ctx, X, Y, within(L * (hit ? 0.7 : 0.4), 2.5, 20), old / 0.6, seed, hit && L > 10 ? 6 : 0, false);
     ctx.globalAlpha = 1;
   };

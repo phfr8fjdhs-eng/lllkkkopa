@@ -1607,6 +1607,7 @@
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
+    if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.air(ctx, this, g, z, ox, oy, now);   // (the Steam version: vapour behind planes, under them)
     if (RL && G.Kampf && g.eco) G.Kampf.air(ctx, g, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null);   // whom the interceptors hunt
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; if (u.type === UT.TRANSPORT && u.path && g.human && (u.owner === g.human || u.tid === g.human.id)) this.boatLine(ctx, g, u, z, ox, oy, 0, 0.5 * k); G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
@@ -4899,6 +4900,7 @@
         if (RL) {
           const c = dx / d, s = dy / d;
           if (u.missile) { this.drawShipMissile(ctx, g, u, z, ox, oy, alpha, now); ctx.imageSmoothingEnabled = false; }
+          else if (sh && sh.cls === 2 && G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.torpedo(ctx, u, x, y, dx / d, dy / d, zz, z, now)) continue;
           else if (sh && sh.cls === 2) {   // a torpedo: a pale track of bubbles under the water, a dark point at its head
             const l = Math.max(9, zz * 1.8); ctx.lineCap = 'round'; ctx.strokeStyle = '#e4f3f8'; ctx.lineWidth = within(zz * 0.1, 1, 3);
             for (let q = 0; q < 6; q++) { ctx.globalAlpha = 0.5 * (1 - q / 6); ctx.beginPath(); ctx.moveTo(x - c * l * (q + 0.15) / 6, y - s * l * (q + 0.15) / 6); ctx.lineTo(x - c * l * (q + 0.7) / 6, y - s * l * (q + 0.7) / 6); ctx.stroke(); }
@@ -5009,7 +5011,7 @@
       if (x < -m || y < -m || x > cw + m || y > ch + m) continue;
       L.push(u);
     }
-    L.sort(byVy);
+    L.sort(byVy); if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.water(ctx, this, g, L, z, ox, oy, zz, now);   // (the Steam version: src/06z_steam_fahrt.js)
     for (let i = 0; i < L.length; i++) {
       const u = L[i];
       if (G.Fahrt) G.Real.dim = G.Fahrt.fade(u, now);
@@ -5989,7 +5991,7 @@
   // column, widens and fades. `t`: seconds since the start (0 to 3), `big`: size.
   const PLUME = []; for (let i = 0; i <= 20; i++) PLUME.push('rgba(238,240,244,' + (0.6 * i / 20).toFixed(3) + ')');
   function launchPlume(ctx, x, y, z, t, big, sea, ty, a) {
-    if (RL) { RL.plume(ctx, x, y, z, t, big, sea, ty, a); return; }
+    if (RL) { RL.plume(ctx, x, y, z, t, big, sea, ty, a); if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.launch(x, y, z, t, big, sea, ty); return; }
     const r = within(z * 1.9, 6, 15) * big, k = t / 3, e = 1 - (1 - k) * (1 - k);
     for (let i = 0; i < 4; i++) {
       const h = r * (0.2 + i * 0.9) * (0.4 + 0.6 * e), pr = r * (0.55 + 0.18 * i) * (0.6 + 0.7 * e);
@@ -6054,9 +6056,10 @@
     if (out) {   // the smoke, from the engine back; none out of the falling warhead
       const back = Math.min(prog, 0.42), n = 23, w = within(zz / 7, 0.7, 2.4) * (ty === UT.SRBM ? 0.7 : ty === UT.ATOM ? 1 : 1.25), al = 1 - within((prog - 0.5) / 0.25, 0, 1);
       if (al > 0) { for (let i = 0; i < n - 1; i++) { const q = prog - back * Math.pow(1 - i / (n - 1), 1.7); RIB[2 * i] = X(q); RIB[2 * i + 1] = Y(q); } let m = n - 1; while (m > 1 && (RIB[2 * m - 2] - bx) * c + (RIB[2 * m - 1] - by) * s > 0) m--; RIB[2 * m] = bx; RIB[2 * m + 1] = by; m++; RL.ribbon(ctx, RIB, m, 8 * w, 2.2 * w, 0.4 * al); RL.ribbon(ctx, RIB, m, 4 * w, 1.4 * w, 0.55 * al); }
-      const r = L * 0.16 * (1 + hgt); ctx.beginPath(); ctx.ellipse(gx, gy, r * 1.5, r * 0.8, 0, 0, 6.2832); ctx.fillStyle = 'rgba(0,0,0,' + (0.24 * Math.min(1, up / L - 0.8) * (1 - 0.55 * hgt)).toFixed(3) + ')'; ctx.fill();
+      const r = L * 0.16 * (1 + hgt); ctx.beginPath(); if (!(G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.shade(ctx, ty, u.owner, gx, gy, dx, dy, L, hgt, Math.min(1, up / L - 0.8), this.dpr))) ctx.ellipse(gx, gy, r * 1.5, r * 0.8, 0, 0, 6.2832); ctx.fillStyle = 'rgba(0,0,0,' + (0.24 * Math.min(1, up / L - 0.8) * (1 - 0.55 * hgt)).toFixed(3) + ')'; ctx.fill();
     }
     const burn = t < RL.COLD ? 0 : (prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12)) * Math.min(1, (t - RL.COLD) / 0.4);
+    if (G.Steam && G.Steam.Fahrt && prog > 0.6) G.Steam.Fahrt.glow(x, y, a, L, within((prog - 0.6) / 0.25, 0, 1));
     ctx.save(); if (up < L * 1.7) { ctx.beginPath(); ctx.rect(sx - L * 4, sy - L * 6, L * 8, L * 6); ctx.clip(); }
     RL.weapon(ctx, ty, u.owner, x - c * L * 0.5, y - s * L * 0.5, a, zz, 1, this.dpr, now, burn); ctx.restore(); ctx.imageSmoothingEnabled = false;
   };
@@ -6128,7 +6131,7 @@
       ctx.lineCap = 'butt';
       // its shadow runs along the ground below, so the height of the arc can be read
       const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog, hgt = arcShape(prog, low);
-      ctx.beginPath(); ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
+      ctx.beginPath(); if (!(G.Steam && G.Steam.Fahrt && RL && G.Steam.Fahrt.shade(ctx, ty, u.owner, gx, gy, ex - sx, ey - sy, RL.rocketLen(ty, z * (g.S || 1)), hgt, 1, this.dpr))) ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
       ctx.fillStyle = 'rgba(0,0,0,' + (0.3 - 0.16 * hgt).toFixed(3) + ')'; ctx.fill();
     }
     // pixel style (doku/stil.md, 06g_pixarms.js): each weapon its own picture in 8 drawn directions

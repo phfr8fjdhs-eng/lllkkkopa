@@ -39,7 +39,7 @@
 
   // ---------------------------------------------------------------- the particles
   const N = 24, CAP = [1500, 3700, 24, 2600], LAY = CAP.map(function (n) { return { n: n, d: new Float32Array(n * N), head: 0, tail: 0, a: -1, b: -1, wrap: false, end: 0, buf: null, vao: null }; });
-  const PUFF = 0, GLOW = 1, STREAK = 2, SHOCK = 3, CHUNK = 4, CHSHADOW = 5, STAIN = 6, FOAM = 7, CLOUD = 8, EMBER = 9, CROWN = 10, MUZZLE = 11, ASH = 12, MASS = 13, WALL = 14;
+  const PUFF = 0, GLOW = 1, STREAK = 2, SHOCK = 3, CHUNK = 4, CHSHADOW = 5, STAIN = 6, FOAM = 7, CLOUD = 8, EMBER = 9, CROWN = 10, MUZZLE = 11, ASH = 12, MASS = 13, WALL = 14, JET = 15;
   let T0 = 0, now = 0, tNow = 0, view = null, game = null, z = 1, ox = 0, oy = 0, qn = 1;
   // what the next particles belong to: its middle (fields), how far it reaches (fields) and the least it is shown at (CSS pixels)
   let ex = 0, ey = 0, eR = 1, eMin = 0;
@@ -91,7 +91,7 @@ void main(){
  float rot=a2.z+a2.w*t;
  vec2 ctr=((a5.xy-uCam.xy)+off*S)*z;
  if(kd==2){ float sp=length(vel); vec2 dir=sp>1e-6?vel/sp:vec2(1.,0.); hs=max(hs,.55); float len=max(hs,sp*a4.w*S*z*.5); p=ctr+dir*(c.x*len-len)+vec2(-dir.y,dir.x)*c.y*hs; }
- else if(kd==4||kd==5||kd==11){ float cs=cos(rot),sn=sin(rot); vec2 q=c*hs*(kd==11?vec2(1.,.5):vec2(1.,a2.y)); if(kd==11) q.x+=hs; p=ctr+vec2(cs*q.x-sn*q.y,sn*q.x+cs*q.y); }
+ else if(kd==4||kd==5||kd==11||kd==15){ float cs=cos(rot),sn=sin(rot); vec2 q=c*hs*(kd==11||kd==15?vec2(1.,.5):vec2(1.,a2.y)); if(kd==11||kd==15) q.x+=hs; p=ctr+vec2(cs*q.x-sn*q.y,sn*q.x+cs*q.y); }
  else p=ctr+c*hs;
  vU=c; vA=vec4(a3.xyz,a3.w); vB=vec4(a4.xyz,a4.w); vC=vec4(k,t,rot,hs*uDpr); vL=vec2(h,life);
  gl_Position=vec4(p/uHalf*vec2(1.,-1.),0.,1.); }`;
@@ -148,6 +148,12 @@ void main(){
  if(kd==12){                                                      // ash that comes down and drifts off, some of it still glowing
   if(r>=1.) discard; vec4 c=vec4(0.); for(int i=0;i<3;i++){ float g=26.+15.*float(i); vec2 u=vU*g+vec2(-t*(.32+.14*float(i)),-t*(.22+.1*float(i)))*g*.05+seed*float(i+3),id=floor(u),f=fract(u)-.5; vec2 h=fract(sin(vec2(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3))))*43758.5453); f+=(h-.5)*.55+.12*sin(t*(1.+h.yx*1.7)+h*40.); float w=.05+.05*h.x,e=max(.02,g/px); float d=smoothstep(w+e,w-e*.3,length(f*vec2(1.,1.5+sin(t*2.+h.y*30.))))*step(.45,h.y); if(h.x>.955) c+=vec4(vec3(2.2,.75,.15)*d,0.); else c+=vec4(vec3(.5,.47,.44)*(.6+.6*h.x),1.)*d*.75*(1.-c.a); }
   o=c*al*smoothstep(1.,.45,r)*smoothstep(0.,.15,k)*(1.-smoothstep(.6,1.,k)); return; }
+ if(kd==15){                                                      // an engine's exhaust (src/06z_steam_fahrt.js): x along it, y across in its lengths; heat: the clock, vB.w: half as wide as the engine, col.r: how blue
+  float x=vU.x*.5+.5,y=abs(vU.y)*.25,w=vB.w,T=heat,n=textureLod(uN,vec2(x*.55-T*2.6,vU.y*.35+seed*0.+T*.21),lodOf(.55,px)).r,n2=textureLod(uN,vec2(x*1.5-T*4.3,vU.y*.8),lodOf(1.5,px)).g;
+  float bell=w*(1.+1.25*smoothstep(0.,.3,x)-.35*x)*(1.-.55*x*x), rim=y/bell; float len=1.-smoothstep(.52+.42*n,1.,x); float body=exp(-rim*rim*2.2)*len*(.62+.6*n2)*smoothstep(0.,.015,x);
+  float sp=w*3.6+.012,ph=x/sp,f=fract(ph),dia=1.-abs(2.*f-1.); float dw=bell*(.18+.62*dia); float D=smoothstep(dw,dw*.25,y)*pow(dia,1.6)*exp(-ph*.42)*step(ph,6.);
+  float core=exp(-pow(y/(bell*(.5-.3*x)),2.)*2.)*(1.-smoothstep(.1,.62+.2*n,x)); vec3 c0=mix(vec3(1.9,.62,.12),vec3(.45,.75,2.1),col.r); vec3 c=c0*body*.85+mix(vec3(3.4,2.3,1.1),vec3(1.7,2.1,3.2),col.r)*core+mix(vec3(4.2,3.4,2.2),vec3(3.2,3.,3.8),col.r)*D*1.1;
+  o=vec4(c*al,0.); return; }
  if(kd==11){ float x=vU.x*.5+.5,w=.1+.75*x*(1.-x)*2.2,y=abs(vU.y)/w,n=textureLod(uN,vec2(x*.3-t*1.5,vU.y*.2+seed),2.).r; float g=max(0.,1.-y)*(1.-smoothstep(.45+.5*n,1.,x)); o=vec4(fire(g*1.7*(1.-k))*g*al,0.); return; }
  discard; }`;
   // the bright parts, four times smaller; then smeared both ways; then all together on the canvas
@@ -594,7 +600,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
     const k = a[6] + '|' + a[1]; if (a[5] < 0.3 && !(now - SEEN.get(k) < 4000)) { if (SEEN.size > 200) SEEN.clear(); SEEN.set(k, now); strike(a[1], TX(a[2]), TY(a[3]), a[4] / z * 0.8, a[7], 1); }
   });
   swap(W, 'shipBoom', function (old, a) { const s = a[8]; if (once()) shipDown(TX(a[1]), TY(a[2]), a[3], (s ? R.len(R.kind(s), a[4]) : Math.max(11, 3.2 * a[4])) / z, dimOf()); mute(this, old, a); });
-  swap(W, 'muzzle', function (old, a) { if (!fcur) return old.apply(this, a); if (once()) { const x = TX(a[1]), y = TY(a[2]); gun(x, y, a[3], a[4] / z * 1.6); if (fcur.tx !== undefined) tracers(x, y, fcur.tx, fcur.ty, 2, 0.05, Math.max(4, Math.hypot(fcur.tx - x, fcur.ty - y) / 0.3), 0.8); } });
+  swap(W, 'muzzle', function (old, a) { if (!fcur) return old.apply(this, a); if (once()) { const x = TX(a[1]), y = TY(a[2]); gun(x, y, a[3], a[4] / z * 1.6); if (Z.Fahrt) Z.Fahrt.pressed(x, y, a[3], a[4] / z * 1.6); if (fcur.tx !== undefined) tracers(x, y, fcur.tx, fcur.ty, 2, 0.05, Math.max(4, Math.hypot(fcur.tx - x, fcur.ty - y) / 0.3), 0.8); } });
   swap(W, 'wreck', function (old, a) {   // (ctx, type, p, o, t, z, ox, oy, zz, dpr, seed)
     mute(this, old, a); const f = fcur, o = a[3], fall = R.FALL - R.HIT - 1.3, t = a[4] - R.HIT; if (!f || t < 0) return; const v0 = Math.sin(a[10] * 12.9898 + 3 * 78.233) * 43758.5453, side = v0 - Math.floor(v0) < 0.5 ? -1 : 1, v = o.v * 0.85, u = Math.min(t, fall), q = u / fall, e = u - u * u / (2 * fall) * 0.75, b = o.a + side * 0.45 * q * q, X = o.x + Math.cos(o.a) * o.v * R.HIT + Math.cos(b) * v * e, Y = o.y + Math.sin(o.a) * o.v * R.HIT + Math.sin(b) * v * e, L = R.planeLen(a[1], a[8]) / z;
     if (!f.g1) { f.g1 = 1; air(X, Y, L * 0.5, false); }
@@ -643,7 +649,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
     if (game !== g || !F.on) { game = g; clear(); T0 = nw; last = nw; } F.on = true; view = this; now = nw; tNow = (nw - T0) / 1000; dt = within((nw - last) / 1000, 0, 0.1); last = nw; keepN = 0; nUsed = false; F.dt = dt; F.z = this.cam.z;
     const c = this.cam; let sx = 0, sy = 0;
     if (shk > 0.01) { const s = 11 * shk * shk, t = nw / 1000; sx = s * (Math.sin(t * 71) * 0.6 + Math.sin(t * 113 + 1) * 0.4) / c.z; sy = s * (Math.sin(t * 83 + 2) * 0.6 + Math.sin(t * 127) * 0.4) / c.z; shk = Math.max(0, shk - dt * 1.5); c.x += sx; c.y += sy; }
-    z = c.z; ox = this.cw / 2 - c.x * z; oy = this.ch / 2 - c.y * z; F.t = 0;
+    z = c.z; ox = this.cw / 2 - c.x * z; oy = this.ch / 2 - c.y * z; F.t = 0; F.z = z; F.dt = dt;
     try { draw0.call(this, alpha, nw); } finally {
       R.mute = false; const t0 = performance.now(); z = c.z; ox = this.cw / 2 - c.x * z; oy = this.ch / 2 - c.y * z; c.x -= sx; c.y -= sy;
       fronts(g); if (FIRES.length || LATER.length) burnAll(dt); if (F.fl) { flashA = F.fl; F.fl = 0; } else flashA = flashA > 0.004 ? flashA * Math.exp(-dt * 3.2) : 0;
@@ -652,7 +658,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
     }
   };
   Object.assign(F, { boom: boom, small: small, nuke: nuke, cluster: cluster, carpet: carpet, air: air, shipDown: shipDown, strike: strike, fire: fire, flak: flak, gun: gun, tracers: tracers, scar: scar, clear: clear, bunker: bunker, thermo: thermo, torpedo: torpedo, laser: laser, plume: plume, trail: trail, shake: shake, flash: flash, later: later, at: at, P: P, rnd: rnd, rr: rr, rate: now2, tileX: TX, tileY: TY,
-    K: { PUFF: PUFF, GLOW: GLOW, STREAK: STREAK, SHOCK: SHOCK, CHUNK: CHUNK, CHSHADOW: CHSHADOW, STAIN: STAIN, FOAM: FOAM, CLOUD: CLOUD, EMBER: EMBER, CROWN: CROWN, MUZZLE: MUZZLE, ASH: ASH, MASS: MASS, WALL: WALL }, LAY: LAY, fires: FIRES, scars: DEC });
+    K: { PUFF: PUFF, GLOW: GLOW, STREAK: STREAK, SHOCK: SHOCK, CHUNK: CHUNK, CHSHADOW: CHSHADOW, STAIN: STAIN, FOAM: FOAM, CLOUD: CLOUD, EMBER: EMBER, CROWN: CROWN, MUZZLE: MUZZLE, ASH: ASH, MASS: MASS, WALL: WALL, JET: JET }, LAY: LAY, fires: FIRES, scars: DEC });
 
   // ---------------------------------------------------------------- deeper sounds, out of the same parts as the others (A.kit in src/06a_audio.js)
   const K = G.Audio && G.Audio.kit; if (K) {
