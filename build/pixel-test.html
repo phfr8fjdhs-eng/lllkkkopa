@@ -3759,6 +3759,26 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ['Guam', 144.8, 13.45], ['Midway', -177.37, 28.2], ['Hawaii', -155.5, 19.6], ['Wake', 166.63, 19.29], ['Tahiti', -149.45, -17.65]
   ];
   G.ISLE_R = 4;
+  // «Rework» (30.12.2026, Lenno: «very small islands have no room»; opt.isles 2): the same islands and a few more on the
+  // sea lanes, each with a radius of its own and an uneven coast (G.isleDisc), room for an airfield, a port and air defence.
+  // An island that is that big already stays as it is. Name, longitude, latitude, radius in tiles of the full Earth
+  G.ISLES_BIG = { 'Malta': 9, 'Zypern': 12, 'Kreta': 12, 'Korsika': 11, 'Sardinien': 13, 'Azoren': 12, 'Kanaren': 13, 'Kapverden': 11, 'Bermuda': 10, 'Ascension': 11, 'St. Helena': 10, 'Falklandinseln': 14, 'Färöer': 10,
+    'Diego Garcia': 11, 'Seychellen': 10, 'Mauritius': 11, 'Andamanen': 11, 'Okinawa': 11, 'Guam': 12, 'Midway': 11, 'Hawaii': 14, 'Wake': 10, 'Tahiti': 12 };
+  G.ISLES_MORE = [
+    ['Galápagos', -90.6, -0.6, 12], ['Osterinsel', -109.35, -27.1, 10], ['Fidschi', 178.0, -17.8, 12], ['Neukaledonien', 165.5, -21.3, 12], ['Guadalcanal', 160.1, -9.6, 12], ['Kwajalein', 167.7, 9.0, 10], ['Palau', 134.55, 7.5, 10],
+    ['Iwo Jima', 141.3, 24.8, 10], ['Attu', 173.0, 52.9, 10], ['Sokotra', 53.9, 12.5, 11], ['Malediven', 73.4, 3.2, 10], ['Kerguelen', 69.5, -49.35, 12], ['Südgeorgien', -36.7, -54.4, 11], ['Tristan da Cunha', -12.3, -37.1, 10],
+    ['Jan Mayen', -8.5, 71.0, 10], ['Samoa', -172.1, -13.7, 11], ['Trindade', -29.3, -20.5, 10], ['Clipperton', -109.2, 10.3, 10]
+  ];
+  // Is a tile (dx, dy) off the middle part of an island of radius R? Three waves round the coast, different for every seed
+  G.isleDisc = function (R, seed) {
+    const M = G.M, a = (seed * 37 % 63) / 10, b = (seed * 53 % 63) / 10, c = (seed * 71 % 63) / 10, k = 0.72 + (seed % 5) * 0.06;   // k: longer than wide
+    return function (dx, dy) {
+      const u = dx * M.cos(a) + dy * M.sin(a), v = (dy * M.cos(a) - dx * M.sin(a)) / k, l = M.sqrt(u * u + v * v); if (l < 1) return true;
+      const p = u / l, q = v / l, s2 = 2 * p * q, c2 = p * p - q * q, s3 = s2 * p + c2 * q, c3 = c2 * p - s2 * q;   // sine and cosine of 2 and 3 times the angle (G.M has no atan2)
+      const r = R * (1 + 0.16 * (s2 * M.cos(b) + c2 * M.sin(b)) + 0.14 * (s3 * M.cos(c) + c3 * M.sin(c)));
+      return u * u + v * v <= r * r;
+    };
+  };
   G.EARTH_LON0 = -169.2;   // where the Earth map is cut (tools/build_world.py, LON0)
   // «Erde (leicht)» (28.11.2026): the same Earth with half the width and height, so a quarter of
   // the tiles and of the memory. Built when it loads from the same three pictures (`def.src`):
@@ -3853,15 +3873,26 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // (14.12.2026: the centres and the base islands' tiles as sets, a few thousand tiles, not two arrays of 16 MB)
     const keep = opt && opt.isles ? new Set() : null, isle = keep ? new Set() : null;
     if (keep) {
-      const lats = G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }), R = G.ISLE_R;
-      for (const it of G.ISLES) {
+      const lats = G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }), big = opt.isles === 2, half = W < 4000 ? 0.5 : 1;
+      let no = 0;
+      // how much land hangs together round here, counted up to `top`
+      const mass = function (x, y, r, top) {
+        const seen = new Set(), q = [];
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const t = (y + dy) * W + x + dx; if (land[t]) { seen.add(t); q.push(t); } }
+        for (let i = 0; i < q.length && q.length < top; i++) { const c = q[i]; for (const u of [c - 1, c + 1, c - W, c + W]) if (u >= 0 && u < N && land[u] && !seen.has(u)) { seen.add(u); q.push(u); } }
+        return q.length;
+      };
+      for (const it of big ? G.ISLES.concat(G.ISLES_MORE) : G.ISLES) {
+        let R0 = big ? it[3] || G.ISLES_BIG[it[0]] || 0 : 0;
         let y = 0;
         while (y < H - 1 && lats[y] > it[2]) y++;
         const lon = it[1] < G.EARTH_LON0 ? it[1] + 360 : it[1], x = Math.floor((lon - G.EARTH_LON0) / 360 * W);
-        if (x < R || y < R || x >= W - R || y >= H - R) continue;
+        if (R0 && (x < 6 || y < 6 || x >= W - 6 || y >= H - 6 || mass(x, y, 5, 330 * half * half) >= 330 * half * half)) R0 = 0;   // big enough as it is
+        const R = R0 ? Math.max(G.ISLE_R + 2, Math.round(R0 * half)) : G.ISLE_R, on = R0 ? G.isleDisc(R, ++no * 7 + it[0].length) : null, B = on ? Math.ceil(R * 1.4) : R;
+        if (x < B || y < B || x >= W - B || y >= H - B) continue;
         keep.add(y * W + x);
-        for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-          if (dx * dx + dy * dy > R * R + R) continue;
+        for (let dy = -B; dy <= B; dy++) for (let dx = -B; dx <= B; dx++) {
+          if (on ? !on(dx, dy) : dx * dx + dy * dy > R * R + R) continue;
           const t = (y + dy) * W + x + dx;
           if (land[t]) continue;
           land[t] = 1; landTiles++; cover[t] = 1; mag[t] = 2;

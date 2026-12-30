@@ -9,7 +9,7 @@ const make = (o) => { const g = new G.Game(map, Object.assign({ seed: 7, level: 
 const off = make({}), on = make({ rework: true }), classic = make({ rework: true, lang: false });
 ok(!off.rework && on.rework && !classic.rework, 'ohne Angabe aus, nur im Langen Spiel an');
 ok(off.paceWar === off.pace * 0.6 && off.paceTrade === off.pace && off.tradeMax() === G.LANG.tradeMax, 'aus: Tempo und Zahl der Schiffe wie bisher');
-ok(on.paceWar < off.paceWar && on.paceTrade < on.pace && on.tradeMax() > off.tradeMax(), 'an: Schiffe langsamer, dafür mehr Handelsschiffe');
+ok(on.paceWar > off.paceWar && on.paceTrade < on.pace && on.tradeMax() > off.tradeMax(), 'an: Kriegsschiffe schneller (seit 30.12.2026), Handelsschiffe langsamer, dafür mehr');
 const run = (g) => {
   for (let i = 0; i < 20; i++) g.tick();
   const Q = g.lv.Q, a = Q.ship(g.human, 200, 96, 0), c = Q.ship(g.human, 220, 96, 3), say = g.exec(g.human.id, { k: 'folge', l: [a.id], s: c.id }); let hunted = false, way = 0, x = c.x, y = c.y;

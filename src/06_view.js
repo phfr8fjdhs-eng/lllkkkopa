@@ -38,6 +38,7 @@
     carrier: 'M1 10h18l4 2.5L19 16H3zM14 6.5h3V10h-3z',
     mine: 'M11 2h2v3.1a7 7 0 0 1 2.9 1.2l2.2-2.2l1.4 1.4l-2.2 2.2A7 7 0 0 1 18.9 11H22v2h-3.1a7 7 0 0 1-1.2 2.9l2.2 2.2l-1.4 1.4l-2.2-2.2a7 7 0 0 1-2.9 1.2V22h-2v-3.1a7 7 0 0 1-2.9-1.2l-2.2 2.2l-1.4-1.4l2.2-2.2A7 7 0 0 1 5.1 13H2v-2h3.1a7 7 0 0 1 1.2-2.9L4.1 5.9l1.4-1.4l2.2 2.2A7 7 0 0 1 11 5.1z',
     battleship: 'M1 12L4 8.6h13.5L23 12l-5.5 3.4H4zM15.4 10.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM11.4 10.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM5.8 10.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8z',
+    aaship: 'M1 14.5h22l-3.2 5H4.6zM6.500 14.500v-3h2V8h3v6.500zM14.500 13.500l4.500-9 1.800-1.500-.3 2.600-4 8zM18 13.500l3-6 1.600-1.300-.3 2.300-2.300 5z',
     warship: 'M1 14.5h22l-3.2 5H4.6zM7.5 14.5v-3h2V8h3.5V5.5h1.6V8h1.4v3.5H18v3zM2.5 12.6h4.2v1.4H2.5zM19 12.2h3v1.3h-3z',
     boat: 'M3 14h18l-3 6H6zM11 3h1.6v10H11zM13.4 4l5.6 8h-5.6z',
     // atom bomb (25.11.2026): Fat Man, an egg with a solid box tail and a seam round the middle;
@@ -126,8 +127,8 @@
     if (!g.lang || !h || u.owner === h || g.friendly(u.owner, h)) return false;
     // a stealth bomber shows only inside an own radar with the research «Tarnung erkennen»
     if (g.eco && G.isPlane(u.type) && g.located(h, u)) return false;   // on the radar of an own plane, or the satellite's
-    if (g.eco && u.type === UT.STEALTH) return g.owner[Math.round(u.y) * g.W + Math.round(u.x)] !== h.id;   // (over the own land one sees it; the air defence only by its stealth value)
-    if (u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM || g.eco ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
+    if (g.eco && G.isPlane(u.type)) { const e = G.planeEye(u.type, u.mk); if (e && g.stealthLeft(e[1], h, null) >= G.LUFT.blind) return g.owner[Math.round(u.y) * g.W + Math.round(u.x)] !== h.id; }   // no radar of the player shows it: only seen over the own land (src/04m_luft.js)
+    if (!g.eco && u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM || g.eco ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
     if (!FOG) return false;
     if (fogSeen(g, Math.round(u.y) * g.W + Math.round(u.x))) return false;
     if (g.has(h, 'auf5')) return false;   // research Satellit: every launch on the world is seen
@@ -1785,6 +1786,29 @@
   // rule of the game (Game.samZones); as long as it can stop nothing its range as such. One ring, no signs on it
   // (Lenno: «the circles looked better before»); only: against these weapons of player p
   function samRing(g, u, p, only) { let Z = g.samZones(u, p); if (only) Z = Z.filter(function (q) { return only.some(function (t) { return q.types.indexOf(t) >= 0; }); }); return Z.length ? Z[0].r : only ? 0 : g.samRange(u); }
+  // The path of ring c without the stretches inside the rings `near`, worked out exactly (where two rings cross), so
+  // the common outline meets cleanly at the crossings; false when nothing of it is left
+  function restArcs(ctx, c, near) {
+    const cov = [];
+    for (const o of near) {
+      const dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d + c.r <= o.r) return false;                    // this ring lies wholly inside the other
+      if (d + o.r <= c.r || d < 1e-6) continue;            // the other lies inside this one
+      const a = Math.atan2(dy, dx), w = Math.acos(Math.max(-1, Math.min(1, (c.r * c.r + d * d - o.r * o.r) / (2 * c.r * d))));
+      let s0 = a - w; s0 -= Math.floor(s0 / 6.283185) * 6.283185;   // 0 .. 2 pi
+      const s1 = s0 + 2 * w;
+      if (s1 > 6.283185) { cov.push([s0, 6.283185]); cov.push([0, s1 - 6.283185]); } else cov.push([s0, s1]);
+    }
+    cov.sort(function (p, q) { return p[0] - q[0]; });
+    ctx.beginPath();
+    let at = 0, any = false;
+    for (const iv of cov) {
+      if (iv[0] > at) { any = true; ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, iv[0]); }
+      if (iv[1] > at) at = iv[1];
+    }
+    if (at < 6.283185) { any = true; ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
+    return any;
+  }
   View.prototype.drawReach = function (ctx, g, z, ox, oy) {
     const h = g.human, cw = this.cw, ch = this.ch;
     if (!h) return;
@@ -1863,28 +1887,7 @@
       ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : 0.55) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
       if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ringStroke(ctx, c.main); continue; }
-      // the stretches of this ring inside another ring, worked out exactly (where two rings cross),
-      // so the outline meets cleanly at the crossings; then draw what is left
-      const cov = [];
-      let all = false;
-      for (const o of near) {
-        const dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy);
-        if (d + c.r <= o.r) { all = true; break; }          // this ring lies wholly inside the other
-        if (d + o.r <= c.r || d < 1e-6) continue;            // the other lies inside this one
-        const a = Math.atan2(dy, dx), w = Math.acos(Math.max(-1, Math.min(1, (c.r * c.r + d * d - o.r * o.r) / (2 * c.r * d))));
-        let s0 = a - w; s0 -= Math.floor(s0 / 6.283185) * 6.283185;   // 0 .. 2 pi
-        const s1 = s0 + 2 * w;
-        if (s1 > 6.283185) { cov.push([s0, 6.283185]); cov.push([0, s1 - 6.283185]); } else cov.push([s0, s1]);
-      }
-      if (all) continue;
-      cov.sort(function (p, q) { return p[0] - q[0]; });
-      ctx.beginPath();
-      let at = 0;
-      for (const iv of cov) {
-        if (iv[0] > at) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, iv[0]); }
-        if (iv[1] > at) at = iv[1];
-      }
-      if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
+      if (!restArcs(ctx, c, near)) continue;
       ringStroke(ctx, false);
     }
     // «Rework»: how far an airfield's freighters fly, and with that who can be traded with (27.12.2026)
@@ -1990,6 +1993,11 @@
         ctx.setLineDash([]);
       }
     }
+    // an atom or hydrogen bomb, or cluster bombs, under a bomber: how far each field's bomber carries it (src/04m_luft.js)
+    if (g.eco && gh && (gh.type === UT.ATOM || gh.type === UT.HYDRO || gh.type === UT.CLUSTER)) for (const u of h.units) if (G.isField(u) && u.air) {
+      let r = 0; for (const k of [UT.BOMBER, UT.STEALTH]) if (u.air[k] > 0 && (k === UT.BOMBER || gh.type !== UT.CLUSTER)) { const l = g.planesAt(u, k); for (let m = l.length - 1; m > 0; m--) if (l[m] > 0 && (gh.type === UT.CLUSTER || G.carries(k, m, gh.type))) r = Math.max(r, g.modelReach(u, k, m)); }
+      if (r) { ctx.setLineDash([9, 6]); ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,196,92,.9)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
+    }
     // «Rework», the hangar: how far the chosen plane flies, and where planes can go
     if (g.eco && gh && gh.type === UT.CLUSTER) {   // cluster bombs: only near an airfield with fighters (src/04j_abwehr.js)
       ctx.setLineDash([9, 6]);
@@ -2003,11 +2011,11 @@
       for (const u of h.units) if (G.isField(u)) {
         const here = u.air && u.air[ty2] > 0;
         if (fp) {
-          if (u.id === fp.s) continue;
-          let n = u.airOut | 0; if (u.air) for (const k of G.AIR_KINDS) n += u.air[k] | 0; const room = g.airSlots(u) - n, col = room > 0 ? '#7ee787' : '#9aa4b2', x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = Math.max(16, z * 3.4);
+          if (u.id === fp.s) { ring(u, fp.m, 'rgba(126,231,135,.75)'); continue; }
+          let n = u.airOut | 0; if (u.air) for (const k of G.AIR_KINDS) n += u.air[k] | 0; const from = h.units.find((v) => v.id === fp.s), away = from ? g.moveWhy(from, u, ty2, fp.m) : '', room = away ? 0 : g.airSlots(u) - n, col = room > 0 ? '#7ee787' : '#9aa4b2', x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = Math.max(16, z * 3.4);
           ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.6)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
-          ctx.font = '800 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const s = room > 0 ? room + ' frei' : 'voll'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b1016'; ctx.strokeText(s, x, y - r - 11); ctx.fillStyle = col; ctx.fillText(s, x, y - r - 11);
-          ctx.setLineDash([9, 6]); ring(u, fp.m, 'rgba(126,231,135,.55)');
+          ctx.font = '800 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const s = away ? 'zu weit' : room > 0 ? room + ' frei' : 'voll'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b1016'; ctx.strokeText(s, x, y - r - 11); ctx.fillStyle = col; ctx.fillText(s, x, y - r - 11);
+          ctx.setLineDash([9, 6]);
         } else if (this.siloSel ? u.id === this.siloSel : here) ring(u, this.siloSel && this.siloMk || g.fieldMk(u, ty2), 'rgba(255,255,255,.75)');
       }
       ctx.setLineDash([]);
@@ -4159,6 +4167,7 @@
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) levelTag(ctx, u.level, x, y, side);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
+      if (g.eco && u.type === UT.SAM && u.built) ammoBar(ctx, this, g, u, x, y + side * 0.5 + 5);
       if (u.repLv) repairBar(ctx, u, x, y - side * 0.5 - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }   // «Langes Spiel»: a nuclear weapon being armed, seen by all
     }
@@ -4225,6 +4234,7 @@
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) { if (RL && PW_U) reloadRing(ctx, u, x + 40, top - 20, 20, T); else reloadRing(ctx, u, x, y, side, T); }
+      if (g.eco && u.type === UT.SAM && u.built) ammoBar(ctx, this, g, u, lx, ly + side * 0.5 + 5);
       if (u.repLv) repairBar(ctx, u, lx, top - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); if (RL && PW_U) armRing(ctx, u, x, top - 20, 20, T); else armRing(ctx, u, x, y, side, T); }   // (near: a small dial above it, so the lid and the rocket are seen)
     }
@@ -4344,6 +4354,17 @@
   // amber arc of a building under way, this is a dark track with one segment per slot (a silo of
   // level 3 has three); a slot that is reloading fills in coral, clockwise, a loaded one is white;
   // under the sign the seconds until the next slot is loaded. Nothing shows while all are loaded.
+  // «Rework»: the magazine of an air defence (src/04m_luft.js): a small bar while it is not full, while a weapon or plane is
+  // being aimed, or while it is picked; empty: the seconds until it fires again
+  function ammoBar(ctx, V, g, u, x, y) {
+    if (u.cls === 2) return;
+    const m = g.magMax(u), a = g.ammo(u), dry = g.isDry(u), aim = V.aim || (V.ghost && V.ghost.type >= UT.ATOM); if (a >= m - 0.5 && !aim && V.selUnit !== u && V.hoverUnit !== u) return;
+    const w = 30, h = 5; x = Math.round(x - w / 2); y = Math.round(y);
+    ctx.fillStyle = 'rgba(10,15,22,.85)'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = dry ? '#ff6b5e' : a < m * 0.4 ? '#f4b740' : '#7fd0ff'; ctx.fillRect(x, y, Math.round(w * within(a / Math.max(1, m), 0, 1)), h);
+    const s = dry ? 'leer, ' + Math.ceil((u.dryT - g.ticks) / 10) + ' s' : aim || V.selUnit === u || V.hoverUnit === u ? String(Math.floor(a)) : ''; if (!s) return;
+    ctx.font = '700 11px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 3; ctx.strokeStyle = '#0b1016'; ctx.strokeText(s, x + w / 2, y + 16); ctx.fillStyle = dry ? '#ff9a90' : '#e8f4ff'; ctx.fillText(s, x + w / 2, y + 16);
+  }
   function reloadRing(ctx, u, x, y, side, T) {
     const rd = u.ready, n = rd.length;
     let wait = Infinity;
@@ -6036,7 +6057,7 @@
       if (u.post >= 0 && G.isField(u)) {
         const x = u.post % g.W, y = (u.post / g.W) | 0, r = G.WAFFEN.cap.sup * g.S * g.reach; if (Math.abs((x + 0.5) * z + ox - this.cw / 2) > this.cw || Math.abs((y + 0.5) * z + oy - this.ch / 2) > this.ch) continue;
         ctx.beginPath(); ctx.arc((x + 0.5) * z + ox, (y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.setLineDash([3, 7]); ctx.lineWidth = 1.6; ctx.strokeStyle = g.inWar(h) ? 'rgba(150,215,255,0.65)' : 'rgba(150,215,255,0.3)'; ctx.stroke();
-      } else if (u.type === UT.WARSHIP && u.fit === 'land' && (u.id === sel || pick.has(u.id))) {
+      } else if (u.type === UT.WARSHIP && g.fitHas(u, 'land') && (u.id === sel || pick.has(u.id))) {
         ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.landR(u) * z, 0, 6.2832); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,170,96,0.8)'; ctx.stroke();
         const t = u.aim && g.structAt.get(u.aim); if (t && t.active) dash(u.x, u.y, t.x, t.y, 'rgba(255,120,90,0.9)');
       }
@@ -7464,7 +7485,7 @@
   }
   // Reach of every air defence in sight. `only` limits it to the player's own.
   View.prototype.drawSamRings = function (ctx, g, z, ox, oy, now, only, by) {
-    const h = g.human, hostile = [];
+    const h = g.human, hostile = [], own = RL ? { self: [], ally: [], enemy: [] } : null;
     for (const u of g.structAt.values()) {
       if (u.type !== UT.SAM || u.cls === 2 || !u.built || hid(g, u)) continue;
       const rel = h && u.owner === h ? 'self' : h && h.allies.has(u.owner.id) ? 'ally' : 'enemy';
@@ -7475,11 +7496,27 @@
       if (RL) {   // only against what flies now (by: a list per attacker, his research counts) or is being aimed (a weapon)
         if (by instanceof Map) { r = 0; for (const e of by) r = Math.max(r, samRing(g, u, e[0], e[1]) * z); if (!r) continue; }
         else if (by === undefined || rel !== 'enemy' || !(r = g.samReach(u, by, h) * z)) continue;
+        own[rel].push({ x: x, y: y, r: r }); continue;
       }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = 'rgba(' + REL[rel] + ',0.05)'; ctx.fill();
       dashRing(ctx, x, y, r, REL[rel], 0.8, now, 14, 1.5);
       ctx.fillStyle = 'rgba(' + REL[rel] + ',0.95)'; glyph(ctx, 'sam', x, y - within(5 + z * 3, 9, 22) * 0.95, 12);
+    }
+    // «Rework» (30.12.2026): what covers the same land is one area with one outline, however many there are
+    if (own) for (const rel in own) {
+      const cs = own[rel]; if (!cs.length) continue;
+      ctx.beginPath(); for (const c of cs) { ctx.moveTo(c.x + c.r, c.y); ctx.arc(c.x, c.y, c.r, 0, 6.2832); }
+      ctx.fillStyle = 'rgba(' + REL[rel] + ',0.06)'; ctx.fill();
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i], near = [];
+        for (let j = 0; j < cs.length; j++) { const o = cs[j], d = Math.hypot(o.x - c.x, o.y - c.y); if (j !== i && d < o.r + c.r && (d > 1e-6 || j < i)) near.push(o); }
+        if (!restArcs(ctx, c, near)) continue;
+        ctx.setLineDash([12, 6]); ctx.lineDashOffset = -now / 1000 * 14;
+        ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,18,.36)'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(' + REL[rel] + ',.8)'; ctx.stroke();
+        ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      }
+      if (cs.length < 30) { ctx.fillStyle = 'rgba(' + REL[rel] + ',0.95)'; for (const c of cs) glyph(ctx, 'sam', c.x, c.y - within(5 + z * 3, 9, 22) * 0.95, 12); }
     }
     return hostile;
   };

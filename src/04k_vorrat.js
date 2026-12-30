@@ -5,7 +5,7 @@
   // «Vorrat»). Only with game.eco.
   //   oil            burns all the time (oilNeed): a little for the land, more for ships, planes and tanks, and for each
   //                  flight. None left: ships lie still, planes stay on the ground, tanks stay behind
-  //   steel, Technik are used up when something is made of them (G.matOf): what is not in the store cannot be built
+  //   steel, chips are used up when something is made of them (G.matOf): what is not in the store cannot be built
   // A person buys what is missing themself (one click, a contract, a factory), or switches on p.autoB: then it is bought by
   // itself. A nation always does that.
   //   p.vorr = { oel, stahl, elek }   1: plenty there, 0: some, -1: missing. Only shown
@@ -43,28 +43,27 @@
     p.oilDry = this.ticks; return false;
   };
 
-  // ---------- steel and Technik ----------
+  // ---------- steel and chips ----------
   // What is missing of the material for a thing that costs base: '' or a sentence
   Game.prototype.matWhy = function (p, base, mat) {
     if (!this.eco || !mat || this.autoBuys(p)) return '';
-    const n = this.matNeed(p, base) - (p.st ? p.st[mat] : 0); if (n <= 1) return '';
-    return 'Es fehlen ' + G.fmt(n) + ' ' + G.GOOD[mat].name + ': kaufen unter «Wirtschaft», «Güter»';
+    const n = this.matNeed(p, base, mat) - (p.st ? p.st[mat] : 0); if (n <= 1) return '';
+    return mat === 'elek' ? 'Es fehlen ' + G.goodT(mat, n) + ' Chips: Fenster «Wirtschaft», Seite «Chips»' : 'Es fehlen ' + G.fmt(n) + ' ' + G.GOOD[mat].name + ': kaufen unter «Wirtschaft», «Güter»';
   };
-  Game.prototype.matNeed = function (p, base) { return base * W_.share * (this.has(p, 'indu') ? 0.75 : 1); };
   const check0 = Game.prototype.buildCheck;
   Game.prototype.buildCheck = function (p, type, tile, cls, fresh, pick) {
     const c = check0.call(this, p, type, tile, cls, fresh, pick);
     if (!this.eco || !c.ok || c.gift || c.stored || (G.isPlane(type) && !c.buy)) return c;
-    const w = this.matWhy(p, this.ecoBase(p, type, cls), G.matOf(type, cls)); if (w) { c.ok = false; c.why = w; }
+    const w = this.matWhy(p, this.ecoBase(p, type, cls), this.matOf(type, cls)); if (w) { c.ok = false; c.why = w; }
     return c;
   };
   const up0 = Game.prototype.upgrade;
-  Game.prototype.upWhy = function (p, u) { return this.eco ? this.matWhy(p, this.ecoBase(p, u.type, u.cls), G.matOf(u.type, u.cls)) : ''; };
+  Game.prototype.upWhy = function (p, u) { return this.eco ? this.matWhy(p, this.ecoBase(p, u.type, u.cls), this.matOf(u.type, u.cls)) : ''; };
   Game.prototype.upgrade = function (p, u) { return this.eco && u && this.upWhy(p, u) ? false : up0.call(this, p, u); };
   const plan0 = Game.prototype.upgradePlan;
   Game.prototype.upgradePlan = function (p, u, want) {
-    const mat = this.eco && u && !this.autoBuys(p) ? G.matOf(u.type, u.cls) : ''; if (!mat) return plan0.call(this, p, u, want);
-    let n = 0, left = p.st ? p.st[mat] : 0; for (; n < want; n++) { left -= this.matNeed(p, this.ecoBase(p, u.type, u.cls, n)); if (left < -1) break; }
+    const mat = this.eco && u && !this.autoBuys(p) ? this.matOf(u.type, u.cls) : ''; if (!mat) return plan0.call(this, p, u, want);
+    let n = 0, left = p.st ? p.st[mat] : 0; for (; n < want; n++) { left -= this.matNeed(p, this.ecoBase(p, u.type, u.cls, n), mat); if (left < -1) break; }
     return plan0.call(this, p, u, n);
   };
 
