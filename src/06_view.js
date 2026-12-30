@@ -5276,6 +5276,7 @@
       const life = t.big ? 2800 : 1700, p = t.p, alive = t.seen === now;
       while (t.s < t.n && now - p[t.s * 4 + 2] > life * lasts(p[t.s * 4 + 3])) t.s++;
       if (!alive && t.s >= t.n) { SAM_TRAIL.delete(u); t.o = null; TRAIL_FREE.push(t); continue; }
+      if (G.Steam && G.Steam.FX && G.Steam.FX.on) { if (alive) this.drawSamRocket(ctx, t, (t.hx + 0.5) * z + ox, (t.hy + 0.5) * z + oy, z, now); continue; }   // (its smoke: src/06z_steam_fx.js)
       const w0 = within(z * 0.38, 1.2, 3) * (t.big ? 1.5 : 1);
       let px = 0, py = 0;
       for (let i = t.s; i < t.n; i++) {
