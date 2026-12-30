@@ -232,6 +232,14 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 358, date: '30.12.2026', title: 'Rework: Keine Forschung mehr für Panzer', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Im Forschungsbaum unter «Land» gibt es die Linie «Panzer» (Patton bis Abrams X) nicht mehr. Panzer kaufst du weiter im Fenster «Armee» oder baust sie in einer Fabrik, sie sind alle das Modell vom Start, der Sherman. Umrüsten fällt damit weg. Gegen Panzer helfen weiter Erdkampf (A-10) und Geschütze.',
+      map: { w: 300, h: 200, seed: 1008, rough: 5, shapes: [rect(10, 10, 290, 190)] },
+      me: { x: 80, y: 100, box: [0, 0, 150, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 80, 100, 10], [UT.FACTORY, 100, 120, 6]] },
+      foes: [{ name: 'Nordland', x: 220, y: 100, box: [150, 0, 300, 200], troops: 200000, build: [[UT.CITY, 220, 100, 6]] }],
+      allow: ALL, quest: none, cam: [90, 105, 5]
+    },
+    {
       n: 357, date: '30.12.2026', title: 'Rework: Handeln, jetzt auch von dir aus', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true,
       text: 'Oben in der Mitte steht, was du hast und was pro Minute dazukommt oder fehlt. Tippe auf ein Gut oder auf «Verträge»: Da siehst du, wer es verkauft und wer es braucht, und schickst selbst eine Anfrage, kaufen oder verkaufen. Nach ein paar Sekunden kommt die Antwort, bei Nein mit dem Grund. Der Frachter fährt wirklich: Wird er gekapert, ist die Ladung weg. Den Hafen blockieren gibt es nicht mehr, Seewege sperren schon. Chips haben ihre eigene Seite und sind so selten wie Öl: Hier liegen Stahl und Gold nebeneinander, ein guter Ort dafür.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [96, 22, 'gold', 3], [230, 178, 'oel', 3]],

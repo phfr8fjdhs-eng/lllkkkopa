@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  358: (g) => g.eco && !G.TECH_BY.Lpanzer2 && !G.TECH_ECO.some((t) => t.line === 'panzer') && g.bestMk(g.human, 'tank') === 1,   // (30.12.2026: no research for tanks)
   357: (g) => g.deals.length > 0 && g.human.st.oel > 4e6,   // (30.12.2026: a contract asked for by the player, and the load arrives; test/handel.js)
   356: (g) => g.human.units.filter((u) => u.built && u.y > 60).length === 5 && g.human.units.filter((u) => G.isField(u)).length === 2,   // (test/inseln.js)
   355: (g, s) => { const c = g.human.units.find((u) => u.type === UT.WARSHIP && u.cls === 3); if (c && c.air && c.air[UT.FIGHTER] > 0) s.d = 1; for (const u of g.nukes) if (u.w === 1 && u.kl === 2) s.m = 1; return !!(s.d && s.m); },   // (test/luft.js)
