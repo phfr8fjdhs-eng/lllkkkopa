@@ -11,15 +11,16 @@
   // [names of the pack, best first], place, size per picture pixel, turned (degrees)
   const PLACES = [
     [['city/12/0#0', 'city/11/0#0', 'city/10/0#0', 'city/8/0#0'], 2360, 850, 0.6, 0], [['city/8/0#1', 'city/7/0#0', 'city/8/0#0'], 3190, 330, 0.56, 0], [['city/8/0#2', 'city/6/0#0', 'city/5/0#0'], 520, 1560, 0.56, 0],
-    [['factory/6/0#0', 'factory/5/0#0', 'factory/4/0#0'], 1390, 1240, 0.6, 0], [['factory/3/0#1', 'factory/2/0#1', 'factory/2/0#0'], 3010, 1200, 0.58, 0],
+    [['factory/6/0#0', 'factory/5/0#0', 'factory/4/0#0'], 1390, 1240, 0.6, 0], [['factory/3/0#1', 'factory/2/0#1', 'factory/2/0#0'], 2890, 1120, 0.58, 0],
     [['airfield/6/0#0', 'airfield/5/0#0', 'airfield/4/0#0', 'airfield/3/0#0'], 1360, 560, 0.6, 0], [['sam0/4/0#0', 'sam0/3/0#0'], 2960, 640, 0.46, 0], [['radar/5/0#0', 'radar/4/0#0', 'radar/3/0#0'], 1720, 300, 0.5, 0],
     [['defense/6/0#0', 'defense/4/0#0', 'defense/2/0#0'], 1830, 1430, 0.5, 0], [['silo/5/0#0', 'silo/4/0#0', 'silo/2/0#0'], 640, 880, 0.55, 0], [['sam0/4/0#1', 'sam1/3/0#0'], 2230, 1360, 0.36, 0]];
   const ROADS = [[[2360, 850], [2040, 1130], [1700, 1300], [1390, 1420], [900, 1430], [520, 1560], [0, 1660]], [[2360, 850], [2560, 700], [2800, 480], [2990, 400], [3190, 330], [3600, 180]], [[2360, 850], [1800, 600], [1700, 380], [1780, 0]],
-    [[1740, 510], [1360, 740], [1000, 760], [640, 1010], [0, 1080]], [[2360, 850], [2640, 1060], [2840, 1330], [3130, 1355]], [[2840, 1330], [2560, 1420], [2300, 1500]]];
-  const FRONT = [[620, 1960], [1010, 1800], [1420, 1700], [1800, 1590], [2130, 1610], [2480, 1530], [2800, 1610]];
-  const FIRES = [[1260, 1700, 1], [1640, 1600, 1.3], [2010, 1560, 0.9], [2400, 1490, 1.2], [2540, 1040, 0.9], [1530, 1190, 0.9], [2660, 1540, 0.8], [980, 1770, 0.9], [2190, 760, 0.7], [3060, 1130, 0.7]];
+    [[1740, 510], [1360, 740], [1000, 760], [640, 1010], [0, 1080]], [[2360, 850], [2640, 1060], [2790, 1270], [2900, 1290]], [[2790, 1270], [2560, 1420], [2300, 1500]]];
+  const FRONT = [[620, 1960], [1010, 1800], [1420, 1700], [1800, 1590], [2130, 1610], [2480, 1530]];
+  const FIRES = [[1260, 1700, 1], [1640, 1600, 1.3], [2010, 1560, 0.9], [2400, 1490, 1.2], [2540, 1040, 0.9], [1530, 1190, 0.9], [2590, 1450, 0.8], [980, 1770, 0.9], [2190, 760, 0.7], [2960, 1040, 0.7]];
 
   const VS = '#version 300 es\nprecision highp float;in vec2 p;uniform vec4 uR;out vec2 v;void main(){v=uR.xy+(p*.5+.5)*uR.zw;gl_Position=vec4(p,0,1);}';
+  const SEA = [[[2140, 2140], [2520, 2010], [2790, 1790], [3130, 1640], [3420, 1360], [3640, 1180]], [[2560, 2160], [2900, 2010], [3260, 1830], [3640, 1600]]];
   const NOISE = 'float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}vec2 h2(vec2 p){return vec2(h1(p),h1(p+17.7));}' +
     'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}' +
     'float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}';
@@ -60,7 +61,7 @@
     'void main(){vec2 d=v-.5;float as=uS.x/uS.y;float f=smoothstep(.30,.75,length(d*vec2(as*.62,1.)))*1.6;f=max(f,uM*3.2*smoothstep(.40,.06,v.x));vec3 c=textureLod(uI,v,f*.7).rgb;if(f>.2){c=.4*c;for(int i=0;i<4;i++){float a=float(i)*1.571+.7;c+=.15*textureLod(uI,v+vec2(cos(a),sin(a))*f*2.2/uS,f).rgb;}}' +
     'vec3 b=.34*textureLod(uI,v,3.5).rgb+.33*textureLod(uI,v,5.).rgb+.33*textureLod(uI,v,6.3).rgb;c+=max(vec3(0),b-.36)*vec3(1.25,.9,.6)*.9;' +
     'float s=v.x*.8+v.y*.45-fract(uT*.021)*2.6+.6;c*=1.+.42*exp(-s*s*26.)*vec3(1.,.82,.6);' +
-    'float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.84);c*=mix(vec3(.46,.70,.98),vec3(1.10,.98,.84),smoothstep(.04,.52,l));c*=.90;c=c*(1.+c*.35)/(1.+c*.62);c=mix(c,c*c*(3.-2.*c),.42);' +
+    'float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.84);c*=mix(vec3(.46,.70,.98),vec3(1.10,.98,.84),smoothstep(.04,.52,l));c*=.90;c=min(c*(1.+c*.35)/(1.+c*.62),1.);c=mix(c,c*c*(3.-2.*c),.42);' +
     'float vg=1.-.80*smoothstep(.28,.98,length(d*vec2(1.12,1.)));c*=vg;c*=mix(1.,mix(.26,1.,smoothstep(.02,.52,v.x)),uM);c*=mix(1.,.62,uM*smoothstep(.2,.0,v.y));c+=(h1(v*uS+fract(uT)*61.)-.5)*.022;o=vec4(c,1);}';
 
   function plans() {
@@ -80,7 +81,7 @@
     const off = function (d) { return FRONT.map(function (p) { return [p[0], p[1] + d]; }); };
     line(b[1], off(-62), 5, 'rgb(0,200,0)', 0, 9); line(b[1], off(66), 5, 'rgb(0,200,0)', 0, 9); line(b[1], off(-112), 4, 'rgb(0,150,0)', 0, 7);
     // the sea: a soft edge, the coast lies at the half
-    const x = b[1]; x.save(); x.filter = 'blur(' + 95 * S + 'px)'; x.fillStyle = 'rgb(255,0,0)'; x.beginPath(); x.moveTo(2560, 2500); x.bezierCurveTo(2700, 1900, 2960, 1850, 3010, 1540); x.bezierCurveTo(3040, 1280, 3280, 1290, 3420, 1010); x.bezierCurveTo(3500, 840, 3700, 700, 4000, 700); x.lineTo(4000, 2500); x.fill(); x.restore();
+    const x = b[1]; x.save(); x.filter = 'blur(' + 95 * S + 'px)'; x.fillStyle = 'rgb(255,0,0)'; x.beginPath(); x.moveTo(1980, 2500); x.bezierCurveTo(2120, 1990, 2440, 1900, 2560, 1690); x.bezierCurveTo(2700, 1440, 3130, 1420, 3300, 1080); x.bezierCurveTo(3420, 850, 3700, 700, 4000, 700); x.lineTo(4000, 2500); x.fill(); x.restore();
     return [a[0], b[0]];
   }
   // a jet, a tank and a truck from above, nose to the right, painted with a few shapes
@@ -161,6 +162,18 @@
       const d = Math.min(2, globalThis.devicePixelRatio || 1) * (S.quiet ? 0.75 : Z.guete === 'low' ? 0.6 : Z.guete === 'medium' ? 0.8 : 1), w = Math.max(2, Math.round(cv.clientWidth * d)), h = Math.max(2, Math.round(cv.clientHeight * d)); if (w === W && h === H && fbo) return;
       W = cv.width = w; H = cv.height = h; if (T.scene) gl.deleteTexture(T.scene); T.scene = tex(null, w, h); gl.generateMipmap(gl.TEXTURE_2D); if (!fbo) fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T.scene, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
+    // jet, tank, truck and ships from the 3D models of the pack, once they are there; until then the painted ones (and no ships)
+    const MODELS = [['jet', ['fighter3', 'fighter2', 'fighter', 'fighter1', 'jet'], 256], ['tank', ['tank2', 'tank1', 'tank'], 128], ['truck', ['ctruck', 'truck'], 128], ['ship', ['war3', 'war4', 'war2', 'war1'], 512], ['ship2', ['war1', 'war2', 'trade1', 'war4'], 512]]; let models = null;
+    function units() {
+      if (!Z.draw || !Z.unitLen) return 0; if (!models) models = MODELS.map(function (m) { const nm = m[1].find(function (q) { return Z.unitLen(q) > 0; }); return nm ? { k: m[0], n: nm, w: m[2], q: 0 } : null; }).filter(Boolean);
+      const L = G.ui && G.ui.COLORS, c = L && L[G.ui.cfg.color] || [72, 118, 176]; let open = 0;
+      for (const m of models) {
+        if (m.ok || m.q > 400) continue; m.q++; const e = document.createElement('canvas'); e.width = m.w; e.height = m.w / 2; const l = Z.unitLen(m.n), U = m.w * 0.9 / l, x = e.getContext('2d');
+        try { if (!Z.draw(x, m.n, m.w / 2, m.w / 4, 0, U, { r: c[0], g: c[1], b: c[2] }, 1)) { open++; continue; } if (T[m.k]) gl.deleteTexture(T[m.k]); T[m.k] = tex(e, 0, 0, { pre: true }); m.ok = true; S.models = (S.models || 0) + 1; } catch (q) { m.ok = true; }
+      }
+      return open;
+    }
+    const real = function (k) { return !!models && models.some(function (m) { return m.k === k && m.ok; }); };
     // where something stands on a road or on the front after s units
     const along = function (P2, s) { for (let i = 1; i < P2.length; i++) { const a = P2[i - 1], b = P2[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s <= L || i === P2.length - 1) { const k = Math.min(1, s / L); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[1] - a[1], b[0] - a[0])]; } s -= L; } };
     const len = function (P2) { let s = 0; for (let i = 1; i < P2.length; i++) s += Math.hypot(P2[i][0] - P2[i - 1][0], P2[i][1] - P2[i - 1][1]); return s; };
@@ -173,6 +186,13 @@
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       const now = performance.now();
       for (const w of S.places) if (w.t) { const al = S.quiet ? 1 : Math.min(1, (now - w.at) / 900); put(w.x, w.y, w.w, w.h, w.a, 1.04, 1, 0.95, al, 0, 1); flush(w.t); }
+      // warships off the coast, each with its wake
+      for (const c of [['ship', 0, 11, 330, 0.12], ['ship2', 0, 9, 220, 0.42], ['ship', 1, -8, 300, 0.5]]) {
+        if (!real(c[0])) continue; const L = len(SEA[c[1]]), at = (((t * c[2] / L + c[4]) % 1) + 1) % 1 * L, q = along(SEA[c[1]], at), f = along(SEA[c[1]], Math.min(L, at + 160)), a = Math.atan2(f[1] - q[1], f[0] - q[0]) + (c[2] < 0 ? Math.PI : 0), l = c[3], dx = Math.cos(a), dy = Math.sin(a), al = Math.min(1, at / 200, (L - at) / 200);
+        for (let j = 0; j < 12; j++) { const d = l * (0.30 + j * 0.13), w = l * (0.12 + j * 0.022); put(q[0] - dx * d, q[1] - dy * d, l * 0.26, w, a + hash(j) * 0.2, 0.72, 0.82, 0.84, 0.42 * al * (1 - j / 12), 3, j * 1.7 + c[1]); }
+        for (const s of [-1, 1]) for (let j = 0; j < 7; j++) { const d = l * (-0.40 + j * 0.15), w = l * (0.05 + j * 0.035); put(q[0] - dx * d - dy * s * w, q[1] - dy * d + dx * s * w, l * 0.16, l * 0.07, a + s * 0.25 + Math.PI, 0.8, 0.88, 0.9, 0.38 * al * (1 - j / 7), 3, j * 2.3 + s); }
+        flush(); put(q[0] + 9, q[1] + 10, l, l / 2, a, 0, 0, 0, 0.45 * al, 1); flush(T[c[0]]); put(q[0], q[1], l, l / 2, a, 1.02, 1, 0.96, al, 0); flush(T[c[0]]);
+      }
       // columns on the roads
       for (const c of [[0, 'tank', 9, 62, 26], [1, 'truck', 7, 74, 34], [3, 'tank', 6, 60, 22], [4, 'truck', 6, 70, 30], [5, 'tank', 5, 58, 18]]) {
         const R = ROADS[c[0]], L = len(R), tx = T[c[1]]; for (const sh of [1, 0]) { for (let i = 0; i < c[2]; i++) { const q = along(R, (t * c[4] + i * c[3] + c[0] * 200) % L), hh = 21; if (sh) put(q[0] + 3, q[1] + 3.5, 42, hh, q[2], 0, 0, 0, 0.5, 1); else put(q[0], q[1], 42, hh, q[2], 0.95, 0.92, 0.85, 1, 0); } flush(tx); }
@@ -199,9 +219,10 @@
       }
       flush();
       // two pairs of jets cross the picture
+      const rj = real('jet'), jl = rj ? 210 : 150, jh = rj ? jl / 2 : 150, jm = rj ? 0.92 : 0.64;
       for (let i = 0; i < 2; i++) {
         const per = 19 + i * 7, u = ((t + i * 9.5) % per) / 7.5, k = Math.floor((t + i * 9.5) / per); if (u > 1) continue; const a = i ? Math.PI * (0.92 + 0.12 * hash(k)) : -0.35 - 0.25 * hash(k), dx = Math.cos(a), dy = Math.sin(a), mx = cam.x + 150 + 300 * (hash(k + 3) - 0.5), my = cam.y + 260 * (hash(k + 5) - 0.5), d = (u - 0.5) * 3900;
-        for (let w = 0; w < 2; w++) { const bx = mx + dx * d - dx * 150 * w - dy * 120 * w, by = my + dy * d - dy * 150 * w + dx * 120 * w; put(bx + 95, by + 105, 150, 150, a, 0, 0, 0, 0.42, 1); flush(T.jet); for (const s of [-1, 1]) for (let j = 0; j < 5; j++) put(bx - dx * (78 + j * 95) - dy * s * 5, by - dy * (78 + j * 95) + dx * s * 5, 120, 7 + j * 2, a + Math.PI, 0.75, 0.8, 0.9, 0.16 * (1 - j / 5), 5); put(bx - dx * 70, by - dy * 70, 90, 44, a, 1, 0.55, 0.25, 0.9, 2); put(bx, by, 150, 150, a, 0.62, 0.66, 0.70, 1, 0); flush(T.jet); }
+        for (let w = 0; w < 2; w++) { const bx = mx + dx * d - dx * 150 * w - dy * 120 * w, by = my + dy * d - dy * 150 * w + dx * 120 * w; put(bx + 95, by + 105, jl, jh, a, 0, 0, 0, 0.42, 1); flush(T.jet); for (const s of [-1, 1]) for (let j = 0; j < 5; j++) put(bx - dx * (78 + j * 95) - dy * s * 5, by - dy * (78 + j * 95) + dx * s * 5, 120, 7 + j * 2, a + Math.PI, 0.75, 0.8, 0.9, 0.16 * (1 - j / 5), 5); put(bx - dx * 70, by - dy * 70, 90, 44, a, 1, 0.55, 0.25, 0.9, 2); put(bx, by, jl, jh, a, jm, jm * 1.03, jm * 1.07, 1, 0); flush(T.jet); }
       }
       clouds(1);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, T.scene); gl.generateMipmap(gl.TEXTURE_2D);
@@ -218,12 +239,12 @@
       if (!S.quiet && Z.guete === 'low' && now - last < 30) return; last = now;
       try {
         if (bake) { bakeStep(); if (S.quiet) timer = setTimeout(function () { frame(performance.now()); }, 10); if (bake || !S.quiet) return; return; }
-        const open = pictures(); if (!t0) t0 = now; draw(S.quiet ? 14 + Math.floor((now - t0) / 1000) : 14 + (now - t0) / 1000); S.frames++;
+        const open = pictures() + units(); if (!t0) t0 = now; draw(S.quiet ? 14 + Math.floor((now - t0) / 1000) : 14 + (now - t0) / 1000); S.frames++;
         if (!S.ready && !(open && now - t0 < 5000)) { S.ready = true; cv.classList.add('da'); }
-        if (S.quiet) { const rest = wanted.some(function (w) { return !w.t && !w.bad; }); if (rest) timer = setTimeout(function () { frame(performance.now()); }, 60); }   // (then the picture stands still)
+        if (S.quiet) { const rest = open > 0; if (rest) timer = setTimeout(function () { frame(performance.now()); }, 60); }   // (then the picture stands still)
       } catch (e) { console.warn('Steam: Titelbild', e.message); S.stop(); }
     }
-    S.start = function () { if (on) return; try { if (!init()) return; } catch (e) { console.warn('Steam: Titelbild', e.message); return; } on = true; t0 = 0; wanted = null; S.ready = false; if (S.quiet) timer = setTimeout(function () { frame(performance.now()); }, 30); else raf = requestAnimationFrame(frame); };
+    S.start = function () { if (on) return; try { if (!init()) return; } catch (e) { console.warn('Steam: Titelbild', e.message); return; } on = true; t0 = 0; wanted = models = null; S.ready = false; if (S.quiet) timer = setTimeout(function () { frame(performance.now()); }, 30); else raf = requestAnimationFrame(frame); };
     S.redraw = function () { if (on && S.quiet && !bake && wanted) { try { draw(20); } catch (e) { /* the picture stays */ } } };
     S.view = function (m) { wantMenu = m; S.redraw(); };
     // stand still (the loading screen: the processor belongs to the game), the last picture stays
