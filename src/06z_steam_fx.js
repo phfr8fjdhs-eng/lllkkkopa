@@ -7,6 +7,19 @@
 // bombs), 3 light (flashes, sparks, tracers). Drawn in half floats, then a soft glow is taken out of the bright parts.
 // The craters are stamped on the game's own canvas, under the buildings (drawNet comes first of all).
 //
+// For other files (G.Steam.FX, short F; only while F.on, during or after View.draw). These names stay as they are:
+//   F.at(x, y, r, min)  what the next particles belong to: middle in tiles (0.5 is added), reach r in fields, and the least
+//                       r is shown at in CSS pixels (far away the whole effect is drawn larger, not each part)
+//   F.P(layer, kind, delay, life, x, y, vx, vy, drag, size0, size1, turn, spin, heat, alpha, red, green, blue, extra)
+//                       one particle: seconds; x, y from the middle, speeds and sizes (half widths) in fields; layer 0 to 3
+//   F.K                 the kinds: PUFF (heat > 0 burns, 0 smoke, -1 soft dust or steam; extra: how far the wind takes it, in
+//                       r), GLOW (extra 1: with a hot core), STREAK (turns to its speed, extra: seconds of its way it is long), SHOCK,
+//                       CHUNK and CHSHADOW (drag: seconds in the air, extra: height), STAIN, FOAM, CROWN, MUZZLE, EMBER, CLOUD, MASS, ASH
+//   F.rate(n)           how many of n per second to make in this frame; F.dt seconds of the frame; F.rnd(), F.rr(a, b) chance
+//   F.tileX(px), F.tileY(py)  tiles of a point of the screen (CSS pixels); F.z CSS pixels per field
+//   F.boom, small, bunker, thermo, nuke, cluster, carpet, torpedo, air, shipDown, strike, flak, laser, gun, tracers, fire, scar,
+//   shake, flash, later: whole effects, see there
+//
 // Display only: reads the game, never writes to it (marks on the effects of the page, f.gx, are the page's own). Without
 // WebGL 2 or with G.Steam.fxStaerke = 0 the drawing of src/06m_real.js stays as it was.
 (function () {
@@ -26,7 +39,7 @@
 
   // ---------------------------------------------------------------- the particles
   const N = 24, CAP = [1500, 3700, 24, 2600], LAY = CAP.map(function (n) { return { n: n, d: new Float32Array(n * N), head: 0, tail: 0, a: -1, b: -1, wrap: false, end: 0, buf: null, vao: null }; });
-  const PUFF = 0, GLOW = 1, STREAK = 2, SHOCK = 3, CHUNK = 4, CHSHADOW = 5, STAIN = 6, FOAM = 7, CLOUD = 8, EMBER = 9, CROWN = 10, MUZZLE = 11;
+  const PUFF = 0, GLOW = 1, STREAK = 2, SHOCK = 3, CHUNK = 4, CHSHADOW = 5, STAIN = 6, FOAM = 7, CLOUD = 8, EMBER = 9, CROWN = 10, MUZZLE = 11, ASH = 12, MASS = 13;
   let T0 = 0, now = 0, tNow = 0, view = null, game = null, z = 1, ox = 0, oy = 0, qn = 1;
   // what the next particles belong to: its middle (fields), how far it reaches (fields) and the least it is shown at (CSS pixels)
   let ex = 0, ey = 0, eR = 1, eMin = 0;
@@ -72,8 +85,8 @@ void main(){
  vec2 v=a1.xy,off=a0.xy; float h=0.,size; vec2 vel=v;
  if(kd==4||kd==5){ float fl=min(t/a1.z,1.); off+=v*fl*a1.z; h=4.*fl*(1.-fl)*a4.w; size=a2.x*(1.+h/max(a5.z,.001)*.55); if(kd==5) off+=vec2(h*.55+a2.x*.25); }
  else { float d=a1.z; if(d>.01){ off+=v*(1.-exp(-d*t))/d; vel=v*exp(-d*t); } else off+=v*t;
-  size=mix(a2.x,a2.y,1.-pow(1.-k,kd==0?2.6:2.));
-  if(kd==0||kd==6||kd==8){ float w=kd==0?a4.w:a4.w; off+=uWind*w*a5.z*pow(t,1.25); } }
+  size=mix(a2.x,a2.y,1.-pow(1.-k,(kd==0||kd==13)?2.6:2.));
+  if(kd==0||kd==6||kd==8||kd==13){ float w=a4.w; off+=uWind*w*a5.z*pow(t,1.25); } }
  vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; vec2 p; float hs=size*S*z;
  float rot=a2.z+a2.w*t;
  vec2 ctr=((a5.xy-uCam.xy)+off*S)*z;
@@ -90,15 +103,15 @@ vec3 fire(float t){ t=clamp(t,0.,1.6); vec3 c=mix(vec3(0.),vec3(.62,.07,.012),sm
 float lodOf(float per,float px){ return max(0.,log2(per*512./max(px,1.))); }
 void main(){
  int kd=int(vA.x+.5); float seed=vA.y,heat=vA.z,al=vA.w,k=vC.x,t=vC.y,rot=vC.z,px=vC.w,life=vL.y; vec3 col=vB.xyz; float r=length(vU);
- if(kd==0){                                                       // a billow of fire and smoke
-  if(r>=1.) discard; float s=sin(rot),c=cos(rot); mat2 m=mat2(c,s,-s,c); float NS=.2+.09*fract(seed*3.17),e=max(.05,1.5/px),L=lodOf(NS,px)-.3;
-  vec2 q=m*vU*NS*(1.-.12*k)+vec2(seed*.371,seed*.713); vec4 n=textureLod(uN,q,L);
+  if(kd==0||kd==13){                                                       // a billow of fire and smoke
+  if(r>=1.) discard; float s=sin(rot),c=cos(rot); mat2 m=mat2(c,s,-s,c); float NS=(.2+.09*fract(seed*3.17))*(kd==13?2.1:1.),e=max(.05,1.5/px),L=lodOf(NS,px)-.3;
+  vec2 q=m*vU*NS*(1.-.12*k)+vec2(seed*.371,seed*.713); vec4 n=textureLod(uN,q,L); if(kd==13) n.g=textureLod(uN,q*.45+.3,L).g;
   float hx=textureLod(uN,q+m*vec2(e,0.)*NS,L).r,hy=textureLod(uN,q+m*vec2(0.,e)*NS,L).r;
-  bool dust=heat<0.; float dm=sqrt(max(0.,1.-r*r)); vec2 gr=vec2(hx-n.r,hy-n.r)/e*(dust?.2:.5)+(-vU/max(dm,.45))*(dust?.35:.62); vec3 no=normalize(vec3(-gr,1.15)); float li=dot(no,LI)*.5+.5; li*=li;
-  float den=(1.-r)*1.7+(n.r-.55)*(dust?.75:1.1)+(n.g-.5)*(dust?1.3:.9), er=mix(dust?.3:.2,1.25,pow(k,1.5)), a=smoothstep(er,er+(dust?.85:.42),den)*smoothstep(1.,.72,r)*(1.-smoothstep(.66,1.,k))*smoothstep(0.,min(.07,.25*life),t)*al;
+  bool dust=heat<0.; if(kd==13){ float wb=textureLod(uN,vU*.16+seed*.27+k*.05,2.).g*.6+textureLod(uN,vU*.42+seed*.61,2.).g*.4; r=min(.999,r*(.62+.85*wb)+smoothstep(.8,1.,r)*.4); } float dm=sqrt(max(0.,1.-r*r)); vec2 gr=vec2(hx-n.r,hy-n.r)/e*(dust?.2:.5)+(-vU/max(dm,.45))*(dust?.35:.62); vec3 no=normalize(vec3(-gr,1.15)); float li=dot(no,LI)*.5+.5; li*=li;
+  float den=(1.-r)*1.7+(n.r-.55)*(dust?.75:1.1)+(n.g-.5)*(dust?1.3:1.35), er=mix(dust?.3:.2,1.25,pow(k,1.5)), a=smoothstep(er,er+(dust?.85:.42),den)*smoothstep(1.,.64,r)*(1.-smoothstep(.66,1.,k))*smoothstep(0.,min(.07,.25*life),t)*al;
   if(a<.004) discard;
   float T=heat*(1.-smoothstep(0.,.8,k)); vec3 sm=col*mix(dust?.72:.42,dust?1.28:1.75,li)*mix(dust?.9:.66,1.12,n.r);
-  vec3 em=vec3(0.); if(T>.01){ float lo=T*1.35+(.6-n.r)*1.2*min(1.,T*1.4)-(1.-T)*.12-r*r*.3; em=fire(lo); sm*=1.-.55*min(1.,T); }
+  vec3 em=vec3(0.); if(T>.01){ float lo=T*1.3+((.52-n.g)*1.5+(.6-n.r)*.6)*min(1.,T*1.5)-(1.-T)*.1-r*r*.3; em=fire(lo); sm*=1.-.55*min(1.,T); }
   o=vec4((sm+em)*a,a); return; }
  if(kd==1){ float g=max(0.,1.-r); g=g*g*(.35+.65*g)+vB.w*exp(-r*r*18.); float f=(1.-k); f*=f; if(heat>0.) f*=.75+.25*sin(t*47.+seed*9.); o=vec4(col*g*f*al,0.); return; }
  if(kd==2){ float x=vU.x*.5+.5,g=exp(-vU.y*vU.y*4.5)*x*x*smoothstep(1.,.93,x),f=1.-k*k; vec3 c=mix(col,vec3(1.5,1.35,1.1),smoothstep(.75,1.,x)*(1.-k)); if(heat<0.){ o=vec4(col,1.)*g*f*al; return; } o=vec4(c*g*f*al*2.2,0.); return; }
@@ -126,6 +139,9 @@ void main(){
  if(kd==9){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.55+vec2(seed*.37,seed*.71),lodOf(.55,px)),n2=textureLod(uN,vU*.2+seed*.21,lodOf(.2,px)); float g=pow(n.a,5.)*smoothstep(0.,.7,(1.-r)*1.2+(n2.g-.5)*.8); o=vec4(fire((1.-k)*(.35+g*1.1))*g*al*(1.-k)*smoothstep(0.,.08,k),0.); return; }
  if(kd==10){ if(r>=1.) discard; float a=atan(vU.y,vU.x)/6.28318+.5, g1=textureLod(uN,vec2(a*3.,seed*.37),2.).r,g2=textureLod(uN,vec2(a*11.,seed*.71+r*.12),2.).r; float reach=(.32+.68*(g1*.6+g2*.6-.12))*(1.-pow(1.-min(1.,k*1.5),2.6)); float n=textureLod(uN,vec2(a*9.,r*.7-k*.35+seed),lodOf(.7,px)).r;   // earth or water thrown out all round
   float in0=smoothstep(.05,.6,k)*.7*reach; float g=smoothstep(reach+.02,reach-.3,r)*smoothstep(in0-.3,in0+.1,r)*smoothstep(.1+.8*k,.65+.8*k,n+.2); float li=.7+.55*dot(normalize(vU+1e-4),LI.xy)*-1.*.6+.35*n; o=vec4(col*li,1.)*g*al*(1.-smoothstep(.5,1.,k)); return; }
+ if(kd==12){                                                      // ash that comes down and drifts off, some of it still glowing
+  if(r>=1.) discard; vec4 c=vec4(0.); for(int i=0;i<3;i++){ float g=9.+6.*float(i); vec2 u=vU*g+vec2(-t*(.32+.14*float(i)),-t*(.22+.1*float(i)))*g*.12+seed*float(i+3),id=floor(u),f=fract(u)-.5; vec2 h=fract(sin(vec2(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3))))*43758.5453); f+=(h-.5)*.55+.12*sin(t*(1.+h.yx*1.7)+h*40.); float w=.05+.05*h.x,e=max(.02,g/px); float d=smoothstep(w+e,w-e*.3,length(f*vec2(1.,1.5+sin(t*2.+h.y*30.))))*step(.45,h.y); if(h.x>.9) c+=vec4(vec3(2.2,.75,.15)*d,0.); else c+=vec4(vec3(.5,.47,.44)*(.6+.6*h.x),1.)*d*.75*(1.-c.a); }
+  o=c*al*smoothstep(1.,.45,r)*smoothstep(0.,.15,k)*(1.-smoothstep(.6,1.,k)); return; }
  if(kd==11){ float x=vU.x*.5+.5,w=.1+.75*x*(1.-x)*2.2,y=abs(vU.y)/w,n=textureLod(uN,vec2(x*.3-t*1.5,vU.y*.2+seed),2.).r; float g=max(0.,1.-y)*(1.-smoothstep(.45+.5*n,1.,x)); o=vec4(fire(g*1.7*(1.-k))*g*al,0.); return; }
  discard; }`;
   // the bright parts, four times smaller; then smeared both ways; then all together on the canvas
@@ -139,8 +155,8 @@ void main(){ vec3 c=texture(uA,vU).rgb*.2042; c+=(texture(uA,vU+uPx*1.407).rgb+t
   const FOUT = `#version 300 es
 precision highp float; in vec2 vU; uniform sampler2D uA,uB,uC; uniform vec4 uFl; uniform vec4 uKeep[14]; uniform int uK; uniform vec2 uScr; out vec4 o;
 void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(uC,vU).rgb*.5; vec3 d=max(c-.62,0.); c=min(c,.62)+.38*(1.-exp(-d/.62)); float al=clamp(a.a,0.,1.);
- vec2 p=vec2(vU.x,1.-vU.y)*uScr; float k=1.; for(int i=0;i<uK;i++){ vec2 q=max(max(uKeep[i].xy-p,p-uKeep[i].zw),0.); k=min(k,mix(.16,1.,smoothstep(0.,16.,length(q)))); }
- c*=k; al*=k; float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5; c+=n*.008*min(1.,al+c.r*4.);
+ vec2 p=vec2(vU.x,1.-vU.y)*uScr; float k=1.; for(int i=0;i<uK;i++){ vec2 q=max(max(uKeep[i].xy-p,p-uKeep[i].zw),0.); k=min(k,mix(.3,1.,smoothstep(0.,34.,length(q)))); }
+ k=mix(1.,k,smoothstep(.12,.5,al)); c*=k; al*=k; float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5; c+=n*.008*min(1.,al+c.r*4.);
  c=c*(1.-uFl.a)+uFl.rgb*uFl.a; al=al*(1.-uFl.a)+uFl.a; o=vec4(max(c,0.),al); }`;
 
   // ---------------------------------------------------------------- the canvas
@@ -300,10 +316,10 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
       P(0, SHOCK, w, 1.5, 0, 0, 0, 0, 0, r * 3, r * 3, 0, 0, 1.2, 0.62 * al, 0.56, 0.45, 0.32, 0); P(0, STAIN, w, 14, 0, 0, 0, 0, 0, r * 0.95, r * 1.15, 0, 0, 1.3, 0.72 * al, 0.045, 0.038, 0.032, 0);
       P(0, CROWN, w, 1.05, 0, 0, 0, 0, 0, r * 2.1, r * 2.4, 0, 0, 0, 0.95 * al, 0.24, 0.175, 0.115, 0); P(1, CROWN, w + 0.04, 0.8, 0, 0, 0, 0, 0, r * 1.5, r * 1.8, 0, 0, 0, 0.8 * al, 0.33, 0.25, 0.17, 0);
       for (let i = cnt(20); i > 0; i--) { const a = rnd() * TAU, v = r * rr(3, 6.5); P(0, PUFF, w + rr(0, 0.12), rr(1.6, 3.4), Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, Math.cos(a) * v, Math.sin(a) * v, 3.1, r * 0.2, r * rr(0.75, 1.35), rnd() * TAU, rr(-0.6, 0.6), -1, 0.46 * al, rr(0.46, 0.56), 0.42, 0.31, 0.7); }
-      if (!o.noscar) scar(x, y, r * 1.55, 100, 0.95 * al);
+      if (!o.noscar) scar(x, y, r * 2.05, 100, 0.95 * al);
     }
     // the ball of fire: hot small billows in the middle, larger ones pushed out that turn into smoke
-    for (let i = cnt(13) + 2; i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.8, 4.4), c = rr(0.09, 0.17); P(1, PUFF, w + rr(0, 0.07), rr(1.1, 2.1), Math.cos(a) * r * 0.1, Math.sin(a) * r * 0.1, Math.cos(a) * v, Math.sin(a) * v, 5, r * 0.22, r * rr(0.5, 0.85), rnd() * TAU, rr(-1, 1), rr(1.0, 1.45), al, c, c * 0.88, c * 0.8, 0.35); }
+    for (let i = cnt(20) + 2; i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.6, 4.6), c = rr(0.09, 0.17); P(1, PUFF, w + rr(0, 0.07), rr(0.8, 1.7), Math.cos(a) * r * 0.1, Math.sin(a) * r * 0.1, Math.cos(a) * v, Math.sin(a) * v, 5, r * 0.22, r * rr(0.36, 0.78), rnd() * TAU, rr(-1, 1), rr(0.95, 1.5), al, c, c * 0.88, c * 0.8, 0.35); }
     for (let i = cnt(4); i > 0; i--) P(1, PUFF, w + rr(0.02, 0.1), rr(0.6, 0.95), rr(-0.2, 0.2) * r, rr(-0.2, 0.2) * r, 0, 0, 0, r * 0.35, r * rr(0.7, 0.95), rnd() * TAU, rr(-1, 1), 1.7, al, 0.15, 0.12, 0.1, 0.2);
     // smoke that rises out of it and drifts off with the wind
     for (let i = cnt(12) + 2; i > 0; i--) { const a = rnd() * TAU, d = r * 0.6 * rnd(), c = rr(0.08, 0.27); P(1, PUFF, w + rr(0.3, 1.5), rr(2.6, 5), Math.cos(a) * d, Math.sin(a) * d, r * (Math.cos(a) * 0.75 + 0.12), r * (Math.sin(a) * 0.75 + 0.1), 0.8, r * 0.38, r * rr(0.7, 1.6), rnd() * TAU, rr(-0.4, 0.4), rr(0.2, 0.55), 0.66 * al, c, c * 0.95, c * 0.92, 1.5); }
@@ -448,7 +464,7 @@ void main(){ vec4 a=texture(uA,vU); vec3 c=a.rgb+texture(uB,vU).rgb*.55+texture(
       }
       m.b += S * 2.1; k = 0;
       while (m.b > 1 && k++ < 8) { m.b--; pick(); const back = rnd() < 0.42 ? -1 : 1, d0 = U * rr(0.8, 2), d1 = U * rr(1, 3.4), o = U * rr(-1.4, 1.4), x = PT.x - back * PT.dx * d0, y = PT.y - back * PT.dy * d0, X = PT.x + back * PT.dx * d1 - PT.dy * o, Y = PT.y + back * PT.dy * d1 + PT.dx * o; tracers(x, y, X, Y, 3 + ((rnd() * 4) | 0), 0.07, U * 13, 0.75, back < 0, 0, 2.4); if (rnd() < 0.5) { at(x, y, U, 2.4); P(3, GLOW, 0, 0.16, 0, 0, 0, 0, 0, U * 0.5, U * 0.5, 0, 0, 1, 0.9, 1.6, 0.9, 0.35, 1); } }
-      m.c += S * 1.3; k = 0;
+      m.c += S * 2; k = 0;
       while (m.c > 1 && k++ < 5) { m.c--; pick(); at(PT.x, PT.y, U, 2.4); const c = rr(0.2, 0.5), du = rnd() < 0.45; P(1, PUFF, 0, rr(3.5, 6.5), rr(-1.5, 1.5) * U, rr(-1.5, 1.5) * U, rr(-0.2, 0.2) * U, rr(-0.2, 0.2) * U, 0, U * rr(0.5, 0.9), U * rr(1.7, 3), rnd() * TAU, rr(-0.2, 0.2), -1, du ? 0.3 : 0.32, du ? 0.5 : c, du ? 0.41 : c * 0.96, du ? 0.3 : c * 0.92, 2.2); }
       m.f += S * 0.22; if (m.f > 1) { m.f--; pick(); fire(PT.x - PT.dx * U, PT.y - PT.dy * U, U * rr(0.22, 0.4), rr(4, 8), 0, 0.8, 2); }
     }
