@@ -1,8 +1,8 @@
 // «Rework», plan 8 step 4: what realms do to each other without marching (src/04h_handel.js, doku/welt.md): sending,
-// blockade, pressure and demands, what a war costs at home, repair by a click, cut tracks, the end of a match.
+// asking for contracts, pressure and demands, what a war costs at home, repair by a click, cut tracks, the end of a match.
 //   node test/handel.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, H = G.HANDEL;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const L = { n: 9004, lang: true, show: true, map: G.NEUES.find((x) => x.n === 302).map, sites: G.NEUES.find((x) => x.n === 302).sites, events: [], quest: () => null, allow: [],
@@ -27,18 +27,31 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
 }
 { // ---------- ports trade twice as far with «Rework» (29.12.2026, G.HANDEL.portMul), at every level
   const o = start(), g = o.g, on = [1, 3, 7].map((l) => g.portRange(l)); g.eco = false; const off = [1, 3, 7].map((l) => g.portRange(l)); g.eco = true;
-  ok(on.every((r, i) => Math.abs(r - 2 * off[i]) < 1e-9) && on[1] > on[0], 'Häfen handeln doppelt so weit: Stufe 1, 3, 7 ' + on.map(Math.round).join(', ') + ' statt ' + off.map(Math.round).join(', '));
+  ok(on.every((r, i) => Math.abs(r - H.portMul * off[i]) < 1e-6) && on[1] > on[0], 'Häfen handeln viel weiter: Stufe 1, 3, 7 ' + on.map(Math.round).join(', ') + ' statt ' + off.map(Math.round).join(', '));
 }
-{ // ---------- blockade
-  const o = start(), g = o.g, a = o.me, b = o.foe, port = b.units.find((u) => u.type === UT.PORT);
-  for (const p of [a, b]) p.fl = { oel: 1e6, stahl: 1e6, elek: 1e6, uoel: 5e6, ustahl: 0, uelek: 0 };
-  g.addDeal(b, a, 'oel'); run(g, 100); const d = g.deals[0], r0 = d.sum; ok(r0 > 0, 'der Vertrag liefert');
-  const s = ship(o, a, 150, 60, 1); run(g, 40); ok(!g.isShut(port), 'ohne Krieg und Handelsstopp blockiert ein Schiff nichts');
-  ok(!g.exec(a.id, { k: 'block', p: b.id }), 'Befehl Blockade'); let n = 0; while (!g.isShut(port) && n++ < 1500) g.tick(); ok(g.isShut(port) && b.shutK === 1, 'das Schiff fährt hin und schliesst den Hafen (' + n / 10 + ' s)');
-  ok(g.buyAt(b) > 1.9 && g.buyAt(a) < 1.3, 'der Weltmarkt wird für ihn teurer'); ok(!g.dealWay(a, b), 'Verträge kommen nicht mehr durch');
-  run(g, 60); const x = port.acc || 0; run(g, 60); ok((port.acc || 0) === x, 'der Hafen verdient nichts');
-  g.removeUnit(s); run(g, 60); ok(!g.isShut(port) && b.shutK === 0, 'Schiff weg, Hafen offen');
-  g.declareWar(a, b); ship(o, a, 150, 140, 0); ship(o, b, 146, 146, 1); g.blockTick(); ok(!g.isShut(port), 'eine stärkere Flotte des Besitzers hält ihn offen');
+{ // ---------- asking for a contract: a person asks, the nation answers (30.12.2026)
+  const o = start(), g = o.g, a = o.me, b = o.foe; b.type = G.PT.NATION; let k = g.canTrade(a, b);
+  a.fl = { oel: 0, stahl: 6e6, elek: 0, uoel: 5e6, ustahl: 1e6, uelek: 0 }; b.fl = { oel: 9e6, stahl: 0, elek: 0, uoel: 1e6, ustahl: 5e6, uelek: 0 }; b.st.oel = 5e7; a.st.stahl = 5e7;
+  ok(k && !g.exec(a.id, { k: 'deal', p: b.id, g: 'oel', sell: 0 }) && a.asks.length === 1 && !a.asks[0].ans && !g.deals.length, 'Anfrage «Öl kaufen» ist unterwegs');
+  ok(/überlegt/.test(g.exec(a.id, { k: 'deal', p: b.id, g: 'oel', sell: 0 })), 'nicht zweimal dieselbe');
+  ok(!g.exec(a.id, { k: 'deal', p: b.id, g: 'stahl', sell: 1 }), 'Anfrage «Stahl verkaufen»'); run(g, 60);
+  ok(a.asks.every((e) => e.ans === 1) && g.deals.length === 2 && g.deals.some((d) => d.a === b.id && d.good === 'oel') && g.deals.some((d) => d.a === a.id && d.good === 'stahl'), 'er sagt zu beidem ja, zwei Verträge laufen');
+  const o0 = a.st.oel, s0 = b.st.stahl, g0 = b.fin.deal || 0, gold = a.gold; let sail = 0, n = 0; while (n++ < 2500 && !(a.st.oel > o0 && b.st.stahl > s0)) { a.fl.uoel = 0; g.tick(); g.fx.length = 0; if (g.units.some((u) => u.type === UT.TRADE && u.load)) sail = 1; }
+  ok(a.st.oel > 0 && b.st.stahl > s0 && sail === 1, 'beides kommt an, mit dem Schiff (' + n / 10 + ' s)');
+  // refused, with the reason; more money helps
+  g.deals.length = 0; a.asks = []; b.fl.oel = 3e6; b.fl.uoel = 4e6; b.st.oel = 1e6; g.exec(a.id, { k: 'deal', p: b.id, g: 'oel', sell: 0 }); const q = a.asks[0]; for (let i = 0; i < 5; i++) { b.fl.oel = 3e6; b.fl.uoel = 4e6; b.st.oel = 1e6; run(g, 10); }
+  ok(q.ans === 2 && /braucht es selbst/.test(q.why), 'braucht er es selbst, sagt er nein und warum: ' + q.why);
+  g.exec(a.id, { k: 'deal', p: b.id, g: 'oel', sell: 0, more: 1 }); for (let i = 0; i < 5; i++) { b.fl.oel = 3e6; b.fl.uoel = 4e6; run(g, 10); } ok(g.deals.length === 1 && g.deals[0].px === 1.25, 'mit einem Viertel mehr sagt er ja');
+  // a person as the partner: it lies on their table
+  g.deals.length = 0; a.asks = []; b.type = G.PT.HUMAN; ok(!g.exec(a.id, { k: 'deal', p: b.id, g: 'stahl', sell: 1 }) && b.dealAsk.length === 1, 'bei einem Menschen liegt die Anfrage auf dem Tisch'); run(g, 60); ok(!a.asks[0].ans, 'und wartet');
+  ok(!g.exec(b.id, { k: 'dealans', id: b.dealAsk[0].id, y: 1 }) && g.deals.length === 1 && a.asks[0].ans === 1, 'er nimmt an, der Vertrag läuft');
+  g.declareWar(a, b); ok(/Krieg/.test(g.exec(a.id, { k: 'deal', p: b.id, g: 'oel' })), 'im Krieg geht es nicht, mit Grund');
+}
+{ // ---------- a freighter of a contract is taken: the load is the captor's
+  const o = start(), g = o.g, a = o.me, b = o.foe, port = b.units.find((u) => u.type === UT.PORT); run(g, 5);
+  const s = g.newUnit(UT.TRADE, b, port.water); s.path = Int32Array.from([port.water, port.water - g.W]); s.pi = 0; s.home = port.tile; s.dstPort = port; s.gold = 0; s.kind = 0; s.hits = 1; s.good = 'oel'; s.load = 3e6; s.pr = 1; g.addUnit(s);
+  g.declareWar(a, b); const d = ship(o, a, 150, 140, 0); g.captureTrade(d, s); const o0 = a.st.oel; let n = 0; while (s.active && n++ < 3000) g.tick(); ok(a.st.oel > o0 + 2e6, 'das Öl an Bord landet in deinem Lager (' + n / 10 + ' s)'); ok(b.lane && b.lane[a.id] > 0 && g.pressOf(a, b)[1].some((e) => /Frachter/.test(e[0]) && e[1] > 0), 'und das macht Druck');
+  ok(g.exec(a.id, { k: 'block', p: b.id }) !== '' && !g.blockade, 'Häfen blockieren gibt es nicht mehr');
 }
 { // ---------- the sea lanes: destroyers lie in wait where his merchants pass
   const o = start(), g = o.g, a = o.me, b = o.foe, port = b.units.find((u) => u.type === UT.PORT);
@@ -82,6 +95,6 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
   ok(g.buyAt(b) > buy * 1.4 && g.sellAt(b) < sell * 0.8, 'er kauft teurer und verkauft billiger'); ok(g.pressOf(a, b)[1].some((e) => /Sanktionen/.test(e[0]) && e[1] > 30), 'und das macht Druck');
   ok(g.exec(a.id, { k: 'sank', p: b.id }) !== '', 'nicht gleich nochmals'); a.sankAt = 0; g.exec(a.id, { k: 'emb', p: b.id, on: 0 }); g.sankTick(); ok(b.sanK === 0 && g.buyAt(b) === buy, 'danach ist alles wie vorher');
 }
-{ const o = start(), g = o.g; for (const c of [{ k: 'send' }, { k: 'send', p: 2, g: 'x', r: 1 }, { k: 'send', p: 2, g: 'gold', r: NaN }, { k: 'send', p: 2, g: 'oel', r: -3 }, { k: 'want', p: 2, g: 'food' }, { k: 'want', p: 99 }, { k: 'block' }, { k: 'kw' }, { k: 'fix' }, { k: 'fix', t: 'x' }]) g.exec(o.me.id, c); run(g, 30); ok(o.me.gold > 0 && o.foe.gold > 0, 'unsinnige Befehle machen nichts kaputt'); }
+{ const o = start(), g = o.g; for (const c of [{ k: 'send' }, { k: 'send', p: 2, g: 'x', r: 1 }, { k: 'send', p: 2, g: 'gold', r: NaN }, { k: 'send', p: 2, g: 'oel', r: -3 }, { k: 'want', p: 2, g: 'food' }, { k: 'want', p: 99 }, { k: 'block' }, { k: 'deal' }, { k: 'deal', p: 2, g: 'x' }, { k: 'mkt', g: 'elek', r: 1e9 }, { k: 'kw' }, { k: 'fix' }, { k: 'fix', t: 'x' }]) g.exec(o.me.id, c); run(g, 30); ok(o.me.gold > 0 && o.foe.gold > 0, 'unsinnige Befehle machen nichts kaputt'); }
 { const f = () => { const o = start(9); o.g.declareWar(o.me, o.foe); ship(o, o.me, 150, 140, 0); run(o.g, 400); return o.g.checksum(); }; ok(f() === f(), 'zweimal gleich'); }
 console.log(bad ? bad + ' nicht gut' : 'alles gut'); process.exitCode = bad ? 1 : 0;

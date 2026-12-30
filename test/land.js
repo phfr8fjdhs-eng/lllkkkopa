@@ -8,7 +8,7 @@
 //   DIFF=0..3 difficulty, ROOT=<worktree> another state of the code
 const fs = require('fs'), path = require('path');
 const root = path.resolve(process.env.ROOT || path.join(__dirname, '..'));
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '05_ai.js', '05c_weltai.js']) if (fs.existsSync(path.join(root, 'src', f))) require(path.join(root, 'src', f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js']) if (fs.existsSync(path.join(root, 'src', f))) require(path.join(root, 'src', f));
 const G = globalThis.G, UT = G.UT, PT = G.PT;
 const sharp = require(process.env.SHARP || '/opt/npm-tools/node_modules/sharp');
 const MIN = +(process.argv[2] || 60), SEED = +(process.argv[3] || 7), BOTS = +(process.argv[4] || 600);
@@ -92,7 +92,7 @@ async function gray(b64) {
   const first = {}, t0 = Date.now();
   let deadSeen = new Set(), launches = {};
   let used = {}; const count = (fn, key, ok) => { const o = g[fn]; if (o) g[fn] = function () { const r = o.apply(this, arguments); if (ok(r, arguments)) used[key] = (used[key] || 0) + 1; return r; }; };
-  count('raid', 'Fernangriffe', () => true); count('giveIn', 'nachgegeben', () => true); count('send', 'geschickt', (r) => !r); count('blockade', 'Blockaden', (r) => !r); count('gather', 'gesammelt', (r) => !!r); count('capitulate', 'Kapitulationen', () => true);
+  count('raid', 'Fernangriffe', () => true); count('giveIn', 'nachgegeben', () => true); count('send', 'geschickt', (r) => !r); count('gather', 'gesammelt', (r) => !!r); count('capitulate', 'Kapitulationen', () => true);
   const addU = g.addUnit; g.addUnit = function (u) { if (u.type >= UT.ATOM && u.type !== UT.MINE && u.type !== UT.CARGO && u.type !== UT.WARHEAD) launches[G.UNAME[u.type]] = (launches[G.UNAME[u.type]] || 0) + 1; return addU.apply(this, arguments); };
   console.log('Land ' + den + ' Felder, ' + g.players.filter((p) => p && p.type === PT.BOT).length + ' Bots, ' + (real.length - 1) + ' Nationen, Startwert ' + SEED + (process.env.SETS ? ' ' + process.env.SETS : '') + (process.env.PATCH ? ' ' + process.env.PATCH : ''));
   const M0 = () => (g.ticks - g.playStart) / 600;
@@ -137,15 +137,14 @@ async function gray(b64) {
       const I = nat.map((p) => p.income * 60).sort((a, b) => a - b), at = (k) => Math.round(I[Math.floor((I.length - 1) * k)] || 0), out = {}, mid = {};
       for (const p of nat) for (const k in p.finM || {}) { const v = p.finM[k]; if (v < 0) out[k] = (out[k] || 0) - v; else mid[k] = (mid[k] || 0) + v; }
       const own = (f) => nat.reduce((s, p) => s + p.units.filter(f).length, 0) / nat.length, rich = nat.slice().sort((a, b) => b.income - a.income)[0];
-      KU.push({ m, n: nat.length, inc: [at(0.1), at(0.5), at(0.9), at(1)], out, src: mid, inv: nat.map((p) => G.INVEST.reduce((s, l) => s + g.invLv(p, l.id), 0)).sort((a, b) => a - b)[nat.length >> 1],
-        lv: nat.map((p) => p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT]).sort((a, b) => a - b)[nat.length >> 1], city: nat.map((p) => p.cityLv).sort((a, b) => a - b)[nat.length >> 1], level: Math.round(nat.map((p) => g.ecoLevel(p)).sort((a, b) => a - b)[nat.length >> 1]),
+      KU.push({ m, n: nat.length, inc: [at(0.1), at(0.5), at(0.9), at(1)], out, src: mid, lv: nat.map((p) => p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT]).sort((a, b) => a - b)[nat.length >> 1], city: nat.map((p) => p.cityLv).sort((a, b) => a - b)[nat.length >> 1], level: Math.round(nat.map((p) => g.ecoLevel(p)).sort((a, b) => a - b)[nat.length >> 1]),
         top: nat[0].tiles / den, wars: nat.filter((p) => g.warsOf(p).some((q) => q.type !== PT.BOT)).length, ships: own((u) => u.type === UT.WARSHIP), flak: own((u) => u.type === UT.SAM && u.cls !== 2), silo: own((u) => u.type === UT.SILO && !u.cls), field: own((u) => G.isField(u)),
         tech: nat.reduce((s, p) => s + Object.keys(p.tech || {}).filter((k) => p.tech[k] === 1 && k[0] === 'L').length, 0) / nat.length, rich: rich.name, era: g.eraN, dead: dead.length });
       fs.writeFileSync(process.env.KURVE, JSON.stringify({ seed: SEED, win: g.winner ? M0() : 0, rows: KU }));
     }
     if (g.eco && g.lineLv) {   // plan 8: who uses the new things now, and how often since the last line
       const c = (f) => nat.filter((p) => p !== h && f(p)).length, fit = {}; let gun = 0, cas = 0, gr = 0; for (const p of nat) if (p !== h) { cas += Math.floor(p.cas || 0); gr += p.gr ? p.gr.length / 3 : 0; for (const u of p.units) { if (u.fit) fit[u.fit] = (fit[u.fit] || 0) + 1; if (u.type === UT.SAM && u.cls === 3) gun++; } }
-      console.log('      Neues: Ausrüstung ' + JSON.stringify(fit) + ' Kanonen ' + gun + ' A-10 ' + cas + ' Gräben ' + Math.round(gr) + ' Reiche mit: Krieg ' + c((p) => g.warsOf(p).some((q) => q.type !== PT.BOT)) + ' Blockade ' + c((p) => p.shutK > 0.2) + ' Kriegswirtschaft ' + c((p) => p.kw) + ' müde ' + c((p) => p.tireN > 30) + ' | seither ' + JSON.stringify(used)); used = {};
+      console.log('      Neues: Ausrüstung ' + JSON.stringify(fit) + ' Kanonen ' + gun + ' A-10 ' + cas + ' Gräben ' + Math.round(gr) + ' Reiche mit: Krieg ' + c((p) => g.warsOf(p).some((q) => q.type !== PT.BOT)) + ' Kriegswirtschaft ' + c((p) => p.kw) + ' müde ' + c((p) => p.tireN > 30) + ' | seither ' + JSON.stringify(used)); used = {};
     }
     for (const p of real) { const s = st.get(p.id); s.inc = s.out = s.base = s.trade = s.rail = 0; s.war = p.warSum || 0; s.loot = p.lootTotal || 0; }
     if (g.winner) { console.log('Sieger ' + g.winner.name + ' nach ' + M0().toFixed(1) + ' min'); break; }
