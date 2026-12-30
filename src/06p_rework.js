@@ -50,6 +50,7 @@
   // a picture on the screen: its middle at (x, y), one picture pixel U CSS pixels; on whole device pixels, but
   // while the zoom glides (W.free) exactly where it is, or it would shake against the ground
   function blit(ctx, e, x, y, U, dpr) {
+    if (e.ox !== undefined) { ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x + e.ox * U, y + e.oy * U, e.w * U, e.h * U); return; }   // (Steam version: cut to what is on it)
     const w = e.w * U, h = e.h * U, s = w * dpr / e.cv.width;
     ctx.imageSmoothingEnabled = !(s > 0.98 && Math.abs(s - Math.round(s)) < 0.02);
     if (W.free) { ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x - w / 2, y - h / 2, w, h); return; }
@@ -58,9 +59,9 @@
 
   // one that moves: exactly where it is, and turned by what its direction leaves (a picture stands for 7.5°; without
   // this a ship on a bend went round in jerks and trembled between the pixels)
-  function blitTo(ctx, e, x, y, U, dpr, a) {
+  function blitTo(ctx, e, x, y, U, dpr, a, sq) {   // (sq: shortened along its axis, a rocket still standing on its tail)
     const c = Math.cos(a - (e.a || 0)) * dpr, s = Math.sin(a - (e.a || 0)) * dpr, w = e.w * U, h = e.h * U;
-    ctx.imageSmoothingEnabled = true; ctx.setTransform(c, s, -s, c, x * dpr, y * dpr); ctx.drawImage(e.cv, -w / 2, -h / 2, w, h); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.setTransform(c, s, -s, c, x * dpr, y * dpr); if (sq < 1) { const q = e.a || 0; ctx.rotate(q); ctx.scale(sq, 1); ctx.rotate(-q); } ctx.drawImage(e.cv, e.ox === undefined ? -w / 2 : e.ox * U, e.oy === undefined ? -h / 2 : e.oy * U, w, h); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   // ---------------------------------------------------------------- places: painted in workers
@@ -115,7 +116,8 @@
 
   // ---------------------------------------------------------------- small pictures: painted on the page
   // name: a ship or plane (O.UNITS) or a small thing (O.SMALL); dir of n; null: not now
-  function sprite(name, dir, n, p, lv, arg, flat) {
+  function sprite(name, dir, n, p, lv, arg, flat, d) {
+    if (G.Steam) { const q = G.Steam.unit(name, dir / n * TAU, p, d || (lv < 0 ? 2.7 : 1.35 / (1 << lv)), arg); if (q) return q; if (!O.UNITS[name] && G.Steam.unitLen(name)) return null; }   // (the Steam version: rendered in 3D, src/06z_steam_einheiten.js)
     const key = name + ':' + dir + ':' + (arg === undefined ? '' : arg) + ':' + lv + ':' + ownKey(p), e = KEEP.get(key);
     if (e) return touch(key, e);
     if (spent > BUDGET) {   // the direction beside it, if that is there
@@ -130,23 +132,23 @@
   function shadeOf(e) {
     if (e.sh) return e.sh;
     const cv = document.createElement('canvas'); cv.width = e.cv.width; cv.height = e.cv.height; const c = cv.getContext('2d'); c.drawImage(e.cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#1c183e'; c.fillRect(0, 0, cv.width, cv.height);
-    return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a });
+    return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a, ox: e.ox, oy: e.oy });
   }
   const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1, cas: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
   let OIL = false;   // the merchant that is just being drawn has oil aboard: a tanker
   let GAME = null, MK = 0;   // the model of the warship that is just being drawn (u.mk), 0: the common picture
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
-    if (OIL) kind = 'tank' + kind[5]; const l = O.UNITS[kind]; if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
+    if (OIL) kind = 'tank' + kind[5]; const l = O.UNITS[kind] || G.Steam && G.Steam.unitLen(kind); if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
     if (sh === 1) return true;   // on the water: in the picture
-    const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeOf(U * dpr), undefined, !!FLY[kind]);
+    const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeOf(U * dpr), undefined, !!FLY[kind], U * dpr);
     if (!e) return false;
-    blitTo(ctx, sh ? shadeOf(e) : e, x, y, U, dpr, a);
+    blitTo(ctx, sh ? shadeOf(e) : e, x, y, U, dpr, a, e.steam ? R.sq : 1);
     return true;
   }
   // the picture of a model for the windows (nose up), w pixels wide: an <img>; '' where there is none
   const ART = { jaeger: 'fighter', bomber: 'bomber', tarnb: 'stealth' }, HULL = { zerst: 'war0', schlacht: 'war1', uboot: 'war2', traeger: 'war3', wtower: 'war4' }, PIC = new Map();
   W.pic = function (line, mk, p, w) {
-    const ship = HULL[line], k = ship ? O.model(ship, mk) : (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
+    const ship = HULL[line], k = ship ? O.model(ship, mk) : (ART[line] || '') + mk; if (!O.UNITS[k]) return ''; const st = G.Steam && G.Steam.unitPic(k, p, w); if (st) return st;
     const id = k + ownKey(p); let u = PIC.get(id);
     if (!u) {
       const q = O.unit(k, ship ? -Math.PI / 5 : -Math.PI / 2, !ship), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ship ? Math.round(O.UNITS[k] * 0.92) : ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
@@ -155,7 +157,7 @@
     return '<img class="mpic" alt="" width="' + w + '" height="' + w + '" src="' + u + '">';
   };
   R.skin = W.on ? skin : null;
-  function thing(ctx, name, x, y, a, n, p, U, dpr, arg, flat) { const e = sprite(name, dirOf(a, n), n, p, Math.min(1, sizeFor(U * dpr)), arg, flat); if (e) { if (n > 1) blitTo(ctx, e, x, y, U, dpr, a); else blit(ctx, e, x, y, U, dpr); } return e; }
+  function thing(ctx, name, x, y, a, n, p, U, dpr, arg, flat) { const e = sprite(name, dirOf(a, n), n, p, Math.min(1, sizeFor(U * dpr)), arg, flat, U * dpr); if (e) { if (n > 1) blitTo(ctx, e, x, y, U, dpr, a); else blit(ctx, e, x, y, U, dpr); } return e; }
   // a puff: k 0 white, 1 grey, 2 dark, 3 fire; r in picture pixels
   function puff(ctx, x, y, r, al, k, U, dpr) { if (al <= 0.02) return; const g = ctx.globalAlpha; ctx.globalAlpha = g * Math.min(1, al); thing(ctx, 'pf' + k, x, y, 0, 1, null, U, dpr, Math.max(2, Math.round(r)), true); ctx.globalAlpha = g; }
   const rnd = function (a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -555,7 +557,7 @@
       for (const b of M.berths) {
         if (wide && b[4] === wide) continue;   // (beside a carrier lies nothing more)
         const cl = b[3] === 2 ? (L[2] ? 2 : -1) : [3, 1, 0, 4, 5].find((c) => L[c] > 0 && (c !== 3 || b[2] >= 70)); if (cl === undefined || cl < 0) continue; L[cl]--; if (cl === 3) wide = b[4];
-        const w = 'war' + cl, l = Math.min(O.UNITS[w] * 0.8, b[2] * (cl === 3 ? 1.15 : 1)), a = AN(Math.PI / 2), e = sprite(w, dirOf(a, DIRS), DIRS, p, sizeFor(U * l / O.UNITS[w] * dpr), 'full');
+        const w = 'war' + cl, l = Math.min(O.UNITS[w] * 0.8, b[2] * (cl === 3 ? 1.15 : 1)), a = AN(Math.PI / 2), e = sprite(w, dirOf(a, DIRS), DIRS, p, sizeFor(U * l / O.UNITS[w] * dpr), 'full', false, U * l / O.UNITS[w] * dpr);
         if (e) blitTo(ctx, e, X(b[0] + (cl === 3 ? b[4] * 4 : 0), b[1] + l / 2), Y(b[0] + (cl === 3 ? b[4] * 4 : 0), b[1] + l / 2), U * l / O.UNITS[w], dpr, a);
       }
     }

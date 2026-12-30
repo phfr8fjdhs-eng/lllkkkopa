@@ -31,7 +31,7 @@ FILES = SIM + PAGE
 # sheet goes in as a data URL.
 PIX_PAGE = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06f_pixdraw.js", "06g_pixarms.js", "06h_pixmap.js", "06j_pixworld.js", "06k_spur.js", "06l_plan.js", "06m_real.js", "06n_oben.js", "06o_orte.js", "06w_einheiten.js", "06p_rework.js", "06q_flug.js", "06r_fahrt.js", "06s_schiene.js", "06t_treffer.js", "06x_kampf.js", "06y_leben.js", "06u_zeichen.js", "06v_flaggen.js", "06w_anlagen.js"]
 # only in the Steam version, after everything else of the page
-STEAM_PAGE = ["06z_steam.js", "06z_steam_fx.js"]
+STEAM_PAGE = ["06z_steam.js", "06z_steam_einheiten.js", "06z_steam_fx.js", "06z_steam_fahrt.js"]
 ECO_PAGE = ["07e_welt.js", "07f_baum.js", "07g_krieg.js", "07h_handel.js", "07i_invest.js"]
 PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE + ECO_PAGE + STEAM_PAGE
 PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06g_pixarms.js"]
