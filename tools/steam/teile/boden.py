@@ -27,8 +27,8 @@ class Boden:
     def __init__(b, k):
         b.k = k; b.H, b.W = round(k.h * RES), round(k.w * RES); s = (b.H, b.W)
         b.C = np.zeros(s + (3,), np.float32); b.A = np.zeros(s, np.float32); b.h = np.zeros(s, np.float32); b.I = np.zeros(s, np.uint8)   # I: 1 concrete, 2 asphalt, 3 soil, 4 green
-        b.Z = np.zeros((k.h * 2 + 2, k.w * 2 + 2), np.float32); b.off = k.R.randrange(N); b.kant = []; b.nass = None
-        k.ende.append(b.fertig)
+        b.Z = np.zeros((k.h * 2 + 2, k.w * 2 + 2), np.float32); b.off = k.R.randrange(N); b.kant = []; b.nass = None; b.V = np.zeros((k.h * 2 + 2, k.w * 2 + 2), np.uint8)   # V: where things drive
+        from teile import streu; k.ende.append(lambda: streu.streue(k)); k.ende.append(b.fertig)
     # -------------------------------------------- where: a region of the picture and how much of each point is covered
     def pkt(b, P): M = b.k.M; return [((q := M @ Vector((x, y, 0))).x, -q.y) for x, y in P]
     def maske(b, P, welt=False, rand=0):
@@ -60,10 +60,10 @@ class Boden:
         s = glatt(.6, .82, b.n('H', sl, 8)) * .22 * (1 - neu); return col * (1 - s)[..., None], h
     def asphalt(b, sl, c=0x3f4044):
         G, M, F, R = (b.n(q, sl, 2) for q in 'GMFR'); col = rgb(c)[None, None] * (1 + (G - .5) * .45 + (M - .5) * .22 + (F - .5) * .5)[..., None]; h = (F - .5) * .22
-        q = glatt(.66, .69, b.n('H', sl, 6)); col = col * (1 - .2 * q)[..., None]                              # patches
+        q = glatt(.7, .73, b.n('H', sl, 6)); col = col * (1 - .12 * q)[..., None]                              # patches
         r = (1 - glatt(.004, .012, np.abs(R - .5))) * glatt(.5, .6, b.n('H', sl, 9)); col = col * (1 - .42 * r)[..., None]; return col, h - .3 * r
-    def erde(b, sl, c=0x8c7a58):
-        G, H, M, F = (b.n(q, sl, 4) for q in 'GHMF'); t = np.clip((G - .5) * 1.3 + (M - .5) * .5 + .5, 0, 1)[..., None]; col = rgb(c) * (.78 + .4 * t) * (1 + (F - .5) * .3)[..., None]
+    def erde(b, sl, c=0x7b6a4a):
+        G, H, M, F = (b.n(q, sl, 4) for q in 'GHMF'); t = np.clip((G - .5) * 1.3 + (M - .5) * .5 + .5, 0, 1)[..., None]; col = rgb(c) * (.74 + .4 * t) * (1 + (F - .5) * .3)[..., None]
         g = (glatt(.6, .74, b.n('H', sl, 12)) * glatt(.42, .6, b.n('M', sl, 7)))[..., None] * .8; col = col * (1 - g) + rgb(0x626b39) * (.85 + .3 * F[..., None]) * g; return col, (M - .5) * .5 + (F - .5) * .25
     def gras(b, sl, c=0x5a6a30):
         G, M, F = (b.n(q, sl, 6) for q in 'GMF'); col = rgb(c) * (1 + (G - .5) * .5)[..., None] * (1 + (F - .5) * .75 + (M - .5) * .45)[..., None]
@@ -106,7 +106,7 @@ class Boden:
         col = col * (1 - .5 * t * glatt(.3, .7, b.n('M', sl, 21))[..., None]); b.lege(sl, e, col, 1, z + .3)
     def weg(b, P, w, col=None, rim=None, dash=True, z0=0):
         """A road along points (part's frame): asphalt with kerbs, the darker lanes of the wheels, worn dashes; or a track of soil."""
-        Q = b.pkt(P); R = w / 2 + 3; X, Y = [p[0] for p in Q], [p[1] for p in Q]; fr = [min(X) - R, max(X) + R, min(Y) - R, max(Y) + R]
+        Q = b.pkt(P); R = w / 2 + 3; b.sperre(Q, w + 2.4); X, Y = [p[0] for p in Q], [p[1] for p in Q]; fr = [min(X) - R, max(X) + R, min(Y) - R, max(Y) + R]
         x0, x1, y0, y1 = max(0, int(fr[0] * RES)), min(b.W, int(fr[1] * RES)), max(0, int(fr[2] * RES)), min(b.H, int(fr[3] * RES))
         if x1 <= x0 or y1 <= y0: return
         sl = (slice(y0, y1), slice(x0, x1)); D = np.full((y1 - y0, x1 - x0), 99., np.float32); L = np.zeros_like(D); T = np.zeros_like(D); l0 = 0
@@ -138,12 +138,29 @@ class Boden:
         if dash:
             b.farbe(sl, kante(.27, .1) * (np.abs((L % 6.4) - 1.7) < 1.7), 0xcfcdc2, .45)
             if w >= 7: b.farbe(sl, (1 - glatt(.08, .22, np.abs(A - w / 2 + .75))) * (D < w / 2), 0xbdbbb0, .62)
+    def getrampelt(b, P, stark=.75, c=0x8c7a58):   # ground that is walked and driven on: soil shows through in patches, soft at the rim
+        m = b.maske(P, rand=int(5 * RES))
+        if not m: return
+        sl, a = m; s = weich(a, 3.5 * RES); q = glatt(.32, .72, s * .62 + (b.n('H', sl, 27) - .5) * .75 + (b.n('M', sl, 28) - .5) * .4) * stark * np.clip(s * 1.6 - .2, 0, 1); col, h = b.erde(sl, c); b.lege(sl, q, col, 3, h)
+    def pfad(b, P, w=2.6, c=0x94815c, stark=.8):   # a track of two wheels in the grass
+        Q = b.pkt(P); im = Image.new('L', (b.W, b.H)); d = ImageDraw.Draw(im); d.line([(x * RES, y * RES) for x, y in Q], fill=255, width=max(2, int(w * RES)), joint='curve'); alles = (slice(0, b.H), slice(0, b.W))
+        a = weich(np.asarray(im, np.float32) / 255, .7 * RES); a = a * glatt(.2, .55, b.n('M', alles, 29)) * stark; col, h = b.erde(alles, c); b.lege(alles, a, col, 3, h)
     # -------------------------------------------- the bodies
     def fuss(b, P, z, welt=False):           # a body stands here, z high
         Q = P if welt else b.pkt(P); im = Image.fromarray(b.Z); ImageDraw.Draw(im).polygon([(x * 2, y * 2) for x, y in Q], fill=float(z)); b.Z = np.maximum(b.Z, np.asarray(im))
     def unter(b, P):                         # how high it already is under a shape: lowest, middle
         Q = b.pkt(P); im = Image.new('L', (b.Z.shape[1], b.Z.shape[0])); ImageDraw.Draw(im).polygon([(x * 2, y * 2) for x, y in Q], fill=1); v = b.Z[np.asarray(im) > 0]
         return (float(np.percentile(v, 8)), float(np.median(v))) if v.size else (0., 0.)
+    def sperre(b, Q, w):                     # nothing may be put there: things drive (line, w wide) or move (points of the sheet)
+        im = Image.fromarray(b.V); d = ImageDraw.Draw(im)
+        if len(Q) == 1: x, y = Q[0]; d.ellipse(((x - w) * 2, (y - w) * 2, (x + w) * 2, (y + w) * 2), fill=1)
+        else: d.line([(x * 2, y * 2) for x, y in Q], fill=1, width=max(1, int(w * 2)), joint='curve')
+        b.V = np.array(im)
+    def leer(b, x, y, r):                    # room for something r wide, on the sheet and off the ways
+        i, j, q = round(x * 2), round(y * 2), max(1, math.ceil(r * 2))
+        if i - q < 3 or j - q < 3 or i + q > b.W * 2 // RES - 4 or j + q > b.H * 2 // RES - 4: return False
+        s = (slice(j - q, j + q + 1), slice(i - q, i + q + 1)); return b.Z[s].max() < .3 and not b.V[s].any()
+    def art(b, x, y): return int(b.I[min(b.H - 1, max(0, int(y * RES))), min(b.W - 1, max(0, int(x * RES)))]) if b.A[min(b.H - 1, max(0, int(y * RES))), min(b.W - 1, max(0, int(x * RES)))] > .5 else 0
     def frei(b, x, y, r): i, j, q = round(x * 2), round(y * 2), max(1, round(r * 2)); v = b.Z[max(0, j - q):j + q + 1, max(0, i - q):i + q + 1]; return v.size > 0 and v.max() < .3
     # -------------------------------------------- the end
     def fertig(b):

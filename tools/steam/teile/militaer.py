@@ -10,7 +10,7 @@ def segment(k, x, y, r0, r1, a0, a1, z, m, n=4):
     P = [(x + r1 * math.cos(a0 + (a1 - a0) * i / n), y + r1 * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)] + [(x + r0 * math.cos(a1 - (a1 - a0) * i / n), y + r0 * math.sin(a1 - (a1 - a0) * i / n)) for i in range(n + 1)]; k.flach(P, z, m)
 @teil('silo')
 def silo(k, x, y, r, o=0):           # the silo of an ICBM: apron, hazard ring, the lid of steel on its rails, what serves it
-    b = boden(k); b.fuss(kreis(x, y, r * .6, 24), 2); b.flaeche(P4(x, y - r * .5, r * 1.55, r), 0x9fa4a6, 'beton', 5); b.saum(kreis(x, y, r + .6))
+    b = boden(k); b.fuss(kreis(x, y, r * .6, 24), 2); b.flaeche(P4(x, y - r * .5, r * 1.4, r), 0x9fa4a6, 'beton', 5); b.saum(kreis(x, y, r + .6))
     q = round(r * 4) / 4
     def bau():
         c = st.beton(k, 0x8b8980, 'siloplatte'); g = k.mat('warngelb', 0xc7900f, rough=.8, var=.2, scale=.9, dirt=0x5b5446, dirtk=.75); d = k.mat('warnschwarz', 0x24262a, rough=.85, var=.3, scale=.9, dirt=0x7b776c, dirtk=.6); s = st.stahl(k); e = k.mat('deckel', 0x59636b, rough=.5, metal=.45, var=.18, scale=.4, dirt=0x5a3d28, dirtk=.55); e2 = k.mat('deckel2', 0x6f7a82, rough=.45, metal=.5, var=.15, scale=.4, dirt=0x5a3d28, dirtk=.5)
@@ -18,7 +18,7 @@ def silo(k, x, y, r, o=0):           # the silo of an ICBM: apron, hazard ring, 
         for i in range(8): a = i * TAU / 8 + .2; k.rohr([(math.cos(a) * q * .86, math.sin(a) * q * .86, .58), (math.cos(a) * q * .98, math.sin(a) * q * .98, .5)], .06, st.dunkel(k))
         for i in range(24): segment(k, 0, 0, q * .66, q * .84, i * TAU / 24, (i + 1) * TAU / 24, .63, g if i % 2 else d)
         for r0 in (q * .65, q * .845): k.dreh(0, 0, [(r0 - .1, .6), (r0 - .1, .66), (r0 + .1, .66), (r0 + .1, .6)], k.mat('weissfarbe', 0xcfcec6, dirtk=.5), 64, False)
-        for sy in (-1, 1): k.box(-q * .2, sy * q * .33 - .35, q * 1.68, .7, .55, .75, c, 0); k.box(-q * .2, sy * q * .33 - .14, q * 1.68, .28, .75, 1.1, s, 0); k.box(q * 1.44, sy * q * .33 - .5, .6, 1, .5, 1.8, st.gelb(k), .06)
+        for sy in (-1, 1): k.box(-q * .2, sy * q * .33 - .35, q * 1.5, .7, .55, .75, c, 0); k.box(-q * .2, sy * q * .33 - .14, q * 1.5, .28, .75, 1.1, s, 0); k.box(q * 1.26, sy * q * .33 - .5, .6, 1, .5, 1.8, st.gelb(k), .06)
         k.dreh(0, 0, [(q * .56, .5), (q * .56, 1), (q * .5, 1.05)], s, 56)
         n = 12; R_ = q * .5; P = [(R_ * math.cos(i * TAU / n + .1309 * 2), R_ * math.sin(i * TAU / n + .1309 * 2)) for i in range(n)]; k.prisma(P, .9, 2.7, e, .35); P2 = [(u * .8, v * .8) for u, v in P]; k.prisma(P2, 2.6, 3, e2, .12)
         for i in range(6): a = i * TAU / 6; k.bei(0, 0, a, lambda: k.box(R_ * .28, -.22, R_ * .46, .44, 2.9, 3.25, e, .05))
@@ -123,6 +123,7 @@ def saecke(k, x, y):                 # a few bags at a place of a breastwork
 @teil('fence')
 def fence(k, x0, y0, x1, y1, gate=0):  # chain link on posts, wire on top, a gate in the lower side
     s = st.stahl(k); b = boden(k); gate = gate or 0; H = 2.6; import bpy
+    if k.rec and k.rec['kind'] == 'silo': gelaende(k, x0, y0, x1, y1)
     if 'zaun' not in k.mats:
         m = bpy.data.materials.new('zaun'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; t = n.new('ShaderNodeBsdfTransparent'); x = n.new('ShaderNodeMixShader'); x.inputs[0].default_value = .3; l.new(t.outputs[0], x.inputs[1]); l.new(n['Principled BSDF'].outputs[0], x.inputs[2]); l.new(x.outputs[0], n['Material Output'].inputs[0]); k.mats['zaun'] = m
     def seite(a, c):
@@ -171,17 +172,17 @@ def kabine(k, x, y, w, h, z):        # an army shelter on a trailer: ribs, its c
 def draht(k, x, y, w, h, f):         # wire obstacles: crosses of steel, coils between them
     if f == 0x3a4157: X, Y = x + w / 2, y + h / 2; s = st.rostig(k); [k.rohr([(X - 1 * math.cos(a), Y - 1 * math.sin(a), 0), (X + 1 * math.cos(a), Y + 1 * math.sin(a), 1.6)], .13, s) for a in (.6, 2.2, 4.1)]; return True
     Y = y + h / 2; k.rohr([(x - .4 + i * .14, Y + .7 * math.cos(i * .9), .8 + .7 * math.sin(i * .9)) for i in range(31)], .05, st.stahl(k)); return True
-def huegelmat(k): return k.mat('wallgras', 0x5d6a33, rough=1, var=.35, scale=.45, dirt=0x80704a, dirtk=.75, bump=1, bscale=1.5)
+def huegelmat(k): return k.mat('wallgras', 0x515c30, rough=1, var=.42, scale=.6, dirt=0x7a6844, dirtk=.95, bump=1, bscale=1.5)
 def wallring(k):                     # the 23 heaps of a berm: one horseshoe of thrown-up earth
     P = k.rec['parts']; i = k.i; pts = []; me = P[i]
     while i < len(P) and P[i]['part'] == 'disc' and isinstance(P[i]['args'][3], dict) and '0x8fa957' in P[i]['args'][3].get('src', '') + ('0x8fa957' if '0xd8c08c' in P[i]['args'][3].get('src', '') else '') and len(pts) < 23: pts.append(P[i]['args'][:2]); i += 1
     for j in range(k.i + 1, i): k.ohne.add(j)
-    R = k.R; m = huegelmat(k); v, f = [], []; n = len(pts); cs = [(-3.7, 0), (-2.5, 1.7), (-1.1, 2.9), (.3, 3.2), (1.5, 2.3), (2.6, 0)]; b = boden(k); cx = sum(p[0] for p in pts) / n; cy = sum(p[1] for p in pts) / n; Q = []
+    R = k.R; m = huegelmat(k); v, f = [], []; n = len(pts); cs = [(-4.6, 0), (-3, 1.5), (-1.3, 2.9), (.2, 3.3), (1.6, 2.4), (3, 0)]; b = boden(k); cx = sum(p[0] for p in pts) / n; cy = sum(p[1] for p in pts) / n; Q = []
     for (x, y), (x2, y2) in zip(pts, pts[1:]): Q += [(x, y), ((x + x2) / 2, (y + y2) / 2)]
     Q.append(pts[-1]); n = len(Q); mitte = None; cx, cy = [(pts[0][q] + pts[-1][q]) / 2 for q in (0, 1)]; mx, my = pts[len(pts) // 2]; cx, cy = (cx + mx) / 2, (cy + my) / 2
     for i, (x, y) in enumerate(Q):
         l = math.hypot(x - cx, y - cy) or 1; ux, uy = (cx - x) / l, (cy - y) / l; e = min(1, .35 + min(i, n - 1 - i) / 4)
-        v += [(x - ux * d * e * R.uniform(.93, 1.08), y - uy * d * e * R.uniform(.93, 1.08), h * e * R.uniform(.88, 1.12)) for d, h in cs]; b.fuss(kreis(x, y, 2.2, 8), 3)
+        v += [(x - ux * d * e * (w := R.uniform(.86, 1.16)), y - uy * d * e * w, h * e * R.uniform(.78, 1.18)) for d, h in cs]; b.fuss(kreis(x, y, 2.2, 8), 3)
         if i: o = 6 * i; f += [(o - 6 + j, o - 5 + j, o + 1 + j, o + j) for j in range(5)]
     f += [tuple(range(6)), tuple(range(6 * n - 6, 6 * n))]; k.mesh('wall', v, f, m, smooth=True)
 def schanze(k, W):                   # a star fort: glacis, rampart with its walk of concrete, the court inside
@@ -251,3 +252,11 @@ def lafette(k, x, y):                # the carriage of a flak gun: flat bed, out
             for sy in (-1, 1): k.box(sx, sy * 5.8 - 1, .7, 2.2, .9, 1.4, m2, .05); k.dreh(sx + .35, sy * 6.9, [(.8, 0), (.8, .35), (.2, .4), (.2, 1.4)], d, 14)
     st.vorlage(k, 'lafette', x, y, bau); boden(k).fuss(P4(x - 9, y - 5, 18, 10), 3); R = k.R
     for i in range(3): st.vorlage(k, 'munition', x - 5 + i * 2.6, y + 8.8 + R.uniform(-.2, .2), lambda: (k.box(-1, -.6, 2, 1.2, 0, .9, oliv(k), .08), k.box(-1.05, -.15, 2.1, .3, .2, 1, oliv(k, -.2), 0)), R.uniform(-.15, .15))
+def gelaende(k, x0, y0, x1, y1):      # the ground of a missile base: trodden inside the fence, tracks from the road to every silo, its patrol's path
+    b = boden(k); M = k.meta; b.getrampelt(P4(x0, y0, x1 - x0, y1 - y0), .62); r = M.get('r', 13); R = k.R; s = M.get('s', 0)
+    b.pfad([(x0 + 4, y0 + 5), (x1 - 4, y0 + 5), (x1 - 4, y1 - 5), (x0 + 4, y1 - 5), (x0 + 4, y0 + 5)], 1.3, stark=.7)
+    for i, (x, y) in enumerate(M.get('silos', [])):
+        yy = 2 if s >= 2 else y1; b.pfad([(x + 1, y + r - 2), (x + 1 + R.uniform(-1, 1), (y + r + yy) / 2), (x + R.uniform(-2, 2), yy)] if yy > y + r else [(x, y + r), (x, y + r + 3)], 4.4, stark=.95); b.getrampelt(kreis(x, y, r + 4), .95, 0x857c68)
+def zelt_(k, x, y):
+    from teile.dach import zelt
+    zelt(k, x, y, 9, 6.5, 3.4, OL)

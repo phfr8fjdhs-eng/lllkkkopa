@@ -219,7 +219,7 @@ def pier(k, x, y, w, h, wood):
     for i in range(int(h / 5)):
         for s in (-.35, w + .35): k.dreh(x + s, y + 3 + i * 5, [(.55, .6), (.6, 1.5), (.55, 2.4)], st.dunkel(k), 12)
 def laufbahn(k, x, y, w, h):          # a runway: grooves, rubber where the wheels touch down, shoulders
-    b = boden(k); b.flaeche(P4(x - 1.2, y - 1.6, w + 2.4, h + 3.2), 0x9fa4a6, 'beton', 9); P = P4(x, y, w, h); sl, a = b.maske(P); u, v = b.ort(sl); q, z = b.asphalt(sl, 0x424347); X = np.abs(u - x - w / 2) - w / 2 + 34; V = v - y - h / 2
+    b = boden(k); b.sperre(b.pkt([(x, y + h / 2), (x + w, y + h / 2)]), h + 8); b.flaeche(P4(x - 1.2, y - 1.6, w + 2.4, h + 3.2), 0x9fa4a6, 'beton', 9); P = P4(x, y, w, h); sl, a = b.maske(P); u, v = b.ort(sl); q, z = b.asphalt(sl, 0x424347); X = np.abs(u - x - w / 2) - w / 2 + 34; V = v - y - h / 2
     gum = np.exp(-(X / 13) ** 2) * (np.exp(-((np.abs(V) - 2.6) / 1.5) ** 2) + .5 * np.exp(-(V / 4) ** 2)) * glatt(.25, .6, b.n('M', sl, 31) * .7 + b.n('F', sl, 8) * .3); mitte = np.exp(-((np.abs(V) - 2.4) / 1.2) ** 2) * .12
     q = q * (1 - .55 * np.clip(gum, 0, 1) - mitte)[..., None]; fuge = 1 - glatt(.05, .14, np.abs(((u - x) / 12 + .5) % 1 - .5) * 12); q = q * (1 - .25 * fuge)[..., None]; b.lege(sl, a, q, 2, z)
 def skip(k, n):
@@ -290,6 +290,7 @@ def sonder(k, art, a, c, z):
         if f == 0xdcdad3 and zh == 10: kuehlturm(k, x, y, r_ if r_ < 12 else 12.5); skip(k, 2); return True
         if kind == 'airfield' and zh == 22: mi.kontrollturm(k, x, y); skip(k, 2); return True
         if kind == 'silo' and f == 0x4c4c5a and r_ == 18: mi.startrampe(k, x, y); skip(k, 8); return True
+        if kind == 'airfield' and zh == 3 and r_ > 6: bombenlager(k, x, y, r_); skip(k, 1); return True
         if kind == 'port' and zh == 9 and NAH(r_, 3.6): n = k.rec['parts'][k.i + 1]['args'][3]; leuchtfeuer(k, x, y, n); skip(k, 1); return True
         if kind in ('gun', 'defense') and r_ <= 2.4 and 2.4 <= (zh or 0) <= 2.7: mi.saecke(k, x, y); return True
         if kind == 'food' or (f == 0xe2c25a): haufen(k, x, y, r_, f, 2.4); return True
@@ -316,7 +317,7 @@ def own_of(r):
 def platz(k, x, y, w, h, r, c):       # trodden ground with a soft rim
     b = boden(k); sl, a = b.maske(P4(x, y, w, h)); _, d = b.raster(sl, r); q = b.brock(d * a, sl, 5); from teile.boden import art_von
     if art_von(c, 30) == 'erde': col, z = b.erde(sl, st.echt(c))
-    else: col, z = b.beton(sl, 0, c=0x85817a); col = col * (1 + (b.n('F', sl, 2) - .5) * .5)[..., None]; z = z + (b.n('F', sl, 2) - .5)
+    else: col, z = b.beton(sl, 0, c=0x6e695e); col = col * (1 + (b.n('F', sl, 2) - .5) * .5)[..., None]; z = z + (b.n('F', sl, 2) - .5)
     b.lege(sl, q, col, 3, z); return True
 def ufer(k, x, yk):                   # the port: no dirt and grass on the water beyond the quay
     b = boden(k); alles = (slice(0, b.H), slice(0, b.W)); _, v = b.ort(alles); b.nass = (v < yk - 1).astype(np.float32); return True
@@ -381,3 +382,10 @@ def rohbau(k, x, y, w, h):            # walls that stand, rebar, the scaffold ro
         for i in range(int(w / 5) + 2): X = x - 1 + (w + 2) * i / (int(w / 5) + 1); [k.rohr([(X, Y + e, 0), (X, Y + e, 6.2)], .1, s) for e in (0, 1.3)]
         k.rohr([(x - 1, Y, 5.9), (x + w + 1, Y, 5.9)], .08, s); k.rohr([(x - 1, Y + 1.3, 5.9), (x + w + 1, Y + 1.3, 5.9)], .08, s)
     R = k.R; [haufen(k, x + w * u, y + h * v, 1.7, c, 1.1) for u, v, c in ((.2, .6, 0xc7b27e), (.72, .4, 0x9a9a94))]; boden(k).fuss(P4(x, y, w, h), 2)
+def bombenlager(k, x, y, r):           # a store of bombs: a mound of earth, its door, bombs on a rack before it
+    from teile.militaer import huegelmat, rad
+    m = huegelmat(k); R = k.R; na, nr = 28, 7; v = [(x, y, 4.2)] + [(x + math.cos(i * TAU / na) * r * q / nr * R.uniform(.96, 1.04), y + math.sin(i * TAU / na) * r * q / nr, max(0, 4.2 * (1 - (q / nr) ** 2.6) + R.uniform(-.15, .15) * (q < nr))) for q in range(1, nr + 1) for i in range(na)]
+    k.mesh('huegel', v, [(0, 1 + i, 1 + (i + 1) % na) for i in range(na)] + [(1 + q * na + i, 1 + q * na + (i + 1) % na, 1 + (q + 1) * na + (i + 1) % na, 1 + (q + 1) * na + i) for q in range(nr - 1) for i in range(na)], m, smooth=True); boden(k).fuss(kreis(x, y, r, 20), 4)
+    c = st.beton(k); k.box(x - 2.8, y + r - 2.6, 5.6, 1.4, 0, 4, c, .1); k.box(x - 1.7, y + r - 1.3, 3.4, .3, 0, 3.2, st.lack(k, 0x3e4a3a), .04); [k.bei(x + s_ * 3.2, y + r - 1, s_ * -.4, lambda: k.box(-.5, -.6, 1, 4, 0, 2, c, .08)) for s_ in (-1, 1)]; k.dreh(x, y - 1, [(.5, 4), (.5, 5.1), (.8, 5.2), (.3, 5.6)], st.stahl(k), 14)
+    boden(k).flaeche(P4(x - 3.4, y + r - 1, 6.8, 4), 0x9fa4a6, 'beton', 99)
+    for i in range(3): X = x - 1.6 + i * 1.6; k.dreh(0, 0, [(.01, 0)], c, 3) if 0 else k.rohr([(X, y + r + .4, .5), (X, y + r + 2.4, .5)], .42, st.lack(k, 0x4c553c)); k.box(X - .5, y + r + 2.2, 1, .35, .1, .9, st.lack(k, 0xb08a1c), 0)

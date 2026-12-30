@@ -39,6 +39,7 @@ def g_poly(k, P, c, z=0, o=None, rect=None):
     r = c.get('r') if isinstance(c, dict) else None; f = farbe(c); z = hoch(z)
     if f is None or f < 0: return
     if z < .7:
+        if f < OWN and art_von(f, 20) == 'asphalt' and k.rec and k.rec['kind'] == 'airfield': b = boden(k); q = b.pkt(P); b.sperre([((q[0][0] + q[-1][0]) / 2, (q[0][1] + q[-1][1]) / 2), ((q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2)], math.dist(q[0], q[-1]) + 3)
         if f >= OWN: k.flach(P, .06 + k.lage(), st.stoff(k, f)); return
         if r and art_von(f, 20) == 'gras' and k.rec and k.rec['kind'] != 'city': return boden(k).flaeche(P, f)
         if r and art_von(f, 20) != 'nichts' and len({v for v in r['v']}) > 1: return gemalt(k, P, r, f)
@@ -82,11 +83,13 @@ def g_ring(k, x, y, r0, r1, c, z=0, o=None):
 def g_line(k, x0, y0, x1, y1, w, c, z=0, o=None):
     f = farbe(c); H = hoch(z); l = math.hypot(x1 - x0, y1 - y0) or 1
     if f is None or f < 0: return
+    if H > 30 and l < 1: from teile.industrie import mast; return mast(k, x0, y0, H * .8, True)
     if H >= .7 and l > 1.2: return leitung(k, x0, y0, x1, y1, w, f, z['fn'] if isinstance(z, dict) else None, H)
     nx, ny = -(y1 - y0) / l * w / 2, (x1 - x0) / l * w / 2; g_poly(k, [(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)], c, z, o)
 def leitung(k, x0, y0, x1, y1, w, f, zf, H):      # a pipe or a rope in the air, on trestles
     l = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / l, (y1 - y0) / l; m = st.stoff(k, f); s = st.stahl(k)
-    if w < 1.05: k.rohr([(x0, y0, max(H, H + 0)), (x1, y1, H if H > 2 else .1)], w * .16 if H < 2 else w * .4, s if w < .9 else m); return
+    if w < .95:                      # a guy rope: from what stands at its start down to the ground
+        t = boden(k).unter(kreis(x0, y0, 1.2, 8))[1]; k.rohr([(x0, y0, max(H * 3, t * .8)), (x1, y1, .05)], .09, s); k.box(x1 - .4, y1 - .4, .8, .8, 0, .4, st.beton(k), .05); return
     if zf: k.rohr([(x0, y0, 5), (x1, y1, H)], w * .5, s); return
     k.rohr([(x0, y0, H - w * .5), (x1, y1, H - w * .5)], w * .42, m); n = max(1, int(l / 9))
     for i in range(n + 1):
