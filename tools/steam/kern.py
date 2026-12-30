@@ -37,6 +37,7 @@ class Kern:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         k.w, k.h, k.S, k.R, k.mats, k.n = w, h, bpy.context.scene, random.Random(seed), {}, 0
         k.col, k.M, k.typ, k.meta, k.catch, k.netz = k.S.collection, Matrix(), 0, {}, boden, None
+        k.vorher = None    # called just before the render: settings of its own
         k.himmel = .55      # light of the sky: more of it, brighter shadows (streets between high-rises)
         k.protos, k.spaeter = {}, []   # spaeter: run when all parts stand (teile/_netz.py: collected faces become meshes)
         k.ende, k.rec, k.i = [], None, -1   # ende: called when all parts stand (the ground, teile/boden.py); rec, i: the record and the part it is at
@@ -164,6 +165,7 @@ class Kern:
         q = r.image_settings
         if hasattr(q, 'media_type'): q.media_type = 'MULTI_LAYER_IMAGE'
         q.file_format = 'OPEN_EXR_MULTILAYER'; q.color_depth = '16'
+        if k.vorher: k.vorher()
         bpy.ops.render.render(write_still=True)
         if hasattr(q, 'media_type'): q.media_type = 'IMAGE'
         q.file_format = 'PNG'; q.color_mode = 'RGBA'; q.color_depth = '8'; bpy.data.images['Render Result'].save_render(out + '.png')
