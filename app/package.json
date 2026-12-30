@@ -9,7 +9,9 @@
   "scripts": {
     "spiel": "node holen.js",
     "start": "node holen.js && electron .",
-    "dist": "node holen.js && electron-builder --win --publish never"
+    "dist": "node holen.js && electron-builder --win --publish never",
+    "steam": "node steam-holen.js && electron steam-main.js",
+    "steam:packen": "node steam-holen.js packen && electron-builder --win --config steam-bau.json --publish never"
   },
   "devDependencies": {
     "electron": "^33.2.0",

@@ -1,0 +1,13 @@
+{
+  "hinweis": "Ereignis der Seite (src/06z_steam_titel.js, EREIGNISSE) -> API-Name des Erfolgs. Dieselben API-Namen in Steamworks unter «Statistiken und Erfolge» anlegen; dort kommen auch die Bilder dazu.",
+  "erfolge": {
+    "erster_sieg": { "steam": "ERSTER_SIEG", "titel": "Herr der Karte", "text": "Gewinne eine Partie." },
+    "erster_gegner": { "steam": "ERSTER_GEGNER", "titel": "Der Erste fällt", "text": "Erobere einen Gegner vollständig." },
+    "zehn_gegner": { "steam": "ZEHN_GEGNER", "titel": "Unaufhaltsam", "text": "Erobere zehn Gegner in einer Partie." },
+    "zehntel_land": { "steam": "ZEHNTEL_LAND", "titel": "Grossmacht", "text": "Halte 10 % des Landes." },
+    "viertel_land": { "steam": "VIERTEL_LAND", "titel": "Ein Viertel der Welt", "text": "Halte 25 % des Landes." },
+    "erste_atombombe": { "steam": "ERSTE_ATOMBOMBE", "titel": "Zweite Sonne", "text": "Starte deine erste Atombombe." },
+    "erstes_level": { "steam": "ERSTES_LEVEL", "titel": "Grundausbildung", "text": "Schaffe ein Level." },
+    "stunde_null": { "steam": "STUNDE_NULL", "titel": "Langer Atem", "text": "Halte eine Partie 60 Minuten durch." }
+  }
+}
