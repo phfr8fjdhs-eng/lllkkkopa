@@ -6583,6 +6583,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 359, date: '30.12.2026', title: 'Rework: Keine Panzer mehr, Flugzeuge fliegen weiter', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Panzer gibt es nicht mehr: Im Fenster «Armee» kann man keine kaufen, Fabriken bauen keine, und auch die Nationen haben keine. Alle Flugzeuge, Jäger, Bomber, Tarnflugzeuge und die vom Träger, fliegen 30 % weiter. Der Kreis um deinen Flugplatz zeigt es. Und U-Boote mit der Forschung «Atom-U-Boot» schiessen auch Wasserstoffbomben, sobald du sie erforscht hast.',
+      map: { w: 300, h: 200, seed: 1009, rough: 5, shapes: [rect(10, 10, 290, 190)] },
+      me: { x: 80, y: 100, box: [0, 0, 150, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 80, 100, 10], [UT.FACTORY, 100, 120, 6], [3.5, 70, 80, 4]] },
+      foes: [{ name: 'Nordland', x: 220, y: 100, box: [150, 0, 300, 200], troops: 200000, build: [[UT.CITY, 220, 100, 6]] }],
+      allow: ALL, quest: none, cam: [90, 100, 4]
+    },
+    {
       n: 358, date: '30.12.2026', title: 'Rework: Keine Forschung mehr für Panzer', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Im Forschungsbaum unter «Land» gibt es die Linie «Panzer» (Patton bis Abrams X) nicht mehr. Panzer kaufst du weiter im Fenster «Armee» oder baust sie in einer Fabrik, sie sind alle das Modell vom Start, der Sherman. Umrüsten fällt damit weg. Gegen Panzer helfen weiter Erdkampf (A-10) und Geschütze.',
       map: { w: 300, h: 200, seed: 1008, rough: 5, shapes: [rect(10, 10, 290, 190)] },

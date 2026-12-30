@@ -97,7 +97,7 @@
       s += '<button type="button" data-we="handel" class="' + (up < 0 ? 'low' : up > 0 ? 'well' : '') + '" title="' + G.GOOD[k].name + (k === 'oel' ? ': ' + (up < 0 ? 'leer, Schiffe und Flugzeuge stehen still' : 'du brauchst ' + fmt(g.oilNeed(h).all) + ' pro Minute, dazu jeder Flug') : ': ' + G.GOOD[k].what) + '"><span class="gi">' + icon(k, 16) + '</span><b>' + fmt(st[k] || 0) + '</b><small>' + (make >= use ? '+' : '−') + fmt(Math.abs(make - use)) + '</small><i class="lv"><i style="width:' + Math.min(100, 100 * (st[k] || 0) / g.storeOfGood(h, k)).toFixed(0) + '%"></i></i></button>';
     }
     if (g.chips()) { const n = Math.floor((st.elek || 0) / G.WELT.chip); s += '<button type="button" data-we="chips" class="' + (n < 2 ? 'low' : '') + '" title="Chips: Vorrat, Handel, Herstellung"><span class="gi">' + icon('elek', 16) + '</span><b>' + n + '</b><small>Chips</small></button>'; }
-    s += '<button type="button" data-we="armee" title="Panzer und Flugzeuge">' + G.ui.svg('sword', 17) + '<b>' + Math.round(h.tank || 0) + '</b><small>Panzer</small><b>' + planes(h) + '</b><small>Jets</small></button>';
+    s += '<button type="button" data-we="armee" title="' + (G.WELT.tanks ? 'Panzer und Flugzeuge' : 'Flugzeuge') + '">' + G.ui.svg('sword', 17) + (G.WELT.tanks ? '<b>' + Math.round(h.tank || 0) + '</b><small>Panzer</small>' : '') + '<b>' + planes(h) + '</b><small>Jets</small></button>';
     s += '<button type="button" data-we="handel" class="' + (ask ? 'ask' : '') + '" title="Handel: Verträge und Anfragen' + (wait ? ', ' + wait + ' wartet auf Antwort' : '') + '">' + G.ui.svg('port', 17) + '<b>' + (ask ? '!' : g.deals.filter(function (d) { return d.a === h.id || d.b === h.id; }).length + (wait ? '…' : '')) + '</b><small>Verträge</small></button>';
     if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
   }
@@ -141,7 +141,7 @@
   }
   const FROM = { oel: 'Fabrik in einem Öl-Gebiet', stahl: 'Fabrik in einem Stahl-Gebiet', lux: 'Fabrik in einem Gold-Gebiet' };
   // what is made with it, as examples for the page: [name, type, class]
-  const MADE = { stahl: [['Panzer', 'tank']] };
+  const MADE = { stahl: G.WELT.tanks ? [['Panzer', 'tank']] : [] };
   const needOf = function (g, h, type, cls) { return g.matNeed(h, type === 'tank' ? G.WELT.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank') : g.ecoBase(h, type, cls), 'stahl'); };
   // the material a thing needs, for the build bar (src/07_ui.js): { k: good, n: how much, ok: is it in the store }. A plane that
   // stands ready needs only the oil for its flight
@@ -155,7 +155,7 @@
     const st = h.st || {}, fl = h.fl || {}, by = {}, rich = g.opts.infiniteGold;
     for (const u of h.units) if (u.type === UT.FACTORY && u.built) { const k = g.goodOf(u) || 'ware', e = by[k] || (by[k] = [0, 0]); e[0]++; e[1] += u.level; }
     const free = {}; for (const x of g.map.sites) if (g.owner[x.t] === h.id && !(g.siteLv[x.id] > 0)) free[x.good] = (free[x.good] | 0) + 1;
-    let s = '<p class="notes"><b>Öl</b> ist selten und du brauchst es laufend, sonst bleibt alles stehen. <b>Stahl</b> gibt es häufiger, er steckt in Panzern und in vielem, was Fabriken herstellen. Du bekommst sie von Fabriken in Gebieten, aus Verträgen oder vom Weltmarkt.</p>';
+    let s = '<p class="notes"><b>Öl</b> ist selten und du brauchst es laufend, sonst bleibt alles stehen. <b>Stahl</b> gibt es häufiger, er steckt in vielem, was Fabriken herstellen. Du bekommst sie von Fabriken in Gebieten, aus Verträgen oder vom Weltmarkt.</p>';
     s += '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen <small>aus: ohne Material kannst du nicht bauen</small></label>';
     for (const k of ['oel', 'stahl', 'lux', 'ware']) {
       const d = G.GOOD[k], stock = STOCK.indexOf(k) >= 0, n = by[k], x = '<small class="notes">' + (n ? n[0] + (n[0] === 1 ? ' Fabrik' : ' Fabriken') + ' mit ' + n[1] + ' Stufen' : k === 'ware' ? 'Keine Fabrik macht Güter' : 'Noch keine: ' + FROM[k]) + (free[k] ? ' · ' + free[k] + (free[k] === 1 ? ' freies Gebiet' : ' freie Gebiete') + ' in deinem Land' : '') + '</small>';
@@ -164,7 +164,7 @@
         const cap = g.storeOfGood(h, k), have = st[k] || 0, make = fl[k] || 0, use = k === 'oel' ? g.oilNeed(h).all : fl['u' + k] || 0, net = make - use, P = g.mkP[k], cost = function (r) { return Math.min(r * cap, cap - have) * P * g.buyAt(h); };
         const up = g.supOf(h, k), nd = k === 'oel' ? g.oilNeed(h) : null, run = nd ? nd.all : 0;
         const cell = function (n, v, why) { return '<span class="' + (why || '') + '"><b>' + fmt(v) + '</b>' + n + '</span>'; };
-        s += '<div class="gNeed">' + (nd ? cell('Land', nd.base) + cell('Schiffe', nd.ship) + cell('Flugzeuge', nd.air) + cell('Panzer', nd.tank) + cell('pro Flug', G.WELT.oilSortie, 'one') :
+        s += '<div class="gNeed">' + (nd ? cell('Land', nd.base) + cell('Schiffe', nd.ship) + cell('Flugzeuge', nd.air) + (G.WELT.tanks ? cell('Panzer', nd.tank) : '') + cell('pro Flug', G.WELT.oilSortie, 'one') :
           MADE[k].filter(function (e) { return e[1] === 'tank' || !G.isPlane(e[1]) || !g.planeWhy(h, e[1]); }).map(function (e) { const n = needOf(g, h, e[1], e[2]); return cell(e[0], n, have >= n - 1 ? 'yes' : 'no'); }).join('')) + '</div>' +
           (nd ? '<small class="notes">Verbrauch pro Minute. Schiffe im Hafen brauchen fast nichts. Ohne Öl bleiben Schiffe liegen und Flugzeuge am Boden.</small>' : '<small class="notes">So viel ' + d.name + ' steckt in einem Stück. Grün: dein Lager reicht dafür.</small>') +
           '<div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div>' +
@@ -259,7 +259,8 @@
   let moving = null;   // [field, kind, model, how many]: where to?
   function armee(g, h) {
     const T = G.WELT, tk = Math.round((h.tank || 0) * 10) / 10, room = g.tankRoom(h), c = g.ecoPrice(h, T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank'), 'stahl'), w = count(h, UT.WARSHIP)[0], rich = g.opts.infiniteGold;
-    let s = '<div class="wbox"><div class="whd">' + sv('troops') + 'Panzer: ' + G.modelName('panzer', tk >= 1 ? g.tankMk(h) : g.bestMk(h, 'tank')) + ' <small>' + tk + ' von ' + room + '</small></div><small class="notes">Fahren in jedem Angriff mit: weniger Verluste, schneller vorwärts. Auch bei der Abwehr. Ein Panzer reicht für ' + G.fmtTroops(T.tankPer) + ' Truppen. Brauchen Öl.</small><div class="wbtns">' +
+    let s = '';
+    if (T.tanks) s += '<div class="wbox"><div class="whd">' + sv('troops') + 'Panzer: ' + G.modelName('panzer', tk >= 1 ? g.tankMk(h) : g.bestMk(h, 'tank')) + ' <small>' + tk + ' von ' + room + '</small></div><small class="notes">Fahren in jedem Angriff mit: weniger Verluste, schneller vorwärts. Auch bei der Abwehr. Ein Panzer reicht für ' + G.fmtTroops(T.tankPer) + ' Truppen. Brauchen Öl.</small><div class="wbtns">' +
       [1, 5, 10].map(function (n) { return btn('tank:' + n, '+' + n + ' <small>' + fmt(c * n) + plusMat(g, h, n * T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank'), 'stahl') + '</small>', !h.cnt[UT.FACTORY] || tk + 1 > room || (!rich && h.gold < c)); }).join('') + '</div>' + (tk >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '') + (h.cnt[UT.FACTORY] ? '' : '<small class="notes">Dafür brauchst du eine Fabrik.</small>') + '</div>';
     { const ro = g.casRoom(h), n = h.cas || 0, k = g.casCost(h), why = g.lineLv(h, 'erdk') ? '' : 'Braucht Forschung: A-10 Warthog (Luft)';
       s += '<div class="wbox"><div class="whd">' + sv('bomber') + 'Erdkampfflugzeuge A-10 <small>' + Math.floor(n) + ' von ' + ro + '</small></div><small class="notes">' + (why || 'Kreisen von selbst über deinen Angriffen und treffen Gräben und Panzer. Flugabwehr und Kanonen holen sie herunter. Jede Flugplatzstufe hat Platz für ' + G.WAFFEN.cas.room + '.') + '</small>' + (why ? '' : '<div class="wbtns">' + [1, 4].map(function (m) { return btn('cas:' + m, '+' + m + ' <small>' + fmt(k * m) + '</small>', n + 1 > ro || (!rich && h.gold < k)); }).join('') + '</div>') + '</div>'; }

@@ -5,6 +5,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+
+## Rework: keine Panzer mehr, Flugzeuge fliegen 30 % weiter (30.12.2026, Szene 359)
+- Wunsch Blackout: Panzer sind ganz weg (`G.WELT.tanks` = false in `src/04d_welt.js`): nicht zu kaufen, keine Panzerwerke in Fabriken, Nationen kaufen keine (`tankRoom` 0), im Fenster «Armee», in der Leiste, bei «Güter» und «Handel» steht nichts mehr davon, die Tipps im Fenster «Krieg» nennen sie nicht mehr. Die Mechanik bleibt im Code hinter dem Schalter (Tests schalten sie kurz ein).
+- Reichweite aller Flugzeuge +30 %: `G.WELT.airR` 330 → 429 (Jäger, Bomber, Tarnflugzeuge, Träger, Aufklärer; alles rechnet über `airRange`).
+- U-Boote und Wasserstoffbomben: Das ging schon (Atom-U-Boot plus Forschung «Wasserstoffbombe», `subCan`). Neu ist ein Test dafür in `test/waffen.js`.
+- Tests: `welt.js`, `handel.js`, `waffen.js` angepasst.
 ## Rework: keine Forschung mehr für Panzer (30.12.2026, Szene 358)
 - Wunsch Blackout: Die Linie «Panzer» (Patton, M60, Abrams, Abrams X) ist aus dem Forschungsbaum unter «Land» entfernt (`NO_RES` in `src/04e_stufen.js`, Zeile im Baum in `src/07f_baum.js`). Panzer gibt es weiter (kaufen, Fabrik), alle sind das Modell vom Start (Sherman), Umrüsten fällt damit weg. Bei «Was hilft gegen Panzer» steht die Stufe Patton nicht mehr.
 - Test: `test/welt.js` prüft jetzt, dass es keine Panzer-Forschung gibt.
