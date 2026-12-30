@@ -10,6 +10,7 @@ Auftrag: `../plan-steam.md` und `../plan-12-3d-steam.md`. Zielbild: rechte Hälf
 | Bauteile in 3D, eine Funktion pro Teil mit `@teil('name')` | `tools/steam/teile/*.py`; ohne eigene Funktion gilt der einfache Körper in `_grund.py` |
 | Ein Gebäude ansehen | `node tools/steam/aufnahme.js factory 5 3 > x.json`, dann `BLAU=1 python3 tools/steam/bauen.py x.json x 4 24` → `x.blau.jpg` |
 | Liste aller Bilder, ganzes Paket | `tools/steam/liste.py`, `python3 tools/steam/alles.py [namen]` → `app/spiel/paket/` (überspringt Fertiges) |
+| Landschaft: Boden, Meer, Flüsse, Bäume, Grenzen, Nebel | `src/06z_steam_boden.js`, `tools/steam/boden.py`, `tools/steam/baeume.py`; Aufbau in `boden.md` |
 | Seite bauen | `python3 tools/build.py steam` → `app/spiel/steam.html` (nicht in Git) |
 | Bilder laden, Spielerfarbe einsetzen | `src/06z_steam.js` (`G.Steam`), eingehängt in `place` (`src/06p_rework.js`) |
 | Im Spiel ansehen | `node test/steambild.js <ordner> stadt,fabrik,hafen 2,6,16` |
