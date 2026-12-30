@@ -59,7 +59,7 @@
     'if(uK<.5){o=vec4(0,0,0,a*.46);return;}float l=.6*texture(uN,w+vec2(.006,.008)).r+.27*texture(uN,(w+vec2(.006,.008))*2.3+.3).r+.13*n;a=smoothstep(.6,.86,n)*.62;vec3 c=mix(vec3(.30,.34,.41),vec3(1.,.80,.58),clamp(.45+(n-l)*7.,0.,1.));o=vec4(c*a,a);}';
   const FS_POST = '#version 300 es\nprecision highp float;in vec2 v;out vec4 o;uniform sampler2D uI;uniform vec2 uS;uniform float uT,uM;' + NOISE +
     'void main(){vec2 d=v-.5;float as=uS.x/uS.y;float f=smoothstep(.30,.75,length(d*vec2(as*.62,1.)))*1.6;f=max(f,uM*3.2*smoothstep(.40,.06,v.x));vec3 c=textureLod(uI,v,f*.7).rgb;if(f>.2){c=.4*c;for(int i=0;i<4;i++){float a=float(i)*1.571+.7;c+=.15*textureLod(uI,v+vec2(cos(a),sin(a))*f*2.2/uS,f).rgb;}}' +
-    'vec3 b=.34*textureLod(uI,v,3.5).rgb+.33*textureLod(uI,v,5.).rgb+.33*textureLod(uI,v,6.3).rgb;c+=max(vec3(0),b-.36)*vec3(1.25,.9,.6)*.9;' +
+    'vec3 b=.34*textureLod(uI,v,3.5).rgb+.33*textureLod(uI,v,5.).rgb+.33*textureLod(uI,v,6.3).rgb;c+=max(vec3(0),b-.36)*vec3(1.25,.9,.6)*.9;c.g-=smoothstep(.4,.85,c.r)*smoothstep(.08,.35,c.g-c.b)*max(0.,c.g-.70*c.r);' +
     'float s=v.x*.8+v.y*.45-fract(uT*.021)*2.6+.6;c*=1.+.42*exp(-s*s*26.)*vec3(1.,.82,.6);' +
     'float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.84);c*=mix(vec3(.46,.70,.98),vec3(1.10,.98,.84),smoothstep(.04,.52,l));c*=.90;c=min(c*(1.+c*.35)/(1.+c*.62),1.);c=mix(c,c*c*(3.-2.*c),.42);' +
     'float vg=1.-.80*smoothstep(.28,.98,length(d*vec2(1.12,1.)));c*=vg;c*=mix(1.,mix(.26,1.,smoothstep(.02,.52,v.x)),uM);c*=mix(1.,.62,uM*smoothstep(.2,.0,v.y));c+=(h1(v*uS+fract(uT)*61.)-.5)*.022;o=vec4(c,1);}';
