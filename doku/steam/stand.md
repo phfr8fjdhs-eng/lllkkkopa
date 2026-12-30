@@ -13,6 +13,11 @@ Auftrag: `../plan-steam.md` und `../plan-12-3d-steam.md`. Zielbild: rechte Hälf
 | Seite bauen | `python3 tools/build.py steam` → `app/spiel/steam.html` (nicht in Git) |
 | Bilder laden, Spielerfarbe einsetzen | `src/06z_steam.js` (`G.Steam`), eingehängt in `place` (`src/06p_rework.js`) |
 | Im Spiel ansehen | `node test/steambild.js <ordner> stadt,fabrik,hafen 2,6,16` |
+| Titel, Menü, Ladebild, Endbild, Einstellungen «Steam-Grafik», Erfolge melden | `src/06z_steam_titel.js`; Bild dahinter `src/06z_steam_szene.js` (`G.Steam.Szene`) |
+| Look der ganzen Bedienung | `src/06z_steam_stil.css`, alles unter `html.steam`; setzt `tools/build.py` in die Seite |
+| Einstellungen für alle Module | `G.Steam.guete` (`low`, `medium`, `high`, `auto`), `G.Steam.fxStaerke` (0 bis 1.5), `G.Steam.wackeln` (0 bis 1); Änderung als Ereignis `steam:grafik` am Fenster; Adresse `?guete=low&fx=0.5&wackeln=0&titelbild=0` |
+| Programm für Steam | `app/steam-main.js`, `npm run steam` (`app/LIESMICH.md`, «Die Steam-Version») |
+| Test Titel und Bedienung | `node test/steamapp.js [ordner]` |
 
 Zoom: 16 Bildpunkte pro Kunstpixel ist ganz nah (Browser: 8). Ein Bild hat 4 Bildpunkte pro Bild-Einheit, das ist genau diese Nähe.
 

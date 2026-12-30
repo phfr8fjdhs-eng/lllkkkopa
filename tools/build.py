@@ -39,6 +39,7 @@ STEAM_PAGE = [
     "06z_steam_fx.js",
     "06z_steam_fahrt.js",
     "06z_steam_titel.js",
+    "06z_steam_szene.js",
 ]
 ECO_PAGE = ["07e_welt.js", "07f_baum.js", "07g_krieg.js", "07h_handel.js", "07i_invest.js"]
 PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE + ECO_PAGE + STEAM_PAGE
@@ -72,6 +73,8 @@ def page(name, files, head="", title=None, ctry=None, pre_js="", out=None):
     assert "</script" not in sim and "</script" not in js
     html = html.replace("/*__SIM__*/", sim).replace("/*__JS__*/", js).replace("/*__MAPS__*/", json.dumps(maps, ensure_ascii=False, separators=(",", ":")))
     out = out or root / "build" / name
+    if STEAM:                                                       # its look (src/06z_steam_stil.css) stands from the first picture on
+        html = html.replace('<html lang="de">', '<html lang="de" class="steam">', 1).replace("</head>", "<style>\n" + (root / "src" / "06z_steam_stil.css").read_text() + "</style>\n</head>", 1); assert 'class="steam"' in html
     if STEAM: html = html.replace("<head>", "<head>\n<script src=\"paket/paket.js\"></script>\n<script src=\"paket/boden.js\"></script>", 1); assert "paket/paket.js" in html; out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
     print("wrote", out, len(html.encode()), "bytes")
