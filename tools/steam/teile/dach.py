@@ -150,19 +150,21 @@ def flat(k, x, y, w, h, z, c, o=None):
     k.box(A, B, w, h, z0, z - tief, mw, .1)
     for q in ((A, B, w, t), (A, B + h - t, w, t), (A, B + t, t, h - 2 * t), (A + w - t, B + t, t, h - 2 * t)): k.box(*q, z - tief - .1, z, mr, .06)
     zz = z - tief + .02
-    if min(w, h) < 5 or own:
+    if min(w, h) < 5 or own and min(w, h) < 16:
         if min(w, h) >= 5:           # the owner's hatch: a plate with a frame, ribs and a round lid
             k.box(A + t + .5, B + t + .5, w - 2 * t - 1, h - 2 * t - 1, zz, zz + .3, mw, .08); r = min(w, h) * .2; k.dreh(x, y, [(r, zz), (r, zz + .75), (r * .85, zz + .95)], st.stahl(k), 24); k.dreh(x, y, [(r * .3, zz + .9), (r * .3, zz + 1.2)], st.dunkel(k), 12)
             for sx in (-1, 1): k.box(x + sx * w * .33 - .15, B + t + .7, .3, h - 2 * t - 1.4, zz + .25, zz + .5, mr, 0)
         return
-    kies = R.random() < .35; m = k.mat('kies', 0x807a6e, rough=1, var=.3, scale=.6, dirtk=.4, bump=1, bscale=5) if kies else k.mat('dachpappe', 0x55575a if R.random() < .5 or z < 6 else 0x6f7073, rough=.92, var=.2, scale=.3, dirtk=.5, dirt=0x3a3832); k.flach(P4(A + t, B + t, w - 2 * t, h - 2 * t), zz, m)
+    kies = R.random() < .35; m = k.mat('kies', 0x807a6e, rough=1, var=.3, scale=.6, dirtk=.4, bump=1, bscale=5) if kies else k.mat('dachpappe', 0x55575a if R.random() < .5 or z < 6 else 0x6f7073, rough=.92, var=.2, scale=.3, dirtk=.5, dirt=0x3a3832); 
+    if own: kies, m = False, mw
+    k.flach(P4(A + t, B + t, w - 2 * t, h - 2 * t), zz, m)
     if not kies:
-        n = int(w / 2.6); s = k.mat('naht', 0x46484b, rough=.8, var=.2)
+        n = int(w / 2.6); s = k.mat('naht', 0x46484b, rough=.8, var=.2) if not own else mr
         for i in range(1, n): X = A + t + (w - 2 * t) * i / n; k.box(X - .06, B + t, .12, h - 2 * t, zz, zz + .06, s, 0)
     if z - z0 > 4 and w * h > 120:   # things that stand on it, where nothing else will
-        lagen = [(A + w * u, B + h * v) for u in (.2, .5, .8) for v in (.26, .74)]; R.shuffle(lagen); n = 0
+        lagen = [(A + w * u, B + h * v) for u in ((.2, .5, .8) if w < 50 else [(i + .5) / int(w / 14) for i in range(int(w / 14))]) for v in (.26, .74)]; R.shuffle(lagen); n = 0
         for X, Y in lagen:
-            if n >= w * h / 70 or not frei(k, X, Y, 2.6): continue
+            if n >= w * h / (70 if not own else 210) or not frei(k, X, Y, 2.6): continue
             n += 1; q = R.random()
             if q < .42: klima(k, X, Y, zz, .9)
             elif q < .62: lueftung(k, X, Y, zz, .7)

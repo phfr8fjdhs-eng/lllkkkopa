@@ -77,13 +77,14 @@ def streue(k):
             x, y = R.uniform(-w + 26, w - 26), R.uniform(-h + 20, h - 20); n = 6 if s > 4 else 4; q = [b.pkt([(x + u * n * 2, y + v * 3.4)])[0] for u in (-1, -.5, 0, .5, 1) for v in (-1, 0, 1)]
             if all(b.leer(*p, 1.3) and b.art(*p) == 1 for p in q): autos(k, x, y, R, n); [b.fuss(P4(x - n * 2, y - 3.4, n * 4, 6.8), .5)]; break
     if kind == 'factory' and s >= 3 and not M.get('look'): trasse(k, s)
-    if kind in ('sam0', 'defense', 'gun', 'cloak'): spuren(k, M, R, s)
+    if kind in ('sam0', 'sam1', 'defense', 'gun', 'cloak'): spuren(k, M, R, s)
     ziel = dict(gun=2 + s * .5, site=4, cloak=6).get(kind, 5 + s * (3.4 if kind in ('factory', 'silo', 'port', 'airfield') else 1.7)); W = WAS[kind].split(); n = 0; platz = []
     for i in range(700):
         if n >= ziel: break
         x, y = R.uniform(-w + 8, w - 8), R.uniform(-h + 8, h - 8); name = W[(n + i // 60) % len(W)]; f, q = DINGE[name]; p = b.pkt([(x, y)])[0]; a = b.art(*p); d = min([math.dist(p, e) for e in platz] or [99]); t = near(b, p, q)
         if not b.leer(*p, q) or d < 9 or (name != 'busch' and (a == 0 if kind != 'silo' else False)) or (name == 'busch' and a in (1, 2)) or (not t and R.random() < .8 and name != 'busch'): continue
         if name == 'busch' and kind != 'silo' and a == 0 and R.random() < .5: continue
+        if a == 4 and name != 'busch' and kind in ('factory', 'port', 'airfield'): continue          # no scrap on a lawn
         n += 1; platz.append(p)
         if a in (0, 4) and name != 'busch': b.getrampelt(kreis(x, y, q + 1), .9)
         f(k, x, y, R); b.fuss(kreis(x, y, q * .6, 10), 1)

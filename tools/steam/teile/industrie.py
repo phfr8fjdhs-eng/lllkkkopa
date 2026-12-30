@@ -159,7 +159,8 @@ def solar(k, x, y, w, h, z):
     m = k.mat('solar', 0x14264a, rough=.16, metal=.5, var=.18, scale=.8, dirt=0x5a5a52, dirtk=.25); r = st.hellgrau(k); ny = max(1, round(h / 5)); nx = max(1, round(w / 3)); dy, dx = h / ny, w / nx; me = None; z0 = boden(k).unter(P4(x, y, w, h))[1]; z = max(z, z0)
     def eins():
         a, b_ = dx * .94, dy * .82; f = lambda u, v, e=0: (u * a, v * b_, .3 + v * 1.5 + e); k.mesh('panel', [f(0, 0), f(1, 0), f(1, 1), f(0, 1)], [(0, 1, 2, 3)], m)
-        for u0, u1, v0, v1 in ((0, .03, 0, 1), (.97, 1, 0, 1), (0, 1, 0, .03), (0, 1, .97, 1), (.49, .51, 0, 1), (0, 1, .32, .34), (0, 1, .65, .67)): k.mesh('steg', [f(u0, v0, .04), f(u1, v0, .04), f(u1, v1, .04), f(u0, v1, .04)], [(0, 1, 2, 3)], r)
+        V = [p for u0, u1, v0, v1 in ((0, .03, 0, 1), (.97, 1, 0, 1), (0, 1, 0, .03), (0, 1, .97, 1), (.49, .51, 0, 1), (0, 1, .32, .34), (0, 1, .65, .67)) for p in (f(u0, v0, .04), f(u1, v0, .04), f(u1, v1, .04), f(u0, v1, .04))]
+        k.mesh('steg', V, [tuple(range(o, o + 4)) for o in range(0, 28, 4)], r)
         k.box(.2, b_ * .8, .15, .15, 0, 1.5, r, 0); k.box(a - .3, b_ * .8, .15, .15, 0, 1.5, r, 0)
     for j in range(ny):
         for i in range(nx): st.vorlage(k, ('solar', round(dx, 2), round(dy, 2)), x + i * dx, y + j * dy, eins, 0, 1, z)
@@ -177,7 +178,7 @@ def grube(k, x, y, r, tiefe, c, stufen, eck=None):   # a pit: baked light and sh
 def hochofen(k, x, y, r):
     s = st.stahl(k); ro = k.mat('ofen', 0x5c3626, rough=.8, metal=.3, var=.35, scale=.5, dirt=0x1d1715, dirtk=.7); boden(k).fuss(kreis(x, y, r + 5, 24), 26); g = st.gelb(k); H = 26
     k.dreh(x, y, [(r + 4.5, 0), (r + 4.5, 5.4), (r + 4, 6), (r, 6.2)], st.beton(k, 0x6b5a50, 'ofensockel'), 40, False); k.dreh(x, y, [(r * .95, 4), (r, 9), (r * .8, 18), (r * .6, H), (r * .62, H + .8), (r * .42, H + .8), (r * .4, H - 3)], ro, 44, False)
-    k.dreh(x, y, [(r * .41, H - 1.6), (.01, H - 1.6)], k.mat('glutloch', 0xff6a1c, rough=1, dirtk=0, emit=2.2), 24)
+    k.dreh(x, y, [(r * .41, H - 1.6), (.01, H - 1.6)], k.mat('glutloch', 0xf0500e, rough=1, dirt=0x6b2008, dirtk=.4, emit=1.2), 24)
     for h, q in ((11, .97), (17, .84), (23, .68)): k.dreh(x, y, [(r * q, h), (r * q + 1.5, h), (r * q + 1.5, h + .2), (r * q, h + .2)], s, 36, False); gelaender(k, x, y, r * q + 1.45, h + .1, g, 24)
     k.rohr([(x + (r * 1.12) * math.cos(i * TAU / 36), y + (r * 1.12) * math.sin(i * TAU / 36), 8) for i in range(36)], .75, st.rostig(k), True)
     for i in range(10): a = i * TAU / 10; k.rohr([(x + r * 1.1 * math.cos(a), y + r * 1.1 * math.sin(a), 8), (x + r * .9 * math.cos(a), y + r * .9 * math.sin(a), 6.6)], .35, s); k.box(x + (r + 4) * math.cos(a) - .4, y + (r + 4) * math.sin(a) - .4, .8, .8, 6, 6.9, s, .05)
@@ -196,13 +197,13 @@ def gewaechshaus(k, x, y, w, h, c):
     for q, Z in ((0, 3.05), (.25, 4.15), (.5, 5.28), (.75, 4.15), (1, 3.05)): k.rohr([(x, y + h * q, Z), (x + w, y + h * q, Z)], .2 if q == .5 else .11, r)
     for i in range(n // 2): X = x + w * (i + .3) / (n // 2); k.mesh('klappe', [(X, y + h * .5, 5.35), (X + 2, y + h * .5, 5.35), (X + 2, y + h * .32, 5.1), (X, y + h * .32, 5.1)], [(0, 1, 2, 3)], r) if i % 2 else None
 def feld(k, x, y, w, h, c0, c1):      # rows of a crop
-    b = boden(k); b.flaeche(P4(x, y, w, h), 0x8b6842, 'erde'); R = k.R; n = int(h / 1.9); m = k.mat('halmfrucht', st.echt(c0), rough=1, var=.4, scale=.7, dirt=st.echt(c1), dirtk=.6, bump=1, bscale=3); v, f = [], []; q = int(w / .8)
+    b = boden(k); b.flaeche(P4(x, y, w, h), 0x8b6842, 'erde'); b.sperre(b.pkt([(x, y + h / 2), (x + w, y + h / 2)]), h + 2); R = k.R; n = int(h / 1.9); m = k.mat('halmfrucht', st.echt(c0), rough=1, var=.4, scale=.7, dirt=st.echt(c1), dirtk=.6, bump=1, bscale=3); v, f = [], []; q = int(w / .8)
     for j in range(n):
         Y = y + h * (j + .5) / n; o = len(v)
         for i in range(q + 1): X = x + .3 + (w - .6) * i / q; a = R.uniform(.5, .78); v += [(X, Y - a, 0), (X, Y + R.uniform(-.2, .2), R.uniform(.7, 1.25)), (X, Y + a, 0)]
         f += [(o + 3 * i + e, o + 3 * i + e + 1, o + 3 * i + e + 4, o + 3 * i + e + 3) for i in range(q) for e in (0, 1)]
     k.mesh('feld', v, f, m, smooth=True)
-def glut(k): return k.mat('glut', 0xff7a22, rough=.8, dirtk=.0, emit=3)
+def glut(k): return k.mat('glut', 0xf04a0c, rough=.8, dirt=0x6b2008, dirtk=.45, emit=1)
 def pier(k, x, y, w, h, wood):
     b = boden(k); b.fuss(P4(x, y, w, h), 3); 
     if wood:
@@ -237,6 +238,21 @@ def staende(k):                       # the apron's paint: a line in to every st
         for y in Y:
             f(x - 1.5, y - 5.2, 3, .6, G)
             if (x, y) and any(abs(q[0] - x) < .1 and q[1] == y for q in K): ecken(x, y, d / 2 - .5, 8, 1.8, .32)
+def panzerbahn(k, x, y, w, h):        # where tanks are tried out: churned soil, the tracks of many rounds
+    b = boden(k); R = random.Random(int(w * 7 + h)); b.flaeche(P4(x + 2, y + 2, w - 4, h - 4), 0x8a7048, 'erde'); b.sperre(b.pkt([(x, y + h / 2), (x + w, y + h / 2)]), h)
+    for i in range(9):
+        e = R.uniform(5, 15); a, c, p, q = x + w / 2 + R.uniform(-3, 3), y + h / 2 + R.uniform(-3, 3), w / 2 - e, h / 2 - e; f = R.uniform(.55, .95)
+        L = [(a + p * math.copysign(abs(math.cos(t * TAU / 40)) ** f, math.cos(t * TAU / 40)), c + q * math.copysign(abs(math.sin(t * TAU / 40)) ** f, math.sin(t * TAU / 40))) for t in range(41)]
+        for d in (-1.3, 1.3): b.pfad([(u + (d if u > a else -d) * abs(u - a) / p, v + (d if v > c else -d) * abs(v - c) / q) for u, v in L], .9, 0x4f3d28 if i % 3 else 0xa08a60, .8)
+    for i in range(7): t = R.uniform(0, 6.28); b.getrampelt(kreis(x + w * R.uniform(.15, .85), y + h * R.uniform(.12, .88), R.uniform(2, 5)), .8, 0x57442e)
+def ziergarten(k, x, y, w, h):        # the court of a workshop for fine things: paving, clipped hedges, trees round the fountain
+    from teile import natur
+    b = boden(k); b.flaeche(P4(x, y, w, h), 0xa89c80, 'beton', 4); b.sperre(b.pkt([(x, y + h / 2), (x + w, y + h / 2)]), h); cx, cy = x + w / 2, y + h / 2; p, q = max(6, w * .3), max(6, h * .3)
+    if min(w, h) < 24: return
+    for u in (-1, 1):
+        for v in (-1, 1):
+            X, Y = cx + u * p, cy + v * q; a, c = p * .5, q * .5; b.flaeche(P4(X - a, Y - c, 2 * a, 2 * c), 0x6f8a45, 'gras'); natur.setz(k, 'krone', X, Y, min(a, c) * .55, R=k.R)
+            for e in ((X - a, Y - c, X + a, Y - c), (X - a, Y + c, X + a, Y + c), (X - a, Y - c, X - a, Y + c), (X + a, Y - c, X + a, Y + c)): natur.hecke(k, *e, R=k.R)
 def skip(k, n):
     for i in range(1, n + 1): k.ohne.add(k.i + i)
 def lampe(k, x, y, h=7, ang=0): st.vorlage(k, ('lampe', h), x, y, lambda: (k.rohr([(0, 0, 0), (0, 0, h), (1.6, 0, h + .3)], .11, st.stahl(k)), k.box(1.3, -.3, 1.3, .6, h + .1, h + .4, st.hellgrau(k), .05), k.dreh(0, 0, [(.35, 0), (.3, .5)], st.beton(k), 10)), ang)
@@ -264,6 +280,7 @@ def sonder(k, art, a, c, z):
             if 'k === 0 ? c[1]' in s: v = [int(q) for q in r['v']]; feld(k, x, y, w, h, max(set(v), key=v.count), min(set(v))); return True
             if 'Math.floor(u + 300) % 6' in s: solar(k, x, y, w, h, zh or 3); return True
             if 'const q = Math.floor(v - hy)' in s: k.bei(0, 0, 0, lambda: satteldach(k, x + w / 2, y + h / 2, w, h, 10, 0x6f7a88, .2)); st_streifen(k, x, y, w, h); return True
+            if 'ty - th * 0.36' in s: panzerbahn(k, x, y, w, h); return True
             if '0x9a6a55' in s: satteldach(k, x + w / 2, y + h / 2, w, h, 9, 0x8a5c49, .2); return True
             if '0xe8742c' in s: brammen(k, x, y, w, h, haupt() == 0xe8742c or 0xe8742c in [int(v) for v in r['v']]); return True
             if '% 6 === 0 || Math.abs(v - y) < 0.7' in s: fa = [int(v) for v in r['v'] if int(v) in (0xc0392e, 0x7b3fa0, 0xf08a2c, 0xe7d9a8)]; gewaechshaus(k, x, y, w, h, fa[0] if fa else 0xc0392e); return True
@@ -276,6 +293,7 @@ def sonder(k, art, a, c, z):
         if zh is None: return False
         if f == 0x3a4157 and zh >= 3 and 2.4 <= h <= 3.1 and w > 5 and kind != 'gun': tor(k, x + w / 2, y, w, 6, h); return True
         if kind == 'factory' and f == 0xecbb3c and NAH(h, 2.4) and zh == 12: kranbahn(k, x, y, w); return True
+        if kind == 'factory' and f == 0xe2d7bd: ziergarten(k, x, y, w, h); return True
         if f == 0xff9a3c: k.box(x, y, w, h, 10, 13.2, glut(k), .1); k.box(x - .5, y - .5, w + 1, .4, 10, 13.7, st.stahl(k), 0); k.box(x - .5, y + h + .1, w + 1, .4, 10, 13.7, st.stahl(k), 0); return True
         if kind == 'airfield' and f == 0xecbb3c and NAH(w, 1) and h > 5 and zh == 0:
             if getattr(k, 'staende', None) is not k.rec: k.staende = k.rec; staende(k)
@@ -305,6 +323,7 @@ def sonder(k, art, a, c, z):
             if '0x8fa957' in s or '0xd8c08c' in s: mi.wallring(k); return True
             if '0xb7a47a' in s or '0xa9956c' in s: b.flaeche(kreis(x, y, r_), 0xa08c62, 'erde'); return True
             return False
+        if kind == 'factory' and f == 0xceb892 and zh == 2: b.flaeche(kreis(x, y, r_ + 1), 0x9c8258, 'erde'); b.sperre(b.pkt([(x, y)]), r_); return True
         if f == 0xdcdad3 and zh == 10: kuehlturm(k, x, y, r_ if r_ < 12 else 12.5); skip(k, 2); return True
         if kind == 'airfield' and zh == 22: mi.kontrollturm(k, x, y); skip(k, 2); return True
         if kind == 'silo' and f == 0x4c4c5a and r_ == 18: mi.startrampe(k, x, y); skip(k, 8); return True
