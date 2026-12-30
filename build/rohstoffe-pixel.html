@@ -18613,6 +18613,7 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
     win: function (t) { [60, 64, 67, 72, 76, 79, 84].forEach(function (m, i) { tone(sfxBus, 'triangle', hz(m), t + i * 0.11, i === 6 ? 1.2 : 0.3, 0.13); }); },
     lose: function (t) { [69, 65, 62, 57, 50].forEach(function (m, i) { tone(sfxBus, 'sawtooth', hz(m), t + i * 0.2, i === 4 ? 1.2 : 0.34, 0.07); }); }
   };
+  if (G.STEAM) A.kit = { SFX: SFX, tone: tone, noise: noise, bus: function () { return sfxBus; } };   // (src/06z_steam_fx.js)
   A.names = Object.keys(SFX);
   A.play = function (name, gap) {
     if (!ctx || !A.on.sfx || ctx.state !== 'running' || !SFX[name]) return;
@@ -26461,7 +26462,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     }
     return best;
   };
-  PW.zMax = function (K, dpr) { return (S.rework ? 8 : 4) * K / dpr; };   // («Rework»: its pictures have four points per art pixel, so twice as near)
+  PW.zMax = function (K, dpr) { return (S.rework ? G.STEAM ? 16 : 8 : 4) * K / dpr; };   // («Rework»: its pictures have four points per art pixel, so twice as near)
   // the zooms the camera may stand at, from the far stage up (13.12.2026, «zooming in and out is stuck»:
   // a click of the wheel is 30 %, a stage 100 %, so every second click did nothing and the next one
   // jumped; View.glideStep takes the next of these for each click)
@@ -26771,6 +26772,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   }
   // for the loading screen: the share of it that is there (1: nothing to load ahead)
   PW.stock = function (g) {
+    if (G.Steam && G.Steam.boden && !G.Steam.boden.bad) return 1;   // (no tiles there)
     if ((SPARK ? G.spar('n') : DEVF < 2) || !WK || !WK.length || typeof document === 'undefined') return 1;
     if (STOCK.g !== g) {
       STOCK.g = g; STOCK.list = stockList(g); STOCK.need = STOCK.list.filter(function (a) { return a[0] < 4; }).length; STOCK.i = STOCK.n = 0; STOCK.open.length = 0;
@@ -26785,7 +26787,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (!ws.length) return 1;
     if (ws.some(function (s) { return s.map !== g.map; })) mapMsgs(g.map, ws);
     ovWorker();
-    return ws.filter(function (s) { return s.warm; }).length / ws.length;
+    const own = G.Steam && G.Steam.boden ? G.Steam.boden.warm(g) : 1;
+    return Math.min(own, ws.filter(function (s) { return s.warm; }).length / ws.length);
   };
   function done(slot, m) {
     const job = slot.job;
@@ -26886,6 +26889,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   //    frayed by a fixed noise, a row of mixed pixels at the rim; never the cells' squares.
   let TVER = null, TW = 0, TH2 = 0;
   PW.mark = function (g, dirty, n) {
+    if (G.Steam && G.Steam.boden) G.Steam.boden.mark(g, dirty, n);
     const W = g.W, F = S.tile;
     if (!TVER || TW !== Math.ceil(W / F)) { TW = Math.ceil(W / F); TH2 = Math.ceil(g.H / F); TVER = new Uint32Array(TW * TH2); }
     for (let i = 0; i < n; i++) { const t = dirty[i], x = t % W, y = (t - x) / W; TVER[((y / F) | 0) * TW + ((x / F) | 0)]++; }
@@ -27818,6 +27822,7 @@ void main() {
   };
   // (orig: the river as it ran before a track's leg moved it square under the track, mask 4 and 5)
   PW.riverPx = function (g, ax, ay, orig) {
+    if (G.Steam && G.Steam.boden && G.Steam.boden.on) { const r = G.Steam.boden.river(g, ax, ay); if (r !== null) return r; }
     const K = PW.K(g), F = fieldsOf(0), tx = Math.floor(ax / K / F), ty = Math.floor(ay / K / F), t = CACHE.get(keyOf(0, tx, ty));
     if (t && t.maskA && t.aw) {
       const x = Math.floor(ax) - t.ax0, y = Math.floor(ay) - t.ay0;
@@ -28502,6 +28507,8 @@ void main() {
     }
     return true;
   };
+  // the Steam version draws its own landscape (src/06z_steam_boden.js): only what the buildings, roads and rails ask for
+  PW.rest = function (g) { if (GAME !== g) { PW.clear(); GAME = g; } FRAME++; OVN = 0; if (LIVE.f) liveFree(); PW.lastDrawn = []; };
   // Draws the landscape, the tint and the borders for the camera (z CSS pixels per tile, ox, oy
   // the screen position of tile 0).
   PW.draw = function (viewObj, ctx, g, z, ox, oy) {
@@ -29901,7 +29908,7 @@ void main() {
   R.stats = function () { return { made: made, kept: KEEP.size }; };
   R.pic = pic; R.ART = ART;
   // one picture at (x, y) (CSS pixels), len long, turned by a, on a context scaled by dpr
-  let SQ = 1;   // a picture shortened along its axis (R.weapon)
+  let SQ = 1; R.sq = 1;   // a picture shortened along its axis (R.weapon)
   function put(ctx, img, scale, x, y, a, dpr) {
     const c = Math.cos(a) * scale * dpr, s = Math.sin(a) * scale * dpr;
     ctx.setTransform(c * SQ, s * SQ, -s, c, x * dpr, y * dpr);
@@ -29948,7 +29955,7 @@ void main() {
     SOFT.flame = cv;
   }
   function soft(ctx, name, x, y, r, al) {
-    if (al <= 0.01 || r <= 0.2) return;
+    if (al <= 0.01 || r <= 0.2 || R.mute) return;   // (mute: the Steam version has them on the graphics card, src/06z_steam_fx.js)
     if (!SOFT.glow) soften();   // (26.12.2026: an A-10 before the first blast found nothing here, and the frame broke off)
     ctx.globalAlpha = al > 1 ? 1 : al; ctx.drawImage(SOFT[name], x - r, y - r, 2 * r, 2 * r);
   }
@@ -29997,7 +30004,7 @@ void main() {
       const dt = within(now - s.t, 0, 100); s.t = now; s.v = want > s.v ? Math.min(1, s.v + dt / 1000) : Math.max(0, s.v - dt / 2200); up = s.v;
       if (near && up > 0.02 && up < 0.98) { const q = Math.sin(Math.PI * up); soft(ctx, 'foam', x, y, L * (0.5 + 0.25 * up), 0.75 * q); for (let i = 0; i < 7; i++) soft(ctx, 'white' + i % 3, x + Math.cos(a) * L * (rnd(u.id, i) - 0.5) * 0.9 + (rnd(i, 3) - 0.5) * L * 0.16, y + Math.sin(a) * L * (rnd(u.id, i) - 0.5) * 0.9, L * 0.07 * (1 + rnd(i, now >> 7)), 0.5 * q); }
     }
-    if (L > 13 && up > 0.1) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * D * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
+    if (L > 13 && up > 0.1 && !(G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.draws)) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * D * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
     const p = u.owner;
     if (up < 1) { ctx.globalAlpha = D * 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = D * (0.3 + 0.7 * up); }
     else { ctx.globalAlpha = 0.3 * D; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = D; }
@@ -30025,7 +30032,7 @@ void main() {
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = 0.3; show(ctx, look(u.type, u.mk), u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
     // thin vapour behind the engines, high up, along the way it came; a jet's burner at the start
-    if (h > 0.7 && L > 13) {
+    const vap = G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.vapour(g, u, fl, L, h, kind, z, now, ctx.globalAlpha); if (h > 0.7 && L > 13 && !vap) {
       ctx.lineCap = 'round'; const tl = L * (kind === 'fighter' ? 1.6 : 2.4) / z, sp = kind === 'cargo' ? 0.24 : kind === 'bomber' ? 0.1 : 0.04, n = 6, b0 = 0.42 * L / z; let ax = 0, ay = 0, nx = 0, ny = 0;
       ctx.strokeStyle = '#f4f8fb';
       for (let i = 0; i <= n; i++) {
@@ -30035,7 +30042,7 @@ void main() {
       }
       ctx.lineCap = 'butt';
     }
-    if ((kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
+    if (!vap && (kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
     if (fl.dog) dogfight(ctx, fl, x, y, L, z, zz, dpr, now);
     ctx.globalAlpha = 1; show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs (below)
@@ -30092,6 +30099,7 @@ void main() {
     ctx.globalAlpha = 1;
   };
   function bomb(ctx, x, y, c, s, l, dark) {
+    if (G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.bomb(ctx, arguments)) return;
     const w = l * 0.17, P = function (u, v) { ctx.lineTo(x + c * u * l - s * v * w, y + s * u * l + c * v * w); };
     ctx.fillStyle = dark ? '#10141c' : '#3d4636'; ctx.beginPath(); P(0.5, 0); P(0.3, 1); P(-0.15, 1); P(-0.36, 0.4); P(-0.5, 1.5); P(-0.5, -1.5); P(-0.36, -0.4); P(-0.15, -1); P(0.3, -1); ctx.closePath(); ctx.fill();
     if (dark || l < 5) return; ctx.fillStyle = '#7d8a68'; ctx.beginPath(); P(0.4, -0.3); P(0.28, -0.8); P(-0.15, -0.8); P(-0.15, -0.2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e2b93b'; ctx.beginPath(); P(0.26, 1); P(0.18, 1); P(0.18, -1); P(0.26, -1); ctx.closePath(); ctx.fill();
@@ -30127,6 +30135,7 @@ void main() {
   };
   R.FALL = FALL + HIT + 1.3; R.HIT = HIT;
   function flame(ctx, x, y, a, l, w, now, dpr) {
+    if (G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.jet(x, y, a, l, w, now)) return;   // (the Steam version: on the graphics card)
     const f = 0.82 + 0.18 * Math.sin(now * 0.061) + 0.1 * Math.sin(now * 0.173), c = Math.cos(a), s = Math.sin(a), kx = l * f / 94 * dpr, ky = w * 2 / 32 * dpr;
     ctx.globalAlpha = 1; ctx.setTransform(c * kx, s * kx, -s * ky, c * ky, x * dpr, y * dpr); ctx.drawImage(SOFT.flame, -94, -16); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -30284,7 +30293,7 @@ void main() {
     for (let i = 1; i <= 14; i++) { const q = e - i * 0.05; at(Math.max(0.06, q), HM); if (e <= 0.06) break; ctx.globalAlpha = 0.62 * (1 - i / 15); ctx.lineWidth = Math.max(0.8, L * 0.12 * (1 + i * 0.13)); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(HM.x, HM.y); ctx.stroke(); X = HM.x; Y = HM.y; if (q <= 0.06) break; }
     ctx.globalAlpha = 1; at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || h, b = e < 0.06 ? 0 : 1;
     if (b) { soft(ctx, 'glow', hx - Math.cos(a) * L * 0.5, hy - Math.sin(a) * L * 0.5, L * 0.7, 0.6); flame(ctx, hx - Math.cos(a) * L * 0.45, hy - Math.sin(a) * L * 0.45, a, L * 0.9, L * 0.14, now, dpr); }
-    ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr);
+    ctx.globalAlpha = 1; R.arm = 'luft'; show(ctx, 'samm', p, hx, hy, L, a, dpr); R.arm = null;
   };
   const HM = { x: 0, y: 0 };
   // The smoke behind a rocket: one tapered ribbon through the points P (x, y, ... n of them, the oldest first), wide and
@@ -30301,7 +30310,7 @@ void main() {
     soften(); if (sq === undefined) sq = 1;
     const w = WP[type] || WP[UT.CRUISE], L = Math.max(w.m, w.l * zz) * up; ctx.imageSmoothingEnabled = true;
     if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5 * sq, by = y - Math.sin(a) * L * 0.5 * sq; soft(ctx, 'glow', bx, by, L * 0.45 * burn, 0.5 * burn); flame(ctx, bx, by, a, L * (0.3 + 0.6 * burn) * (0.4 + 0.6 * sq), L * 0.12 * (0.6 + 0.6 * burn), now, dpr); }
-    ctx.globalAlpha = 1; SQ = sq; stamp(ctx, w.k, p, x, y, L, a, dpr); SQ = 1;
+    ctx.globalAlpha = 1; R.sq = SQ = sq; R.arm = type; stamp(ctx, w.k, p, x, y, L, a, dpr); R.arm = null; R.sq = SQ = 1;
     return L;
   };
   // a missile at one target, w as in G.Flug.shotAt; how it hits: 1 a ship at the waterline: a sheet of water on the side it came
@@ -30311,7 +30320,7 @@ void main() {
   R.shot = function (ctx, w, p, x, y, a, zz, up, dpr, now, burn) {
     soften(); const q = SH[w] || SH[4], L = Math.max(q[2], q[1] * zz) * up; ctx.imageSmoothingEnabled = true;
     if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5, by = y - Math.sin(a) * L * 0.5; soft(ctx, 'glow', bx, by, L * 0.5 * burn, 0.45); flame(ctx, bx, by, a, L * (0.2 + 0.65 * burn), L * 0.13 * (0.6 + 0.5 * burn), now, dpr); }
-    ctx.globalAlpha = 1; stamp(ctx, q[0], p, x, y, L, a, dpr);
+    ctx.globalAlpha = 1; R.arm = w === 4 ? 'see' : null; stamp(ctx, q[0], p, x, y, L, a, dpr); R.arm = null;
   };
   R.strike = function (ctx, w, x, y, r, t, seed, a) {
     soften(); ctx.imageSmoothingEnabled = true; const sp = r > 9 ? 10 : 0, c = Math.cos(a), s = Math.sin(a);
@@ -30398,13 +30407,14 @@ void main() {
     if (t < 0.9) for (let i = 0; i < 4; i++) soft(ctx, 'white' + i % 3, x + (i - 1.5) * L * 0.35 * (1 + t), y - L * 0.3 * t, L * (0.4 + 0.8 * t), 0.6 * (1 - t / 0.9));
     const n = 16; at(e, HM); let px = HM.x, py = HM.y; const hx = px, hy = py; ctx.strokeStyle = '#eef2f5'; ctx.lineCap = 'butt';
     for (let i = 1; i <= n; i++) { at(e * (1 - i / n), HM); ctx.globalAlpha = 0.7 * fade * (1 - 0.65 * i / n); ctx.lineWidth = Math.max(1, L * (small ? 0.1 : 0.17) * (1 + 0.8 * i / n + old)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(HM.x, HM.y); ctx.stroke(); px = HM.x; py = HM.y; }
-    if (k < 1) { at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || 0; soft(ctx, 'glow', hx, hy, L * 0.8, 0.7); flame(ctx, hx - Math.cos(a) * L * 0.4, hy - Math.sin(a) * L * 0.4, a, L * 0.9, L * 0.16, now, dpr); ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr); }
+    if (k < 1) { at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || 0; soft(ctx, 'glow', hx, hy, L * 0.8, 0.7); flame(ctx, hx - Math.cos(a) * L * 0.4, hy - Math.sin(a) * L * 0.4, a, L * 0.9, L * 0.16, now, dpr); ctx.globalAlpha = 1; R.arm = kind; show(ctx, 'samm', p, hx, hy, L, a, dpr); R.arm = null; }
     else if (old < 0.6) blast(ctx, X, Y, within(L * (hit ? 0.7 : 0.4), 2.5, 20), old / 0.6, seed, hit && L > 10 ? 6 : 0, false);
     ctx.globalAlpha = 1;
   };
   // ---------------------------------------------------------------- blasts
   // k 0..1; r: how far the fire reaches (screen pixels); o: { smoke, sparks, sea, seed }
   function blast(ctx, x, y, r, k, seed, sparks, sea) {
+    if (R.mute) return;
     soften(); ctx.imageSmoothingEnabled = true;
     if (r < 3.2) { const f = 1 - k; if (k < 0.35) soft(ctx, 'glow', x, y, r * 1.8, 0.9 * (1 - k / 0.35)); soft(ctx, 'grey0', x, y - r * k, r * (0.8 + k), 0.45 * f); ctx.globalAlpha = 1; return; }
     const e = 1 - Math.pow(1 - k, 2.4), S = 6;
@@ -31368,7 +31378,7 @@ G.OBEN_FNS.push(function () {
     }
     // the beach: sand where no quay is, parasols on it
     const sea = (x, y) => { let k = 0; for (let j = -24; j <= 24; j += 8) for (let i = -24; i <= 24; i += 8) if (wet(x + i, y + j)) k++; return k > 13; };   // (no beach on a river: of 49 places round it)
-    if (T === 2) return; const sand = P.tint(K.sand, 0.12), dk = P.tint(K.sandD, 0.12); let m = 0;
+    if (T === 2 || G.STEAM) return; const sand = P.tint(K.sand, 0.12), dk = P.tint(K.sandD, 0.12); let m = 0;
     for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
       const i = (P.cy + y) * w + P.cx + x; if (x * x + y * y > (R - 4) * (R - 4) || wet(x, y) || P.occ[i] || P.Z[i] > 0) continue; const e = 5 * noise(x * 0.06 + 50, y * 0.06 + 50, seed + 41) + 1.5; let near = false; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (wet(x + Math.round(a * e), y + Math.round(b * e))) near = true; if (!near || !(wet(x + 26, y) || wet(x - 26, y) || wet(x, y + 26) || wet(x, y - 26)) || !sea(x, y)) continue;
       P.C[i] = hash(x, y, 44) < 0.12 ? dk : sand; P.A[i] = 255; if (m < 12 && hash(x, y, 45) < 0.008 && !wet(x + 3, y) && !wet(x, y + 3)) { m++; P.disc(x, y, 2.1, (dx, dy) => (Math.atan2(dy, dx) * 1.9 + 9 | 0) % 2 ? K.white : [0xd8412f, 0x3e8fc4, 0xe8b83a][m % 3], 3); }
@@ -31382,6 +31392,7 @@ G.OBEN_FNS.push(function () {
   // how far the clearing goes) larger ones in the forest's colour, over its cut edge. inside(x, y): may one stand there
   const CLR = (x, y, seed) => 7 + 13 * noise(x * 0.05 + 30, y * 0.05 + 30, seed + 6);
   function grow(P, land, T, seed, inside, thin, D) {
+    if (G.STEAM) return;
     const wood = woodIn(land), wet = wetIn(land), st = 6; treesOf(P, land);
     for (let j = -Math.ceil(P.cy / st); j <= P.cy / st; j++) for (let i = -Math.ceil(P.cx / st); i <= P.cx / st; i++) {
       const h = hash(i, j, seed + 3), x = (i + (hash(i, j, seed + 1) - 0.5) * 0.9 + (j & 1) * 0.5) * st, y = (j + (hash(i, j, seed + 2) - 0.5) * 0.9) * st; if (!inside(x, y) || wet(x, y)) continue;
@@ -31402,7 +31413,8 @@ G.OBEN_FNS.push(function () {
   function yards(P, D, seed, gr, wet) { const w = P.w; for (let i = 0; i < D.length; i++) { const d = D[i]; if (d <= 0 || d > 16 || P.C[i] >= 0) continue; const X = i % w - P.cx, Y = Math.floor(i / w) - P.cy, k = 1 - d / (5 + 11 * noise(X * 0.09 + 40, Y * 0.09 + 40, seed + 4)); if (k <= 0 || wet(X, Y)) continue; P.C[i] = gr[noise(X * 0.07 + 40, Y * 0.07 + 40, 12) > 0.6 ? 1 : 0]; P.A[i] = Math.round(180 * Math.min(1, k * 1.6)); } }
   // the clearing in the forest: the bare ground as far as CLR, in the open land's colour
   function clearing(P, land, D, seed, g0, g1, inside) {
-    if (!land.wood) return; const wood = woodIn(land), wet = wetIn(land), w = P.w;
+    if (!land.wood || G.STEAM) return;   // (the Steam version: src/06z_steam_boden.js clears its own forest and grows its own trees)
+    const wood = woodIn(land), wet = wetIn(land), w = P.w;
     for (let y = 1; y < P.h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (D[i] <= 0 || D[i] > 21) continue; const X = x - P.cx, Y = y - P.cy; if (!wood(X, Y) || wet(X, Y) || !inside(X, Y)) continue; const e = CLR(X, Y, seed) - D[i] + (hash(X >> 1, Y >> 1, 12) - 0.5) * 2; if (e <= 0) continue; if (P.C[i] < 0) P.C[i] = noise(X * 0.08 + 20, Y * 0.08 + 20, 14) > 0.55 ? g0 : g1; P.A[i] = Math.max(P.A[i] === 255 ? 0 : P.A[i], e < 2 ? 190 : 250); }
   }
   const G0 = [[K.grass, K.grassD, K.grassL], [K.sand, K.sandD, K.sandL], [K.snow, K.snowD, K.snowL]];
@@ -31466,11 +31478,11 @@ G.OBEN_FNS.push(function () {
       const a = Math.floor(r() * 4) * Math.PI / 2 + (r() - 0.5) * 0.5; if (!P.free(x, y, 17, 10, a, 1)) continue; P.take(x, y, 17, 10, a); P.at(x, y, a, () => bit(P, L[Math.floor(r() * L.length)], r)); n++;
     }
     if (n) D = farOf(P, wet);
-    // worn ground round all of it, thinner outwards, in uneven tongues
+    // worn ground round all of it, thinner outwards, in uneven tongues (the Steam version's own ground is worn there)
     const soil = T === 2 ? 0xd4dce8 : T === 1 ? 0xd2b27a : 0xa3966a, c0 = P.tint(soil, 0.55), c1 = P.tint(soil, 0.78);
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, d = D[i]; if (P.C[i] >= 0 || d >= W || d <= 0) continue; const X = x - P.cx, Y = y - P.cy; if (wet(X, Y)) continue; const k = 1 - d / (W * (0.35 + 0.85 * noise(X * 0.09 + 70, Y * 0.09 + 70, seed + 9))); if (k <= 0) continue; P.C[i] = hash(X, Y, 8) < 0.06 ? c0 : k > 0.55 ? c0 : c1; P.A[i] = Math.round(215 * Math.min(1, k * 1.5)); }
+    for (let y = 1; y < h - 1 && !G.STEAM; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, d = D[i]; if (P.C[i] >= 0 || d >= W || d <= 0) continue; const X = x - P.cx, Y = y - P.cy; if (wet(X, Y)) continue; const k = 1 - d / (W * (0.35 + 0.85 * noise(X * 0.09 + 70, Y * 0.09 + 70, seed + 9))); if (k <= 0) continue; P.C[i] = hash(X, Y, 8) < 0.06 ? c0 : k > 0.55 ? c0 : c1; P.A[i] = Math.round(215 * Math.min(1, k * 1.5)); }
 const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y); return X > 4 && Y > 4 && X < w - 9 && Y < h - 9; };
-    if (kind === 'port' && land.wet) { if (T !== 2) shore(P, D, seed, wet, T); roads(P, seed, wet, P.stage); }
+    if (kind === 'port' && land.wet) { if (T !== 2 && !G.STEAM) shore(P, D, seed, wet, T); roads(P, seed, wet, P.stage); }
     if (FENCED[kind]) fence(P, D, wet);
     clearing(P, land, D, seed, P.tint(G0[T][0], 0.8), c0, at); grow(P, land, T, seed, (x, y) => at(x, y) && D[Math.round(P.cy + y) * w + Math.round(P.cx + x)] > 2.6, 1, D);
   }
@@ -31577,7 +31589,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
   // ---------------------------------------------------------------- port and naval base (the sea at +y)
   PL.port = function (P, s, M, o) {
     const hw = P.W2 - 4, far = Math.min(P.D - 4, o.reach || 999), q = 10, top = -P.U + 6;   // q: the edge of the quay
-    const shoal = (x0, y0, x1, y1) => { P.rect(x0 - 5, y0, x1 - x0 + 10, y1 - y0 + 5, (u, v) => { const d = Math.max(x0 - u, u - x1, v - y1); return o.wet || d > 0 ? -1 : 0x5fa8b8; }, 0, { under: true }); };
+    const shoal = (x0, y0, x1, y1) => { P.rect(x0 - 5, y0, x1 - x0 + 10, y1 - y0 + 5, (u, v) => { const d = Math.max(x0 - u, u - x1, v - y1); return o.wet || d > 0 || G.STEAM ? -1 : 0x5fa8b8; }, 0, { under: true }); };
     // the coast is seldom straight at the quay: the harbour's basin is dredged where land or beach lies before it
     // (o.wet: the water round it in art pixels, world's way up), with walls where it cuts into the land
     if (o.wet) {
@@ -31585,7 +31597,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
       const land = (a, b) => { const X = Math.floor(P.mx * (c * a - sn * b) / O.SP) + w.R, Y = Math.floor(P.my * (sn * a + c * b) / O.SP) + w.R; return X < 0 || Y < 0 || X >= n || Y >= n ? false : !w.m[Y * n + X]; };
       const near = (a, b) => { for (let j = -16; j <= 16; j += 8) for (let i = -16; i <= 16; i += 8) if (land(a + i, b + j)) return true; return false; };
       const edge = (a, b) => s ? Math.min(bx - Math.abs(a), by - b) : Math.min(bx - Math.abs(a), by - b) - 5 * noise(a * 0.12 + 7, b * 0.12, 5);
-      P.rect(-bx, e0, 2 * bx, by - e0, (u, v) => { const d = edge(u, v); if (d < 0 || !near(u, v)) return -1; if (d < 3 && land(u, v)) return s ? 0xe2e1da : 0xe9f3f2; return (Math.floor(u / 2) * 7 + Math.floor(v / 2) * 13) % 97 === 0 ? 0x86c5d0 : 0x5fa8b8; }, 0, { under: true });
+      P.rect(-bx, e0, 2 * bx, by - e0, (u, v) => { const d = edge(u, v); if (d < 0 || !near(u, v)) return -1; if (d < 3 && land(u, v)) return s ? 0xe2e1da : G.STEAM ? -1 : 0xe9f3f2; if (G.STEAM) return -1; return (Math.floor(u / 2) * 7 + Math.floor(v / 2) * 13) % 97 === 0 ? 0x86c5d0 : 0x5fa8b8; }, 0, { under: true });
     }
     const pier = (x, w, y1, wood) => { if (wood) { P.rect(x - w / 2, q - 4, w, y1 - q + 4, (u, v) => Math.floor(v) % 3 === 0 ? K.woodD : K.wood, 2.5); for (let y = q + 6; y < y1; y += 9) for (const sd of [-1, 1]) P.rect(x + sd * w / 2 - 1, y, 2, 2, K.woodD, 3.5); } else { P.rect(x - w / 2, q - 2, w, y1 - q + 2, (u, v) => Math.floor(v - q) % 14 === 13 ? K.conc2 : Math.abs(u - x) > w / 2 - 1.5 ? 0xe2e1da : K.conc, 3); for (let y = q + 6; y < y1; y += 11) for (const sd of [-1, 1]) P.rect(x + sd * (w / 2 - 1) - 0.8, y, 1.6, 1.6, K.yel, 4); } };
     M.ships = [];
@@ -32240,6 +32252,7 @@ G.OBEN_FNS[1]();
   // a picture on the screen: its middle at (x, y), one picture pixel U CSS pixels; on whole device pixels, but
   // while the zoom glides (W.free) exactly where it is, or it would shake against the ground
   function blit(ctx, e, x, y, U, dpr) {
+    if (e.ox !== undefined) { ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x + e.ox * U, y + e.oy * U, e.w * U, e.h * U); return; }   // (Steam version: cut to what is on it)
     const w = e.w * U, h = e.h * U, s = w * dpr / e.cv.width;
     ctx.imageSmoothingEnabled = !(s > 0.98 && Math.abs(s - Math.round(s)) < 0.02);
     if (W.free) { ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x - w / 2, y - h / 2, w, h); return; }
@@ -32248,9 +32261,9 @@ G.OBEN_FNS[1]();
 
   // one that moves: exactly where it is, and turned by what its direction leaves (a picture stands for 7.5°; without
   // this a ship on a bend went round in jerks and trembled between the pixels)
-  function blitTo(ctx, e, x, y, U, dpr, a) {
+  function blitTo(ctx, e, x, y, U, dpr, a, sq) {   // (sq: shortened along its axis, a rocket still standing on its tail)
     const c = Math.cos(a - (e.a || 0)) * dpr, s = Math.sin(a - (e.a || 0)) * dpr, w = e.w * U, h = e.h * U;
-    ctx.imageSmoothingEnabled = true; ctx.setTransform(c, s, -s, c, x * dpr, y * dpr); ctx.drawImage(e.cv, -w / 2, -h / 2, w, h); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.setTransform(c, s, -s, c, x * dpr, y * dpr); if (sq < 1) { const q = e.a || 0; ctx.rotate(q); ctx.scale(sq, 1); ctx.rotate(-q); } ctx.drawImage(e.cv, e.ox === undefined ? -w / 2 : e.ox * U, e.oy === undefined ? -h / 2 : e.oy * U, w, h); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   // ---------------------------------------------------------------- places: painted in workers
@@ -32271,7 +32284,7 @@ G.OBEN_FNS[1]();
     if (WK) return WK;
     WK = [];
     try {
-      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: [] };\n(' + G.OBEN_FNS[0].toString() + ')();\n(' + G.OBEN_FNS[1].toString() + ')();\n(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
+      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: []' + (G.STEAM ? ', STEAM: true' : '') + ' };\n(' + G.OBEN_FNS[0].toString() + ')();\n(' + G.OBEN_FNS[1].toString() + ')();\n(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
       const n = (navigator.hardwareConcurrency || 2) >= 8 ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, n: 0 };
@@ -32296,6 +32309,7 @@ G.OBEN_FNS[1]();
   // the ways of a town's cars get their lengths once
   function ready(M) { for (const c of (M.cars || []).concat(M.main || [])) { const q = c.way || c.loop, l = [0]; for (let i = 2; i < q.length; i += 2) l.push(l[l.length - 1] + Math.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1])); c.q = q; c.l = l; c.len = l[l.length - 1]; } return M; }
   function place(kind, s, o, ok, p, lv) {
+    if (G.Steam) { const q = G.Steam.place(kind, s, o, p, lv, ready); if (q !== undefined) return q; }   // (the Steam version: rendered in 3D, src/06z_steam.js)
     const still = lv >= 2, base = kind + s + '/' + ok + (still ? 's' : ''), key = base + '/' + lv + '/' + (G.PIX_STYLE.fill ? 'F' : '') + ownKey(p), e = KEEP.get(key);
     if (e) return touch(key, e);
     if (!OPEN.has(key) && !ASK.has(key) && !BAD.has(key)) ASK.set(key, { key: key, base: base, kind: kind, s: s, o: o, still: still, f: 1 << lv, rgb: p ? [p.r, p.g, p.b] : null, fill: p && G.PIX_STYLE.fill ? G.PIX_STYLE.fillNear : 0 });
@@ -32304,7 +32318,8 @@ G.OBEN_FNS[1]();
 
   // ---------------------------------------------------------------- small pictures: painted on the page
   // name: a ship or plane (O.UNITS) or a small thing (O.SMALL); dir of n; null: not now
-  function sprite(name, dir, n, p, lv, arg, flat) {
+  function sprite(name, dir, n, p, lv, arg, flat, d) {
+    if (G.Steam) { const q = G.Steam.unit(name, dir / n * TAU, p, d || (lv < 0 ? 2.7 : 1.35 / (1 << lv)), arg); if (q) return q; if (!O.UNITS[name] && G.Steam.unitLen(name)) return null; }   // (the Steam version: rendered in 3D, src/06z_steam_einheiten.js)
     const key = name + ':' + dir + ':' + (arg === undefined ? '' : arg) + ':' + lv + ':' + ownKey(p), e = KEEP.get(key);
     if (e) return touch(key, e);
     if (spent > BUDGET) {   // the direction beside it, if that is there
@@ -32319,23 +32334,23 @@ G.OBEN_FNS[1]();
   function shadeOf(e) {
     if (e.sh) return e.sh;
     const cv = document.createElement('canvas'); cv.width = e.cv.width; cv.height = e.cv.height; const c = cv.getContext('2d'); c.drawImage(e.cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#1c183e'; c.fillRect(0, 0, cv.width, cv.height);
-    return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a });
+    return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a, ox: e.ox, oy: e.oy });
   }
   const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1, cas: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
   let OIL = false;   // the merchant that is just being drawn has oil aboard: a tanker
   let GAME = null, MK = 0;   // the model of the warship that is just being drawn (u.mk), 0: the common picture
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
-    if (OIL) kind = 'tank' + kind[5]; const l = O.UNITS[kind]; if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
+    if (G.Steam && G.Steam.arm) { kind = G.Steam.arm(kind); if (!(Math.abs(a) < 1e6)) a = 0; } if (OIL) kind = 'tank' + kind[5]; const l = O.UNITS[kind] || G.Steam && G.Steam.unitLen(kind); if (!l) return false; if (sh !== 1 && MK && kind.length === 4) kind = O.model(kind, MK);
     if (sh === 1) return true;   // on the water: in the picture
-    const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeOf(U * dpr), undefined, !!FLY[kind]);
+    const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeOf(U * dpr), undefined, !!FLY[kind], U * dpr);
     if (!e) return false;
-    blitTo(ctx, sh ? shadeOf(e) : e, x, y, U, dpr, a);
+    blitTo(ctx, sh ? shadeOf(e) : e, x, y, U, dpr, a, e.steam ? R.sq : 1);
     return true;
   }
   // the picture of a model for the windows (nose up), w pixels wide: an <img>; '' where there is none
   const ART = { jaeger: 'fighter', bomber: 'bomber', tarnb: 'stealth' }, HULL = { zerst: 'war0', schlacht: 'war1', uboot: 'war2', traeger: 'war3', wtower: 'war4' }, PIC = new Map();
   W.pic = function (line, mk, p, w) {
-    const ship = HULL[line], k = ship ? O.model(ship, mk) : (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
+    const ship = HULL[line], k = ship ? O.model(ship, mk) : (ART[line] || '') + mk; if (!O.UNITS[k]) return ''; const st = G.Steam && G.Steam.unitPic(k, p, w); if (st) return st;
     const id = k + ownKey(p); let u = PIC.get(id);
     if (!u) {
       const q = O.unit(k, ship ? -Math.PI / 5 : -Math.PI / 2, !ship), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ship ? Math.round(O.UNITS[k] * 0.92) : ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
@@ -32344,7 +32359,7 @@ G.OBEN_FNS[1]();
     return '<img class="mpic" alt="" width="' + w + '" height="' + w + '" src="' + u + '">';
   };
   R.skin = W.on ? skin : null;
-  function thing(ctx, name, x, y, a, n, p, U, dpr, arg, flat) { const e = sprite(name, dirOf(a, n), n, p, Math.min(1, sizeFor(U * dpr)), arg, flat); if (e) { if (n > 1) blitTo(ctx, e, x, y, U, dpr, a); else blit(ctx, e, x, y, U, dpr); } return e; }
+  function thing(ctx, name, x, y, a, n, p, U, dpr, arg, flat) { const e = sprite(name, dirOf(a, n), n, p, Math.min(1, sizeFor(U * dpr)), arg, flat, U * dpr); if (e) { if (n > 1) blitTo(ctx, e, x, y, U, dpr, a); else blit(ctx, e, x, y, U, dpr); } return e; }
   // a puff: k 0 white, 1 grey, 2 dark, 3 fire; r in picture pixels
   function puff(ctx, x, y, r, al, k, U, dpr) { if (al <= 0.02) return; const g = ctx.globalAlpha; ctx.globalAlpha = g * Math.min(1, al); thing(ctx, 'pf' + k, x, y, 0, 1, null, U, dpr, Math.max(2, Math.round(r)), true); ctx.globalAlpha = g; }
   const rnd = function (a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -32744,7 +32759,7 @@ G.OBEN_FNS[1]();
       for (const b of M.berths) {
         if (wide && b[4] === wide) continue;   // (beside a carrier lies nothing more)
         const cl = b[3] === 2 ? (L[2] ? 2 : -1) : [3, 1, 0, 4, 5].find((c) => L[c] > 0 && (c !== 3 || b[2] >= 70)); if (cl === undefined || cl < 0) continue; L[cl]--; if (cl === 3) wide = b[4];
-        const w = 'war' + cl, l = Math.min(O.UNITS[w] * 0.8, b[2] * (cl === 3 ? 1.15 : 1)), a = AN(Math.PI / 2), e = sprite(w, dirOf(a, DIRS), DIRS, p, sizeFor(U * l / O.UNITS[w] * dpr), 'full');
+        const w = 'war' + cl, l = Math.min(O.UNITS[w] * 0.8, b[2] * (cl === 3 ? 1.15 : 1)), a = AN(Math.PI / 2), e = sprite(w, dirOf(a, DIRS), DIRS, p, sizeFor(U * l / O.UNITS[w] * dpr), 'full', false, U * l / O.UNITS[w] * dpr);
         if (e) blitTo(ctx, e, X(b[0] + (cl === 3 ? b[4] * 4 : 0), b[1] + l / 2), Y(b[0] + (cl === 3 ? b[4] * 4 : 0), b[1] + l / 2), U * l / O.UNITS[w], dpr, a);
       }
     }
@@ -33358,7 +33373,7 @@ G.OBEN_FNS[1]();
   // ---------------------------------------------------------------- the line
   // the corner points of a route (tiles) with rounded bends: [x, y] lists in tiles
   S.round = function (P) {
-    const n = P.length, out = [P[0]];
+    const n = P.length, out = [P[0]], FINE = G.Steam ? 32 : 8;
     // a jog (a short leg between two running the same way): one long S over it, not two hard bends
     const cut = new Float64Array(n);   // how much of leg i (from point i to i + 1) is used up at its start
     const len = (i) => Math.abs(P[i + 1][0] - P[i][0]) + Math.abs(P[i + 1][1] - P[i][1]);
@@ -33369,14 +33384,14 @@ G.OBEN_FNS[1]();
         if (wx === ux && wy === uy) {
           const lc = len(i + 1), h = Math.min(1.3 * lb + 0.7, la - 0.05, lc / (i + 3 < n ? 2 : 1));
           if (h > 0.3) {
-            for (let k = 0; k <= 12; k++) { const t = k / 12, s = t * t * t * (t * (6 * t - 15) + 10); out.push([b[0] - ux * h + ux * 2 * h * t + vx * lb * s, b[1] - uy * h + uy * 2 * h * t + vy * lb * s]); }
+            for (let k = 0; k <= FINE * 1.5; k++) { const t = k / (FINE * 1.5), s = t * t * t * (t * (6 * t - 15) + 10); out.push([b[0] - ux * h + ux * 2 * h * t + vx * lb * s, b[1] - uy * h + uy * 2 * h * t + vy * lb * s]); }
             cut[i + 1] = h; i++; continue;
           }
         }
       }
       const r = Math.max(0, Math.min(RAD, la - 0.02, i + 2 < n ? lb / 2 : lb));
       if (r < 0.05) { out.push(b); continue; }
-      for (let k = 0; k <= 8; k++) { const t = k / 8 * HALF, p = r * Math.sin(t), q = r * (1 - Math.cos(t)); out.push([b[0] - ux * r + ux * p + vx * q, b[1] - uy * r + uy * p + vy * q]); }
+      for (let k = 0; k <= FINE; k++) { const t = k / FINE * HALF, p = r * Math.sin(t), q = r * (1 - Math.cos(t)); out.push([b[0] - ux * r + ux * p + vx * q, b[1] - uy * r + uy * p + vy * q]); }
       cut[i] = r;
     }
     out.push(P[n - 1]);
@@ -33435,7 +33450,7 @@ G.OBEN_FNS[1]();
     const n = o.xs.length, a = j ? n - 1 : 0, d = j ? -1 : 1, dx = o.xs[a + d] - o.xs[a], dy = o.ys[a + d] - o.ys[a], h = Math.abs(dx) >= Math.abs(dy), ux = h ? Math.sign(dx) : 0, uy = h ? 0 : Math.sign(dy);
     let i = a + d; while (i + d >= 0 && i + d < n && Math.abs(h ? o.ys[i + d] - o.ys[a] : o.xs[i + d] - o.xs[a]) < 0.02) i += d;
     const st = (h ? Math.abs(o.xs[i] - o.xs[a]) : Math.abs(o.ys[i] - o.ys[a])) * K, l = u.level, city = kd(u) === 'city', L = !city ? 8 : l >= 15 ? 15 : l >= 7 ? 11 : l >= 3 ? 8 : 5;
-    return { city: city, x: (o.xs[a] + 0.5) * K, y: (o.ys[a] + 0.5) * K, ux: ux, uy: uy, nx: Math.abs(uy), ny: Math.abs(ux), st: st, L: Math.max(3, Math.min(L, st, o.T / 2 - 0.5)), lvl: l, bare: o.bare };
+    return { city: city, x: (o.xs[a] + 0.5) * K, y: (o.ys[a] + 0.5) * K, ux: ux, uy: uy, nx: Math.abs(uy), ny: Math.abs(ux), st: st, L: Math.max(3, Math.min(L, st, o.T / 2 - 0.5)), lvl: l, bare: o.bare, T: o.T };
   }
   S.at = function (o, s, out) {
     const A = o.at; let a = 0, b = A.length - 1; s = Math.max(0, Math.min(o.T, s)); while (b - a > 1) { const m = (a + b) >> 1; if (A[m] <= s) a = m; else b = m; }
@@ -33472,6 +33487,7 @@ G.OBEN_FNS[1]();
       for (const [o, e] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, 'rgba(22,24,26,.5)', Math.max(2.2 * px, 2.6)); const p = e.a.owner; line(ctx, 'rgb(' + [p.r, p.g, p.b].map((v) => Math.round(v + (235 - v) * 0.45)).join(',') + ')', Math.max(1.1 * px, 1.1)); }
       return;
     }
+    if (G.Steam && G.Steam.tracks(ctx, g, list, now)) return;   // (the Steam version: src/06z_steam_front.js)
     for (const [o] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, 'rgba(38,32,24,.16)', 4.6); line(ctx, 'rgba(70,62,50,.4)', 3.6); }
     for (const [o] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, '#8b8478', 2.9); ctx.setLineDash([0.35, 0.8, 0.5, 1.1]); line(ctx, '#9b9488', 2.9); ctx.setLineDash([]); }
     for (const [o, e] of G2) for (const b of S.bridges(o, g, e)) bridge(ctx, o, b[0], b[1]);
@@ -33496,6 +33512,7 @@ G.OBEN_FNS[1]();
   const pen = (ctx, E) => { const sd = E.ux ? -1 : 1; return function (t, d, w, h, col) { const x0 = E.x + E.ux * t + E.nx * d * sd, y0 = E.y + E.uy * t + E.ny * d * sd, x1 = E.x + E.ux * (t + w) + E.nx * (d + h) * sd, y1 = E.y + E.uy * (t + w) + E.ny * (d + h) * sd; ctx.fillStyle = col; ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); }; };
   // a town's station: a platform (from level 3 on two), its house; a port or a factory: a loading ramp
   S.station = function (ctx, E, kind, p) {
+    if (G.Steam && G.Steam.station(ctx, E, kind, p, 'u')) return;
     if (E.bare) return; const q = pen(ctx, E), L = E.L;
     if (kind !== 'city') { q(0, 1.9, L, 1.7, '#8f8f8a'); q(0, 1.9, L, 0.35, '#d9b944'); for (let i = 0; i < 3 && 1 + i * 2.4 < L - 1.6; i++) { q(1.2 + i * 2.4, 2.4, 1.9, 0.95, 'rgba(12,16,20,.35)'); q(1 + i * 2.4, 2.25, 1.9, 0.95, ['#a8553a', '#3d6f9c', '#7a838c'][i]); } return; }
     const two = E.lvl >= 7;
@@ -33503,6 +33520,7 @@ G.OBEN_FNS[1]();
   };
   // what stands over the trains: the shed they run into, roofs over the platforms, the station's house beside
   S.stationTop = function (ctx, E, kind, p) {
+    if (G.Steam && G.Steam.station(ctx, E, kind, p, 'o')) return;
     if (E.bare) return; const q = pen(ctx, E), L = E.L, r = roofOf(p), shade = 'rgba(8,12,18,.3)';
     const gable = function (t, d, w, h, c, along) { q(t + 0.5, d - (E.ux ? 0.6 : -0.5), w, h, shade); q(t, d, w, h, css(mix(c, K0, 0.45))); if (along) { q(t + 0.15, d + 0.15, w - 0.3, h / 2 - 0.15, css(mix(c, K0, 0.18))); q(t + 0.15, d + h / 2, w - 0.3, h / 2 - 0.15, css(mix(c, W0, 0.14))); } else { q(t + 0.15, d + 0.15, w / 2 - 0.15, h - 0.3, css(mix(c, W0, 0.14))); q(t + w / 2, d + 0.15, w / 2 - 0.15, h - 0.3, css(mix(c, K0, 0.18))); } };
     const steel = [128, 137, 143];
@@ -33735,7 +33753,7 @@ G.OBEN_FNS[1]();
   }
   const plate = function (s) { return { name: s.foe ? s.foe.name : '', num: G.fmtTroops(s.troops), more: !s.inc && s.want >= 1 ? '+' + G.fmtTroops(s.want) + ' unterwegs' : '' }; };
   function chevron(ctx, x, y, r) { ctx.moveTo(x - r * 0.55, y - r); ctx.lineTo(x + r * 0.45, y); ctx.lineTo(x - r * 0.55, y + r); }
-  function arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt) {
+  function arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt, dpr) {
     const seen = [], e = 1 - Math.exp(-dt * 5), r = within(6 + z * 0.3, 6.5, 10), go = (now / 1500) % 1, p = h, col = s.inc ? '#ff4a3a' : 'rgb(' + [p.r, p.g, p.b].map(function (c) { return Math.round(c + (255 - c) * 0.55); }).join(',') + ')';
     for (const [k, q] of s.spots) {
       q.k += ((q.on ? 1 : 0) - q.k) * (1 - Math.exp(-dt * 4)); if (!q.on && q.k < 0.03) { s.spots.delete(k); continue; }
@@ -33744,6 +33762,7 @@ G.OBEN_FNS[1]();
       if (q.on) seen.push([x, y, k]);
       if (!s.foe) continue;   // (free land: nobody to point at)
       ctx.save(); ctx.translate(x, y); ctx.rotate(q.a); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (G.Steam) { G.Steam.dpr = dpr; G.Steam.arrow(ctx, s.inc ? '255,66,48' : col.slice(4, -1), r * 1.15, q.k, go); ctx.restore(); continue; }
       for (let i = 0; i < 2; i++) {
         const f = (go + i * 0.5) % 1, X = (f - 0.5) * 3.6 * r, al = q.k * Math.min(1, 1.5 * Math.sin(Math.PI * f)); if (al < 0.03) continue;
         ctx.globalAlpha = al; ctx.beginPath(); chevron(ctx, X, 0, r); ctx.lineWidth = r * 0.95; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.stroke();
@@ -33762,7 +33781,7 @@ G.OBEN_FNS[1]();
     if (hot > 0) { ctx.beginPath(); ctx.roundRect(px - 4 - 3 * hot, py - 4 - 3 * hot, w + 8 + 6 * hot, hh + 8 + 6 * hot, 10); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,74,58,' + (0.75 * hot).toFixed(2) + ')'; ctx.stroke(); }
     ctx.fillStyle = s.inc ? 'rgba(150,26,18,.95)' : 'rgba(13,20,27,.93)';
     if (!edge) { const X = within(x, px + 10, px + w - 10); ctx.beginPath(); ctx.moveTo(X - 5, py + hh - 0.5); ctx.lineTo(X, py + hh + 6); ctx.lineTo(X + 5, py + hh - 0.5); ctx.closePath(); ctx.fill(); }
-    ctx.beginPath(); ctx.roundRect(px, py, w, hh, 6); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = s.inc ? 'rgba(255,170,160,.85)' : 'rgba(255,255,255,.4)'; ctx.stroke();
+    if (G.Steam) G.Steam.plate(ctx, px, py, w, hh, s.inc, s.foe); else { ctx.beginPath(); ctx.roundRect(px, py, w, hh, 6); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = s.inc ? 'rgba(255,170,160,.85)' : 'rgba(255,255,255,.4)'; ctx.stroke(); }
     if (fl) ctx.drawImage(fl, px + 8, py + (hh - fl.height / dpr) / 2, fl.width / dpr, fl.height / dpr);
     ctx.fillStyle = '#fff'; ctx.fillText(t1, px + 8 + fw, py + hh / 2 + 0.5); ctx.fillStyle = s.inc ? '#ffd6cf' : '#cfe0ee'; ctx.fillText(L.num, px + 8 + fw + w1, py + hh / 2 + 0.5);
     if (L.more) { ctx.fillStyle = '#ffd27a'; ctx.fillText(L.more, px + 16 + fw + w1 + w2, py + hh / 2 + 0.5); }
@@ -33829,7 +33848,7 @@ G.OBEN_FNS[1]();
     words(ctx, z, ox, oy, now);
     if (g.eco) for (const s of sides.values()) if (s.live) feeds(ctx, g, s, z, ox, oy, cw, ch);
     for (const s of sides.values()) {
-      const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt); if (!s.live || !s.any) continue;
+      const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt, dpr); if (!s.live || !s.any) continue;
       // where the plate stands: the stretch it stood at, as long as that is well in the picture, else the one nearest the middle
       let b = null, bd = 1e18; for (const q of seen) { if (K.low && q[0] < K.low[0] + 40 && q[1] > K.low[1]) continue; if (q[0] < 30 || q[1] < 84 || q[0] > cw - 30 || q[1] > ch - 90) continue; const d = q[2] === s.at ? -1 : Math.hypot(q[0] - cw / 2, q[1] - ch / 2); if (d < bd) { bd = d; b = q; } }
       // a landing: the plate stands over the beach and not on the few tiles that are won (28.12.2026)
@@ -36012,17 +36031,19 @@ G.OBEN_FNS[1]();
     const z = c.z, ox = cw / 2 - c.x * z, oy = ch / 2 - c.y * z;
     shipLook(this.game && this.game.lang);   // ?grafik=neu: the new ship pictures only in «Langes Spiel»
     // the pixel page: where its landscape covers the view, the plain map under it is not drawn
-    const pwAll = !!(this.game && this.game.lang && G.PixWorld && this.map && G.PixWorld.covers(this, this.game, z, ox, oy));
+    // (the Steam version: its own landscape on its own canvas instead of the tiles, src/06z_steam_boden.js)
+    const bod = !!(G.Steam && G.Steam.boden && this.map) && G.Steam.boden.draw(this, z, ox, oy, now);
+    const pwAll = bod || !!(this.game && this.game.lang && G.PixWorld && this.map && G.PixWorld.covers(this, this.game, z, ox, oy));
     // the pixel page on the graphics card (round 11, block 1): its landscape is drawn there when it
     // covers the view, or over the plain map of the graphics card (this canvas, see-through, carries the rest)
     // (round 12: always when there is a game, the tiles live only as textures, PixWorld glKeep; the
     // small plain map then goes there too)
-    const pgl = !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn());
+    const pgl = !bod && !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn());
     if (!PIPE_WARM && this.game && this.game.lang && G.VARIANT === 'pixel') { PIPE_WARM = true; pipeWarm(); }
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
       if (this.map) { this.glm.hidden = pwAll; if (this.game) this.glm.render(); if (!pwAll) { if (this.glm.pixR && this.game && this.game.lang && G.PixWorld && G.PixWorld.realmLook) this.glm.pixSet(G.PixWorld.palOf(this.game), this.game.human ? this.game.human.id : -1, G.PixWorld.realmLook(this.game, z, dpr)); this.glm.draw(z, ox, oy, dpr, SEA_RGB); } }   // (17.12.2026: the pixel version's far map by the landscape's rule, src/06b_gl.js pixDraw)
-    } else if (pgl) ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+    } else if (pgl || bod) ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     else {
       ctx.fillStyle = SEA;
       ctx.fillRect(0, 0, this.cv.width, this.cv.height);
@@ -36046,7 +36067,7 @@ G.OBEN_FNS[1]();
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
     if (!(this.game && this.game.lang && G.PixWorld) && this.fogCv && this.fogCv.parentNode && !this.fogCv.hidden) this.fogCv.hidden = true;   // (no game of «Langes Spiel»: no fog layer)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.fogShow(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.fogShow(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); if (bod) G.PixWorld.rest(this.game); else G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
@@ -36086,6 +36107,7 @@ G.OBEN_FNS[1]();
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
+    if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.air(ctx, this, g, z, ox, oy, now);   // (the Steam version: vapour behind planes, under them)
     if (RL && G.Kampf && g.eco) G.Kampf.air(ctx, g, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null);   // whom the interceptors hunt
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; if (u.type === UT.TRANSPORT && u.path && g.human && (u.owner === g.human || u.tid === g.human.id)) this.boatLine(ctx, g, u, z, ox, oy, 0, 0.5 * k); G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
@@ -36678,6 +36700,7 @@ G.OBEN_FNS[1]();
         if (G.PIX_STYLE.era === 'mittelalter') roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr);
         TRK.push(e); continue;
       }
+      if (G.Steam) { G.Steam.farRail(ctx, g, e, z, ox, oy, zz); continue; }
       if (!detail) {
         ctx.beginPath();
         for (let i = 0; i < n; i++) {
@@ -36712,8 +36735,10 @@ G.OBEN_FNS[1]();
     if (RL && TRK.length && G.PIX_STYLE.era !== 'mittelalter') {
       const K = G.PixWorld.K(g), lv = G.PixWorld.artStage(K, z, this.dpr), k0 = z * this.dpr / K, X = Math.round(ox * this.dpr), Y = Math.round(oy * this.dpr);
       ctx.save(); ctx.setTransform(k0, 0, 0, k0, X, Y);
-      if (!lv) for (const e of TRK) eachEnd(pixRailGeo(e, g), e, K, z, ox, oy, function (E, u, kd) { G.Schiene.station(ctx, E, kd, u.owner); });
+      const ends = function () { if (!lv) for (const e of TRK) eachEnd(pixRailGeo(e, g), e, K, z, ox, oy, function (E, u, kd) { G.Schiene.station(ctx, E, kd, u.owner); }); };
+      if (!G.Steam) ends();
       G.Schiene.tracks(ctx, g, TRK, lv, 1 / k0, NOW);
+      if (G.Steam) ends();   // (its platforms stand on the ballast)
       ctx.restore(); TRK.length = 0;
     }
     for (const e of TRK) { trackPix(ctx, e, g, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, this.dpr); }
@@ -38494,6 +38519,7 @@ G.OBEN_FNS[1]();
   function placeIcon(ctx, u, x, y, k, sign, grey) { return structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : u.cls === 3 ? 4.3 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, sign, grey); }
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
+    if (G.Steam) { const s = ICON_PX * k * (ICON_FILL[type] || 0.85) * 0.6; G.Steam.sign(ctx, type, x, y, side, r, rim, p, built, sign, grey, shape, function (c) { glyph(c, signOf(type, 1), 0, type === UT.SILO ? r * 0.18 : 0, s); }); return side; }
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
     shape(ctx, type, x, y, r);
     ctx.fillStyle = built ? (grey ? p.cssIg : p.cssI) : '#c6c6c6'; ctx.fill();
@@ -38520,6 +38546,7 @@ G.OBEN_FNS[1]();
     ctx.globalAlpha = a0;
   }
   function levelTag0(ctx, n, x, y, s, fsMin) {
+    if (G.Steam) { G.Steam.level(ctx, n, x, y, s, fsMin); return; }
     const fs = Math.round(Math.max(fsMin || 9, s * 0.3)), ty = y - s * 0.45 - fs * 0.35;
     ctx.font = '800 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -38599,6 +38626,7 @@ G.OBEN_FNS[1]();
     this.drawStructuresSym(ctx, g, z, ox, oy);
   };
   View.prototype.drawStructuresSym = function (ctx, g, z, ox, oy) {
+    if (G.Steam) G.Steam.dpr = this.dpr;
     const cw = this.cw, ch = this.ch, T = g.ticks, h = g.human, zz = z * (g.S || 1);
     const far = zz <= 1.2, k = iconScaleAt(zz), m = ICON_PX * k;
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
@@ -39313,6 +39341,7 @@ G.OBEN_FNS[1]();
       // (Zug-Zoom: further out there is no station; the train ran on into the town, trainFar)
       if (geo && geo.simple && (RL || G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr))) {
         const K = G.PixWorld.K(g);
+        if (G.Steam) G.Steam.trainId = p.u.id;
         if (p.fs === null || !farCars(ctx, geo, p.n, p.dir, p.fs + p.v * (now - p.t1), K, p.u.owner, 3, z / K, this.dpr, ox, oy)) p.fs = null;
         continue;
       }
@@ -39391,6 +39420,7 @@ G.OBEN_FNS[1]();
         if (RL) {
           const c = dx / d, s = dy / d;
           if (u.missile) { this.drawShipMissile(ctx, g, u, z, ox, oy, alpha, now); ctx.imageSmoothingEnabled = false; }
+          else if (sh && sh.cls === 2 && G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.torpedo(ctx, u, x, y, dx / d, dy / d, zz, z, now)) continue;
           else if (sh && sh.cls === 2) {   // a torpedo: a pale track of bubbles under the water, a dark point at its head
             const l = Math.max(9, zz * 1.8); ctx.lineCap = 'round'; ctx.strokeStyle = '#e4f3f8'; ctx.lineWidth = within(zz * 0.1, 1, 3);
             for (let q = 0; q < 6; q++) { ctx.globalAlpha = 0.5 * (1 - q / 6); ctx.beginPath(); ctx.moveTo(x - c * l * (q + 0.15) / 6, y - s * l * (q + 0.15) / 6); ctx.lineTo(x - c * l * (q + 0.7) / 6, y - s * l * (q + 0.7) / 6); ctx.stroke(); }
@@ -39501,7 +39531,7 @@ G.OBEN_FNS[1]();
       if (x < -m || y < -m || x > cw + m || y > ch + m) continue;
       L.push(u);
     }
-    L.sort(byVy);
+    L.sort(byVy); if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.water(ctx, this, g, L, z, ox, oy, zz, now);   // (the Steam version: src/06z_steam_fahrt.js)
     for (let i = 0; i < L.length; i++) {
       const u = L[i];
       if (G.Fahrt) G.Real.dim = G.Fahrt.fade(u, now);
@@ -39777,6 +39807,7 @@ G.OBEN_FNS[1]();
       const life = t.big ? 2800 : 1700, p = t.p, alive = t.seen === now;
       while (t.s < t.n && now - p[t.s * 4 + 2] > life * lasts(p[t.s * 4 + 3])) t.s++;
       if (!alive && t.s >= t.n) { SAM_TRAIL.delete(u); t.o = null; TRAIL_FREE.push(t); continue; }
+      if (G.Steam && G.Steam.FX && G.Steam.FX.on) { if (alive) this.drawSamRocket(ctx, t, (t.hx + 0.5) * z + ox, (t.hy + 0.5) * z + oy, z, now); continue; }   // (its smoke: src/06z_steam_fx.js)
       const w0 = within(z * 0.38, 1.2, 3) * (t.big ? 1.5 : 1);
       let px = 0, py = 0;
       for (let i = t.s; i < t.n; i++) {
@@ -40039,6 +40070,7 @@ G.OBEN_FNS[1]();
   // entered it), beyond either end straight on and cut off there (its town or its yard is the edge)
   // (25.12.2026) the cars drawn smooth, each turned between its two neighbours' directions: no snap at a bend
   function realCars(ctx, p, cargo, z, ox, oy, us, dpr) {
+    if (G.Steam && G.Steam.train(ctx, TPOS, p, cargo, z, ox, oy, us, dpr)) return;
     for (let k = 3; k >= 0; k--) {
       const c = TPOS[k]; if (!c.on) continue;
       let a = c.a; const f = k ? TPOS[k - 1] : TPOS[1], dx = k ? f.px - c.px : c.px - f.px, dy = k ? f.py - c.py : c.py - f.py;
@@ -40049,12 +40081,16 @@ G.OBEN_FNS[1]();
   function farCars(ctx, geo, n, dir, s, K, p, cargo, us, dpr, ox, oy) {
     const T = geo.T || 1, per = (n - 1) / T, st = dir > 0 ? 0 : n - 1;
     let at = 0, any = false;
-    const TLEN = RL ? G.Schiene.CARS : TLEN0, gap = RL ? G.Schiene.GAP : 1;
-    for (let k = 0; k < 4; k++) {
+    const TLEN = RL ? G.Schiene.CARS : TLEN0, gap = RL ? G.Schiene.GAP : 1, NC = RL && G.Steam ? TLEN.length : 4; while (TPOS.length < NC) TPOS.push({ x: 0, y: 0, d: 0 });
+    for (let k = 0; k < NC; k++) {
       if (k) at += TLEN[k - 1] / 2 + gap + TLEN[k] / 2;
       const a0 = s - at, f = st + dir * a0 * per, fc = within(f, 0, n - 1);
       railAt(geo, fc, RP);
       if (f !== fc) { const ex = (f - fc) / per / K; RP.x += Math.cos(RP.a) * ex; RP.y += Math.sin(RP.a) * ex; }
+      else if (G.Steam) {   // it stands on its two bogies: smooth through every bend
+        const h = TLEN[k] * 0.33 * per, f1 = f + dir * h, f0 = f - dir * h;
+        if (f1 >= 0 && f1 <= n - 1 && f0 >= 0 && f0 <= n - 1) { railAt(geo, f0, RP); const x0 = RP.x, y0 = RP.y; railAt(geo, f1, RP); const a = Math.atan2(RP.y - y0, RP.x - x0); RP.x = (RP.x + x0) / 2; RP.y = (RP.y + y0) / 2; RP.a = dir < 0 ? a - Math.PI : a; }
+      }
       const a = RP.a + (dir < 0 ? Math.PI : 0), c = TPOS[k];
       c.d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; c.x = Math.round((RP.x + 0.5) * K - 0.5); c.y = Math.round((RP.y + 0.5) * K - 0.5); c.px = RP.x; c.py = RP.y; c.a = a;
       c.on = a0 > -TLEN[k] / 2 && a0 < T + TLEN[k] / 2;   // (wholly beyond an end: in the town, not drawn)
@@ -40085,6 +40121,7 @@ G.OBEN_FNS[1]();
   // zoomed in again it runs on from where it is drawn.
   View.prototype.trainFar = function (ctx, g, t, u, z, ox, oy, geo, dir, n, simS, T, now, K, cargo) {
     const e = u.edge, us = z / K, dpr = this.dpr, p = u.owner;
+    if (G.Steam) G.Steam.trainId = u.id;
     if (t.lt && t.lE === e && simS > t.ls && now > t.lt) { const v = (simS - t.ls) / (now - t.lt); if (v < 1) { t.v = t.v ? t.v * 0.9 + v * 0.1 : v; TS_V = t.v; } }
     const dt = t.lt ? Math.min(100, now - t.lt) : 0, v = t.v || TS_V;
     t.ls = simS; t.lE = e; t.lt = now;
@@ -40478,7 +40515,7 @@ G.OBEN_FNS[1]();
   // column, widens and fades. `t`: seconds since the start (0 to 3), `big`: size.
   const PLUME = []; for (let i = 0; i <= 20; i++) PLUME.push('rgba(238,240,244,' + (0.6 * i / 20).toFixed(3) + ')');
   function launchPlume(ctx, x, y, z, t, big, sea, ty, a) {
-    if (RL) { RL.plume(ctx, x, y, z, t, big, sea, ty, a); return; }
+    if (RL) { RL.plume(ctx, x, y, z, t, big, sea, ty, a); if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.launch(x, y, z, t, big, sea, ty); return; }
     const r = within(z * 1.9, 6, 15) * big, k = t / 3, e = 1 - (1 - k) * (1 - k);
     for (let i = 0; i < 4; i++) {
       const h = r * (0.2 + i * 0.9) * (0.4 + 0.6 * e), pr = r * (0.55 + 0.18 * i) * (0.6 + 0.7 * e);
@@ -40543,9 +40580,10 @@ G.OBEN_FNS[1]();
     if (out) {   // the smoke, from the engine back; none out of the falling warhead
       const back = Math.min(prog, 0.42), n = 23, w = within(zz / 7, 0.7, 2.4) * (ty === UT.SRBM ? 0.7 : ty === UT.ATOM ? 1 : 1.25), al = 1 - within((prog - 0.5) / 0.25, 0, 1);
       if (al > 0) { for (let i = 0; i < n - 1; i++) { const q = prog - back * Math.pow(1 - i / (n - 1), 1.7); RIB[2 * i] = X(q); RIB[2 * i + 1] = Y(q); } let m = n - 1; while (m > 1 && (RIB[2 * m - 2] - bx) * c + (RIB[2 * m - 1] - by) * s > 0) m--; RIB[2 * m] = bx; RIB[2 * m + 1] = by; m++; RL.ribbon(ctx, RIB, m, 8 * w, 2.2 * w, 0.4 * al); RL.ribbon(ctx, RIB, m, 4 * w, 1.4 * w, 0.55 * al); }
-      const r = L * 0.16 * (1 + hgt); ctx.beginPath(); ctx.ellipse(gx, gy, r * 1.5, r * 0.8, 0, 0, 6.2832); ctx.fillStyle = 'rgba(0,0,0,' + (0.24 * Math.min(1, up / L - 0.8) * (1 - 0.55 * hgt)).toFixed(3) + ')'; ctx.fill();
+      const r = L * 0.16 * (1 + hgt); ctx.beginPath(); if (!(G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.shade(ctx, ty, u.owner, gx, gy, dx, dy, L, hgt, Math.min(1, up / L - 0.8), this.dpr))) ctx.ellipse(gx, gy, r * 1.5, r * 0.8, 0, 0, 6.2832); ctx.fillStyle = 'rgba(0,0,0,' + (0.24 * Math.min(1, up / L - 0.8) * (1 - 0.55 * hgt)).toFixed(3) + ')'; ctx.fill();
     }
     const burn = t < RL.COLD ? 0 : (prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12)) * Math.min(1, (t - RL.COLD) / 0.4);
+    if (G.Steam && G.Steam.Fahrt && prog > 0.6) G.Steam.Fahrt.glow(x, y, a, L, within((prog - 0.6) / 0.25, 0, 1));
     ctx.save(); if (up < L * 1.7) { ctx.beginPath(); ctx.rect(sx - L * 4, sy - L * 6, L * 8, L * 6); ctx.clip(); }
     RL.weapon(ctx, ty, u.owner, x - c * L * 0.5, y - s * L * 0.5, a, zz, 1, this.dpr, now, burn); ctx.restore(); ctx.imageSmoothingEnabled = false;
   };
@@ -40617,7 +40655,7 @@ G.OBEN_FNS[1]();
       ctx.lineCap = 'butt';
       // its shadow runs along the ground below, so the height of the arc can be read
       const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog, hgt = arcShape(prog, low);
-      ctx.beginPath(); ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
+      ctx.beginPath(); if (!(G.Steam && G.Steam.Fahrt && RL && G.Steam.Fahrt.shade(ctx, ty, u.owner, gx, gy, ex - sx, ey - sy, RL.rocketLen(ty, z * (g.S || 1)), hgt, 1, this.dpr))) ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
       ctx.fillStyle = 'rgba(0,0,0,' + (0.3 - 0.16 * hgt).toFixed(3) + ')'; ctx.fill();
     }
     // pixel style (doku/stil.md, 06g_pixarms.js): each weapon its own picture in 8 drawn directions
@@ -41198,12 +41236,12 @@ G.OBEN_FNS[1]();
       // when the wanted one is a full pixel off, so it neither trembles nor is measured anew in every picture)
       const PF = PW_U && !RL, big = PF ? Math.min(1, Math.max(0, (fs - 22) / 8)) : 1;
       if (PF) fs = big >= 0.5 ? 20 : 10;
-      else if (RL) { const w = within(fs * 0.62, 11.5, 24); if (!(Math.abs(w - p.nmFs) < 0.9)) p.nmFs = Math.round(w); fs = p.nmFs; }
+      else if (RL) { const w = G.Steam ? G.Steam.nameSize(fs) : within(fs * 0.62, 11.5, 24); if (!(Math.abs(w - p.nmFs) < 0.9)) p.nmFs = Math.round(w); fs = p.nmFs; }
       if (PF) { x = Math.round(x); y = Math.round(y); }   // (whole pixels: the pixel font sharp and still while the map glides)
       const font = PF ? fs + 'px GrenzlandPixelAll, ' + FONT : '700 ' + fs.toFixed(1) + 'px ' + FONT;
       ctx.font = font;
       // the width of the label, measured again only when the text or the size changes
-      if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = ctx.measureText(label).width; }
+      if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = G.Steam ? G.Steam.nameWidth(ctx, label, fs) : ctx.measureText(label).width; }
       // 27.12.2026: the flag stands before the name, as high as its letters; name and flag together are in the middle
       const fl = RL && G.Flaggen && G.Flaggen.has(p.flag) ? Math.round(fs * 0.78) : 0, fw = fl ? fl * 1.5 + 2 * Math.max(1, fl / 11) + fs * 0.26 : 0;
       const hw = (p.nmW + fw) / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
@@ -41236,16 +41274,20 @@ G.OBEN_FNS[1]();
         continue;
       }
       ctx.globalAlpha = a0n * na;
-      ctx.strokeText(label, x + fw / 2, y - fs * 0.36);
-      ctx.fillText(label, x + fw / 2, y - fs * 0.36);
+      if (G.Steam) { G.Steam.name(ctx, label, x + fw / 2, y - fs * 0.36, fs, p.nmW, foe ? 'foe' : ally ? 'ally' : p === h ? 'me' : p.type === PT.BOT ? 'bot' : 'nation', p); if (fs >= 15) G.Steam.rule(ctx, p, x, y + fs * 0.12, Math.max(60, p.nmW + fw)); }
+      else {
+        ctx.strokeText(label, x + fw / 2, y - fs * 0.36);
+        ctx.fillText(label, x + fw / 2, y - fs * 0.36);
+      }
       if (fl) { const e = G.Flaggen.pic(p.flag, fl * this.dpr), ew = e.width / this.dpr, eh = e.height / this.dpr, sm = ctx.imageSmoothingEnabled, d = this.dpr; ctx.imageSmoothingEnabled = true; ctx.drawImage(e, Math.round((x - (p.nmW + fw) / 2) * d) / d, Math.round((y - fs * 0.4 - eh / 2) * d) / d, ew, eh); ctx.imageSmoothingEnabled = sm; }
       const fs2 = PF ? (fs >= 20 ? 10 : 0) : RL ? (fs >= 15 ? Math.max(10, fs * 0.66) : 0) : fs * 0.66;
       if (fs2 >= 8) {
         const tr = G.troopsSeen(g, p);
         ctx.font = PF ? '10px GrenzlandPixelAll, ' + FONT : '600 ' + fs2.toFixed(1) + 'px ' + FONT;
         ctx.lineWidth = PF ? 2 : Math.max(2, fs2 / 5.5);
-        ctx.strokeText(tr, x, y + fs * 0.46);
-        ctx.fillText(tr, x, y + fs * 0.46);
+        const yt = y + fs * (G.Steam ? 0.6 : 0.46);
+        ctx.strokeText(tr, x, yt);
+        ctx.fillText(tr, x, yt);
       }
       ctx.globalAlpha = a0n;
     }
@@ -48406,6 +48448,13 @@ G.OBEN_FNS[1]();
   K.ground = function (ctx, g, z, ox, oy, v, now, dpr) {
     if (!g.eco || z < 0.5) return;
     const cw = v.cw, ch = v.ch, m = 4 * z, near = z >= 7;
+    // the Steam version: dug in 3D (src/06z_steam_front.js), what is still being dug as before
+    const dug3 = near && !!G.Steam && G.Steam.trenches(ctx, g, z, ox, oy, dpr, now, function (fn) {
+      for (const p of g.players) {
+        if (!p || !p.alive || !p.gr || !p.gr.length) continue; const s = shape(g, p), all = p === g.human || g.friendly(p, g.human);
+        for (const a of s.seg) { const x = a[0] * z + ox, y = a[1] * z + oy; if (x < -12 * z || y < -12 * z || x > cw + 12 * z || y > ch + 12 * z || g.ticks - p.gr[a[4] + 1] < G.FRONT.ticks || (!all && !G.fogSeen(g, g.trenchTile(a[5])))) continue; fn(a, p.gr[a[4] + 2] < 0.6); }
+      }
+    });
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const p of g.players) {
       if (!p || !p.alive || !p.gr || !p.gr.length) continue;
@@ -48423,6 +48472,7 @@ G.OBEN_FNS[1]();
         line(all, w + 2, 'rgba(20,16,12,.9)'); line(all, w - 0.5, col); line(hurt, w - 0.5, 'rgba(20,16,12,.55)', [2, 5]); line(young, w, 'rgba(20,16,12,.55)', [3, 5]);
         continue;
       }
+      if (dug3) { line(young, 0.3 * z, 'rgba(48,34,24,.55)', [z * 0.5, z * 0.7]); continue; }
       if (G.Oben && typeof document !== 'undefined') {   // painted like the towns; until a piece is painted, the lines
         const segs = []; for (const a of full) segs.push([a, 0]); for (const a of hurt) segs.push([a, 1]); for (const a of young) segs.push([a, 2]);
         if (painted(ctx, g, p, s, segs, z, ox, oy, cw, ch)) continue;
