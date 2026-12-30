@@ -7,8 +7,10 @@
   //   p.inv    {line: projects finished}      p.invB   {line: tick the running one is ready}
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const I_ = G.INV = {
-    up: [0.4, 0.6, 0.9, 1.3, 1.8],             // what the projects of a line add to its kind of income, times each other
-    all: [0.08, 0.12, 0.18, 0.25, 0.35],       // the line «Technik»: to every kind of income
+    // 30.12.2026: the last projects bring less and cost less. All twenty made an income 66 times as large, so a few realms had
+    // thirty times what the middle had and no price fitted both; now it is 25 times
+    up: [0.4, 0.55, 0.7, 0.85, 1],             // what the projects of a line add to its kind of income, times each other
+    all: [0.08, 0.1, 0.13, 0.16, 0.2],         // the line «Technik»: to every kind of income
     tech: 0.1,                                // and so much off the price of research, a project
     ticks: [450, 600, 900, 1200, 1500],       // building
     size: [0.5, 0.5, 60, 2.5],                // a larger country pays more: a + b x levels / n, at most the last
@@ -16,10 +18,10 @@
   };
   // id, name, sign, what it raises, [[project, price], …]
   G.INVEST = [
-    { id: 'geld', name: 'Finanzen', icon: 'gold', what: 'Steuern aus Städten', steps: [['Nationalbank', 30e6], ['Börse', 220e6], ['Finanzplatz', 0.8e9], ['Staatsfonds', 2.5e9], ['Weltbank', 9e9]] },
-    { id: 'energie', name: 'Energie', icon: 'factory', what: 'Fabriken und Güter', steps: [['Kohlekraftwerk', 40e6], ['Staudamm', 280e6], ['Windpark auf See', 1e9], ['Kernkraftwerk', 4e9], ['Fusionsreaktor', 15e9]] },
-    { id: 'handel', name: 'Verkehr', icon: 'port', what: 'Häfen und Frachtflüge', steps: [['Autobahnen', 35e6], ['Containerhafen', 250e6], ['Grossflughafen', 0.9e9], ['Kanal', 3e9], ['Magnetbahn', 10e9]] },
-    { id: 'technik', name: 'Technik', icon: 'flask', what: 'Alles ein wenig, Forschung billiger', steps: [['Universitäten', 50e6], ['Forschungspark', 320e6], ['Satelliten', 1e9], ['Chipfabrik', 4e9], ['KI-Rechenzentrum', 14e9]] }
+    { id: 'geld', name: 'Finanzen', icon: 'gold', what: 'Steuern aus Städten', steps: [['Nationalbank', 30e6], ['Börse', 220e6], ['Finanzplatz', 0.8e9], ['Staatsfonds', 2e9], ['Weltbank', 5e9]] },
+    { id: 'energie', name: 'Energie', icon: 'factory', what: 'Fabriken und Güter', steps: [['Kohlekraftwerk', 40e6], ['Staudamm', 280e6], ['Windpark auf See', 1e9], ['Kernkraftwerk', 3e9], ['Fusionsreaktor', 8e9]] },
+    { id: 'handel', name: 'Verkehr', icon: 'port', what: 'Häfen und Frachtflüge', steps: [['Autobahnen', 35e6], ['Containerhafen', 250e6], ['Grossflughafen', 0.9e9], ['Kanal', 2.2e9], ['Magnetbahn', 6e9]] },
+    { id: 'technik', name: 'Technik', icon: 'flask', what: 'Alles ein wenig, Forschung billiger', steps: [['Universitäten', 50e6], ['Forschungspark', 320e6], ['Satelliten', 1e9], ['Chipfabrik', 3e9], ['KI-Rechenzentrum', 7e9]] }
   ];
   const BY = Object.create(null); for (const l of G.INVEST) BY[l.id] = l;
   Game.prototype.invLv = function (p, id) { return p.inv ? p.inv[id] | 0 : 0; };

@@ -348,7 +348,8 @@
   // Why p may not fire this weapon now ('' if he may): nuclear weapons only late in the game.
   Game.prototype.weaponWhy = function (p, type) {
     const need = this.techFor(type, 0);
-    if (need && p.type === PT.HUMAN && !this.has(p, need)) return 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[need].name);
+    // («Rework»: nations need the research for nuclear weapons too; without this they fired them unlearnt, 30.12.2026)
+    if (need && (p.type === PT.HUMAN || (this.eco && NUCLEAR(type))) && !this.has(p, need)) return 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[need].name);
     if (this.eco) return '';   // no clock: the price of the research and of the bomb decide
     const from = G.LANG.nukeFrom[type === UT.STEALTH ? UT.ATOM : type];
     if (from && this.ticks - this.playStart + this.langEarly < from) return G.UNAME[type].replace('\u00AD', '') + ' erst ab Minute ' + Math.round(from / 600);

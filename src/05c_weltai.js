@@ -17,12 +17,13 @@
     block: 600,                        // ticks between two looks at the enemy's ports
     gift: 0.08,                        // what it sends a realm that holds out against the giant
     inv: 2, invSave: 3,                // a project may pay back so much slower than a level; so many minutes it saves for it
+    purse: 1.1, hydro: 3,              // big bombs: so many times the price in the purse; on the normal level one in so many is a hydrogen bomb
     save: 10,                          // minutes of the arms budget saved for one thing
     lean: [                            // what a nation likes: land, sea, air, missiles, trade
       { tank: 2.5, flak: 1.4 }, { dest: 2, battle: 2.2, sub: 1.6, carrier: 2.6, port: 1.4 }, { field: 1.8, fighter: 2.2, bomber: 2.2, stealth: 2.5, carrier: 1.4 },
       { silo: 2.4, abm: 1.5, sub: 1.4 }, { port: 1.8, fab: 1.3, dest: 1.3 }
     ],
-    want: { flak: 2, abm: 1, silo: 1.2, field: 1.3, radar: 0.4, fighter: 1.5, bomber: 1, stealth: 0.8, tank: 1.6, cas: 1.2, gun: 1.1, dest: 1.2, battle: 1, sub: 1, carrier: 1.3, eye: 0.7 }
+    want: { flak: 2, abm: 1, silo: 1.2, field: 1.3, radar: 0.4, fighter: 1.5, bomber: 1, stealth: 0.8, tank: 1.6, cas: 1.2, gun: 1.1, dest: 1.2, battle: 1, sub: 1, carrier: 1.3, eye: 0.7, bomb: 1 }
   };
   const P_ = G.AI_WELT;
   // ---------- whom to attack ----------
@@ -167,6 +168,14 @@
     if (at.cx !== undefined && p.gold > g.ecoCost(p, UT.CLUSTER) * 3) { const t = Math.round(at.cy) * g.W + Math.round(at.cx); if (g.map.land[t] && g.build(p, UT.CLUSTER, t, 0)) return; }
     if (at.dep >= 0 && !(at.cutT > T) && g.has(p, 'rak1') && p.gold > g.cost(p, UT.CRUISE) * 3) g.build(p, UT.CRUISE, at.dep, 0);
   };
+  // The big bomb for a blow on q, by what is researched and what the purse holds, or -1 (30.12.2026; before, a nation looked at
+  // the old price, a fraction of the real one, and hydrogen bombs flew on the hard levels only)
+  A.bombFor = function (q) {
+    const g = this.g, p = this.p, d = g.opts.difficulty, can = function (t, tech) { return g.has(p, tech) && p.gold >= g.cost(p, t) * P_.purse; };
+    if (q.tiles > 3000 && this.hydroNext() && can(UT.HYDRO, 'hydro')) return UT.HYDRO;
+    return can(UT.ATOM, 'atom') ? UT.ATOM : -1;
+  };
+  A.hydroNext = function () { const d = this.g.opts.difficulty; return d > 1 || (d > 0 && (this.bombN | 0) % P_.hydro === P_.hydro - 1); };
   // ---------- spending ----------
   A.siteList = function () {
     const g = this.g, p = this.p;
@@ -261,6 +270,11 @@
     }
     if (by.fab.length && (p.tank || 0) + 1 <= g.tankRoom(p)) add('tank', (p.tank || 0) * 0.5, g.ecoPrice(p, W_.tank * G.mkCost(g.bestMk(p, 'tank'), 'tank'), 'stahl'), function () { return g.buyTanks(p, 1) === ''; });
     if (g.lineLv(p, 'erdk') && (p.cas || 0) + 1 <= g.casRoom(p)) add('cas', (p.cas || 0) * 0.5, g.casCost(p), function () { return g.buyCas(p, 1) === ''; });
+    // a big bomb for the war: it saves for it like for a ship (A.nuke fires only what happens to lie in the purse)
+    if (war && d > 0 && g.has(p, 'atom') && by.silo.length) {
+      const big = this.hydroNext() && g.has(p, 'hydro') ? UT.HYDRO : UT.ATOM;
+      add('bomb', 1, g.cost(p, big) * P_.purse, function () { if (!self.strikeFromAir(war)) return false; p.nukeAt = T; self.skip.bomb = T + G.NUKE_PAUSE; return true; });
+    }
     if (sea.length && g.berths(p) > 0) {
       this.fitOut(ships);
       const ship = function (k, cls, n, tech) { if (!tech || g.has(p, tech)) add(k, n, g.ecoCost(p, UT.WARSHIP, cls), function () { return !!g.build(p, UT.WARSHIP, r.pick(sea).water, cls); }); };

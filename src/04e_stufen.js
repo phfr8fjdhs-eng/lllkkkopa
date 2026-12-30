@@ -8,13 +8,15 @@
   //   products  a factory makes what its owner picks (u.prod), goods, Technik out of steel and gold, or tanks
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const S_ = G.STUFEN = {
-    gold: [6e6, 40e6, 200e6, 750e6, 2.5e9],      // the price of a level by its tier, times the line's w
+    gold: [6e6, 35e6, 150e6, 500e6, 1.5e9],      // the price of a level by its tier, times the line's w
+    time: [80, 130, 190, 240, 300],                // points a level takes by its tier, times w (G.LANG.tierCost without «Rework»)
     refit: 1.1,                                    // refitting costs the difference between the two models x refit
     fab: 0.1, sea: 0.1, city: 0.08, room: 0.06, rail: 0.08, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
     hp: 0.2, dmg: 0.15, speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
     need: 0.6, goldIn: 0.3, out: 2, link: 0.4,     // Technik from a factory's work: the steel and gold it takes, what comes out, more with both on its line
     prodLv: 2, fine: [6, 10], fineUp: 0.25,        // from which level a factory makes products; from which it works better, and how much
+    nuke: 8,                                       // nations with a silo study nuclear weapons as if they were nearly a tier lower
     nat: 0.25,                                     // a nation's share of the income for research
     opt: 4, band: 0.25, spar: 0.45,                // from which level a factory can be set up: more output, or less material
     yard: 30                                       // how near a port (tiles x S) a ship is refitted
@@ -120,7 +122,7 @@
   const res0 = Game.prototype.research, enq0 = Game.prototype.enqueue;
   Game.prototype.research = function (p, id, tile) { return res0.call(this, p, this.eco && OLD[id] || id, tile); };
   Game.prototype.enqueue = function (p, id) { return enq0.call(this, p, this.eco && OLD[id] || id); };
-  Game.prototype.techCost = function (id) { return cost0.call(this, this.eco && OLD[id] ? OLD[id] : id); };
+  Game.prototype.techCost = function (id) { const t = this.eco ? TECH[OLD[id] || id] : null; return t && t.line ? Math.round(S_.time[t.tier - 1] * t.w) : cost0.call(this, id); };
   Game.prototype.techDone = function (p, id) {
     const t = TECH[id];
     if (!this.eco || !t || !t.line) return done0.call(this, p, id);
@@ -154,11 +156,11 @@
   G.modelLine = function (type, cls) { return type === UT.WARSHIP ? SHIPS[cls || 0] || '' : type === 'tank' ? 'panzer' : AIR[type] || ''; };
   G.modelName = function (line, mk) { const l = LINE[line]; return l ? l.steps[within((mk || 1) - 1, 0, l.steps.length - 1)].name : ''; };
   Game.prototype.bestMk = function (p, type, cls) { const l = G.modelLine(type, cls); return l ? Math.max(1, this.lineLv(p, l)) : 1; };
-  // What a model costs in millions, as in reality (doku/welt.md, «Preise»): F-4 20, F-16 38, F-15 60, F-22 140, F-47 300;
-  // B-52 120, B-1B 425; Arleigh Burke 2200, Ford 13 000. A ship by its class.
+  // What a model costs in millions. The first of each kind as in reality (doku/welt.md, «Preise»), the later ones well below
+  // it (30.12.2026): the newest is at most 14 times the first, so a rich realm can still build a fleet of them. A ship by its class.
   S_.mk = {
-    23: [40, 120, 425, 500], 24: [120, 720, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
-    ship: [[100, 250, 700, 2200, 4500], [200, 450, 1000, 2500, 6000], [150, 600, 1800, 3500], [1500, 6000, 13000]]
+    23: [40, 90, 180, 250], 24: [120, 300, 400], 26: [20, 35, 55, 90, 150], tank: [20, 28, 40, 60, 90],
+    ship: [[100, 200, 400, 800, 1400], [200, 350, 600, 1100, 1800], [200, 350, 650, 1000], [1000, 2000, 3500]]
   };
   G.mkCost = function (mk, type, cls) { const l = type === UT.WARSHIP ? S_.mk.ship[cls || 0] : S_.mk[type]; return l ? l[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
   // Every plane keeps its model (27.12.2026; before, a field had one per kind, the mean of all). u.mix counts the planes that
@@ -335,7 +337,7 @@
       if (l.br === 'See' && !sea) continue;
       const n = this.lineLv(p, l.id); if (n >= l.steps.length) continue;
       const t = l.steps[n]; if (this.techWhy(p, t.id)) continue;
-      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w + (need[l.id] || 0);
+      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w + (need[l.id] || 0) + (l.id === 'atom' && p.cnt[UT.SILO] ? S_.nuke : 0);
       if (s > bs) { bs = s; best = t; }
     }
     const c = best ? this.techGold(p, best.id) : 0; if (!best || p.techG < c || p.gold < c * 1.2) return;

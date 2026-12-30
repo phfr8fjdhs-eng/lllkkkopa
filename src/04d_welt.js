@@ -47,8 +47,11 @@
     oilBase: 0.02, oilShip: 0.015, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.004, oilSortie: 1.5e6, oilStart: 5e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
-    ship: [100e6, 200e6, 200e6, 1500e6, 300e6, 250e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
-    arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 16e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
+    // 30.12.2026 (wish: «im Endgame soll man eskalieren können»): newer models, bombs and carriers cheaper; an own silo, airfield
+    // or air defence makes the next one dearer for `plateau` levels only, then the price stands still
+    plateau: 8,
+    ship: [100e6, 200e6, 200e6, 1000e6, 300e6, 250e6], silo: [150e6, 40e6], fieldP: [60e6, 15e6], sam: [40e6, 8e6], abm: [500e6, 100e6], radar: 60e6, post: [2e6, 1e6, 10e6],
+    arms: { 13: 1e9, 14: 2.5e9, 15: 10e9, 17: 30e6, 19: 16e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
     berth: 2,                        // warships per port level
     // ---------- air ----------
@@ -187,9 +190,10 @@
     const l = W_.era; let k = 1; while (k < l.length - 1 && inc > l[k][0]) k++;
     return Math.min(l[k][1], l[k - 1][1] + (l[k][1] - l[k - 1][1]) * Math.max(0, inc - l[k - 1][0]) / (l[k][0] - l[k - 1][0]));
   };
-  // how far the world is: from the mean income of its realms, looked at every 10 s
+  // how far the world is: from the income of the realm in the middle, looked at every 10 s; it never goes back (30.12.2026;
+  // before, the mean, which two or three very rich realms pulled far ahead)
   Game.prototype.era = function () { return this.eraN || 0; };
-  Game.prototype.eraTick = function () { let s = 0, n = 0; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) { s += (p.income || 0) * 60; n++; } this.eraN = n ? G.eraOf(s / n) : 0; };
+  Game.prototype.eraTick = function () { const l = []; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) l.push((p.income || 0) * 60); if (l.length) { l.sort(function (a, b) { return a - b; }); this.eraN = Math.max(this.eraN || 0, G.eraOf(l[(l.length - 1) >> 1])); } };
   Game.prototype.ecoLevel = function (p, i) {
     const n = p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT] + (i || 0), L = 100 * p.tiles / Math.max(1, this.map.landTiles) * Math.min(1, this.map.landTiles / 2e6);
     const x = n / (W_.flat + W_.wide * Math.sqrt(L));
@@ -198,7 +202,7 @@
   // What a building, weapon or ship costs before material; have: how many levels one counts as owning
   Game.prototype.ecoBase = function (p, type, cls, i) {
     i = i || 0;
-    const lad = function (e, n) { return e[0] + e[1] * (n + i); };
+    const lad = function (e, n) { return e[0] + e[1] * Math.min(W_.plateau, n + i); };
     switch (type) {
       case UT.CITY: case UT.PORT: case UT.FACTORY: return this.ecoLevel(p, i);
       case UT.DEFENSE: return Math.min(W_.post[2], W_.post[0] + W_.post[1] * (p.cnt[type] + i));

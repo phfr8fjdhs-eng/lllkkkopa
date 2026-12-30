@@ -231,6 +231,24 @@
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   G.NEUES = [
     {
+      n: 350, date: '30.12.2026', title: 'Rework: Grosse Flotten und Atomwaffen sind bezahlbar', lang: true, rework: true, pixel: true, eco: true, fog: false, mat: false,
+      text: 'Atomwaffen kosten nur noch die Hälfte oder weniger, Flugzeugträger ein Drittel bis drei Viertel weniger, auch andere neue Modelle sind billiger. Der Preis für Silos, Flugplätze und Abwehr steigt nur noch acht Stufen lang, dann bleibt er stehen. Späte Forschung geht schneller. Dafür bringen die letzten Investitionen weniger, damit kein Land allen davonläuft. Auch Nationen sparen jetzt auf Wasserstoffbomben. Hier: vier Träger mit Begleitung, und alle 20 Sekunden fällt eine Bombe.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 20000000000, build: [[UT.CITY, 100, 24, 14], [UT.PORT, 150, 45, 10], [UT.SILO, 190, 30, 8], [UT.FACTORY, 60, 26, 10]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 110, 170, 14], [UT.CITY, 200, 176, 12], [UT.PORT, 160, 157, 6]] }],
+      allow: ALL, quest: none, cam: [150, 90, 5],
+      events: [[0, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 3e7, stahl: 0, elek: 0 };
+        g.declareWar(p, f); g.declareWar(f, p);
+        for (const e of [[90, 82, 3], [130, 76, 3], [170, 76, 3], [210, 82, 3], [110, 96, 0], [150, 94, 0], [190, 96, 1]]) Q.ship(p, e[0], e[1], e[2]);
+      }]],
+      loop: [3, 20, function (Q, k) {
+        const p = Q.me, f = Q.foe[0]; p.st.oel = 3e7;
+        for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        Q.fire(p, k % 2 ? UT.HYDRO : UT.ATOM, k % 2 ? 200 : 110, k % 2 ? 180 : 174);
+      }]
+    },
+    {
       n: 349, date: '29.12.2026', title: 'Rework: Gräben von nah, wie sie gegraben sind', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Wenn du nah heranzoomst, ist ein Graben kein Zeichen mehr, sondern ein richtiger Graben: die aufgeworfene Erde auf beiden Seiten, der Graben selbst mit der Wand in der Sonne und dem Boden, Schützennischen im Zickzack und ganz nah die Laufbretter. Ein Graben im Bau zeigt erst Erdhaufen. Von weit weg bleibt die Linie wie bisher. Zoom hinaus und wieder hinein.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },

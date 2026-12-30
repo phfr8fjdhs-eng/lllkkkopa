@@ -8,9 +8,10 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 29.12.2026)
+## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 350 | 30.12. | Rework: Grosse Flotten und Atomwaffen sind bezahlbar | Vier Träger mit Begleitung in der Meerenge, alle 20 Sekunden eine Atom- oder Wasserstoffbombe auf die Südküste |
 | 349 | 29.12. | Rework: Gräben von nah, wie sie gegraben sind | Gleiche Karte wie 308, Zoom 28: zwei fertige Gräben und einer im Bau |
 | 348 | 29.12. | Rework: Eine bombardierte Stadt bleibt stehen und repariert sich | Eine Stadt auf Stufe 8 wird schwer getroffen, bleibt auf Stufe 1, verliert Truppen und repariert sich von selbst; danach wieder |
 | 347 | 29.12. | Rework: Dreimal so viel Geld, Krieg zehnmal teurer, zwei neue Optionen | Ein Angriff kostet sichtbar mehr, ohne Technik und ohne Versorgung (`mat`, `supply` im Szenen-Eintrag) |

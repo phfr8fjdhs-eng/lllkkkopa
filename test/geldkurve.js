@@ -37,7 +37,7 @@ for (let m = 0; m <= m1; m += 10) g += tx(X(m), hh - B + 26, m, { a: 'middle' })
 const S = [['top', '#f47230', 'Reichster'], ['mid', '#257de0', 'Mittleres Reich'], ['low', '#00b894', 'Arme (unterste 10 %)']];
 for (const s of S) g += '<path d="' + line(s[0]) + '" fill="none" stroke="' + s[1] + '" stroke-width="2.5" stroke-linejoin="round"/>';
 S.forEach(function (s, i) { const x = L + i * 190; g += '<path d="M' + x + ' 74h22" stroke="' + s[1] + '" stroke-width="3"/>' + tx(x + 30, 79, s[2], { c: ink }); });
-const marks = [[20e6, 'Panzer, A-10'], [38e6, 'Jäger F-16'], [140e6, 'Tarnjäger F-22'], [280e6, 'Staudamm'], [800e6, 'Finanzplatz, B-21'], [2.2e9, 'Zerstörer (neuer)'], [6e9, 'Flugzeugträger'], [14e9, 'KI-Rechenzentrum']];
+const marks = [[20e6, 'Panzer, A-10'], [35e6, 'Jäger F-16'], [90e6, 'Tarnjäger F-22'], [280e6, 'Staudamm'], [1e9, 'Träger, Atombombe'], [2.5e9, 'Wasserstoffbombe'], [7e9, 'KI-Rechenzentrum']];
 for (const q of marks) if (q[0] < y1) g += '<path d="M' + (w - R) + ' ' + Y(q[0]) + 'h10" stroke="' + soft + '"/>' + tx(w - R + 16, Y(q[0]) + 5, q[1], { c: ink }) + tx(w - 8, Y(q[0]) + 5, M(q[0]).replace('.0', ''), { a: 'end' });
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + hh + '" viewBox="0 0 ' + w + ' ' + hh + '" font-family="Inter,Helvetica,Arial,sans-serif"><rect width="100%" height="100%" fill="#ffffff"/>' + tx(L, 34, 'Einkommen pro Minute über eine Partie', { c: ink, s: 23, b: 1 }) + tx(L, 55, 'Jede Linie nach oben ist zehnmal so viel. ' + (sets.length > 1 ? 'Mitte aus ' + sets.length + ' Partien.' : 'Eine Partie.'), {}) + tx(w - R + 16, 79, 'Was es kostet', { c: ink, b: 1 }) + g + '</svg>';
 (async function () {

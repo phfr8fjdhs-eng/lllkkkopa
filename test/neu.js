@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  350: (g, s) => { for (const u of g.nukes) { if (u.type === UT.ATOM) s.a = 1; if (u.type === UT.HYDRO) s.h = 1; } return !!(s.a && s.h) && g.human.units.filter((u) => u.type === UT.WARSHIP && u.cls === 3).length === 4 && g.ecoBase(g.human, UT.SILO, 0, 8) === g.ecoBase(g.human, UT.SILO, 0, 30) && g.ecoBase(g.human, UT.HYDRO) === 2.5e9; },   // (30.12.2026: prices of the late game)
   349: (g) => g.human.gr && g.human.gr.length >= 60 && g.players.some((p) => p && p !== g.human && p.gr && p.gr.length > 0),   // (29.12.2026: near, painted)
   348: (g) => { const c = g.human.units.find((u) => u.type === UT.CITY && u.x === 90); return !!c && c.active && c.level >= 1 && (c.repLv > 0 || c.level === 8) && !c.repWait && g.human.troops < 6e6; },
   347: (g) => G.WELT.gain === 3 && G.WAFFEN.shot === 1e6 && g.opts.mat === false && g.opts.supply === false && g.matOf(UT.SAM) === '' && g.ecoWarCost(1e5, g.players.find((p) => p && p.name === 'Varnholm'), g.human) >= 1e5 * G.WELT.warMin / 1000,

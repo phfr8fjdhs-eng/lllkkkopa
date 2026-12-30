@@ -4,6 +4,20 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Endspiel zum Eskalieren: Preise mit Grenze, Partie etwa 70 Minuten (30.12.2026, «Rework», Szene 350)
+Auftrag: Preise etwas tiefer, keine endlos steigenden Kosten, im Endspiel eine Grossmacht mit 2 bis 5 Trägern und mehreren Bomben, eine Runde um 70 Minuten. «Im Endgame soll man eskalieren können.»
+- **Steigende Preise hören auf** (`G.WELT.plateau` 8): Silo, Flugplatz, Flugabwehr und Raketenabwehr werden nur für die ersten 8 Stufen teurer, dann bleibt der Preis stehen. Auch die Schritte sind kleiner. Schiffe, Flugzeuge, Panzer und Waffen hatten nie einen Aufschlag pro Stück.
+- **Neue Modelle kosten höchstens 14-mal so viel wie das erste** (`G.STUFEN.mk`): bester Träger 3,5 statt 13 Mrd, bester Zerstörer 1,4 statt 4,5 Mrd, bester Jäger 150 statt 300 Mio. Erster Träger 1 statt 1,5 Mrd.
+- **Bomben:** Atombombe 1 statt 2 Mrd, Wasserstoffbombe 2,5 statt 6, MIRV 10 statt 25. Raketenabwehr 500 statt 800 Mio.
+- **Forschung schneller und billiger** (`G.STUFEN.time`, `gold`): vor allem die späten Stufen (Stufe 5: 1,5 statt 2,5 Mrd).
+- **Investitionen:** Alle zwanzig zusammen machen das Einkommen 25-mal so gross statt 66-mal. Vorher verdienten einzelne Reiche bis etwa 30-mal so viel wie das mittlere, da passte kein Preis für beide. Die späten Projekte kosten dafür weniger.
+- **Schlussphase statt fester Schwelle** (`winAt`, `game.endAt`): Zum Sieg braucht es 25 % des Landes. Ist die Wirtschaft der Welt gross (`winEra` 52), kommt eine Meldung, und der Anteil sinkt in 45 Minuten langsam bis 8 %. Keine Uhr: Den Beginn bestimmt die Wirtschaft. Gemessen wird sie jetzt am mittleren Reich, nicht am Durchschnitt (`eraTick`), und sie geht nie zurück.
+- **Fehler behoben:** Nationen warfen Atombomben, Wasserstoffbomben und MIRV ohne Forschung (`weaponWhy`). Jetzt müssen sie forschen wie alle. Sie rechneten auch mit einem viel zu tiefen alten Preis und nahmen auf normaler Schwierigkeit nie die Wasserstoffbombe (`A.bombFor`, `A.hydroNext`). Im Krieg sparen sie nun auf eine Bombe.
+- **Nicht geändert:** Einkommen ×3 und Krieg ×10 vom 29.12. Der Krieg ist damit der grösste Posten: Bei vollem Einsatz kostet er bis etwa das Doppelte des Einkommens pro Minute.
+- **Andere Strategiespiele** (allgemeines Wissen, nicht nachgeschlagen): In «Hearts of Iron» wird das zehnte Schiff nicht teurer als das erste, Fabriken, Treibstoff und Zeit begrenzen. In «Victoria» begrenzt der Unterhalt. Darum hier derselbe Weg: fester Preis, Grenze durch Öl, Unterhalt und Verluste.
+- **Gemessen** (`test/land.js`, Startwerte 5, 11, 17; Nationen und der gespielte Spieler, keine echten Menschen): Messung der letzten Fassung läuft noch, Zahlen folgen.
+- Tests: `test/welt.js` (Preise spät im Spiel, Forschung der Nationen), `test/handel.js` (Schlussphase), Szene 350 in `test/neu.js`.
+
 ## Dreimal so viel Geld, Krieg zehnmal teurer, bombardierte Städte bleiben, Gräben von nah, zwei Optionen (29.12.2026, «Rework», Szenen 347 bis 349)
 Wünsche aus dem Gespräch vom 29.12. (Lenno über den Spieler).
 - **Geld ×3** (`G.WELT.gain`): Grundeinkommen, Städte, Fabriken (damit auch Gebiete, Produkte und Verkäufe), Häfen und Flugplätze bringen dreimal so viel. Die Preise bleiben. Die Stufen der Wirtschaft (`G.WELT.era`, das «Alter» statt der Uhr) sind Einkommen und wachsen mit, damit Nationen und das Ziel zum Sieg nicht früher umschalten. Bots bekommen nicht mehr.
