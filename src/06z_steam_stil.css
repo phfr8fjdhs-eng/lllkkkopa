@@ -222,7 +222,7 @@ html.steam body.pix .stItem:is(:hover, :focus-visible, [aria-expanded=true]) { c
 .stItem:is(:hover, :focus-visible, [aria-expanded=true])::before { transform: scaleY(1); } .stItem:is(:hover, :focus-visible, [aria-expanded=true])::after { opacity: 1; }
 .stItem:is(:hover, :focus-visible, [aria-expanded=true]) small { color: #f0e3c4; } .stItem.sure b { color: #ff9384; }
 .stBase { position: absolute; left: calc(var(--e) * 124); right: calc(var(--e) * 60); bottom: calc(var(--e) * 34); display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; font: 500 max(12px, calc(var(--e) * 14.5))/1.4 var(--body); color: #b7bfc1; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
-html.steam body.pix .card .stBase .credit { max-width: 72ch; margin: 0; font: inherit; color: inherit; opacity: 1; } .stBase span { white-space: nowrap; }
+html.steam body.pix .card .stBase .credit { max-width: 72ch; margin: 0; font: inherit; color: inherit; opacity: 1; } .stBase span { white-space: nowrap; } .stBase { pointer-events: none; } .stBase > * { pointer-events: auto; }
 /* the form: a table of plans that slides in from the right */
 .stPlan { position: absolute; right: 0; top: 0; bottom: 0; width: min(calc(var(--e) * 1210), 66vw); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--stKorn), linear-gradient(90deg, rgba(20, 24, 27, .93), rgba(14, 17, 19, .97)); box-shadow: inset 1px 0 0 rgba(222, 234, 240, .28), -30px 0 80px rgba(0, 0, 0, .5); transform: translateX(3%); opacity: 0; visibility: hidden; transition: opacity .2s ease-out, transform .2s ease-out, visibility 0s .2s; }
 .stStart[data-view=plan] .stPlan { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }

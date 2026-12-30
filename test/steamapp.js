@@ -14,7 +14,7 @@ let bad = 0; const ok = (v, t) => { console.log((v ? 'ok     ' : 'FEHLER ') + t)
 
   // ---------- title, on every size ----------
   for (const [w, h] of sizes) {
-    const p = await page(w, h), n = w + 'x' + h;
+    const p = await page(w, h, '', true), n = w + 'x' + h;
     ok((await inside(p, '.stLogo,.stItem,.credit')).length === 0, n + ': Logo, Menü und Quellenangabe ganz im Bild');
     const over = await p.evaluate(() => { const L = ['.stHead', '.stNav', '.stBase'].map((s) => document.querySelector(s).getBoundingClientRect()); return L[0].bottom > L[1].top + 1 || L[1].bottom > L[2].top + 1; }); ok(!over, n + ': Logo, Menü und Fuss getrennt');
     const cr = await p.evaluate(() => { const c = document.querySelector('.credit'), s = getComputedStyle(c); return /Natural Earth/.test(c.textContent) && +s.opacity === 1 && parseFloat(s.fontSize) >= 12; }); ok(cr, n + ': Quellenangabe der Karten lesbar');
