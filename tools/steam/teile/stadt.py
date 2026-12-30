@@ -418,7 +418,7 @@ def b_school(k, N, b, R, s):
         m = 48; r = h / 2; bahn = lambda q: rund(w - 2 * q, h - 2 * q, r, ox, oy, 11); N.deck('matt', 0x9a4a34, bahn(0), z + .06); [N.ring('matt', 0xc4bdb0, bahn(q), bahn(q + .12), z + .09, z + .09) for q in (.3, 1, 1.7)]; N.deck(BODEN[T], [0x40682a, 0x64742f, 0xcfd9e4][T], bahn(2.3), z + .1); T != 2 and spielfeld(N, ox, oy, w - h * .75, h - 5.4, z + .14, T, 6)
     ok = lambda X, Y: abs(X - ox) > w / 2 + 2 or abs(Y - oy) > h / 2 + 2
     baeume(N, R, b, int(b.w * b.h / 90), (1.8, 2.8), 2.8, lambda X, Y: ok(X, Y) and (X - b.x) * v > -a + 11 and (Y - b.y) * v > -e + 11)
-def parkplatz(N, R, x0, y0, w, h, z=.4):   # rows of bays with cars
+def parkplatz(N, R, x0, y0, w, h, z=.46):   # rows of bays with cars
     N.box('asphalt', 0x37383c, x0, y0, w, h, 0, z, .06); n = int(w / 2.7); m = max(1, int((h + 2) / 13))
     for j in range(2 * m if h > 11 else 1):
         y = y0 + (h * (j // 2 * 2 + 1) / (2 * m) + (-1 if j % 2 else 1) * (h / m / 2 - 2.8) if h > 11 else h - 2.8)
