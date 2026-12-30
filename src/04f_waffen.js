@@ -78,10 +78,10 @@
     return c * k;
   };
   const sea0 = Game.prototype.seaMul, full0 = Game.prototype.shipFull, slots0 = Game.prototype.airSlots, seen0 = Game.prototype.subSeen, aam0 = Game.prototype.aamR, range0 = Game.prototype.samRange;
-  Game.prototype.seaMul = function (p) { return sea0.call(this, p) * (lv(this, p, 'wdoka') ? 1 + G.STUFEN.trade : 1); };
+  Game.prototype.seaMul = function (p) { return sea0.call(this, p) * (lv(this, p, 'wdoka') ? 1.25 : 1); };
   // a branch of its own for each of the three goods arms are made of
   const GOOD_LINE = { oel: 'raff', stahl: 'huette', elek: 'chip' };
-  Game.prototype.goodMul = function (p, good) { const l = GOOD_LINE[good]; return l ? 1 + G.STUFEN.good * this.lineLv(p, l) : 1; };
+  Game.prototype.goodMul = function (p, good) { const l = GOOD_LINE[good]; return l ? 1 + 0.25 * this.lineLv(p, l) : 1; };
   Game.prototype.shipFull = function (u) { return full0.call(this, u) * (this.eco && u.cls === 3 && lv(this, u.owner, 'swega') ? 1.25 : 1); };
   Game.prototype.airSlots = function (u) { return slots0.call(this, u) + (u.type === UT.WARSHIP ? 2 * this.lineLv(u.owner, 'deck') : 0); };
   Game.prototype.aamR = function (p, mk) { return aam0.call(this, p, mk) * (1 + 0.25 * this.lineLv(p, 'aam')); };

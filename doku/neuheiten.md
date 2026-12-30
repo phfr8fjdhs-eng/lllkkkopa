@@ -11,7 +11,6 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 358 | 30.12. | Rework: Forschung macht dich nicht mehr so schnell reich | Städte, Industrie und Handel werden Stufe um Stufe erforscht, das Einkommen steigt in kleinen Schritten |
 | 357 | 30.12. | Rework: Handeln, jetzt auch von dir aus | Du fragst Selvia nach Öl, sie sagt zu, der Frachter bringt es; Stahl und Gold liegen nebeneinander |
 | 356 | 30.12. | Rework: Mehr Platz auf kleinen Inseln | Drei Inseln mit Flugplatz, Hafen, Flugabwehr und Silo |
 | 355 | 30.12. | Rework: Jets auf Träger, und bessere Raketen gegen Schiffe | Zwei F-15 ziehen auf den fahrenden Träger um, dann greifen sie von dort ein Schlachtschiff an |
