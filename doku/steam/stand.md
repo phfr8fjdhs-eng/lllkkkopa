@@ -29,3 +29,10 @@ Zoom: 16 Bildpunkte pro Kunstpixel ist ganz nah (Browser: 8). Ein Bild hat 4 Bil
 - Keine fremden Modelle, Bilder oder Logos. Oberflächen erzeugen wir im Skript.
 - `build/` und `docs/` baut nur, wer zusammenführt. Bilder kommen nicht in Git, ausser kleinen Vorschauen in `doku/steam/` (unter 300 KB).
 - Rechnen teilen: Rendern und Browser-Tests immer über `tools/steam/schwer.sh <befehl>`.
+
+## Bahn, Züge, Gräben, Schilder (`tools/steam/bahn.py`, `src/06z_steam_front.js`)
+- Bilder: `python3 tools/steam/bahn.py <name …>` (Namen in `ALLES`), Ausgabe `paket/bahn/`, Liste `paket/bahn/stand.json`. Danach `alles.schreiben(…)` und `tools/build.py steam`. Achtung: jede Änderung an `bahn.py` macht für `alles.py bahn` alles neu (etwa 30 Bilder, je rund 100 s).
+- Streifen (`gleis`, `bruecke`, `brueckeG`, `kopf`, `graben`, `grabenK`): 16 Lichtrichtungen, als Text in `paket.js`, Pixel für Pixel der Linie entlang gelegt (`lay`). Züge, `nest`, `unterstand`, `trichter`: 32 Richtungen, 8 × 4 Zellen, eigener Schatten `.sch`.
+- Bahnhöfe: `halt`, `bahnhof1` offener Einschnitt mit Portal, `bahnhof2`, `bahnhof3` Glashalle mit Kopfbau, `gueter` Tor mit Kran; `kurz` und `guek`, wo wenig Platz ist (`NEED`, `Z.station`). Ebene `.u` unter, `.o` über den Zügen.
+- Welcher Zug: `LOAD` nach der Nummer des Zugs; Länge `G.Schiene.CARS`. Sehr kurze Gleise macht `short` in `06s_schiene.js` gerade.
+- Test: `tools/steam/schwer.sh node test/steambahn.js <ordner> gleis:<strecke>:<art 0-6>:<ort> <zoom>`; Gräben mit `SZENE=308 … graben 4,8,14`.

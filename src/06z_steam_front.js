@@ -51,7 +51,7 @@
         const qx = (x + 0.5) / r - ax, qy = (y + 0.5) / r - ay; let t = qx * cx + qy * cy; if ((t < 0 && first) || (t > l && last)) continue;
         let d = qy * cx - qx * cy, m = d < 0 ? -d : d; if (t < 0 || t > l) { const e = t < 0 ? t : t - l; m = Math.sqrt(d * d + e * e); d = d < 0 ? -m : m; t = t < 0 ? 0 : l; }
         if (m >= hw) continue; const s = at[i - 1] + t / l * ds; if (s < from || s > to) continue; const c = y * N + x, win = m < near[c] - 0.04; let g = 0;
-        if (R) { g = 1 - Math.abs(m - 0.68) / 0.3; g = g > 0.5 ? 1 : g > 0 ? g * 2 : 0; }
+        if (R && (qx * cx + qy * cy > -0.12) && (qx * cx + qy * cy < l + 0.12)) { g = 1 - Math.abs(m - 0.68) / 0.3; g = g > 0.5 ? 1 : g > 0 ? g * 2 : 0; }
         if (!win && !g) continue;
         const u = ((o.rev ? to - s : s - (o.from || 0)) / sc + (o.u0 || 0)) * r, v = (o.rev ? -d : d) / sc * r + hs; S4[0] = S4[1] = S4[2] = S4[3] = 0; tap(S, r0, u, v, 1 - k1); if (k1) tap(S, r1, u, v, k1);
         const al = S4[3], q = c * 4, f = al > 0.5 ? 255 / al : 0;
@@ -156,6 +156,28 @@
     const a = strip('graben', r), k = strip('grabenK', r); if (!a) return null; const A = sheet(N * N);
     for (const L of list) lay(A, L.hurt && k ? k : a, L, x0, y0, N, r, { sc: L.sc, cap: true, from: undefined }); return [A];
   });
+  // what stands at the trenches: nests, dugouts, holes of shells. Each trench has its own, always the same; upright pictures, no bend pulls at them
+  const POST = [], near = function (L, h, side, n, q, off, sc) {
+    const i = Math.max(1, Math.min(L.x.length - 1, Math.round(q * (L.x.length - 1)))), X0 = L.x[i - 1], Y0 = L.y[i - 1], dx = L.x[i] - X0, dy = L.y[i] - Y0, l = Math.hypot(dx, dy) || 1, c = dx / l * side, v = dy / l * side;   // (its y points away from the trench)
+    POST.push(n, (X0 + L.x[i]) / 2 - v * off, (Y0 + L.y[i]) / 2 + c * off, ((Math.round(Math.atan2(v, c) / TAU * 32) + h) % 32 + 32) % 32, sc);
+  };
+  function place(list) {
+    POST.length = 0;
+    for (const L of list) {
+      const h = (Math.imul(Math.round(L.x[0] * 7), 73856093) ^ Math.imul(Math.round(L.y[0] * 7), 19349663)) >>> 0, r = (k) => ((Math.imul(h + k * 977, 2654435761) >>> 8) & 1023) / 1024, u = L.sc, side = h & 32 ? 1 : -1, m = Math.floor(L.x.length / 2) / (L.x.length - 1);
+      for (let k = 0, n = (L.hurt ? 3 : 1) + (r(1) > 0.6 ? 1 : 0); k < n; k++) near(L, Math.floor(r(k + 20) * 32), r(k + 5) > 0.5 ? 1 : -1, 'trichter', 0.1 + 0.8 * r(k + 9), (6.6 + 3.5 * r(k + 13)) * u, (0.45 + 0.6 * r(k + 17)) * u);
+      if (L.hurt) continue;
+      if (h % 3 === 0) near(L, 0, side, 'nest', m, 3.3 * u, u); else if (h % 3 === 1) near(L, 0, side, 'unterstand', m, 2.6 * u, u);
+    }
+  }
+  function posts(ctx, k0, X, Y, K) {
+    const t = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; const W = ctx.canvas.width, H = ctx.canvas.height;
+    for (let s = 0; s < 2; s++) for (let i = 0; i < POST.length; i += 5) {
+      const n = POST[i], w = 8 * k0 * POST[i + 4], x = POST[i + 1] * k0 + X, y = POST[i + 2] * k0 + Y; if (!BN[n] || x < -w || y < -w || x > W + w || y > H + w) continue;
+      let f = 0; while (f < 3 && (128 >> (f + 1)) >= w * 0.98) f++; const cv = tinted(s ? n : n + '.sch', null, f), d = POST[i + 3], c = 128 >> f; if (cv) ctx.drawImage(cv, (d % 8) * c, (d >> 3) * c, c, c, x - w / 2, y - w / 2, w, w);
+    }
+    ctx.restore(); ctx.setTransform(t);
+  }
   const DUGL = new Map(); let dugGame = null, dugAt = 0, dugKey = '';
   // segs(p, hurt or full): called for every trench to be shown: fn(seg [x0, y0, x1, y1, ...], hurt)
   Z.trenches = function (ctx, g, z, ox, oy, dpr, now, each) {
@@ -167,14 +189,20 @@
         const id = s[0] + ',' + s[1] + ',' + s[2] + ',' + s[3] + (hurt ? 'h' : ''); let L = DUGL.get(id);
         if (!L) {
           const dx = s[2] - s[0], dy = s[3] - s[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d * 0.75, ny = dx / d * 0.75, x = [], y = [], at = [], s0 = (Math.abs(dx) > 0.01 ? s[0] * Math.sign(dx) * d / Math.abs(dx) : s[1] * Math.sign(dy)) * K;
-          for (const q of [[0, 0], [0.25, 0], [0.35, 1], [0.65, 1], [0.75, 0], [1, 0]]) { x.push((s[0] + dx * q[0] + nx * q[1]) * K); y.push((s[1] + dy * q[0] + ny * q[1]) * K); at.push(s0 + q[0] * d * K); }
+          const Q = [[0, 0], [0.25, 0], [0.35, 1], [0.65, 1], [0.75, 0], [1, 0]], X = (q) => (s[0] + dx * q[0] + nx * q[1]) * K, Y = (q) => (s[1] + dy * q[0] + ny * q[1]) * K, put = function (a, b) { const n = x.length; at.push(n ? at[n - 1] + Math.hypot(a - x[n - 1], b - y[n - 1]) * d * K / long : s0); x.push(a); y.push(b); };
+          let long = 0; for (let i = 1; i < 6; i++) long += Math.hypot(X(Q[i]) - X(Q[i - 1]), Y(Q[i]) - Y(Q[i - 1])); put(X(Q[0]), Y(Q[0]));
+          for (let i = 1; i < 5; i++) {   // round corners: the light turns with them
+            const bx = X(Q[i]), by = Y(Q[i]), ax = X(Q[i - 1]) - bx, ay = Y(Q[i - 1]) - by, cx = X(Q[i + 1]) - bx, cy = Y(Q[i + 1]) - by, r = Math.min(0.4 * K, Math.hypot(ax, ay) * 0.48, Math.hypot(cx, cy) * 0.48), u = r / Math.hypot(ax, ay), v = r / Math.hypot(cx, cy);
+            for (let k = 0; k <= 7; k++) { const t = k / 7, m = (1 - t) * (1 - t) * u, n = t * t * v; put(bx + ax * m + cx * n, by + ay * m + cy * n); }
+          }
+          put(X(Q[5]), Y(Q[5]));
           DUGL.set(id, L = { x: x, y: y, at: at, key: 't' + ++lineN, hurt: hurt, sc: K / 11.5 });
         }
         l.push(L); key += L.key;
       });
-      if (key !== dugKey) { dugKey = key; DUG.index(l); }
+      if (key !== dugKey) { dugKey = key; DUG.index(l); place(l); }
     }
-    DUG.draw(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), ctx.canvas.width, ctx.canvas.height); return true;
+    DUG.draw(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), ctx.canvas.width, ctx.canvas.height); posts(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), K); return true;
   };
   all = [RAILS, DUG];
 
@@ -196,12 +224,12 @@
     const w = LOAD[Z.trainId % 7][k]; if (cargo > 2) return w; if (CRATES[w]) return BOXES[cargo]; if (w === 'erz') return cargo > 1 ? w : 'erz0'; if (w === 'panzer2') return cargo > 0 ? 'panzer1' : 'w0'; if (w === 'holz' || w === 'rakete' || w === 'autos') return cargo > 1 ? w : 'w0'; return w;
   };
   // the diesel's breath: puffs left behind where its engine was, drifting with the wind
-  const SMOKE = new Map(); let puff = null;
+  const SMOKE = new Map(), PUFFS = 22; let puff = null;
   function smoke(ctx, t, x, y, a, z, ox, oy, us, al) {
-    const now = performance.now(); let q = SMOKE.get(Z.trainId); if (!q) { if (SMOKE.size > 200) SMOKE.clear(); SMOKE.set(Z.trainId, q = { at: 0, i: 0, p: new Float64Array(14 * 3) }); }
-    if (now - q.at > 130) { q.at = now; q.p[q.i * 3] = x; q.p[q.i * 3 + 1] = y; q.p[q.i * 3 + 2] = now; q.i = (q.i + 1) % 14; }
-    if (!puff) { puff = canvas(48, 48); const c = puff.getContext('2d'), g = c.createRadialGradient(24, 24, 1, 24, 24, 23); g.addColorStop(0, 'rgba(70,70,74,.6)'); g.addColorStop(0.5, 'rgba(96,96,100,.26)'); g.addColorStop(1, 'rgba(120,120,124,0)'); c.fillStyle = g; c.fillRect(0, 0, 48, 48); }
-    for (let i = 0; i < 14; i++) { const k = (now - q.p[i * 3 + 2]) / 1800; if (k < 0 || k >= 1) continue; const r = us * (0.35 + 1.5 * Math.sqrt(k)), X = (q.p[i * 3] + 0.5) * z + ox + us * 2.2 * k, Y = (q.p[i * 3 + 1] + 0.5) * z + oy - us * 1.6 * k; ctx.globalAlpha = al * 0.62 * (1 - k) * Math.min(1, k * 6); ctx.drawImage(puff, X - r, Y - r, 2 * r, 2 * r); }
+    const now = performance.now(); let q = SMOKE.get(Z.trainId); if (!q) { if (SMOKE.size > 200) SMOKE.clear(); SMOKE.set(Z.trainId, q = { at: 0, i: 0, p: new Float64Array(PUFFS * 3) }); }
+    if (now - q.at > 130) { q.at = now; q.p[q.i * 3] = x; q.p[q.i * 3 + 1] = y; q.p[q.i * 3 + 2] = now; q.i = (q.i + 1) % PUFFS; }
+    if (!puff) { puff = canvas(48, 48); const c = puff.getContext('2d'), g = c.createRadialGradient(24, 24, 1, 24, 24, 23); g.addColorStop(0, 'rgba(58,58,62,.75)'); g.addColorStop(0.5, 'rgba(104,104,108,.34)'); g.addColorStop(1, 'rgba(120,120,124,0)'); c.fillStyle = g; c.fillRect(0, 0, 48, 48); }
+    for (let i = 0; i < PUFFS; i++) { const k = (now - q.p[i * 3 + 2]) / 2600; if (k < 0 || k >= 1) continue; const r = us * (0.45 + 2.3 * Math.sqrt(k)), X = (q.p[i * 3] + 0.5) * z + ox + us * 3.4 * k, Y = (q.p[i * 3 + 1] + 0.5) * z + oy - us * 1.6 * k; ctx.globalAlpha = al * 0.8 * (1 - k) * Math.min(1, k * 6); ctx.drawImage(puff, X - r, Y - r, 2 * r, 2 * r); }
     ctx.globalAlpha = al;
   }
   let beam = null;
@@ -212,7 +240,7 @@
     if (!BN.lok1) return false; const CARS = G.Schiene.CARS, N = CARS.length; cargo = cargo === undefined ? 3 : cargo; const s = Math.max(1, 4.2 / (CARS[0] * us)), size = 8 * us * s, px = size * dpr; let f = 0; while (f < 3 && (128 >> (f + 1)) >= px * 0.98) f++;
     if (!asked) { asked = true; for (const n in BN) if (BN[n].c === 128) { Z.image('bahn/' + n + '.webp'); Z.image('bahn/' + n + '.sch.webp'); if (BN[n].own) Z.image('bahn/' + n + '.own.webp'); } }
     for (let k = 0; k < N; k++) if (P[k].on) { const n = kindOf(k, cargo); if (!BN[n] || !tinted(n, p, f) || !tinted(n + '.sch', null, f)) return false; }
-    ctx.save(); ctx.imageSmoothingEnabled = true; const cell = 128 >> f, t = ctx.getTransform(), al = ctx.globalAlpha;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true; const cell = 128 >> f, t = ctx.getTransform(), al = ctx.globalAlpha;
     const at = function (k, cv) {
       const a = P[k].a, d = ((Math.round(a / TAU * 32) % 32) + 32) % 32, r = a - d / 32 * TAU, x = (P[k].px + 0.5) * z + ox, y = (P[k].py + 0.5) * z + oy, c = Math.cos(r), q = Math.sin(r);
       ctx.setTransform(t.a * c, t.a * q, -t.a * q, t.a * c, t.a * x + t.e, t.a * y + t.f); ctx.drawImage(cv, (d % 8) * cell, (d >> 3) * cell, cell, cell, -size / 2, -size / 2, size, size);
@@ -228,12 +256,14 @@
 
   // ---------------------------------------------------------------- stations
   // ctx in art pixels; E: the end of a track (src/06s_schiene.js); part 'u': the platforms, 'o': roofs over the trains
+  const NEED = { halt: 11, bahnhof1: 12, bahnhof2: 9.6, bahnhof3: 11.5, gueter: 9.5 };
   Z.station = function (ctx, E, kind, p, part) {
-    if (E.bare || (!E.ux && !E.uy)) return true; const n = kind !== 'city' ? 'gueter' : E.lvl >= 15 ? 'bahnhof3' : E.lvl >= 7 ? 'bahnhof2' : E.lvl >= 3 ? 'bahnhof1' : 'halt', b = BN[n]; if (!b) return false;
+    if (E.bare || (!E.ux && !E.uy)) return true; // where there is little room before the next bend or the other end, the short kinds; what is still too long ends in the middle
+    const room = Math.min(E.st, E.T / 2); let n = kind !== 'city' ? 'gueter' : E.lvl >= 15 ? 'bahnhof3' : E.lvl >= 7 ? 'bahnhof2' : E.lvl >= 3 ? 'bahnhof1' : 'halt'; if (room < NEED[n]) n = kind !== 'city' ? 'guek' : 'kurz';
+    const b = BN[n]; if (!b) return false;
     const t = ctx.getTransform(), k0 = t.a; let f = 0; while (f < 4 && (b.k >> (f + 1)) >= k0 * 0.98) f++; const cv = tinted(n + '.' + part, p, f); if (!cv) return false;
-    // a short straight before the next bend: the whole picture drawn together along the track
-    const i = E.ux > 0 ? 0 : E.uy > 0 ? 1 : E.ux < 0 ? 2 : 3, S = b.c / b.k, C = b.c >> f, q = clamp(Math.min(E.st, E.T / 2 - 0.5) / b.L, 0.5, 1), w = E.ux ? S * q : S, h = E.uy ? S * q : S;
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, (i % 2) * C, (i >> 1) * C, C, C, E.x + E.ux * b.hin * q - w / 2, E.y + E.uy * b.hin * q - h / 2, w, h); return true;
+    const i = E.ux > 0 ? 0 : E.uy > 0 ? 1 : E.ux < 0 ? 2 : 3, S = b.c / b.k, C = b.c >> f, len = Math.max(4, room), keep = len < b.L ? Math.min(1, (S / 2 - b.hin + len) / S) : 1, kx = E.ux ? keep : 1, ky = E.uy ? keep : 1, sx = E.ux < 0 ? 1 - keep : 0, sy = E.uy < 0 ? 1 - keep : 0;
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, (i % 2 + sx) * C, ((i >> 1) + sy) * C, C * kx, C * ky, E.x + E.ux * b.hin - S / 2 + sx * S, E.y + E.uy * b.hin - S / 2 + sy * S, S * kx, S * ky); return true;
   };
 
   // ---------------------------------------------------------------- the signs of the buildings

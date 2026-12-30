@@ -68,6 +68,15 @@
     }
     return o;
   }
+  // the Steam version: a very short line is straight, or one soft S where its ends lie apart
+  function short(Q, K) {
+    const a = Q[0], b = Q[Q.length - 1], n = Q.length, dx = (b[0] - a[0]) * K, dy = (b[1] - a[1]) * K, h = Math.abs(dx) >= Math.abs(dy), l = h ? Math.abs(dx) : Math.abs(dy), d = h ? Math.abs(dy) : Math.abs(dx); if (l > 80 || d > l * 0.6 || n < 2) return Q;
+    const i = h ? 0 : 1, along = (p, q) => Math.abs(q[i] - p[i]) > Math.abs(q[1 - i] - p[1 - i]) * 3; if (d > 3 && (!along(a, Q[1]) || !along(Q[n - 2], b))) return Q;
+    const out = [], mid = (a[1 - i] + b[1 - i]) / 2, N = d > 3 ? 40 : 1, e = Math.min(0.3, 9 / l);
+    if (N === 1) { for (const v of [a[i], b[i]]) out.push(h ? [v, mid] : [mid, v]); return out; }
+    for (let k = 0; k <= N; k++) { const t = k / N, u = Math.max(0, Math.min(1, (t - e) / (1 - 2 * e))), s = u * u * u * (u * (6 * u - 15) + 10), v = a[i] + (b[i] - a[i]) * t, w = a[1 - i] + (b[1 - i] - a[1 - i]) * s; out.push(h ? [v, w] : [w, v]); }
+    return out;
+  }
   const length = (L) => { let s = 0; for (let i = 1; i < L.length; i++) s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return s; };
   const kd = (u) => G.PixDraw.kindOf(u), rimKey = (u) => (kd(u) === 'city' ? G.Rework.townRim(u).key : 0) + '.' + u.level;
   const GEO = new WeakMap();
@@ -80,7 +89,7 @@
     const C = corners(e.path, g.W); if (C.length < 2) C.push([C[0][0] + 0.01, C[0][1]]);
     const L = S.round(C), D = length(L); let s0 = leaves(L, D, e.a, box(g, e.a, K), false), s1 = D - leaves(L, D, e.b, box(g, e.b, K), true);
     const bare = s1 - s0 < 4 / K; if (bare) { const m = Math.max(0.02, Math.min(D - 0.02, (s0 + s1) / 2)); s0 = m - 0.02; s1 = m + 0.02; }   // (the two places touch: nothing between them)
-    const Q = part(L, s0, s1), xs = Q.map((p) => p[0]), ys = Q.map((p) => p[1]), A = [0]; for (let i = 1; i < Q.length; i++) A.push(A[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]) * K);
+    let Q = part(L, s0, s1); if (G.Steam && !bare) Q = short(Q, K); const xs = Q.map((p) => p[0]), ys = Q.map((p) => p[1]), A = [0]; for (let i = 1; i < Q.length; i++) A.push(A[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]) * K);
     const T = A[A.length - 1] || 1;
     o = { key: key, K: K, xs: xs, ys: ys, at: A, ps: A.map((v) => v / T * (n - 1)), scale: 1, simple: true, bare: bare, ends: [[true, 0, e.a.level, false], [true, xs.length - 1, e.b.level, false]], T: T, until: until, n0: n, legs: [], br: null, bk: -1 };
     o.eK = K; o.eI = [end(o, 0, e.a, K), end(o, 1, e.b, K)];
