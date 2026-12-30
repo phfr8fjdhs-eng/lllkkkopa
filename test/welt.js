@@ -108,7 +108,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
     const g1 = me.gold; ok(g.exec(me.id, { k: 'pmove', s: field.id, u: UT.FIGHTER, m: 4 }) === '' && l() === [0, 1, n0, 0, 0, 0].join() && Math.abs(me.gold - g1 - g.planeWorth(UT.FIGHTER, 4)) < 1, 'verkauft wird das gewählte Modell zu seinem halben Preis');
     g.exec(me.id, { k: 'pmove', s: field.id, u: UT.FIGHTER, m: 1 }); ok(l() === [0, 0, n0, 0, 0, 0].join() && field.air[UT.FIGHTER] === n0, 'die Zahl stimmt danach');
   }
-  me.tank = 3; me.tmk = 1; g.techDone(me, 'Lpanzer2'); ok(g.exec(me.id, { k: 'refit', u: 'tank' }) === '' && g.tankMk(me) === 2, 'Panzer umgerüstet');
+  me.tank = 3; me.tmk = 1; ok(!G.TECH_BY.Lpanzer2 && !G.TECH_ECO.some((t) => t.line === 'panzer') && g.bestMk(me, 'tank') === 1, 'Panzer haben keine Forschung mehr (30.12.2026), alle sind das erste Modell');
 }
 { // ---------- what a factory makes
   const { g, me } = start(); me.gold = 1e8; me.tech = {}; g.map.sites = []; const f = me.units.find((u) => u.type === UT.FACTORY) || g.levelPlace(me, UT.FACTORY, 150, 30, 4); f.site = undefined; run(g, 40);

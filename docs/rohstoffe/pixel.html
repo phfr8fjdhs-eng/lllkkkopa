@@ -6583,7 +6583,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
-      n: 358, date: '30.12.2026', title: 'Rework: Du siehst, wohin deine Flugzeuge fliegen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      n: 359, date: '30.12.2026', title: 'Rework: Du siehst, wohin deine Flugzeuge fliegen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Jedes Flugzeug zeigt jetzt seinen Weg. Hellblau gestrichelt: deine fliegen zum Ziel. Dort ist ein Fadenkreuz, daneben steht, wie viele kommen, welche es sind und in wie vielen Sekunden sie da sind. Punkte: sie fliegen nach Hause. Rot: ein Gegner kommt zu dir, sobald du ihn siehst. Fliegen mehrere zum gleichen Ziel, teilen sie sich eine Linie. Hier greifen Bomber und Jets die Südküste an, und die Südküste schickt Bomber zurück.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 900000, gold: 5000000000, build: [[3.5, 100, 24, 8], [3.5, 200, 24, 8], [UT.CITY, 160, 22, 12]] },
@@ -6595,6 +6595,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         const go = function (q, s, type, x, y) { g.hangar(s)[type] = Math.max(g.hangar(s)[type] | 0, 2); g.exec(q.id, { k: 'build', u: type, t: g.levelTile(x, y), s: s.id }); };
         if (F.length < 2) return; if (k % 3 === 1) { go(p, F[0], UT.BOMBER, 140, 172); go(p, F[0], UT.BOMBER, 140, 172); } else if (k % 3 === 2) { const c = f.units.find(function (u) { return u.type === UT.PORT; }); if (c) go(p, F[1], UT.FIGHTER, c.x * 300 / g.W, c.y * 200 / g.H); } else if (E) for (let i = 0; i < 2; i++) { g.hangar(E)[UT.BOMBER] = 2; g.launchPlane(f, UT.BOMBER, E, g.levelTile(160, 22), 0); }
       }]
+    },
+    {
+      n: 358, date: '30.12.2026', title: 'Rework: Keine Forschung mehr für Panzer', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Im Forschungsbaum unter «Land» gibt es die Linie «Panzer» (Patton bis Abrams X) nicht mehr. Panzer kaufst du weiter im Fenster «Armee» oder baust sie in einer Fabrik, sie sind alle das Modell vom Start, der Sherman. Umrüsten fällt damit weg. Gegen Panzer helfen weiter Erdkampf (A-10) und Geschütze.',
+      map: { w: 300, h: 200, seed: 1008, rough: 5, shapes: [rect(10, 10, 290, 190)] },
+      me: { x: 80, y: 100, box: [0, 0, 150, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 80, 100, 10], [UT.FACTORY, 100, 120, 6]] },
+      foes: [{ name: 'Nordland', x: 220, y: 100, box: [150, 0, 300, 200], troops: 200000, build: [[UT.CITY, 220, 100, 6]] }],
+      allow: ALL, quest: none, cam: [90, 105, 5]
     },
     {
       n: 357, date: '30.12.2026', title: 'Rework: Handeln, jetzt auch von dir aus', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true,
@@ -14306,6 +14314,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // what each main line helps against, and where its things are bought
   const VS = { angriff: 'verteidigte Fronten', panzer: 'Gräben, auch in der Abwehr', schutz: 'Bomben auf Städte', jaeger: G.JAGD ? 'Bomber, Jäger, Schiffe' : 'Schiffe, Gebäude, Fronten', bomber: 'Truppen, Gräben und Gebäude, solange keine Flugabwehr steht', tarnb: 'Länder mit starker Flugabwehr', platz: 'ferne Ziele', zerst: 'Boote, Handelsschiffe, U-Boote', schlacht: 'Kriegsschiffe', uboot: 'Handelsschiffe, später auch Kriegsschiffe', traeger: 'ferne Länder ohne eigenen Flugplatz', cruise: 'Gebäude ohne Flugabwehr', srbm: 'Gebäude mit wenig Flugabwehr', atom: 'grosse Reiche', flak: 'Bomber und Marschflugkörper', abm: 'Atomraketen', radar: 'Überraschungen aus der Luft', bahn: '', stadt: '' };
   const BUY = { panzer: 'Fenster «Armee» oder Fabrik', jaeger: 'Flugplatz oder Träger', bomber: 'Flugplatz', tarnb: 'Flugplatz', zerst: 'Hafen', schlacht: 'Hafen', uboot: 'Hafen', traeger: 'Hafen', cruise: 'Raketensilo', srbm: 'Raketensilo', atom: 'Raketensilo', flak: 'Bauleiste: Gebäude', abm: 'Bauleiste: Gebäude', radar: 'Bauleiste: Gebäude' };
+  // 30.12.2026 (Blackout): no research for tanks any more. The line stays for the name of the model, every tank is the first
+  // one (Sherman), there is nothing to refit
+  const NO_RES = { panzer: 1 };
   G.TECH_ECO = [];                                 // every level that can be researched, as one entry (src/04c_lang.js)
   // (28.12.2026: a stealth jet is a matter of the model now, G.WAFFEN.eye; lasers are gone from ships, on land the last step of the gun)
   for (const id of ['tarnj', 'laser', 'strahl']) L_.splice(L_.findIndex(function (e) { return e[0] === id; }), 1);
@@ -14316,7 +14327,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const t = { id: 'L' + e[0] + (i + 1), br: e[1], tier: Math.min(5, e[4] + i), name: s[0], what: s[1], needs: i > e[5] ? ['L' + e[0] + i] : i === e[5] ? l.n.slice() : [], or: i ? '' : l.or, w: e[6] * (s[3] || 1), re: 1, line: e[0], lv: i + 1, gives: s[2] || [] };
       l.steps.push(t);
       for (const k of t.gives) OLD[k] = t.id;
-      if (i < e[5]) return;                        // owned from the start
+      if (i < e[5] || NO_RES[e[0]]) return;        // owned from the start, or not to be researched (NO_RES)
       TECH[t.id] = t; G.TECH_ECO.push(t);
     });
     return l;
@@ -48047,7 +48058,7 @@ G.OBEN_FNS[1]();
   const fmt = function (v) { return G.fmt(v); }, esc = function (s) { return G.ui.esc(s); }, svg = function (n, s) { return G.ui.svg(n, s); };
   // the branches of every area, row by row as they lie on the screen; the ways are drawn below
   const AREAS = [
-    { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['panzer'], ['schutz']], way: ['ldoka', 'ldokb'] },
+    { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['schutz']], way: ['ldoka', 'ldokb'] },
     { id: 'Luft', name: 'Luft', icon: 'recon', col: '#5ab4f0', rows: [['jaeger'], ['agm', 'asm'], ['bomber'], ['erdk', 'tarnb'], ['platz'], ['awacs']], way: ['lwega', 'lwegb'] },
     { id: 'See', name: 'See', icon: 'warship', col: '#4fc3b8', rows: [['zerst'], ['aegis'], ['ujagd', 'seel'], ['schlacht'], ['uboot'], ['torp'], ['ubk', 'ubatom'], ['traeger'], ['deck'], ['werft', 'verb']], way: ['swega', 'swegb'] },
     { id: 'Raketen', name: 'Raketen und Abwehr', icon: 'cruise', col: '#ef7d57', rows: [['cruise'], ['srbm'], ['atom'], ['flak'], ['kanone'], ['abm'], ['radar']], way: ['rwega', 'rwegb'] },
@@ -48083,7 +48094,7 @@ G.OBEN_FNS[1]();
     ['Flotte', function (g, q) { return ships(q, 0) + ships(q, 1); }, ['Lagm1', 'Luboot3', 'Lschlacht2']], ['U-Boote', function (g, q) { return ships(q, 2); }, ['Lzerst2', 'Lujagd1']],
     ['Flugzeugträger', function (g, q) { return ships(q, 3); }, ['Ltorp1', 'Luboot3']], ['Gräben', function (g, q) { let n = 0; for (const k in q.gr || {}) n++; return n / 6; }, ['Lartil2', 'Lerdk1', 'Lbomber1']],
     ['Raketensilos', function (g, q) { return builds(q, G.UT.SILO, 0); }, ['Lflak2', 'Lkanone1', 'Lschutz1']], ['Atomwaffen', function (g, q) { return g.has(q, 'atom') ? 2 : 0; }, ['Labm1', 'Lubatom1', 'Lschutz2']],
-    ['Panzer', function (g, q) { return (q.tank || 0) / 4; }, ['Lpanzer2', 'Lerdk1', 'Lartil1']]
+    ['Panzer', function (g, q) { return (q.tank || 0) / 4; }, ['Lerdk1', 'Lartil1']]
   ];
   function planes(q, k) { let n = 0; for (const u of q.units) if (u.air) n += u.air[k] | 0; return n / 2; }
   function builds(q, type, cls) { let n = 0; for (const u of q.units) if (u.type === type && (u.cls || 0) === cls) n += 1; return n; }
