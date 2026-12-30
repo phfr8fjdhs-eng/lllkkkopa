@@ -513,13 +513,13 @@ def rausch(R, w, h, sc):           # soft noise 0 … 1 on a grid
 def land(k, F, R, weit, dicht=1.):  # the ground: full round the blocks, frays into tufts, nothing at the edge of the sheet. F: [(x, y, half w, half h, cos, sin)]
     T = k.typ; st = 2; W, H = k.w // st + 1, k.h // st + 1; Y, X = np.mgrid[0:H, 0:W] * float(st); D = np.full((H, W), 1e9)
     for x, y, a, b, c, s in F: u, v = X - x, Y - y; p, q = np.abs(u * c + v * s) - a, np.abs(v * c - u * s) - b; D = np.minimum(D, np.hypot(np.maximum(p, 0), np.maximum(q, 0)))
-    n = rausch(R, W, H, 9) * .65 + rausch(R, W, H, 4) * .35; r = np.hypot(X - k.w / 2, Y - k.h / 2) / (k.w / 2); A = np.clip(1.12 - (D - 1.5) / (weit * (.35 + 1.5 * n)), 0, 1) * np.clip((.985 - r) / .09, 0, 1) * dicht
+    n = rausch(R, W, H, 9) * .65 + rausch(R, W, H, 4) * .35; r = np.hypot(X - k.w / 2, Y - k.h / 2) / (k.w / 2); A = np.clip(1.12 - (D - 1.5) / (weit * (.35 + 1.5 * n)), 0, 1) * np.clip((.985 - r) / .09, 0, 1) * dicht * (.8 + .2 * np.clip(1 - D / 5, 0, 1))
     lin = lambda c: np.array([((v / 255 + .055) / 1.055) ** 2.4 for v in (c >> 16 & 255, c >> 8 & 255, c & 255)]); m = rausch(R, W, H, 7)[..., None]; c0, c1, c2 = map(lin, LAND[T]); C = c0 * (1 - m) + c1 * m; t = np.clip(D / weit, 0, 1)[..., None] * .7; C = C * (1 - t) + c2 * t
     v = np.stack([X.ravel(), -Y.ravel(), np.full(X.size, .015)], 1); i = (np.arange(H - 1)[:, None] * W + np.arange(W - 1)[None]).ravel(); q = np.stack([i, i + W, i + W + 1, i + 1], 1); a = np.concatenate([C, A[..., None]], 2).reshape(-1, 4); q = q[a[q, 3].max(1) > .02]
     from teile._netz import stoff
     k.flaechen('land', v, q.ravel().astype(np.int32), np.arange(0, q.size, 4, dtype=np.int32), stoff(k, BODEN[T]), a[q.ravel()], np.zeros((q.size, 2))); return D, A
 def feld(k, N, R, x, y, w, h):     # a field in rows
-    T = k.typ; art = R.randrange(4) if T == 0 else R.choice((0, 2, 3)); c = [(0xa88d44, 0x9a7f3a), (0x55702c, 0x4a6428), (0x6d5438, 0x5f4830), (0x6b7f34, 0x7a6a48)][art]; k0 = k.lage() * .4; n = int(h / (1.05 if art != 3 else 1.9)); e = [(R.uniform(-1, .3), R.uniform(-.3, 1)) for _ in range(n)]
+    T = k.typ; art = R.randrange(4) if T == 0 else R.choice((0, 2, 3)); c = [(0xa88d44, 0x9a7f3a), (0x475a2a, 0x3d4d25), (0x5f4a34, 0x523f2c), (0x566630, 0x6a5c42)][art]; k0 = k.lage() * .4; n = int(h / (1.05 if art != 3 else 1.9)); e = [(R.uniform(-1, .3), R.uniform(-.3, 1)) for _ in range(n)]
     N.deck('gras', c[1], eck(x, y, w + .6, h + .6), .12 + k0)
     for i in range(n): Y = y - h / 2 + h * (i + .5) / n; N.linie('gras', c[0], x - w / 2 + e[i][0], Y, x + w / 2 + e[i][1], Y, h / n * .62, .1, [.75, .4, .3, 1][art] + k0)
     R.random() < .5 and T == 0 and natur.hecke(k, x - w / 2, y - h / 2 - .8, x + w / 2, y - h / 2 - .8, .7, 1.6, R)
@@ -538,7 +538,7 @@ def strassen(k, N, o, s, R):
             else: E.append([c, w])
     lagen = [(q, w) for _, _, q, w, _ in S]
     for _, _, q, w, i in S: N.streifen(fr, bord, q, w + 2.4, .07 + i * .005); N.streifen('asphalt', ne, q, w, .166 + i * .004)
-    for (X, Y), w in E: N.deck(fr, bord, kreis(X, Y, w / 2 + 1.2, 16), .145); N.deck('asphalt', ne, kreis(X, Y, w / 2, 16), .215)
+    for j, ((X, Y), w) in enumerate(E): N.deck(fr, bord, kreis(X, Y, w / 2 + 1.2, 16), .13 + j % 7 * .003); N.deck('asphalt', ne, kreis(X, Y, w / 2, 16), .204 + j % 7 * .003)
     for i, (q, w) in enumerate(HA): N.streifen(fr, bord, q, w + 2.6, .15 + i * .006); N.streifen('asphalt', ha, q, w, .225 + i * .006)
     if T == 2: # snow ploughed to the kerbs, wheel tracks left in the slush
         for q, w in lagen + [(WU, wu), (WV, wv)]:
@@ -585,6 +585,8 @@ def stadt(k, rec):
         if p['part'] == 'block': b = Block(p['args'][0]); BL[p['blk']] = (b, p); F.append((*welt(p, b.x, b.y), b.w / 2, b.h / 2, p['a'], p['b']))
         elif p.get('blk') is None and p['part'] in ('house', 'clay'): x, y, w, h, a = p['args'][:5]; t = math.atan2(p['b'], p['a']) + a; F.append((*welt(p, x, y), w / 2 + 4, h / 2 + 4, math.cos(t), math.sin(t)))
         elif p['part'] == 'road': q = p['args'][0]; F += [(*welt(p, q[i], q[i + 1]), 3, 3, 1, 0) for i in range(0, len(q), 2)]
+    for p in P:
+        if p.get('blk') is None and p['part'] == 'rect' and isinstance(p['args'][4], dict) and p['args'][2] in (19, 21): a = p['args']; F.append((*welt(p, a[0] + a[2] / 2, a[1] + a[3] / 2), a[2] / 2 - 2, a[3] / 2 - 2, p['a'], p['b']))
     D, A = land(k, F, R, 13 if s < 2 else 19)
     k.himmel = .6 + .03 * s
     # ---- blocks and what stands in them

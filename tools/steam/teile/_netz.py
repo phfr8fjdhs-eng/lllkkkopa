@@ -72,7 +72,7 @@ def f_pflaster(s, c):              # slabs
 def f_asphalt(s, c): a = s.sc(c, s.map(s.noise(.5, 4, ro=.7), .3, .7, .72, 1.3)); s.out(s.mix(s.map(s.noise(.13, 2), .55, .6, 0, .35), a, s.sc(c, .62)), .9)
 def f_wasser(s, c): s.out(s.sc(c, s.map(s.noise(.25, 2), .3, .7, .7, 1.25)), .07, 0, .8); s.bump(s.noise(1.6, 3), .35, .15)
 def f_schnee(s, c): s.out(s.sc(c, s.map(s.noise(.4, 3), .3, .7, .88, 1.04)), .75); s.bump(s.noise(.9, 3), .5, .5)
-def saum(s, h): s.set(s.b.inputs['Alpha'], s.map(s.add(s.col.outputs['Alpha'], s.mul(s.add(h, -.5), 1.1)), .32, .62, 0, 1))   # how much of the land it covers (alpha of the face); its edge breaks up into tufts
+def saum(s, h): a = s.col.outputs['Alpha']; s.set(s.b.inputs['Alpha'], s.mul(s.map(s.add(a, s.mul(s.add(h, -.5), 1.1)), .32, .62, 0, 1), s.map(a, .8, 1, .58, 1)))   # how much of the land it covers (alpha of the face); its edge breaks up into tufts, and up to .8 the colour of the land comes through
 def f_gras(s, c):                  # lawn and land: tufts, dry patches
     h = s.noise(1.5, 4, ro=.75); k = s.mul(s.map(h, .28, .72, .55, 1.45), s.map(s.noise(.16, 3), .3, .7, .8, 1.2))
     q = s.n.new('ShaderNodeVectorMath'); q.operation = 'MULTIPLY'; s.l.new(c, q.inputs[0]); q.inputs[1].default_value = (1.32, 1.02, .8); d = s.mix(s.map(s.noise(.28, 4, ro=.7), .5, .7, 0, .8), c, q.outputs[0])
