@@ -111,7 +111,7 @@ void main(){
   float den=(1.-r)*1.7+(n.r-.55)*(dust?.75:1.1)+(n.g-.5)*(dust?1.3:1.35), er=mix(dust?.3:.2,1.25,pow(k,1.5)), a=smoothstep(er,er+(dust?.85:.42),den)*smoothstep(1.,mix(.05,.64,smoothstep(7.,34.,px)),r)*(1.-smoothstep(.66,1.,k))*smoothstep(0.,min(.07,.25*life),t)*al;
   if(a<.004) discard;
   float T=heat*(1.-smoothstep(0.,.68,k)); vec3 sm=col*mix(dust?.72:.42,dust?1.28:1.75,li)*mix(dust?.9:.66,1.12,n.r);
-  vec3 em=vec3(0.); if(T>.01){ float lo=T*1.3+((.52-n.g)*1.5+(.6-n.r)*.6)*min(1.,T*1.5)-(1.-T)*.1-r*r*.3; em=fire(lo)*smoothstep(.03,.5,T); sm*=1.-.55*min(1.,T); }
+  vec3 em=vec3(0.); if(T>.01){ float lo=T*1.3+((.52-n.g)*1.5+(.6-n.r)*.6)*min(1.,T*1.5)-(1.-T)*.1-r*r*.3+(kd==13?(.5-r)*.5:0.); em=fire(lo)*smoothstep(.03,.5,T); sm*=1.-.55*min(1.,T); }
   o=vec4((sm+em)*a,a); return; }
  if(kd==1){ float g=max(0.,1.-r); g=g*g*(.35+.65*g)+vB.w*exp(-r*r*18.); float f=(1.-k); f*=f; if(heat>0.) f*=.75+.25*sin(t*47.+seed*9.); o=vec4(col*g*f*al,0.); return; }
  if(kd==2){ float x=vU.x*.5+.5,g=exp(-vU.y*vU.y*4.5)*x*x*smoothstep(1.,.93,x),f=1.-k*k; vec3 c=mix(col,vec3(1.5,1.35,1.1),smoothstep(.75,1.,x)*(1.-k)); if(heat<0.){ o=vec4(col,1.)*g*f*al; return; } o=vec4(c*g*f*al*2.2,0.); return; }
@@ -122,8 +122,8 @@ void main(){
   float a=atan(vU.y,vU.x)/6.28318+.5, rad=.06+.8*(1.-pow(1.-k,2.3))+(textureLod(uN,vec2(a*2.,seed*.31),3.).g-.5)*.16+(textureLod(uN,vec2(a*7.,seed*.67+k*.3),2.).g-.5)*.07, W=.1+.3*k, L=lodOf(2.1,px), H[3], e=2./px+.004, n1=0.;
   vec2 rd=vU/max(r,.001),td=vec2(-rd.y,rd.x); for(int i=0;i<3;i++){ float rr=r+(i==1?e:0.), aa=a+(i==2?e/max(r,.05)/6.28318:0.); float y=(rad-rr)/W; vec4 na=textureLod(uN,vec2(aa*8.,rr*2.1-t*.16+seed),L),nb=textureLod(uN,vec2(aa*19.,rr*5.-t*.3+seed*2.),L); float f=na.r*.62+nb.r*.38; if(i==0) n1=f*.75+na.g*.45; H[i]=f*.2+.3*sqrt(max(0.,1.-pow(clamp(y*1.7-.85,-1.,1.),2.))); }
   float y=(rad-r)/W, g=smoothstep(0.,.16,y)*smoothstep(1.25,.15,y); g=smoothstep(.06+.8*k,.62+.8*k,n1*.85+g*.6-.18)*smoothstep(0.,.35,g); vec3 no=normalize(vec3(-(rd*(H[1]-H[0])+td*(H[2]-H[0]))/e*mix(.6,.22,k),1.));
-  float li=.42+.75*clamp(dot(no,LI),0.,1.); vec3 c=col*li*mix(.72,1.08,smoothstep(.3,.8,n1)); float gl=max(0.,1.-t/2.6)*heat; c+=vec3(1.7,.62,.16)*gl*(.25+.9*clamp(-dot(no.xy,rd),0.,1.));
-  o=vec4(c,1.)*g*al*(1.-smoothstep(.4,1.,k))*smoothstep(.0,.13,k); return; }
+  float li=.42+.75*clamp(dot(no,LI),0.,1.); vec3 c=col*li*mix(mix(.42,.72,min(1.,k*3.)),1.08,smoothstep(.35,.75,n1)); float gl=max(0.,1.-t/2.6)*heat; c+=vec3(1.7,.62,.16)*gl*(.25+.9*clamp(-dot(no.xy,rd),0.,1.));
+  o=vec4(c,1.)*g*al*(1.-smoothstep(.4,1.,k))*smoothstep(.0,.24,k); return; }
  if(kd==4){ float ca=floor((atan(vU.y,vU.x)/6.28318+.5)*7.+seed); if(r*(1.05+.9*fract(sin(ca*12.9+seed)*437.5))>1.) discard; float s=sin(rot+vU.x*.4); float f=1.-smoothstep(.8,1.,k); vec3 c=col*(.75+.35*s)*(vU.y<-.1?1.25:.8); if(heat>0.) c+=fire(heat*(1.-min(1.,t*1.1)))*.8; o=vec4(c,1.)*f*al; return; }
  if(kd==5){ float f=1.-smoothstep(.8,1.,k); float g=(1.-smoothstep(.5,1.,abs(vU.x)))*(1.-smoothstep(.5,1.,abs(vU.y))); o=vec4(.03,.03,.08,1.)*g*f*al/(1.+vL.x*.6); return; }
  if(kd==6){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.23+vec2(seed*.37,seed*.71),lodOf(.23,px)); float g=smoothstep(.04,.75,(1.-r)*1.25+(n.g-.5)*heat); g*=smoothstep(0.,.12,k)*(1.-smoothstep(.6,1.,k)); o=vec4(col,1.)*g*al; return; }

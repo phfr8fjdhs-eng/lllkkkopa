@@ -7,8 +7,10 @@ Stand 30.12.2026. Alle Effekte des Kriegs laufen in der Steam-Version auf der Gr
 - Vier Schichten mit festem Vorrat (`CAP`): Boden (Schatten, Staub, Gischt), Feuer und Rauch, Atomwolken, Licht. Ist eine Schicht voll, verschwindet das Älteste.
 - Rauch und Feuer sind keine Bilder: Beulen aus einer einmal gerechneten Rauschfläche, Licht von oben links, Glut in den Ritzen, die Ränder zerfallen. Gezeichnet wird in halben Kommazahlen (HDR), daraus kommt das Leuchten (Bloom).
 - `at(x, y, r, min)` setzt, wozu die nächsten Teilchen gehören: Mitte, Reichweite in Feldern, kleinste gezeigte Grösse in Bildpunkten. Weit weg wird der ganze Effekt zusammen grösser gezeigt, nicht jedes Teilchen für sich.
-- Krater (`scar`) kommen auf die Fläche des Spiels, unter die Gebäude, und verblassen nach 30 bis 220 Sekunden.
-- Schilder und Namen bleiben lesbar: `G.Steam.keep(x, y, w, h)` nimmt die Effekte an der Stelle zurück.
+- Krater (`scar`, Shader `FCRATER`): Mulde mit Wall, Licht von oben links, Auswurf, Risse; fünf Formen, zwei für Atombomben (verglast, mit Ringen der Zerstörung), zwei nur verbrannt. Einmal beim Start gerechnet, gezeichnet auf der Fläche des Spiels unter den Gebäuden; sie verblassen nach 75 (Granate) bis 700 Sekunden (Atombombe), höchstens 240, die kleinsten gehen zuerst. Nie auf Wasser.
+- Schilder und Namen liegen über den Effekten: solange es welche gibt, auf einer eigenen Fläche (`above`). `G.Steam.keep(x, y, w, h)` nimmt die Effekte an einer Stelle zurück.
+- Was erst Sekunden später kommt, mit `later` machen und nicht mit langer Verzögerung schreiben: sonst schieben die Brände es vorher aus dem Vorrat.
+- Für andere Dateien: die Funktionen stehen zuoberst in `src/06z_steam_fx.js` und bleiben so.
 - Ist nichts los, wird nichts gerechnet und die Fläche ist versteckt.
 
 ## Was es gibt
@@ -18,6 +20,7 @@ Stand 30.12.2026. Alle Effekte des Kriegs laufen in der Steam-Version auf der Gr
 | Granate, eine von vielen | `small` |
 | Streubomben, Bombenteppich | `cluster`, `carpet` |
 | Atombombe, Wasserstoffbombe, Sprengkopf | `nuke` (Wolke: `CLOUD` im Shader) |
+| Bunkerbombe (Erde bricht von unten auf), Aerosolbombe (Wolke, dann Feuer), Torpedo (Wassersäule), Laser | `bunker`, `thermo`, `torpedo`, `laser` |
 | Schiff getroffen, Schiff sinkt | `strike`, `shipDown` |
 | In der Luft abgeschossen, Absturz | `air`, Hülle um `wreck` |
 | Flak, Leuchtspur, Mündungsfeuer | `flak`, `tracers`, `gun` |
