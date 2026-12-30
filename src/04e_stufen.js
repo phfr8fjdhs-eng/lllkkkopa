@@ -92,6 +92,9 @@
   // what each main line helps against, and where its things are bought
   const VS = { angriff: 'verteidigte Fronten', panzer: 'Gräben, auch in der Abwehr', schutz: 'Bomben auf Städte', jaeger: G.JAGD ? 'Bomber, Jäger, Schiffe' : 'Schiffe, Gebäude, Fronten', bomber: 'Truppen, Gräben und Gebäude, solange keine Flugabwehr steht', tarnb: 'Länder mit starker Flugabwehr', platz: 'ferne Ziele', zerst: 'Boote, Handelsschiffe, U-Boote', schlacht: 'Kriegsschiffe', uboot: 'Handelsschiffe, später auch Kriegsschiffe', traeger: 'ferne Länder ohne eigenen Flugplatz', cruise: 'Gebäude ohne Flugabwehr', srbm: 'Gebäude mit wenig Flugabwehr', atom: 'grosse Reiche', flak: 'Bomber und Marschflugkörper', abm: 'Atomraketen', radar: 'Überraschungen aus der Luft', bahn: '', stadt: '' };
   const BUY = { panzer: 'Fenster «Armee» oder Fabrik', jaeger: 'Flugplatz oder Träger', bomber: 'Flugplatz', tarnb: 'Flugplatz', zerst: 'Hafen', schlacht: 'Hafen', uboot: 'Hafen', traeger: 'Hafen', cruise: 'Raketensilo', srbm: 'Raketensilo', atom: 'Raketensilo', flak: 'Bauleiste: Gebäude', abm: 'Bauleiste: Gebäude', radar: 'Bauleiste: Gebäude' };
+  // 30.12.2026 (Blackout): no research for tanks any more. The line stays for the name of the model, every tank is the first
+  // one (Sherman), there is nothing to refit
+  const NO_RES = { panzer: 1 };
   G.TECH_ECO = [];                                 // every level that can be researched, as one entry (src/04c_lang.js)
   // (28.12.2026: a stealth jet is a matter of the model now, G.WAFFEN.eye; lasers are gone from ships, on land the last step of the gun)
   for (const id of ['tarnj', 'laser', 'strahl']) L_.splice(L_.findIndex(function (e) { return e[0] === id; }), 1);
@@ -102,7 +105,7 @@
       const t = { id: 'L' + e[0] + (i + 1), br: e[1], tier: Math.min(5, e[4] + i), name: s[0], what: s[1], needs: i > e[5] ? ['L' + e[0] + i] : i === e[5] ? l.n.slice() : [], or: i ? '' : l.or, w: e[6] * (s[3] || 1), re: 1, line: e[0], lv: i + 1, gives: s[2] || [] };
       l.steps.push(t);
       for (const k of t.gives) OLD[k] = t.id;
-      if (i < e[5]) return;                        // owned from the start
+      if (i < e[5] || NO_RES[e[0]]) return;        // owned from the start, or not to be researched (NO_RES)
       TECH[t.id] = t; G.TECH_ECO.push(t);
     });
     return l;
