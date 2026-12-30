@@ -17,6 +17,7 @@ Auftrag vom 30.12. in 17 Punkten. Test für alles rund um Luft und Bomben: `test
 - **Radar und Tarnung:** Ein Radar in der Nähe und jede Stufe «Aufklärung» ziehen Punkte von der Tarnung ab; ab 7,5 Punkten ist ein Flugzeug unsichtbar (F-47, B-21 und B-2 für alte Abwehr), auch auf der Karte.
 - **Bomber und Jets:** Atombombe auch unter B-52 und besser, Wasserstoffbombe unter Tu-160 und B-21. Streubomben bei «Raketen», unter einem Bomber oder zwei Jets, höchstens eine Gebäudestufe Schaden. Jets greifen Gebäude ohne Forschung mit Gleitbomben an; neue Linie «Seezielraketen» (`asm`).
 - **Anzeige im Luftkrieg** (gefunden mit einer sehr vollen Karte, 1100 bis 1900 Einheiten): Die Kreise der Flugabwehr sind eine gemeinsame Umrisslinie statt hunderter Kreise (`restArcs`), und die Bauleiste zählt Stellungen statt aller Schüsse zusammen.
+- **Fehler behoben:** Nationen hatten plötzlich Zehntausende A-10. Ein Angriff konnte beim letzten Stück Land unter null Truppen fallen, und aus Verlusten wurde Zuwachs (`tickAttack`). Älter als dieser Tag, gefunden in einer ganzen Partie.
 - **Träger:** Jets ziehen um, wenn der Träger in Reichweite ist, und folgen ihm, wenn er weiterfährt (`homeward`); ist er gesunken, suchen sie einen anderen Platz. Knopf «Jet herholen» am Schiff.
 - **Kleine Inseln** auf der Erde grösser, mit ungleichmässiger Küste, dazu 18 neue (`G.ISLES_BIG`, `G.ISLES_MORE`, `isles: 2`). Gebäude dürfen dort näher beieinander stehen. Geprüft mit `test/inseln.js`: auf jeder mindestens vier.
 

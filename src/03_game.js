@@ -1774,6 +1774,7 @@
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
       }
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
+      if (this.eco && at.troops < 0) at.troops = 0;   // (below nothing the A-10s over it grew by thousands instead of falling, ecoFront; 30.12.2026)
       if (room) t.lossN += kc;
       at.taken = (at.taken || 0) + kc;
       at.took = this.ticks;
