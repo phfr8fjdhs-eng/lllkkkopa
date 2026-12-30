@@ -36,8 +36,8 @@ class Kern:
         """w, h: the size of the sheet in picture pixels, its middle is the building's tile."""
         bpy.ops.wm.read_factory_settings(use_empty=True)
         k.w, k.h, k.S, k.R, k.mats, k.n = w, h, bpy.context.scene, random.Random(seed), {}, 0
-        k.col, k.M, k.typ, k.meta, k.catch = k.S.collection, Matrix(), 0, {}, boden
-        k.protos = {}
+        k.col, k.M, k.typ, k.meta, k.catch, k.netz = k.S.collection, Matrix(), 0, {}, boden, None
+        k.protos, k.spaeter = {}, []   # spaeter: run when all parts stand (teile/_netz.py: collected faces become meshes)
     # ------------------------------------------------ frame
     def rahmen(k, p):              # the frame of a recorded call: turn (a, b), place (tx, ty), mirror (mx, my)
         W, H = k.w, k.h; m = Matrix(((p['a'], -p['b'], 0, p['tx']), (p['b'], p['a'], 0, p['ty']), (0, 0, 1, 0), (0, 0, 0, 1)))
@@ -94,6 +94,11 @@ class Kern:
         o = bpy.data.objects.new(me.name, me); k.col.objects.link(o); o.matrix_world = k.M @ M if M else k.M
         if bev: b = o.modifiers.new('b', 'BEVEL'); b.width = bev; b.segments = seg; b.limit_method = 'ANGLE'
         return o
+    def flaechen(k, name, v, ecken, start, m, col=None, uv=None):   # a mesh of numpy arrays, already in the scene: vertices, corners, first corner of each face; colour and uv per corner
+        me = bpy.data.meshes.new(name); me.vertices.add(len(v)); me.vertices.foreach_set('co', np.asarray(v, dtype=np.float32).ravel()); me.loops.add(len(ecken)); me.loops.foreach_set('vertex_index', ecken); me.polygons.add(len(start)); me.polygons.foreach_set('loop_start', start)
+        if col is not None: me.attributes.new('col', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', np.asarray(col, dtype=np.float32).ravel())
+        if uv is not None: me.attributes.new('uv', 'FLOAT2', 'CORNER').data.foreach_set('vector', np.asarray(uv, dtype=np.float32).ravel())
+        me.materials.append(m); me.update(calc_edges=True); o = bpy.data.objects.new(name, me); k.col.objects.link(o); return o
     def box(k, x, y, w, h, z0, z1, m, bev=.12):   # x, y: corner
         v = [(x + a * w, y + b * h, z) for z in (z0, z1) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]
         return k.mesh('box', v, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m, bev=min(bev, w * .3, h * .3, max(.01, (z1 - z0) * .4)) if bev else 0)
@@ -116,16 +121,20 @@ class Kern:
     def baue(k, rec, nur=None):
         """rec: a list of tools/steam/aufnahme.js. A part without a function of its own becomes the plain body of teile/_grund.py."""
         from teile import _grund
-        fehlt = {}
+        fehlt = {}; plan = TEILE.get('plan:' + rec['kind']) if nur is None else None
         k.typ, k.meta = rec.get('type', 0), rec.get('meta') or {}
         for i, p in enumerate(rec['parts']):
             if nur is not None and not nur(p): continue
-            k.R = random.Random(i * 7919 + k.w); k.rahmen(p); f = TEILE.get(p['part'])
+            k.R = random.Random(i * 7919 + k.w)
+            if plan and i == 0: plan(k, rec); break   # @teil('plan:city'): one function lays out the whole place itself
+            k.rahmen(p); f = TEILE.get(p['part'])
             if not f: f = getattr(_grund, 'g_' + p['part'], None); fehlt[p['part']] = fehlt.get(p['part'], 0) + 1
             if not f: continue
             a = list(p['args'])
             while a and a[-1] is None: a.pop()
             f(k, *a)
+        for f in k.spaeter: f()
+        k.spaeter = []; k.netz = None
         return fehlt
     # ------------------------------------------------ light, camera, picture
     def bild(k, out, fein=4, spp=48, threads=0, sonne=4.6):
