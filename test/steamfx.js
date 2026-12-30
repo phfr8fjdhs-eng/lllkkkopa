@@ -41,7 +41,7 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
   }
   // what it costs: 5000 particles alive, the page's side only; and nothing at all when nothing happens
   const c = await p.evaluate(() => {
-    const F = G.Steam.FX, v = G.debug.view, r = {}; for (const f of SZ.off) f(); SZ.off = []; SZ.step = null; v.fxList.length = 0; F.clear(); SZ.run(33); const i0 = F.stats.idle, d0 = F.stats.draws; SZ.run(330); r.ruheBilder = F.stats.idle - i0; r.ruheVersteckt = document.getElementById('cvFx').hidden; void d0;
+    const F = G.Steam.FX, v = G.debug.view, r = {}; for (const f of SZ.off) f(); SZ.off = []; SZ.step = null; v.fxList.length = 0; v.cam.x = 24; v.cam.y = 15; v.cam.z = 90; v.clampCam(); F.clear(); SZ.run(33); F.clear(); SZ.run(33); const i0 = F.stats.idle, d0 = F.stats.draws; SZ.run(330); r.ruheBilder = F.stats.idle - i0; r.ruheVersteckt = document.getElementById('cvFx').hidden; void d0;
     const t = []; for (let k = 0; k < 90; k++) { if (F.live < 5000) for (let i = 0; i < 2; i++) F.boom(10 + (k * 7 + i * 13) % 40, 8 + (k * 5 + i * 3) % 20, 1.2); F.clock += 16; SZ.draw(); t.push(F.stats.js1); } r.teilchen = F.live; const s = t.slice(-50).sort((a, b) => a - b); r.js_ms = +s[25].toFixed(2); r.js_max = +s[49].toFixed(2);
     F.clear(); SZ.run(33); G.Steam.fxStaerke = 0; SZ.run(33); r.aus = !F.on; G.Steam.fxStaerke = 1; SZ.run(33); r.an = F.on; return r;
   });
