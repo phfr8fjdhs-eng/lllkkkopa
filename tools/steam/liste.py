@@ -8,6 +8,9 @@ def bilder(varianten=2):
     for art in ('factory', 'silo', 'airfield', 'sam0', 'sam1', 'radar', 'defense', 'gun'):
         for s in range(10):
             for v in range(varianten): dazu(f'{art}/{s}/0#{v}', art, s, SAAT[v])
+    # factories by what they make (o.made, WORKS in src/06o_orte.js), those the game has now; the stages between them take the next one below (nameOf)
+    for m in ('oel', 'stahl', 'elek', 'food', 'gold', 'lux', 'panzer'):
+        for s in (0, 2, 4, 6, 8): dazu(f'factory/{s}/0/m{m}#0', 'factory', s, SAAT[(s // 2) % 2], 0, dict(made=m))
     for s in range(10):
         for d in range(4): dazu(f'port/{s}/0/d{d}#0', 'port', s, SAAT[0], 0, dict(dir=d, reach=160))
     for s in range(4): dazu(f'site/{s}/0#0', 'site', s, SAAT[0])

@@ -37,7 +37,7 @@ class Kern:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         k.w, k.h, k.S, k.R, k.mats, k.n = w, h, bpy.context.scene, random.Random(seed), {}, 0
         k.col, k.M, k.typ, k.meta, k.catch = k.S.collection, Matrix(), 0, {}, boden
-        k.protos = {}
+        k.protos, k.ende, k.rec, k.i = {}, [], None, -1   # ende: called when all parts stand (the ground, teile/boden.py); rec, i: the record and the part it is at
     # ------------------------------------------------ frame
     def rahmen(k, p):              # the frame of a recorded call: turn (a, b), place (tx, ty), mirror (mx, my)
         W, H = k.w, k.h; m = Matrix(((p['a'], -p['b'], 0, p['tx']), (p['b'], p['a'], 0, p['ty']), (0, 0, 1, 0), (0, 0, 0, 1)))
@@ -117,16 +117,17 @@ class Kern:
         """rec: a list of tools/steam/aufnahme.js. A part without a function of its own becomes the plain body of teile/_grund.py."""
         from teile import _grund
         fehlt = {}
-        k.typ, k.meta = rec.get('type', 0), rec.get('meta') or {}
+        k.typ, k.meta, k.rec = rec.get('type', 0), rec.get('meta') or {}, rec
         for i, p in enumerate(rec['parts']):
             if nur is not None and not nur(p): continue
-            k.R = random.Random(i * 7919 + k.w); k.rahmen(p); f = TEILE.get(p['part'])
+            k.i = i; k.R = random.Random(i * 7919 + k.w); k.rahmen(p); f = TEILE.get(p['part'])
             if not f: f = getattr(_grund, 'g_' + p['part'], None); fehlt[p['part']] = fehlt.get(p['part'], 0) + 1
             if not f: continue
             a = list(p['args'])
             while a and a[-1] is None: a.pop()
             f(k, *a)
-        return fehlt
+        for f in k.ende: k.R = random.Random(k.w); k.M = Matrix(((1, 0, 0, 0), (0, -1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))); f()
+        k.ende = []; return fehlt
     # ------------------------------------------------ light, camera, picture
     def bild(k, out, fein=4, spp=48, threads=0, sonne=4.6):
         """Renders strictly from above, `fein` device pixels per picture pixel. Writes out.png (colour with alpha, the

@@ -15,7 +15,12 @@
   // the picture of a place: the best name that is in the pack (its land, its product, its side), its variant by the seed
   Z.nameOf = function (kind, s, o) {
     const seed = Math.abs(o.seed | 0), t = o.type | 0, tails = kind === 'port' ? ['d' + (o.dir | 0)] : kind === 'factory' && o.made ? ['m' + o.made, ''] : [''];
-    for (const e of tails) for (const ty of t ? [t, 0] : [0]) { const n = kind + '/' + s + '/' + ty + (e ? '/' + e : ''), v = VAR.get(n); if (v) return n + '#' + seed % v; }
+    const find = function (q, e) { for (const ty of t ? [t, 0] : [0]) { const n = kind + '/' + q + '/' + ty + (e ? '/' + e : ''), v = VAR.get(n); if (v) return n + '#' + seed % v; } return null; };
+    for (const e of tails) {
+      let n = find(s, e); if (n) return n;
+      if (e && kind === 'factory') for (let d = 1; d < 10 && !n; d++) n = (s >= d && find(s - d, e)) || (d < 3 && find(s + d, e)) || null;   // (a product has pictures of some stages only: the next one below)
+      if (n) return n;
+    }
     return null;
   };
   // an image of the pack, null until it is there
