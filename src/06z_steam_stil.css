@@ -1,0 +1,258 @@
+/* Steam version only: the look of the whole interface (tools/build.py puts it behind the game's own styles).
+   A command post at dusk: gunmetal, thin light on the upper edge, brass for what counts, signal red for danger,
+   steel blue for research. Everything under html.steam; the other pages do not know this file.
+   Numbers: "Barlow Condensed", all digits of the same width. Movement at most 200 ms (title, loading, end excepted). */
+html.steam {
+  --e: min(calc(100vw / 1920), calc(100vh / 1080));                      /* one unit of the title screen: 1 px at 1920 x 1080 */
+  --stInk: #edf0f0; --stMut: #a9b2b6; --stGold: #e6b655; --stGoldInk: #1d1403; --stRot: #ff7460; --stBlau: #8cc4ea; --stGut: #7bd69a;
+  --stKante: rgba(196, 208, 214, .20); --stKorn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23a)'/%3E%3C/svg%3E");
+}
+html.steam body { background: #0a0c0e; }
+html.steam body.pix {
+  --display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; --panel: rgba(19, 23, 26, .95); --panel-solid: #171c1f; --line: rgba(190, 204, 212, .16);
+  --ink: var(--stInk); --muted: var(--stMut); --accent: var(--stGold); --accent-ink: var(--stGoldInk); --good: var(--stGut); --bad: var(--stRot);
+}
+
+/* ---------- panels ---------- */
+html.steam body.pix .panel {
+  border: 1px solid #050708; border-radius: 3px;
+  background:
+    linear-gradient(var(--stGold), var(--stGold)) 0 0 / 18px 1px no-repeat, linear-gradient(var(--stGold), var(--stGold)) 0 0 / 1px 10px no-repeat,
+    linear-gradient(90deg, rgba(222, 234, 240, .34), rgba(222, 234, 240, .06)) 0 0 / 100% 1px no-repeat,
+    var(--stKorn), linear-gradient(180deg, rgba(41, 48, 53, .965), rgba(22, 26, 29, .965) 46px, rgba(15, 18, 20, .97));
+  box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .10), 0 10px 28px rgba(0, 0, 0, .42), 0 1px 0 rgba(255, 255, 255, .03);
+}
+html.steam body.pix button, html.steam body.pix input, html.steam body.pix select { border-radius: 2px !important; }
+html.steam body.pix :focus-visible { outline: 2px solid #ffd98a; outline-offset: 2px; }
+html.steam body.pix ::-webkit-scrollbar { width: 10px; height: 10px; }
+html.steam body.pix ::-webkit-scrollbar-thumb { background: #4a5359; border: 3px solid transparent; background-clip: padding-box; border-radius: 6px; }
+html.steam body.pix ::-webkit-scrollbar-thumb:hover { background-color: #7b868c; }
+html.steam body.pix ::-webkit-scrollbar-track { background: transparent; }
+html.steam body.pix ::selection { background: #7a5a17; color: #fff; }
+
+/* ---------- buttons ---------- */
+html.steam body.pix .btn {
+  position: relative; min-height: 44px; padding: 10px 18px; border: 0; font: 700 18px/1.1 var(--display); letter-spacing: .045em; color: var(--stGoldInk);
+  background: linear-gradient(180deg, #f5d080, #dda640 55%, #c48c2a); box-shadow: inset 0 1px 0 rgba(255, 247, 220, .75), inset 0 -1px 0 rgba(70, 40, 0, .5), 0 2px 10px rgba(0, 0, 0, .45); transition: filter .12s, background-color .12s, box-shadow .12s;
+}
+html.steam body.pix .btn:hover:not(:disabled) { filter: brightness(1.09); box-shadow: inset 0 1px 0 rgba(255, 247, 220, .9), inset 0 -1px 0 rgba(70, 40, 0, .5), 0 0 22px rgba(230, 170, 60, .32); }
+html.steam body.pix .btn:active:not(:disabled) { transform: translateY(1px); filter: brightness(.94); }
+html.steam body.pix .btn.ghost { min-height: 40px; font-size: 16px; font-weight: 600; color: var(--stInk); background: linear-gradient(180deg, #3a4349, #272e33); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .20), inset 0 0 0 1px rgba(196, 208, 214, .12), 0 1px 4px rgba(0, 0, 0, .4); }
+html.steam body.pix .btn.ghost:hover:not(:disabled) { filter: none; background: linear-gradient(180deg, #4b565d, #333c42); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .34), inset 0 0 0 1px rgba(230, 182, 85, .55); }
+html.steam body.pix .btn.alt { color: #06131f; background: linear-gradient(180deg, #b3dbf5, #6fb1de); }
+html.steam body.pix .btn.danger, html.steam body.pix .btn.sure { color: #fff; background: linear-gradient(180deg, #d9503c, #a02a1c); box-shadow: inset 0 1px 0 rgba(255, 210, 200, .45), 0 2px 10px rgba(0, 0, 0, .45); }
+html.steam body.pix .btn:disabled { opacity: 1; color: #929b9f; background: #262c30; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .08); }
+html.steam body.pix .seg:not(button) { border: 0; border-radius: 2px; gap: 1px; padding: 1px; background: #07090a; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .12); }
+html.steam body.pix .seg:not(button) button { min-height: 38px; border: 0; font: 600 15px var(--display); letter-spacing: .02em; color: #c6ced1; background: linear-gradient(180deg, #2c3338, #21272b); transition: background-color .12s, color .12s; }
+html.steam body.pix .seg:not(button) button:hover { color: #fff; background: #3a4349; }
+html.steam body.pix .seg:not(button) button[aria-pressed=true] { color: var(--stGoldInk); background: linear-gradient(180deg, #f2cb76, #cf9834); font-weight: 700; }
+html.steam body.pix input[type=text], html.steam body.pix select { background: #0b0e10; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .16), inset 0 2px 6px rgba(0, 0, 0, .7); color: #fff; }
+html.steam body.pix input[type=text]:focus { outline: none; box-shadow: inset 0 0 0 1px var(--stGold), inset 0 2px 6px rgba(0, 0, 0, .7); }
+html.steam body.pix input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 26px; }
+html.steam body.pix input[type=range]:not(#ratio)::-webkit-slider-runnable-track { height: 6px; background: #0a0d0f; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .22); }
+html.steam body.pix #ratio::-webkit-slider-runnable-track { height: 8px; border-radius: 0; background: linear-gradient(90deg, #a8701a, var(--stGold) var(--p, 20%), #0a0d0f var(--p, 20%)); box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .24); }
+html.steam body.pix input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 22px; margin-top: -8px; border: 1px solid #0a0c0d; border-radius: 2px; background: linear-gradient(90deg, #cfd6d8, #fff 45%, #aab3b6); box-shadow: 0 2px 6px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .4); cursor: ew-resize; }
+html.steam body.pix #ratio::-webkit-slider-thumb { margin-top: -7px; }
+html.steam body.pix input[type=range]:hover::-webkit-slider-thumb { background: linear-gradient(90deg, #f1cf85, #fff3d3 45%, #dba83f); }
+html.steam body.pix input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; flex: none; margin: 0; background: #0b0e10; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .28); cursor: pointer; }
+html.steam body.pix input[type=checkbox]:checked { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5L8.5 14.5L15.5 6' fill='none' stroke='%231d1403' stroke-width='3'/%3E%3C/svg%3E") center / 100% no-repeat, linear-gradient(180deg, #f2cb76, #cf9834); }
+html.steam body.pix .check { min-height: 32px; cursor: pointer; } html.steam body.pix .check:hover input { box-shadow: inset 0 0 0 1px var(--stGold); }
+html.steam body.pix kbd, html.steam body.pix #keysPanel kbd { color: #e4e9ea; background: linear-gradient(180deg, #3a4349, #23292d); border: 1px solid #0a0c0d; border-bottom: 2px solid #050607; border-radius: 3px; box-shadow: inset 0 1px 0 rgba(226, 238, 244, .22); }
+
+/* ---------- in the game: top bar, rankings ---------- */
+html.steam body.pix #tools { gap: 1px; padding: 4px 5px; }
+html.steam body.pix #clock { min-width: 58px; font: 700 21px var(--display); letter-spacing: .02em; color: #fff; }
+html.steam body.pix .tb { width: 38px; height: 38px; color: #cfd6d9; transition: background-color .12s, color .12s; }
+html.steam body.pix .tb:hover:not(:disabled) { color: #fff; background: linear-gradient(180deg, #434d53, #2b3237); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .22); }
+html.steam body.pix #tools .uiz { width: 28px; color: var(--stMut); }
+html.steam body.pix #bSpeed { font: 700 18px var(--display); color: var(--stGold); }
+html.steam body.pix #bMenu { background: linear-gradient(180deg, #3a4349, #272e33); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .2); margin-left: 3px; }
+html.steam body.pix #lbHead { padding: 9px 12px 8px; font: 700 14px var(--display); letter-spacing: .05em; text-transform: none; color: var(--stInk); }
+html.steam body.pix #lbHead span:last-child { font: 600 13px var(--display); color: var(--stMut); }
+html.steam body.pix #warBox { padding: 8px 12px 7px; background: rgba(150, 40, 25, .16); }
+html.steam body.pix .lbrow { grid-template-columns: 26px minmax(0, 1fr) 46px 50px; padding: 5px 12px; font: 500 14px var(--body); border-top: 1px solid rgba(196, 208, 214, .08); }
+html.steam body.pix .lbrow i { font: 600 14px var(--display); } html.steam body.pix .lbrow b { font: 700 16px var(--display); color: #fff; }
+html.steam body.pix .lbrow:hover { background: rgba(196, 208, 214, .09); }
+html.steam body.pix .lbrow.me { background: linear-gradient(90deg, rgba(230, 182, 85, .30), rgba(230, 182, 85, .05)); box-shadow: inset 3px 0 0 var(--stGold); }
+html.steam body.pix .dot { width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(255, 255, 255, .55); }
+html.steam body.pix #weBar { padding: 4px; gap: 2px; }
+html.steam body.pix #weBar button { height: 32px; padding: 0 9px 0 6px; font: 700 16px var(--display); font-variant-numeric: tabular-nums; transition: background-color .12s; }
+html.steam body.pix #weBar button:hover { background: rgba(196, 208, 214, .14); }
+html.steam body.pix .gi:not(.go .gi) { background: #e9e6da; box-shadow: 0 0 0 1px #0a0c0d, 0 0 0 2px rgba(196, 208, 214, .25); }
+html.steam body.pix #weBar small { font-size: 12.5px; }
+
+/* ---------- in the game: the troop panel ---------- */
+html.steam body.pix #ctrl { padding: 14px 16px 12px; }
+html.steam body.pix .stats { gap: 10px; }
+html.steam body.pix .stat { gap: 9px; }
+html.steam body.pix .stat > span:not(#goldPop) { width: 38px; height: 38px; color: #dfe6e8; background: linear-gradient(180deg, #39434a, #20272b); border-radius: 2px; box-shadow: inset 0 1px 0 rgba(226, 238, 244, .24), 0 0 0 1px #07090a; }
+html.steam body.pix .stat.gold > span:not(#goldPop) { color: #f3cd79; background: linear-gradient(180deg, #55431d, #2b2210); }
+html.steam body.pix .stat b { font: 700 27px/1 var(--display); letter-spacing: 0; text-shadow: 0 1px 0 #000; color: #fff; }
+html.steam body.pix .stat.gold b { color: #ffdf9c; } html.steam body.pix #statTech b { color: #aed8f6; }
+html.steam body.pix .stat small { font: 500 13px var(--body); color: #b9c2c5; }
+html.steam body.pix #atkBox { margin-top: 12px; padding: 10px 12px 8px; border-radius: 2px; background: #0c0f11; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .10), inset 0 3px 10px rgba(0, 0, 0, .6); }
+html.steam body.pix #atkBox b { font: 700 31px/1 var(--display); color: #99a4a9; }
+html.steam body.pix #atkBox small { font-size: 12.5px; color: #a9b2b6; }
+html.steam body.pix #atkBox.on { box-shadow: inset 3px 0 0 #f08a34, inset 0 0 0 1px rgba(240, 138, 52, .35), inset 0 3px 10px rgba(0, 0, 0, .6); background: linear-gradient(90deg, rgba(190, 80, 20, .28), #0c0f11 70%); }
+html.steam body.pix #atkBox.on #atkTroops { color: #ffb45c; } html.steam body.pix #atkBox.on #atkGold { color: #ff9384; } html.steam body.pix #atkBox.on small { color: #e4e9ea; }
+html.steam body.pix .popRow { margin-top: 13px; font: 600 14px var(--display); letter-spacing: .02em; text-transform: none; color: var(--stMut); }
+html.steam body.pix .popRow #popTxt { font: 700 16px var(--display); color: #fff; }
+html.steam body.pix #popBar { height: 10px; border-radius: 0; background: #0a0d0f; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .22); }
+html.steam body.pix #popBar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .28), transparent 45%), repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, .55) calc(10% - 1px) 10%); }
+html.steam body.pix #popHome { background: linear-gradient(90deg, #3f7ea8, #7dbfe8); } html.steam body.pix #popOut { background: linear-gradient(90deg, #c8691c, #ffab4a); } html.steam body.pix #popBar.full #popHome { background: linear-gradient(90deg, #3c9560, #7bd69a); }
+html.steam body.pix #incLine { font: 600 14px var(--display); }
+html.steam body.pix .ratio { grid-template-columns: 98px 1fr 58px; font: 600 14px var(--display); letter-spacing: .02em; text-transform: none; color: var(--stMut); }
+html.steam body.pix .ratio b { font: 700 19px var(--display); color: #fff; } html.steam body.pix .ratio > span:last-child { font: 700 17px var(--display); color: #fff; }
+html.steam body.pix .modes { padding: 2px; border-radius: 2px; background: #0a0d0f; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .12); }
+html.steam body.pix .modes .mlab { font: 600 13.5px var(--display); letter-spacing: .02em; text-transform: none; }
+html.steam body.pix .modes button { font: 600 15px var(--display); color: #b9c2c5; }
+html.steam body.pix .modes button.on { color: #fff; background: linear-gradient(180deg, #46525a, #2f383e); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .3), inset 0 -2px 0 var(--stGold); }
+html.steam body.pix #ctrl .btn { margin-top: 9px; }
+html.steam body.pix #bPlan[aria-pressed=true] { color: #ffdf9c; box-shadow: inset 0 0 0 1px var(--stGold); }
+html.steam body.pix #commit:empty { min-height: 0; margin: 0; } html.steam body.pix #commit { font-size: 13px; }
+html.steam body.pix #popMark::after { box-shadow: 0 0 0 1px #0a0c0d; }
+
+/* ---------- in the game: the build bar ---------- */
+html.steam body.pix #hotbar:not([hidden]) { padding: 6px 7px 7px; }
+html.steam body.pix #hotbar .gtabs { gap: 2px; margin: 0 0 1px; }
+html.steam body.pix #hotbar .gtab { min-height: 28px; padding: 3px 15px; font: 600 14.5px var(--display); letter-spacing: .02em; color: #b9c2c5; background: transparent; border: 0; box-shadow: none; }
+html.steam body.pix #hotbar .gtab:hover:not(:disabled) { color: #fff; background: rgba(196, 208, 214, .12); }
+html.steam body.pix #hotbar .gtab[aria-selected=true] { color: #fff; background: linear-gradient(0deg, rgba(230, 182, 85, .32), transparent); box-shadow: inset 0 -2px 0 var(--stGold); }
+html.steam body.pix #hotbar .hk { min-width: 76px; padding: 19px 6px 5px; border: 0; background: radial-gradient(90% 60% at 50% 34%, rgba(170, 190, 200, .16), transparent), linear-gradient(180deg, #30383d, #1d2326); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .2), inset 0 0 0 1px rgba(196, 208, 214, .09), 0 0 0 1px #07090a; transition: background-color .12s, box-shadow .12s; }
+html.steam body.pix #hotbar .hk:hover { background: radial-gradient(90% 60% at 50% 34%, rgba(230, 200, 130, .3), transparent), linear-gradient(180deg, #414b51, #272e32); box-shadow: inset 0 1px 0 rgba(255, 244, 214, .45), inset 0 0 0 1px rgba(230, 182, 85, .55), 0 0 0 1px #07090a; }
+html.steam body.pix #hotbar .hk[aria-pressed=true] { background: radial-gradient(90% 70% at 50% 34%, rgba(230, 182, 85, .48), transparent), linear-gradient(180deg, #4e4326, #2b2516); box-shadow: inset 0 0 0 2px var(--stGold), 0 0 16px rgba(230, 170, 60, .4); }
+html.steam body.pix #hotbar .hk .hn { font: 600 14px/1.15 var(--display); color: #f0f3f3; } html.steam body.pix #hotbar .hk.poor .hn { color: #b4bdc0; }
+html.steam body.pix #hotbar .hk span { font: 700 14.5px var(--display); } html.steam body.pix #hotbar .hk.poor span:not(.hn) { color: #ff9384; }
+html.steam body.pix #hotbar .hk kbd { left: 4px; top: 4px; min-width: 17px; padding: 0 4px; font: 700 12px/15px var(--display); }
+html.steam body.pix #hotbar .hk .own { right: 6px; top: 4px; min-width: 0; padding: 0; font: 700 13px/16px var(--display); color: #cfd6d9; background: none; }
+html.steam body.pix #hotbar .hk .own.ammo { padding: 0 5px; color: #1d1403; background: var(--stGold); border-radius: 2px; } html.steam body.pix #hotbar .hk .own.ammo.empty { color: #fff; background: #b5392a; }
+html.steam body.pix #techFab { height: 46px; padding: 0 20px 0 15px; font: 700 18px var(--display); border: 0; color: #f2f9ff; background: linear-gradient(180deg, #3f7fae, #235577); box-shadow: inset 0 1px 0 rgba(214, 238, 255, .5), 0 0 0 1px #07090a, 0 6px 18px rgba(0, 0, 0, .45); }
+html.steam body.pix #techFab:hover { background: linear-gradient(180deg, #5295c6, #2c6890); }
+
+/* ---------- in the game: messages, cards, circle menu ---------- */
+html.steam body.pix .msg { padding: 7px 13px; font: 500 14px/1.35 var(--body); border: 1px solid #07090a; border-left: 3px solid #8d989d; border-radius: 2px; background: linear-gradient(90deg, rgba(34, 40, 44, .96), rgba(17, 20, 22, .93)); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); animation: stMsg .18s ease-out; }
+html.steam body.pix .msg.good { border-left-color: var(--stGut); } html.steam body.pix .msg.bad { border-left-color: #ff5a44; background: linear-gradient(90deg, rgba(92, 27, 18, .96), rgba(24, 17, 16, .94)); } html.steam body.pix .msg.warn, html.steam body.pix .msg.ask { border-left-color: var(--stGold); }
+@keyframes stMsg { from { opacity: 0; transform: translateY(5px); } }
+html.steam body.pix #toast { padding: 9px 18px; font: 600 16px var(--display); letter-spacing: .01em; color: #fff; border: 1px solid #07090a; border-radius: 2px; background: linear-gradient(180deg, #333c41, #1c2225); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .25), 0 8px 24px rgba(0, 0, 0, .5); }
+html.steam body.pix #toast .tbtn { border-radius: 2px; }
+html.steam body.pix #peek, html.steam body.pix #hov, html.steam body.pix #weShip { padding: 10px 14px 12px; }
+html.steam body.pix .pkTop b, html.steam body.pix .hvTop b { font: 700 18px var(--display); color: #fff; }
+html.steam body.pix .pkTop em, html.steam body.pix .hvTop em { border-radius: 2px; font-size: 12.5px; }
+html.steam body.pix .pkNum { font-size: 16px; } html.steam body.pix .pkHas { font-size: 14px; color: #b9c2c5; }
+html.steam body.pix .pkHere, html.steam body.pix #hov dl { font-size: 13px; }
+html.steam body.pix #thrustCard, html.steam body.pix #digCard { border: 1px solid #07090a; border-radius: 3px; background: linear-gradient(180deg, #2b3338, #171c1f); }
+html.steam body.pix .ring .seg { background: linear-gradient(135deg, #39434a, #1d2427); } html.steam body.pix .ring .seg:hover:not(:disabled) { background: linear-gradient(135deg, #59666e, #2d363b); }
+html.steam body.pix .ring .seg .in { font: 600 13px var(--display); letter-spacing: .02em; text-transform: none; }
+html.steam body.pix .ring button, html.steam body.pix .hub { border-radius: 0 !important; } html.steam body.pix .hub { border-radius: 50% !important; border-color: #0a0c0d; font: 700 14px var(--display); letter-spacing: .02em; text-transform: none; background: radial-gradient(circle at 35% 28%, #ffe4a8, #dfaa47 62%); }
+html.steam body.pix .hub.off { background: #20272b; }
+html.steam body.pix #rCap { border-radius: 2px; border-color: #07090a; font: 600 16px var(--display); }
+html.steam body.pix #alarm { box-shadow: inset 0 0 150px 30px rgba(220, 30, 14, .62), inset 0 0 0 3px rgba(255, 84, 62, .9); }
+html.steam body.pix #nwBar { border-color: #07090a; } html.steam body.pix #nwBar .nwHead b { font-size: 20px; color: #ffdf9c; } html.steam body.pix #nwBar .nwHead small { font: 600 13px var(--display); letter-spacing: .02em; text-transform: none; }
+
+/* ---------- windows ---------- */
+html.steam body.pix #modal { background: radial-gradient(90% 90% at 50% 45%, rgba(6, 8, 9, .52), rgba(3, 4, 5, .84)); }
+html.steam body.pix #modalCard { padding: 22px 26px 30px; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .10), 0 30px 90px rgba(0, 0, 0, .7); animation: stCard .18s ease-out; }
+@keyframes stCard { from { opacity: 0; transform: translateY(10px); } }
+html.steam body.pix #modalCard:not(.techWide):not(:has(#weCard)):not(:has(.stStart)) { width: min(100%, 520px); }
+html.steam body.pix .card h2 { font: 700 32px/1.05 var(--display); color: #fff; } html.steam body.pix .card h4 { margin: 24px 0 8px; padding-bottom: 6px; font: 700 19px var(--display); color: #ffdf9c; border-bottom: 1px solid var(--line); }
+html.steam body.pix .card h5 { margin: 16px 0 4px; font: 600 15px var(--display); color: var(--stMut); }
+html.steam body.pix .card p { font-size: 15px; line-height: 1.45; color: #bcc5c8; } html.steam body.pix .card p.notes { font-size: 14px; }
+html.steam body.pix .field > label, html.steam body.pix .lab, html.steam body.pix .lvSec { font: 600 15px var(--display); letter-spacing: .01em; text-transform: none; color: #c0c8cb; }
+html.steam body.pix .facts div { padding: 10px 12px; border-radius: 2px; background: #0d1113; box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .1); } html.steam body.pix .facts small { font-size: 13px; color: #b0b9bd; } html.steam body.pix .facts b { font: 700 24px var(--display); color: #fff; }
+html.steam body.pix .go { border-radius: 2px !important; border: 0; padding: 12px 14px; background: linear-gradient(180deg, #30383d, #22292d); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .16), 0 0 0 1px #07090a; }
+html.steam body.pix .go:hover:not(:disabled) { background: linear-gradient(180deg, #424d54, #2c353a); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .3), inset 0 0 0 1px rgba(230, 182, 85, .5), 0 0 0 1px #07090a; }
+html.steam body.pix .go b { font: 700 19px/1.1 var(--display); } html.steam body.pix .go small { font-size: 13.5px; } html.steam body.pix .go .gi { border-radius: 2px; background: rgba(230, 182, 85, .14); }
+html.steam body.pix .go.main { background: linear-gradient(180deg, #f5d080, #dda640 55%, #c48c2a); box-shadow: inset 0 1px 0 rgba(255, 247, 220, .75), 0 4px 20px rgba(0, 0, 0, .4); } html.steam body.pix .go.main b { color: var(--stGoldInk); } html.steam body.pix .go.main small, html.steam body.pix .go.main .gc { color: #4a3406; } html.steam body.pix .go.main .gi { color: #2a1d04; background: rgba(60, 38, 0, .16); }
+html.steam body.pix .go.main:hover:not(:disabled) { filter: brightness(1.08); background: linear-gradient(180deg, #f5d080, #dda640 55%, #c48c2a); }
+html.steam body.pix .nwItem, html.steam body.pix .lvSt, html.steam body.pix .lvInfo, html.steam body.pix .item, html.steam body.pix .plist div, html.steam body.pix .scard { border-radius: 2px !important; border: 0; background: linear-gradient(180deg, #2a3136, #1f2529); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .12), 0 0 0 1px #07090a; }
+html.steam body.pix .nwItem:hover, html.steam body.pix .lvSt:hover:not(:disabled), html.steam body.pix .item:hover:not(:disabled) { background: linear-gradient(180deg, #3d474d, #2a3237); box-shadow: inset 0 0 0 1px rgba(230, 182, 85, .55), 0 0 0 1px #07090a; }
+html.steam body.pix .lvSt[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--stGold), 0 0 0 1px #07090a; } html.steam body.pix .lvSt small { font-size: 12px; } html.steam body.pix .nwItem small { font-size: 14px; color: #b9c2c5; }
+html.steam body.pix .chipb { border-radius: 2px !important; } html.steam body.pix .sw { width: 34px; height: 34px; border: 2px solid #0a0c0d; box-shadow: 0 0 0 1px rgba(196, 208, 214, .3); } html.steam body.pix .sw[aria-pressed=true] { border-color: #0a0c0d; box-shadow: 0 0 0 2px #fff; }
+html.steam body.pix .mapc { border: 0; background: #1b2124; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(196, 208, 214, .12); } html.steam body.pix .mapc b { font: 700 17px/1.1 var(--display); } html.steam body.pix .mapc small { font-size: 12.5px; color: #b0b9bd; }
+html.steam body.pix .mapc:hover { box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(230, 182, 85, .7); } html.steam body.pix .mapc[aria-pressed=true] { background: linear-gradient(180deg, #51431f, #2c2514); box-shadow: 0 0 0 2px var(--stGold), 0 0 24px rgba(230, 170, 60, .25); } html.steam body.pix .mapc[aria-pressed=true] b { color: #ffe1a1; } html.steam body.pix .mapc[aria-pressed=true] small { color: #dccda6; }
+html.steam body.pix .setv { grid-template-columns: 90px 1fr 56px; font: 500 15px var(--body); } html.steam body.pix .setv b { font: 700 17px var(--display); font-variant-numeric: tabular-nums; }
+html.steam body.pix .stGrafik { padding: 2px 16px 12px; margin: 18px -16px 4px; background: rgba(0, 0, 0, .28); box-shadow: inset 3px 0 0 var(--stGold); } html.steam body.pix .stGrafik h4 { margin-top: 12px; }
+
+/* economy, war, trade: the same frame for every window of «Rework» */
+html.steam body.pix #weCard .wtabs { gap: 2px; border-bottom: 1px solid var(--line); margin-right: 40px; } html.steam body.pix #weCard .wtabs button { height: 42px; border: 0; font: 600 16px var(--display); color: #b9c2c5; }
+html.steam body.pix #weCard .wtabs button:hover { color: #fff; background: rgba(196, 208, 214, .1); } html.steam body.pix #weCard .wtabs button[aria-pressed=true] { color: #fff; background: linear-gradient(0deg, rgba(230, 182, 85, .32), transparent); box-shadow: inset 0 -3px 0 var(--stGold); }
+html.steam body.pix #weCard .big { font: 700 40px/1 var(--display); color: #ffdf9c; } html.steam body.pix #weCard h3 { font: 700 17px var(--display); letter-spacing: .01em; text-transform: none; color: #ffdf9c; }
+html.steam body.pix #weCard :is(.wb, .hdP, .wp, .hdTabs button, .lbGroups button) { border-color: #07090a; background: linear-gradient(180deg, #333c41, #252c30); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .16); border-radius: 2px; }
+html.steam body.pix #weCard :is(.wb, .hdP, .wp, .hdTabs button, .lbGroups button):hover:not(:disabled) { background: linear-gradient(180deg, #465259, #303a3f); }
+html.steam body.pix #weCard :is(.wb, .hdP, .wp, .hdTabs button, .lbGroups button)[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--stGold); background: linear-gradient(180deg, #584a24, #352c15); color: #fff; }
+html.steam body.pix #weCard .wb.go { color: var(--stGoldInk); background: linear-gradient(180deg, #f5d080, #cf9834); } html.steam body.pix #weCard :is(.wbox, .ivL, .lbLine) { border: 0; border-radius: 2px; background: rgba(0, 0, 0, .26); box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .1); }
+html.steam body.pix #weCard small { font-size: 13px; }
+
+/* the research tree */
+html.steam body.pix #modal:has(.bmPage) { background: #0b0e10; } html.steam body.pix #modalCard:has(> .bmPage) { padding: 0; width: 100%; border: 0; background: var(--stKorn), radial-gradient(110% 80% at 30% 0, #263038, #0e1214 75%); }
+html.steam body.pix .bmTop { height: 68px; background: linear-gradient(180deg, #2b3338, #1a2023); border-bottom: 1px solid #050708; box-shadow: 0 1px 0 rgba(196, 208, 214, .12), 0 6px 20px rgba(0, 0, 0, .4); z-index: 1; } html.steam body.pix .bmH { font: 700 30px var(--display); color: #fff; }
+html.steam body.pix .bmTabs button { font: 600 18px var(--display); color: #b4bec2; } html.steam body.pix .bmTabs button:hover { color: #fff; } html.steam body.pix .bmGold b { font: 700 25px var(--display); }
+html.steam body.pix .bmN, html.steam body.pix .bmW { border-radius: 2px; border-width: 1px; background: linear-gradient(180deg, #2a3238, #1c2327); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .14), 0 3px 10px rgba(0, 0, 0, .35); transition: border-color .12s, box-shadow .12s; }
+html.steam body.pix .bmN.ok, html.steam body.pix .bmW.ok { background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 44%, #20282d), color-mix(in srgb, var(--ac) 20%, #161c20)); } html.steam body.pix .bmN.can, html.steam body.pix .bmW.can { background: linear-gradient(180deg, #4b4024, #2a2517); box-shadow: inset 0 1px 0 rgba(255, 240, 200, .3), 0 0 18px rgba(230, 170, 60, .2); }
+html.steam body.pix .bmN.run { background: linear-gradient(180deg, #24516f, #163248); } html.steam body.pix .bmF { border-radius: 1px; } html.steam body.pix .bmT b { font: 600 17px/1.05 var(--display); } html.steam body.pix .bmT small { font-size: 14px; }
+html.steam body.pix .bmBox, html.steam body.pix .bmPic { border-radius: 2px; } html.steam body.pix .bmBox { border: 0; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px rgba(196, 208, 214, .1); } html.steam body.pix .bmBig { font: 700 28px/1.05 var(--display); } html.steam body.pix .bmSm { font: 700 18px var(--display); color: #ffdf9c; }
+html.steam body.pix .bmB { border: 0; border-radius: 2px; background: linear-gradient(180deg, #3a4349, #272e33); box-shadow: inset 0 1px 0 rgba(226, 238, 244, .2), 0 0 0 1px #07090a; } html.steam body.pix .bmB.go { background: linear-gradient(180deg, #f5d080, #dda640 55%, #c48c2a); color: var(--stGoldInk); }
+
+/* ---------- title screen ---------- */
+#stScene { position: absolute; inset: 0; z-index: 48; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s ease-out; transform-origin: 62% 46%; } #stScene.da { opacity: 1; }
+html.steam .stHide { display: none !important; }
+html.steam.stTitel body { background: #0a0c0e; } html.steam.stTitel #cv, html.steam.stTitel #cvMap { visibility: hidden; }
+html.steam.stTitel body.pix #modal { background: rgba(6, 8, 9, .35); }
+html.steam.stTitel body.pix #modal:has(.stStart) { padding: 0; background: none; display: block; }
+html.steam body.pix #modalCard:has(.stStart) { width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; background: none; box-shadow: none; overflow: hidden; animation: none; }
+.stStart { position: absolute; inset: 0; font-family: var(--body); color: var(--stInk); overflow: hidden; }
+.stHead { position: absolute; left: calc(var(--e) * 104); top: calc(var(--e) * 92); width: calc(var(--e) * 800); }
+.stLogo { display: block; width: 100%; height: auto; overflow: visible; color: #000; }
+.stRiss { animation: stGlut 5.2s ease-in-out infinite; } @keyframes stGlut { 0%, 100% { opacity: .86; } 38% { opacity: 1; } 52% { opacity: .80; } 61% { opacity: 1; } }
+html.steam body.pix .card .stText { margin: calc(var(--e) * 14) 0 0 calc(var(--e) * 16); font: 500 max(14px, calc(var(--e) * 23))/1.3 var(--body); color: #d5d9d8; text-shadow: 0 1px 6px #000; }
+.stNav { position: absolute; left: calc(var(--e) * 104); top: calc(var(--e) * 372); width: calc(var(--e) * 470); display: flex; flex-direction: column; gap: calc(var(--e) * 3); }
+html.steam body.pix .stItem { position: relative; display: block; width: 100%; padding: calc(var(--e) * 11) calc(var(--e) * 20); border: 0; text-align: left; color: #d9dedf; background: linear-gradient(90deg, rgba(230, 182, 85, 0), rgba(230, 182, 85, 0)); cursor: pointer; transition: transform .16s ease-out, color .12s, background-color .16s; }
+.stItem::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: max(3px, calc(var(--e) * 4)); background: var(--stGold); transform: scaleY(0); transition: transform .16s ease-out; }
+.stItem::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(214, 150, 40, .42), rgba(214, 150, 40, .10) 60%, transparent); opacity: 0; transition: opacity .16s; }
+.stItem b { display: block; font: 700 max(20px, calc(var(--e) * 37))/1.05 var(--display); letter-spacing: .012em; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); }
+.stItem small { display: block; max-width: 100%; margin-top: calc(var(--e) * 3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 max(12.5px, calc(var(--e) * 17))/1.3 var(--body); color: #b7bfc1; text-shadow: 0 1px 4px #000; }
+#stNeu b { font-size: max(27px, calc(var(--e) * 54)); color: #fff; } #stHelp b, #stSet b, #stEnde b { font-size: max(16px, calc(var(--e) * 25)); font-weight: 600; } #stHelp, #stSet, #stEnde { padding-block: calc(var(--e) * 6) !important; } #stHelp { margin-top: calc(var(--e) * 20) !important; }
+html.steam body.pix .stItem:is(:hover, :focus-visible, [aria-expanded=true]) { color: #fff; transform: translateX(calc(var(--e) * 10)); outline: none; }
+.stItem:is(:hover, :focus-visible, [aria-expanded=true])::before { transform: scaleY(1); } .stItem:is(:hover, :focus-visible, [aria-expanded=true])::after { opacity: 1; }
+.stItem:is(:hover, :focus-visible, [aria-expanded=true]) small { color: #f0e3c4; } .stItem.sure b { color: #ff9384; }
+.stBase { position: absolute; left: calc(var(--e) * 124); right: calc(var(--e) * 60); bottom: calc(var(--e) * 34); display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; font: 500 max(12px, calc(var(--e) * 14.5))/1.4 var(--body); color: #b7bfc1; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+html.steam body.pix .card .stBase .credit { max-width: 72ch; margin: 0; font: inherit; color: inherit; opacity: 1; } .stBase span { white-space: nowrap; }
+/* the form: a table of plans that slides in from the right */
+.stPlan { position: absolute; right: 0; top: 0; bottom: 0; width: min(calc(var(--e) * 1210), 66vw); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--stKorn), linear-gradient(90deg, rgba(20, 24, 27, .93), rgba(14, 17, 19, .97)); box-shadow: inset 1px 0 0 rgba(222, 234, 240, .28), -30px 0 80px rgba(0, 0, 0, .5); transform: translateX(3%); opacity: 0; visibility: hidden; transition: opacity .2s ease-out, transform .2s ease-out, visibility 0s .2s; }
+.stStart[data-view=plan] .stPlan { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+.stPlanHead { display: flex; align-items: center; justify-content: space-between; padding: clamp(14px, calc(var(--e) * 38), 60px) clamp(20px, calc(var(--e) * 48), 80px) clamp(8px, calc(var(--e) * 18), 30px); }
+html.steam body.pix .stPlanHead h2 { font-size: clamp(26px, calc(var(--e) * 46), 90px); }
+html.steam body.pix .stBack { padding: 8px 12px; border: 0; background: none; font: 600 max(15px, calc(var(--e) * 19)) var(--display); color: #c6ced1; cursor: pointer; } html.steam body.pix .stBack:hover { color: #fff; background: rgba(196, 208, 214, .12); }
+.stBody { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, calc(var(--e) * 44), 80px); min-height: 0; padding: 0 clamp(20px, calc(var(--e) * 48), 80px); }
+.stBody:not(:has(.stMap)) { grid-template-columns: minmax(0, 1fr); }
+.stCol { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 12px 18px 3px; scrollbar-gutter: stable; }
+.stCol > .field:first-child, .stBox > .field { margin-top: 0; } .stBox { margin-bottom: 22px; } .stBox h3 { margin: 0 0 10px; padding-bottom: 7px; font: 700 max(18px, calc(var(--e) * 23)) var(--display); color: #ffdf9c; border-bottom: 1px solid var(--line, rgba(190, 204, 212, .16)); } .stBox .field { margin-top: 13px; }
+.stMap .maprow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 2px; overflow: visible; } .stMap .mapc { width: auto; padding-bottom: 9px; } .stMap .mapc canvas { filter: saturate(.72) contrast(1.05) brightness(.9); transition: filter .15s; } .stMap .mapc:is(:hover, [aria-pressed=true]) canvas { filter: none; }
+html.steam body.pix .stMap .mapc b { padding: 8px 10px 0; } html.steam body.pix .stMap .mapc small { padding: 2px 10px 0; }
+.stFoot { padding: clamp(10px, calc(var(--e) * 20), 40px) clamp(20px, calc(var(--e) * 48), 80px) clamp(14px, calc(var(--e) * 34), 60px); background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent); box-shadow: 0 -1px 0 rgba(196, 208, 214, .12); }
+.stFoot .goes { margin: 0; display: grid; grid-template-columns: 1.7fr 1fr; gap: 12px; } html.steam body.pix .stFoot .go.main b { font-size: max(22px, calc(var(--e) * 28)); } html.steam body.pix .stFoot .go { min-height: 62px; }
+.stStart[data-view=plan] .stBase .credit { max-width: calc(var(--e) * 540); } .stStart[data-view=plan] #stVersion { display: none; } .stStart[data-view=plan] .stHead { width: calc(var(--e) * 560); } .stHead { transition: width .2s ease-out; }
+.stStart[data-view=plan] .stNav .stItem:not([aria-expanded=true]):not(:hover):not(:focus-visible) { opacity: .72; }
+@media (max-height: 780px) { .stBox .field { margin-top: 9px; } .stBox { margin-bottom: 14px; } }
+
+/* ---------- loading ---------- */
+html.steam #lade { opacity: 0; pointer-events: none; }
+html.stLadend #stScene { z-index: 71; opacity: 1; animation: stFahrt 40s linear forwards; will-change: transform; } @keyframes stFahrt { to { transform: scale(1.22); } }
+#stLade { position: absolute; inset: 0; z-index: 72; display: grid; grid-template-rows: 1fr auto; color: var(--stInk); background: linear-gradient(180deg, rgba(5, 6, 7, .55), rgba(5, 6, 7, .25) 40%, rgba(5, 6, 7, .92)); transition: opacity .5s ease-out; font-family: var(--body); } html.steam:not(.stTitel) #stLade { background-color: #0a0c0e; }
+html.stLadend:has(#stScene) #stLade { background-color: transparent; } #stLade.weg { opacity: 0; pointer-events: none; }
+.stLmitte { align-self: end; padding: 0 calc(var(--e) * 104) calc(var(--e) * 26); } .stLmitte small { display: block; font: 500 max(14px, calc(var(--e) * 22)) var(--body); color: #cfd5d5; } .stLmitte b { display: block; font: 700 max(48px, calc(var(--e) * 118))/.95 var(--display); color: #fff; text-shadow: 0 4px 30px #000; letter-spacing: -.005em; }
+.stLfuss { padding: 0 calc(var(--e) * 104) calc(var(--e) * 62); } .stTipp { display: flex; gap: 14px; min-height: 3em; max-width: 78ch; margin: 0 0 calc(var(--e) * 20); font: 500 max(15px, calc(var(--e) * 21))/1.45 var(--body); color: #e2e6e5; } .stTipp span { font: 700 1.08em/1.4 var(--display); color: var(--stGold); } .stTipp i { font-style: normal; transition: opacity .18s; }
+.stBalken { height: max(4px, calc(var(--e) * 6)); background: rgba(196, 208, 214, .22); overflow: hidden; } .stBalken u { display: block; height: 100%; background: linear-gradient(90deg, #b2701a, #ffd98a); transform: scaleX(0); transform-origin: left; transition: transform .25s ease-out; box-shadow: 0 0 18px #ffae3c; }
+.stLzeile { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; font: 500 max(14px, calc(var(--e) * 18)) var(--body); color: #c6ced1; } .stLzeile b { font: 700 max(20px, calc(var(--e) * 30)) var(--display); font-variant-numeric: tabular-nums; color: #fff; }
+
+/* ---------- victory and defeat: a band over the whole width ---------- */
+html.steam body.pix #modal[data-ende] { padding: 0; background: radial-gradient(70% 60% at 50% 45%, rgba(120, 84, 20, .34), rgba(4, 5, 6, .82) 78%); animation: stEnde .6s ease-out; } @keyframes stEnde { from { opacity: 0; } }
+html.steam body.pix #modal[data-ende=niederlage] { background: radial-gradient(80% 70% at 50% 45%, rgba(96, 16, 8, .42), rgba(6, 3, 3, .88) 78%); } html.steam body.pix #modal[data-ende=andere] { background: radial-gradient(70% 60% at 50% 45%, rgba(40, 60, 76, .36), rgba(4, 5, 6, .84) 78%); }
+html.steam body.pix #modal[data-ende] > #modalCard { width: 100% !important; max-width: none; padding: 34px max(24px, calc(50vw - 420px)) 38px; text-align: center; border-width: 1px 0; border-radius: 0; background: linear-gradient(90deg, transparent, rgba(16, 19, 21, .94) 22%, rgba(16, 19, 21, .94) 78%, transparent), linear-gradient(90deg, transparent, var(--endC, #e6b655) 50%, transparent) 0 0 / 100% 2px no-repeat, linear-gradient(90deg, transparent, var(--endC, #e6b655) 50%, transparent) 0 100% / 100% 2px no-repeat; border-color: transparent; box-shadow: none; animation: stBand .5s cubic-bezier(.2, .8, .2, 1); overflow: visible; } @keyframes stBand { from { opacity: 0; transform: scaleY(.6); } }
+html.steam body.pix #modal[data-ende=niederlage] { --endC: #d8422c; } html.steam body.pix #modal[data-ende=andere] { --endC: #7fa9c4; }
+.stOrden { width: 112px; height: 112px; margin: -92px auto 2px; color: var(--endC, #e6b655); filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .8)); animation: stOrden .7s .15s cubic-bezier(.2, .8, .2, 1) backwards; } @keyframes stOrden { from { opacity: 0; transform: scale(1.5); } }
+html.steam body.pix #modal[data-ende] h2 { font: 700 clamp(64px, 9vw, 150px)/.92 var(--display); letter-spacing: .02em; color: transparent; background: linear-gradient(180deg, #fffaf0 12%, #f3cd7c 48%, #a8701a 92%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .8)); }
+html.steam body.pix #modal[data-ende=niederlage] h2 { background-image: linear-gradient(180deg, #ffece6 12%, #ee6a50 50%, #7c1a0e 94%); } html.steam body.pix #modal[data-ende=andere] h2 { font-size: clamp(44px, 5.4vw, 96px); background-image: linear-gradient(180deg, #fff, #b9d1e0 55%, #54748a); }
+html.steam body.pix #modal[data-ende] p { font-size: 19px; color: #dbe0df; } html.steam body.pix #modal[data-ende] .facts { margin-top: 20px; } html.steam body.pix #modal[data-ende] .facts b { font-size: 34px; } html.steam body.pix #modal[data-ende] .facts small { font-size: 14px; }
+html.steam body.pix #modal[data-ende] .btn { max-width: 420px; margin-inline: auto; }
+@media (prefers-reduced-motion: reduce) { html.steam *, html.steam *::before, html.steam *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

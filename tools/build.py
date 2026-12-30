@@ -31,7 +31,7 @@ FILES = SIM + PAGE
 # sheet goes in as a data URL.
 PIX_PAGE = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06f_pixdraw.js", "06g_pixarms.js", "06h_pixmap.js", "06j_pixworld.js", "06k_spur.js", "06l_plan.js", "06m_real.js", "06n_oben.js", "06o_orte.js", "06w_einheiten.js", "06p_rework.js", "06q_flug.js", "06r_fahrt.js", "06s_schiene.js", "06t_treffer.js", "06x_kampf.js", "06y_leben.js", "06u_zeichen.js", "06v_flaggen.js", "06w_anlagen.js"]
 # only in the Steam version, after everything else of the page
-STEAM_PAGE = ["06z_steam.js"]
+STEAM_PAGE = ["06z_steam.js", "06z_steam_titel.js", "06z_steam_szene.js"]
 ECO_PAGE = ["07e_welt.js", "07f_baum.js", "07g_krieg.js", "07h_handel.js", "07i_invest.js"]
 PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE + ECO_PAGE + STEAM_PAGE
 PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06g_pixarms.js"]
@@ -64,6 +64,8 @@ def page(name, files, head="", title=None, ctry=None, pre_js="", out=None):
     assert "</script" not in sim and "</script" not in js
     html = html.replace("/*__SIM__*/", sim).replace("/*__JS__*/", js).replace("/*__MAPS__*/", json.dumps(maps, ensure_ascii=False, separators=(",", ":")))
     out = out or root / "build" / name
+    if STEAM:                                                       # its look (src/06z_steam_stil.css) stands from the first picture on
+        html = html.replace('<html lang="de">', '<html lang="de" class="steam">', 1).replace("</head>", "<style>\n" + (root / "src" / "06z_steam_stil.css").read_text() + "</style>\n</head>", 1); assert 'class="steam"' in html
     if STEAM: html = html.replace("<head>", "<head>\n<script src=\"paket/paket.js\"></script>", 1); assert "paket/paket.js" in html; out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
     print("wrote", out, len(html.encode()), "bytes")
