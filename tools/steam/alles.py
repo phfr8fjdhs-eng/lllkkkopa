@@ -43,7 +43,7 @@ def schreiben(alt):                   # paket.js: name -> file, size, meta (what
     (OUT / 'paket.js').write_text('globalThis.STEAM_PAKET = ' + json.dumps(dict(bilder=B, einheiten=U), separators=(',', ':')) + ';\n')
 def einheiten(a):                     # each in a process of its own; what looks the same as last time is not rendered again
     p = OUT / 'einheiten' / 'stand.json'; p.parent.mkdir(parents=True, exist_ok=True); bad = 0; t0 = time.time()
-    r = subprocess.run([sys.executable, str(D / 'einheiten.py'), 'namen'], capture_output=True, text=True); N = r.stdout.split('NAMEN ')[-1].split() if 'NAMEN' in r.stdout else sys.exit(r.stderr[-900:])
+    r = subprocess.run([sys.executable, str(D / 'einheiten.py'), 'namen'], capture_output=True, text=True); N = r.stdout.split('NAMEN ')[-1].split() if 'NAMEN' in r.stdout else sys.exit(r.stderr[-900:]); W = dict(n.split('=') for n in N if '=' in n); N = [n for n in N if '=' not in n]
     N = [n for n in N if not a or any(n == x or x.endswith('*') and n.startswith(x[:-1]) for x in a)]; print(len(N), 'Einheiten')
     if '--liste' in sys.argv: return 0
     def eins_(n):
@@ -56,6 +56,7 @@ def einheiten(a):                     # each in a process of its own; what looks
             except Exception as e: bad += 1; print('FEHLER', e, flush=True); continue
             if v:
                 alt = json.loads(p.read_text()) if p.exists() else {}; alt[n] = v; p.write_text(json.dumps(alt)); print(f'{i + 1}/{len(N)} {n}, gesamt {time.time() - t0:.0f} s', flush=True)
+    alt = json.loads(p.read_text()) if p.exists() else {}; alt.update({n: alt[w] for n, w in W.items() if w in alt}); p.write_text(json.dumps(alt))
     q = OUT / 'stand.json'; schreiben(json.loads(q.read_text()) if q.exists() else {}); print('fertig,', bad, 'Fehler,', round(sum(f.stat().st_size for f in p.parent.glob('*.webp')) / 1e6, 1), 'MB'); return bad
 if __name__ == '__main__':
     import liste

@@ -68,6 +68,16 @@
     }
     return cv;
   }
+  // For everybody: unit `name` at (x, y) (CSS pixels), towards a, U CSS pixels per picture unit, in the colours of p (or
+  // null). o: { sq: shortened along its axis, shadow: only its outline, dark }. false: not there (yet), paint something else
+  Z.draw = function (ctx, name, x, y, a, U, p, dpr, o) {
+    const e = Z.unit(name, a, p, U * dpr); if (!e) return false; let cv = e.cv; const sq = o && o.sq !== undefined ? o.sq : 1;
+    if (o && o.shadow) { if (!e.dark) { const c = e.dark = canvas(cv.width, cv.height), q = c.getContext('2d'); q.drawImage(cv, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#0c1424'; q.fillRect(0, 0, c.width, c.height); } cv = e.dark; }
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); ctx.rotate(a); if (sq < 1) ctx.scale(sq, 1); ctx.rotate(-e.a); ctx.drawImage(cv, e.ox * U, e.oy * U, e.w * U, e.h * U); ctx.restore(); return true;
+  };
+  // its anchors for effects, in picture units from its middle, x ahead, y to its right: { bug, schraube, schlot, duese }, each
+  // a list of [x, y]; null: not in the pack
+  Z.unitAt = function (name) { return has(name) ? E[name].anker || null : null; };
   // the picture of a model for the windows of the game: no pixels are read back (the page may lie in a file), an SVG tints it
   Z.unitPic = function (name, p, w) {
     if (!has(name) || !E[name].bild) return ''; const e = E[name], v = function (x) { return (x * 1.35 / 255).toFixed(3); }, id = p ? 'su' + ((p.r << 16) | (p.g << 8) | p.b).toString(16) : 'su0', c = p || { r: 150, g: 154, b: 160 }, im = function (n, x) { return '<image href="' + DIR + e.f + n + '.webp" width="100" height="100"' + x + '/>'; };

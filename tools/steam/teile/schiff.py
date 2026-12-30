@@ -50,6 +50,9 @@ def bugheck(k, l, b, F, a=.1, e=.045, m=None):   # bow and stern in the owner's 
         o = P(t0, t1, 0); marke(k, o + [(x, -y) for x, y in reversed(o)], mm)
 
 # ---------------------------------------------------------------- fittings
+def stufe(k, x0, x1, w, z0, z1, m, c=.8, ch=None, eng=.25, y=0, bev=.12):   # a storey whose roof is a dark deck with a light edge
+    block(k, x0, x1, w, z0, z1, m, c, ch, eng, y, bev)
+    if x1 - x0 > 4 and w > 1.7: d = eng + .45; k.prisma([(p, q + y) for p, q in ecken(x0 + d, x1 - d, w - d, max(.05, c - d * .3), (c * .5 if ch is None else ch))], z1 - .05, z1 + .05, deck(k, 0x4a545d), 0)
 def poller(k, x, y, z): zyl(k, x, y, .28, z, z + .7, dunkel(k, 0x2a2f34), 8)
 def anker(k, l, z, b=1.0):         # chains, capstans, a breakwater
     d = dunkel(k, 0x23282d)
@@ -57,7 +60,7 @@ def anker(k, l, z, b=1.0):         # chains, capstans, a breakwater
 def wellenbrecher(k, x, w, z):
     for s in (-1, 1): k.mesh('wb', [(x + 1.8, 0, z), (x, s * w, z), (x, s * w, z + 1), (x + 1.8, 0, z + 1.2), (x + 1.5, 0, z), (x - .3, s * w, z), (x - .3, s * w, z + 1), (x + 1.5, 0, z + 1.2)], [(0, 1, 2, 3), (4, 5, 6, 7), (3, 2, 6, 7), (1, 2, 6, 5)], haus(k))
 def rhib(k, x, y, z, l=4.2, a=0):
-    def f(): W = l * .24; o = stoff(k, 0x20262c, rough=.8); P = [(l / 2, 0), (l * .3, -W * .8), (l * .1, -W), (-l / 2, -W), (-l / 2, W), (l * .1, W), (l * .3, W * .8)]; k.rohr([(p, q, z + .6) for p, q in P], .32, stoff(k, 0xc95a26, rough=.7), True); k.prisma(P, z, z + .55, o, .05); kasten(k, -l * .1, 0, .9, .9, z + .5, z + 1.2, stahl(k)); kasten(k, -l * .4, 0, .6, .8, z + .5, z + 1.2, dunkel(k))
+    def f(): W = l * .24; o = stoff(k, 0x20262c, rough=.8); P = [(l / 2, 0), (l * .3, -W * .8), (l * .1, -W), (-l / 2, -W), (-l / 2, W), (l * .1, W), (l * .3, W * .8)]; k.rohr([(p, q, z + .6) for p, q in P], .32, stoff(k, 0x30363c, rough=.8), True); k.prisma(P, z, z + .55, stoff(k, 0xa8481c, rough=.7), .05); kasten(k, -l * .1, 0, .9, .9, z + .5, z + 1.2, stahl(k)); kasten(k, -l * .4, 0, .6, .8, z + .5, z + 1.2, dunkel(k))
     k.bei(x, y, a, f)
 def inseln(k, x, y, z, n, dx=.95): # white life raft canisters in a row
     for i in range(n): k.bei(x + i * dx, y, 0, lambda: k.rohr([(0, -.5, z + .45), (0, .5, z + .45)], .33, weiss(k)))
@@ -93,14 +96,14 @@ def mast(k, x, z0, z1, w=3, gitter=True):  # a raked tripod with its yards, a sm
     kasten(k, x, 0, 1.7, 1.5, z0 + (z1 - z0) * .45, z0 + (z1 - z0) * .5, haus(k)); zyl(k, t[0], 0, .42, z1 - .2, z1 + .5, weiss(k), 12)
 def schlot(k, x, w, z0, z1, l=3, y=0, rohre=4, band=True):
     """A modern funnel: slanted casing, the owner's band, a dark well with the pipes of the turbines."""
-    a = ecken(x - l, x + l, w, 1, 1); b = ecken(x - l * .82, x + l * .72, w * .72, .8, .8); mv = lambda P: [(p, q + y) for p, q in P]
+    punkt(k, 'schlot', x, y, z1); a = ecken(x - l, x + l, w, 1, 1); b = ecken(x - l * .82, x + l * .72, w * .72, .8, .8); mv = lambda P: [(p, q + y) for p, q in P]
     schraeg(k, mv(a), mv(b), z0, z1, haus(k, 0x7f8991), .1); zm = z0 + (z1 - z0) * .62; f = lambda t, o: [(p + (r - p) * t, q * (1 + o) + (s * (1 + o) - q * (1 + o)) * t + y) for (p, q), (r, s) in zip(a, b)]
     if band: schraeg(k, f(.55, .035), f(.84, .035), z0 + (z1 - z0) * .55, z0 + (z1 - z0) * .84, eigen(k), 0)
     c = ecken(x - l * .66, x + l * .56, w * .54, .5, .5); k.prisma(mv(c), z1 - .1, z1 + .03, dunkel(k, 0x101214), 0)
     for i in range(rohre):
         px = x - l * .05 + (i % 2 - .5) * l * .56; py = y + (i // 2 - (rohre > 2) * .5) * w * .5; k.dreh(px, py, [(w * .19, z1 - .1), (w * .19, z1 + .55), (w * .13, z1 + .55), (w * .12, z1)], stahl(k, 0x4a4f54), 14, False); k.scheibe(px, py, w * .13, z1 + .1, dunkel(k, 0x050505))
 def grossschlot(k, x, r, z0, z1, kappe=True, l=1.25):   # a round old one with its cap and grating
-    n = 28; R = lambda q, z: [(x + math.cos(TAU * i / n) * q * l, math.sin(TAU * i / n) * q, z) for i in range(n)]
+    punkt(k, 'schlot', x, 0, z1); n = 28; R = lambda q, z: [(x + math.cos(TAU * i / n) * q * l, math.sin(TAU * i / n) * q, z) for i in range(n)]
     netz(k, [R(r, z0), R(r, z1)], haus(k, 0x77818a), kappen=(False, False)); netz(k, [R(r * 1.04, z0 + (z1 - z0) * .66), R(r * 1.04, z0 + (z1 - z0) * .86)], eigen(k), kappen=(False, False))
     netz(k, [R(r * 1.08, z1 - .5), R(r * 1.08, z1), R(r * .82, z1), R(r * .8, z1 - 2.2)], stoff(k, 0x24272a, rough=.8), kappen=(False, False)); k.flach([(a, b) for a, b, _ in R(r * .82, 0)], z1 - 1.6, dunkel(k, 0x040404))
     for i in range(-2, 3): stab(k, (x + i * r * l * .3, -r * .75 * math.cos(i * .45), z1 - .2), (x + i * r * l * .3, r * .75 * math.cos(i * .45), z1 - .2), .09, stahl(k, 0x5a6065))
@@ -159,15 +162,15 @@ def war0(k):                       # Arleigh Burke
     a = [(3.4, -4.7), (12.6, -4.7), (16.8, -1.9), (16.8, 1.9), (12.6, 4.7), (3.4, 4.7), (2.4, 3.6), (2.4, -3.6)]; b = [(4.4, -3.6), (11.6, -3.6), (14.7, -1.4), (14.7, 1.4), (11.6, 3.6), (4.4, 3.6), (3.6, 2.8), (3.6, -2.8)]
     schraeg(k, a, b, H, 9.6, haus(k, HELL)); bruecke(k, 6.4, 14.6, 3.7, 9.6, 12.4, 1.7, nock=1.1)
     for s in (-1, 1): flachradar(k, 15.1, s * 3.25, s * .76, 6.6); flachradar(k, 3.1, s * 4.05, PI - s * .8, 6.4); dom(k, 5.5, s * 2.5, .8, 12.4); inseln(k, 5, s * 4.25, 9.4, 3); klima(k, 8.4, s * 1.8, 12.5)
-    block(k, 7, 10.6, 1.8, 12.4, 13.8, haus(k), .5); mast(k, 6.6, 12.5, 19.5, 3.6); dom(k, 11.6, 0, .75, 12.4); dom(k, 9.4, 0, .6, 13.7)
-    block(k, -13.4, 3, 3.3, H, 6.2, haus(k), .5); schlot(k, 0, 2.7, 6.2, 10.6); schlot(k, -9.6, 2.7, 6.2, 10.2)
+    stufe(k, 7, 10.6, 1.8, 12.4, 13.8, haus(k), .5); mast(k, 6.6, 12.5, 19.5, 3.6); dom(k, 11.6, 0, .75, 12.4); dom(k, 9.4, 0, .6, 13.7)
+    stufe(k, -13.4, 3, 3.3, H, 6.2, haus(k), .5); schlot(k, 0, 2.7, 6.2, 10.6); schlot(k, -9.6, 2.7, 6.2, 10.2)
     for s in (-1, 1): rhib(k, -4.6, s * 3.9, H + .3, 3.8); inseln(k, -11.8, s * 4.1, H, 4); inseln(k, 1.2, s * 4.6, H, 1); dom(k, -5.4, s * 1.5, .75, 6.2); torpedos(k, -13.2, s * 4.25, H, s * .06, 3, 2.6)
     klima(k, -4, 0, 6.2, 2, 1.4); klima(k, -13, 0, 6.2)
     block(k, -23.6, -14, 4.8, H, 7.2, haus(k, HELL), .7); zellen(k, -17.6, 0, 5, 4, 7.2, 1.2); [kasten(k, -23.7, s * 2.2, .3, 3.2, H, 6.6, stoff(k, 0x59636b, rillen=.0)) for s in (-1, 1)]; dom(k, -21.8, 0, .85, 7.2); [klima(k, -22, s * 3.2, 7.2) for s in (-1, 1)]
     kram(k, -13, -4.8, -2.8, 2.8, 6.2, 9, 3); kram(k, -4.6, 2.6, -2.8, 2.8, 6.2, 6, 5); kram(k, 3.8, 6, -3.4, 3.4, 9.6, 6, 7); kram(k, -23, -21, -4.2, 4.2, 7.2, 6, 2); [stab(k, (-14, s * 2, 6.3), (3, s * 2.9, 6.5), .12, stahl(k)) for s in (-1, 1)]
     landeplatz(k, -30.6, 12.6, 4.5, H); bugheck(k, 79, 5.9, F_BURKE, .1, .04)
 def war0m1(k):                     # Fletcher
-    H = 2.8; rumpf(k, 79, 4.9, F_OLD, H, deck(k, 0x46505a)); anker(k, 79, H, .8); block(k, -23, 17.6, 2.5, H, 5.4, haus(k), .6)
+    H = 2.8; rumpf(k, 79, 4.9, F_OLD, H, deck(k, 0x46505a)); anker(k, 79, H, .8); stufe(k, -23, 17.6, 2.5, H, 5.4, haus(k), .6)
     block(k, 9.8, 17.4, 2.9, 5.4, 9, haus(k, HELL), 1.3); bruecke(k, 10.8, 16, 2.3, 9, 11.6, 1.1, nock=1.2); kasten(k, 13, 0, 1.6, 2.6, 11.6, 13.2, haus(k)); k.rohr([(13, -2, 13), (13, 2, 13)], .4, haus(k)); mast(k, 9.4, 9, 17.5, 3)
     for x in (5.2, -6): grossschlot(k, x, 1.85, 5.2, 11, l=1.15)
     for x in (-.3, -12.6): torpedos(k, x, 0, 5.4, 1.15 if x > -5 else -1.1, 5, 7.6)
@@ -177,13 +180,13 @@ def war0m1(k):                     # Fletcher
         k.box(-37.5, s * 1.3 - .5, 4, 1, H, H + .4, stahl(k)); [k.bei(-37 + i * .8, s * 1.3, 0, lambda: k.rohr([(0, -.45, H + .75), (0, .45, H + .75)], .34, dunkel(k, 0x30363b))) for i in range(5)]; rhib(k, -2.6, s * 3.35, H + .6, 3.4); inseln(k, -14.8, s * 3.7, H, 4, .9)
     kram(k, -22, 16.4, -2.2, 2.2, 5.4, 26, 4); bugheck(k, 79, 4.9, F_OLD, .12, .05)
 def war0m2(k):                     # Forrest Sherman
-    H = 3; rumpf(k, 79, 5.2, F_OLD, H, deck(k, 0x4a555f)); anker(k, 79, H, .9); wellenbrecher(k, 23.4, 3.2, H); block(k, -21.8, 16, 3.3, H, 5.8, haus(k), .8); block(k, 7.4, 15.8, 3.7, 5.8, 9.2, haus(k, HELL), 1.8); bruecke(k, 9, 14.6, 2.9, 9.2, 12, 1.4, nock=1.1); mast(k, 6.6, 9, 19.5, 4); dom(k, 11, 0, .9, 12)
+    H = 3; rumpf(k, 79, 5.2, F_OLD, H, deck(k, 0x4a555f)); anker(k, 79, H, .9); wellenbrecher(k, 23.4, 3.2, H); stufe(k, -21.8, 16, 3.3, H, 5.8, haus(k), .8); block(k, 7.4, 15.8, 3.7, 5.8, 9.2, haus(k, HELL), 1.8); bruecke(k, 9, 14.6, 2.9, 9.2, 12, 1.4, nock=1.1); mast(k, 6.6, 9, 19.5, 4); dom(k, 11, 0, .9, 12)
     for x in (1.8, -9.6): grossschlot(k, x, 2.05, 5.8, 11, l=1.35)
     zyl(k, -15.2, 0, .9, 5.8, 11, haus(k)); k.bei(-15.2, 0, .5, lambda: netz(k, [[(-1.6 + q * .4 + abs(t) ** 2 * 1.5, t * 3.4, 12 + (q - .5) * 2.4) for t in [i / 5 - 1 for i in range(11)]] for q in (0, .5, 1)], stahl(k, 0xb9c1c7), zu=False, kappen=(False, False)))
     for s in (-1, 1): rhib(k, -4, s * 3.7, H + .4, 3.6); dom(k, -18.6, s * 2.2, .8, 5.8); torpedos(k, 5, s * 3.9, H, s * .1, 3, 2.8); flak(k, -12.6, s * 2.6, 5.8, s * 1.4, .7); inseln(k, -1, s * 4.2, H, 3)
     zellen(k, -25, 0, 3, 3, H, 1.15); klima(k, -20.4, 0, 5.8); kram(k, -21, 7, -2.8, 2.8, 5.8, 24, 6); bugheck(k, 79, 5.2, F_OLD, .12, .05)
 def war0m3(k):                     # Spruance
-    H = 3.4; rumpf(k, 79, 5.6, F_BURKE, H, deck(k, 0x47525c)); anker(k, 79, H); wellenbrecher(k, 24.4, 3.5, H); zellen(k, 20.4, 0, 5, 4, H, 1.15); block(k, -23.2, 15.8, 4.6, H, 7.4, haus(k), 1); block(k, 7.2, 15, 3.9, 7.4, 9.4, haus(k, HELL), 1.4); bruecke(k, 8.6, 14.8, 3.4, 9.4, 12, 1.5, nock=1)
+    H = 3.4; rumpf(k, 79, 5.6, F_BURKE, H, deck(k, 0x47525c)); anker(k, 79, H); wellenbrecher(k, 24.4, 3.5, H); zellen(k, 20.4, 0, 5, 4, H, 1.15); stufe(k, -23.2, 15.8, 4.6, H, 7.4, haus(k), 1); block(k, 7.2, 15, 3.9, 7.4, 9.4, haus(k, HELL), 1.4); bruecke(k, 8.6, 14.8, 3.4, 9.4, 12, 1.5, nock=1)
     schlot(k, 1.6, 1.8, 7.4, 11.4, 2.9, -2.2); schlot(k, -12.4, 1.8, 7.4, 11.4, 2.9, 2.2); mast(k, 6.4, 9.4, 19, 3.8); mast(k, -7, 7.4, 16.5, 3); dom(k, -3.4, 1.8, 1, 7.4); dom(k, -18, -2, 1, 7.4); dom(k, 10.6, 0, .9, 12); klima(k, -2, -2.4, 7.4); klima(k, -16.6, 1.6, 7.4, 2, 1.3); klima(k, 3.4, 2.4, 7.4, 2, 1.3); klima(k, -8.6, -2.8, 7.4)
     for s in (-1, 1): rhib(k, 3, s * 3.7, 7.5, 3.6); inseln(k, -11, s * 4, 7.4, 4); inseln(k, -4, s * 4.1, 7.4, 3); kasten(k, -23.3, s * 2.1, .3, 3, H, 6.8, stoff(k, 0x59636b))
     kram(k, -18, 6, -3.6, 3.6, 7.4, 30, 8); zellen(k, -20.6, 0, 3, 3, 7.4, 1.1); landeplatz(k, -30.2, 12.6, 4.5, H); bugheck(k, 79, 5.6, F_BURKE, .1, .04)
@@ -196,7 +199,7 @@ def war0m5(k):                     # Zumwalt
     schraeg(k, [(10.4, 0), (7, -2.7), (-14.6, -3.5), (-18.6, -2.9), (-18.6, 2.9), (-14.6, 3.5), (7, 2.7)], [(6.4, 0), (4.2, -1.55), (-11.6, -1.9), (-14.6, -1.6), (-14.6, 1.6), (-11.6, 1.9), (4.2, 1.55)], 4, 12.6, hell, .08)
     schraeg(k, [(9, 0), (6.35, -2.28), (4.4, -2.45), (4.4, 2.45), (6.35, 2.28)], [(8.0, 0), (5.7, -2.0), (4.2, -2.15), (4.2, 2.15), (5.7, 2.0)], 7.2, 9.3, glas(k), 0)
     k.prisma([(3.4, -1.1), (3.4, 1.1), (-1.5, 1.35), (-1.5, -1.35)], 12.6, 13.2, m, .1); kasten(k, -8.4, 0, 4.2, 2, 12.5, 12.75, dunkel(k)); [kasten(k, -9.8 + i * 1.4, 0, .95, 1.5, 12.7, 13, stahl(k, 0x50575d)) for i in range(3)]; [stab(k, (x, y, 12.6), (x, y, 14.5), .1, stahl(k)) for x, y in ((1, .9), (1, -.9), (-3, 0))]
-    kasten(k, -18.75, 0, .3, 4.6, 4.2, 8.6, stoff(k, 0x59636b)); landeplatz(k, -28, 14, 3.9, 4); k.prisma([(-37.2, -3.4), (-35.8, -3.6), (-35.8, 3.6), (-37.2, 3.4)], 4, 4.1, eigen(k, 10), 0); k.prisma([(33, 0), (27, -.5), (24, -.9), (24, .9), (27, .5)], 4, 4.1, eigen(k, 10), 0); marke(k, [(-13.4, -1.5), (-11.8, -1.6), (-11.8, 1.6), (-13.4, 1.5)], eigen(k))
+    kasten(k, -18.75, 0, .3, 4.6, 4.2, 8.6, stoff(k, 0x59636b)); punkt(k, 'schlot', -8.4, 0, 13); landeplatz(k, -28, 14, 3.9, 4); k.prisma([(-37.2, -3.4), (-35.8, -3.6), (-35.8, 3.6), (-37.2, 3.4)], 4, 4.1, eigen(k, 10), 0); k.prisma([(33, 0), (27, -.5), (24, -.9), (24, .9), (27, .5)], 4, 4.1, eigen(k, 10), 0); marke(k, [(-13.4, -1.5), (-11.8, -1.6), (-11.8, 1.6), (-13.4, 1.5)], eigen(k))
     for x in (27.6, 26): kasten(k, x, 0, 1, 1, 4, 4.2, m)
 
 # ---------------------------------------------------------------- battleships
@@ -205,24 +208,27 @@ def feuerleit(k, x, z, s=1):       # a director with its range finder
 def holzdeck(k, l, b, F, x0, x1, h, c=0x9a7f5b):   # planks between x0 and x1, steel ahead and behind
     P = [(x, y) for x, y in form(l, b, F, 1.5) if x0 <= x <= x1]; o = [(x, y) for x, y in P if y < 0]; o.sort(); q = [(x, -y) for x, y in reversed(o)]; k.prisma(o + q, h - .2, h + .05, holz(k, c), 0)
 def barbette(k, x, r, z0, z1): zyl(k, x, 0, r, z0, z1, haus(k, 0x626d76), 36)
-def boote(k, x, y, z, n=3, l=4.4):
-    for i in range(n): rhib(k, x - i * (l + .8), y, z, l)
+def boote(k, x, y, z, n=3, l=4.4):  # ship's boats of old: clinker built, thwarts, in their chocks
+    F = [[0, 0], [.08, .4], [.25, .85], [.5, 1], [.8, .85], [.95, .5], [1, .2]]
+    def f():
+        w = l * .19; A, B = form(l, w, F, 0), form(l, w, F, .22); n_ = len(A); k.mesh('bo', [(a, b, z + .3) for a, b in A] + [(a, b, z + 1.2) for a, b in A] + [(a, b, z + 1.2) for a, b in B] + [(a, b, z + .7) for a, b in B], [(j * n_ + i, j * n_ + (i + 1) % n_, (j + 1) * n_ + (i + 1) % n_, (j + 1) * n_ + i) for j in range(3) for i in range(n_)], stoff(k, 0xb9bcb8, rough=.6)); k.flach(form(l, w, F, .2), z + .75, holz(k, 0x6e5235)); [kasten(k, l * q, 0, .3, w * 1.5, z + .9, z + 1.05, holz(k, 0xa58356), 0) for q in (-.28, -.08, .12, .3)]
+    for i in range(n): k.bei(x - i * (l + .8), y, 0, f)
 def ankerketten(k, x0, x1, z, b=1):
     for s in (-1, 1): k.rohr([(x0, s * b, z + .2), (x1, s * b * .6, z + .2)], .2, dunkel(k, 0x1e2226)); zyl(k, x0, s * b, .75, z, z + 1, stahl(k), 16); zyl(k, x0 - 2, s * b * 1.6, .4, z, z + .6, stahl(k), 12)
 def war1(k):                       # Iowa
     H = 4; L, B, F = 122, 8.4, F_IOWA; rumpf(k, L, B, F, H); holzdeck(k, L, B, F, -46, 46, H); ankerketten(k, 47, 56, H); wellenbrecher(k, 44, 3.4, H); landeplatz(k, -52.6, 9.4, 3.6, H)
-    barbette(k, 25.6, 3.6, H, 6.6); barbette(k, 36, 3.6, H, 4.4); barbette(k, -36, 3.6, H, 4.4); block(k, -27.4, 20.4, 6.6, H, 6.6, haus(k), 2.4, 2); block(k, -21.6, 18, 5, 6.6, 9.4, haus(k, HELL), 2, 1.4)
+    barbette(k, 25.6, 3.6, H, 6.6); barbette(k, 36, 3.6, H, 4.4); barbette(k, -36, 3.6, H, 4.4); stufe(k, -27.4, 20.4, 6.6, H, 6.6, haus(k), 2.4, 2); block(k, -21.6, 18, 5, 6.6, 9.4, haus(k, HELL), 2, 1.4)
     for s in (-1, 1):
         for x in (-17, -9.6, 3, 10.6): mittel(k, x, s * 6.3, 6.6 if abs(x) > 5 else 6.6, s * 1.35, .85)
-        for x, y in ((-23.6, 5), (-31, 5.6), (18.6, 3.6), (31, 4.6), (-42, 4.6), (-5.6, 6.6), (6.8, 6.6)): flak(k, x, s * y, H if abs(x) > 28 else 6.6, s * 1.2, .8)
-        boote(k, -24, s * 2.6, 9.4 if False else 6.6, 1, 3.6); inseln(k, -1.6, s * 5.9, 6.6, 4); inseln(k, 12.8, s * 5.6, 6.6, 3); inseln(k, -44.6, s * 5.6, H, 5); inseln(k, 40, s * 3.4, H, 3)
+        for x, y in ((-23.6, 5), (-31, 5.6), (18.6, 3.6), (31.4, 2.9), (-42, 4.2), (-5.6, 6.6), (6.8, 6.6)): flak(k, x, s * y, H if abs(x) > 28 else 6.6, s * 1.2, .8)
+        boote(k, -24, s * 2.6, 9.4 if False else 6.6, 1, 3.6); inseln(k, -1.6, s * 5.9, 6.6, 4); inseln(k, 12.8, s * 5.6, 6.6, 3); inseln(k, -31, s * 6.3, H, 3)
     block(k, 8.4, 17.8, 3.6, 9.4, 13, haus(k, HELL), 1.8); bruecke(k, 10.6, 17.2, 2.9, 13, 16, 1.5, nock=1.4); zyl(k, 12.4, 0, 1.7, 13, 21, haus(k), 24); feuerleit(k, 12.4, 21); mast(k, 8.6, 13, 27, 4); feuerleit(k, 18.6, 9.2, .8) if False else None
-    grossschlot(k, 4.2, 2.4, 9.4, 17, l=1.35); grossschlot(k, -13.6, 2.4, 9.4, 17, l=1.35); block(k, -21.4, -17.6, 2.4, 9.4, 13, haus(k), 1); feuerleit(k, -19.4, 13); kram(k, -21, 17, -4.6, 4.6, 9.4, 34, 3); kram(k, -26, 19, -6.2, 6.2, 6.6, 26, 9)
+    grossschlot(k, 4.2, 2.4, 9.4, 17, l=1.35); grossschlot(k, -13.6, 2.4, 9.4, 17, l=1.35); stufe(k, -21.4, -17.6, 2.4, 9.4, 13, haus(k), 1); feuerleit(k, -19.4, 13); kram(k, -21, 17, -4.6, 4.6, 9.4, 34, 3); kram(k, -26, 19, -6.2, 6.2, 6.6, 26, 9)
     for x, y in ((-6.4, -3.2), (-6.4, 3.2)): kasten(k, x, y, 5.4, 3.2, 9.4, 11.4, haus(k, 0x99a3ab)); [kasten(k, x + a * 1.3, y + b * .78, 2.3, 1.35, 11.3, 11.65, haus(k, 0x7f8a93), .1) for a in (-1, 1) for b in (-1, 1)]
     for s in (-1, 1): [k.bei(-1.6, s * 3.6, s * .7, lambda: k.rohr([(-1.6 + i * .85, -1.4, 10.4), (-1.6 + i * .85, 1.4, 10.9)], .32, weiss(k))) for i in range(4)]
     kram(k, -44, -42, -4, 4, H, 6, 5); kram(k, -32, -29, -4, 4, H, 6, 6); kram(k, 42, 45, -3, 3, H, 5, 5); bugheck(k, L, B, F, .09, .035)
 def war1m1(k):                     # Dreadnought
-    H = 4; L, B, F = 122, 9.2, F_DREAD; rumpf(k, L, B, F, H, seite=rumpfstoff(k, 0x545d63)); holzdeck(k, L, B, F, -57, 55, H, 0xa58a62); ankerketten(k, 46, 56, H, 1.2); block(k, -25.6, 21, 4.4, H, 6.4, haus(k), 2, 1.6)
+    H = 4; L, B, F = 122, 9.2, F_DREAD; rumpf(k, L, B, F, H, seite=rumpfstoff(k, 0x545d63)); holzdeck(k, L, B, F, -57, 55, H, 0xa58a62); ankerketten(k, 46, 56, H, 1.2); stufe(k, -25.6, 21, 4.4, H, 6.4, haus(k), 2, 1.6)
     for x in (37, 26.4, -37): barbette(k, x, 3.5, H, 4.3)
     block(k, 12.8, 20.4, 3.4, 6.4, 9.4, haus(k, HELL), 1.6); bruecke(k, 14, 20, 2.8, 9.4, 11.6, 1.2, nock=2.6); grossschlot(k, 5, 2.6, 6.4, 15, l=1.2); grossschlot(k, -9.6, 2.8, 6.4, 15, l=1.2)
     for x in (11, -18.4):          # tripod masts with their tops
@@ -230,21 +236,20 @@ def war1m1(k):                     # Dreadnought
         k.dreh(x, 0, [(1.9, 19.6), (1.9, 21), (1.6, 21), (1.6, 20)], haus(k, HELL), 20, False); k.scheibe(x, 0, 1.7, 20.1, holz(k)); stab(k, (x, -5, 23), (x, 5, 23), .14, stahl(k)); stab(k, (x, 0, 20), (x - 1, 0, 28), .2, stahl(k))
     for s in (-1, 1):
         k.bei(8, s * 6.6, s * .35, lambda: mass(k, .8, lambda: turm(k, 0, 0, 0, .95, 2)), H)
-        for x, y in ((-28, 6.6), (-22, 6.6), (-14, 6.8), (-3, 6.8), (16, 5.4), (22, 4), (-47, 4.4), (45, 3.2)): flak(k, x, s * y, H, s * 1.4, .8, 1)
-        for i in range(10): x = -40 + i * 7.6; stab(k, (x, s * 8.5, 2.6), (x + 5, s * 9, 2.6), .16, stahl(k, 0x6a747b))   # the booms of the torpedo nets
+        for x, y in ((-28, 6.6), (-22, 6.6), (-14, 6.8), (-3, 6.8), (16, 5.4), (22, 4), (-47, 4), (43.6, 3)): flak(k, x, s * y, H, s * 1.4, .8, 1)
         boote(k, -1.6, s * 3.2, 6.6, 2, 4); boote(k, -15.6, s * 2.6, 6.6, 1, 4.4); inseln(k, -31.6, s * 5, H, 3)
-    for i in range(2): rhib(k, -23.6 + i * .1, (i - .5) * 4, 6.6, 4)
+    for i in (-1, 1): boote(k, -23, i * 2, 6.6, 1, 3.6)
     kram(k, -24, 12, -3.8, 3.8, 6.4, 26, 3); kram(k, -54, -44, -3, 3, H, 12, 8); kram(k, 41, 45, -3, 3, H, 5, 4); bugheck(k, L, B, F, .08, .035)
 def war1m2(k):                     # Bismarck
     H = 4; L, B, F = 122, 9.6, F_BIS; rumpf(k, L, B, F, H, seite=rumpfstoff(k, 0x555f66)); holzdeck(k, L, B, F, -49, 44, H, 0x957a57); ankerketten(k, 46, 56, H, 1.2); wellenbrecher(k, 43.6, 5, H)
-    barbette(k, 26.4, 3.8, H, 6.4); [barbette(k, x, 3.8, H, 4.3) for x in (37, -37)]; block(k, -26, 21.6, 7.4, H, 6.4, haus(k), 3, 3); block(k, -19.4, 19.4, 5.2, 6.4, 9, haus(k, HELL), 2.2, 2)
+    barbette(k, 26.4, 3.8, H, 6.4); [barbette(k, x, 3.8, H, 4.3) for x in (37, -37)]; stufe(k, -26, 21.6, 7.4, H, 6.4, haus(k), 3, 3); block(k, -19.4, 19.4, 5.2, 6.4, 9, haus(k, HELL), 2.2, 2)
     for s in (-1, 1):
         for x in (13.6, 5, -14): mittel(k, x, s * 7, 6.4, s * .6, 1.05)
         for x in (9.4, .6, -9.2, -18.4): mittel(k, x, s * 5.6, 7.6, s * 1.4, .72)
-        for x, y in ((-29, 6.4), (18.4, 5.6), (-23, 6), (31.4, 6), (-44, 5)): flak(k, x, s * y, H if abs(x) > 27 else 6.4, s * 1.2, .8)
+        for x, y in ((-29, 6.4), (18.4, 5.6), (-23, 6), (31.6, 5.2), (-44, 4.8)): flak(k, x, s * y, H if abs(x) > 27 else 6.4, s * 1.2, .8)
         k.rohr([(-1.6, s * 4.2, 9), (-1.6, s * 4.2, 13), (-9, s * 6.8, 13.6)], .28, stahl(k, 0x868f96)); boote(k, -1, s * 3.6, 9, 1, 4); boote(k, 4, s * 3.8, 9.2, 1, 3.6); inseln(k, 21.6, s * 5, H, 3); inseln(k, -41, s * 5.6, H, 4)
     block(k, 9.8, 19.4, 3.8, 9, 12.6, haus(k, HELL), 2); bruecke(k, 12, 19, 3, 12.6, 15.4, 1.5, nock=2.4); zyl(k, 14.4, 0, 1.9, 12.6, 21, haus(k), 24); feuerleit(k, 14.4, 21, 1.35); mast(k, 10.4, 12.6, 27, 3.4)
-    grossschlot(k, 2.2, 2.9, 9, 17.4, l=1.45); kasten(k, -5.3, 0, 2, 17.4, 8.6, 9.6, haus(k, 0x4b555d)); kasten(k, -5.3, 0, .5, 17.4, 9.6, 9.8, stahl(k, 0x9aa3aa)); block(k, -21, -15.6, 2.9, 9, 13, haus(k), 1.2); feuerleit(k, -18.4, 13, 1.2); mast(k, -14, 9, 20, 3)
+    grossschlot(k, 2.2, 2.9, 9, 17.4, l=1.45); kasten(k, -5.3, 0, 2, 17.4, 8.6, 9.6, haus(k, 0x4b555d)); kasten(k, -5.3, 0, .5, 17.4, 9.6, 9.8, stahl(k, 0x9aa3aa)); stufe(k, -21, -15.6, 2.9, 9, 13, haus(k), 1.2); feuerleit(k, -18.4, 13, 1.2); mast(k, -14, 9, 20, 3)
     for y in (-3.2, 3.2): kasten(k, -10.2, y, 4.4, 2.8, 9, 11, haus(k, 0x8f9aa2)); [stab(k, (-12.2 + i * .9, y - 1.3, 11.05), (-12.2 + i * .9, y + 1.3, 11.05), .1, haus(k, 0x5f6a72)) for i in range(5)]
     kram(k, -19, 18, -4.8, 4.8, 9, 36, 3); kram(k, -25, 20, -7, 7, 6.4, 24, 4); kram(k, -48, -42, -3.4, 3.4, H, 8, 8); bugheck(k, L, B, F, .085, .035)
 def flugboot(k, z):                # a seaplane on its catapult
@@ -252,19 +257,18 @@ def flugboot(k, z):                # a seaplane on its catapult
     for s in (-1, 1): leib(k, [(-2, .1, z + .9, .15), (0, .35, z + .9, .35), (3, .25, z + .9, .25)], m, 10, s * 1.2); marke(k, [(1.2, s * 2.9), (.1, s * 2.9), (.1, s * 3.9), (1.2, s * 3.9)], eigen(k), .5)
 def war1m3(k):                     # Yamato
     H = 4; L, B, F = 122, 10.6, F_YAM; rumpf(k, L, B, F, H, seite=rumpfstoff(k, 0x4e585f)); holzdeck(k, L, B, F, -43, 51, H, 0xa3875c); ankerketten(k, 50, 57, H, 1); wellenbrecher(k, 45, 4.4, H)
-    barbette(k, 26, 4.2, H, 6.4); [barbette(k, x, 4.2, H, 4.3) for x in (37, -36)]; block(k, -25.4, 21.4, 8.2, H, 6.4, haus(k), 3.4, 3); block(k, -20, 18, 5.8, 6.4, 9, haus(k, HELL), 2.6, 2)
+    barbette(k, 26, 4.2, H, 6.4); [barbette(k, x, 4.2, H, 4.3) for x in (37, -36)]; stufe(k, -25.4, 21.4, 8.2, H, 6.4, haus(k), 3.4, 3); block(k, -20, 18, 5.8, 6.4, 9, haus(k, HELL), 2.6, 2)
     for s in (-1, 1):
         for x in (14.4, 9.6, 4.8, 0, -4.8, -9.6, -14.4, -19): flak(k, x, s * 7.4, 6.4, s * 1.45, .95, 3)
         for x in (6.6, -2, -11): mittel(k, x, s * 5.2, 9, s * 1.4, .7)
-        for x, y in ((-28.6, 6.6), (22, 5.8), (31.4, 6.4), (-42, 5.6)): flak(k, x, s * y, H, s, .8, 3)
-        inseln(k, 41, s * 4.6, H, 4)
+        for x, y in ((-28.6, 6.6), (22, 5.8), (31.6, 5.2), (-42, 5.2)): flak(k, x, s * y, H, s, .8, 3)
     k.bei(16.4, 0, 0, lambda: mittel(k, 3.4, 0, 9, 0, 1, 3)); mittel(k, -22.6, 0, 9, PI, 1, 3)
     block(k, 7.4, 16.8, 3.6, 9, 13, haus(k, HELL), 1.8); bruecke(k, 9.4, 16.4, 3, 13, 16, 1.5, nock=1.6)     # the tower, storey over storey
     for r, z in ((2.9, 16), (2.5, 19), (2.1, 22)): zyl(k, 12, 0, r, z, z + 2.4, haus(k), 26); k.dreh(12, 0, [(r + .5, z + 2.4), (r + .5, z + 3), (r + .3, z + 3), (r + .3, z + 2.6)], haus(k, HELL), 26, False)
     feuerleit(k, 12, 25, 1.7); mast(k, 9, 16, 30, 3)
-    n = 28; R = lambda dx, q, z: [(-1.4 + dx + math.cos(TAU * i / n) * q * 1.45, math.sin(TAU * i / n) * q, z) for i in range(n)]
+    punkt(k, 'schlot', -2, 0, 17); n = 28; R = lambda dx, q, z: [(-1.4 + dx + math.cos(TAU * i / n) * q * 1.45, math.sin(TAU * i / n) * q, z) for i in range(n)]
     netz(k, [R(1.6, 2.7, 9), R(-.6, 2.7, 17)], haus(k, 0x5f6972), kappen=(False, False)); netz(k, [R(.24, 2.8, 14), R(-.24, 2.8, 15.7)], eigen(k), kappen=(False, False)); netz(k, [R(-.5, 2.85, 16.6), R(-.6, 2.85, 17.2), R(-.6, 2.25, 17.2), R(-.4, 2.2, 15)], stoff(k, 0x1e2124, rough=.8), kappen=(False, True)); [stab(k, (-2 + i * 1.1, -2.1, 17), (-2 + i * 1.1, 2.1, 17), .1, stahl(k, 0x5a6065)) for i in range(-2, 3)]
-    mast(k, -9.6, 9, 22, 3.4); block(k, -20, -15.4, 2.6, 9, 13, haus(k), 1); feuerleit(k, -17.8, 13, 1.3)
+    mast(k, -9.6, 9, 22, 3.4); stufe(k, -20, -15.4, 2.6, 9, 13, haus(k), 1); feuerleit(k, -17.8, 13, 1.3)
     for s in (-1, 1): k.bei(-51, s * 4.6, s * .12, lambda: flugboot(k, H)); kasten(k, -10, s * 3, 3.8, 2, 9, 10.6, haus(k, 0x8f9aa2))
     k.rohr([(-58, 0, H), (-58, 0, H + 3), (-53, 0, H + 5)], .3, stahl(k)); kram(k, -19, 17, -5.4, 5.4, 9, 34, 3); kram(k, -25, 20, -7.8, 7.8, 6.4, 20, 4); strich(k, [(-57, 0), (-45, 0)], .3, stahl(k)); bugheck(k, L, B, F, .085, .02)
 def war1m5(k):                     # an arsenal ship
@@ -273,7 +277,7 @@ def war1m5(k):                     # an arsenal ship
         for s in ([0] if x > 30 else [-1, 1]): zellen(k, x, s * (2.2 if x > 20 else 2.9 if x > 0 else 3.3), 6, 3 if x > 20 or x > 10 else 4, H + .8, 1.16)
     for x in (28.4, 18.9, 9.5, .1, -9.3): strich(k, [(x, -4.4), (x, 4.4)], .3, stoff(k, 0xc9a23a)) if False else kasten(k, x, 0, .5, 6, H + .8, H + 1.3, m)
     block(k, -44.4, -21.6, 6.6, H, 8.6, haus(k, HELL), 2.4, 1.6, .8); block(k, -40.4, -25.6, 4.6, 8.6, 13.4, haus(k, HELL), 2, 1.4, .9); bruecke(k, -37, -28, 3, 13.4, 16.4, 1.8); zyl(k, -33, 0, 1.4, 16.4, 20, haus(k), 8, .8); dom(k, -33, 0, .9, 19.6); schlot(k, -40, 1.9, 13, 15, 2.2) if False else None
-    k.prisma(ecken(-40.6, -37.4, 2, .5), 12.8, 13.6, dunkel(k)); [zyl(k, -39 + a * .8, b * .9, .5, 13.4, 14, stahl(k, 0x4a4f54), 14) for a in (-1, 1) for b in (-1, 1)]
+    punkt(k, 'schlot', -39, 0, 14); k.prisma(ecken(-40.6, -37.4, 2, .5), 12.8, 13.6, dunkel(k)); [zyl(k, -39 + a * .8, b * .9, .5, 13.4, 14, stahl(k, 0x4a4f54), 14) for a in (-1, 1) for b in (-1, 1)]
     for s in (-1, 1): k.prisma([(-24.6, s * 1.2), (-23, s * 1.2), (-23, s * 5.4), (-24.6, s * 5.4)], 8.4, 8.75, eigen(k), .05); dom(k, -42.4, s * 3.8, .9, 8.6); flachradar(k, -26.4, s * 3, s * .5, 9.6); inseln(k, -36, s * 5.5, 8.4, 5); ciws(k, -45.6, s * 5, H, PI) if False else None; k.bei(-30, s * 5.6, 0, lambda: klima(k, 0, 0, 8.5))
     kram(k, -43.6, -41, -3, 3, 8.6, 5, 5); kasten(k, -44.6, 0, .4, 7, H, 7.6, stoff(k, 0x4b555d)); landeplatz(k, -52, 13, 6, H); bugheck(k, L, B, F, .1, .035)
     for y in (-3.2, 3.2): pass
@@ -367,7 +371,7 @@ def traeger(k, m):                 # m: 0 Midway, 1 Nimitz, 2 Ford
         if not any(abs(xx - a) < 7 and s > 0 for a, s in lifts) and xx < 38: kasten(k, xx, 13.9 + .2 * (xx > -40), 4.6, .9, Z - 1.6, Z - 1.3, haus(k, 0x59636b), 0); inseln(k, xx - 1, 14.3, Z - 1.4, 3)
 # ---------------------------------------------------------------- cruiser and radar ship
 def war4(k):                       # Ticonderoga
-    H = 3.8; F = F_BURKE; rumpf(k, 86, 7.4, F, H); anker(k, 86, H, 1.1); wellenbrecher(k, 27.6, 4.4, H); zellen(k, 20.4, 0, 8, 6, H, 1.22); block(k, -16, 13, 5.6, H, 7, haus(k), 1.4, 1)
+    H = 3.8; F = F_BURKE; rumpf(k, 86, 7.4, F, H); anker(k, 86, H, 1.1); wellenbrecher(k, 27.6, 4.4, H); zellen(k, 20.4, 0, 8, 6, H, 1.22); stufe(k, -16, 13, 5.6, H, 7, haus(k), 1.4, 1)
     block(k, -1.6, 12.6, 4.9, 7, 11.4, haus(k, HELL), 2.2, 1.4); bruecke(k, 2, 12, 4, 11.4, 14.4, 1.8, nock=1.2); block(k, -15.4, -7.4, 4.4, 7, 11, haus(k, HELL), 1.6, 1.6); schlot(k, -4.4, 2.6, 7, 13.4, 2.6); schlot(k, -11, 2.4, 11, 14, 2.6); mast(k, 3.6, 14.4, 22, 4); mast(k, -7.6, 11, 19, 3)
     for s in (-1, 1): flachradar(k, 11.6, s * 3.8, s * .8, 8.4); flachradar(k, -15.2, s * 3.6, PI - s * .8, 8); rhib(k, -4, s * 5, 7.2, 3.8); inseln(k, 5, s * 5.2, 7, 5); inseln(k, -14, s * 5, 7, 5); dom(k, 1, s * 2.6, .9, 11.4); dom(k, -13.6, s * 2.6, .8, 11)
     k.prisma(ecken(-1.4, .6, 4.4, .4), 11.3, 11.6, eigen(k), .05); kram(k, -15, -8, -3.8, 3.8, 11, 9, 3); kram(k, 3, 10, -3, 3, 14.4, 9, 5); kram(k, -15, 12, -5.2, 5.2, 7, 14, 6); zellen(k, -23, 0, 8, 6, H, 1.22); landeplatz(k, -35, 12.6, 5.6, H); bugheck(k, 86, 7.4, F, .1, .035)
@@ -401,7 +405,7 @@ def wohnhaus(k, x, l, w, z, schorn=True, h=9):   # the white house: decks, bridg
     if schorn: schornstein(k, x - l / 2 - 2.2, z, z + h * .95)
     for s in (-1, 1):
         if schorn: k.bei(x - l / 2 - 2, s * (w / 2 - 1), 0, lambda: leib(k, [(-1.9, .1, z + 3, .1), (-1.2, .72, z + 3, .7), (1.2, .72, z + 3, .7), (2, .1, z + 3, .1)], stoff(k, 0xd0611f, rough=.5), 14))
-def schornstein(k, x, z0, z1): block(k, x - 1.7, x + 1.7, 1.9, z0, z1, eigen(k), .7, .7, .15); k.prisma(ecken(x - 1.3, x + 1.3, 1.45, .5, .5), z1 - .1, z1 + .15, dunkel(k), 0); [zyl(k, x - .5 + a * .5, b * .7, .32, z1, z1 + .8, stahl(k, 0x6a7076), 12) for a in (0, 2) for b in (-1, 1)]; k.prisma([(x - 1.75, -1.95), (x - .9, -1.95), (x - .9, 1.95), (x - 1.75, 1.95)], z1 - 1.4, z1 - .7, weiss(k), 0) if False else None
+def schornstein(k, x, z0, z1): punkt(k, 'schlot', x, 0, z1); block(k, x - 1.7, x + 1.7, 1.9, z0, z1, eigen(k), .7, .7, .15); k.prisma(ecken(x - 1.3, x + 1.3, 1.45, .5, .5), z1 - .1, z1 + .15, dunkel(k), 0); [zyl(k, x - .5 + a * .5, b * .7, .32, z1, z1 + .8, stahl(k, 0x6a7076), 12) for a in (0, 2) for b in (-1, 1)]; k.prisma([(x - 1.75, -1.95), (x - .9, -1.95), (x - .9, 1.95), (x - 1.75, 1.95)], z1 - 1.4, z1 - .7, weiss(k), 0) if False else None
 def winde(k, x, z, b=2.6):
     for s in (-1, 1): k.bei(x, s * b * .55, 0, lambda: (kasten(k, 0, 0, 1.6, 1, z, z + .5, stahl(k)), k.rohr([(0, -.8, z + .8), (0, .8, z + .8)], .5, stoff(k, 0x5d4a34)))); poller(k, x - 2.4, s * b, z); poller(k, x + 2, s * b * .7, z); k.rohr([(x + .6, s * b * .55, z + .3), (x + 5, s * b * .3, z + .3)], .15, dunkel(k))
     zyl(k, x - 4, 0, .28, z, z + 9, weiss(k), 10); stab(k, (x - 4, -1.2, z + 7), (x - 4, 1.2, z + 7), .14, weiss(k))
@@ -437,7 +441,7 @@ def boot(k):                       # the landing craft with its load
     schraeg(k, A, f(.45), 0, 1.1, eigen(k), 0); schraeg(k, f(.45), f(1), 1.1, 2, s_, 0); m = haus(k, 0x59646c)
     for s in (-1, 1): k.prisma([(20.6, s * 5.7), (20.6, s * 7.1), (-19, s * 7.5), (-19, s * 5.7)], 1, 4.6, haus(k, 0x737e87), .12); [kasten(k, -14 + i * 4.4, s * 6.6, 1.4, .7, 4.6, 5.1, haus(k), .06) for i in range(8)]; strich(k, [(-18, s * 7.1), (20, s * 6.7)], .22, stoff(k, 0xb9912f)) if False else None; poller(k, 18.6, s * 6.4, 4.6); k.prisma([(-20.8, s * 3), (-20.8, s * 6.6), (-19, s * 7.4), (-19, s * 3)], 1, 4, m, .1)
     k.box(-11, -5.8, 31, 11.6, 1.6, 1.9, deck(k, 0x363d43), 0); schraeg(k, [(20, -5.7), (22, -5.4), (22, 5.4), (20, 5.7)], [(19.6, -5.7), (20.4, -5.4), (20.4, 5.4), (19.6, 5.7)], 1.6, 4.4, m, .08); [stab(k, (20 + i * .5, -5, 4.2 - i * .55), (20 + i * .5, 5, 4.2 - i * .55), .12, stahl(k)) for i in range(5)]
-    k.box(-20.4, -6.6, 9.2, 13.2, 1, 4.4, haus(k), .15); bruecke(k, -18.8, -12.6, 2.9, 4.4, 9, 1, m=haus(k, HELL)) if False else k.bei(0, -2.8, 0, lambda: bruecke(k, -18.8, -12.6, 2.7, 4.4, 8.6, 1)); mast(k, -17, 8.4, 13, 1.8); zyl(k, -17, 3.8, 1.2, 4.4, 6.6, dunkel(k, 0x33383d), 18); flak(k, -13.6, 4.6, 4.4, .6, .9); rhib(k, -17.6, 6.4 - .4, 4.6, 3) if False else None; k.box(-21.6, -4, 1.4, 8, 2, 3.2, eigen(k), .1)
+    punkt(k, 'schlot', -17, 3.8, 6); k.box(-20.4, -6.6, 9.2, 13.2, 1, 4.4, haus(k), .15); bruecke(k, -18.8, -12.6, 2.9, 4.4, 9, 1, m=haus(k, HELL)) if False else k.bei(0, -2.8, 0, lambda: bruecke(k, -18.8, -12.6, 2.7, 4.4, 8.6, 1)); mast(k, -17, 8.4, 13, 1.8); zyl(k, -17, 3.8, 1.2, 4.4, 6.6, dunkel(k, 0x33383d), 18); flak(k, -13.6, 4.6, 4.4, .6, .9); rhib(k, -17.6, 6.4 - .4, 4.6, 3) if False else None; k.box(-21.6, -4, 1.4, 8, 2, 3.2, eigen(k), .1)
     import teile.fahrzeug as F
     for x, y, g in ((13, -2.9, 0), (13, 2.9, 0)): k.bei(x, y, g, lambda: mass(k, .62, lambda: F.panzer(k, turm=True)), 1.9)
     for x, y in ((1.4, -2.9), (1.4, 2.9), (-7.6, 2.9), (-7.6, -2.9)): k.bei(x, y, 0, lambda: mass(k, .9, lambda: F.lkw(k, 9, 0x4c5634, plane=True)), 1.9)
@@ -483,3 +487,8 @@ dazu('war4', war4, 86, bild=29, hoch=.62); dazu('war5', war5, 81, bild=29, hoch=
 for n, f, l in (('trade0', trade0, 65), ('trade1', trade1, 84), ('trade2', trade2, 112), ('tank0', tanker(65, 6.8, 0x1c2430, 5), 65), ('tank1', tanker(84, 8, 0x182430, 7), 84), ('tank2', tanker(112, 10.4, 0x1d2126, 9), 112)): dazu(n, f, l, hoch=.65)
 for n, f, l in (('fitluft', fitluft, 22), ('fitjagd', fitjagd, 26), ('fitland', fitland, 26), ('fitlaser', fitlaser, 20), ('bar', balken, 14), ('tug', schlepp, 20)): dazu(n, f, l)
 dazu('sub', lambda k: mass(k, .5, lambda: war2(k)), 50)
+
+# where the propellers turn: [x, y] from the middle, for the wash behind a ship; the bow is half the length
+for n, P in (('war0', [(-37, -2.6), (-37, 2.6)]), ('war1', [(-54, -4.4), (-54, -1.6), (-54, 1.6), (-54, 4.4)]), ('war2', [(-40, 0)]), ('war3', [(-68, -5), (-68, -2), (-68, 2), (-68, 5)]), ('war4', [(-41, -3), (-41, 3)]), ('war5', [(-38.5, -3), (-38.5, 3)]), ('trade', None), ('tank', None), ('boat', [(-22, -4), (-22, 4)]), ('tug', [(-7.6, 0)])):
+    for m in EINHEITEN:
+        if m.startswith(n): EINHEITEN[m]['schraube'] = [list(q) for q in P] if P else [[round(-EINHEITEN[m]['l'] / 2 + 1.5, 1), 0]]

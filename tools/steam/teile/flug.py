@@ -14,7 +14,7 @@ def kuppel(k, x0, x1, w, z, h, c=0x0d1a24, spanten=2, rahmen=0x5d666e):   # a ca
     for i in range(spanten):
         t = .3 + .36 * i / max(1, spanten - 1) if spanten > 1 else .62; a = .93 if t < .6 else .86; k.rohr([(x0 + l * t, w * a * 1.02 * math.cos(q * PI / 10), z + h * a * 1.02 * math.sin(q * PI / 10)) for q in range(11)], .11, m)
 def duese(k, x, y, z, r, l=2.4, c=0x3f4347):    # a jet pipe: the ring of petals, the hot black inside
-    n = 20; R = lambda x, q: [(x, y + math.cos(TAU * i / n) * q, z + math.sin(TAU * i / n) * q) for i in range(n)]
+    punkt(k, 'duese', x, y, z); n = 20; R = lambda x, q: [(x, y + math.cos(TAU * i / n) * q, z + math.sin(TAU * i / n) * q) for i in range(n)]
     netz(k, [R(x + l, r), R(x + l * .4, r * 1.02), R(x, r * .82), R(x + .1, r * .7), R(x + l * .7, r * .6)], stoff(k, c, rough=.35, metal=.8, var=.12, schmutz=.2), kappen=(False, True)); 
     for i in range(10): a = PI * i / 9; stab(k, (x + l * .42, y + math.cos(a) * r * 1.02, z + math.sin(a) * r * 1.02), (x + .05, y + math.cos(a) * r * .85, z + math.sin(a) * r * .85), .06, dunkel(k))
 def rakete(k, x, y, z, l=5.4, r=.3, c=0xe6e8e6):
@@ -66,14 +66,14 @@ def fighter4(k):                   # F-22 Raptor
     m = haut(k, 0x737c85, pl=(4.4, 2.6), metal=.35, rough=.36, streif=.08); kante = stoff(k, 0xa9b1b8, rough=.4, schmutz=0); Z = 3.2
     leib(k, [(-17, 5, Z, .9, .6), (-12, 6, Z + .1, 1.4, .7), (2, 5.9, Z + .1, 1.7, .75), (9.6, 5.2, Z, 1.5, .8), (14, 3, Z + .1, 1.3, .9), (18, 1.7, Z, .9), (21, .7, Z, .4), (22.6, .04, Z, .04)], m, 28); leib(k, [(-15, 1.6, Z + 1, .6), (-4, 2.2, Z + 1.3, 1), (7, 2, Z + 1.1, 1.3), (14, 1.3, Z + .7, .9), (18, .3, Z + .4, .3)], m, 20)
     fluegel(k, [(4.8, 9, -13.6, Z + .2, .55), (15.8, -4.9, -11.7, Z + .1, .18), (17.8, -7.6, -10.9, Z + .1, .07)], m); fluegel(k, [(5, -11.4, -20.2, Z - .2, .3), (8.6, -13, -23.4, Z - .2, .24), (13, -16.6, -20.4, Z - .2, .08)], m)
-    for s in (-1, 1): finne(k, s * 5.8, [(-6.6, Z + 1), (-12, Z + 6.4), (-15.4, Z + 6.4), (-15.8, Z + .8)], m, s * .55, .45); k.mesh('ein', [(13.2, s * 2.9, Z - .6), (9, s * 5.7, Z - .6), (8.8, s * 5.6, Z + 1.2), (12.6, s * 2.6, Z + 1.3)], [(0, 1, 2, 3)], dunkel(k)); block(k, -20.2, -15, 1.5, Z - .7, Z + .7, stoff(k, 0x4c5157, rough=.35, metal=.7, platten=(1.1, 9), fuge=.5), .1, .1, .2, y=s * 1.8); marke(k, [(-20, s * .5), (-18.8, s * .5), (-18.8, s * 3.1), (-20, s * 3.1)], dunkel(k))
+    for s in (-1, 1): punkt(k, 'duese', -20.2, s * 1.8); finne(k, s * 5.8, [(-6.6, Z + 1), (-12, Z + 6.4), (-15.4, Z + 6.4), (-15.8, Z + .8)], m, s * .55, .45); k.mesh('ein', [(13.2, s * 2.9, Z - .6), (9, s * 5.7, Z - .6), (8.8, s * 5.6, Z + 1.2), (12.6, s * 2.6, Z + 1.3)], [(0, 1, 2, 3)], dunkel(k)); block(k, -20.2, -15, 1.5, Z - .7, Z + .7, stoff(k, 0x4c5157, rough=.35, metal=.7, platten=(1.1, 9), fuge=.5), .1, .1, .2, y=s * 1.8); marke(k, [(-20, s * .5), (-18.8, s * .5), (-18.8, s * 3.1), (-20, s * 3.1)], dunkel(k))
     kuppel(k, 6.4, 16.2, 1.6, Z + 1.3, 1.6, c=0x3a2a10, spanten=0); klappen(k, [[(-9, 6.4), (-9.6, 12)], [(-9.6, 12.4), (-9.4, 16.2)], [(6.2, 6.4), (-7, 17)], [(4, 3), (1.6, 4.4), (4, 5.6)], [(-1, 2.4), (-9, 2.4), (-9, 5)]], .13, 0x3a4046); band(k, [(-4.2, 14.4), (-7.6, 17.8), (-10.9, 17.8), (-11.9, 14.4)]); marke(k, [(-10, -.7), (-3, -.7), (-2, 0), (-3, .7), (-10, .7)], eigen(k)); strich(k, [(17.6, -1.9), (19, 0), (17.6, 1.9)], .2, kante)
 def fighter5(k):                   # F-47: no tail
     m = haut(k, 0x4b5563, pl=(4.6, 3), metal=.4, rough=.34, streif=.06); hell = stoff(k, 0x76828f, rough=.4, metal=.3, schmutz=0); Z = 3
     leib(k, [(-17.6, 3, Z, .5, .8), (-12, 5, Z + .1, 1.2, .9), (-5, 6.2, Z + .2, 1.9), (4, 5.8, Z + .2, 2), (11, 4.6, Z + .1, 1.6), (17, 2.8, Z, 1), (20.6, 1.5, Z, .5), (22.4, .2, Z, .12)], m, 28)
     fluegel(k, [(3, 8, -17, Z + .1, .8), (10, -1.6, -13.6, Z + .2, .4), (20, -13, -17.4, Z + .4, .08)], m); fluegel(k, [(2.6, 14.4, 6, Z + .1, .3), (10, 8, 4.8, Z + .3, .08)], m)
     kuppel(k, 5.6, 17, 1.8, Z + 1.2, 1.7, c=0x3a2a10, spanten=0)
-    for s in (-1, 1): marke(k, [(1, s * 2.4), (-3, s * 4.4), (-5, s * 4.4), (-3.4, s * 2.2)], dunkel(k)); block(k, -17.4, -13, 1.2, Z - .3, Z + .8, stoff(k, 0x3a3e43, rough=.35, metal=.7, platten=(1, 9), fuge=.5), .1, .1, .2, y=s * 2.2); strich(k, [(5.4, s * 5.4), (-12.4, s * 19)], .32, hell)
+    for s in (-1, 1): marke(k, [(1, s * 2.4), (-3, s * 4.4), (-5, s * 4.4), (-3.4, s * 2.2)], dunkel(k)); punkt(k, 'duese', -17.4, s * 2.2); block(k, -17.4, -13, 1.2, Z - .3, Z + .8, stoff(k, 0x3a3e43, rough=.35, metal=.7, platten=(1, 9), fuge=.5), .1, .1, .2, y=s * 2.2); strich(k, [(5.4, s * 5.4), (-12.4, s * 19)], .32, hell)
     klappen(k, [[(-10.4, 6.6), (-14, 16)], [(-11.6, 7), (-14, 8.6)], [(-12.6, 12.4), (-14.8, 12)], [(-4, 1), (-13, 1)]], .13, 0x20262c); band(k, [(-9.4, 15.6), (-13, 20), (-17.4, 20), (-15.6, 15.6)]); marke(k, [(-9, -.8), (-1, -.8), (0, 0), (-1, .8), (-9, .8)], eigen(k)); marke(k, [(9.4, 7.2), (8, 10), (4.9, 10), (5.4, 7.2)], eigen(k)); marke(k, [(9.4, -7.2), (8, -10), (4.9, -10), (5.4, -7.2)], eigen(k))
 def fighter(k):                    # F-35
     m = haut(k, 0x656f79, pl=(4, 2.4), metal=.3, rough=.38, streif=.06); Z = 3.2
@@ -100,7 +100,7 @@ def recon(k):                      # MQ-9
 # ---------------------------------------------------------------- large ones
 def triebwerk(k, x, y, l, r, z, m, stiel=None):   # an engine under the wing, its lip and black mouth
     for s in (-1, 1):
-        leib(k, [(x - l, r * .62, z, r * .62), (x - l * .5, r * .95, z, r * .95), (x - l * .1, r, z, r), (x, r * .9, z, r * .9)], m, 20, s * y); leib(k, [(x + .02, r * .74, z, r * .74), (x + .1, r * .74, z, r * .74)], dunkel(k), 18, s * y); n = 18
+        punkt(k, 'duese', x - l - 1, s * y, z); leib(k, [(x - l, r * .62, z, r * .62), (x - l * .5, r * .95, z, r * .95), (x - l * .1, r, z, r), (x, r * .9, z, r * .9)], m, 20, s * y); leib(k, [(x + .02, r * .74, z, r * .74), (x + .1, r * .74, z, r * .74)], dunkel(k), 18, s * y); n = 18
         netz(k, [[(x + dx, s * y + math.cos(TAU * i / n) * r * q, z + math.sin(TAU * i / n) * r * q) for i in range(n)] for dx, q in ((-.5, 1.02), (.25, .95), (0, .74))], stahl_(k), kappen=(False, False)); leib(k, [(x - l - 1, r * .3, z, r * .3), (x - l + 1, r * .52, z, r * .52)], dunkel(k, 0x2a2c2f), 14, s * y)
         if stiel: k.mesh('st', [(x - l * .15, s * y - .3, z + r * .8), (x - l * .15, s * y + .3, z + r * .8), (stiel[0], s * stiel[1] + .3, stiel[2]), (stiel[0], s * stiel[1] - .3, stiel[2]), (x - l * .8, s * y - .3, z + r * .4), (x - l * .8, s * y + .3, z + r * .4), (stiel[0] - 5, s * stiel[1] + .3, stiel[2]), (stiel[0] - 5, s * stiel[1] - .3, stiel[2])], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 3, 7, 4), (1, 2, 6, 5)], m)
 def stahl_(k): return stoff(k, 0xb9bfc4, rough=.25, metal=.8, var=.05, schmutz=.08)
@@ -134,19 +134,19 @@ def stealth1(k):                   # F-117
     v = [(27, 0, Z), (-23, 24, Z + .1), (-29, 22, Z + .1), (-13, 7, Z), (-20, 0, Z)]
     for s in (-1, 1):
         k.mesh('u', [(x, s * y, z) for x, y, z in v] + [(6, s * 4.6, Z + 1.5), (-10, s * 6.4, Z + 1.3), (-24.4, s * 21.4, Z + .5), (9.6, 0, Z + 4.4), (4, s * 1.6, Z + 4.8), (-13, s * 2.6, Z + 1.8), (-13, 0, Z + 2)], [(0, 1, 7, 6, 5), (1, 2, 7), (2, 3, 6, 7), (3, 4, 11, 10, 6), (0, 5, 8), (5, 9, 8), (5, 6, 10, 9), (9, 10, 11, 8)], m)
-        finne(k, s * 1.4, [(-12, Z + 1.6), (-20.6, Z + 6), (-27, Z + 6), (-20, Z + 1.6)], m, s * 1.05, .4); k.mesh('e', [(2.4, s * 5.3, Z + 1.66), (-.6, s * 7.4, Z + 1.3), (-3.6, s * 7, Z + 1.5), (-1.4, s * 5, Z + 1.95)], [(0, 1, 2, 3)], stoff(k, 0x0c0d0f, rough=.7, platten=(.7, .7), fuge=0)); marke(k, [(-14, s * 1), (-19, s * .4), (-13.6, s * 6.4), (-12, s * 6)], stoff(k, 0x4a3c33, rough=.6))
+        punkt(k, 'duese', -18.6, s * 3.4); finne(k, s * 1.4, [(-12, Z + 1.6), (-20.6, Z + 6), (-27, Z + 6), (-20, Z + 1.6)], m, s * 1.05, .4); k.mesh('e', [(2.4, s * 5.3, Z + 1.66), (-.6, s * 7.4, Z + 1.3), (-3.6, s * 7, Z + 1.5), (-1.4, s * 5, Z + 1.95)], [(0, 1, 2, 3)], stoff(k, 0x0c0d0f, rough=.7, platten=(.7, .7), fuge=0)); marke(k, [(-14, s * 1), (-19, s * .4), (-13.6, s * 6.4), (-12, s * 6)], stoff(k, 0x4a3c33, rough=.6))
     g = stoff(k, 0x6b4c1c, rough=.12, metal=.5, schmutz=0); [marke(k, [(17.4, s * .3), (13, s * 2), (11, s * 1.8), (12.4, s * .3)], g, .7) for s in (-1, 1)]; [marke(k, [(12, s * .3), (10.6, s * 1.8), (7.4, s * 2.2), (9.8, s * .3)], g, .7) for s in (-1, 1)]
     klappen(k, [[(-17.6, 12.6), (-25, 21.6)], [(16, .2), (4, 5.6)], [(-2, 1), (-11, 1.6)]], .13, 0x0b0c0e); band(k, [(-16.4, 18.6), (-22.8, 24), (-29, 22), (-24.4, 17.4)], -10); marke(k, [(-10, -.7), (-2, -.7), (-2, .7), (-10, .7)], eigen(k, -10))
 def stealth2(k):                   # B-2
     m = stoff(k, 0x343a45, rough=.42, metal=.3, var=.06, schmutz=.12, platten=(6, 4), fuge=.2); Z = 3
     fluegel(k, [(0, 21, -13.6, Z, 2.6), (7, 16.3, -9, Z, 2.2), (14, 11.6, -14, Z + .1, 1.4), (27, 2.8, -5.2, Z + .2, .7), (48, -11.3, -19.4, Z + .3, .25), (52, -14, -14.6, Z + .3, .06)], m); leib(k, [(-12, 1.6, Z + 1, .5), (-4, 3.6, Z + 1.6, 1.6), (6, 4, Z + 1.8, 2.2), (13, 2.8, Z + 1.4, 1.8), (18, 1, Z + .6, .7)], m, 24)
-    for s in (-1, 1): leib(k, [(-9, 1, Z + .8, .2), (-4, 2.4, Z + 1.3, .8), (3, 2.6, Z + 1.7, 1.1), (6, 2, Z + 1.6, .8), (8.6, .6, Z + 1.3, .3)], m, 18, s * 10); marke(k, [(8.8, s * 8), (7, s * 9.2), (8, s * 10.2), (6.2, s * 12), (5, s * 11.8), (6, s * 10.2), (5, s * 9.2), (6.8, s * 8)], dunkel(k, 0x07080a), .6); marke(k, [(-7, s * 8), (-11.8, s * 10.6), (-13.6, s * 14), (-8, s * 13), (-6, s * 11)], stoff(k, 0x4a4440, rough=.5, schmutz=.2))
+    for s in (-1, 1): punkt(k, 'duese', -11.8, s * 11); leib(k, [(-9, 1, Z + .8, .2), (-4, 2.4, Z + 1.3, .8), (3, 2.6, Z + 1.7, 1.1), (6, 2, Z + 1.6, .8), (8.6, .6, Z + 1.3, .3)], m, 18, s * 10); marke(k, [(8.8, s * 8), (7, s * 9.2), (8, s * 10.2), (6.2, s * 12), (5, s * 11.8), (6, s * 10.2), (5, s * 9.2), (6.8, s * 8)], dunkel(k, 0x07080a), .6); marke(k, [(-7, s * 8), (-11.8, s * 10.6), (-13.6, s * 14), (-8, s * 13), (-6, s * 11)], stoff(k, 0x4a4440, rough=.5, schmutz=.2))
     g = glas(k, 0x0e1a24); [marke(k, [(14.4, s * .3), (11.8, s * 2.9), (9.8, s * 2.8), (11.8, s * .3)], g, .6) for s in (-1, 1)]; [marke(k, [(11.2, s * 3), (8.4, s * 3.8), (7.4, s * 3.6), (9.2, s * 2.8)], g, .6) for s in (-1, 1)]
     klappen(k, [[(-5.4, 14.4), (.6, 26)], [(-3.6, 28), (-14, 45)], [(-14.6, 47.6), (-10.6, 45)], [(19.4, 0), (-13.4, 51)], [(-8.6, 14), (-4, 23.4)], [(4, 1.4), (-8, 1.4)]], .15, 0x14181e); band(k, [(-7.4, 42.6), (-14, 52), (-19.4, 48), (-13.6, 40.4)], -5); marke(k, [(-9, -.9), (3, -.9), (3, .9), (-9, .9)], eigen(k, -5))
 def stealth3(k):                   # B-21
     m = stoff(k, 0x7b838b, rough=.42, metal=.15, var=.08, schmutz=.12, platten=(6, 4), fuge=.18); Z = 3
     fluegel(k, [(0, 20, -14.6, Z, 2.6), (6, 15.8, -8.4, Z, 2.2), (17, 8.1, -1.4, Z + .2, 1), (41, -8.8, -17, Z + .3, .25), (45, -11.6, -12.4, Z + .3, .06)], m); leib(k, [(-13, 1.4, Z + .8, .5), (-4, 3.6, Z + 1.6, 1.6), (6, 4.2, Z + 1.7, 2), (13, 2.8, Z + 1.2, 1.6), (17.4, 1, Z + .5, .6)], m, 24)
-    for s in (-1, 1): leib(k, [(-6, 1.6, Z + 1, .4), (0, 2.2, Z + 1.5, .9), (6, 2, Z + 1.4, .7), (9, 1.2, Z + 1.1, .3)], m, 18, s * 7.2); marke(k, [(9.4, s * 5.8), (6.6, s * 8), (5, s * 7.6), (6.8, s * 5.4)], dunkel(k)); g = glas(k, 0x0e1a24); marke(k, [(13.4, s * .3), (11.2, s * 2.7), (9.2, s * 2.6), (11, s * .3)], g, .6); marke(k, [(10.4, s * 3), (8, s * 3.6), (7.2, s * 3.4), (8.8, s * 2.8)], g, .6)
+    for s in (-1, 1): punkt(k, 'duese', -7, s * 7.2); leib(k, [(-6, 1.6, Z + 1, .4), (0, 2.2, Z + 1.5, .9), (6, 2, Z + 1.4, .7), (9, 1.2, Z + 1.1, .3)], m, 18, s * 7.2); marke(k, [(9.4, s * 5.8), (6.6, s * 8), (5, s * 7.6), (6.8, s * 5.4)], dunkel(k)); g = glas(k, 0x0e1a24); marke(k, [(13.4, s * .3), (11.2, s * 2.7), (9.2, s * 2.6), (11, s * .3)], g, .6); marke(k, [(10.4, s * 3), (8, s * 3.6), (7.2, s * 3.4), (8.8, s * 2.8)], g, .6)
     klappen(k, [[(-1.4, 15), (-12.6, 38.6)], [(-6, 7.4), (.4, 16)], [(18.4, 0), (-11.2, 44)], [(4, 1.6), (-9, 1.6)]], .15, 0x4a5157); band(k, [(-6.6, 37.6), (-11.8, 45), (-17, 41), (-12.6, 34.6)]); marke(k, [(-9, -.9), (3, -.9), (3, .9), (-9, .9)], eigen(k))
 def cargo(k):                      # C-17
     m = haut(k, 0x99a1a7, pl=(6, 3), metal=0); Z = 6
@@ -164,7 +164,7 @@ def rotor(k):
     for i in range(4): k.bei(0, 0, i * PI / 2 + .3, lambda: (k.box(.6, -.42, 9.6, .84, 6, 6.15, d, .04), k.box(9.3, -.42, .8, .84, 6.02, 6.18, g, 0)))
     zyl(k, 0, 0, .9, 5.6, 6.6, stoff(k, 0x6b7278, metal=.5), 16)
 
-# ---------------------------------------------------------------- missiles and bombs, nose at +x, all 40 long
+# ---------------------------------------------------------------- missiles and bombs as they lie on places, nose at +x, all 40 long (those in flight: tools/steam/waffen.py)
 def lenk(k, r, c, spitze, fl=None, heck=None, streifen=(-6, 3), l=40, stumpf=False, brand=True):
     m = stoff(k, c, rough=.4, var=.04, schmutz=.1, platten=(9, 30), fuge=.35); s = stoff(k, spitze, rough=.45, schmutz=.05); h = l / 2; Z = 6
     leib(k, [(-h + 1, r * .92, Z, r * .92), (-h + 2, r, Z, r), (h - r * 4.4, r, Z, r)], m, 26); leib(k, [(h - r * 4.4, r, Z, r), (h - r * 2.6, r * .86, Z, r * .86), (h - r * 1.2, r * .54, Z, r * .54), (h - r * .3, r * .2, Z, r * .2), (h, .04, Z, .04)] if not stumpf else [(h - r * 4.4, r, Z, r), (h - r, r * .92, Z, r * .92), (h - r * .3, r * .6, Z, r * .6), (h, r * .1, Z, r * .1)], s, 26)
@@ -181,7 +181,7 @@ FL = {
 EINHEITEN = {}
 def dazu(name, fn, l, **o): EINHEITEN[name] = dict(fn=fn, l=l, flug=True, **o)
 for n, f, l in (('fighter', fighter, 45), ('fighter1', fighter1, 45), ('fighter2', fighter2, 45), ('fighter3', fighter3, 45), ('fighter4', fighter4, 45), ('fighter5', fighter5, 45), ('bomber', bomber3, 96), ('bomber1', bomber1, 96), ('bomber2', bomber2, 96), ('bomber3', bomber3, 96), ('bomber4', bomber4, 96), ('stealth', stealth2, 55), ('stealth1', stealth1, 55), ('stealth2', stealth2, 55), ('stealth3', stealth3, 55), ('recon', recon, 46), ('cargo', cargo, 91), ('cas', cas, 48)): dazu(n, f, l, bild=24)
-for n, f in FL.items(): dazu(n, f, 40)
+EINHEITEN['bomber']['wie'], EINHEITEN['stealth']['wie'] = 'bomber3', 'stealth2'     # (the same picture)
 EINHEITEN['heli'] = dict(fn=heli, l=26); dazu('rotor', rotor, 26, n=16)
 
 # ---------------------------------------------------------------- parked, as parts of places (x, y, direction, length, colour)

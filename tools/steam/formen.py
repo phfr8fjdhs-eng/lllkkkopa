@@ -49,6 +49,8 @@ def glas(k, c=0x16262f): return stoff(k, c, rough=.08, metal=.35, var=.05, schmu
 def dunkel(k, c=0x15171a): return stoff(k, c, rough=.85, var=.1, schmutz=0)
 
 # ---------------------------------------------------------------- frame
+def punkt(k, art, x, y, z=0):       # an anchor of the unit for effects (schraube, schlot, duese, bug), in its own frame, y to starboard
+    q = k.M @ Vector((x, y, z)); getattr(k, 'punkte', None) or setattr(k, 'punkte', {}); k.punkte.setdefault(art, []).append([round(q.x, 1), round(-q.y, 1)])
 def anfang(k): k.ab = len(k.col.objects); k.bvh = None; k.nm = 0      # a new model: markings only fall on what is built from here on
 def mass(k, s, fn, sz=None):                                  # built s times as large
     old = k.M; k.M = old @ Matrix.Diagonal((s, s, sz or s, 1))
