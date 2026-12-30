@@ -18,10 +18,10 @@
   // ---------------------------------------------------------------- the levels of quality (G.Steam.guete)
   // tex: size of the materials; scale: the ground's picture against the screen; oct: octaves of a material; trees: from how
   // many device pixels per art pixel; anim: at most so many pictures of the water a second
-  const LEVELS = { niedrig: { tex: 512, scale: 0.7, oct: 1, trees: 2.2, anim: 30, ripple: 2 }, mittel: { tex: 1024, scale: 1, oct: 2, trees: 1.5, anim: 60, ripple: 3 }, hoch: { tex: 1024, scale: 1, oct: 3, trees: 1.1, anim: 120, ripple: 4 } };
-  let LV = 'hoch', AUTO = true, SOFT = false;
-  const NAMES = { low: 'niedrig', medium: 'mittel', high: 'hoch', niedrig: 'niedrig', mittel: 'mittel', hoch: 'hoch' }; let WANT = null;
-  function level() { const v = NAMES[Z.guete] || 'auto'; if (v === WANT) return; WANT = v; AUTO = v === 'auto'; if (!AUTO) LV = v; else if (SOFT) LV = 'mittel'; else LV = 'hoch'; dirtyAll(); }
+  const LEVELS = { low: { tex: 512, scale: 0.7, oct: 1, trees: 2.2, anim: 30, ripple: 2 }, medium: { tex: 1024, scale: 1, oct: 2, trees: 1.5, anim: 60, ripple: 3 }, high: { tex: 1024, scale: 1, oct: 3, trees: 1.1, anim: 120, ripple: 4 } };
+  let LV = 'high', AUTO = true, SOFT = false;
+  const NAMES = { low: 'low', medium: 'medium', high: 'high', niedrig: 'low', mittel: 'medium', hoch: 'high' }; let WANT = null;
+  function level() { const v = NAMES[Z.guete] || 'auto'; if (v === WANT) return; WANT = v; AUTO = v === 'auto'; if (!AUTO) LV = v; else if (SOFT) LV = 'medium'; else LV = 'high'; dirtyAll(); }
   Object.defineProperty(B, 'stufe', { get: function () { return LV; } });
 
   // ---------------------------------------------------------------- the map, prepared (runs in a worker; no names from outside)
@@ -468,7 +468,7 @@ void main() {
       if (!gl) throw new Error('kein WebGL 2');
       const inf = gl.getExtension('WEBGL_debug_renderer_info'); SOFT = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(inf ? String(gl.getParameter(inf.UNMASKED_RENDERER_WEBGL)) : ''); B.soft = SOFT;
       const m = /[?&]guete=(\w+)/.exec(LOC); let v = m && m[1]; if (!v) try { v = localStorage.getItem('steam.guete'); } catch (e) { /* no storage */ }
-      v = OLD[v] || v; if (LEVELS[v]) { LV = v; AUTO = false; } else if (SOFT) LV = 'medium';
+      v = NAMES[v] || v; if (LEVELS[v]) { LV = v; AUTO = false; } else if (SOFT) LV = 'medium';
       P = { ground: prog(VS, FS_GROUND), strip: prog(VS_STRIP, FS_STRIP), yard: prog(VS_YARD.replace('out float r;', 'out float r; flat out vec2 vX;'), FS_YARD), tree: prog(VS_TREE, FS_TREE), r0: prog(VS, FS_REALM(false)), r1: prog(VS, FS_REALM(true)), wx: prog(VS, FS_WAYX), wy: prog(VS, FS_WAYY), out: prog(VS, FS_OUT) };
       X.vao = gl.createVertexArray(); X.yb = gl.createBuffer(); X.yv = gl.createVertexArray(); gl.bindVertexArray(X.yv); gl.bindBuffer(gl.ARRAY_BUFFER, X.yb);
       for (const [i, n, o] of [[0, 4, 0], [1, 2, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 24, o); gl.vertexAttribDivisor(i, 1); }
@@ -604,7 +604,7 @@ void main() {
     if (GAME !== g) { GAME = g; if (FR) FR.free(); FR = null; dirt.realm = dirt.out = dirt.ground = true; if (MAP.ow) { gl.deleteTexture(MAP.ow); MAP.ow = null; } L.fogN = -1; L.pal = null; }
     if (g.zell && !FR && G.Front) { FR = new G.Front(g); dirt.realm = true; }
     level(); if (X.tn !== LEVELS[LV].tex) { materials(); dirt.ground = true; }
-    const dpr = view.dpr, w = view.cv.width, h = view.cv.height, K = PW.K(g), C = { w: w, h: h, z: z * dpr, K: K, fx: -ox / z, fy: -oy / z, ms: LV === 'niedrig' ? 0.5 : z * dpr / K > 6 ? 0.5 : 1 };
+    const dpr = view.dpr, w = view.cv.width, h = view.cv.height, K = PW.K(g), C = { w: w, h: h, z: z * dpr, K: K, fx: -ox / z, fy: -oy / z, ms: LV === 'low' ? 0.5 : z * dpr / K > 6 ? 0.5 : 1 };
     if (cv.hidden) { cv.hidden = false; dirt.out = true; } if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; dirtyAll(); }
     B.on = true; B.stats.frames++;
     const cam = C.fx !== L.x || C.fy !== L.y || C.z !== L.z, dt = t - L.last; L.last = t; if (cam) L.moved = t;
