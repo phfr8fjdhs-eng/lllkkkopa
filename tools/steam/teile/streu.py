@@ -40,13 +40,9 @@ def kabine(k, x, y, R): mi.kabine(k, x - 4.5, y - 2.4, 9, 4.8, 3.6)
 def lichtmast(k, x, y, R):
     k.rohr([(x, y, 0), (x, y, 11)], .22, st.stahl(k)); k.box(x - .7, y - .7, 1.4, 1.4, 0, .5, st.beton(k), .05); [k.bei(x, y, i * 1.571 + .785, lambda: (k.box(.3, -.5, .9, 1, 10.7, 11.2, st.hellgrau(k), .06), k.box(.45, -.4, .6, .8, 11.2, 11.26, st.glas(k), 0))) for i in range(4)]
 def cont(k, x, y, R): a = R.choice((0, 1.571)); [container(k, x + (0 if a == 0 else i * 3.4), y + (i * 3.4 if a == 0 else 0), 0, R.choice((0x3e6fc4, 0x4f9a45, 0xc94b36, 0xd99a35, 0x8c93a3)), a) for i in range(R.randint(1, 2))]; boden(k).fuss(kreis(x, y, 4, 8), 2.8)
-def busch(k, x, y, R):                # a low shrub: leaves on a ball
-    def bau():
-        v, f = [], []; q = random.Random(3)
-        for _ in range(170):
-            a, t = q.uniform(0, TAU), q.uniform(-.1, 1); s = math.sqrt(max(0, 1 - t * t)) * q.uniform(.75, 1.05); p = (s * math.cos(a), s * math.sin(a), max(.05, t * .9)); o = len(v); v += [(p[0] + q.gauss(0, .13), p[1] + q.gauss(0, .13), p[2] + q.gauss(0, .1)) for _ in range(3)]; f.append((o, o + 1, o + 2))
-        k.mesh('busch', v, f, k.mat('buschlaub', 0x43552a, rough=.9, var=.35, scale=.9, dirt=0x6f7040, dirtk=.4))
-    for _ in range(R.randint(1, 3)): st.vorlage(k, 'busch', x + R.uniform(-1.6, 1.6), y + R.uniform(-1.6, 1.6), bau, R.uniform(0, 6), R.uniform(.7, 1.6))
+def busch(k, x, y, R):                # low shrubs
+    from teile import natur
+    for _ in range(R.randint(1, 3)): natur.busch(k, x + R.uniform(-1.6, 1.6), y + R.uniform(-1.6, 1.6), R.uniform(.9, 1.8), R=R)
 def autos(k, x, y, R, n=5):           # a row of parking places
     b = boden(k); C = (0x3e6fc4, 0xf4f3ec, 0xd84a34, 0x3a4157, 0x8c93a3, 0x5f7a3d, 0xecbb3c); f = TEILE.get('car') or __import__('teile._grund', fromlist=['g_car']).g_car
     for i in range(n + 1): b.flaeche(P4(x - n * 2 + i * 4 - .14, y - 3.4, .28, 6.6), 0xf4f3ec, 'farbe')

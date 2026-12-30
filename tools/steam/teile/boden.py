@@ -84,7 +84,7 @@ class Boden:
             b.saum(P); col, q = b.beton(sl, g or (8 if kl > 14 else kl / 2 if kl > 7 else 0), min(xs), min(ys), st.echt(c)); return b.lege(sl, a, col, 1, q + .15)
         if art == 'asphalt': b.saum(P); col, q = b.asphalt(sl, st.echt(c)); return b.lege(sl, a, col, 2, q)
         if art == 'gras':
-            e = b.brock(a, sl, .9); col, q = b.gras(sl); b.lege(sl, e, col, 4, q + .2); b.kant.append((P, .5)); return
+            e = b.brock(a, sl, 2.2); col, q = b.gras(sl); b.lege(sl, e, col, 4, q + .2); b.kant.append((P, .5)); return
         col, q = b.erde(sl, st.echt(c)); b.lege(sl, b.brock(a, sl, 1.4), col, 3, q)
     def brock(b, a, sl, d, t=.5):            # an edge that crumbles; d: how far, picture pixels
         s = weich(a, max(1, d * RES * .5)); return glatt(.44, .56, s + (b.n('M', sl, 13) - .5) * .75 * np.clip(4 * s * (1 - s), 0, 1))
@@ -98,9 +98,9 @@ class Boden:
         at = lambda x, y: C[im(y, r['m']), im(x, r['n'])]; q = (at(i0, j0) * (1 - a) + at(i0 + 1, j0) * a) * (1 - d) + (at(i0, j0 + 1) * (1 - a) + at(i0 + 1, j0 + 1) * a) * d
         return q[..., :3] / np.maximum(q[..., 3:], 1e-3), q[..., 3]
     def hof(b, x, y, w, h, r, g=16, kante=False):   # the paved yard of a place, its rim bitten into by the land
-        m = b.maske([(x - 2, y - 2), (x + w + 2, y - 2), (x + w + 2, y + h + (0 if kante else 2)), (x - 2, y + h + (0 if kante else 2))]); sl, a = m; u, v = b.ort(sl); _, d = b.raster(sl, r, (u, v)); innen = (u > x) & (u < x + w) & (v > y) & (v < y + h); d = d * innen
+        m = b.maske([(x - 5, y - 5), (x + w + 5, y - 5), (x + w + 5, y + h + (0 if kante else 5)), (x - 5, y + h + (0 if kante else 5))]); sl, a = m; u, v = b.ort(sl); _, d = b.raster(sl, r, (u, v)); innen = (u > x) & (u < x + w) & (v > y) & (v < y + h); d = d * innen
         if kante: d = np.where(v > y + h - 2, (v < y + h) * glatt(0, 1, d), d)
-        s = weich(d, 1.1 * RES); q = s + (b.n('M', sl, 13) - .5) * .5 * np.clip(4 * s * (1 - s), 0, 1) + (b.n('F', sl, 13) - .5) * .16 * np.clip(4 * s * (1 - s), 0, 1)
+        s = weich(d, 2.4 * RES); q = s + ((b.n('M', sl, 13) - .5) * .8 + (b.n('H', sl, 14) - .5) * .5) * np.clip(4 * s * (1 - s), 0, 1) + (b.n('F', sl, 13) - .5) * .16 * np.clip(4 * s * (1 - s), 0, 1)
         if kante: q = np.where((v > y + h - 5) & (v < y + h), np.maximum(q, d), q)
         e = glatt(.47, .53, q); col, z = b.beton(sl, g, x, y); t = np.clip(1 - weich(e, 3 * RES), 0, 1)[..., None]
         col = col * (1 - .5 * t * glatt(.3, .7, b.n('M', sl, 21))[..., None]); b.lege(sl, e, col, 1, z + .3)
@@ -183,7 +183,7 @@ class Boden:
         z = Image.fromarray((np.clip(b.Z, 0, 1) * 255).astype(np.uint8)).resize((b.Z.shape[1] * RES // 2, b.Z.shape[0] * RES // 2), Image.BILINEAR); z = np.asarray(z, np.float32)[:b.H, :b.W] / 255
         s = weich(z, 1.5 * RES); b.C *= (1 - .42 * np.clip(s * 1.5, 0, 1) * glatt(.2, .65, M))[..., None]
         # the land beyond the rim: trodden soil and grass that thin out
-        S = np.clip(b.A, 0, 1); t = np.clip(weich(np.maximum(S, (z > .5) * .8), 3.4 * RES) * 2, 0, 1) if S.max() > 0 else S; o = glatt(.3, .95, t + (M - .5) * 1.2 + (H - .5) * .5) * .86 * (t > .04)
+        S = np.clip(b.A, 0, 1); t = np.clip(weich(np.maximum(S, (z > .5) * .8), 5 * RES) * 2, 0, 1) if S.max() > 0 else S; o = glatt(.34, 1.05, t + (M - .5) * 1.1 + (H - .5) * .9) * .86 * (t > .04)
         if b.nass is not None: o = o * b.nass
         g = glatt(.42, .6, H * .6 + M * .4)[..., None]; c = {1: (0xa88f62, 0x8f7c54), 2: (0xb9bec4, 0x9aa0a4)}.get(k.typ, (0x7f7250, 0x67703c)); c = (rgb(c[0]) * (1 - g) + rgb(c[1]) * g) * (.72 + .56 * F)[..., None]
         An = S + o * (1 - S); w = (S / np.maximum(An, 1e-4))[..., None]; b.C = b.C * w + c * (1 - w); b.A = An
@@ -253,8 +253,15 @@ def arc_road(k, r, w, o=None, a0=0, a1=None):
     a0 = a0 or 0; a1 = 6.2831853 if a1 is None else a1; n = max(12, round(r * (a1 - a0) / 5)); road(k, [v for i in range(n + 1) for v in (math.cos(a0 + (a1 - a0) * i / n) * r, math.sin(a0 + (a1 - a0) * i / n) * r)], w, o)
 @teil('line')
 def line(k, x0, y0, x1, y1, w, c, z=0, o=None):
+    if c == 0xecbb3c and w == 1 and k.rec and k.rec['kind'] == 'airfield': return rollinie(k, x0, y0, x1, y1)
     from teile import _grund as g
     g.g_line(k, x0, y0, x1, y1, w, c, z, o)
+def rollinie(k, x0, y0, x1, y1):             # the yellow line of a taxiway, edged black, with curves where it turns off
+    b = boden(k); W = [[(x0, y0), (x1, y1)]]
+    if x0 == x1 and y0 == -26: W += [[(x0 + s * 6 * (1 - math.sin(t * .262)), y0 + 6 * (1 - math.cos(t * .262))) for t in range(7)] for s in (-1, 1)]
+    for c, w in ((0x2c2d2e, .55), (0xe0ae22, .28)):
+        for P in W:
+            for (ax, ay), (bx, by) in zip(P, P[1:]): l = math.hypot(bx - ax, by - ay) or 1; nx, ny = -(by - ay) / l * w, (bx - ax) / l * w; b.flaeche([(ax + nx, ay + ny), (bx + nx, by + ny), (bx - nx, by - ny), (ax - nx, ay - ny)], c, 'farbe', alt=.3)
 @teil('dash')
 def dash(k, x0, y0, x1, y1, w, c, on, off, z=0):
     b = boden(k); l = math.hypot(x1 - x0, y1 - y0) or 1; ux, uy = (x1 - x0) / l, (y1 - y0) / l; nx, ny = -uy * w * .42, ux * w * .42; t = 0

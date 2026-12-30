@@ -222,6 +222,21 @@ def laufbahn(k, x, y, w, h):          # a runway: grooves, rubber where the whee
     b = boden(k); b.sperre(b.pkt([(x, y + h / 2), (x + w, y + h / 2)]), h + 8); b.flaeche(P4(x - 1.2, y - 1.6, w + 2.4, h + 3.2), 0x9fa4a6, 'beton', 9); P = P4(x, y, w, h); sl, a = b.maske(P); u, v = b.ort(sl); q, z = b.asphalt(sl, 0x424347); X = np.abs(u - x - w / 2) - w / 2 + 34; V = v - y - h / 2
     gum = np.exp(-(X / 13) ** 2) * (np.exp(-((np.abs(V) - 2.6) / 1.5) ** 2) + .5 * np.exp(-(V / 4) ** 2)) * glatt(.25, .6, b.n('M', sl, 31) * .7 + b.n('F', sl, 8) * .3); mitte = np.exp(-((np.abs(V) - 2.4) / 1.2) ** 2) * .12
     q = q * (1 - .55 * np.clip(gum, 0, 1) - mitte)[..., None]; fuge = 1 - glatt(.05, .14, np.abs(((u - x) / 12 + .5) % 1 - .5) * 12); q = q * (1 - .25 * fuge)[..., None]; b.lege(sl, a, q, 2, z)
+def staende(k):                       # the apron's paint: a line in to every stand, a bar where the nose wheel stops, corners round the stand
+    b, M = boden(k), k.meta; x0, y0, x1, y1 = M['apron']; G, W, D = 0xe0ae22, 0xd6d4ca, 0x2c2d2e; S = [(*M['freight'][:2], 17, 14.5)] + [(q[0], q[1], 17, 17) for q in M['stand'] if q[2]]
+    f = lambda x, y, w, h, c, a=.32: b.flaeche(P4(x, y, w, h), c, 'farbe', alt=a)
+    def strich(x, ya, yb, w=.55): f(x - w, ya, 2 * w, yb - ya, D, .5); f(x - w / 2, ya, w, yb - ya, G)
+    def ecken(x, y, w, h, l, t=.4):
+        for u in (-1, 1):
+            for v in (-1, 1): X, Y = x + u * w, y + v * h; f(min(X, X - u * l), Y - t / 2, l, t, W); f(X - t / 2, min(Y, Y - v * l), t, l, W)
+    f(x0 + 3, y1 - 1.7, x1 - x0 - 6, .4, G); f(x0 + 3, y1 - .9, x1 - x0 - 6, .4, G)
+    for x, y, w, h in S: h = min(h, y1 - 3 - y, y - y0 - 1); strich(x, y - h * .5, y1); f(x - 2.6, y - h * .5 - .45, 5.2, .9, G); ecken(x, y, w - .8, h, 5)
+    K = [q for q in M['stand'] if not q[2]]; X = sorted({round(q[0], 2) for q in K}); Y = sorted({q[1] for q in K}); d = min([b_ - a_ for a_, b_ in zip(X, X[1:])] or [18])
+    for x in X:
+        strich(x, Y[0] - 5, y1, .45)
+        for y in Y:
+            f(x - 1.5, y - 5.2, 3, .6, G)
+            if (x, y) and any(abs(q[0] - x) < .1 and q[1] == y for q in K): ecken(x, y, d / 2 - .5, 8, 1.8, .32)
 def skip(k, n):
     for i in range(1, n + 1): k.ohne.add(k.i + i)
 def lampe(k, x, y, h=7, ang=0): st.vorlage(k, ('lampe', h), x, y, lambda: (k.rohr([(0, 0, 0), (0, 0, h), (1.6, 0, h + .3)], .11, st.stahl(k)), k.box(1.3, -.3, 1.3, .6, h + .1, h + .4, st.hellgrau(k), .05), k.dreh(0, 0, [(.35, 0), (.3, .5)], st.beton(k), 10)), ang)
@@ -252,7 +267,7 @@ def sonder(k, art, a, c, z):
             if '0x9a6a55' in s: satteldach(k, x + w / 2, y + h / 2, w, h, 9, 0x8a5c49, .2); return True
             if '0xe8742c' in s: brammen(k, x, y, w, h, haupt() == 0xe8742c or 0xe8742c in [int(v) for v in r['v']]); return True
             if '% 6 === 0 || Math.abs(v - y) < 0.7' in s: fa = [int(v) for v in r['v'] if int(v) in (0xc0392e, 0x7b3fa0, 0xf08a2c, 0xe7d9a8)]; gewaechshaus(k, x, y, w, h, fa[0] if fa else 0xc0392e); return True
-            if 'K.woodD : K.wood' in s: pier(k, x, y, w, h, True); return True
+            if 'K.woodD : K.wood' in s: ufer(k, x, y + 6); pier(k, x, y, w, h, True); return True
             if 'Math.floor(v - q) % 14' in s: pier(k, x, y, w, h, False); return True
             if 'u < cx + cw * i / 4' in s: erdwall(k, x + w / 2, y + h / 2, h, w * .8, 1.7); return True
             if 'Math.floor(v + 40) % 4' in s: schalung(k, x, y, w, h, 6); return True
@@ -262,6 +277,9 @@ def sonder(k, art, a, c, z):
         if f == 0x3a4157 and zh >= 3 and 2.4 <= h <= 3.1 and w > 5 and kind != 'gun': tor(k, x + w / 2, y, w, 6, h); return True
         if kind == 'factory' and f == 0xecbb3c and NAH(h, 2.4) and zh == 12: kranbahn(k, x, y, w); return True
         if f == 0xff9a3c: k.box(x, y, w, h, 10, 13.2, glut(k), .1); k.box(x - .5, y - .5, w + 1, .4, 10, 13.7, st.stahl(k), 0); k.box(x - .5, y + h + .1, w + 1, .4, 10, 13.7, st.stahl(k), 0); return True
+        if kind == 'airfield' and f == 0xecbb3c and NAH(w, 1) and h > 5 and zh == 0:
+            if getattr(k, 'staende', None) is not k.rec: k.staende = k.rec; staende(k)
+            return True
         if NAH(w, 3.8) and NAH(h, 3.8): mi.kiste(k, x + w / 2, y + h / 2, f); return True
         if w < 1.8 and h < 1.8 and zh >= 8 and b.unter(P4(x, y, w, h))[0] < 3: mast(k, x + w / 2, y + h / 2, zh); return True
         if kind == 'port' and NAH(w, 3) and NAH(h, 3) and 2 <= zh <= 4.01: fels(k, x + 1.5, y + 1.5, 3.3, zh); return True

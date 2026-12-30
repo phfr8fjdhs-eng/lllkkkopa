@@ -252,11 +252,21 @@ def lafette(k, x, y):                # the carriage of a flak gun: flat bed, out
             for sy in (-1, 1): k.box(sx, sy * 5.8 - 1, .7, 2.2, .9, 1.4, m2, .05); k.dreh(sx + .35, sy * 6.9, [(.8, 0), (.8, .35), (.2, .4), (.2, 1.4)], d, 14)
     st.vorlage(k, 'lafette', x, y, bau); boden(k).fuss(P4(x - 9, y - 5, 18, 10), 3); R = k.R
     for i in range(3): st.vorlage(k, 'munition', x - 5 + i * 2.6, y + 8.8 + R.uniform(-.2, .2), lambda: (k.box(-1, -.6, 2, 1.2, 0, .9, oliv(k), .08), k.box(-1.05, -.15, 2.1, .3, .2, 1, oliv(k, -.2), 0)), R.uniform(-.15, .15))
+@teil('leer')
+def leer_(k, *a, **o): pass            # taken away
 def gelaende(k, x0, y0, x1, y1):      # the ground of a missile base: trodden inside the fence, tracks from the road to every silo, its patrol's path
     b = boden(k); M = k.meta; b.getrampelt(P4(x0, y0, x1 - x0, y1 - y0), .62); r = M.get('r', 13); R = k.R; s = M.get('s', 0)
     b.pfad([(x0 + 4, y0 + 5), (x1 - 4, y0 + 5), (x1 - 4, y1 - 5), (x0 + 4, y1 - 5), (x0 + 4, y0 + 5)], 1.3, stark=.7)
     for i, (x, y) in enumerate(M.get('silos', [])):
-        yy = 2 if s >= 2 else y1; b.pfad([(x + 1, y + r - 2), (x + 1 + R.uniform(-1, 1), (y + r + yy) / 2), (x + R.uniform(-2, 2), yy)] if yy > y + r else [(x, y + r), (x, y + r + 3)], 4.4, stark=.95); b.getrampelt(kreis(x, y, r + 4), .95, 0x857c68)
+        if s >= 2:                       # an asphalt spur from the road; no tree on it
+            X = [sg * abs(q['args'][0][0]) for q in k.rec['parts'] if q['part'] == 'road' and len(q['args'][0]) == 4 and abs(q['args'][0][0]) == abs(q['args'][0][2]) > 9 and q['args'][0][0] == q['args'][0][2] for sg in (-1, 1)]
+            if X: a = min(X, key=lambda q: abs(q - x)); P = [(a, 2), (a, y), (x + math.copysign(r * .8, a - x), y)]
+            else: P = [(x, 2), (x, y + r * .8)]
+            b.weg(P, 4.2, dash=False)
+            for q in k.rec['parts']:
+                if q['part'] == 'tree' and any(abs(q['args'][0] - (u0 + (u1 - u0) * t / 20)) < 5.5 and abs(q['args'][1] - (v0 + (v1 - v0) * t / 20)) < 5.5 for (u0, v0), (u1, v1) in zip(P, P[1:]) for t in range(21)): q['part'] = 'leer'
+        else: b.pfad([(x, y + r - 2), (x + R.uniform(-2, 2), y1)], 4.4, stark=.95)
+        b.getrampelt(kreis(x, y, r + 4), .95, 0x857c68)
 def zelt_(k, x, y):
     from teile.dach import zelt
     zelt(k, x, y, 9, 6.5, 3.4, OL)
