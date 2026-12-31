@@ -159,7 +159,7 @@
   R.skin = W.on ? skin : null;
   function thing(ctx, name, x, y, a, n, p, U, dpr, arg, flat) { const e = sprite(name, dirOf(a, n), n, p, Math.min(1, sizeFor(U * dpr)), arg, flat, U * dpr); if (e) { if (n > 1) blitTo(ctx, e, x, y, U, dpr, a); else blit(ctx, e, x, y, U, dpr); } return e; }
   // a puff: k 0 white, 1 grey, 2 dark, 3 fire; r in picture pixels
-  function puff(ctx, x, y, r, al, k, U, dpr) { if (al <= 0.02) return; const g = ctx.globalAlpha; ctx.globalAlpha = g * Math.min(1, al); thing(ctx, 'pf' + k, x, y, 0, 1, null, U, dpr, Math.max(2, Math.round(r)), true); ctx.globalAlpha = g; }
+  function puff(ctx, x, y, r, al, k, U, dpr) { if (al <= 0.02) return; const g = ctx.globalAlpha; ctx.globalAlpha = g * Math.min(1, al); if (G.Steam && G.Steam.puff) G.Steam.puff(ctx, x, y, r * U, k); else thing(ctx, 'pf' + k, x, y, 0, 1, null, U, dpr, Math.max(2, Math.round(r)), true); ctx.globalAlpha = g; }
   const rnd = function (a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
   function state(u) { let s = STATE.get(u); if (!s) { s = { last: null, tur: [], tw: [], turAt: 0, fired: -1e9, gun: 0, aim: 0 }; STATE.set(u, s); } return s; }
   W.stateOf = state;   // (test/leben.js)
@@ -180,9 +180,9 @@
   // The close-in guns (a Phalanx, a heavy machine gun): only shown, the hits are the game's. They turn to what comes
   // near, boats before all, and fire short bursts: rounds as bright dashes, a flicker at the muzzle, spray at the end
   const CIWS = { war0: [[16.6, 0], [-14.8, 0]], war1: [[-27, -5], [-27, 5]], war4: [[-3.6, 0], [14, 0]] }, NEAR = 26;
-  function closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now) {
+  function closeGuns(ctx, g, u, L, X, Y, a, U, dpr, zz, now) {
     const tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, dx = tg ? ((tg.vx === undefined ? tg.x : tg.vx) - u.vx) / g.S : 0, dy = tg ? ((tg.vy === undefined ? tg.y : tg.vy) - u.vy) / g.S : 0, d = Math.hypot(dx, dy), on = !!tg && d < NEAR && tg.type !== UT.CITY, S = state(u);
-    CIWS[kind].forEach(function (q, i) {
+    L.forEach(function (q, i) {
       const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
       thing(ctx, 'ciws', x, y, b, 32, null, U * 0.7, dpr);
       const t = (now + u.id * 517 + i * 2300) % 4600; if (!on || t > 900 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
@@ -208,12 +208,13 @@
     if (u.type !== UT.WARSHIP) return L;
     const S0 = state(u), up0 = d > (S0.up ? 0.33 : 0.37); if (up0 !== S0.up) { S0.up = up0; S0.upAt = now; }   // what moves on it fades in and out, it does not pop up
     const lf = up0 ? Math.min(1, (now - S0.upAt) / 300) : 1 - (now - S0.upAt) / 300; if (!(lf > 0)) return L; ctx.globalAlpha *= lf * R.dim;
-    const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = turretsOf(g, u, kind);
+    const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = turretsOf(g, u, kind), AT = G.Steam && G.Steam.unitAt(g.eco && u.cls < 4 ? O.model(kind, u.mk || 1) : kind);   // (AT, the Steam version: where on this model its radar, close-in guns and launchers stand)
     if (T) {
       // the turrets turn to the enemy, not through their own superstructure, and come back; the one that fires recoils
       const tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, dt = Math.min(0.1, Math.max(0, (now - S.turAt) / 1000)), ft = now - S.fired; S.turAt = now;
       for (let i = 0; i < T.length; i++) {
-        const t = T[i], off = S.tur[i] || 0; let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - a - t[1] : 0; want -= TAU * Math.round(want / TAU); if (Math.abs(want) > 2.5) want = 0;
+        const t = T[i], off = S.tur[i] || 0; if (AT && AT.aus && u.fit && t[0] < 0) continue;   // (its launcher stands there)
+        let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - a - t[1] : 0; want -= TAU * Math.round(want / TAU); if (Math.abs(want) > 2.5) want = 0;
         S.tur[i] = off + (want - off) * (1 - Math.exp(-dt * 2.4)); const b = a + t[1] + S.tur[i], rc = ft < 900 && (t[3] === 1 || i === S.gun) ? 2.6 * Math.exp(-ft / 260) : 0;
         thing(ctx, t[3] === 3 ? 'turret3' : 'turret1', X(t[0], 0) - Math.cos(b) * rc * U, Y(t[0], 0) - Math.sin(b) * rc * U, b, 32, p, U, dpr);
       }
@@ -224,9 +225,10 @@
       else if (o > 0) { ctx.fillStyle = '#0b0f16'; ctx.beginPath(); ctx.arc(X(q[0], q[1]), Y(q[0], q[1]), 1.7 * U, 0, TAU); ctx.fill(); ctx.fillStyle = '#aab4c2'; ctx.beginPath(); ctx.ellipse(X(q[0], q[1] * (1 + 1.5 * o)), Y(q[0], q[1] * (1 + 1.5 * o)), 1.7 * U, 1.7 * U * (1 - 0.6 * o), a, 0, TAU); ctx.fill(); }
     }
     if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
-    if (u.fit && FITS[kind] && FITS[kind][u.fit]) fitted(ctx, g, u, FITS[kind][u.fit], X, Y, a, U, dpr, now);
-    if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
-    if (kind === 'war0' || kind === 'war1' || kind === 'war4') closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now);
+    if (u.fit && FITS[kind] && FITS[kind][u.fit]) fitted(ctx, g, u, AT && AT.aus ? [AT.aus[0][0], AT.aus[0][1], 0.8] : FITS[kind][u.fit], X, Y, a, U, dpr, now);
+    if (AT) { if (AT.radar) thing(ctx, 'bar', X(AT.radar[0][0], AT.radar[0][1]), Y(AT.radar[0][0], AT.radar[0][1]), now / 900 + u.id, 32, null, U * 0.55, dpr); if (AT.ciws && AT.ciws.length) closeGuns(ctx, g, u, AT.ciws, X, Y, a, U, dpr, zz, now); }
+    else { if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
+    if (CIWS[kind]) closeGuns(ctx, g, u, CIWS[kind], X, Y, a, U, dpr, zz, now); }
     if (U > 0.42 && kind !== 'war2') banner(ctx, p, X(-l * 0.46, 0), Y(-l * 0.46, 0), U * 0.8, dpr, now + u.id * 311);
     ctx.imageSmoothingEnabled = true;
     return L;
@@ -257,7 +259,7 @@
     // its planes, those ready to start: with folded shadow on the deck beside the catapult; one that is out is missing
     for (let i = 0, n = 0; i < r.length && n < 6; i++) {
       const on = r[i] <= g.ticks, A = S.st || (S.st = []), v = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? 0.03 : -0.05))); A[i] = v;
-      if (v > 0) { const q = i < 4 ? [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; if (g.eco) thing(ctx, 'fighter' + g.fieldMk(u, UT.FIGHTER), X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.23, dpr, 'full'); else thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
+      if (v > 0) { const q = i < 4 ? G.Steam ? [25 + i * 7.6, 4.4 - i * 0.5, -2.5] : [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; if (g.eco) thing(ctx, 'fighter' + g.fieldMk(u, UT.FIGHTER), X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.23, dpr, 'full'); else thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
       n++;
     }
     if (f && now - f.go < 3200) {   // steam along the slot, thicker behind the jet
@@ -410,12 +412,13 @@
   // a small flag on its pole, seen a little from the side: the cloth in five strips that wave; the country's own flag,
   // else the owner's colour
   function banner(ctx, p, x, y, U, dpr, now, up) {
-    if (!p) return; const h = Math.max(4.5, Math.min(13, 7.5 * U)), w = h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
+    if (!p) return; const h = Math.max(4.5, Math.min(G.Steam ? 19 : 13, 7.5 * U)), w = h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
     const low = up === undefined ? 0 : (1 - up) * h * 1.1;   // (being hauled down or up: src/06y_leben.js)
     ctx.globalAlpha = g0 * 0.3; ctx.strokeStyle = '#1c183e'; ctx.lineWidth = Math.max(px, h * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h * 0.9, y + h * 0.8); ctx.stroke(); ctx.globalAlpha = g0;
     ctx.strokeStyle = '#eef1f4'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, top); ctx.stroke();
-    const n = 5, sw = w / n; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
-    for (let i = 0; i < n; i++) { const d = Math.sin(now / 330 - i * 1.05) * h * 0.028 * (i + 0.4) + low, a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h); }
+    const n = G.Steam ? Math.max(5, Math.round(w * dpr / 2)) : 5, sw = w / n, wav = 5 / n; if (G.Steam) ctx.imageSmoothingEnabled = true; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
+    for (let i = 0; i < n; i++) { const j = i * wav, fold = now / 330 - j * 1.05, d = Math.sin(fold) * h * 0.028 * (j + 0.4) + low, a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h);
+      if (G.Steam) { const q = Math.cos(fold) * Math.min(1, j / 1.5); ctx.save(); ctx.globalAlpha = g0 * Math.abs(q) * (q > 0 ? 0.26 : 0.34); ctx.fillStyle = q > 0 ? '#fff' : '#0b1020'; ctx.fillRect(a, top + d, sw, h); ctx.restore(); } }   // (the light on its folds)
   }
   W.banner = banner; W.thing = thing; W.skin = skin;   // (for src/07g_krieg.js)
   // everything that moves on a place. Models: a Patriot battery's launchers standing about their radar, an
@@ -490,7 +493,7 @@
         const q = M.silos[i]; let open = !byTel && arm > 0.85 && i === next ? (arm - 0.85) / 0.15 : 0, ago = 1e9;
         for (const f of F) if (!f.tel && f.i === i) { const t = (g.ticks - f.at) / 10; if (t >= 0) { ago = Math.min(ago, t); open = Math.max(open, t < 5 ? 1 : t < 7.5 ? 1 - (t - 5) / 2.5 : 0); } }
         if (open <= 0.02) continue;
-        thing(ctx, 'silo', X(q[0], q[1]) + 7 * U, Y(q[0], q[1]), 0, 1, p, U * M.r / 13.5, dpr, ago < 1e9 ? 2 + Math.round(open * 8) / 8 : Math.round(open * 8) / 8);
+        if (!(G.Steam && G.Steam.silo && G.Steam.silo(ctx, X(q[0], q[1]), Y(q[0], q[1]), M.r, open, ago < 1e9, U, p, dpr))) thing(ctx, 'silo', X(q[0], q[1]) + 7 * U, Y(q[0], q[1]), 0, 1, p, U * M.r / 13.5, dpr, ago < 1e9 ? 2 + Math.round(open * 8) / 8 : Math.round(open * 8) / 8);
         if (near && ago < 7) for (let k = 0; k < 6; k++) { const v = (now / 1700 + k / 6) % 1; puff(ctx, X(q[0], q[1]) + (rnd(k, 1) - 0.5) * 22 * v * U + v * 10 * U, Y(q[0], q[1]) + (rnd(k, 2) - 0.5) * 18 * v * U - v * 8 * U, 4 + v * 7, 0.7 * (1 - v) * (1 - ago / 7), 0, U, dpr); }
       }
       if (M.tel) T('tel', M.tel[0], M.tel[1], 0, 1, Math.round(telUp * 10) / 10);
@@ -506,7 +509,8 @@
       for (let i = 0; i < 3; i++) { const t = (now / 3000 + i / 3) % 1; ctx.globalAlpha = gA * 0.7 * (1 - t); ctx.beginPath(); ctx.arc(X(M.wave[0], M.wave[1]), Y(M.wave[0], M.wave[1]), (6 + t * 40) * U, 0, TAU); ctx.stroke(); } ctx.globalAlpha = gA;
     } else if (kind === 'city') {
       if (near) for (let i = 0; i < M.cars.length; i++) drive(M.cars[i], i);
-      if (M.wheel) thing(ctx, 'wheel', X(M.wheel[0], M.wheel[1]), Y(M.wheel[0], M.wheel[1]), (now / 5200 % 1) * TAU / 6, 48, p, U, dpr, M.wheel[2]);
+      if (M.wheel && G.Steam && G.Steam.unitLen('wheel')) thing(ctx, 'wheel', X(M.wheel[0], M.wheel[1]), Y(M.wheel[0], M.wheel[1]), (now / 5200 % 1) * TAU / 6, 48, p, U * M.wheel[2] / 16, dpr);
+      else if (M.wheel) thing(ctx, 'wheel', X(M.wheel[0], M.wheel[1]), Y(M.wheel[0], M.wheel[1]), (now / 5200 % 1) * TAU / 6, 48, p, U, dpr, M.wheel[2]);
       if (M.fountain && near) for (let i = 0; i < 3; i++) { const t = (now / 900 + i / 3) % 1; dot(M.fountain[0] + Math.cos(i * 2.1) * t * 3, M.fountain[1] + Math.sin(i * 2.1) * t * 3, '#ffffff'); }
       if (M.beacon && (now / 700 + id | 0) % 3 === 0) dot(M.beacon[0], M.beacon[1], '#ff4a36', 2);
       if (near) for (let i = 0; i < M.smoke.length && i < 5; i++) smoke(M.smoke[i][0], M.smoke[i][1], 1.9, 1, 4600 + i * 300, 0.4);
