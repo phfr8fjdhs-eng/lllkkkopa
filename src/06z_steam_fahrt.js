@@ -255,9 +255,15 @@ void main(){
   Z.arm = function (kind) { const b = ARM[kind]; if (!b) return kind; const n = R.arm !== null && R.arm !== undefined && BY[R.arm] || b; return Z.unitLen && Z.unitLen(n) ? n : kind; };
   const NAMES = {}; NAMES[UT.CRUISE] = 'cruise'; NAMES[UT.ATOM] = 'icbm'; NAMES[UT.HYDRO] = 'icbh'; NAMES[UT.MIRV] = 'icbm3'; NAMES[UT.WARHEAD] = 'warhead'; NAMES[UT.SAMM] = 'samm';
   // its shadow on the ground below, in its own shape: smaller, fainter and farther off to the lower right the higher it is
-  F.shade = function (ctx, ty, p, x, y, dx, dy, L, h, al, dpr) {
+  F.shade = function (ctx, ty, p, x, y, dx, dy, L, h, al, dpr, prog) {
     if (!R.skin || al <= 0) return false; const k = NAMES[ty] || 'tact'; R.arm = ty; const n = Z.arm(k), g0 = ctx.globalAlpha; let ok = false;
     if (n !== k) { ctx.globalAlpha = g0 * al * (0.42 - 0.24 * h); ok = R.skin(ctx, k, p, x + L * (0.1 + 0.55 * h), y + L * (0.12 + 0.65 * h), L * (1 - 0.2 * h), Math.atan2(dy, dx), dpr, 2); ctx.globalAlpha = g0; }
+    // a cluster bomb opens before it is down: its bomblets fan out round it, tumbling
+    if (ty === UT.CLUSTER && prog > 0.84 && L > 12 && Z.unitLen && Z.unitLen('waffe-bomblet')) {
+      const q = Math.min(1, (prog - 0.84) / 0.16), al2 = Math.min(1, q * 5), m = Math.hypot(dx, dy) || 1, c = dx / m, s = dy / m; ctx.globalAlpha = g0 * al2;
+      for (let i = 0; i < 22; i++) { const a = i * 2.4, e = Math.sqrt((i + 0.6) / 22) * L * 1.5 * q * (2 - q), fw = Math.cos(a) * e * 1.3 + L * 0.55 * q, sd = Math.sin(a) * e, bx = x + c * fw - s * sd, by = y + s * fw + c * sd, l = L * 0.13 * (1.15 - 0.4 * q); R.skin(ctx, 'waffe-bomblet', null, bx + l * (1.6 - q), by + l * (1.9 - q), l, a + q * 5, dpr, 2); R.skin(ctx, 'waffe-bomblet', null, bx, by, l, a + q * 5, dpr, 0); }
+      ctx.globalAlpha = g0; ok = true;
+    }
     R.arm = null; if (ok) ctx.beginPath(); return ok;
   };
   // a bomb falling out of a bay: (ctx, x, y, cos, sin, length, its shadow)
