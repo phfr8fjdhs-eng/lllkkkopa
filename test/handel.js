@@ -2,7 +2,7 @@
 // asking for contracts, pressure and demands, what a war costs at home, repair by a click, cut tracks, the end of a match.
 //   node test/handel.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, H = G.HANDEL;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const L = { n: 9004, lang: true, show: true, map: G.NEUES.find((x) => x.n === 302).map, sites: G.NEUES.find((x) => x.n === 302).sites, events: [], quest: () => null, allow: [],
@@ -50,7 +50,7 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
 { // ---------- a freighter of a contract is taken: the load is the captor's
   const o = start(), g = o.g, a = o.me, b = o.foe, port = b.units.find((u) => u.type === UT.PORT); run(g, 5);
   const s = g.newUnit(UT.TRADE, b, port.water); s.path = Int32Array.from([port.water, port.water - g.W]); s.pi = 0; s.home = port.tile; s.dstPort = port; s.gold = 0; s.kind = 0; s.hits = 1; s.good = 'oel'; s.load = 3e6; s.pr = 1; g.addUnit(s);
-  g.declareWar(a, b); const d = ship(o, a, 150, 140, 0); g.captureTrade(d, s); const o0 = a.st.oel; let n = 0; while (s.active && n++ < 3000) g.tick(); ok(a.st.oel > o0 + 2e6, 'das Öl an Bord landet in deinem Lager (' + n / 10 + ' s)'); ok(b.lane && b.lane[a.id] > 0 && g.pressOf(a, b)[1].some((e) => /Frachter/.test(e[0]) && e[1] > 0), 'und das macht Druck');
+  g.declareWar(a, b); const d = ship(o, a, 150, 140, 0); g.captureTrade(d, s); let o0 = a.st.oel, n = 0; while (s.active && n++ < 3000) { o0 = a.st.oel; g.tick(); } ok(a.st.oel > o0 + 2e6, 'das Öl an Bord landet in deinem Lager (' + n / 10 + ' s)'); ok(b.lane && b.lane[a.id] > 0 && g.pressOf(a, b)[1].some((e) => /Frachter/.test(e[0]) && e[1] > 0), 'und das macht Druck');
   ok(g.exec(a.id, { k: 'block', p: b.id }) !== '' && !g.blockade, 'Häfen blockieren gibt es nicht mehr');
 }
 { // ---------- oil really comes with the ship (28.12.2026)

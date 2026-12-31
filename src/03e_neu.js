@@ -232,6 +232,20 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 369, date: '31.12.2026', title: 'Rework: Öl, Weltmarkt und Hilfe im Krieg', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Öl gibt es nur noch an wenigen Orten, und du brauchst mehr davon: Ist es leer, stehen Schiffe und Flugzeuge still, und deine Städte und Fabriken bringen 30 % weniger. Kämpfen zwei Länder und eines hat Öl, mischen sich grosse Länder ein. Du auch: Rechtsklick auf das Land mit dem Öl, «Hilf», und es liefert dir Öl zum halben Preis (hier Nordria). Im Fenster «Handel» steht, was die Weltpreise bewegt und wo gerade um Öl gekämpft wird. Ausbauen lohnt sich mehr als neu bauen, und die letzte Stufe jeder Waffe ist sehr stark und sehr teuer: Such dir eine Art aus.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 150)] }, sites: [[200, 45, 'oel', 3]],
+      me: { x: 60, y: 80, box: [0, 0, 120, 160], troops: 400000, gold: 900000000, build: [[UT.CITY, 60, 60, 12], [UT.FACTORY, 90, 50, 12]] },
+      foes: [{ name: 'Nordria', x: 200, y: 40, box: [120, 0, 300, 80], troops: 300000, gold: 20000000, build: [[UT.CITY, 170, 40, 6], [UT.FACTORY, 200, 52, 10]] }, { name: 'Sudania', x: 200, y: 120, box: [120, 80, 300, 160], troops: 300000, build: [[UT.CITY, 200, 120, 6]] }],
+      allow: ALL, quest: none, cam: [170, 78, 5],
+      events: [[1, function (Q) { const g = Q.g; g.makePeace(Q.me, Q.foe[0]); g.makePeace(Q.me, Q.foe[1]); g.declareWar(Q.foe[1], Q.foe[0]); }]],
+      loop: [4, 12, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], e = Q.foe[1]; if (!f.alive || !e.alive) return; f.troops = e.troops = 300000; p.gold = Math.max(p.gold, 9e8);
+        if (!g.deals.some(function (d) { return d.good === 'oel' && d.b === p.id; })) g.exec(p.id, { k: 'send', p: f.id, g: 'gold', r: Math.min(1, 1.05 * g.helpNeed(f) / p.gold) });
+        Q.push(e, f, 0.1, 200, 78);
+      }]
+    },
+    {
       n: 368, date: '31.12.2026', title: 'Rework: Hafen, Hangar und Krieg neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Klick auf den Flugplatz: Oben siehst du, welches Flugzeug gerade wo ist und was es bombardiert, darunter, was bereitsteht. «Ziel wählen», und auf der Karte sind alle Ziele in Reichweite markiert. Kaufen kannst du dort oder im Hangar (oben in der Leiste). Im Fenster «Krieg» schickst du Flugzeuge an die Front. Im Hafen stehen die Schiffe, die da liegen, mit einem Knopf zum Umrüsten, und die neuen Schiffe zum Bauen.',
       map: STRAIT,

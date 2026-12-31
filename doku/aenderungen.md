@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 31.12.2026, grosse Runde, Paket 6: Geld und Öl
+- **Öl ist selten:** Auf der Erde haben noch 30 Gebiete Öl (vorher 44), dafür alle mit drei Sternen, höchstens eines pro Land, zwei nur in riesigen. Gas zählt nicht mehr als Öl. Auf den anderen Karten ist es eines von zehn.
+- **Öl ist wichtiger:** Land, Schiffe, Flugzeuge und Flüge brauchen mehr. Ohne Öl bringen Städte, Fabriken, Häfen und Flugplätze 30 % weniger (`G.OEL.dry`).
+- **Weltmarkt:** Ab und zu passiert etwas (Krieg beim grössten Öl-Land, neue Ölfelder, Stahl wird knapp), und der Preis bewegt sich für vier Minuten deutlich. Der Ölpreis kann bis auf das Fünffache steigen. Es steht als Meldung und im Fenster «Handel».
+- **Stellvertreterkriege:** Kämpfen zwei Länder und eines hat Öl, zahlen zwei grosse Länder je einer Seite Gold. Wer dem Sieger half, bekommt dessen Öl zum halben Preis. Der Spieler kann es auch: Rechtsklick auf das Land mit dem Öl oder Fenster «Handel», «Hilf …». Nationen mit zu wenig Öl suchen sich eher Nachbarn mit Öl als Gegner.
+- **Ausbauen statt neu bauen:** Ab der fünften Stadt, Fabrik oder dem fünften Hafen kostet jeder Neubau 15 % mehr (höchstens das Vierfache), die nächste Stufe nicht. Höhere Stufen bringen mehr (`G.bigLv`).
+- **Ein Weg ganz, selten zwei:** Sechs Arten (Schiffe, U-Boote, Jets und Träger, Bomber, Bodentruppen, Fabriken und Handel). Die letzte Stufe ist viel stärker als alles davor und teuer. Wer eine Art fertig hat, zahlt für die letzte Stufe der zweiten dreimal, der dritten fünfmal so viel (`G.WEGE`). Die grossen Zerstörer kommen eine Stufe später. Marschflugkörper kosten gleich viel wie bisher.
+
 ## Fenster: Hafen, Flugplatz, Hangar, Krieg (31.12.2026, nur «Rework», Szene 368)
 - Neue Datei `src/07l_hangar.js` (`G.Hangar`), aus `07e_welt.js` herausgelöst.
 - **Flugplatz und Hangar:** Plätze als Kästchen, zuoberst «In der Luft» (welches Modell, was es angreift oder bombardiert, wie lange noch, «Zeigen», «Umkehren»), darunter, was bereitsteht, mit einem Hauptknopf («Ziel wählen», «Bombardieren», «An die Front»). Kaufen als Kacheln mit Bild, Preis und vier Zahlen.

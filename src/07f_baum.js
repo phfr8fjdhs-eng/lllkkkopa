@@ -104,6 +104,7 @@
     let n = '';
     if (G.isModel(t.line)) n = models(g, h, l, i);
     return '<div class="bmBox bmInfo ' + c + '"><div class="bmPic">' + face(l, i, h, 96) + '</div><em>' + esc(l.name) + (l.steps.length > 1 ? ' · Stufe ' + t.lv + ' von ' + l.steps.length : '') + '</em><b class="bmBig">' + esc(t.name) + '</b><p>' + esc(t.what) + '</p>' + n +
+      (G.topOf(t.id) && c !== 'ok' ? '<div class="bmL"><span>Letzte Stufe</span><b>viel stärker als alles davor' + (function (o) { return o.length && !paid ? '. Kostet ' + (1 + G.WEGE.twice * o.length) + ' × so viel, weil du ' + o.map(function (k) { return k.name; }).join(' und ') + ' schon ganz ausgebaut hast' : '. Jede weitere Art kostet danach viel mehr'; })(g.kindsDone(h, t.id)) + '</b></div>' : '') +
       (l.buy ? '<div class="bmL"><span>Danach kaufen</span><b>' + esc(l.buy) + '</b></div>' : '') +
       (c === 'ok' || c === 'gone' ? '' : '<div class="bmL"><span>Kostet</span><b>' + (paid ? 'schon bezahlt' : fmt(cost) + ' Gold') + ', ' + secs + ' min</b></div>' + (t.tier > 2 && !paid ? '<div class="bmL"><span>Preis</span><b>sinkt mit jedem Land, das es hat</b></div>' : '')) +
       (t.needs.length && c === 'lock' ? '<div class="bmL"><span>Braucht</span><b>' + t.needs.map(function (k) { return esc(G.TECH_BY[k].name) + (g.has(h, k) ? ' ✓' : ''); }).join(', ') + '</b></div>' : '') + go + '</div>';

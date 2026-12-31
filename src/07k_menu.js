@@ -33,7 +33,9 @@
     if (a.canAttack) at2 += btn('attack', U.svg('sword', 18) + '<span><b>Angreifen</b><small>' + Math.round(U.ratio * 100) + ' % · ' + U.fmtT(h.troops * U.ratio) + '</small></span>', { cls: 'go' });
     if (a.boat) at2 += btn('boat', U.svg('boat', 18) + '<span><b>Boot</b><small>' + U.fmtT(h.troops * U.ratio) + '</small></span>', { cls: a.canAttack ? '' : 'go' });
     if (at2) s += '<div class="rmGo">' + at2 + '</div>';
-    else if (a.why && !(at.u && M.arms)) s += '<p class="rmNo">' + U.esc(a.why) + '</p>' + (a.locked ? '<div class="rmGo">' + btn('tech', 'Zur Forschung') + '</div>' : '');
+    if (q && g.oilSites(q) && g.warsOf(q).some(function (o) { return o !== h && o.type !== PT.BOT; }) && !g.atWar(h, q)) s += '<div class="rmGo">' + G.Handel.help(g, h, q, function (act, text, off) { return btn('we:' + act, text, { off: off, tip: 'Es kämpft um sein Öl. Hilfst du, liefert es dir Öl zum halben Preis' }); }) + '</div>';
+    if (at2) return s;
+    if (a.why && !(at.u && M.arms)) s += '<p class="rmNo">' + U.esc(a.why) + '</p>' + (a.locked ? '<div class="rmGo">' + btn('tech', 'Zur Forschung') + '</div>' : '');
     return s;
   }
   function html(g) {

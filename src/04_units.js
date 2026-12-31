@@ -417,7 +417,7 @@
   // What the next level of u costs (i more levels already planned). «Langes Spiel»: a radar level
   // has its own price (G.LANG.radarUp), not the flak's ladder, which grows with every flak level.
   Game.prototype.upCost = function (p, u, i) {
-    if (this.eco) return this.ecoCost(p, u.type, u.cls, i);
+    if (this.eco) return this.ecoCost(p, u.type, u.cls, i || 0);
     if (this.lang && u.type === UT.SAM && u.cls === 2) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round(G.LANG.radarUp * (this.has(p, 'radB') ? 0.6 : 1));
     if (this.lang && u.type === UT.SILO && u.cls === 1) return this.fieldPrice(p, i);
     const own = this.lang && u.type === UT.SILO ? this.classLv(p, UT.SILO, 1) : this.lang && u.type === UT.SAM ? this.classLv(p, UT.SAM, 2) : 0;

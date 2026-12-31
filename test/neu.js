@@ -5,11 +5,12 @@
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 // 03c_res.js and 03f_markt.js: the scenes of the mode «Markt» (version «Rohstoffe»)
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  369: (g) => g.deals.some((d) => d.good === 'oel' && d.b === g.human.id && d.px === G.OEL.cheap && d.sum > 0),
   368: (g, s) => { const o = g.nukes.filter((u) => u.active && u.owner === g.human && !u.leg); if (o.some((u) => u.type === UT.BOMBER) && o.some((u) => u.job === 'cap')) s.a = 1; if (g.human.units.some((u) => u.type === UT.WARSHIP && g.refitAsk(g.human, u))) s.r = 1; return !!(s.a && s.r); },
   367: (g, s) => { for (const u of g.nukes) { if (u.job === 'cap' && u.used) s.f = 1; if (u.dogE) s.d = 1; if (u.type === UT.STEALTH && u.owner === g.human) s.c = 1; } for (const u of g.human.units) if (u.type === UT.WARSHIP && !u.cls && u.leg === 'prey') s.s = 1; return !!(s.f && s.d && s.c && s.s); },
   366: (g, s) => { const f = g.lv.foes[0], v = f.units.find((u) => u.type === UT.FACTORY && u.x === 196); if (v && v.level === 5) s.b = 1; for (const x of g.fx) { if (x.streu) s.t = 1; if (x.k === 'boom' && x.t === UT.ATOM) s.a = !f.units.some((u) => u.x === 205 || u.x === 214); } return !!(s.b && s.t && s.a); },

@@ -42,7 +42,7 @@
     // chipUse[0] x x^chipUse[1] of them, at most chipUse[2] of its price; what lies in the store at the start, its room
     chip: 5e6, chipUse: [0.4, 0.6, 0.5], chipStart: 10, chipStore: 200,
     // the world price of each good stays between these (1 = usual): what is rare can become really dear
-    range: { oel: [0.6, 3], stahl: [0.6, 2.5], elek: [0.6, 4] },
+    range: { oel: [0.5, 5], stahl: [0.6, 2.5], elek: [0.6, 4] },
     buy: 1.25, sell: 0.8, deal: 1,   // world market: buying, selling; a contract, times the price of the good
     store: 40e6, storeMin: 5,     // room: store + so many minutes of what is made or used (the larger one): a big fleet has a big store
     storeInc: 3,                     // a person's store also grows by so many minutes of the income: what a carrier needs must fit in
@@ -50,7 +50,7 @@
     // ---------- running costs (gold value of oil a minute, share of the price) ----------
     // oil a minute (doku/welt.md, «Öl ist Unterhalt»): of the income (what the land itself needs), of the price of a ship
     // under way and in port, of a tank, of a plane that stands; for one flight; what lies in the store at the start
-    oilBase: 0.02, oilShip: 0.015, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.015, oilSortie: 1.5e6, oilStart: 5e6,
+    oilBase: 0.04, oilShip: 0.025, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.025, oilSortie: 2.5e6, oilStart: 15e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
     ship: [60e6, 160e6, 240e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
@@ -105,24 +105,27 @@
   Game.prototype.chips = function () { return !!this.eco && !(this.opts && this.opts.mat === false); };
   // which good a raw material of the countries' table (src/03c_res.js) stands for
   const RAW_GOOD = {
-    oel: 'oel', gas: 'oel', kohle: 'stahl', eisen: 'stahl', kupfer: 'stahl', gold: 'lux', edel: 'lux', lith: 'lux', selt: 'lux', uran: 'lux'
+    oel: 'oel', gas: 'stahl', kohle: 'stahl', eisen: 'stahl', kupfer: 'stahl', gold: 'lux', edel: 'lux', lith: 'lux', selt: 'lux', uran: 'lux'
   };
   const MADE = { oel: 'oel', stahl: 'eisen', lux: 'gold' }, REST = ['eisen', 'gold', 'eisen', 'eisen', 'gold'];
   // the area a raw material of the table becomes: what lies in no ground here (corn, fish, wood …) one of the three
+  // (31.12.2026: few places with oil, but large ones: gas counts as steel, and a country has at most one area of oil, two if it is
+  // huge)
   const areaOf = function (raw, h) { return RAW_GOOD[raw] ? MADE[RAW_GOOD[raw]] : REST[h % REST.length]; };
-  const GEN = ['oel', 'eisen', 'gold', 'eisen', 'gold', 'eisen', 'gold'];   // on maps without countries (30.12.2026: oil is rare, one in seven)
+  const GEN = ['oel', 'eisen', 'gold', 'eisen', 'gold', 'eisen', 'gold', 'eisen', 'eisen', 'gold'];   // on maps without countries (31.12.2026: oil is rare, one in ten)
   // ---------- the areas ----------
   const hash = function (i) { let h = Math.imul((i + 0x9E3779B9) | 0, 0x85EBCA6B); h ^= h >>> 15; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 13; return h >>> 0; };
   const siteR = function (map, rich) { return Math.round((26 + 10 * rich) * map.S); };
-  const put = function (map, t, raw, land, rich) {
+  const put = function (map, t, raw, land, rich, fix) {
     const L = map.sites; raw = areaOf(raw, hash(t));
+    if (raw === 'oel' && rich < 3 && !fix) rich = 3;
     L.push({ id: L.length, t: t, x: t % map.W, y: (t / map.W) | 0, raw: raw, good: RAW_GOOD[raw], rich: rich, r: siteR(map, rich), land: land });
   };
   // the areas of a scene: [x, y, raw, stars] each (src/03e_neu.js, def.sites)
-  G.fakeSites = function (map, list) { map.sites = []; for (const e of list || []) put(map, e[1] * map.W + e[0], e[2], '', e[3] || 2); };
+  G.fakeSites = function (map, list) { map.sites = []; for (const e of list || []) put(map, e[1] * map.W + e[0], e[2], '', e[3] || 2, true); };
   const crowd = function (map, x, y, good) {   // how near the next area is, 1: as near as allowed (the same good keeps further off)
     let m = 1e9;
-    for (const s of map.sites) { const d = Math.hypot(s.x - x, s.y - y) / ((s.good === good ? 150 : 80) * map.S); if (d < m) m = d; }
+    for (const s of map.sites) { const d = Math.hypot(s.x - x, s.y - y) / ((s.good === good ? (good === 'oel' ? 220 : 150) : 80) * map.S); if (d < m) m = d; }
     return m;
   };
   // On the Earth: every country gets its raw materials (one to eight areas by size), def and cells as in
@@ -155,7 +158,8 @@
         const e = def.list[c - 1], raws = G.COUNTRY_GOODS(e[0], e[1]), list = [];
         for (let j = 0; j < SL; j++) if (at[c * SL + j] >= 0) list.push(at[c * SL + j]);
         const share = area[c] / all, num = within(Math.round(Math.sqrt(share * 900)), 1, 9);
-        for (let i = 0; i < num; i++) spot(list, areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? REST[(c + i) % REST.length] : raws[i % raws.length], hash(c * 13 + i)), e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
+        let wells = share > 0.03 ? 2 : 1;
+        for (let i = 0; i < num; i++) spot(list, (function (raw) { if (raw !== 'oel') return raw; return wells-- > 0 ? raw : 'eisen'; })(areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? REST[(c + i) % REST.length] : raws[i % raws.length], hash(c * 13 + i))), e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
       }
       return;
     }
@@ -260,7 +264,7 @@
   };
   // gold a tick by itself: a basic amount and the cities
   Game.prototype.baseRate = function (p) { return p.type === PT.BOT ? 50 * W_.unit : W_.base / 600; };
-  Game.prototype.ecoRate = function (p) { return this.baseRate(p) + (p.type === PT.BOT ? 0 : Math.max(0, p.cityLv - (p.cityIdle | 0)) * W_.city / 600 * this.ecoMul(p)); };
+  Game.prototype.ecoRate = function (p) { return this.baseRate(p) + (p.type === PT.BOT ? 0 : Math.max(0, p.cityLv - (p.cityIdle | 0) + (p.cityUp || 0)) * W_.city / 600 * this.ecoMul(p) * (this.dry(p) ? G.OEL.dry : 1)); };
   // room for troops: land counts little, cities and food a lot
   Game.prototype.ecoMax = function (p, tiles, lv) {
     const L = G.LANG, more = this.roomMul(p);
@@ -294,12 +298,13 @@
   Game.prototype.ecoSecond = function () {
     const T = this.ticks, ps = this.players, per = 1 / 60, lvs = this.siteLv;
     for (let i = 0; i < this.map.sites.length; i++) lvs[i] = 0;
-    for (const p of ps) if (p && p.alive) { p.cityIdle = 0; const f = flow(p); for (const k of STOCK) { f[k] *= 0.99; f['u' + k] *= 0.99; } }
+    for (const p of ps) if (p && p.alive) { p.cityIdle = 0; p.cityUp = 0; p.nB = 0; const f = flow(p); for (const k of STOCK) { f[k] *= 0.99; f['u' + k] *= 0.99; } }
     for (const u of this.structAt.values()) {
-      if (u.type === UT.CITY && u.still > T) u.owner.cityIdle += u.level;
+      if (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT) u.owner.nB++;
+      if (u.type === UT.CITY) { if (u.still > T) u.owner.cityIdle += u.level; else u.owner.cityUp += G.bigLv(u.level) - u.level; }
       if (!u.active || !u.built || u.type === UT.CITY || u.type === UT.SAM || u.type === UT.DEFENSE) continue;
       if (u.type === UT.SILO && u.cls !== 1) continue;
-      const p = u.owner, mul = per * (p.type === PT.BOT ? 0.3 : 1);
+      const p = u.owner, mul = per * (p.type === PT.BOT ? 0.3 : 1) * (this.dry(p) ? G.OEL.dry : 1), big = G.bigLv(u.level);
       if (u.still > T) { u.acc = 0; continue; }
       if (u.type === UT.FACTORY) {
         if (u.site === undefined) { const s = G.siteAt(this.map, u.x, u.y); u.site = s ? s.id : -1; }
@@ -318,12 +323,12 @@
           const s = this.map.sites[u.site], room = Math.max(0, s.rich * W_.siteLv - lvs[u.site]), full = Math.min(v, room);
           lvs[u.site] += v; v = (full + (v - full) / 2) * (W_.siteMul + W_.siteRich * (s.rich - 1));
         }
-        v *= W_.fab * mul * fm * this.siteMul(p) * (u.site >= 0 ? this.goodMul(p, this.map.sites[u.site].good) : 1);
+        v *= big / u.level * W_.fab * mul * fm * this.siteMul(p) * (u.site >= 0 ? this.goodMul(p, this.map.sites[u.site].good) : 1);
         u.acc = Math.min((u.acc || 0) + v, v * 300);
         u.make = v * 60;                                    // gold value a minute, shown on the page
         if (!this.railTargets(u).length) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, u.site >= 0 ? this.map.sites[u.site].good : '', n, u); }
-      } else if (u.type === UT.PORT) { const v = u.level * W_.port * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
-      else { const v = u.level * W_.field * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
+      } else if (u.type === UT.PORT) { const v = big * W_.port * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
+      else { const v = big * W_.field * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
     }
     this.ecoDeals();
     for (const p of ps) {
@@ -379,7 +384,7 @@
     for (const k of STOCK) {
       if (k === 'elek' && !this.chips()) continue;
       this.mkD[k] += towns * W_.civil[k] * (k === 'elek' ? Math.sqrt(all) : all);
-      const goal = within(Math.sqrt((this.mkD[k] + 5e5 * W_.unit) / (this.mkS[k] + 5e5 * W_.unit)), W_.range[k][0], W_.range[k][1]);
+      const goal = within(Math.sqrt((this.mkD[k] + 5e5 * W_.unit) / (this.mkS[k] + 5e5 * W_.unit)) * (this.mkE && this.mkE.k === k ? this.mkE.f : 1), W_.range[k][0], W_.range[k][1]);
       this.mkP[k] = Math.round((this.mkP[k] + (goal - this.mkP[k]) * 0.08) * 1000) / 1000;
       this.mkD[k] *= 0.9; this.mkS[k] *= 0.9;
       if (this.ticks % 200 === 56) { const h = this.mkH[k]; h.push(this.mkP[k]); if (h.length > 90) h.shift(); }
@@ -547,13 +552,13 @@
   // a building's gold a minute, as the page shows it before it is built and for every level
   Game.prototype.ecoGuess = function (p, type, cls, tile, lv, u) {
     const x = tile % this.W, y = (tile / this.W) | 0, m = this.ecoMul(p);
-    if (type === UT.CITY) return W_.city * lv * m / 60;
+    if (type === UT.CITY) return W_.city * G.bigLv(lv) * m / 60;
     if (type === UT.FACTORY) {
       const job = u ? this.prodOf(u) : 'raw', s = job === 'raw' ? G.siteAt(this.map, x, y) : null, m = this.fabMul(p) * this.railMul(p) * (s ? this.siteMul(p) * this.goodMul(p, s.good) : 1), rail = u ? this.railTargets(u).length : this.railGuess(p, type, tile).stations;
       if (job !== 'raw') return this.prodNet(p, job, lv, u.opt, u.lk) * (rail ? 1 : W_.noRail) / 60;
       let v = lv;
       if (s) { const room = Math.max(0, s.rich * W_.siteLv - ((this.siteLv[s.id] | 0) - (u ? u.level : 0))), full = Math.min(lv, room); v = (full + (lv - full) / 2) * (W_.siteMul + W_.siteRich * (s.rich - 1)); if (s.good === 'lux') v *= W_.lux; }
-      return v * W_.fab * m * (rail ? 1 : W_.noRail) / 60;
+      return v * G.bigLv(lv) / lv * W_.fab * m * (rail ? 1 : W_.noRail) / 60;
     }
     if (type === UT.PORT || (type === UT.SILO && cls === 1)) {
       const port = type === UT.PORT, reach = (port ? (this.hafen ? this.portRange(lv, this.shipTop(lv)) : 1e9) : G.LANG.cargoR) * this.S * (this.reach || 1), wc = this.map.wcomp, comp = port && u ? wc[u.water] : -1;
@@ -564,7 +569,7 @@
         if (d > reach || (!port && d < 20 * this.S)) continue;
         sum += G.farMul((Math.abs(v.x - x) + Math.abs(v.y - y)) / this.S); n++;
       }
-      return n ? lv * (port ? W_.port : W_.field) * this.seaMul(p) * sum / n / 60 : 0;
+      return n ? G.bigLv(lv) * (port ? W_.port : W_.field) * this.seaMul(p) * sum / n / 60 : 0;
     }
     return 0;
   };

@@ -98,11 +98,30 @@
     return '<div class="hdR"><div class="t">' + pic(k, 18) + G.GOOD[k].name + '<em class="' + (no ? 'no' : yes ? 'yes' : '') + '">' + (no ? 'fehlt dir' : yes ? 'hast du übrig' : 'reicht') + '</em></div><div class="v">' + N(k, have) + '<small class="' + (net < 0 ? 'neg' : 'pos') + '">' + (net < 0 ? '−' : '+') + N(k, Math.abs(net)) + '/min</small></div><div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div><div class="p">Weltpreis <b class="' + (P > 1.1 ? 'neg' : P < 0.9 ? 'pos' : '') + '">' + Math.round(100 * P) + ' %</b> · Platz für ' + N(k, cap) + '</div>' + (now ? '<div class="wbtns">' +
       btn('mkt:' + k + ':0.1', 'Kaufen <small>' + fmt(rich ? 0 : c) + '</small>', cap - have < cap * 0.01 || (!rich && h.gold < c * 0.2), 'Sofort vom Weltmarkt: ein Zehntel des Lagers') + btn('mkt:' + k + ':-0.5', 'Verkaufen <small>+' + fmt(v) + '</small>', have < cap * 0.01, 'Sofort auf dem Weltmarkt') + '</div>' : '') + '</div>';
   }
+  // the world: what moves the prices, and the wars over oil one can take part in with gold (src/04q_oel.js)
+  function world(g, h) {
+    const e = g.mkE, l = g.oilWars().filter(function (w) { return w[0] !== h && w[1] !== h; }).slice(0, 4), T = g.ticks; let s = '';
+    if (e) s += '<div class="kwTip"><b>Weltmarkt:</b> ' + esc(e.text) + ', noch ' + Math.max(1, Math.round((e.until - T) / 600)) + ' min.</div>';
+    if (!l.length) return s;
+    s += '<h3>Kriege um Öl</h3><p class="notes">Hilf einer Seite mit Gold. Ist es genug, liefert sie dir ihr Öl zum halben Preis.</p>';
+    for (const w of l) {
+      const x = (g.pxw || []).find(function (o) { return (o.a === w[0].id && o.b === w[1].id) || (o.a === w[1].id && o.b === w[0].id); });
+      s += '<div class="hdQ"><i style="background:' + w[0].css + '"></i><span><b class="hdN">' + esc(w[0].name) + ' gegen ' + esc(w[1].name) + '</b><small>' + (x ? esc(g.players[x.x].name) + ' hilft ' + esc(g.players[x.a].name) + ', ' + esc(g.players[x.y].name) + ' hilft ' + esc(g.players[x.b].name) : 'Noch mischt sich niemand ein') + '</small></span>' +
+        w.filter(function (q) { return g.oilSites(q) > 0; }).map(function (q) { return D.help(g, h, q, btn); }).join('').replace(/^(.*)$/, '<span class="wbtns">$1</span>') + '</div>';
+    }
+    return s;
+  }
+  // help for q, which has oil and is at war: the button that pays what is missing
+  D.help = function (g, h, q, b) {
+    const no = g.sendWhy(h, q) || g.dealHard(h, q, 'oel', false), miss = Math.max(1, Math.ceil(g.helpNeed(q) * 1.02 - (q.helpG && q.helpG[h.id] || 0))), r = Math.min(1, miss / Math.max(1, h.gold));
+    return b('send:' + q.id + ':gold:' + r.toFixed(5), 'Hilf ' + esc(q.name) + ' <small>' + (no ? esc(no) : fmt(miss)) + '</small>', !!no || h.gold < miss, no);
+  };
   D.page = function (g, h) {
     css();
     let s = '<div class="hdTabs two">' + [['deal', 'Handeln'], ['land', 'Länder: schicken, Druck machen']].map(function (t) { return '<button type="button" data-act="we:view:' + t[0] + '" aria-pressed="' + (view === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' + inbox(g, h, false);
     if (h.sanK > 0.02) s += '<div class="kwTip">Sanktionen: ' + Math.round(100 * h.sanK) + ' % der Weltwirtschaft handeln nicht mit dir. Du kaufst ' + Math.round(100 * G.HANDEL.sank.buy * h.sanK) + ' % teurer ein. Frieden, Geschenke und Verbündete helfen.</div>';
     if (view === 'land') return s + land(g, h);
+    s += world(g, h);
     s += '<h3>Deine Rohstoffe</h3><div class="hdRes">' + STOCK.map(function (k) { return stock(g, h, k, true); }).join('') +
       '<div class="hdR"><div class="t">' + G.ui.svg('gold', 18) + 'Gold</div><div class="v">' + fmt(h.gold) + '<small class="pos">+' + fmt((h.income || 0) * 60) + '/min</small></div><div class="p">Damit zahlst du alles. Handel übers Meer bringt am meisten: ' + (h.cnt[UT.PORT] ? h.cnt[UT.PORT] + ' Hafenstufen' : 'dir fehlt ein Hafen') + '.</div></div></div>';
     s += running(g, h, false) + '<h3>Neue Anfrage</h3><div class="hdAsk">' + [[0, 'Kaufen'], [1, 'Verkaufen']].map(function (e) { return btn('sellm:' + e[0], e[1]).replace('<button', '<button aria-pressed="' + (sell === !!e[0]) + '"'); }).join('') + '<span style="width:10px"></span>' +

@@ -386,4 +386,14 @@
       if (best) { if (best.type === PT.HUMAN) this.askT = g.ticks + 3000; g.makeDeal(p, best, k, false); return; }
     }
   };
+
+  // ---------- nations want oil ----------
+  // of the neighbours it could go to war with, one that has oil, if it burns more than it makes
+  const oil0 = A.choose;
+  A.choose = function (list) {
+    const g = this.g, p = this.p, q = oil0.call(this, list);
+    if (!g.eco || !q || q.type === PT.BOT || g.atWar(p, q) || !p.fl || p.fl.oel >= g.oilNeed(p).all) return q;
+    let best = q, bn = g.oilSites(q); for (const o of list) if (o.type !== PT.BOT && o !== q && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && o.troops < p.troops * 1.3) { const n = g.oilSites(o); if (n > bn) { bn = n; best = o; } }
+    return best;
+  };
 })(globalThis.G = globalThis.G || {});

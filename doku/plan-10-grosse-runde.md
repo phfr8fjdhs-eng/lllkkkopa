@@ -11,6 +11,7 @@ Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw
 | Paket 3: Luftabwehr und Bomben (Szenen 365, 366) | **fertig.** `src/04m_luft.js` neu geschrieben, `src/04n_bomben.js` neu |
 | Paket 4: Jets, Schiffe, U-Boote (Szene 367) | **fertig.** `src/04o_flotte.js`, Test `test/flotte.js` |
 | Paket 5: Fenster (Szene 368) | **fertig.** `src/07l_hangar.js` |
+| Paket 6: Geld und Öl | fertig (31.12.2026): weniger und grössere Ölgebiete, mehr Verbrauch, Weltmarkt mit Ereignissen, Stellvertreterkriege, Neubau teurer als Ausbau, letzte Stufen (`src/04p_wege.js`, `src/04q_oel.js`, `test/oel.js`). Die Zahlen sind noch nicht in ganzen Partien geprüft, das kommt am Schluss |
 | Pakete 6 und 7 | nichts gebaut, nur entworfen |
 
 Nach dem Mergen noch nie gelaufen: `schnell.js`, `fuzz.js`, `schalter.js`, `worker.js`, `pixgleich.js`, ganze Partien. Schon vorher offen: `staerker.js` «Haubitzen helfen gegen Gräben» fällt durch. In `CLAUDE.md` fehlt `casOver` (A-10), in `aenderungen.md` und `welt.md` fehlen die Einträge zu Warthogs und Öl-Unterhalt (Text von main übernommen).

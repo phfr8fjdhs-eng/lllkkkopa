@@ -332,3 +332,12 @@ Siehe `aenderungen.md` (Eintrag vom 26.12.2026), mit `node --max-old-space-size=
 - **Versorgung** (`supplyTick`): Der Vorrat reicht 60 Sekunden, danach zählt der nächste eigene Versorger: Gleis (1), Stadt (0,9), Hafen (0,7), Fabrik (0,5), voll bis 45 Felder (mal Massstab der Karte), dann weniger. Ganz ohne: 25 % mehr Verluste, 30 % langsamer. Eroberte Gebäude helfen erst nach 60 Sekunden. Ab 2,5:1 zählt sie weniger, ab 4:1 gar nicht. Inseln und Exklaven werden nicht geschwächt.
 - **Versorgung treffen:** Wer Gleis, Stadt oder Fabrik hinter dem Angriff trifft, schwächt ihn 40 Sekunden lang. Die Linie auf der Karte zeigt, woran er hängt.
 - **Städte** halten etwas weniger als vorher (`tLoss`, `tTime` in `G.FRONT`).
+
+## Öl und Weltmarkt (31.12.2026)
+Zahlen in `G.OEL` (`src/04q_oel.js`). Öl gibt es an wenigen Orten, dafür viel davon. Wer keines mehr hat, dessen Schiffe und Flugzeuge stehen still und dessen Gebäude bringen 30 % weniger.
+- **Ereignisse** (`game.mkE`): ab dem Alter 8 der Weltwirtschaft, frühestens alle 6 Minuten, sie wirken 4 Minuten auf den Preis von Öl oder Stahl.
+- **Stellvertreterkriege** (`game.pxw`): höchstens drei auf einmal, jede Minute schickt jeder Helfer 8 % seines Einkommens einer Minute.
+- **Hilfe des Spielers:** Gold im Wert von 1,2 Minuten Einkommen des Landes, dann liefert es sein Öl zum halben Weltpreis. Es braucht eine Verbindung (Grenze, Hafen, Bahn oder Flugplatz).
+
+## Was man ganz ausbaut (31.12.2026)
+Zahlen in `G.WEGE` (`src/04p_wege.js`). Die letzte Stufe jeder Art ist viel stärker (Schiffe: 60 % mehr Rumpf und Schaden; Jets: fast doppelt so gut im Luftkampf; Bomber: 6 Stufen mehr pro Treffer). Hat man schon eine Art fertig, kostet die letzte Stufe jeder weiteren das Dreifache, dann das Fünffache.
