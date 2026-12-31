@@ -103,15 +103,22 @@
     const lines = [], isR = function (t) { return pk[t] & 48 && pk[t] & 1; };
     if (m.hasFeat) {
       const NEAR = []; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (x || y) NEAR.push([x, y]); NEAR.sort(function (a, b) { return a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]; });   // (how near water has to be for a river's end to run into it)
+      // where a river is two fields wide its fields make small rings: worn down to one field first, its middle
+      const raw = []; for (let t = 0; t < N; t++) if (isR(t)) raw.push(t);
+      const thinR = new Set(raw), AR = [1, 1 - W, -W, -W - 1, -1, W - 1, W, W + 1];   // (round a field, from the right against the clock)
+      for (let go = true, pass = 0; go && pass < 12; pass++) { go = false;
+        for (const side of [6, 2, 0, 4]) { const cut = []; for (const t of thinR) { const x = t % W; if (x && x < W - 1 && t >= W && t < N - W && !thinR.has(t + AR[side])) cut.push(t); }
+          for (const t of cut) { const b = AR.map(function (d) { return thinR.has(t + d); }); let c = 0, n = 0; for (let k = 0; k < 8; k++) if (b[k]) n++; for (let k = 0; k < 8; k += 2) if (!b[k] && (b[k + 1] || b[(k + 2) % 8])) c++; if (n > 1 && c === 1) { thinR.delete(t); go = true; } } } }
+      const isT = function (t) { return thinR.has(t); };
       const seen = new Map(), nb = function (t) {   // neighbours in the chain: straight ones, a diagonal one only without a straight one between
-        const x = t % W, y = (t - x) / W, o = [], L = x > 0 && isR(t - 1), Q = x < W - 1 && isR(t + 1), U = y > 0 && isR(t - W), V = y < H - 1 && isR(t + W);
+        const x = t % W, y = (t - x) / W, o = [], L = x > 0 && isT(t - 1), Q = x < W - 1 && isT(t + 1), U = y > 0 && isT(t - W), V = y < H - 1 && isT(t + W);
         if (L) o.push(t - 1); if (Q) o.push(t + 1); if (U) o.push(t - W); if (V) o.push(t + W);
-        if (x && y && !L && !U && isR(t - W - 1)) o.push(t - W - 1); if (x < W - 1 && y && !Q && !U && isR(t - W + 1)) o.push(t - W + 1);
-        if (x && y < H - 1 && !L && !V && isR(t + W - 1)) o.push(t + W - 1); if (x < W - 1 && y < H - 1 && !Q && !V && isR(t + W + 1)) o.push(t + W + 1);
+        if (x && y && !L && !U && isT(t - W - 1)) o.push(t - W - 1); if (x < W - 1 && y && !Q && !U && isT(t - W + 1)) o.push(t - W + 1);
+        if (x && y < H - 1 && !L && !V && isT(t + W - 1)) o.push(t + W - 1); if (x < W - 1 && y < H - 1 && !Q && !V && isT(t + W + 1)) o.push(t + W + 1);
         return o;
       };
       const used = new Set(), ek = function (a, b) { return a < b ? a * 8 + (b - a === 1 ? 0 : b - a - W + 2) : b * 8 + (a - b === 1 ? 0 : a - b - W + 2); }, all = [];
-      for (let t = 0; t < N; t++) if (isR(t)) { all.push(t); seen.set(t, nb(t)); }
+      for (const t of raw) if (isT(t)) { all.push(t); seen.set(t, nb(t)); }
       const walk = function (a, b) {
         const l = [a]; let p = a, c1 = b; used.add(ek(a, b));
         for (;;) { l.push(c1); const o = seen.get(c1); if (o.length !== 2) break; const nx1 = o[0] === p ? o[1] : o[0]; if (used.has(ek(c1, nx1))) break; used.add(ek(c1, nx1)); p = c1; c1 = nx1; }
@@ -119,18 +126,29 @@
       };
       for (const t of all) { const o = seen.get(t); if (o.length !== 2) for (const b of o) if (!used.has(ek(t, b))) walk(t, b); }
       for (const t of all) for (const b of seen.get(t)) if (!used.has(ek(t, b))) walk(t, b);
+      // chains that meet run on into the one straight ahead: one bend instead of two ends
+      const fwd = function (l, e) { const a = e ? l[l.length - 1] : l[0], b = e ? l[Math.max(0, l.length - 6)] : l[Math.min(l.length - 1, 5)], x = b % W - a % W, y = Math.floor(b / W) - Math.floor(a / W), g = Math.sqrt(x * x + y * y) || 1; return [x / g, y / g]; }, big = function (l) { return l.filter(function (t) { return pk[t] & 32; }).length * 2 > l.length; };
+      for (const t of all) {
+        if (seen.get(t).length < 3) continue;
+        for (;;) {
+          const E = []; for (const l of lines) if (l[0] !== l[l.length - 1]) { if (l[0] === t) E.push([l, 0]); else if (l[l.length - 1] === t) E.push([l, 1]); }
+          let best = null, bd = -0.25; for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const a = fwd(E[i][0], E[i][1]), b = fwd(E[j][0], E[j][1]), d = a[0] * b[0] + a[1] * b[1] + (big(E[i][0]) !== big(E[j][0]) ? 0.6 : 0) - 0.02 * Math.min(20, E[i][0].length, E[j][0].length); if (d < bd) { bd = d; best = [E[i], E[j]]; } }
+          if (!best) break; const a = best[0][0], b = best[1][0]; if (!best[0][1]) a.reverse(); if (best[1][1]) b.reverse(); for (let k = 1; k < b.length; k++) a.push(b[k]); lines.splice(lines.indexOf(b), 1);
+        }
+      }
+      for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i], a = seen.get(l[0]).length, b = seen.get(l[l.length - 1]).length; if (l.length < 4 && (a > 1) !== (b > 1)) lines.splice(i, 1); }   // (a spur of a field or two is only the river's width)
       const mouths = [];
       for (let i = 0; i < lines.length; i++) {
         const l = lines[i], P = [], great = l.filter(function (t) { return pk[t] & 32; }).length * 2 > l.length;
         for (const t of l) P.push([t % W + 0.5, Math.floor(t / W) + 0.5]);
         // an end beside water runs out into it
         for (const e of [0, 1]) { const t = e ? l[l.length - 1] : l[0]; if (seen.get(t).length > 1) continue; const x = t % W, y = (t - x) / W; for (const [dx, dy] of NEAR) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H || land(Y * W + X)) continue; const u = 1 / Math.sqrt(dx * dx + dy * dy), a = [x + 0.5 + dx * (1 - 0.2 * u), y + 0.5 + dy * (1 - 0.2 * u)], b = [x + 0.5 + dx * (1 + 0.7 * u), y + 0.5 + dy * (1 + 0.7 * u)]; b[2] = 1; mouths.push(t); if (e) P.push(a, b); else P.unshift(b, a); break; } }
-        for (let k = 0; k < 3; k++) for (let j = 1, p = P[0]; j < P.length - 1; j++) { const o = P[j], u = P[j + 1], v = [(p[0] + 2 * o[0] + u[0]) / 4, (p[1] + 2 * o[1] + u[1]) / 4]; p = o; P[j] = v; }
+        for (let k = 0; k < 6; k++) for (let j = 1, p = P[0]; j < P.length - 1; j++) { const o = P[j], u = P[j + 1], v = [(p[0] + 2 * o[0] + u[0]) / 4, (p[1] + 2 * o[1] + u[1]) / 4]; p = o; P[j] = v; }
         const tip = [0, 1].map(function (e) { const t = e ? l[l.length - 1] : l[0], o = seen.get(t); return o.length > 1 ? (!great && o.some(function (b) { return pk[b] & 32; }) ? 1.7 : 1) : P[e ? P.length - 1 : 0][2] ? 1.5 : 0.12; });
         lines[i] = { p: P, g: great, tip: tip };
       }
       // a river two fields wide ends in a little ring instead of an end: where it touches water and nothing runs out yet, it does
-      const thin = function (t) { let n = 0; for (const [dx, dy] of NEAR) if (dx * dx + dy * dy < 9 && isR(t + dy * W + dx)) n++; return n; }, wetAt = all.filter(function (t) { return t > W && t < N - W && !(land(t - 1) && land(t + 1) && land(t - W) && land(t + W) && land(t - W - 1) && land(t - W + 1) && land(t + W - 1) && land(t + W + 1)); }).map(function (t) { return [t, thin(t)]; }).sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; });
+      const thin = function (t) { let n = 0; for (const [dx, dy] of NEAR) if (dx * dx + dy * dy < 9 && isR(t + dy * W + dx)) n++; return n; }, wetAt = raw.filter(function (t) { return t > W && t < N - W && !(land(t - 1) && land(t + 1) && land(t - W) && land(t + W) && land(t - W - 1) && land(t - W + 1) && land(t + W - 1) && land(t + W + 1)); }).map(function (t) { return [t, thin(t)]; }).sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; });
       const near = new Map(); for (const l of lines) for (const q of l.p) { const k = Math.floor(q[1]) * W + Math.floor(q[0]), o = near.get(k); if (o) o.push(q); else near.set(k, [q]); }   // the drawn lines' points by field
       for (const [t] of wetAt) {   // (the tip first)
         const x = t % W, y = (t - x) / W; if (!x || !y || x === W - 1 || y === H - 1 || mouths.some(function (q) { return Math.abs(q % W - x) < 7 && Math.abs(Math.floor(q / W) - y) < 7; })) continue;
@@ -190,7 +208,7 @@ float zA;
 vec4 mat(int l, vec2 A, float per, out vec2 nn) {
   float e = max(0.0, log2(uTx / per / zA) * 0.5 - 0.35), i = floor(e), t = smoothstep(0.25, 0.75, e - i), lod = log2(uTx / per / zA);
   vec2 u0 = R(i * 1.3) * A / (per * exp2(2.0 * i)) + i * 0.37, u1 = R(i * 1.3 + 1.3) * A / (per * exp2(2.0 * i + 2.0)) + i * 0.37 + 0.37;
-  float soft = l == 1 || l == 2 ? 2.4 : 0.0, l0 = lod - 2.0 * i + soft * min(i, 1.3);   // (stones and tufts of a larger octave would be giants: blurred)
+  float soft = l == 1 || l == 2 ? 2.4 : l == 0 ? 1.3 * smoothstep(1.2, 0.35, zA) : 0.0, l0 = lod - 2.0 * i + soft * min(i, 1.3);   // (stones and tufts of a larger octave would be giants: blurred)
   vec4 a; vec2 n;
   if (l < 3 && uOct > 1) {   // meadow, steppe, sand: pieces from two places of the picture, so that nothing repeats
     float v = textureLod(uNo, A / (per * exp2(2.0 * i) * 5.3), 0.0).b * 9.0, k = floor(v), q = fract(v); vec2 oa = sin(vec2(3.0, 7.0) * k) * 7.3, ob = sin(vec2(3.0, 7.0) * (k + 1.0)) * 7.3; vec4 a1 = textureLod(uMat, vec3(u0 + oa, l), l0), a2 = textureLod(uMat, vec3(u0 + ob, l), l0); q = smoothstep(0.25, 0.75, q + 0.5 * (a2.a - a1.a));
@@ -211,7 +229,8 @@ vec4 parcels(vec2 A, out float row, out vec2 id) {
 void main() {
   vec2 px = gl_FragCoord.xy, f = uO + px / uZ, A = f * uK; zA = uZ / uK;
   vec4 mk = texture(uMask, px * uMk.xy + uMk.zw), n1 = texture(uNo, A / 61.0), n2 = texture(uNo, A / 337.0 + 0.31), n3 = texture(uNo, f / 173.0 + 0.7);
-  vec2 cs = coast(f, n1, n2); float d = cs.x, dA = d * uK, aa = 0.75 / uZ, land = smoothstep(-aa, aa, d);
+  vec2 cs = coast(f, n1, n2); float d = cs.x, dA = d * uK, aa = 0.75 / uZ, land = smoothstep(-aa, aa, d), basin = 0.0;
+  if (mk.b > 0.99) { float e = (mk.r - 0.583) / 0.35 + (n1.r - 0.5) * 0.7 + (n2.r - 0.5) * 0.5, h = max(1.3 - abs(e + d), 0.0) / 1.3; e = max(e, -d) + h * h * 0.325; basin = smoothstep(-aa, aa, e); mk.r = 0.0; }   // (a harbour's basin runs into the coast in a bend)
   vec2 fw = f + ((n1.gb - 0.5) * 9.0 + (n2.gb - 0.5) * 22.0) / uK;   // (edges between kinds of land run unevenly)
   vec4 t1 = at(uT1, fw), t2 = at(uT2, fw), t3 = at(uT3, f);
   float te = t2.g * 80.0 - 40.0 + (n2.r - 0.5) * 3.0, el = t2.b * t2.b * 8850.0, ro = t2.a, yard = smoothstep(0.30, 0.72, mk.g + ((n1.r - 0.5) * 0.9 + (n2.g - 0.5) * 0.5) * mk.g * (1.0 - mk.g) * 3.0);
@@ -232,7 +251,7 @@ void main() {
   // fields
   float row; vec2 pid; vec4 pc = vec4(0.0); float farm = 0.0, pfade = smoothstep(0.1, 0.35, zA);
   if (t1.b > 0.04) { pc = parcels(A, row, pid); farm = mix(smoothstep(0.25, 0.7, t1.b), smoothstep(0.0, 0.12, t1.b * 1.15 - h1(pid + 0.5) * 0.85), pfade) * (1.0 - wood) * (1.0 - yard) * smoothstep(3.0, 7.0, dA) * smoothstep(0.12, 0.05, slope) * (1.0 - 0.95 * smoothstep(0.02, 0.2, mk.r)); }
-  float shore = smoothstep(3.2 + n1.g * 5.0 + n2.g * 5.0, 0.8, dA) * (1.0 - cold * 0.7) * (1.0 - 0.8 * smoothstep(0.1, 0.3, ro)), bed = max(1.0 - land, mk.b > 0.99 ? smoothstep(0.54, 0.60, mk.r) : 0.0);
+  float shore = smoothstep(3.2 + n1.g * 5.0 + n2.g * 5.0, 0.8, dA) * (1.0 - cold * 0.7) * (1.0 - 0.8 * smoothstep(0.1, 0.3, ro)), bed = max(1.0 - land, basin);
   float left = 1.0;
   #define PUT(i, v) { float v_ = left * clamp(v, 0.0, 1.0); w[i] += v_; left -= v_; }
   PUT(2, max(shore, bed)); PUT(7, snow); PUT(5, rock); PUT(6, scree); PUT(4, wood * (1.0 - uTree)); PUT(3, farm * 0.45 + wood * uTree * 0.5); PUT(2, sandy); PUT(6, cold * 0.35 * n1.a); PUT(1, dry * (1.0 - farm * 0.6) * (1.0 - yard * 0.35) + yard * 0.12); PUT(0, 1.0);
@@ -248,7 +267,7 @@ void main() {
     if (i == 5) q *= mix(vec3(1.04, 1.0, 0.95), vec3(1.25, 0.98, 0.75), sandy);
     if (i == 7) q *= mix(vec3(0.70, 0.76, 0.84), vec3(0.90, 0.91, 0.92), bh * 0.5 + n2.r * 0.5);
     if (i == 6) q *= mix(vec3(1.1, 1.04, 0.94), vec3(1.6, 1.25, 0.9), sandy);
-    c += q * v; nn += nr[i] * v * (i == 7 ? 0.5 : i == 2 ? 0.75 : i == 4 ? 1.5 : 1.0); ws += v; }
+    c += q * v; nn += nr[i] * v * (i < 2 ? mix(0.38, 1.0, smoothstep(0.35, 1.2, zA)) : i == 7 ? 0.5 : i == 2 ? 0.75 : i == 4 ? 1.5 : 1.0); ws += v; }
   c /= ws; nn /= ws;
   if (farm > 0.01) {
     vec3 pq = pc.rgb * pc.rgb; float rows = sin(row * 6.2832 / 0.62) * smoothstep(2.5, 7.0, zA) + sin(row * 6.2832 / 3.1) * 0.35 * smoothstep(0.7, 2.0, zA); float lum = dot(c, vec3(0.3, 0.55, 0.15)) / 0.13;
@@ -269,7 +288,6 @@ void main() {
   // the sky's light, stronger where a slope looks up to it; in the shadow of a mountain the light that comes back from the ground before it
   float sky = 0.82 + 0.45 * dot(N, normalize(vec3(-0.5, -0.6, 0.9))) - 0.2, back = max(0.0, dot(N, normalize(vec3(0.75, 0.6, 0.55)))) * (1.0 - schatten);
   c *= vec3(0.30, 0.355, 0.43) * hol * sky + vec3(0.74, 0.68, 0.59) * li * schatten + vec3(0.42, 0.38, 0.33) * back * (0.55 + 0.9 * bh);
-  if (mk.b > 0.99) mk.r += ((n1.r - 0.5) * 0.10 + (n2.r - 0.5) * 0.08) * smoothstep(0.9, 0.6, mk.r);   // (mk.r: a shore a little uneven)
   float river = smoothstep(0.583 - mk.a, 0.583 + mk.a, mk.r) * land;
   o = vec4(sqrt(max(c, 0.0)), max(bed, river));
 }`;
@@ -278,9 +296,9 @@ void main() {
     'uniform vec2 uO, uSz; uniform float uZ, uK, uMin; out vec3 v; flat out vec2 dir;\n' +
     'void main() { float w = max(aW / uK, (aG > 0.5 ? 0.62 : 0.4) * uMin / uZ); vec2 p = (aP + aS * w * 2.4 - uO) * uZ / uSz; v = vec3(aE, min(1.0, aW / uK / w + (aG > 0.5 ? 0.5 : 0.12)), w * 2.4 * uZ); dir = vec2(aS.y, -aS.x) * aE; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }';
   const FS_STRIP = HEAD + 'in vec3 v; flat in vec2 dir; out vec4 o;\nvoid main() { float r = 1.0 - abs(v.x); o = vec4(r * v.y, 0.0, fract(atan(dir.y, dir.x) / 6.2832) * 0.98, clamp(0.9 / v.z, 0.01, 0.3) * step(0.1, r)); }';
-  const VS_YARD = HEAD + 'layout(location = 0) in vec4 aQ; layout(location = 1) in vec2 aX; uniform vec2 uO, uSz; uniform float uZ; out vec2 v; out float r;\n' +   // aQ: a line from xy to zw (fields); aX: half width, soft rim (fields)
-    'void main() { vec2 c = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)), d = aQ.zw - aQ.xy; float l = length(d), R = aX.x + aX.y; vec2 e = l > 0.0 ? d / l : vec2(1.0, 0.0), q = vec2(mix(-R, l + R, c.x), mix(-R, R, c.y)); v = vec2(q.x < 0.0 ? q.x : q.x > l ? q.x - l : 0.0, q.y); v = vec2(q.x - l * 0.5, q.y); r = l * 0.5; vec2 p = (aQ.xy + e * q.x + vec2(-e.y, e.x) * q.y - uO) * uZ / uSz; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); vX = aX; }';
-  const FS_YARD = HEAD + 'in vec2 v; in float r; flat in vec2 vX; uniform int uB; out vec4 o;\nvoid main() { if (uB == 1) { float e = min(r + vX.x - abs(v.x), vX.x - abs(v.y)); if (e <= 0.0) discard; o = vec4(min(1.0, 0.5 + e * vX.y), 0.0, 1.0, 0.012); return; } vec2 q = vec2(max(abs(v.x) - r, 0.0), v.y); q = max(abs(q) - vX.x * 0.55, 0.0); float d = length(q) - vX.x * 0.45; o = vec4(0.0, 1.0 - smoothstep(0.0, 1.0, d / vX.y), 0.0, 0.0); }';
+  const VS_YARD = HEAD + 'layout(location = 0) in vec4 aQ; layout(location = 1) in vec2 aX; uniform vec2 uO, uSz; uniform float uZ; uniform int uB; out vec2 v; out float r;\n' +   // aQ: a line from xy to zw (fields); aX: half width, soft rim (fields)
+    'void main() { vec2 c = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)), d = aQ.zw - aQ.xy; float l = length(d), R = aX.x + (uB == 1 ? 1.6 : aX.y); vec2 e = l > 0.0 ? d / l : vec2(1.0, 0.0), q = vec2(mix(-R, l + R, c.x), mix(-R, R, c.y)); v = vec2(q.x < 0.0 ? q.x : q.x > l ? q.x - l : 0.0, q.y); v = vec2(q.x - l * 0.5, q.y); r = l * 0.5; vec2 p = (aQ.xy + e * q.x + vec2(-e.y, e.x) * q.y - uO) * uZ / uSz; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); vX = aX; }';
+  const FS_YARD = HEAD + 'in vec2 v; in float r; flat in vec2 vX; uniform int uB; out vec4 o;\nvoid main() { if (uB == 1) { float e = min(r + vX.x - abs(v.x), vX.x - abs(v.y)); e = 0.583 + e * 0.35; if (e <= 0.0) discard; o = vec4(min(1.0, e), 0.0, 1.0, 0.012); return; } vec2 q = vec2(max(abs(v.x) - r, 0.0), v.y); q = max(abs(q) - vX.x * 0.55, 0.0); float d = length(q) - vX.x * 0.45; o = vec4(0.0, 1.0 - smoothstep(0.0, 1.0, d / vX.y), 0.0, 0.0); }';
   // ---- country roads: a mesh along each, e: side, l: way along it (art pixels), a: how clear
   const VS_ROAD = HEAD + 'layout(location = 0) in vec2 aP; layout(location = 1) in vec4 aE; uniform vec2 uO, uSz; uniform float uZ, uK; out vec3 v; out vec2 vA;\n' +   // aE: normal, side, clear
     'void main() { float w = max(1.7 / uK, 1.1 / uZ); vec2 q = aP + aE.xy * aE.z * w; v = vec3(aE.z, aE.w, 1.0); vA = q * uK; gl_Position = vec4((q - uO) * uZ / uSz * 2.0 - 1.0, 0.0, 1.0); }';
@@ -353,7 +371,7 @@ void main() {
   if (f.x < 0.0 || f.y < 0.0 || f.x > uWH.x || f.y > uWH.y) water = 1.0;
   if (water > 0.004) {
     vec4 n1 = texture(uNo, A / 61.0), n2 = texture(uNo, A / 337.0 + 0.31), n3 = texture(uNo, f / 173.0 + 0.7), mk = texture(uMask, px * uMk.xy + uMk.zw); vec2 cs = coast(f, n1, n2);
-    float out_ = max(0.0, length(max(max(-f, f - uWH), 0.0)) - 0.0), dF = (cs.y > 2.2 ? cs.y : max(0.0, -cs.x)) + out_, dA = dF * uK, sea = smoothstep(0.25, -0.1, cs.x), sh; if (out_ > 0.0) sea = 1.0; vec4 mf = texelFetch(uMask, ivec2((px * uMk.xy + uMk.zw) * vec2(textureSize(uMask, 0))), 0); if (mf.b > 0.99 && mk.r > 0.5) { bas = 1.0; dA = max(dA, min(4.5, max(0.0, mk.r - 0.583) * 26.0 + 1.0)); sea = 1.0; }
+    float out_ = max(0.0, length(max(max(-f, f - uWH), 0.0)) - 0.0), dF = (cs.y > 2.2 ? cs.y : max(0.0, -cs.x)) + out_, dA = dF * uK, sea = smoothstep(0.25, -0.1, cs.x), sh; if (out_ > 0.0) sea = 1.0; vec4 mf = texelFetch(uMask, ivec2((px * uMk.xy + uMk.zw) * vec2(textureSize(uMask, 0))), 0); if (mf.b > 0.99 && mk.r > 0.05) { bas = 1.0; dA = max(dA, min(4.5, max(0.0, mk.r - 0.583) * 26.0 + 1.0)); sea = 1.0; }
     vec3 wv = wave(A, zA, sh); float calm = mix(0.42, 1.0, smoothstep(2.0, 60.0, dA)) * mix(0.55, 1.0, sea);
     // the swell: long crests that bend, lighter at their backs
     vec2 sw = A * mat2(0.86, -0.5, 0.5, 0.86) + (n2.rg - 0.5) * 60.0; float gust = smoothstep(0.3, 0.7, n3.g * 0.6 + n2.g * 0.4), sp1 = (sw.x * 0.062 - uT * 0.55 + n1.g * 1.6), sp2 = sw.x * 0.031 + sw.y * 0.017 - uT * 0.36, swf = smoothstep(0.5, 1.6, zA) * smoothstep(8.0, 60.0, dA) * sea * mix(0.4, 1.0, gust);
@@ -371,7 +389,7 @@ void main() {
       float an = mf.b / 0.98 * 6.2832; vec2 fl = vec2(cos(an), sin(an)), P = A / 9.0; float t1 = fract(uT * 0.32), t2 = fract(uT * 0.32 + 0.5), mid_ = smoothstep(0.56, 0.95, mk.r), near = smoothstep(0.7, 3.0, zA);
       vec4 a = texture(uWv, P - fl * t1 * 0.55), b = texture(uWv, P - fl * t2 * 0.55 + 0.43), q = mix(a, b, abs(t1 * 2.0 - 1.0)); vec2 rn = (q.rg - 0.5) * 0.9 * near; if (sea < 0.5) N = normalize(vec3(rn + wv.xy * 0.12, 1.0));
       vec3 riv = mix(bed * vec3(0.42, 0.72, 0.60) + vec3(0.006, 0.05, 0.05), vec3(0.012, 0.088, 0.098), clamp(mid_ * 0.95 + 0.06, 0.0, 1.0)); wa = mix(riv, wa, max(sea, mouth * 0.85));
-      rf = (1.0 - sea) * near * (smoothstep(0.62, 0.8, q.b) * smoothstep(0.30, 0.0, mid_) * 0.5 + smoothstep(0.76, 0.9, q.b) * 0.22);
+      rf = (1.0 - sea) * near * (smoothstep(0.45, 0.95, q.b) * smoothstep(0.45, 0.0, mid_) * 0.13 + smoothstep(0.55, 1.0, q.b) * 0.10);
     }
     float li = dot(N, L) / L.z; wa *= 1.0 + (li - 1.0) * 1.35; wa += vec3(0.07, 0.13, 0.17) * (1.0 - N.z) * 1.9 + vec3(0.02, 0.055, 0.06) * smoothstep(0.5, 0.9, sh) * calm * 0.7;
     float sp = pow(max(0.0, dot(N, HV)), 90.0), gt = texture(uWv, A / 11.0 + vec2(uT * 0.05, -uT * 0.037)).b * texture(uWv, A.yx / 17.0 - vec2(uT * 0.041, uT * 0.03)).b; wa += vec3(1.0, 0.94, 0.82) * (sp * 0.10 + smoothstep(0.25, 0.8, sp) * smoothstep(0.42, 0.62, gt) * 0.55 * smoothstep(1.0, 3.0, zA)) * calm * smoothstep(0.12, 0.8, zA);
@@ -379,8 +397,8 @@ void main() {
     float zf = smoothstep(0.25, 1.1, zA); vec2 wq = (n1.ba - 0.5) * 5.0;
     float wn = texture(uWv, (A + wq) / 31.0 + vec2(uT * 0.011, -uT * 0.008)).b, wn2 = texture(uWv, (A.yx - wq) / 11.0 - vec2(uT * 0.014, uT * 0.01)).b, lace = smoothstep(0.52, 0.74, wn * 0.45 + wn2 * 0.55);
     float run = 0.9 + 0.75 * sin(uT * 0.7 + n2.g * 22.0 + n1.g * 5.0), seam = smoothstep(run + 0.9, run * 0.35, dA + (wn2 - 0.5) * 1.6);   // the wash runs up and back
-    float ph = dA / 6.5 + uT * 0.13 + n1.g * 1.3 + n2.g * 2.6, fr = fract(ph), cr = smoothstep(0.55, 0.95, fr) * smoothstep(1.0, 0.965, fr) * smoothstep(17.0, 4.0, dA) * smoothstep(0.40, 0.60, n1.a * 0.45 + n2.b * 0.55);
-    float foam = sea * zf * clamp(seam * (0.30 + 0.62 * lace) + cr * (0.18 + 0.75 * lace), 0.0, 1.0) + sea * (1.0 - zf) * smoothstep(2.4, 0.0, dA) * 0.3;
+    float ph = (dA + (n1.g - 0.5) * 3.0 + (wn2 - 0.5) * 1.2) / 4.6 + uT * 0.13, fr = fract(ph), cr = smoothstep(0.80, 0.92, fr) * smoothstep(1.0, 0.94, fr) * smoothstep(10.5, 3.0, dA) * smoothstep(1.2, 2.6, dA) * smoothstep(0.44, 0.62, n1.a * 0.55 + wn * 0.45);   // (thin torn lines along the shore)
+    float foam = sea * zf * clamp(seam * (0.30 + 0.62 * lace) + cr * (0.10 + 0.62 * lace), 0.0, 1.0) + sea * (1.0 - zf) * smoothstep(2.4, 0.0, dA) * 0.3;
     // out at sea: a few crests break, spread into lace and fade
     if (zA > 0.9 && sea > 0.5) { float far_ = smoothstep(35.0, 90.0, dA) * smoothstep(0.9, 2.2, zA), cy = texture(uNo, (A + vec2(0.86, 0.5) * uT * 2.4) / 190.0 + floor(uT / 7.0) * 0.0).a, cy2 = texture(uNo, (A - vec2(0.2, 0.9) * uT * 1.1) / 83.0).g, bk = smoothstep(0.80, 1.06, cy * 0.62 + cy2 * 0.38 + (sin(sp1) * 0.10 + 0.05) * gust); foam += far_ * bk * smoothstep(0.42, 0.72, wn * 0.4 + wn2 * 0.6) * 0.62; }
     foam = max(foam, rf);

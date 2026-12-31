@@ -15,6 +15,14 @@
 - `tools/steam/baeume.py` rendert in Blender 64 Bäume, Büsche und Steine. `python3 tools/steam/boden.py` rechnet die Materialien und schreibt alles nach `app/spiel/paket/boden.js` (nicht in Git). Bilder nur als Daten im Skript, denn Dateien von `file://` sperren die Grafikkarte.
 - Ansehen ohne zu schreiben: `python3 tools/steam/boden.py schau <ordner>`, einzelne mit `NUR=wiese,fels`.
 
+## Lichtungen, Landstrassen, Flüsse, Hafenbecken
+
+- **Lichtungen** (`yards`): so gross wie das Bild des Gebäudes (`O.SIZE`) plus ein schmaler Rand. Auf Bergen bleibt darin Geröll.
+- **Landstrassen** (`streets`): Sie beginnen an den Enden der Hauptstrassen, die im Bildpaket stehen (`meta.main.way`, `meta.cars[1].way`; Städte ab Stufe 2), führen zur nächsten passenden Stadt oder verlieren sich im Feld. Sie halten vor Meer und Flüssen. Neu gerechnet nur, wenn sich Städte ändern, höchstens alle 4 Sekunden.
+- **Flüsse** (`prepare`): Zuerst auf ein Feld Breite verdünnt (`thinR`), dann zu langen Ketten verbunden und geglättet. So gibt es keine Knicke und keine Nebenarme aus Doppelfeldern.
+- **Hafenbecken**: gehen mit einer Rundung in die Küste über (`basin` in `FS_GROUND`).
+- **Berge**: Grosse Hänge drehen sich nie ganz von der Sonne weg (`rs`); unter der Baumgrenze wächst mehr.
+
 ## Einstellen
 - `G.Steam.guete` (`low`, `medium`, `high`, `auto`): `LEVELS`. Bei `auto` geht es eine Stufe zurück, wenn die Bilder beim Schieben weiter als 23 ms auseinander liegen. Ohne Grafikkarte steht das Wasser still.
 - Farbe der Länder: nah 10 % und ein Band an der Grenze, weit weg 56 %. Die Linie läuft als Kurve durch die Stufen der Felder (gewichtete Umgebung von 3 Feldern) und endet an der Küste.

@@ -39,7 +39,6 @@ Zuerst dieses Blatt lesen, dann `stand.md` (Aufbau und Arbeitsregeln). Branch: `
 8. **Neues aus `main`** in 3D nachziehen (Szenen 345 bis 357): zwei Versionen des Zerstörers, Trägerflugzeuge, Flugabwehr mit Munition, Inseln. Prüfen, was in der Steam-Seite noch altes Bild zeigt.
 9. **Kleine Mängel:**
    - Fahrende Autos in Städten sind von nah unscharf (`car*` in `einheiten.py`).
-   - Strassen enden am Stadtrand als runde Stummel.
    - Die Lichtung um den Tarnturm ist viel zu gross (`yards` in `06z_steam_boden.js`), brauner Saum um das Silo.
    - Keine eigenen Fabriken und Militärgebäude für Wüste und Schnee.
    - Kleine Einschläge an der Front wirken teils wie runde Punkte; Staubwand der Atombombe in der ersten Sekunde flach.
