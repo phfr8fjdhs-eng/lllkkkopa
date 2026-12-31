@@ -453,7 +453,7 @@
       const want = u.shown > g.ticks || u.repair || !run ? 1 : 0; let s = SURF.get(u);
       if (!s) { s = { v: want, t: now }; SURF.set(u, s); }
       const dt = within(now - s.t, 0, 100); s.t = now; s.v = want > s.v ? Math.min(1, s.v + dt / 1000) : Math.max(0, s.v - dt / 2200); up = s.v;
-      if (near && up > 0.02 && up < 0.98) { const q = Math.sin(Math.PI * up); soft(ctx, 'foam', x, y, L * (0.5 + 0.25 * up), 0.75 * q); for (let i = 0; i < 7; i++) soft(ctx, 'white' + i % 3, x + Math.cos(a) * L * (rnd(u.id, i) - 0.5) * 0.9 + (rnd(i, 3) - 0.5) * L * 0.16, y + Math.sin(a) * L * (rnd(u.id, i) - 0.5) * 0.9, L * 0.07 * (1 + rnd(i, now >> 7)), 0.5 * q); }
+      if (near && up > 0.02 && up < 0.98 && !(G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.draws)) { const q = Math.sin(Math.PI * up); soft(ctx, 'foam', x, y, L * (0.5 + 0.25 * up), 0.75 * q); for (let i = 0; i < 7; i++) soft(ctx, 'white' + i % 3, x + Math.cos(a) * L * (rnd(u.id, i) - 0.5) * 0.9 + (rnd(i, 3) - 0.5) * L * 0.16, y + Math.sin(a) * L * (rnd(u.id, i) - 0.5) * 0.9, L * 0.07 * (1 + rnd(i, now >> 7)), 0.5 * q); }
     }
     if (L > 13 && up > 0.1 && !(G.Steam && G.Steam.Fahrt && G.Steam.Fahrt.draws)) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * D * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
     const p = u.owner;
