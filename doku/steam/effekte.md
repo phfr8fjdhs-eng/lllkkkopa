@@ -37,3 +37,5 @@ Die alten Zeichenfunktionen werden mit `swap` ersetzt, solange die Effekte an si
 
 ## Prüfen
 `python3 tools/build.py steam`, dann `tools/steam/schwer.sh node test/steamfx.js <ordner> boom,atom,front 4 100,900,2000,5000`: gleiche Bilder bei jedem Lauf (eigene Uhr `F.clock`), dazu Kosten mit 5000 Teilchen (unter 2 ms), Ruhe ohne Effekte und Rückfall.
+
+Reihenfolge der Schichten: 0 Boden, 1 Brände, Rauch und Feuerbälle, 2 Pilz und stehender Rauch der Atombombe (verdeckt die Brände darunter), 3 Licht, Funken und Asche. Glut der Brände gehört in 1, sonst leuchtet sie durch den Rauch.
