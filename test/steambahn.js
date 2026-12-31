@@ -47,7 +47,11 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
     const q = await p.evaluate(([o, z]) => {
       const g = G.debug.game, v = G.debug.view, K = G.PixWorld.K(g), T = globalThis.TB, m = o.split(':'); let x = 24, y = 17;
       if (m[0] === 'liste') return g.rails.map((e, i) => i + ' ' + e.a.type + '/' + e.a.level + ' (' + e.a.x + ',' + e.a.y + ') - ' + e.b.type + '/' + e.b.level + ' (' + e.b.x + ',' + e.b.y + ') ' + G.Schiene.geo(e, g, performance.now()).T.toFixed(0)).join('\n');
-      if (m[0] === 'angriff') { x = 43; y = 12; }
+      if (m[0] === 'angriff') {   // two attacks held still, on their real front: the northern half goes out, the southern one comes in
+        x = 44; y = 13; const h = g.human, f = g.players.find((f) => f && f !== h && f.alive), W = g.W, own = g.owner, A = new Set(), I = new Set();
+        for (let t = 0; t < own.length; t++) { const e = own[t + 1], w = own[t - 1]; if (own[t] === f.id && (e === h.id || w === h.id) && t / W < 13) A.add(t); if (own[t] === h.id && (e === f.id || w === f.id) && t / W >= 13) I.add(t); }
+        h.out = [{ active: true, a: h, tid: f.id, troops: 182000, want: 46000, front: A }]; h.inc = [{ active: true, a: f, tid: h.id, troops: 95400, want: 0, front: I }];
+      }
       if (m[0] === 'graben') { const q = g.players.find((q) => q && q.gr && q.gr.length), t = q ? g.trenchTile(q.gr[Math.floor(q.gr.length / 6) * 3]) : 0; x = +(m[1] || t % g.W); y = +(m[2] || Math.floor(t / g.W)); }
       if (m[0] === 'ort') { x = +m[1]; y = +m[2]; }
       if (m[0] === 'gleis') {
