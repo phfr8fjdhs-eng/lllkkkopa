@@ -80,6 +80,8 @@
     const u = U * r / 13.5, n = gone ? 'siloleer' : 'siloloch', v = open * open * (3 - 2 * open); if (!has(n) || !Z.unit('silodeckel', 0, p, u * dpr)) return false;
     return Z.draw(ctx, n, x, y, 0, u, null, dpr) && Z.draw(ctx, 'silodeckel', x + v * 12.8 * u, y, 0, u, p, dpr);
   };
+  // an atom or hydrogen bomb let go by a bomber, l the length of a common one
+  Z.big = function (ctx, x, y, c, s, l, dark, type) { const n = type === G.UT.HYDRO ? 'bombeh' : 'bombea'; return has(n) && Z.draw(ctx, n, x, y, Math.atan2(s, c), l * (n === 'bombeh' ? 1.5 : 1.2) / E[n].l, null, (Z.Fahrt && Z.Fahrt.dpr) || 1, { shadow: dark }); };
   // a puff of steam (0), smoke (1, 2) or fire (3), r its radius on the screen: soft, lit from the upper left
   const PUFF = [], TONE = [[[255, 255, 255], [176, 188, 202]], [[206, 206, 208], [118, 118, 126]], [[122, 118, 124], [46, 44, 50]], [[255, 236, 170], [220, 90, 34]]];
   Z.puff = function (ctx, x, y, r, k) {
