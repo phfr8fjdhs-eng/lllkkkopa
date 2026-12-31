@@ -139,7 +139,7 @@
     if (zz >= 4) { ctx.lineCap = 'butt'; ctx.setLineDash([Math.max(1, w * 0.55), w * 2.4]); ctx.lineWidth = w * 3.6; ctx.strokeStyle = 'rgba(24,26,30,.8)'; ctx.stroke(); ctx.setLineDash([]); }
     ctx.lineWidth = w; ctx.strokeStyle = q; ctx.stroke();
   };
-  const SHOWN = []; let railGame = null;
+  const SHOWN = []; let railGame = null, shownN = 0;
   // for S.tracks (src/06s_schiene.js), near only; false: not ready, the plain one
   // what a town's picture was made from (tools/steam/liste.py: SAAT): its blocks and streets lie as in the picture, not as in the browser's
   const SEEDS = [3, 8, 21, 34];
@@ -154,7 +154,7 @@
       for (const L of w) { if (LSEEN[n] !== L) { LSEEN[n] = L; same = false; } n++; }
     }
     if (LSEEN.length !== n) { LSEEN.length = n; same = false; } if (!same) LANES.index(LSEEN);
-    const R = Z.boden && Z.boden.roads, key = R ? R.n + '/' + SHOWN.length + '/' + (SHOWN.length ? SHOWN[SHOWN.length - 1].key : '') : ''; if (key === crossKey) return; crossKey = key; CROSS.length = 0; if (!R) return;
+    const R = Z.boden && Z.boden.roads, key = R ? R.n + '/' + shownN : ''; if (key === crossKey) return; crossKey = key; CROSS.length = 0; if (!R) return;
     for (const P of R.l) for (const L of SHOWN) {
       const X = L.x, Y = L.y, m = X.length, T = L.at[m - 1]; for (let j = 1; j < m; j++) {
         const ax = X[j - 1], ay = Y[j - 1], bx = X[j] - ax, by = Y[j] - ay;
@@ -165,6 +165,7 @@
       }
     }
   }
+  Z.crossList = CROSS;   // (for tests)
   function crossings(ctx, t) {
     if (!CROSS.length || !BN.uebergang) return; const w = 8 * t.a; let f = 0; while (f < 3 && (128 >> (f + 1)) >= w * 0.98) f++; const a = tinted('uebergang.sch', null, f), b = tinted('uebergang', null, f), c = 128 >> f; if (!a || !b) return;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; for (let i = 0; i < CROSS.length; i += 3) { const x = CROSS[i] * t.a + t.e, y = CROSS[i + 1] * t.a + t.f, d = CROSS[i + 2]; if (x < -w || y < -w || x > ctx.canvas.width + w || y > ctx.canvas.height + w) continue; for (const q of [a, b]) ctx.drawImage(q, (d % 8) * c, (d >> 3) * c, c, c, x - w / 2, y - w / 2, w, w); } ctx.restore();
@@ -174,8 +175,9 @@
     for (const e of list) { const o = G.Schiene.geo(e, g, now); if (o.bare) continue; const L = lineOf(o, g, e); if (SHOWN[n] !== L) { same = false; SHOWN[n] = L; } n++; }
     if (SHOWN.length !== n) { SHOWN.length = n; same = false; }
     if (g !== railGame) { RAILS.clear(); railGame = g; } if (!same) RAILS.index(SHOWN);
+    if (!same) shownN++; if (!over) lanes(g, list, now); if (BN.uebergang) { Z.image('bahn/uebergang.webp'); Z.image('bahn/uebergang.sch.webp'); }   // (asked for before the strips are ready: they come in together)
     const t = ctx.getTransform(); if (!n) return true; if (!strip('gleis', 16) || !strip('bruecke', 16) || !strip('brueckeG', 16) || !strip('kopf', 16)) return false;
-    if (!over) lanes(g, list, now); if (BN.gasse) LANES.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height);
+    if (BN.gasse) LANES.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height);
     const full = RAILS.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height); if (full || over) crossings(ctx, t); return full;
   };
 
