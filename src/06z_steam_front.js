@@ -256,7 +256,7 @@
 
   // ---------------------------------------------------------------- stations
   // ctx in art pixels; E: the end of a track (src/06s_schiene.js); part 'u': the platforms, 'o': roofs over the trains
-  const NEED = { halt: 11, bahnhof1: 12, bahnhof2: 9.6, bahnhof3: 11.5, gueter: 9.5 };
+  const NEED = { halt: 8.7, bahnhof1: 9.2, bahnhof2: 10.2, bahnhof3: 12.4, gueter: 9.5 };
   Z.station = function (ctx, E, kind, p, part) {
     if (E.bare || (!E.ux && !E.uy)) return true; // where there is little room before the next bend or the other end, the short kinds; what is still too long ends in the middle
     const room = Math.min(E.st, E.T / 2); let n = kind !== 'city' ? 'gueter' : E.lvl >= 15 ? 'bahnhof3' : E.lvl >= 7 ? 'bahnhof2' : E.lvl >= 3 ? 'bahnhof1' : 'halt'; if (room < NEED[n]) n = kind !== 'city' ? 'guek' : 'kurz';

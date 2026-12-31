@@ -356,7 +356,7 @@
   const RIM = new Map();
   W.townRim = function (u) {
     const s = G.pixStage(u), ty = Math.max(0, G.pixCityType(u)), l = G.PixWorld.cityLand(u), sd = seedOf(u), m = midOf(u, s, G.PixArt.CLEV), k = (l ? l.id * 64 : -64 * sd - 64) + s * 4 + m; let r = RIM.get(k);
-    if (!r) { r = { organic: true, rim: O.rim(s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l }).map(function (v) { return Math.ceil(v / O.SP) + 1; }), key: k }; if (RIM.size > 3000) RIM.clear(); RIM.set(k, r); }
+    if (!r) { r = { organic: true, fein: G.Steam ? O.rim(s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l, fein: true }).map(function (v) { return v / O.SP; }) : null, rim: O.rim(s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l }).map(function (v) { return Math.ceil(v / O.SP) + 1; }), key: k }; if (RIM.size > 3000) RIM.clear(); RIM.set(k, r); }
     return r;
   };
   // u at (x, y); unit: CSS pixels per art pixel. The top of the picture, null while there is none yet
