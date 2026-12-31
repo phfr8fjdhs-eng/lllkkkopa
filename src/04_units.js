@@ -285,7 +285,7 @@
   // reach (type), and the one the player picked (pick, a unit id) if it can.
   Game.prototype.readySilo = function (p, tile, type, pick) {
     const W = this.W, tx = tile % W, ty = (tile / W) | 0, T = this.ticks;
-    const reach = this.lang && type !== undefined ? this.weaponReach(type, p) : Infinity, r2 = reach * reach;
+    const reach = this.lang && type !== undefined ? this.weaponReach(type, p) : Infinity; let r2 = reach * reach;
     let best = null, bd = Infinity, any = false, far = false;
     for (const u of p.units) {
       if (u.type === UT.WARSHIP ? !(this.lang && u.cls === 2 && u.ready && this.subCan(p, type, u)) : (u.type !== UT.SILO || !u.built || u.cls)) continue;   // an airfield (class 1) is no silo; «Langes Spiel»: a missile submarine is one
@@ -294,6 +294,7 @@
       if (free) { free = false; for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= T) free = true; }
       if (!free) continue;
       const d = (u.x - tx) * (u.x - tx) + (u.y - ty) * (u.y - ty);
+      if (this.eco && reach < Infinity) { r2 = this.siloReach(u, type, p); r2 *= r2; }
       if (d > r2) { far = true; continue; }
       if (pick && u.id === pick) { best = u; bd = -1; continue; }
       if (d < bd) { bd = d; best = u; }
@@ -1235,9 +1236,10 @@
     }
     return hit;
   };
+  Game.prototype.siloLoad = function () { return G.SILO_RELOAD; };   // ticks a tube takes to load («Rework»: by the silo's level)
   Game.prototype.launch = function (p, type, silo, tile) {
     const T = this.ticks, W = this.W;
-    for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + G.SILO_RELOAD; break; }
+    for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + this.siloLoad(silo); break; }
     if (this.lang) { silo.firedAt = T; if (silo.type === UT.WARSHIP && !this.eco) silo.shown = T + G.LANG.subShow; }   // «Langes Spiel»: a silo or submarine that fires gives itself away
     const u = this.newUnit(type, p, silo.tile);
     u.dst = tile; u.sx = u.x; u.sy = u.y; u.dx = tile % W; u.dy = (tile / W) | 0;
@@ -1512,7 +1514,7 @@
     const n = u.target;
     // Target gone, or the launcher that fired it was destroyed: the interceptor is spent.
     if (!n.active || (u.src && !u.src.active)) {
-      if (n.active) n.sam = false;
+      if (n.active && !this.eco) n.sam = false;
       this.removeUnit(u);
       return;
     }
@@ -1524,7 +1526,7 @@
     // Contact. An interceptor that reaches its target always kills it, as in OpenFront. («Langes
     // Spiel»: a stealth bomber takes more than one.)
     this.removeUnit(u);
-    if (this.eco && u.src && this.rng.next() >= this.hitOdds(u.src, n.type, n.owner, n)) { n.sam = false; n.slip = this.ticks + G.LUFT.slip; this.fx.push({ k: 'pop', x: n.x, y: n.y, t: UT.SAMM, miss: 1, air: 0 }); return; }   // missed (src/04m_luft.js)
+    if (this.eco && u.src && !u.hit) { n.sam = false; this.fx.push({ k: 'pop', x: n.x, y: n.y, t: UT.SAMM, miss: 1, air: 0 }); return; }   // missed (src/04m_luft.js)
     if (n.hp > 1) { n.hp--; n.sam = false; return; }
     if (!this.eco && n.low && n.low < 2 && this.rng.next() < 0.5) { n.low = 2; n.sam = false; return; }   // «Rework»: a missile that hugs the ground slips past once
     this.removeUnit(n);

@@ -374,7 +374,7 @@
   };
   Game.prototype.armSilo = function (p, type, silo, tile) {
     const T = this.ticks, af = this.armFactory(p, silo), dur = Math.round(G.LANG.arm[type] * af.k * this.armMul(p, type));
-    for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + dur + G.SILO_RELOAD; break; }
+    for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + dur + this.siloLoad(silo); break; }
     silo.arm = { type: type, tile: tile, at: T + dur, from: T, fab: af.f, len: dur };
     (this.armed || (this.armed = [])).push(silo);
     const h = this.human;
@@ -439,7 +439,7 @@
       const arm = G.LANG.arm[u] ? Math.round(G.LANG.arm[u] * this.armFactory(p, L).k * this.armMul(p, u)) : 0;
       const need = Math.ceil(d / sp) + arm;
       // how long the slot stays taken: the flight there and back for a plane, else arming and reloading
-      const busy = plane ? Math.ceil(2 * d / sp) + G.LANG.planeRest : arm + G.SILO_RELOAD;
+      const busy = plane ? Math.ceil(2 * d / sp) + G.LANG.planeRest : arm + this.siloLoad(L);
       if (need > top) top = need;
       plan.push({ u: u, t: t, s: L.id, c: c1, need: need, busy: busy, at: 0, late: 0, L: L });
     }
@@ -517,7 +517,6 @@
   Game.prototype.structHitBy = function (v, by, share) {
     const o = v.owner, L0 = v.level;
     let f = share || (by && this.has(by, 'rakA2') ? 0.5 : by && this.has(by, 'rakA1') ? 0.35 : G.LANG.share);
-    if (!share && this.eco) f += G.WAFFEN.cruMore;
     if (v.shelter) f *= this.shelterF(o);
     let lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
     // «Rework» (29.12.2026, Lenno): a bombed city is never gone, it keeps one level and repairs the rest for gold;
@@ -1312,7 +1311,6 @@
     if (u.leg === 1) { if (this.eco) this.planeBack(u); this.removeUnit(u); return; }
     // over the target
     if (this.eco && u.pay) { this.detonate({ type: u.pay, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); u.pay = 0; }
-    else if (u.job === 'streu') this.clusterDrop(u);
     else if (u.type === UT.BOMBER) { this.detonate({ type: UT.CLUSTER, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); this.bombHit(u); }   // one bomber: troops and buildings (29.11.2026)
     else if (u.type === UT.STEALTH && this.eco && !u.pay) this.bombHit(u);
     else if (u.type === UT.STEALTH && u.pay) { this.detonate({ type: u.pay, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); u.pay = 0; }
@@ -1328,7 +1326,10 @@
       if (!v.active || !v.built || v.type > UT.CLOAK || v.owner === u.owner || this.friendly(v.owner, u.owner)) continue;
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
-    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.eco ? this.bombLoad(u) * G.WAFFEN.bombMore : this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
+    if (this.eco) {   // «Rework»: a fixed number of levels, in full for the building aimed at (src/04n_bomben.js)
+      const n = this.bombLv(u.owner, u.type, u.mk), d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
+      for (const v of hit) this.structHitBy(v, u.owner, n * (v === main ? 1 : G.BOMBEN.side) / Math.max(1, v.level));
+    } else for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     if (this.eco) this.cutRails(cx, cy, r * 0.7);
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
     if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');

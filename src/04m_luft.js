@@ -1,32 +1,32 @@
 (function (G) {
   'use strict';
-  // «Rework», 30.12.2026 (Lenno: «air defence is illogical», «ammunition that reloads», «can be overloaded», «a radar signature
-  // for every plane»; doku/welt.md, «Flugabwehr, Radar und Tarnung»). Only with game.eco.
-  //   magazine   an air defence has a number of rockets (magMax). Each shot takes one, they come back one by one (magEvery).
-  //              Shot empty it is out until a third is back (u.dryT). It leads only a few rockets at a time (guides) and
-  //              fires one after the other: many targets at once get through
-  //   hitting    a rocket does not always hit (hitOdds): by what flies, its stealth, research and radar
-  //   seeing     a plane has a stealth value (G.WAFFEN.eye); a radar in whose circle the air defence stands and the research
-  //              «Aufklärung» take points off it. With `blind` points or more left it is not seen at all (stealthLeft)
+  // «Rework», air defence (31.12.2026, Lenno: «like in reality: guard closely what matters, the rest less … one sees the
+  // percentages before»; doku/welt.md, «Flugabwehr, Radar und Tarnung»). Only with game.eco. One rule for all of it:
+  //   one try    every launcher gets exactly one try at every thing that flies into its circle (n.tried). The number shown is
+  //              the die that is rolled (hitOdds). So what gets through is the product of (1 - hit) over the launchers on
+  //              the way: three close together guard a place well, one alone does not. The circles are small on purpose
+  //   hitting    strength of its level x what flies x (1 - 0.1 x stealth); a radar and research take the stealth away
+  //   magazine   an air defence has a number of rockets (magMax), they come back one by one (magEvery). Shot empty it is
+  //              out until a third is back (u.dryT): with many cheap missiles it can be emptied
+  //   the front  where armies stand, soldiers fire at planes too, with their eyes: stealth does not help there (frontOdds)
   //   bombs      atom and hydrogen bombs go from the silo, a submarine, or under a bomber (nukeField); cluster bombs under a
   //              bomber or two jets; MIRV only from the silo
   //   carriers   planes follow a carrier that has sailed on, and find another field if theirs is gone (homeward)
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const L_ = G.LUFT = {
-    mag: [[5, 2, 60], [2, 1, 20], null, [24, 5, 90]],     // by class: rockets at level 0, per level, at most (class 3, the gun: bursts)
+    mag: [[5, 2, 60], [2, 1, 20], null, [8, 2, 40]],      // by class: rockets at level 0, per level, at most
     fill: [900, 1500, 0, 450],                            // ticks to fill an empty one
-    guide: [[2, 3], [1, 4]],                              // rockets led at once: so many, one more every n levels
-    gap: [9, 14],                                         // ticks between two launches
     dry: 1 / 3, hurt: 0.4,                                // empty: back at this share; what a hit on it costs of the magazine
-    crowd: 0.5,                                           // each older one of its kind in its circle: so much slower to reload (at most 3 count)
-    blind: 7.5,                                           // stealth left from which a plane is not seen
+    r: [60, 45, 10], abm: 1.5, wide: 1.3, wideAbm: 1.25,  // the circle: r0 + r1 x L / (L + r2); missile defence x; with research x
+    str: [0.35, 0.35, 8],                                 // strength of a level: s0 + s1 x L / (L + s2)
+    blind: 7.5,                                           // stealth left from which a plane is not shown on the map
     lit: 0.5,                                             // found by a plane's radar or a satellite: its stealth counts half
-    // chance of a rocket to hit, by what flies
-    hit: { 17: 0.62, 22: 0.45, 13: 0.8, 14: 0.75, 16: 0.45, 23: 0.55, 24: 0.42, 25: 0.5, 26: 0.45 },
-    slip: 40,                                             // ticks until what slipped past a rocket can be aimed at again
-    mk: 0.04, know: 0.03, lead: 0.08, hyper: 0.45,        // less per model, more per level of research, with a radar; x against hypersonic missiles
-    cluLoad: 2.4, cluHouse: 0.35,                         // a bomber full of cluster bombs against one jet; chance that they cost a building one level
-    glide: [15, 0.1]                                      // jets without «Fernangriff»: bombs that glide (reach tiles x S, share of the levels)
+    // how easy each thing is to hit: cruise missile, front missile, atom, hydrogen, warhead, bomber, stealth bomber, fighter, A-10
+    kind: { 17: 1, 22: 0.6, 13: 1.4, 14: 1.25, 16: 0.8, 23: 1.2, 24: 1.15, 26: 0.8, 29: 0.75 },
+    gun: { kind: { 17: 1.1, 22: 0.4, 26: 0.7, 29: 1.2 }, k: [1, 1, 1.3, 1.6] },   // the gun: only what flies low, by its research
+    mk: 0.04, know: 0.03, low: 0.75, hyper: 0.45,         // less per model, more per level of research; x against low and hypersonic missiles
+    front: { r: 22, odds: 0.25 },                         // planes over a front: how near own soldiers stand (tiles x S), the chance
+    glide: 15                                             // jets without «Fernangriff»: bombs that glide (reach tiles x S)
   };
   // ---------- the magazine ----------
   Game.prototype.magMax = function (u) {
@@ -35,14 +35,7 @@
     return Math.round(Math.min(M[2], M[0] + M[1] * u.level) * f);
   };
   // ticks until one more rocket is there
-  Game.prototype.magEvery = function (u) {
-    if (u.stackSig !== this.samSig) {
-      u.stackSig = this.samSig; const r = this.samRange(u), r2 = r * r; let k = 0;
-      for (const v of u.owner.units) if (v !== u && v.type === UT.SAM && v.built && v.active && (v.cls || 0) === (u.cls || 0) && v.id < u.id && (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) <= r2) k++;
-      u.stackN = Math.min(3, k);
-    }
-    return L_.fill[u.cls || 0] / Math.max(1, this.magMax(u)) * (1 + L_.crowd * (u.stackN | 0)) * (this.has(u.owner, 'abw4') ? 0.7 : 1);
-  };
+  Game.prototype.magEvery = function (u) { return L_.fill[u.cls || 0] / Math.max(1, this.magMax(u)) * (this.has(u.owner, 'abw4') ? 0.7 : 1); };
   // rockets there now (worked out from the last shot: nothing to do while nothing happens)
   Game.prototype.ammo = function (u) { const m = this.magMax(u); return u.mag === undefined ? m : Math.min(m, u.mag + (this.ticks - u.magT) / this.magEvery(u)); };
   Game.prototype.isDry = function (u) { return u.dryT > this.ticks; };
@@ -50,72 +43,112 @@
     const a = Math.max(0, this.ammo(u) - n); u.mag = a; u.magT = this.ticks;
     if (a < 1) u.dryT = this.ticks + Math.ceil((this.magMax(u) * L_.dry - a) * this.magEvery(u));
   };
-  Game.prototype.guides = function (u) { const q = L_.guide[u.cls || 0]; return q ? q[0] + Math.floor(u.level / q[1]) + (!u.cls && this.has(u.owner, 'abw2') ? 1 : 0) : 1; };
-  // ---------- seeing ----------
-  // the stealth points of a plane (e: its values) left for launcher u of realm by; without a launcher: as if a radar stood there
+  // ---------- circle and chance ----------
+  const range0 = Game.prototype.samRange;
+  Game.prototype.samRange = function (u) {
+    if (!this.eco || u.cls === 3 || u.cls === 2) return range0.call(this, u);
+    const R = L_.r, W = G.WAFFEN;
+    return Math.round((R[0] + R[1] * u.level / (u.level + R[2])) * this.S * this.reach * (u.cls ? L_.abm * (this.has(u.owner, 'abmR') ? L_.wideAbm : 1) : this.has(u.owner, 'abw3b') ? L_.wide : 1) * (u.rad ? W.radar.lead : 1) * this.highMul(u.tile));
+  };
+  // the stealth points of a plane (st: what it has) left for launcher u of realm by; without a launcher: as if a radar stood there
   Game.prototype.stealthLeft = function (st, by, u, found) {
     const k = by && (u ? u.rad : by.type !== PT.BOT) ? 1 + this.lineLv(by, 'radar') : 0;
     return Math.max(0, st - k) * (found ? L_.lit : 1);
   };
   const seen0 = Game.prototype.ecoSeen;
-  Game.prototype.ecoSeen = function (type, p, by, n, u) {
-    const e = G.planeEye(type, n ? n.mk : p && G.modelLine(type) ? this.bestMk(p, type) : 1); if (!e) return seen0.call(this, type, p, by, n);
-    const s = this.stealthLeft(e[1], by, u, this.located(by, n)); return s >= L_.blind ? 0 : 1 - 0.1 * s;
-  };
-  // the chance of one rocket of launcher u against what flies (n: the thing itself, or none: the best of p)
+  Game.prototype.ecoSeen = function (type, p, by, n, u) { return this.eco ? 1 : seen0.call(this, type, p, by, n, u); };   // one circle for everything
+  const share0 = Game.prototype.seenShare;
+  Game.prototype.seenShare = function (sr, type, p, by, n, u) { return this.eco ? sr : share0.call(this, sr, type, p, by, n, u); };
+  const mkOf = function (g, type, p, n) { return n ? n.mk || 1 : p && G.modelLine(type) ? g.bestMk(p, type) : 1; };
+  // The chance of launcher u to bring down what flies (n: the thing itself, or none: the best of p). The die rolled is this one
   Game.prototype.hitOdds = function (u, type, p, n) {
-    let c = L_.hit[type] || 0.7; const by = u.owner;
-    if (G.isPlane(type)) c -= L_.mk * ((n ? n.mk || 1 : p && G.modelLine(type) ? this.bestMk(p, type) : 1) - 1);
-    if ((type === UT.CRUISE || type === UT.SRBM) && p && this.has(p, 'hyper')) c *= L_.hyper;
-    c += L_.know * this.lineLv(by, u.cls === 1 ? 'abm' : 'flak') + (u.rad ? L_.lead : 0);
-    return within(c * (n && n.low ? 0.6 : 1), 0.1, 0.95);
+    const by = u.owner, gun = u.cls === 3, k = (gun ? L_.gun.kind : L_.kind)[type]; if (!k) return 0;
+    const kn = gun ? this.lineLv(by, 'kanone') : 0, mk = mkOf(this, type, p, n), e = G.planeEye(type, mk), hyper = (type === UT.CRUISE || type === UT.SRBM) && p && this.has(p, 'hyper');
+    let c = (L_.str[0] + L_.str[1] * u.level / (u.level + L_.str[2]) + (gun ? 0 : L_.know * this.lineLv(by, u.cls === 1 ? 'abm' : 'flak'))) * k * (gun ? L_.gun.k[Math.min(3, Math.max(0, kn - 1))] : 1);
+    if (e) c *= (1 - L_.mk * (mk - 1)) * (1 - 0.1 * this.stealthLeft(e[1], by, u, this.located(by, n)));
+    if (hyper && kn < 4) c *= L_.hyper;
+    return within(c * (n && n.low && !gun ? L_.low : 1), 0.03, 0.95);
+  };
+  // Planes over a front: soldiers of q near it fire with what they carry. p flies to tile; 0: no front there
+  Game.prototype.frontOdds = function (p, type, tile) {
+    if (type !== UT.BOMBER && type !== UT.STEALTH) return 0;
+    const W = this.W, q = this.players[this.owner[tile]]; if (!q || q === p || q.type === PT.BOT || this.friendly(q, p)) return 0;
+    const r = L_.front.r * this.S * this.reach, x = tile % W, y = (tile - x) / W, own = this.owner;
+    for (let i = 0; i < 24; i++) for (let k = 1; k <= 3; k++) {
+      const X = Math.round(x + Math.cos(i * 0.2618) * r * k / 3), Y = Math.round(y + Math.sin(i * 0.2618) * r * k / 3); if (X < 0 || Y < 0 || X >= W || Y >= this.H) continue;
+      const o = this.players[own[Y * W + X]]; if (o && o !== q && (o === p || this.friendly(o, p)) && this.atWar(o, q)) return L_.front.odds;
+    }
+    return 0;
   };
   // ---------- firing ----------
+  const mayHit = function (g, u, n) {
+    if (!n.active || n.delay > 0 || n.owner === u.owner || !g.samCan(u, n.type)) return false;
+    if (G.isPlane(n.type) ? n.leg === 1 || (n.type === UT.FIGHTER && !n.job) || !g.hostile(n.owner, u.owner) : g.friendly(n.owner, u.owner)) return false;   // (who has dropped his bombs comes home)
+    return !(n.tried && n.tried.indexOf(u.id) >= 0);
+  };
   const tick0 = Game.prototype.tickSam;
   Game.prototype.tickSam = function (u) {
     if (!this.eco) { tick0.call(this, u); return; }
     const T = this.ticks;
     if (u.cls === 2 || !this.nukes.length || u.dryT > T) return;
-    if (u.cls === 3) { const a = u.gunAt; tick0.call(this, u); if (u.gunAt !== a) this.useAmmo(u, 1); return; }
-    if (u.shotAt > T) return;
-    if (u.led > 0) { if (u.led >= this.guides(u)) { if (T - u.shotAt < 400) return; u.led = 0; } } else u.led = 0;
-    const sr = this.samRange(u), c = u.cls || 0;
+    const sr = this.samRange(u), gun = u.cls === 3;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || n.slip > T || n.owner === u.owner || !this.samCan(u, n.type) || (n.type === UT.FIGHTER && (!n.job || n.leg))) continue;
-      if (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner)) continue;
-      const see = this.seenShare(sr, n.type, n.owner, u.owner, n, u); if (!(see > 0) || !this.samSolve(u, n, see)) continue;
-      this.ecoShot(u); this.useAmmo(u, 1); n.sam = true; u.led++; u.shotAt = T + Math.max(3, Math.round(L_.gap[c] * 12 / (11 + u.level)));
-      const m = this.samRocket(u, n); this.addUnit(m);
-      return;
+      if (!mayHit(this, u, n)) continue;
+      if (gun) { if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > sr * sr) continue; } else if (!this.samSolve(u, n, sr)) continue;
+      const hit = this.rng.next() < this.hitOdds(u, n.type, n.owner, n);
+      (n.tried || (n.tried = [])).push(u.id); this.useAmmo(u, 1);
+      if (gun) {
+        const beam = this.lineLv(u.owner, 'kanone') > 3; if (!beam) this.shotCost(u.owner, G.WAFFEN.gun.shot);
+        this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: beam ? 1 : 0, hit: hit ? 1 : 0, p: u.owner.id });
+        if (hit) this.knockDown(n, u, u.owner);
+      } else { this.ecoShot(u); const m = this.samRocket(u, n); m.hit = hit ? 1 : 0; n.sam = true; this.addUnit(m); }
+      if (u.dryT > T) return;
     }
   };
-  const miss0 = Game.prototype.tickSamMissile;
-  Game.prototype.tickSamMissile = function (m) { miss0.call(this, m); if (this.eco && !m.active && m.src && m.src.led > 0) m.src.led--; };
+  // Planes over a front: the soldiers' try, once, just before the bombs fall
+  const planeF = Game.prototype.tickPlane;
+  Game.prototype.tickPlane = function (u) {
+    if (this.eco && u.leg === 0 && u.prog + u.speed / u.dist >= 1 && !u.frontT && (u.type === UT.BOMBER || u.type === UT.STEALTH)) {
+      u.frontT = 1; const t = Math.round(u.dy) * this.W + Math.round(u.dx), c = this.frontOdds(u.owner, u.type, t);
+      if (c > 0 && this.rng.next() < c) {
+        const q = this.players[this.owner[t]]; this.fx.push({ k: 'crash', id: u.id, x: u.x, y: u.y, dx: u.dx - u.sx, dy: u.dy - u.sy, t: u.type, p: u.owner.id, by: q.id });
+        this.removeUnit(u); if (u.owner === this.human) this.say('Dein Bomber wurde an der Front von Soldaten abgeschossen', 'bad'); else if (q === this.human) this.say('Deine Soldaten an der Front haben einen Bomber von ' + u.owner.name + ' abgeschossen', 'good');
+        return;
+      }
+    }
+    planeF.call(this, u);
+  };
   // a hit on it costs a part of the magazine, out of use it has none
   const hit0 = Game.prototype.structHitBy;
   Game.prototype.structHitBy = function (v, by, share) {
     hit0.call(this, v, by, share);
     if (this.eco && v.type === UT.SAM && v.cls !== 2 && v.active) this.useAmmo(v, this.magMax(v) * (v.built ? L_.hurt : 1));
   };
-  // The chance that at least one of n such weapons gets through from (sx, sy) to (dx, dy), and which air defences are in the
-  // way: { through, list: [{ u, ammo, dry }], blind: how many stand at the target and do not see it }. An estimate: how often each can fire while they cross its circle
+  // The chance that at least one of n such weapons gets through from (sx, sy) to (dx, dy): the same dice as in tickSam.
+  // { through, list: [{ u, hit, ammo, dry }], front: chance of the soldiers there }
   Game.prototype.passOdds = function (p, type, sx, sy, dx, dy, n, hide) {
-    const list = []; let one = 1, blind = 0; n = Math.max(1, n || 1); const ln = Math.hypot(dx - sx, dy - sy), v = this.weaponBase(type), Z = 40;
+    const list = []; n = Math.max(1, n || 1); const vx = dx - sx, vy = dy - sy, L = vx * vx + vy * vy;
     for (const u of this.structAt.values()) {
       if (u.type !== UT.SAM || u.cls === 2 || !u.built || u.owner === p || !this.samCan(u, type) || (hide && hide(u))) continue;
       if (G.isPlane(type) ? !this.hostile(p, u.owner) && this.friendly(p, u.owner) : this.friendly(p, u.owner)) continue;
-      const r = u.cls === 3 ? this.samRange(u) * this.ecoSeen(type, p, u.owner, null, u) : this.seenShare(this.samRange(u), type, p, u.owner, null, u);
-      if (!(r > 0)) { if ((dx - u.x) * (dx - u.x) + (dy - u.y) * (dy - u.y) <= this.samRange(u) * this.samRange(u)) blind++; continue; }
-      let k = 0; for (let i = 0; i <= Z; i++) { const x = sx + (dx - sx) * i / Z, y = sy + (dy - sy) * i / Z; if ((x - u.x) * (x - u.x) + (y - u.y) * (y - u.y) <= r * r) k++; }
-      if (!k) continue;
-      const dry = this.isDry(u), a = dry ? 0 : Math.floor(this.ammo(u)), t = Math.max(1, k / Z * ln / v); list.push({ u: u, ammo: a, dry: dry });
-      if (!a) continue;
-      let shots, h;
-      if (u.cls === 3) { h = G.WAFFEN.gun.hit * (this.lineLv(u.owner, 'kanone') > 2 ? 2 : 1); shots = t / G.WAFFEN.gun.t; }
-      else { h = this.hitOdds(u, type, p); const sp = this.sammSpeed(u.owner, { type: type }) || v, fly = Math.max(4, r * 0.6 / (sp + v)); shots = Math.min(1 + t / (fly + L_.slip), 3) * n; shots = Math.min(shots, this.guides(u) * Math.max(1, t / fly * 0.7), t / L_.gap[u.cls || 0] * (11 + u.level) / 12); }
-      one *= Math.pow(1 - h, Math.min(shots, a) / n);
+      const r = this.samRange(u); let q = L > 0 ? ((u.x - sx) * vx + (u.y - sy) * vy) / L : 0; q = within(q, 0, 1);
+      const ex = sx + vx * q - u.x, ey = sy + vy * q - u.y; if (ex * ex + ey * ey > r * r) continue;
+      const h = this.hitOdds(u, type, p); if (!(h > 0)) continue;
+      const dry = this.isDry(u); list.push({ u: u, hit: h, ammo: dry ? 0 : Math.floor(this.ammo(u)), dry: dry });
     }
-    return { through: 1 - Math.pow(1 - one, n), list: list, blind: blind };
+    const front = this.frontOdds(p, type, Math.round(dy) * this.W + Math.round(dx)); let none = 1;
+    for (let i = 0; i < n; i++) { let one = 1 - front; for (const e of list) if (e.ammo > i) one *= 1 - e.hit; none *= 1 - one; }
+    return { through: 1 - none, list: list, front: front };
+  };
+  // How well the place (x, y) is guarded against such a weapon of p coming from anywhere: the chance to stop it there
+  Game.prototype.guardAt = function (o, x, y, type, p, mk) {
+    let one = 1, k = 0;
+    for (const u of this.structAt.values()) {
+      if (u.type !== UT.SAM || u.cls === 2 || !u.built || !(u.owner === o || this.friendly(u.owner, o)) || !this.samCan(u, type) || this.isDry(u)) continue;
+      const r = this.samRange(u); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) > r * r) continue;
+      one *= 1 - this.hitOdds(u, type, p, mk ? { mk: mk } : undefined); k++;
+    }
+    return { stop: 1 - one, n: k };
   };
   // ---------- atom and hydrogen bombs under a bomber ----------
   // the field with a plane that can carry it that far: B-52 or newer the atom bomb, B-21 and Tu-160 the hydrogen bomb as well

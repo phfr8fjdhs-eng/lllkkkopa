@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Flugabwehr und Bomben neu (31.12.2026, nur «Rework», Szenen 365 und 366)
+- **Eine Regel für jede Abwehr** (`src/04m_luft.js`): Jede Stellung und jedes Schiff hat genau einen Versuch pro Flugkörper (`n.tried`). Gezeigt wird die Zahl, die auch gewürfelt wird (`hitOdds`). Durch kommt das Produkt aus (1 − Treffer), geprüft in `test/luft.js`: gezeigt 52, 27, 14 %, in echt 50, 26, 9 % (96 Schüsse).
+- **Kleinere Kreise** (60 bis 105 statt 90 bis 150 Felder), dafür schützen mehrere nebeneinander stark. Weg sind «führt n zugleich», «lädt neben anderen langsamer», eigene Kreise pro Flugzeug (`ecoSeen` ist immer 1).
+- **Tarnung** senkt die Trefferchance um 10 % pro Punkt. Ein Radar daneben und die Aufklärung holen Punkte zurück. **An der Front** schiessen Soldaten mit (`frontOdds`, 25 %), dort hilft Tarnung nicht. Die Kanone trifft nur, was tief fliegt.
+- **Bomben** (`src/04n_bomben.js`, `G.BOMBEN`): feste Zahl Stufen pro Treffer. Atombombe, Wasserstoffbombe und Sprengköpfe des MIRV löschen im ganzen Kreis alles aus, auch Städte.
+- **Frontrakete** statt Kurzstreckenrakete und Streubombe: aus dem Silo, nur gegen Truppen, vier Stufen. Das Silo hat höchstens 8 Rohre, lädt mit jeder Stufe schneller und wirft bis 40 % weiter; Marschflugkörper fliegen 420 statt 300 Felder.
+- **Anzeige:** Chance und Wirkung («Fabrik Stufe 20 → 5») beim Zielen und im Rechtsklick auf ein feindliches Gebäude (`G.Menu.arms`), Prozente an jedem Kreis, «Schutz hier» auf der Karte jedes eigenen Gebäudes (`guardAt`).
+- Szenen 330 und 351 bis 354 entfernt, sie zeigten die alten Regeln.
+
 ## Bedienung: Rechtsklick, Ausbauen, Planansicht (31.12.2026, nur «Rework», Szene 364)
 - **Rechtsklick** (`src/07k_menu.js`, `G.Menu`) statt des Kreises: Verbündete nur Geld, Truppen, Waffen (Marschflugkörper, eigene Flugzeuge) in Beträgen, dazu Handel. Bei anderen Angriff und Boot. Gebaut wird nur noch über die Leiste.
 - **Ausbauen:** Klick auf ein eigenes Gebäude. Es zählt das nächste, gemessen am Bildschirm (`ownAt`, 22 Pixel Maus, 30 Finger), auch beim Stapeln. `structNear` nimmt im Rework das nächste Gebäude, nicht das erste gefundene.

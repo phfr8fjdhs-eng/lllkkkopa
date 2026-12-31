@@ -1,7 +1,7 @@
 // «Rework», plan 8: every weapon against what answers it (src/04f_waffen.js, doku/welt.md, «Waffen und Antworten»).
 //   node test/waffen.js [zahl]     (number of tries for each pair)
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, N = +process.argv[2] || 12;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const L = { n: 9003, lang: true, show: true, map: G.NEUES.find((x) => x.n === 261).map, me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 1e10, build: [[UT.CITY, 60, 20, 6]] },
@@ -92,13 +92,13 @@ const pct = (v) => Math.round(v * 100) + ' %';
 { // ---------- stealth
   const st = (tech2, radar) => mean((seed) => { const o = start(seed, 'Ltarnb1', tech2), f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 162, 172, 5); if (radar) sam(o, o.foe, 140, 175, 1, 2);
     const e = o.g.exec(o.me.id, { k: 'build', u: UT.STEALTH, t: t.tile }); if (e) throw new Error(e); let hit = 0; run(o.g, 900, () => { if (t.level < 20) hit = 1; }); return hit; }, 4);
-  const a = st('', false), b = st('Lradar4', true), cap = mean((seed) => { const o = start(seed, 'Ltarnb1', ''), f = field(o, o.me, 150, 30, 0), h = field(o, o.foe, 130, 175, 2, 5); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 162, 172, 5); o.g.setPost(o.foe, h, 160 * o.g.W + 150); run(o.g, 150); o.g.exec(o.me.id, { k: 'build', u: UT.STEALTH, t: t.tile }); let hit = 0; run(o.g, 900, () => { if (t.level < 20) hit = 1; }); return hit; }, 4); console.log('       mit einem F-47 auf Patrouille ' + pct(cap)); console.log('       Tarnbomber gegen Flugabwehr: ' + pct(a) + ', mit Satellit und Radar ' + pct(b)); ok(a > 0.9 && b < 0.3, 'der Satellit ist die Antwort auf Tarnung');
+  const a = st('', false), b = st('Lradar4', true), cap = mean((seed) => { const o = start(seed, 'Ltarnb1', ''), f = field(o, o.me, 150, 30, 0), h = field(o, o.foe, 130, 175, 2, 5); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 162, 172, 5); o.g.setPost(o.foe, h, 160 * o.g.W + 150); run(o.g, 150); o.g.exec(o.me.id, { k: 'build', u: UT.STEALTH, t: t.tile }); let hit = 0; run(o.g, 900, () => { if (t.level < 20) hit = 1; }); return hit; }, 4); console.log('       mit einem F-47 auf Patrouille ' + pct(cap)); console.log('       Tarnbomber gegen Flugabwehr: ' + pct(a) + ', mit Satellit und Radar ' + pct(b)); ok(a > 0.6 && b < a - 0.15, 'der Satellit ist die Antwort auf Tarnung');
 }
 { // ---------- radar and stealth values: how near a plane has to come
   const o = start(4, '', ''), g = o.g, s = sam(o, o.foe, 150, 170, 5), n = (p, t, mk, x, y) => { const f = field(o, p, x, p === o.me ? 30 : 180, 1), u = g.newPlane(p, t, f, x, y); u.mk = mk; u.x = x; u.y = y; g.addUnit(u); return u; };
-  const near = (t, mk) => g.seenShare(g.samRange(s), t, o.me, o.foe, Object.assign(g.newUnit(t, o.me, 5000), { mk: mk }));
-  const l = [[26, 1], [26, 5], [23, 2], [24, 1], [24, 3]].map((e) => near(e[0], e[1])); console.log('       gesehen ab: F-4 ' + l.map((v) => v.toFixed(1)).join(', F-47/B-52/F-117/B-21 ') + ' Felder von ' + g.samRange(s).toFixed(1));
-  ok(l[0] > l[1] && l[2] > l[3] && l[3] > l[4], 'je mehr Tarnung, desto näher');
+  const near = (t, mk) => g.hitOdds(s, t, o.me, { mk: mk });
+  const l = [[26, 1], [26, 5], [23, 2], [24, 1], [24, 3]].map((e) => near(e[0], e[1])); console.log('       getroffen: F-4, F-47, B-52, F-117, B-21 ' + l.map(pct).join(', '));
+  ok(l[0] > l[1] && l[2] > l[3] && l[3] > l[4], 'je mehr Tarnung, desto seltener getroffen');
   const find = (mk) => { const b = g.newUnit(UT.STEALTH, o.me, 5000); b.mk = 3; b.active = true; b.x = 100; b.y = 100; const j = g.newUnit(UT.FIGHTER, o.foe, 5000); j.mk = mk; j.active = true; j.y = 100; g.nukes.push(b, j); let r = 0; for (let d = 40; d > 0; d--) { j.x = 100 + d; b.lit = null; g.ticks = 1001 - 1 + 5 - 5; g.ticks -= g.ticks % 5; if (g.ticks % 50 === 0) g.ticks += 5; g.eyes(); if (b.lit) { r = d; break; } } g.nukes.length = 0; return r; };
   const a = find(1), b = find(5); ok(b > a * 2 && a > 0, 'der F-47 findet einen B-21 früher als der F-4: ' + b + ' gegen ' + a + ' Felder'); void n;
 }
@@ -139,7 +139,7 @@ const pct = (v) => Math.round(v * 100) + ' %';
 }
 { // ---------- radar: it leads the air defence in its circle, and a ship can carry one
   const o = start(11, '', ''), g = o.g, s = g.levelPlace(o.me, UT.SAM, 120, 30, 3); run(g, 20); const r0 = g.samRange(s); g.levelPlace(o.me, 4.7, 130, 30, 1); run(g, 20);
-  ok(g.samRange(s) > r0 * 1.2, 'mit einem Radar daneben reicht die Flugabwehr weiter (' + r0 + ' → ' + g.samRange(s) + ')');
+  ok(g.samRange(s) > r0 * 1.08, 'mit einem Radar daneben reicht die Flugabwehr weiter (' + r0 + ' → ' + g.samRange(s) + ')');
   const w = ship(o, o.me, 150, 100, 5); ok(G.isRadar(w) && g.radarRange(w) > 100 * g.S, 'das Radarschiff sieht ' + g.radarRange(w) + ' Felder weit'); ok(g.sees(o.me, o.foe, 150, 150), 'bis ins fremde Land');
 }
 { // ---------- the page paints the ground round a new post of another realm (its posts cross later than the ground)

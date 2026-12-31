@@ -52,6 +52,18 @@
     else { head = '<b>Meer</b>'; body = h.cnt[UT.WARSHIP] > 0 ? '<div class="rmGo">' + btn('ship', U.svg('warship', 18) + '<span><b>Schiff hierher</b><small>das nächste freie</small></span>', { cls: 'go' }) + '</div>' : '<small class="rmNo">Schiffe baust du mit der Leiste unten.</small>'; }
     return '<div class="rmHead"><div>' + head + '</div>' + btn('close', U.svg('close', 16), { cls: 'x', tip: 'Schliessen' }) + '</div>' + body + (foot ? '<div class="rmFoot">' + foot + '</div>' : '');
   }
+  // the weapons that reach the building or ship u: name, chance and effect, price; a click fires (src/04m_luft.js, 04n_bomben.js)
+  M.arms = function (g, h, u, btn) {
+    const U = G.ui, sea = u.type >= UT.WARSHIP, tile = Math.round(u.y) * g.W + Math.round(u.x), l = []; let near = '';
+    for (const t of sea ? [UT.FIGHTER] : [UT.CRUISE, UT.FIGHTER, UT.BOMBER, UT.STEALTH, UT.ATOM, UT.HYDRO]) {
+      const c = g.buildCheck(h, t, tile, 0); if (/^Braucht Forschung/.test(c.why)) continue;
+      const poor = c.why === 'Zu wenig Gold', plane = G.isPlane(t), mk = plane ? c.buy || !c.silo ? g.bestMk(h, t) : g.fieldMk(c.silo, t) : 0, ln = plane && G.modelLine(t);
+      if (!c.ok && !poor) { if (!near) near = U.plain(t) + ': ' + c.why; continue; }
+      const ps = U.passOf(c, t, tile), name = ln ? G.modelName(ln, mk) : U.plain(t), n = t === UT.FIGHTER && c.pair > 1 ? c.pair + ' × ' : '';
+      l.push(btn('order:' + M.cmd({ k: 'build', u: t, t: tile, say: name + ' gestartet' }), U.svg(t === UT.FIGHTER ? 'jet' : t === UT.BOMBER ? 'bomber' : t === UT.STEALTH ? 'stealth' : t === UT.ATOM ? 'atom' : t === UT.HYDRO ? 'hydro' : 'cruise', 22) + '<b>' + n + name + (c.buy ? ' kaufen' : '') + '</b><em>' + (c.cost ? fmt(c.cost) : 'gratis') + '</em><small class="' + (!ps ? '' : ps.through >= 0.6 ? 'ok' : ps.through >= 0.3 ? 'mid' : 'no') + '">' + (ps ? ps.text : 'schiesst aus der Ferne und kehrt um') + '</small>', { off: !c.ok, tip: c.why || '' }));
+    }
+    return l.length ? '<div class="rmArm">' + l.join('') + '</div>' : '<small class="rmNo">' + (near ? U.esc(near) : 'Noch keine Waffe erforscht, die dort hinreicht.') + '</small>';
+  };
   M.open = function (tile, sx, sy, u) {
     const g = G.ui.game, h = g.human, e = box(); if (tile < 0) return;
     const o = u ? u.owner : g.owner[tile] ? g.players[g.owner[tile]] : null;

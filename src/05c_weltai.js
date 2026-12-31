@@ -110,7 +110,6 @@
     if (g.has(p, 'tarnb')) kinds.push(UT.STEALTH);
     kinds.push(UT.FIGHTER);           // bombs that glide, later from afar (src/04f_waffen.js, raid)
     if (g.has(p, 'luft4')) kinds.push(UT.BOMBER);
-    if (g.has(p, 'rak4')) kinds.push(UT.SRBM);
     if (g.has(p, 'rak1')) kinds.push(UT.CRUISE);
     let done = 0;
     for (const type of kinds) {
@@ -159,12 +158,12 @@
       if (!(f.post >= 0) || Math.hypot(f.post % g.W - x, ((f.post / g.W) | 0) - y) > 12 * g.S) g.setPost(p, f, t);
     }
   };
-  // Attacked on the ground (src/04j_abwehr.js): cluster bombs on the front, a cruise missile on the depot behind it
+  // Attacked on the ground (src/04j_abwehr.js): a front missile on the front, a cruise missile on the depot behind it
   A.hitFront = function () {
     const g = this.g, p = this.p, T = g.ticks; if (T < (this.backT || 0)) return; this.backT = T + 120 + g.rng.int(0, 120);
     let at = null; for (const a of p.inc) if (a.active && a.a.type !== PT.BOT && a.troops > p.troops * 0.04 && !g.guardOf(a, p) && (!at || a.troops > at.troops)) at = a;
     if (!at) return;
-    if (at.cx !== undefined && p.gold > g.ecoCost(p, UT.CLUSTER) * 3) { const t = Math.round(at.cy) * g.W + Math.round(at.cx); if (g.map.land[t] && g.build(p, UT.CLUSTER, t, 0)) return; }
+    if (at.cx !== undefined && g.has(p, 'rak4') && p.gold > g.cost(p, UT.SRBM) * 2) { const t = Math.round(at.cy) * g.W + Math.round(at.cx); if (g.map.land[t] && g.build(p, UT.SRBM, t, 0)) return; }
     if (at.dep >= 0 && !(at.cutT > T) && g.has(p, 'rak1') && p.gold > g.cost(p, UT.CRUISE) * 3) g.build(p, UT.CRUISE, at.dep, 0);
   };
   // A-10s over the heaviest fighting of a war, a pair now and then

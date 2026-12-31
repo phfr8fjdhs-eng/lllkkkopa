@@ -314,17 +314,10 @@
     const L0 = v.level, was = v.built; hit0.call(this, v, by, share);
     const lost = !v.active || (was && !v.built) ? L0 : L0 - v.level; hurt(this, v.owner, by, lost); this.goneWith(v, by, lost, L0);
   };
-  // What an atomic weapon does to building v (30.12.2026, G.WAFFEN.nuke): small ones are gone, middle ones lose most of
-  // their levels, large ones a fixed number and a share of what is above; at the edge of the blast about half of it.
-  G.nukeLost = function (type, L, inner) {
-    const N = G.WAFFEN.nuke[type] || G.WAFFEN.nuke[UT.WARHEAD], f = L < 5 ? L * N[0] : L < 10 ? L * N[1] : 10 * N[1] + (L - 10) * N[2];
-    return within(Math.round(f * (inner ? 1 : N[3])), 1, L);
-  };
+  // An atomic weapon (31.12.2026, Lenno: «always destroys everything»): every building in its circle is gone, a city too
   Game.prototype.nukeHit = function (v, type, inner, by) {
-    const L0 = v.level; let n = G.nukeLost(type, L0, inner);
-    if (v.shelter) n = Math.max(1, Math.round(n * this.shelterF(v.owner)));
-    if (v.type === UT.CITY) { this.cityHit(v, type, inner, by, n); return; }
-    if (n < L0) { const s = v.shelter; v.shelter = 0; this.structHitBy(v, by, n / L0); v.shelter = s; return; }
+    const L0 = v.level;
+    if (v.type === UT.CITY) { this.cityHit(v, type, inner, by, L0); return; }
     hurt(this, v.owner, by, L0); this.goneWith(v, by, L0, L0);
     if (v.owner === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' zerstört', 'bad');
     this.removeUnit(v);

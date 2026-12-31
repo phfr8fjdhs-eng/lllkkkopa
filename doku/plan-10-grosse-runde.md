@@ -8,7 +8,8 @@ Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw
 | Main geholt, Warthogs angepasst (Szene 362) | fertig, `waffen`, `welt`, `handel`, `luft`, `graben`, `neu`, `planen`, `angriff`, `keil`, `pfeile` gut |
 | Paket 1: Fehler und Aufräumen (Szene 363) | **fertig.** Keile: der Seite fehlte im Worker `map.cLand`. Neuer Test `test/echt.js` |
 | Paket 2: Bedienung (Szene 364) | **fertig.** `src/07k_menu.js`, `ownAt` und `foeAt` in `07_ui.js`, Leertaste in `06l_plan.js` |
-| Pakete 3 bis 7 | nichts gebaut, nur entworfen |
+| Paket 3: Luftabwehr und Bomben (Szenen 365, 366) | **fertig.** `src/04m_luft.js` neu geschrieben, `src/04n_bomben.js` neu |
+| Pakete 4 bis 7 | nichts gebaut, nur entworfen |
 
 Nach dem Mergen noch nie gelaufen: `schnell.js`, `fuzz.js`, `schalter.js`, `worker.js`, `pixgleich.js`, ganze Partien. Schon vorher offen: `staerker.js` «Haubitzen helfen gegen Gräben» fällt durch. In `CLAUDE.md` fehlt `casOver` (A-10), in `aenderungen.md` und `welt.md` fehlen die Einträge zu Warthogs und Öl-Unterhalt (Text von main übernommen).
 

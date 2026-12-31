@@ -2,17 +2,17 @@
   'use strict';
   // «Rework», 27.12.2026 (Lenno: «one can do nothing against an attack on the ground», «wedges bug and stay where they are»,
   // «suddenly somebody got the whole of Australia»; doku/welt.md, «Abwehr am Boden»). Only with game.eco.
-  //   cluster bombs  two fighters drop them on troops, a short way only: an attack on the own land melts under them, a
-  //                  wedge most of all. The one weapon against troops; buildings stay whole
+  //   cluster bombs  what falls on troops: an attack on the own land melts under them, a wedge most of all; buildings stay
+  //                  whole. They come with the front missile (src/04n_bomben.js) and in a bomber's row
   //   bombers        lay a carpet: a row of cluster bombs along their way
   //   wedges         a counter-attack takes at most half of a wedge and never ends it at one blow
   //   giving up      a beaten nation shows the white flag and does nothing any more (28.12.2026)
   //   refit at sea   a warship told to change its outfit sails home by itself, is refitted and stays in the port
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const B_ = G.ABWEHR = {
-    // r: what they cover (tiles x S), far: the share of a fighter's reach; kill: of an attack's troops per plane, first with
+    // r: what they cover (tiles x S); kill: of an attack's troops per plane, first with
     // little of its front below, then with all of it; home: of the troops at home, all on the land below
-    clu: { r: 9, far: 0.5, kill: [0.03, 0.17], home: 5, homeMax: 0.016, pair: 2, see: 3 },
+    clu: { r: 9, kill: [0.03, 0.17], home: 5, homeMax: 0.016, see: 3 },
     carpet: { n: 5, gap: 0.9, load: 0.45 },         // a bomber's row: how many, how far apart (x the radius), how strong each
     meet: 0.5, meetT: 300,                          // a wedge: how much of it one counter-attack takes, ticks until the next can
     beach: [110, 300],   // a landing: tiles of front it counts as at first, ticks until that is gone
@@ -21,50 +21,6 @@
   };
   // ---------- cluster bombs ----------
   Game.prototype.cluR = function () { return Math.max(5, B_.clu.r * this.S * (this.reach || 1)); };
-  Game.prototype.cluReach = function (f) { return this.jetRange(f) * B_.clu.far; };
-  const check0 = Game.prototype.buildCheck;
-  Game.prototype.buildCheck = function (p, type, tile, cls, fresh, pick) {
-    if (!this.eco || type !== UT.CLUSTER) return check0.call(this, p, type, tile, cls, fresh, pick);
-    const res = { ok: false, why: '', cost: 0, tile: tile, port: null, silo: null, stored: false }, x = tile % this.W, y = (tile / this.W) | 0;
-    if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
-    res.cost = this.ecoCost(p, UT.CLUSTER);
-    let bd = Infinity, any = false, far = false;
-    for (const f of p.units) {
-      if (!G.isField(f)) continue; any = true;
-      if (f.air && f.air[UT.BOMBER] > 0 && !(f.still > this.ticks)) { const d = (f.x - x) * (f.x - x) + (f.y - y) * (f.y - y), r = this.planeReach(f, UT.BOMBER); if (d <= r * r && (pick && f.id === pick || !res.by && !(pick && res.silo && res.silo.id === pick) || d < bd)) { res.silo = f; res.by = UT.BOMBER; bd = pick && f.id === pick ? -1 : d; continue; } }
-      if (res.by) continue;   // (a bomber carries more than two jets)
-      if (!f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks) continue;
-      const d = (f.x - x) * (f.x - x) + (f.y - y) * (f.y - y), r = this.cluReach(f);
-      if (d > r * r) { far = true; continue; }
-      if (pick && f.id === pick) { res.silo = f; bd = -1; } else if (d < bd) { bd = d; res.silo = f; }
-    }
-    const o = this.players[this.owner[tile]];
-    if (!this.has(p, 'luft4')) res.why = 'Braucht Forschung: ' + G.needName(this, 'luft4');
-    else if (!res.silo) res.why = !any ? 'Dafür brauchst du einen Flugplatz mit Jets oder Bombern' : far ? 'Zu weit für die Jets hier: mit einem Bomber reichen Streubomben weiter' : 'Kein Jet und kein Bomber bereit: kaufe welche im Hangar';
-    else if (!this.map.land[tile]) res.why = 'Nur auf Land';
-    else if (this.ticks < this.immuneUntil) res.why = 'Schonfrist läuft noch';
-    else if (o && o !== p && !this.friendly(p, o) && !this.mayWar(p, o)) res.why = this.lockWhy(p);
-    else if (o && o !== p && this.friendly(p, o)) res.why = o.name + ' ist dein Verbündeter';
-    else if (!this.oilOk(p, W_.oilSortie)) res.why = 'Zu wenig Öl: Flugzeuge bleiben am Boden';
-    else if (p.gold < res.cost) res.why = 'Zu wenig Gold';
-    else res.ok = true;
-    return res;
-  };
-  const build0 = Game.prototype.build;
-  Game.prototype.build = function (p, type, tile, cls, fresh, pick) {
-    if (!this.eco || type !== UT.CLUSTER) return build0.call(this, p, type, tile, cls, fresh, pick);
-    const c = this.buildCheck(p, type, tile, cls, fresh, pick); if (!c.ok) return null;
-    this.ecoTake(p, type); this.spend(p, 'arms', c.cost); if (!c.by) this.burnOil(p, W_.oilSortie);
-    if (c.by) { const v = this.launchPlane(p, UT.BOMBER, c.silo, tile, 0); if (v) v.job = 'streu'; return v; }   // (one bomber full of them; launchPlane burns the oil)
-    const f = c.silo, W = this.W, x = tile % W, y = (tile / W) | 0, d = Math.max(1, Math.hypot(x - f.x, y - f.y)), nx = -(y - f.y) / d, ny = (x - f.x) / d, n = Math.min(B_.clu.pair, f.air[UT.FIGHTER] | 0); let u = null;
-    for (let i = 0; i < n; i++) {
-      const o = n > 1 ? (i - 0.5) * this.cluR() * 0.7 : 0;
-      u = this.newPlane(p, UT.FIGHTER, f, within(Math.round(x + nx * o), 0, W - 1), within(Math.round(y + ny * o), 0, this.H - 1));
-      u.job = 'streu'; u.tid = this.owner[tile] !== p.id ? this.owner[tile] : 0; u.delay = i * 6; this.takePlane(f, UT.FIGHTER, u.mk); f.airOut = (f.airOut | 0) + 1; this.addUnit(u);
-    }
-    const q = this.players[this.owner[tile]]; if (q && q !== p) { this.declareWar(p, q); if (q === this.human) this.say('Jäger von ' + p.name + ' mit Streubomben im Anflug', 'bad'); }
-    return u;
-  };
   // A front moves on while they fly: where they really let go, the enemy's front nearest to the goal (not farther than `see` radii)
   Game.prototype.clusterAim = function (p, x, y) {
     const r = this.cluR(), W = this.W; let best = -1, bd = r * r * B_.clu.see * B_.clu.see, at0 = null;
@@ -79,8 +35,8 @@
     return [Math.round(sx / n), Math.round(sy / n)];
   };
   // They fall at (x, y): on every attack of an enemy of p whose front runs there, and on the troops at home below
-  Game.prototype.clusterFall = function (p, x, y, load, quiet, dig) {
-    const C = B_.clu, r = this.cluR(), r2 = r * r, W = this.W; let sum = 0;
+  Game.prototype.clusterFall = function (p, x, y, load, quiet, dig, wide, cap) {
+    const C = B_.clu, r = this.cluR() * (wide || 1), r2 = r * r, W = this.W; let sum = 0;
     for (const q of this.players) {
       if (!q || !q.alive || q === p || this.friendly(q, p)) continue;
       let hit = 0;
@@ -89,37 +45,21 @@
         const a = this.players[at.tid]; if (a !== p && !this.friendly(a, p) && !this.atWar(p, q)) continue;
         let n = 0; for (const t of at.front) { const tx = t % W, dx = tx - x, dy = (t - tx) / W - y; if (dx * dx + dy * dy <= r2) n++; }
         if (!n) continue;
-        const k = Math.min(0.5, load * (C.kill[0] + (C.kill[1] - C.kill[0]) * Math.min(1, 2.5 * n / at.front.size))), dead = at.troops * k; at.troops -= dead; hit += dead;
+        const k = Math.min(cap || 0.5, load * (C.kill[0] + (C.kill[1] - C.kill[0]) * Math.min(1, 2.5 * n / at.front.size))), dead = at.troops * k; at.troops -= dead; hit += dead;
       }
       if (this.atWar(p, q) && x > q.x0 - r && x < q.x1 + r && y > q.y0 - r && y < q.y1 + r) {
         let n = 0; for (let Y = Math.max(0, Math.ceil(y - r)); Y <= Math.min(this.H - 1, y + r); Y++) for (let X = Math.max(0, Math.ceil(x - r)); X <= Math.min(W - 1, x + r); X++) if ((X - x) * (X - x) + (Y - y) * (Y - y) <= r2 && this.owner[Y * W + X] === q.id) n++;
         const dead = q.troops * Math.min(C.homeMax, C.home * n / Math.max(1, q.tiles)) * load; q.troops -= dead; hit += dead;
       }
-      if (hit > 0) { sum += hit; { const w = this.warRec(p, q); if (w) w.kill += hit; const v = this.warRec(q, p); if (v) v.lost += hit; } if (q === this.human && hit > 500) this.say('Streubomben von ' + p.name + ' treffen ' + G.fmtTroops(hit) + ' deiner Truppen', 'bad'); }
+      if (hit > 0) { sum += hit; { const w = this.warRec(p, q); if (w) w.kill += hit; const v = this.warRec(q, p); if (v) v.lost += hit; } if (q === this.human && hit > 500) this.say((quiet ? 'Bomben von ' : 'Frontrakete von ') + p.name + ' treffen ' + G.fmtTroops(hit) + ' deiner Truppen', 'bad'); }
     }
     this.trenchHit(x, y, r, dig || 0.2);
     if (quiet) return sum;
-    // buildings hardly suffer: now and then the nearest one loses a level, never its last
-    let house = null, hd = r2; for (const v of this.structAt.values()) if (v.active && v.built && v.level > 1 && v.owner !== p && this.atWar(p, v.owner)) { const d = (v.x - x) * (v.x - x) + (v.y - y) * (v.y - y); if (d <= hd) { hd = d; house = v; } }
-    if (house && this.rng.next() < G.LUFT.cluHouse) this.structHitBy(house, p, 1 / house.level);
     const dep = this.supplyHit(p, x, y, r);
     this.fx.push({ k: 'boom', x: x, y: y, r: r, t: UT.CLUSTER, streu: 1 });
-    if (p === this.human && (sum > 100 || !dep)) this.say(sum > 100 ? 'Streubomben: ' + G.fmtTroops(sum) + ' Truppen getroffen' : 'Streubomben: dort standen keine Truppen', sum > 100 ? 'good' : 'info');
+    if (p === this.human && (sum > 100 || !dep)) this.say(sum > 100 ? 'Frontrakete: ' + G.fmtTroops(sum) + ' Truppen getroffen' : 'Frontrakete: dort standen keine Truppen', sum > 100 ? 'good' : 'info');
     return sum;
   };
-  const fight0 = Game.prototype.ecoFighter;
-  Game.prototype.ecoFighter = function (u) {
-    if (u.job !== 'streu' || u.dogE) { fight0.call(this, u); return; }
-    if (u.delay > 0) { u.delay--; return; }
-    u.prog += u.speed / u.dist;
-    if (u.prog < 1) { u.x = u.sx + (u.dx - u.sx) * u.prog; u.y = u.sy + (u.dy - u.sy) * u.prog; return; }
-    u.x = u.dx; u.y = u.dy;
-    if (!u.aimed) { u.aimed = 1; const m = this.clusterAim(u.owner, u.x, u.y); if (m && Math.hypot(m[0] - u.x, m[1] - u.y) > this.cluR() * 0.5) { u.sx = u.x; u.sy = u.y; u.dx = m[0]; u.dy = m[1]; u.dist = Math.max(1, Math.hypot(u.dx - u.x, u.dy - u.y)); u.prog = 0; return; } }
-    this.clusterFall(u.owner, u.dx, u.dy, G.WAFFEN.load[within((u.mk || 1) - 1, 0, 4)]);
-    u.sam = false; this.planeHome(u);
-  };
-  // one bomber full of them (tickPlane)
-  Game.prototype.clusterDrop = function (u) { const m = this.clusterAim(u.owner, u.dx, u.dy) || [u.dx, u.dy]; this.clusterFall(u.owner, m[0], m[1], G.LUFT.cluLoad * this.bombLoad(u)); };
   // a bomber's carpet, along the way it came
   const bomb0 = Game.prototype.bombHit;
   Game.prototype.bombHit = function (u) {

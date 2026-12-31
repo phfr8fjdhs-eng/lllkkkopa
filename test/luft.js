@@ -2,7 +2,7 @@
 // (src/04m_luft.js, doku/welt.md «Flugabwehr, Radar und Tarnung»), Schaden der Atomwaffen nach Stufe.
 //   node test/luft.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, N = 12;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const L = { n: 9003, lang: true, show: true, map: G.NEUES.find((x) => x.n === 261).map, me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 1e10, build: [[UT.CITY, 60, 20, 6]] },
@@ -22,11 +22,12 @@ const ship = (o, p, x, y, cls, fit, mk) => { const u = o.g.lv.Q.ship(p, x, y, cl
 const mean = (f, n) => { let s = 0; for (let i = 0; i < (n || N); i++) s += f(100 + i * 17); return s / (n || N); };
 const pct = (v) => Math.round(v * 100) + ' %';
 // n planes or missiles of a type at a place guarded by k air defences of level lv: how many get there, and how much is left in the first magazine
+const W3 = [0, -8, 8];
 const wave = (type, n, mk, lv, cls, tech, tech2, radar, k) => {
   let left = 1, dry = 0; const thr = mean((seed) => {
-    const o = start(seed, tech, tech2), g = o.g; g.levelPlace(o.foe, UT.CITY, 150, 170, 20); const S = []; for (let i = 0; i < (k || 1); i++) S.push(sam(o, o.foe, 150 + i * 8, 162, lv, cls)); if (radar) sam(o, o.foe, 140, 175, 1, 2); run(g, 15);
+    const o = start(seed, tech, tech2), g = o.g; g.levelPlace(o.foe, UT.CITY, 150, 170, 20); const S = []; for (let i = 0; i < (k || 1); i++) S.push(sam(o, o.foe, 150 + W3[i], 162, lv, cls)); if (radar) sam(o, o.foe, 140, 175, 1, 2); run(g, 15);
     const us = [], f = G.isPlane(type) ? field(o, o.me, 150, 45, 0) : g.levelPlace(o.me, UT.SILO, 150, 45, 10);
-    for (let i = 0; i < n; i++) { if (G.isPlane(type)) { const u = g.newPlane(o.me, type, f, 150, 170); u.mk = mk; if (type === UT.FIGHTER) u.job = 'streu'; g.addUnit(u); us.push(u); } else us.push(g.launch(o.me, type, f, 170 * g.W + 150)); }
+    for (let i = 0; i < n; i++) { if (G.isPlane(type)) { const u = g.newPlane(o.me, type, f, 150, 170); u.mk = mk; if (type === UT.FIGHTER) u.job = 'cap'; g.addUnit(u); us.push(u); } else us.push(g.launch(o.me, type, f, 170 * g.W + 150)); }
     const got = new Set(); run(g, 900, () => { for (const u of us) if (u.active && (u.leg === 1 || u.prog >= 0.93)) got.add(u); if (g.isDry(S[0])) dry = 1; left = Math.min(left, g.ammo(S[0]) / g.magMax(S[0])); return us.some((u) => u.active); });
     return got.size / n; });
   return { thr: thr, left: left, dry: dry };
@@ -34,30 +35,32 @@ const wave = (type, n, mk, lv, cls, tech, tech2, radar, k) => {
 { // ---------- the magazine
   const o = start(1), g = o.g, s = sam(o, o.foe, 150, 165, 5), m = g.magMax(s); ok(m === 15 && g.ammo(s) === 15, 'Stufe 5 hat ' + m + ' Raketen'); g.useAmmo(s, 15); ok(g.isDry(s) && g.ammo(s) < 1, 'leer geschossen');
   const t0 = g.ticks; while (g.isDry(s)) g.ticks++; const w = g.ticks - t0; ok(w > 200 && w < 400 && g.ammo(s) >= 4, 'nach ' + Math.round(w / 10) + ' s wieder bereit, mit ' + Math.floor(g.ammo(s)) + ' Raketen'); g.ticks += 1200; ok(g.ammo(s) === 15, 'dann wieder voll'); g.structHitBy(s, o.me, 0.2); ok(g.ammo(s) < g.magMax(s) * 0.65, 'ein Treffer kostet einen Teil der Munition');
-  const a = sam(o, o.foe, 200, 175, 5), b = sam(o, o.foe, 206, 175, 5); g.samSig = (g.samSig | 0) + 1; ok(g.magEvery(b) > g.magEvery(a) * 1.3, 'dicht nebeneinander laden sie langsamer nach');
+const r = g.samRange(s); ok(r > 10 && g.samRange({ level: 20, cls: 0, owner: o.foe, tile: s.tile }) < r * 1.35, 'ein kleiner Kreis, auch gross ausgebaut: ' + r);
 }
-{ // ---------- one alone hardly gets through, many do
-  const a = wave(UT.BOMBER, 1, 1, 5, 0, '', ''), b = wave(UT.BOMBER, 12, 1, 5, 0, '', ''), c = wave(UT.CRUISE, 1, 1, 5, 0, '', ''), d = wave(UT.CRUISE, 10, 1, 5, 0, '', ''), e = wave(UT.BOMBER, 6, 1, 5, 0, '', '', false, 3), f = wave(UT.BOMBER, 14, 1, 1, 0, '', '');
-  console.log('       es kommen durch: 1 Bomber ' + pct(a.thr) + ', 12 Bomber ' + pct(b.thr) + ', 1 Marschflugkörper ' + pct(c.thr) + ', 10 ' + pct(d.thr) + ', 6 Bomber gegen drei Stellungen ' + pct(e.thr));
-  ok(a.thr < 0.35 && b.thr > a.thr + 0.1 && d.thr > c.thr, 'viele zugleich überlasten sie'); ok(e.thr < b.thr, 'mehrere Stellungen halten mehr ab'); ok(f.dry === 1, '14 Bomber schiessen eine kleine Stellung leer');
-  const h = wave(UT.CRUISE, 3, 1, 5, 0, 'Lcruise5', ''), i = wave(UT.CRUISE, 3, 1, 5, 0, '', ''); ok(h.thr > i.thr, 'Hyperschall kommt öfter durch: ' + pct(h.thr) + ' gegen ' + pct(i.thr));
-  const n1 = wave(UT.ATOM, 1, 1, 5, 1, 'Latom1', ''), n4 = wave(UT.ATOM, 6, 1, 1, 1, 'Latom1', ''); ok(n1.thr < 0.3 && n4.thr > n1.thr, 'Raketenabwehr: eine Atombombe ' + pct(n1.thr) + ', sechs gegen Stufe 1 ' + pct(n4.thr));
+{ // ---------- one try each: what gets through is what is shown
+  const o = start(3, '', ''), g = o.g, S = [0, 1, 2].map((i) => sam(o, o.foe, 150 + W3[i], 162, 5)); const show = (n, k) => { S.forEach((u, i) => { u.built = i < k; }); return g.passOdds(o.me, UT.CRUISE, 150, 45, 150, 170, n).through; };
+  const e = [1, 2, 3].map((k) => show(1, k)), m = [1, 2, 3].map((k) => wave(UT.CRUISE, 8, 1, 5, 0, '', '', false, k).thr);
+  console.log('       gezeigt ' + e.map(pct).join(', ') + ', in echt ' + m.map(pct).join(', ')); ok(m.every((v, i) => Math.abs(v - e[i]) < 0.13), 'was gezeigt ist, passiert auch (1, 2, 3 Stellungen)'); ok(e[2] < e[0] * 0.4, 'drei dicht beieinander schützen gut');
+  const d = wave(UT.BOMBER, 30, 1, 1, 0, '', ''); ok(d.dry === 1, '30 Bomber schiessen eine kleine Stellung leer'); const f = show(20, 1); ok(f > 0.99, 'von 20 kommt eines durch');
+  const h = wave(UT.CRUISE, 6, 1, 5, 0, 'Lcruise5', '', false, 2), i = wave(UT.CRUISE, 6, 1, 5, 0, '', '', false, 2); ok(h.thr > i.thr, 'Hyperschall kommt öfter durch: ' + pct(h.thr) + ' gegen ' + pct(i.thr));
 }
-{ // ---------- stealth against radar
-  const none = wave(UT.STEALTH, 1, 2, 5, 0, '', ''), old = wave(UT.STEALTH, 1, 2, 5, 0, '', 'Lradar1', true), j = wave(UT.FIGHTER, 1, 5, 5, 0, '', 'Lradar4', true), j0 = wave(UT.FIGHTER, 1, 5, 5, 0, '', '', false);
-  ok(none.thr === 1 && none.left > 0.55, 'ohne Radar sieht die Flugabwehr den B-2 nicht ' + JSON.stringify(none)); ok(old.thr < 1, 'mit Radar manchmal: ' + pct(old.thr) + ' kommen durch'); ok(j0.thr === 1 && j.thr < 1, 'den F-47 erst mit hoher Aufklärung: ' + pct(j.thr));
-  const o = start(2, '', 'Lradar1'), g = o.g, s = sam(o, o.foe, 150, 165, 5); const e = [1, 2, 3, 4, 5].map((m) => g.ecoSeen(UT.FIGHTER, o.me, o.foe, { mk: m }, s)); ok(e[0] === 0.9 && e[3] < 0.4 && e[4] === 0, 'gesehen ab (Anteil der Reichweite) F-4 bis F-47: ' + e.map((v) => v.toFixed(1)).join(', ')); sam(o, o.foe, 146, 165, 1, 2); run(g, 15); ok(s.rad === 1 && g.ecoSeen(UT.FIGHTER, o.me, o.foe, { mk: 4 }, s) > e[3], 'ein Radar daneben hilft');
+{ // ---------- stealth, radar, the front
+  const o = start(2, '', 'Lradar1'), g = o.g, s = sam(o, o.foe, 150, 165, 5), h = (t, m, r) => { s.rad = r ? 1 : 0; return g.hitOdds(s, t, o.me, { mk: m }); };
+  const e = [[UT.BOMBER, 1], [UT.STEALTH, 1], [UT.STEALTH, 2], [UT.STEALTH, 3]].map((q) => [h(q[0], q[1], 0), h(q[0], q[1], 1)]); console.log('       ohne und mit Radar: ' + e.map((q) => q.map(pct).join('/')).join(', ') + ' (B-47, F-117, B-2, B-21)');
+  ok(e[2][0] < 0.15 && e[0][0] > 0.4, 'ein B-2 kommt tief im Land meist durch, ein B-47 nicht'); ok(e[2][1] > e[2][0] * 1.7, 'ein Radar daneben hilft gegen Tarnung');
+  const cas = g.passOdds(o.me, UT.STEALTH, 150, 45, 150, 160, 1); ok(cas.front === 0, 'keine Front, keine Soldaten'); for (let x = 140; x < 160; x++) g.conquer(o.me, 156 * g.W + x); g.passOdds(o.me, UT.STEALTH, 150, 45, 150, 165, 1); ok(g.frontOdds(o.me, UT.STEALTH, 160 * g.W + 150) === G.LUFT.front.odds, 'an der Front schiessen Soldaten auch auf den B-2');
+  const k = sam(o, o.foe, 170, 165, 5, 3); ok(g.hitOdds(k, UT.BOMBER, o.me) === 0 && !g.samCan(k, UT.STEALTH) && g.hitOdds(k, UT.CAS, o.me) > 0.4, 'die Kanone trifft nur, was tief fliegt');
 }
-{ // ---------- bombs under planes
-  const o = start(3, 'Latom3 Lbomber2'), g = o.g, f = field(o, o.me, 150, 30, 0), t = g.levelPlace(o.foe, UT.CITY, 150, 165, 4), far = g.levelPlace(o.foe, UT.CITY, 150, 190, 12); g.hangar(f)[UT.BOMBER] = 1; f.amk = { [UT.BOMBER]: 1 };
+{ // ---------- bombs: levels, as shown
+  const o = start(3, 'Latom3 Lbomber2 Lcruise2'), g = o.g, f = field(o, o.me, 150, 30, 0), t = g.levelPlace(o.foe, UT.CITY, 150, 165, 4), far = g.levelPlace(o.foe, UT.CITY, 150, 190, 12); g.hangar(f)[UT.BOMBER] = 1; f.amk = { [UT.BOMBER]: 1 };
   ok(g.exec(o.me.id, { k: 'build', u: UT.ATOM, t: t.tile }) !== '', 'der B-47 trägt keine Atombombe'); f.amk = { [UT.BOMBER]: 2 }; { const w = g.exec(o.me.id, { k: 'build', u: UT.HYDRO, t: t.tile }); ok(/silo/i.test(w), 'der B-52 keine Wasserstoffbombe: ' + w); }
-  const g0 = o.me.gold, e = g.exec(o.me.id, { k: 'build', u: UT.ATOM, t: t.tile }); run(g, 900); ok(e === '' && !t.active && g0 - o.me.gold > 1e6, 'der B-52 wirft die Atombombe, die kleine Stadt ist weg ' + e); ok(g.airCount(f) === 1 && g.hangar(f)[UT.BOMBER] === 1, 'und kommt heim ' + g.airCount(f) + JSON.stringify(f.air)); void far;
-  const L = (type, l, inner) => G.nukeLost(type, l, inner); ok(L(13, 4, true) === 4 && L(13, 9, true) === 6 && L(13, 20, true) === 10 && L(14, 9, true) === 9 && L(14, 20, true) === 17 && L(14, 20, false) < 17, 'Atombombe: Stufe 4 weg, 9 → 3, 20 → 10; Wasserstoffbombe: 9 weg, 20 → 3');
-  const c = g.levelPlace(o.foe, UT.FACTORY, 200, 175, 8), n0 = o.foe.troops; g.detonate({ type: UT.ATOM, dx: 200, dy: 175, owner: o.me }); ok(c.active && c.level === 2 && o.foe.troops < n0, 'auch eine Fabrik verliert Stufen: 8 → ' + c.level);
+  const v = g.levelPlace(o.foe, UT.FACTORY, 220, 170, 20), n = [[UT.BOMBER, 2], [UT.STEALTH, 2], [UT.FIGHTER, 1], [UT.CRUISE, 0]].map((q) => g.levelAfter(o.me, q[0], q[1], v)); ok(n.join() === '9,2,17,14', 'Stufe 20 danach (B-52, B-2, F-4, Marschflugkörper): ' + n.join(', '));
+  g.exec(o.me.id, { k: 'build', u: UT.BOMBER, t: v.tile }); let low = 20; run(g, 900, () => { low = Math.min(low, v.level); }); ok(low === n[0], 'der B-52 macht genau das: ' + low); v.level = 20; v.repLv = 0; g.detonate({ type: UT.CRUISE, dx: v.x, dy: v.y, owner: o.me }); ok(v.level === n[3], 'der Marschflugkörper auch: ' + v.level);
+  g.hangar(f)[UT.BOMBER] = 1; f.amk = { [UT.BOMBER]: 2 }; far.level = 40; const e = g.exec(o.me.id, { k: 'build', u: UT.ATOM, t: far.tile }); run(g, 900); ok(e === '' && !far.active && !t.active === (Math.hypot(t.x - far.x, t.y - far.y) <= g.R.atomOut), 'der B-52 wirft die Atombombe: eine Stadt mit Stufe 40 ist weg ' + e); ok(g.airCount(f) === 1 && g.hangar(f)[UT.BOMBER] === 1, 'und er kommt heim');
 }
-{ // ---------- cluster bombs
-  const o = start(4, 'Lbomber1'), g = o.g, f = field(o, o.me, 150, 30, 2), y = 34 * g.W + 150; let c = g.buildCheck(o.me, UT.CLUSTER, y); ok(c.ok && !c.by, 'Streubomben mit zwei Jets'); g.hangar(f)[UT.BOMBER] = 1; f.amk = { [UT.BOMBER]: 1 }; const t = g.levelPlace(o.foe, UT.CITY, 150, 170, 6); c = g.buildCheck(o.me, UT.CLUSTER, t.tile); ok(c.ok && c.by === UT.BOMBER, 'weit weg mit einem Bomber');
-  let dead = 0; const fall = g.clusterFall; g.clusterFall = function () { return dead += fall.apply(this, arguments); }; g.exec(o.me.id, { k: 'build', u: UT.CLUSTER, t: t.tile }); run(g, 400); ok(dead > 100 && t.level >= 5, 'sie töten ' + Math.round(dead) + ' Truppen, die Stadt verliert höchstens eine Stufe: ' + t.level); for (let i = 0; i < 40; i++) g.clusterFall(o.me, 150, 170, 1); ok(t.active && t.level >= 1, 'und nie die letzte');
+{ // ---------- the front missile and the silo
+  const o = start(4, 'Lsrbm1 Lcruise1'), g = o.g, s = g.levelPlace(o.me, UT.SILO, 150, 40, 1); run(g, 12); const r1 = g.siloReach(s, UT.CRUISE), n1 = s.ready.length; s.level = 12; run(g, 12); ok(n1 === 1 && s.ready.length === G.siloTubes(12) && s.ready.length < 12 && g.siloReach(s, UT.CRUISE) > r1 * 1.2 && g.siloLoad(s) < G.SILO_RELOAD * 0.7, 'ein Silo Stufe 12: ' + s.ready.length + ' Raketen, lädt in ' + Math.round(g.siloLoad(s) / 10) + ' s, reicht ' + Math.round(r1) + ' → ' + Math.round(g.siloReach(s, UT.CRUISE)));
+  ok(g.exec(o.me.id, { k: 'build', u: UT.CLUSTER, t: 170 * g.W + 150 }) !== '', 'Streubomben gibt es nicht mehr'); const L0 = g.levelPlace(o.foe, UT.CITY, 150, 170, 6), fall = g.clusterFall; let dead = 0; g.clusterFall = function () { return dead = fall.apply(this, arguments); }; g.weaponReach = () => 500; const e = g.exec(o.me.id, { k: 'build', u: UT.SRBM, t: L0.tile }); run(g, 200); ok(e === '' && dead > 100 && L0.level === 6, 'die Frontrakete trifft Truppen, die Stadt bleibt ganz ' + e);
 }
 { // ---------- planes and carriers
   const o = start(5, 'Ltraeger1'), g = o.g, f = field(o, o.me, 150, 30, 3), c = ship(o, o.me, 150, 90, 3); g.hangar(c)[UT.FIGHTER] = 0;

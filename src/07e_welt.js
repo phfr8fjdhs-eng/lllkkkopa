@@ -57,7 +57,7 @@
       '#weCard .wb{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.05);color:var(--ink);font:600 13.5px var(--display);cursor:pointer}#weCard .wb:hover:not(:disabled){background:rgba(255,255,255,.12)}#weCard .wb:disabled{opacity:.45;cursor:default}' +
       '#weCard .wb small{color:var(--muted);font-size:12px}#weCard .wbox{padding:9px 11px;margin:8px 0;border:1px solid var(--line);border-radius:10px}#weCard .whd{display:flex;align-items:center;gap:8px;font:700 16px var(--display)}#weCard .whd small{color:var(--muted);font:600 13px var(--display)}' +
       '#weCard .wbar{height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}#weCard .wbar i{display:block;height:100%;background:var(--accent)}#weCard .gi{display:inline-flex;padding:2px;border-radius:50%;background:#f6f1e4}' +
-      '#weCard .mag{height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}#weCard .mag i{display:block;height:100%;background:#7fd0ff}#weCard .mag.dry i{background:#ff6b5e}#weCard .see{display:grid;grid-template-columns:78px 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}#weCard .see small{color:var(--muted)}#weCard .see.ok b{color:#7ee787}#weCard .see.mid b{color:#f4b740}#weCard .see.no b{color:#ff8a80}#weCard .see+.notes{display:block;margin-top:6px}#weCard .mag+.notes{display:block;margin-bottom:10px}' +
+      '#weCard .mag{height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}#weCard .mag i{display:block;height:100%;background:#7fd0ff}#weCard .mag.dry i{background:#ff6b5e}#weCard .odds{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}#weCard .odds span{border:1px solid var(--line);padding:3px 7px;font-size:13px}#weCard .odds .ok b{color:#7fd6a0}#weCard .odds .mid b{color:#ffd166}#weCard .odds .no b{color:#ff9a80}#weCard .mag+.notes{display:block;margin-bottom:10px}' +
       '#weCard .up{padding:7px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}#weCard .up small{color:var(--muted)}#weCard .tx{position:absolute;right:0;top:0;width:32px;height:38px;border:0;background:none;color:var(--muted);cursor:pointer}' +
       '#peek .pkWill{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px}#peek .pkWill i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#peek .pkWill i b{display:block;height:100%;background:#ff7a5c}' +
       '#weCard .mpic{flex:none;image-rendering:pixelated;margin:-4px 0;border-radius:50%;background:radial-gradient(circle,rgba(150,186,214,.62) 30%,rgba(150,186,214,0) 70%)}#weCard .up:has(.mpic){grid-template-columns:56px minmax(150px,1fr) auto}#weCard .up:has(.mpic) .wbtns{justify-content:flex-end}@media(max-width:640px){#weCard .up:has(.mpic){grid-template-columns:56px 1fr}#weCard .up:has(.mpic) .wbtns{grid-column:1/-1;justify-content:flex-start}}#weCard .up .mpic{justify-self:center}' +
@@ -455,17 +455,25 @@
     if (c !== 2) {
       const m = g.magMax(u), a = Math.floor(g.ammo(u)), dry = g.isDry(u), ev = g.magEvery(u) / 10, w = c === 3 ? 'Feuerstösse' : 'Raketen';
       s += '<div class="whd">' + sv(c === 1 ? 'abm' : 'sam') + 'Magazin <small>' + a + ' von ' + m + ' ' + w + '</small></div><div class="mag' + (dry ? ' dry' : '') + '"><i style="width:' + Math.round(100 * a / Math.max(1, m)) + '%"></i></div><small class="notes">' +
-        (dry ? 'Leer geschossen, wieder bereit in ' + Math.ceil((u.dryT - g.ticks) / 10) + ' s. ' : '') + (a < m ? 'Lädt alle ' + (Math.round(ev * 10) / 10).toLocaleString('de-CH') + ' s eine nach, voll in ' + Math.ceil((m - g.ammo(u)) * ev) + ' s.' : 'Voll geladen.') + (u.stackN ? ' Dicht neben anderen: lädt langsamer.' : '') + (c === 3 ? '' : ' Führt ' + g.guides(u) + ' zugleich: viele Ziele auf einmal kommen durch.') + '</small>';
+        (dry ? 'Leer geschossen, wieder bereit in ' + Math.ceil((u.dryT - g.ticks) / 10) + ' s. ' : '') + (a < m ? 'Lädt alle ' + (Math.round(ev * 10) / 10).toLocaleString('de-CH') + ' s eine nach, voll in ' + Math.ceil((m - g.ammo(u)) * ev) + ' s.' : 'Voll geladen.') + '</small>';
     }
-    if (c !== 1) {
-      const by = { rad: c === 2 ? 1 : u.rad, owner: h }, r = c === 2 ? 0 : g.samRange(u), l = [];
-      for (const k of G.AIR_KINDS) { const ln = G.modelLine(k); if (!ln) continue; for (let i = 1; i < 6; i++) { const e = G.planeEye(k, i), nm = G.modelName(ln, i); if (e && nm && !l.some(function (q) { return q[0] === nm; })) l.push([nm, g.ecoSeen(k, null, h, { mk: i }, by)]); } }
-      const grp = [['Gut', .75, 2, 'ok'], ['Erst nah', .001, .75, 'mid'], ['Gar nicht', -1, .001, 'no']].map(function (q) { const x = l.filter(function (e) { return e[1] >= q[1] && e[1] < q[2]; }); return x.length ? '<div class="see ' + q[3] + '"><b>' + q[0] + '</b><span>' + x.map(function (e) { return e[0] + (q[3] === 'mid' ? ' <small>' + (r ? Math.round(r * e[1]) + ' Felder' : Math.round(100 * e[1]) + ' %') + '</small>' : ''); }).join(', ') + '</span></div>' : ''; }).join('');
-      s += '<div class="whd">' + sv('radar') + (c === 2 ? 'Flugabwehr in diesem Kreis sieht' : 'Sieht im Anflug') + '</div>' + grp + '<small class="notes">' + (by.rad ? 'Mit Radar. ' : 'Kein Radar in der Nähe: stell eines daneben, dann sieht sie besser. ') + 'Forschung «Aufklärung» sieht auch neuere Tarnflugzeuge.</small>';
+    // the die it rolls at everything that flies into its circle, once (hitOdds)
+    const by = { rad: c === 2 ? 1 : u.rad, owner: h, level: c === 2 ? 10 : u.level, cls: c === 2 ? 0 : c }, l = [];
+    if (c === 1) for (const t of [UT.ATOM, UT.HYDRO, UT.WARHEAD]) { if (g.samCan(u, t)) l.push([G.ui.plain(t), g.hitOdds(by, t, null)]); }
+    else {
+      l.push(['Marschflugkörper', g.hitOdds(by, UT.CRUISE, null)]);
+      for (const k of G.AIR_KINDS) { const ln = G.modelLine(k); if (!ln) { const q = g.hitOdds(by, k, null); if (q) l.push([k === UT.CAS ? 'A-10' : G.ui.plain(k), q]); continue; } for (let i = 1; i < 6; i++) { const nm = G.modelName(ln, i), q = g.hitOdds(by, k, null, { mk: i }); if (q && nm && !l.some(function (e) { return e[0] === nm; })) l.push([nm, q]); } }
     }
+    s += '<div class="whd">' + sv('target') + (c === 2 ? 'Flugabwehr Stufe 10 in diesem Kreis trifft' : 'Trifft, was in den Kreis fliegt') + '</div><div class="odds">' + l.map(function (e) { return '<span class="' + (e[1] >= 0.4 ? 'ok' : e[1] >= 0.15 ? 'mid' : 'no') + '">' + e[0] + ' <b>' + Math.round(100 * e[1]) + ' %</b></span>'; }).join('') + '</div><small class="notes">' + (c === 1 ? '' : (by.rad ? 'Mit Radar. ' : 'Kein Radar in der Nähe: stell eines daneben, dann trifft sie Tarnflugzeuge besser. ')) + 'Mehrere nebeneinander schützen einen Ort viel besser: jede bekommt einen Versuch.</small>';
     return '<div class="wbox">' + s + '</div>';
   }
-  function card(g, h, u) {
+  // how well this place is guarded now: the chance to stop one of each before it hits (Game.guardAt)
+  function guarded(g, h, u) {
+    const l = [['Marschflugkörper', UT.CRUISE, 1], ['Bomber', UT.BOMBER, 1], ['Tarnbomber', UT.STEALTH, 2], ['Atombombe', UT.ATOM, 1]].map(function (e) { const o = g.guardAt(h, u.x, u.y, e[1], null, e[2]); return '<span class="' + (o.stop >= 0.6 ? 'ok' : o.stop >= 0.3 ? 'mid' : 'no') + '">' + e[0] + ' <b>' + Math.round(100 * o.stop) + ' %</b></span>'; });
+    return '<div class="wbox"><div class="whd">' + sv('sam') + 'Schutz hier</div><div class="odds">' + l.join('') + '</div></div>';
+  }
+  function card(g, h, u) { return card1(g, h, u) + (u.built && u.type !== UT.DEFENSE && !(u.type === UT.SAM && u.cls === 3) ? guarded(g, h, u) : ''); }
+  function card1(g, h, u) {
     if (G.isField(u)) return (u.type === UT.SILO ? freight(g, h, u) : '') + field(g, h, u) + '<div class="wbtns">' + btn('open:hangar', 'Hangar: alle Flugplätze') + '</div>';
     if (u.type === UT.FACTORY && u.built) return works(g, h, u) + ((h.tank || 0) >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '');
     if (u.type === UT.PORT) return dock(g, h, u);
