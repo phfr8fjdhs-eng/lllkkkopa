@@ -10,7 +10,7 @@
   //   at home    dead soldiers tire a country (p.tireN: fewer taxes), attacks use up steel, the war economy (p.kw)
   //              makes arms cheaper and everything else poorer
   //   repair     damaged buildings mend for gold by themselves, or wait for the click (u.repWait, p.autoRep 0); tracks mend themselves
-  //   the end    no clock: whoever owns `win` of the land wins, less of it once the economies of the world are large (winAt)
+  //   the end    no clock: whoever owns `win` of the land wins, less of it once the economies of the world are large, and less and less from then on (winAt)
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within, fmt = G.fmt;
   const H_ = G.HANDEL = {
     giftMin: 6,                      // a present of so many minutes of the receiver's income is as good as it gets
@@ -35,7 +35,9 @@
     fix: 0.4,                        // repairing a level costs this share of building one
     bombDead: 0.3,                   // a bombed city: dead a lost level, x the people of a level (cityPeople), 29.12.2026
     cut: 600,                        // ticks a bombed track stands still
-    win: [0.25, 0.12], winEra: [42, 52]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
+    // the share of the land that wins: at first, and at the end of the last phase. That begins once the economy of the realm in
+    // the middle is large (eraN) and runs winLast ticks (30.12.2026: before, 12 % at once; a match is meant to take some 70 minutes)
+    win: [0.25, 0.08], winEra: 52, winLast: 27000
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   // how far the merchants of a port sail, for trade and contracts by sea (src/04_units.js): with «Rework» twice as far
@@ -398,7 +400,8 @@
 
   // ---------- the end of a match ----------
   Game.prototype.winAt = function () {
-    return this.eco ? H_.win[0] + (H_.win[1] - H_.win[0]) * within(((this.eraN || 0) - H_.winEra[0]) / (H_.winEra[1] - H_.winEra[0]), 0, 1) : G.LANG.winShare;
+    if (!this.eco) return G.LANG.winShare;
+    return this.endAt >= 0 ? H_.win[0] + (H_.win[1] - H_.win[0]) * within((this.ticks - this.endAt) / H_.winLast, 0, 1) : H_.win[0];
   };
 
   const tick0 = Game.prototype.ecoTick, exec0 = Game.prototype.ecoExec, contr0 = Game.prototype.dealHard;
@@ -406,7 +409,13 @@
     tick0.call(this);
     const T = this.ticks;
     if (T % 10 === 4) this.homeTick();
-    if (T % 100 === 14) this.eraTick();
+    if (T % 100 === 14) {
+      this.eraTick();
+      if (this.eraN >= H_.winEra && !(this.endAt >= 0)) {
+        this.endAt = T;
+        if (!this.lv) this.say('Die Schlussphase beginnt: Zum Sieg braucht es immer weniger Land, in ' + Math.round(H_.winLast / 600) + ' Minuten noch ' + Math.round(100 * H_.win[1]) + ' %', 'warn');
+      }
+    }
     if (T % 100 === 64) this.sankTick();
     if (T % 10 === 8) this.radarTick();
   };

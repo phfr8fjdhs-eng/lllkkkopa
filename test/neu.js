@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  361: (g, s) => { for (const u of g.nukes) { if (u.type === UT.ATOM) s.a = 1; if (u.type === UT.HYDRO) s.h = 1; } return !!(s.a && s.h) && g.human.units.filter((u) => u.type === UT.WARSHIP && u.cls === 3).length === 4 && g.ecoBase(g.human, UT.SILO, 0, 8) === g.ecoBase(g.human, UT.SILO, 0, 30) && g.ecoBase(g.human, UT.HYDRO) === 2.5e9; },   // (30.12.2026: prices of the late game)
   360: (g) => g.eco && !G.WELT.tanks && !g.tankRoom(g.human) && G.WELT.airR === 429 && G.PRODS.indexOf('panzer') < 0,   // (30.12.2026: no tanks, planes reach 30 % further)
   // (30.12.2026: the ways show on the page only, src/06q_flug.js; here that planes of both sides are on their way)
   359: (g, s) => { for (const u of g.nukes) if (G.isPlane(u.type) && !u.leg) s[u.owner === g.human ? u.type : 'foe' + (u.tid === g.human.id)] = 1; return !!s[UT.BOMBER] && !!s[UT.FIGHTER] && !!s.foetrue; },
