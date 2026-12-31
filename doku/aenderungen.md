@@ -4,9 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Endspiel zum Eskalieren: Preise mit Grenze, Partie etwa 70 Minuten (30.12.2026, «Rework», Szene 358)
+## Endspiel zum Eskalieren: Preise mit Grenze, Partie etwa 70 Minuten (30.12.2026, «Rework», Szene 361)
 Auftrag: Preise etwas tiefer, keine endlos steigenden Kosten, im Endspiel eine Grossmacht mit 2 bis 5 Trägern und mehreren Bomben, eine Runde um 70 Minuten. «Im Endgame soll man eskalieren können.»
-- **Steigende Preise hören auf** (`G.WELT.plateau` 8): Silo, Flugplatz, Flugabwehr und Raketenabwehr werden nur für die ersten 8 Stufen teurer, dann bleibt der Preis stehen. Auch die Schritte sind kleiner. Schiffe, Flugzeuge, Panzer und Waffen hatten nie einen Aufschlag pro Stück.
+- **Steigende Preise hören auf** (`G.WELT.plateau` 8): Silo, Flugplatz, Flugabwehr und Raketenabwehr werden nur für die ersten 8 Stufen teurer, dann bleibt der Preis stehen. Auch die Schritte sind kleiner. Schiffe, Flugzeuge und Waffen hatten nie einen Aufschlag pro Stück.
 - **Neue Modelle kosten höchstens 14-mal so viel wie das erste** (`G.STUFEN.mk`): bester Träger 3,5 statt 7,5 Mrd, bester Zerstörer 840 Mio statt 1,3 Mrd, bester Jäger 150 statt 300 Mio. Erster Träger 1 statt 1,1 Mrd.
 - **Bomben:** Atombombe 1 statt 2 Mrd, Wasserstoffbombe 2,5 statt 6, MIRV 10 statt 25. Raketenabwehr 500 statt 800 Mio.
 - **Forschung schneller und billiger** (`G.STUFEN.time`, `gold`): vor allem die späten Stufen (Stufe 5: 1,5 statt 2,5 Mrd).
@@ -14,9 +14,22 @@ Auftrag: Preise etwas tiefer, keine endlos steigenden Kosten, im Endspiel eine G
 - **Fehler behoben:** Nationen warfen Atombomben, Wasserstoffbomben und MIRV ohne Forschung (`weaponWhy`). Jetzt müssen sie forschen wie alle. Sie rechneten auch mit einem viel zu tiefen alten Preis und nahmen auf normaler Schwierigkeit nie die Wasserstoffbombe (`A.bombFor`, `A.hydroNext`). Im Krieg sparen sie nun auf eine Bombe.
 - **Nicht geändert:** Einkommen ×3 und Krieg ×10 vom 29.12. Der Krieg ist damit der grösste Posten: Bei vollem Einsatz kostet er bis etwa das Doppelte des Einkommens pro Minute.
 - **Andere Strategiespiele** (allgemeines Wissen, nicht nachgeschlagen): In «Hearts of Iron» wird das zehnte Schiff nicht teurer als das erste, Fabriken, Treibstoff und Zeit begrenzen. In «Victoria» begrenzt der Unterhalt. Darum hier derselbe Weg: fester Preis, Grenze durch Öl, Unterhalt und Verluste.
-- **Gemessen** (`test/land.js`, Startwerte 5, 11, 17; Nationen und der gespielte Spieler, keine echten Menschen), auf dem Stand nach «Rework aufgeräumt» (nächster Abschnitt): Sieger nach 73,2, 73,4 und 66,0 Minuten, im Schnitt 71. Die Schlussphase beginnt etwa bei Minute 33 bis 36. Bei Minute 60 haben die 61 bis 65 übrigen Reiche 139 bis 175 Träger (2 bis 3 pro Reich), bis dahin fielen 628 bis 700 Atombomben, 117 bis 125 Wasserstoffbomben und 1 MIRV.
+- **Gemessen** (`test/land.js`, Startwerte 5, 11, 17; Nationen und der gespielte Spieler, keine echten Menschen), auf dem Stand nach «Rework aufgeräumt» (weiter unten): Sieger nach 73,2, 73,4 und 66,0 Minuten, im Schnitt 71. Die Schlussphase beginnt etwa bei Minute 33 bis 36. Bei Minute 60 haben die 61 bis 65 übrigen Reiche 139 bis 175 Träger (2 bis 3 pro Reich), bis dahin fielen 628 bis 700 Atombomben, 117 bis 125 Wasserstoffbomben und 1 MIRV.
 - **Nationen forschen Atomwaffen früher** (`S_.nuke` 18): Weil sie seit «Rework aufgeräumt» zuerst Wirtschaft forschen, fielen die ersten Bomben erst um Minute 28 bis 32. Mit der Änderung (nur Startwert 5 gemessen) sind es bei Minute 28 schon 22 statt 0 und bei Minute 36 120 statt 49; das Ende bleibt gleich (72,9 statt 73,2 Minuten).
-- Tests: `test/welt.js` (Preise spät im Spiel, Forschung der Nationen), `test/handel.js` (Schlussphase), Szene 358 in `test/neu.js`.
+- Tests: `test/welt.js` (Preise spät im Spiel, Forschung der Nationen), `test/handel.js` (Schlussphase), Szene 361 in `test/neu.js`.
+## Flugwege der Flugzeuge (30.12.2026, nur «Rework», Szene 359)
+- **Flugwege** (`F.ways` in `src/06q_flug.js`, gerufen in `View.draw`, nur Anzeige; Wunsch: «man versteht nicht, wo die Flugzeuge hingehen»): Jedes eigene Flugzeug zeigt den Rest seines Wegs, so wie es ihn wirklich fliegt. Hellblau gestrichelt zum Ziel, dort Fadenkreuz und Schild (Anzahl, Modell, Sekunden). Blasse Punkte heisst Rückflug. Rot sind Gegner, die zu einem selbst fliegen, nur wenn man sie sieht (`fogHides`). Flugzeuge mit gleichem Start, Ziel und Typ teilen sich eine Linie, höchstens 40 Linien. Liegt das Ziel ausserhalb des Bilds oder unter der Bauleiste, steht das Schild dort, wo die Linie hinausgeht. Abfangjäger zeigen wie bisher, wen sie jagen (`G.Kampf.air`).
+
+
+## Rework: keine Panzer mehr, Flugzeuge fliegen 30 % weiter (30.12.2026, Szene 360)
+- Wunsch Blackout: Panzer sind ganz weg (`G.WELT.tanks` = false in `src/04d_welt.js`): nicht zu kaufen, keine Panzerwerke in Fabriken, Nationen kaufen keine (`tankRoom` 0), im Fenster «Armee», in der Leiste, bei «Güter» und «Handel» steht nichts mehr davon, die Tipps im Fenster «Krieg» nennen sie nicht mehr. Die Mechanik bleibt im Code hinter dem Schalter (Tests schalten sie kurz ein).
+- Reichweite aller Flugzeuge +30 %: `G.WELT.airR` 330 → 429 (Jäger, Bomber, Tarnflugzeuge, Träger, Aufklärer; alles rechnet über `airRange`).
+- U-Boote und Wasserstoffbomben: Das ging schon (Atom-U-Boot plus Forschung «Wasserstoffbombe», `subCan`). Neu ist ein Test dafür in `test/waffen.js`.
+- Tests: `welt.js`, `handel.js`, `waffen.js` angepasst.
+## Rework: keine Forschung mehr für Panzer (30.12.2026, Szene 358)
+- Wunsch Blackout: Die Linie «Panzer» (Patton, M60, Abrams, Abrams X) ist aus dem Forschungsbaum unter «Land» entfernt (`NO_RES` in `src/04e_stufen.js`, Zeile im Baum in `src/07f_baum.js`). Panzer gibt es weiter (kaufen, Fabrik), alle sind das Modell vom Start (Sherman), Umrüsten fällt damit weg. Bei «Was hilft gegen Panzer» steht die Stufe Patton nicht mehr.
+- Test: `test/welt.js` prüft jetzt, dass es keine Panzer-Forschung gibt.
+
 ## Rework aufgeräumt: Handel, Chips, Schiffe, Atomwaffen, Flugabwehr mit Munition, Radar, Träger, Inseln (30.12.2026, nur «Rework», Szenen 350 bis 357)
 Auftrag vom 30.12. in 17 Punkten. Test für alles rund um Luft und Bomben: `test/luft.js`.
 - **Investieren weg:** Seite, Befehl und Geldtopf gibt es nicht mehr (`src/04i_invest.js` gelöscht). Was es brachte, steckt in den Forschungslinien der Wirtschaft (`growOf`, `fabMul`, `seaMul`, `ecoMul`). Die Einkommenskurve bleibt (`src/07i_kurve.js`).

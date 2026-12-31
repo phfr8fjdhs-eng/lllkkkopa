@@ -159,7 +159,7 @@
     s += line('gold', 'Gold', 'Du hast ' + fmt(h.gold), part('gold', h.gold));
     for (const k of STOCK) s += line(k, G.GOOD[k].name, 'In deinem Lager ' + fmt(st[k] || 0) + ', bei ihm ' + fmt(q.st ? q.st[k] : 0), part(k, st[k] || 0));
     const n = Math.floor(h.tank || 0), c = Math.floor(h.cas || 0);
-    s += line('panzer', 'Panzer', 'Du hast ' + n, [1, 5].map(function (i) { return btn('send:' + q.id + ':tank:' + i, i + '', !!no || n < i); }).join(''));
+    if (G.WELT.tanks || n) s += line('panzer', 'Panzer', 'Du hast ' + n, [1, 5].map(function (i) { return btn('send:' + q.id + ':tank:' + i, i + '', !!no || n < i); }).join(''));
     if (c) s += line('panzer', 'A-10', 'Du hast ' + c, [1, 5].map(function (i) { return btn('send:' + q.id + ':cas:' + i, i + '', !!no || c < i); }).join(''));
     return s + '<p class="notes">Geschenke machen Freunde: wer dich mag, handelt mit dir und sagt eher ja zu einer Allianz. Seine Feinde merken es sich. Jäger und Bomber verschickst du im Fenster «Armee» mit «Verlegen».</p>';
   }

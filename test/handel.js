@@ -22,7 +22,7 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
   const o = start(), g = o.g, a = o.me, b = o.foe, g0 = b.gold, s0 = b.st.oel;
   ok(!g.exec(a.id, { k: 'send', p: b.id, g: 'gold', r: 0.1 }) && b.gold > g0 + 4e6, 'Gold schicken, auch ohne Allianz');
   ok(!g.exec(a.id, { k: 'send', p: b.id, g: 'oel', r: 0.5 }) && b.st.oel >= s0 + 4e5, 'Öl schicken');
-  a.tank = 3; ok(!g.exec(a.id, { k: 'send', p: b.id, g: 'tank', r: 2 }) && Math.floor(b.tank) === 2 && a.tank === 1, 'Panzer schicken');
+  G.WELT.tanks = true; a.tank = 3; ok(!g.exec(a.id, { k: 'send', p: b.id, g: 'tank', r: 2 }) && Math.floor(b.tank) === 2 && a.tank === 1, 'Panzer schicken (mit dem Schalter, 30.12.2026 ohne Panzer)'); G.WELT.tanks = false; a.tank = 0; b.tank = 0;
   ok(g.relation(b, a) > 20, 'wer etwas bekommt, mag dich lieber'); g.declareWar(a, b); ok(g.exec(a.id, { k: 'send', p: b.id, g: 'gold', r: 0.1 }) !== '', 'nicht an einen Feind');
 }
 { // ---------- ports trade twice as far with «Rework» (29.12.2026, G.HANDEL.portMul), at every level

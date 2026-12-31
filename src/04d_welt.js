@@ -59,10 +59,12 @@
     ship: [60e6, 160e6, 240e6, 1000e6, 60e6, 160e6], silo: [150e6, 40e6], fieldP: [60e6, 15e6], sam: [40e6, 8e6], abm: [500e6, 100e6], radar: 60e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 1e9, 14: 2.5e9, 15: 10e9, 17: 30e6, 19: 16e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
+    tanks: false,                     // 30.12.2026 (Blackout): no tanks any more, not to buy, not from factories, not for nations
     berth: 3,                        // warships per port level
     // ---------- air ----------
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
-    airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56 }, up: 30,   // reach, pace, ticks before a fighter is up
+    airR: 429,   // (30.12.2026, Blackout: all planes reach 30 % further, was 330)
+    speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56 }, up: 30,   // reach, pace, ticks before a fighter is up
     civil: { oel: 300000, stahl: 60000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     climb: 12, scramble: 120, airHit: 0.6, again: 25,   // fighters on alarm: ticks in the air before the first missile, between two starts of a field, chance to hit, ticks to the second missile
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
@@ -647,9 +649,10 @@
     if (ka > 0) a.tank = Math.max(0, a.tank - ta * W_.tankWear * 10 * 1 / pz * (1 + kt));
     if (kt > 0) t.tank = Math.max(0, t.tank - tt * W_.tankWear * 10 * 1 / pt * (1 + ka));
   };
-  Game.prototype.tankRoom = function (p) { return 2 + p.cnt[UT.FACTORY] * W_.tankLv; };
+  Game.prototype.tankRoom = function (p) { return W_.tanks ? 2 + p.cnt[UT.FACTORY] * W_.tankLv : 0; };
   Game.prototype.buyTanks = function (p, n) {
     n = within(Math.floor(n), 1, 50);
+    if (!W_.tanks) return 'Panzer gibt es nicht mehr';
     if (p.cnt[UT.FACTORY] < 1) return 'Dafür brauchst du eine Fabrik';
     let done = 0;
     for (; done < n; done++) {
