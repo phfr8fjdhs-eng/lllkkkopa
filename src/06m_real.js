@@ -371,6 +371,7 @@
   function show(ctx, kind, p, x, y, len, a, dpr, sh) {
     if (R.skin && R.skin(ctx, kind, p, x, y, len, a, dpr, sh || 0)) return;
     if (/^(fighter|bomber|stealth)\d$/.test(kind)) kind = kind.slice(0, -1);   // (no time left in this frame to paint the model: the common picture for a moment)
+    if (!ART[kind]) kind = 'recon';   // (an A-10: only the picture from above has it)
     const e = pic(kind, p, len * dpr); put(ctx, sh ? shadowOf(e) : e.cv, len / e.L, x, y, a, dpr);
   }
   function stamp(ctx, kind, p, x, y, len, a, dpr) { show(ctx, kind, p, x, y, len, a, dpr); }
@@ -471,7 +472,7 @@
   };
   // ---------------------------------------------------------------- planes
   const PL = { len: {}, min: {}, art: {} };
-  for (const [t, k, l, m] of [[UT.FIGHTER, 'fighter', 1.5, 10], [UT.BOMBER, 'bomber', 3.3, 17], [UT.STEALTH, 'stealth', 2, 11], [UT.RECON, 'recon', 1.5, 10], [UT.CARGO, 'cargo', 3.5, 15]]) { PL.art[t] = k; PL.len[t] = l; PL.min[t] = m; }
+  for (const [t, k, l, m] of [[UT.FIGHTER, 'fighter', 1.5, 10], [UT.BOMBER, 'bomber', 3.3, 17], [UT.STEALTH, 'stealth', 2, 11], [UT.RECON, 'recon', 1.5, 10], [UT.CARGO, 'cargo', 3.5, 15], [UT.CAS, 'cas', 1.7, 12]]) { PL.art[t] = k; PL.len[t] = l; PL.min[t] = m; }
   // the picture of a plane: with «Rework» each model has its own (u.mk, src/04e_stufen.js; the shapes in src/06n_oben.js)
   const look = function (type, mk) { const k = PL.art[type] || 'fighter', m = k + (mk || 1); return mk && R.skin && G.Oben && G.Oben.UNITS[m] ? m : k; };
   // u at (x, y) as fl says (G.Flug.plane); z: pixels per field

@@ -31,8 +31,21 @@ G.OBEN_FNS.push(function () {
   // between two pictures, more of them stands there; o.land (G.PixMap.townSite): its ground frays into the land's
   // own colour, the forest round it goes on up to its fences, nothing of that on water.
   const TURN = { gun: 0.6, sam0: 1, defense: 1, cloak: 1, radar: 0.35 };
-  O.build = function (kind, s, o, still) {
-    o = o || {}; if (kind === 'city') { const q = city(s, o); if (still) O.still(q.p, q.meta); return q; }
+  O.build = function (kind, s, o, still) { const q = build(kind, s, o || {}, still || !!(o && o.ruin)); if (o && o.ruin) wreck(q.p, o.ruin, o.seed | 0); return q; };
+  // after a bomb, k 1 to 3: roofs fallen in, walls that still stand, rubble and soot, craters in the paved ground
+  const RUBBLE = [0x8d877d, 0x746e66, 0xa39c90, 0x5c5650, 0x7d6a58, 0x4a4542];
+  function wreck(P, k, seed) {
+    const w = P.w, lim = [0.6, 0.5, 0.4][k - 1];
+    for (let i = 0; i < P.C.length; i++) {
+      if (P.C[i] < 0 || (P.A[i] < 255 && P.Z[i] <= 0)) continue; const x = i % w - P.cx, y = Math.floor(i / w) - P.cy, n = 0.75 * noise(x * 0.05 + 50, y * 0.05 + 50, seed + 17) + 0.25 * noise(x * 0.23 + 90, y * 0.23 + 90, seed + 18), z = P.Z[i];
+      if (n > lim) {
+        const q = hash(x >> 1, y >> 1, seed + 31), wall = z > 3 && n < lim + 0.02;
+        P.C[i] = wall ? 0x57504a : z > 1.2 ? RUBBLE[Math.floor(q * 6)] : q < 0.3 ? 0x5a544d : 0x3f3a37; P.Z[i] = wall ? z * 0.6 : z > 1.2 ? 0.3 + q * Math.min(3.4, z * 0.4) : z * 0.5;
+      } else if (n > lim - 0.09 && P.C[i] < O.OWN) P.C[i] = mix(P.C[i], 0x2a2624, 0.5);
+    }
+  }
+  const build = function (kind, s, o, still) {
+    if (kind === 'city') { const q = city(s, o); if (still) O.still(q.p, q.meta); return q; }
     const P = sheet(kind, s, kind === 'port', !!(o.land && o.land.wood)), land = o.land, sd = o.seed | 0, r = rng(sd * 31 + 7), dir = o.dir || 0, own = o.seed !== undefined;
     P.stage = s; P.land = o.type | 0; P.lc = land && land.col >= 0 ? land.col : -1; P.wild = !!land;
     const meta = { kind: kind, s: s, dir: dir, mx: 1, my: 1, rot: 0 };
@@ -190,7 +203,25 @@ G.OBEN_FNS.push(function () {
       else P.boat(x, y, r() * TAU, 8 + r() * 6, [0x3e6fc4, 0xc94b36, 0x4f9a45, OWNER, 0xd99a35][Math.floor(r() * 5)], r() < 0.45);
     }
   }
+  // A river under a yard (31.12.2026): it runs in a pipe there. The land without that stretch, and what has to be
+  // closed over it: 1 ground, 2 the wall of the pipe's mouth, by the picture's pixels. Null when no river comes near.
+  function culvert(P, land) {
+    let q = land.wet; if (!q || (q.m.indexOf(2) < 0 && q.m.indexOf(1) < 0)) return null;
+    // (31.12.2026: near, the landscape draws a river an art pixel wider on each side than this mask has it; and a corner of a
+    // lake inside the yard is filled up as well)
+    { const n = 2 * q.R + 1, m = q.m.slice(); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.m[y * n + x] === 2) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < n && Y < n && !m[Y * n + X]) m[Y * n + X] = 2; } q = { R: q.R, m: m }; }
+    const w = P.w, h = P.h, n = 2 * q.R + 1, art = (x, y) => { const u = Math.floor(x / O.SP) + q.R, v = Math.floor(y / O.SP) + q.R; return u < 0 || v < 0 || u >= n || v >= n ? -1 : v * n + u; };
+    const D = farOf(P, (x, y) => { const k = art(x, y); return k < 0; }), x0 = new Int32Array(h).fill(w), x1 = new Int32Array(h).fill(-1), y0 = new Int32Array(w).fill(h), y1 = new Int32Array(w).fill(-1);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (D[y * w + x] < 9) { x0[y] = Math.min(x0[y], x); x1[y] = Math.max(x1[y], x); y0[x] = Math.min(y0[x], y); y1[x] = Math.max(y1[x], y); }
+    const m = q.m.slice(), over = new Uint8Array(w * h); let any = false;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = art(x - P.cx, y - P.cy); if (k < 0 || !q.m[k]) continue; const i = y * w + x, inn = x >= x0[y] && x <= x1[y] && y >= y0[x] && y <= y1[x];
+      if (inn) { over[i] = 1; m[k] = 0; any = true; } else if (D[i] < 12) over[i] = 2;
+    }
+    return { land: Object.assign({}, land, { wet: { R: q.R, m: m } }), over: over, any: any };
+  }
   function settle(P, land, T, seed, bits, kind) {
+    const pipe = kind === 'port' ? null : culvert(P, land); if (pipe) land = pipe.land;
     const w = P.w, h = P.h, wet = wetIn(land), r = rng(seed * 13 + 5), W = 13; let D = farOf(P, wet);
     const L = BITS[kind] || BITS.site; let n = 0; for (let i = 0; i < 260 && n < bits; i++) {   // beside the paved ground, not out in the land
       const x = Math.round((r() - 0.5) * (w - 44)), y = Math.round((r() - 0.5) * (h - 44)), d = D[(P.cy + y) * w + P.cx + x]; if (d < 7 || d > 15 || wet(x, y) || wet(x + 7, y) || wet(x - 7, y)) continue;
@@ -204,6 +235,10 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     if (kind === 'port' && land.wet) { if (T !== 2 && !G.STEAM) shore(P, D, seed, wet, T); roads(P, seed, wet, P.stage); }
     if (FENCED[kind]) fence(P, D, wet);
     clearing(P, land, D, seed, P.tint(G0[T][0], 0.8), c0, at); grow(P, land, T, seed, (x, y) => at(x, y) && D[Math.round(P.cy + y) * w + Math.round(P.cx + x)] > 2.6, 1, D);
+    if (pipe && pipe.any) {   // the ground over the pipe, under what stands there; its mouths
+      const part = (a, b, k, s) => Math.round((a >> s & 255) * k + (b >> s & 255) * (1 - k)) << s;
+      for (let i = 0; i < pipe.over.length; i++) { const o = pipe.over[i]; if (!o || P.A[i] === 255 && P.C[i] >= 0) continue; if (o === 2) { P.C[i] = 0xb7b1a5; P.A[i] = 255; P.Z[i] = 1.6; continue; } const X = i % w, Y = (i - X) / w, g0 = noise(X * 0.09, Y * 0.09, seed + 21) > 0.42 ? c0 : c1, k = P.C[i] >= 0 ? P.A[i] / 255 : 0, c = P.C[i] >= 0 ? P.C[i] : g0; P.C[i] = part(c, g0, k, 16) | part(c, g0, k, 8) | part(c, g0, k, 0); P.A[i] = 255; }
+    }
   }
   const PL = O.PLACES = {};
   // A yard of concrete that has lain there for years (26.12.2026, Lenno: «the edges are too hard, it must look

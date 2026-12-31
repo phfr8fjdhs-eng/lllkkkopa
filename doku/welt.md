@@ -64,7 +64,7 @@ Seit dem 27.12.2026 gibt es nur noch vier Dinge (Lenno: «es soll stahl öl gold
 | Gut | Woher | Wofür |
 | --- | --- | --- |
 | Öl | Ölfeld | Unterhalt von Schiffen, Flugzeugen und Panzern |
-| Stahl | Stahlwerk | Schiffe, Panzer, Technik |
+| Stahl | Stahlwerk | Schiffe, Panzer, dazu als Zutat für Technik |
 | Gold | Mine | ist sofort Geld |
 | Chips (bis 29.12.2026 «Technik») | Chipwerk, das Stahl und Gold an der Bahn oder nah dabei hat | Flugzeuge, Raketen, Flugabwehr |
 | Güter | jede Fabrik ohne Gebiet | nur zum Verkaufen |
@@ -81,7 +81,7 @@ Lenno: «man sollte überhaupt Öl brauchen, damit man unterhalten kann, man hat
 | Land (Grundbedarf) | 2 % des Einkommens |
 | Schiff auf See | 1,5 % seines Grundpreises (Zerstörer 1,5 Mio, Träger 22,5 Mio) |
 | Schiff im Hafen | 0,3 % |
-| Flugzeug, das steht | 0,4 % seines Preises |
+| Flugzeug | 1,5 % des Preises seines Modells, auch am Boden (`oilAir`) |
 | Panzer | 0,9 %, im Angriff 6 % |
 | ein Flug | Bomber und Aufklärer 1,5 Mio, Jäger 0,75 Mio, Abfangjäger 0,4 Mio (vorher Gold) |
 
@@ -91,14 +91,17 @@ Leer (`dry`): Schiffe liegen still, Flugzeuge bleiben am Boden, Panzer bleiben z
 
 - Mit dem Haken «Was fehlt, von selbst kaufen» (`p.autoB`) wird Fehlendes zum Weltpreis dazugekauft. Nationen machen das immer. In Szenen ist er an, ausser mit `hand: true`.
 - Zu sehen: unter dem Goldpreis in der Bauleiste das Material, rot wenn es nicht reicht; unter «Güter» der Verbrauch nach Land, Schiffen, Flugzeugen und Panzern, wie lange das Öl reicht, und wie viel Stahl und Technik in einem Stück steckt.
+- **Einsätze** kosten kein Gold. Der Hangar zeigt, wie viel Öl ein Flugzeug pro Minute braucht und was das zum heutigen Weltpreis kostet (`keepOf`, `oilGold`). Sperren, Sanktionen und hohe Ölpreise treffen darum jede Luftwaffe.
+- **Gebiete auf der Erde:** 97 Gold, 76 Öl, 87 Stahl. Ein Gebiet bringt etwas mehr als eine normale Fabrik (`siteMul` 1,1), nicht ein Vielfaches.
+- **Ohne Öl und Stahl** (`OHNE=0|1 test/land.js`, jedes zweite Land bekommt aus solchen Gebieten nichts): Vorher hatten diese Länder nach 24 Minuten 24 bis 35 % weniger Einkommen, weil die andern rund 30 % ihres Geldes mit Öl- und Stahlverträgen machten. Jetzt sind es nach 20 bis 40 Minuten 10 bis 22 %, nach 80 Minuten leben von beiden Gruppen gleich viele. Der gespielte Spieler (`OHNE=ich`, Startwerte 7, 8, 9) kam mit und ohne gleich weit; wo er früh unterging, dann in beiden Fällen. Dazu kosten Verträge 80 statt 100 % des Weltpreises, und die Städte der Welt brauchen weniger Öl und Stahl (`civil`), damit der Preis im Frieden nahe bei 1 bleibt und eine Sperre ihn spürbar hebt.
 - `p.vorr` (1 viel, 0 etwas, −1 fehlt) ist nur Anzeige. `p.sup` gehört den Jägern in der Luft (`04f_waffen.js`).
 
 ### Handel nur mit Verbindung
-Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht. Der **Flugplatz** (Szene 334) schickt Frachtflugzeuge zu fremden Flugplätzen und Städten in seinem blauen Kreis. Hängt er an der Bahn, bringt ihm die Fabrik mehr Fracht. Für einen Vertrag per Flugzeug genügt **ein** Flugplatz, der einen Flugplatz oder eine Stadt des andern erreicht; die Ware fliegt sichtbar und zählt erst mit der Landung (Szene 344, `dealFly`).
+Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht. Der **Flugplatz** (Szene 334) schickt Frachtflugzeuge zu fremden Flugplätzen und Städten in seinem blauen Kreis. Hängt er an der Bahn, bringt ihm die Fabrik mehr Fracht. **Öl und Stahl kommen nur mit Schiff oder Bahn, Flugzeuge bringen nur Technik** (wie in echt: Öl ist schwer, Elektronik leicht und teuer). Mit einem Menschen fährt die Ware wirklich auf einem Frachter (`dealSail`), zählt erst bei der Ankunft und gehört dem, der das Schiff kapert (`dealLand`). Für einen Vertrag per Flugzeug genügt **ein** Flugplatz, der einen Flugplatz oder eine Stadt des andern erreicht; die Ware fliegt sichtbar und zählt erst mit der Landung (Szene 344, `dealFly`).
 
 - **Lager:** Platz für 40 Mio und 5 Minuten von dem, was man macht oder braucht (das Grössere), bei Menschen dazu 3 Minuten Einkommen, damit auch das Material für einen Träger hineinpasst. Was nicht hineinpasst, wird zu 80 % des Weltpreises verkauft. Automatisch gekauft wird zu 125 %.
 - **Weltpreis** (`ecoMarket`, alle 10 s): steigt, wenn mehr gebraucht als gemacht wird, zwischen 0,6 und 2,5. Auch die Städte der Welt brauchen jedes Gut ein wenig (`civil`).
-- **Vertrag** (`makeDeal`): Zwei Reiche handeln ein Gut direkt zum Weltpreis, ohne Auf- und Abschlag. Er läuft 10 Minuten und verlängert sich von selbst. Bei Krieg oder Embargo platzt er. Nationen fragen von sich aus an.
+- **Vertrag** (`makeDeal`): Zwei Reiche handeln ein Gut direkt für 80 % des Weltpreises (`deal`), mit der Dauer des Vertrags bis 95 %. Er läuft 10 Minuten und verlängert sich von selbst. Bei Krieg oder Embargo platzt er. Nationen fragen von sich aus an.
 
 ## Krieg
 - **Kosten:** $0{,}6\cdot\text{Einkommen}\cdot\dfrac{\text{Truppen im Angriff}}{\text{Platz für Truppen}}$ pro Minute, gegen Bots die Hälfte.
@@ -114,7 +117,7 @@ Woher das kommt: In echten Kriegen entscheiden vor allem die Kräfte im Verhält
 - **Kaufen** (`buyPlane`): jedes erforschte Modell, nicht nur das neuste. Ein alter Jet kostet weniger, auch im **Unterhalt**: 1 % des Preises pro Minute (`keep`, `keepOf`). Zwei Plätze pro Flugplatzstufe. Auf Träger passen nur Jäger und Aufklärer (`deckWhy`).
 - **Wer wofür:** F-4 billig, F-16 wendig, F-15 Jagdbomber (trägt am meisten, trifft auch tief im Land), F-22 für den Luftkampf. F-117 für einzelne Ziele an der Flugabwehr vorbei, B-2 für die tiefsten. Bomber sind die billige Wahl gegen Ziele ohne Abwehr. Reichweite und Ladung pro Modell: `deep`, `load`, `far`, `bombs`. Die Tabelle «Was hilft gegen was» steht unten im Hangar.
 - **Langsamer, weniger weit** (von Lenno erlaubt): Reichweite `airR` 330, Tempo siehe `speed`. Ein Jäger braucht 3 Sekunden bis zum Abheben, dafür trifft seine Rakete auf 18 Felder (`aam`, vorher 5).
-- **Flugabwehr:** holt jeden Marschflugkörper herunter, der durch ihren Kreis fliegt, solange sie Schüsse hat: 4 pro Stufe, nachladen 6 Sekunden. Dazu Bomber, Aufklärer und Kurzstreckenraketen. Tarnbomber sieht sie erst ab einem Viertel ihrer Reichweite. Gegen Atomraketen hilft die Raketenabwehr.
+- **Flugabwehr:** siehe «Flugabwehr, Radar und Tarnung».
 
 ## Forschung und Modelle (`src/04e_stufen.js`)
 Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tree gefällt mir gar nicht». Er wollte mehr Stufen, die Wahl direkt am Gebäude und weniger Aufwand als in Hearts of Iron. Beides ist ersetzt:
@@ -137,7 +140,7 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 - **Verband:** Ein Träger mit Begleitern ist viel stärker als allein, weil die Schiffe fremde Raketen mit abfangen (`shipFlak`, `guarded`).
 - **Tarnung gegen Radar:** Tarnbomber und Tarnjäger sieht nur, wer den Satelliten und ein Radar hat oder AWACS in der Nähe (bis 28.12.; seither gelten die Werte für Radar und Tarnung, siehe unten).
 - **Flugabwehrkanone** (Flugabwehr-Klasse 3, Vorbild Skyranger und Skynex von Rheinmetall): reicht nicht weit, steht in 6 Sekunden, lässt sich einsammeln. Mit «Iron Beam» schiesst sie mit Laser und holt auch Hyperschall.
-- **A-10** (`p.cas`): im Fenster «Armee» kaufen, wirkt über den eigenen Angriffen (Schritt 3).
+- **A-10 Warthog** (`UT.CAS`, Zahlen `cas` in `G.WAFFEN`, Szene 345): am Flugplatz kaufen (90 Mio), auf eine Stelle der Front klicken. Zwei fliegen hin, kreisen 45 s und schiessen alle 4 s auf Truppen, Panzer und Gräben im Kreis (`casR`, `casFire`). Sie sind langsam und tief: Kanonen in der Nähe holen sie herunter, Flugabwehr auch. Eine Forschung, keine Stufen. Panzer bleiben unsichtbar; man sieht nur die Zahl.
 
 | Gemessen (`test/waffen.js`) | Ergebnis |
 | --- | --- |
@@ -150,7 +153,7 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 Lenno nahm die Abfangjäger testweise raus. Zurückholen: `G.JAGD = true` (`src/04d_welt.js`), im Spiel `game.jagd`; alte Szenen mit Luftkampf setzen `jagd: true`. Der nächste Abschnitt («Jäger, Patrouillen, Luftkämpfe») gilt beim Verteidigen, beim Luftkampf und bei den Paaren nur mit diesem Schalter.
 - **Nichts startet von selbst**, kein Jäger trifft einen Jäger. Abwehr: Flugabwehr, Kanone, Schiffe mit Flugabwehr.
 - **Jets** schiessen Marschflugkörper aus der Ferne und kehren um: SLAM-ER, JASSM, JASSM-ER (`agmR` 60, 85, 115, auf der Erde mal S und `reach`; vorher 12, 26, 42). Sie nehmen 14, 18 und 23 % der Stufen, ein Marschflugkörper aus dem Silo 35 bis 50 %. **Schiffe** trifft jeder Jet ohne Forschung aus der Ferne (`asmR` 60, vorher 22), die Rakete folgt dem fahrenden Schiff.
-- **Patrouille:** freie Stelle anklicken. Ein Jet fliegt hin, kreist 60 s (`cap.once`), kostet 3 Mio und kommt zurück. Er hilft der Front dort und sieht mit dem Radar (blauer Kreis). Über fremdem Land nur im Krieg.
+- **Patrouille:** freie Stelle anklicken. Ein Jet fliegt hin, kreist 60 s (`cap.once`), braucht nur Öl und kommt zurück. Er hilft der Front dort und sieht mit dem Radar (blauer Kreis). Über fremdem Land nur im Krieg.
 - **Radar und Tarnung** (`eye`, je 0 bis 10), sichtbar im Hangar und in der Forschung:
 
 | Modell | Radar | Tarnung |
@@ -161,30 +164,43 @@ Lenno nahm die Abfangjäger testweise raus. Zurückholen: `G.JAGD = true` (`src/
 | F-117, B-2, B-21 | 2, 5, 7 | 7, 8, 9 |
 | Aufklärer | 7 | 4 |
 
-- Die Flugabwehr sieht ein Flugzeug **10 % später pro Punkt Tarnung** (`ecoSeen`). Ein Flugzeug in der Luft findet fremde bis 12 × Radar (mal S und `reach`), pro Punkt Tarnung 5 % weniger (`radarOf`, `eyes`, zweimal pro Sekunde, `n.lit`). **Geortet** (`located`: so gefunden, oder Satellit mit einem Radar, `p.sat`) zählt die Tarnung für die eigene Abwehr nur noch ein Viertel. AWACS: 3 Punkte mehr Radar. Die Forschung «Tarnjäger» ist weg, das steckt im Modell. Die Werte sind für das Spiel gewählt, nicht gemessen.
+- Die Flugabwehr trifft ein Flugzeug 10 % seltener pro Punkt Tarnung (`hitOdds`). Ein Flugzeug in der Luft findet fremde bis 12 × Radar (mal S und `reach`), pro Punkt Tarnung 5 % weniger (`radarOf`, `eyes`, zweimal pro Sekunde, `n.lit`). **Geortet** (`located`: so gefunden, oder Satellit mit einem Radar, `p.sat`) zählt die Tarnung für die eigene Abwehr nur noch ein Viertel. AWACS: 3 Punkte mehr Radar. Die Forschung «Tarnjäger» ist weg, das steckt im Modell. Die Werte sind für das Spiel gewählt, nicht gemessen.
 - **Laser** auf Schiffen ist weg. An Land ist «Iron Beam» die vierte und letzte Stufe der Kanone. Die Kanone holt Kurzstreckenraketen von Anfang an.
 - **U-Boote:** Wer einen Marschflugkörper oder eine Atomrakete abschiesst, wird dadurch nicht mehr gesehen (nur nach einem Torpedo). Von dort, wo sie schiessen, reichen sie etwa zehnmal so weit wie die Rakete eines Jets. Preis 200 statt 150 Mio, Öl auf See nur 30 % (`oilSub`).
 - **Gemessen** (`test/waffen.js`): Tarnbomber gegen eine Flugabwehr kommt zu 100 % durch, mit Satellit und Radar zu 0 %, mit einem F-47 auf Patrouille zu 0 %.
 
-### Flugabwehr, Radar und Tarnung (30.12.2026, `src/04m_luft.js`, Zahlen `G.LUFT`, Szenen 351 und 352)
-**Munition.** Jede Stellung hat ein Magazin (`magMax`): Flugabwehr 5 + 2 pro Stufe, Raketenabwehr 2 + 1 pro Stufe, Kanone 24 + 5 pro Stufe. Ein Schuss kostet eine Rakete, sie kommen einzeln wieder (voll nach 90, 150 und 45 s). Leer schiesst sie erst wieder, wenn ein Drittel da ist (`dryT`). Dicht nebeneinander laden sie langsamer. Ein Treffer auf die Stellung kostet 40 % des Magazins.
-**Überlasten.** Sie führt nur wenige Raketen zugleich (`guides`: 2, alle 3 Stufen eine mehr) und schiesst eine nach der anderen. Was einer Rakete entkommt, ist 4 s lang nicht mehr im Visier.
-**Treffen** (`hitOdds`): pro Rakete 42 bis 80 %, je nach Ziel; weniger gegen neuere Modelle, tief fliegende und Hyperschall-Raketen, mehr mit Forschung und Radar.
+### Jets und Schiffe (31.12.2026, `src/04o_flotte.js`, Zahlen `G.FLOTTE`, Szene 367)
+Gilt vor älteren Zahlen weiter oben. Alle Weiten in Feldern mal S mal `reach`.
+| Schiff | sieht | Geschütze | aufs Land |
+| --- | --- | --- | --- |
+| Zerstörer | 190 | 91 | 180 |
+| Schlachtschiff | 150 | 224 | 252 |
+| U-Boot | 170 | 60 (Torpedos) | |
+| Träger | 150 | | |
 
-| Es kommen durch, Flugabwehr Stufe 5 | Anteil |
+- **U-Boot gehört:** 46 mal Modell (1, 0.6, 0.55, 0.5), still die Hälfte, mal Ohr des Zuhörers (Zerstörer 0.7, mit Sonar 1.3, U-Jäger 2.2, U-Boot 1). Nach einem Torpedo ist es wie bisher eine Weile sichtbar.
+- **Ziele** (`G.PREY`): von selbst Transporter, Kriegsschiffe und (ausser Schlachtschiff) Händler, die Küste nur auf Wunsch. Nationen beschiessen die Küste immer. U-Boote greifen Kriegsschiffe erst ab «Los Angeles» an.
+- **Patrouille:** Radius 10 + 17 pro Punkt Radar. Treffer 0.45 + 0.06 pro Modell, mal (1 − 0.1 × Rest der Tarnung), der eigene Radar nimmt 0.4 Punkte pro Punkt weg. 5 bis 9 Raketen, jede kostet 1 Mio. Gegen Jets entscheidet `duelOdds`.
+
+### Flugabwehr, Radar und Tarnung (31.12.2026, `src/04m_luft.js`, Zahlen `G.LUFT`, Szene 365)
+**Eine Regel:** Was in den Kreis einer Stellung oder eines Schiffs fliegt, bekommt genau einen Versuch. Die gezeigte Zahl ist der Würfel (`hitOdds`): Stärke der Stufe (0.35 + 0.35 · L / (L + 8), dazu 3 % pro Stufe Forschung) mal Art (Marschflugkörper 1, Bomber 1.2, Jet 0.8, Frontrakete 0.6, Atombombe 1.4) mal (1 − 0.1 × Tarnung). Durch kommt das Produkt aus (1 − Treffer) aller Stellungen auf dem Weg (`passOdds`).
+- **Kreis:** 60 + 45 · L / (L + 10) Felder (mal S), Raketenabwehr 1.5-mal. Mit Radar 15 % weiter, auf Bergen bis 25 %.
+- **Tarnung:** Radar daneben 1 Punkt weniger, jede Stufe «Aufklärung» nochmals 1. Von einem Flugzeug oder Satelliten geortet zählt sie halb.
+- **Front:** Bomber über Land, neben dem feindliche Truppen stehen, treffen Soldaten zu 25 %, Tarnung zählt nicht (`frontOdds`).
+- **Kanone:** nur Marschflugkörper, Jets, A-10 und Frontraketen.
+- **Magazin:** Flugabwehr 5 + 2 pro Stufe, Raketenabwehr 2 + 1, Kanone 8 + 2. Leer schiesst sie erst wieder, wenn ein Drittel da ist. Wer abgeworfen hat, wird nicht mehr beschossen.
+
+### Bomben, Frontrakete und Silo (31.12.2026, `src/04n_bomben.js`, Zahlen `G.BOMBEN`, Szene 366)
+| Waffe | Stufen pro Treffer |
 | --- | --- |
-| 1 Bomber B-47 | 33 % |
-| 12 Bomber | 48 % |
-| 1 Marschflugkörper | 33 % |
-| 10 Marschflugkörper | 81 % |
-| 6 Bomber gegen drei Stellungen | 29 % |
-| 1 Atombombe, Raketenabwehr Stufe 5 | 8 % |
+| Marschflugkörper, nach Forschung | 4, 6, 8, 10, 13 |
+| Jet F-4 bis F-47, dazu +1 pro Stufe «Fernangriff» | 3, 4, 6, 6, 9 |
+| Bomber B-47 bis Tu-160 | 8, 11, 15, 20 |
+| F-117, B-2, B-21 | 10, 18, 25 |
+| Zerstörer, Schlachtschiff (mit «Zielerkennung» 1.6-mal) | 4, 6 |
+| Atombombe, Wasserstoffbombe, MIRV | alles im Kreis |
 
-(`test/luft.js`, je 12 Versuche)
-
-**Sehen** (`ecoSeen`, `stealthLeft`): Tarnung des Flugzeugs (`planeEye`) minus 1 und die Stufe von «Aufklärung», wenn die Stellung in einem Radarkreis steht; geortet zählt sie halb. Pro übrigem Punkt sieht sie es 10 % später, ab 7,5 gar nicht. Tarnung: F-4 1, F-16 2, F-15E 1, F-22 7, F-47 9, Bomber 0 bis 4, F-117 7, B-2 8, B-21 9. Dieselbe Regel sagt, welche fremden Flugzeuge man auf der Karte sieht (`fogBomb`).
-**Anzeige:** Balken unter der Stellung, wenn sie nicht voll ist oder man zielt; «leer, 12 s»; im Fenster der Stellung Magazin und Liste «Gut, Erst nah, Gar nicht»; beim Zielen «Kommt durch: etwa 40 %» (`passOdds`, eine Schätzung).
-**Bomben unter Flugzeugen:** `nukeField`, `G.carries`. Der B-21 wirft keine Gratis-Atombombe mehr.
+Ein Bomber trifft sein Ziel ganz, was daneben steht halb. Eine Stadt behält bei gewöhnlichen Bomben eine Stufe, Schutzräume halbieren. **Frontrakete:** Umkreis, Wirkung und Reichweite wachsen in vier Stufen, höchstens 60 % eines Angriffs. **Silo:** Jedes Rohr macht seine eigene Atomwaffe scharf (31.12.2026). 1 Rohr, alle 3 Stufen eines mehr bis 8, lädt 5 % schneller und reicht 2 % weiter pro Stufe.
 
 ### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szenen 315 und 317)
 Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht». Zahlen in `G.WAFFEN.jet`, `dog`, `cap`.
@@ -214,7 +230,7 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 - **Städte** ab Stufe 5 bremsen in einem Kreis um sich: je höher, desto länger (`townR`). Eine bombardierte Stadt hat weniger Stufen und fällt schneller.
 - **Form des Angriffs** (`warMul`): Keil und Stück Front sind normal. Die ganze Front kostet bis 90 % mehr Verluste und Zeit, ausser über die Hälfte der Armee geht mit. Ein Keil unterwegs bleibt nicht mehr stehen, solange er Truppen hat.
 - **Weniger Tote:** auf beiden Seiten 45 % von vorher, dafür dauert der Angriff auf der ganzen Front länger.
-- **A-10** (`p.cas`): verteilen sich von selbst auf die eigenen Angriffe. Flugabwehr und Kanonen in Reichweite schwächen sie und schiessen sie ab.
+- **A-10**: helfen einem eigenen Angriff nur dort, wo man sie hinschickt (`casOver`).
 - **Truppen sammeln** (`gather`): Eine Nation wartet 25 bis 45 Sekunden, bevor sie einen neuen Krieg oder Angriff beginnt. Mit einem eigenen Radar oder Spion sieht man wo (`sees`).
 - **Statistik** (`p.wst`, Fenster «Krieg»): Verluste beider Seiten mit Verlauf, Gold, Land, Wille, und ein Satz, was fehlt (`G.Krieg.tip`).
 
@@ -227,7 +243,7 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 70 Meter am Tag voran ([CSIS](https://www.csis.org/analysis/russias-battlefield-woes-ukraine), nur die Zusammenfassung gelesen), im offenen Land viel schneller. Im Spiel ist der Unterschied kleiner, damit ein Reich zu besiegen bleibt.
 
 ### Abwehr am Boden (27.12.2026, `src/04j_abwehr.js`, Zahlen `G.ABWEHR`, Szene 330)
-- **Streubomben:** ein Bomber trägt eine grosse Ladung in voller Reichweite, sonst werfen zwei Jets eine kleine, nur bis zur halben Reichweite des Flugplatzes. Sie wirken stärker, wo Truppen dicht stehen. Ein Gebäude verliert höchstens eine Stufe (35 %), nie die letzte.
+- **Streubomben** gibt es seit dem 31.12.2026 nicht mehr, dafür die Frontrakete (unten).
 - **Bomber** legen über Truppen eine Reihe von fünf Bomben.
 - **Versorgung treffen:** siehe «Die drei Angriffe».
 - **Keile:** ein Gegenangriff nimmt höchstens die Hälfte eines Keils.
@@ -316,3 +332,18 @@ Siehe `aenderungen.md` (Eintrag vom 26.12.2026), mit `node --max-old-space-size=
 - **Versorgung** (`supplyTick`): Der Vorrat reicht 60 Sekunden, danach zählt der nächste eigene Versorger: Gleis (1), Stadt (0,9), Hafen (0,7), Fabrik (0,5), voll bis 45 Felder (mal Massstab der Karte), dann weniger. Ganz ohne: 25 % mehr Verluste, 30 % langsamer. Eroberte Gebäude helfen erst nach 60 Sekunden. Ab 2,5:1 zählt sie weniger, ab 4:1 gar nicht. Inseln und Exklaven werden nicht geschwächt.
 - **Versorgung treffen:** Wer Gleis, Stadt oder Fabrik hinter dem Angriff trifft, schwächt ihn 40 Sekunden lang. Die Linie auf der Karte zeigt, woran er hängt.
 - **Städte** halten etwas weniger als vorher (`tLoss`, `tTime` in `G.FRONT`).
+
+## Öl und Weltmarkt (31.12.2026)
+Zahlen in `G.OEL` (`src/04q_oel.js`). Öl gibt es an wenigen Orten, dafür viel davon. Wer keines mehr hat, dessen Schiffe und Flugzeuge stehen still und dessen Gebäude bringen 30 % weniger.
+- **Ereignisse** (`game.mkE`): ab dem Alter 8 der Weltwirtschaft, frühestens alle 6 Minuten, sie wirken 4 Minuten auf den Preis von Öl oder Stahl.
+- **Stellvertreterkriege** (`game.pxw`): höchstens drei auf einmal, jede Minute schickt jeder Helfer 8 % seines Einkommens einer Minute.
+- **Hilfe des Spielers:** Gold im Wert von 1,2 Minuten Einkommen des Landes, dann liefert es sein Öl zum halben Weltpreis. Es braucht eine Verbindung (Grenze, Hafen, Bahn oder Flugplatz).
+
+## Was man ganz ausbaut (31.12.2026)
+Zahlen in `G.WEGE` (`src/04p_wege.js`). Die letzte Stufe jeder Art ist viel stärker (Schiffe: 60 % mehr Rumpf und Schaden; Jets: fast doppelt so gut im Luftkampf; Bomber: 6 Stufen mehr pro Treffer). Hat man schon eine Art fertig, kostet die letzte Stufe jeder weiteren das Dreifache, dann das Fünffache.
+
+## Stützpunkte (31.12.2026)
+Zahlen in `G.PACHT` (`src/04r_pacht.js`). Ein Stützpunkt ist ein Kreis im Land eines Verbündeten, höchstens 20 % seines Landes (alle zusammen), nicht um seine Hauptstadt.
+- **Fairer Preis:** 5 % vom Einkommen des Gastgebers einer Minute, dazu 60 % davon mal der Anteil am Land. Mag er dich, geht es bis zur Hälfte billiger, mag er dich nicht, bis zur Hälfte teurer.
+- **Bauen:** Hafen, Flugplatz, Silo, Flugabwehr, Radar. Keine Stadt, keine Fabrik.
+- **Truppen:** nur die des Gastgebers. Wird sein Land erobert, fallen auch deine Gebäude dort.

@@ -1658,6 +1658,10 @@ void main() {
     if (!feat) return null;
     const kd = G.PixDraw.kindOf(u), KD = kd && KIND[kd];
     if (!KD) return null;
+    // 31.12.2026 (Blackout: «when the airfield has no room it just goes up»): with «Rework» a building stays where it was
+    // built, a river runs on in a pipe under it (src/06o_orte.js, culvert). Before, its picture stood up to ten fields
+    // off, away from its track, its circles and the place one has to click. Towns still move over by a field or two.
+    if (KD !== 1 && G.Rework && G.Rework.on) return null;
     let c = PLACE.get(u);
     // 25.12.2026: looked at again some four times a second per building, not several times a frame
     if (c && CLOCK < c.until && c.l === u.level && c.b === u.built && c.o === u.owner && !G.pixTest) return c.v;

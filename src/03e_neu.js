@@ -229,8 +229,186 @@
   // scene 339: a strait two to three tiles wide that runs across the grid of the pieces
   const NARROW = [];
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
+  // scene 371: dry land with a river that winds through the middle
+  function wadiPaint(map) {
+    const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1371), C = G.COVER; map.cover = new Uint8Array(N); map.feat = new Uint8Array(N); map.snow = new Uint8Array(N);
+    const at = (x) => Math.round(H / 2 + 11 * Math.sin(x / 24));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = y * W + x; if (!map.land[t]) continue; map.mag[t] = Math.max(1, Math.round(1 + fbm(x / 9, y / 9, 3) * 2)); map.cover[t] = C.DESERT; const a = at(x), b = at(x + 1); if (y >= Math.min(a, b) && y <= Math.max(a, b)) map.feat[t] |= G.FEAT.RIVER; }
+  }
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
+    {
+      n: 373, date: '31.12.2026', title: 'Rework: Atombomben mit Ziel, Krater und verseuchtem Land', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Wo eine Atombombe einschlägt, sieht jetzt jeder ab dem Start, mit den Sekunden in der Mitte. Danach bleiben ein Krater und verseuchtes Land, bis es jemand einnimmt. Andere Raketen hinterlassen einen kleinen Krater, der wieder verschwindet. Ein grosses Silo macht so viele Atombomben auf einmal scharf, wie es Rohre hat.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 120, 180], troops: 400000, gold: 90000000000, build: [[UT.CITY, 60, 50, 12], [UT.SILO, 90, 90, 100], [UT.FACTORY, 60, 120, 40]] },
+      foes: [{ name: 'Ostland', x: 240, y: 80, box: [120, 0, 300, 180], troops: 400000, gold: 50000000, build: [[UT.CITY, 178, 60, 14], [UT.CITY, 200, 110, 8], [UT.CITY, 270, 130, 5]] }],
+      allow: ALL, quest: none, cam: [180, 88, 5],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Latom1', 'Lcruise1']) g.techDone(p, k); p.tech.atom = 1; g.declareWar(p, Q.foe[0]); }]],
+      loop: [2, 7, function (Q, k) {
+        const g = Q.g, p = Q.me, s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built; }); if (!s) return; p.gold = Math.max(p.gold, 9e10); p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 };
+        if (k % 14 === 1) for (const e of [[178, 60], [200, 110], [232, 74]]) g.armSilo(p, UT.ATOM, s, e[1] * g.W + e[0]);
+        else g.launch(p, UT.CRUISE, s, (60 + (k * 37) % 70) * g.W + 135 + (k * 23) % 40);
+      }]
+    },
+    {
+      n: 372, date: '31.12.2026', title: 'Rework: Zuerst die Ruine, dann die Baustelle', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Trifft eine Bombe eine Stadt oder ein anderes Gebäude, siehst du jetzt 10 Sekunden lang, was sie angerichtet hat: eingestürzte Dächer, Trümmer, Feuer und Rauch. Erst danach kommt die Baustelle oder die Reparatur. Vorher stand die Baustelle sofort da. Je mehr Stufen verloren gehen, desto mehr liegt in Trümmern.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 130, 180], troops: 400000, gold: 5000000000, build: [[UT.CITY, 60, 60, 12], [3.5, 100, 90, 8]] },
+      foes: [{ name: 'Ostland', x: 240, y: 80, box: [130, 0, 300, 180], troops: 400000, gold: 50000000, build: [[UT.CITY, 178, 78, 14], [UT.FACTORY, 192, 86, 1], [UT.CITY, 270, 130, 5]] }],
+      allow: ALL, quest: none, cam: [185, 82, 36],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; p.tech = {}; p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; for (const k of ['Lbomber1', 'Lbomber2']) g.techDone(p, k); g.declareWar(p, Q.foe[0]); }]],
+      loop: [2, 32, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField), v = f.units.find(function (u) { return k % 2 ? u.type === UT.FACTORY : u.type === UT.CITY && u.x < 200; }); if (!F || !v) return;
+        p.gold = Math.max(p.gold, 5e9); p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; if (v.type === UT.CITY) { v.level = 14; v.repLv = 0; }
+        g.hangar(F)[UT.BOMBER] = 1; F.amk = { [UT.BOMBER]: 2 }; g.launchPlane(p, UT.BOMBER, F, v.tile, 0);
+      }]
+    },
+    {
+      n: 371, date: '31.12.2026', title: 'Rework: Gebäude bleiben, wo du sie baust', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Hatte ein Flugplatz oder eine Fabrik wegen eines Flusses keinen Platz, rückte das Bild einfach ein Stück weg, und das Gleis endete im Leeren. Jetzt bleibt jedes Gebäude, wo du es baust. Der Fluss fliesst in einem Rohr darunter durch und kommt auf der anderen Seite wieder heraus. Gleise führen immer bis ans Gebäude.',
+      map: { w: 300, h: 180, seed: 371, rough: 2, shapes: [rect(4, 4, 296, 176)], paint: wadiPaint },
+      me: { x: 150, y: 90, box: [0, 0, 300, 180], troops: 200000, gold: 50000000, build: [[UT.FACTORY, 150, 90, 5], [3.5, 168, 97, 7], [UT.CITY, 128, 106, 8]] },
+      foes: [], allow: ALL, quest: none, cam: [159, 94, 36]
+    },
+    {
+      n: 370, date: '31.12.2026', title: 'Rework: Stützpunkte bei Verbündeten', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Rechtsklick auf einen Verbündeten, «Stützpunkt anfragen»: Zeichne einen Kreis auf sein Land und biete eine Pacht pro Minute. Es steht dabei, ob er wohl ja sagt. In der Fläche kannst du dann Hafen, Flugplatz, Silo, Flugabwehr und Radar bauen. Das Land bleibt seins: Dort stehen nur seine Truppen, keine von dir. Endet das Bündnis oder kannst du nicht zahlen, gehen die Gebäude an ihn.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 120, 150), rect(170, 8, 292, 150)] },
+      me: { x: 60, y: 80, box: [0, 0, 130, 170], troops: 300000, gold: 3000000000, build: [[UT.CITY, 60, 60, 10], [UT.PORT, 116, 80, 5]] },
+      foes: [{ name: 'Brenna', x: 240, y: 80, box: [160, 0, 300, 170], troops: 200000, gold: 100000000, build: [[UT.CITY, 260, 50, 8], [UT.FACTORY, 260, 110, 8]] }],
+      allow: ALL, quest: none, cam: [170, 80, 4.6],
+      events: [[1, function (Q) { const g = Q.g, b = Q.foe[0]; b.type = G.PT.NATION; b.rel = b.rel || new Map(); g.makePeace(Q.me, b); g.makeAlliance(Q.me, b); }]],
+      loop: [2, 3, function (Q) {
+        const g = Q.g, p = Q.me, b = Q.foe[0], e = (g.pacht || [])[0]; if (!b.alive) return; p.gold = Math.max(p.gold, 2e9);
+        if (!e) { g.exec(p.id, { k: 'lease', p: b.id, x: 196, y: 80, r: 26, v: 2 * g.leaseFair(b, g.leaseLand(b, 196, 80, 26)) }); return; }
+        const n = p.units.filter(function (u) { return u.base; }).length, w = [[UT.PORT, 174, 80, 0], [UT.SILO, 196, 70, 1], [UT.SAM, 204, 92, 0]][n]; if (w) g.build(p, w[0], w[2] * g.W + w[1], w[3]);
+      }]
+    },
+    {
+      n: 369, date: '31.12.2026', title: 'Rework: Öl, Weltmarkt und Hilfe im Krieg', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Öl gibt es nur noch an wenigen Orten, und du brauchst mehr davon: Ist es leer, stehen Schiffe und Flugzeuge still, und deine Städte und Fabriken bringen 30 % weniger. Kämpfen zwei Länder und eines hat Öl, mischen sich grosse Länder ein. Du auch: Rechtsklick auf das Land mit dem Öl, «Hilf», und es liefert dir Öl zum halben Preis (hier Nordria). Im Fenster «Handel» steht, was die Weltpreise bewegt und wo gerade um Öl gekämpft wird. Ausbauen lohnt sich mehr als neu bauen, und die letzte Stufe jeder Waffe ist sehr stark und sehr teuer: Such dir eine Art aus.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 150)] }, sites: [[200, 45, 'oel', 3]],
+      me: { x: 60, y: 80, box: [0, 0, 120, 160], troops: 400000, gold: 900000000, build: [[UT.CITY, 60, 60, 12], [UT.FACTORY, 90, 50, 12]] },
+      foes: [{ name: 'Nordria', x: 200, y: 40, box: [120, 0, 300, 80], troops: 300000, gold: 20000000, build: [[UT.CITY, 170, 40, 6], [UT.FACTORY, 200, 52, 10]] }, { name: 'Sudania', x: 200, y: 120, box: [120, 80, 300, 160], troops: 300000, build: [[UT.CITY, 200, 120, 6]] }],
+      allow: ALL, quest: none, cam: [170, 78, 5],
+      events: [[1, function (Q) { const g = Q.g; g.makePeace(Q.me, Q.foe[0]); g.makePeace(Q.me, Q.foe[1]); g.declareWar(Q.foe[1], Q.foe[0]); }]],
+      loop: [4, 12, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], e = Q.foe[1]; if (!f.alive || !e.alive) return; f.troops = e.troops = 300000; p.gold = Math.max(p.gold, 9e8);
+        if (!g.deals.some(function (d) { return d.good === 'oel' && d.b === p.id; })) g.exec(p.id, { k: 'send', p: f.id, g: 'gold', r: Math.min(1, 1.05 * g.helpNeed(f) / p.gold) });
+        Q.push(e, f, 0.1, 200, 78);
+      }]
+    },
+    {
+      n: 368, date: '31.12.2026', title: 'Rework: Hafen, Hangar und Krieg neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Klick auf den Flugplatz: Oben siehst du, welches Flugzeug gerade wo ist und was es bombardiert, darunter, was bereitsteht. «Ziel wählen», und auf der Karte sind alle Ziele in Reichweite markiert. Kaufen kannst du dort oder im Hangar (oben in der Leiste). Im Fenster «Krieg» schickst du Flugzeuge an die Front. Im Hafen stehen die Schiffe, die da liegen, mit einem Knopf zum Umrüsten, und die neuen Schiffe zum Bauen.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 150, 30, 6], [UT.CITY, 110, 24, 10], [UT.PORT, 130, 43, 8], [UT.FACTORY, 180, 30, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 200, 168, 12], [UT.PORT, 170, 157, 8], [UT.FACTORY, 110, 164, 20], [UT.FACTORY, 150, 170, 20]] }],
+      allow: ALL, quest: none, cam: [150, 92, 5.2],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1', 'Ltarnb1', 'Lcas1', 'Lzerst2']) if (G.TECH_BY[k]) g.techDone(p, k); g.declareWar(p, Q.foe[0]);
+        for (const x of [126, 134]) { const u = Q.ship(p, x, 47, 0); u.mk = 1; } Q.ship(Q.foe[0], 160, 128, 0);
+      }]],
+      loop: [2, 20, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(function (u) { return G.isField(u); }), at = function (x, y) { return y * g.W + x; }; if (!F) return; const a = g.hangar(F);
+        for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const u of q.units) if (u.type === UT.FACTORY) { u.level = Math.max(u.level, 20); u.repLv = 0; } }
+        if (!(F.airOut > 0)) { a[UT.FIGHTER] = 4; a[UT.BOMBER] = 2; a[UT.STEALTH] = 1; F.amk = { [UT.FIGHTER]: 3, [UT.BOMBER]: 1, [UT.STEALTH]: 1 }; g.setPost(p, F, at(175, 80)); g.launchPlane(p, UT.BOMBER, F, at(110, 164), 0); g.launchPlane(p, UT.STEALTH, F, at(150, 170), 0); }
+      }]
+    },
+    {
+      n: 367, date: '31.12.2026', title: 'Rework: Jets und Schiffe neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Ein Jet-Paar auf Patrouille ist eine Flugabwehr, die fliegt: Was in den Kreis seines Radars kommt, wird beschossen, gegen feindliche Jets gibt es einen Luftkampf. Schiffe und Küste greifen Jets von weit weg an und drehen um, und jedes Flugzeug kannst du umkehren lassen (anklicken). Mit «Katapult» passen auch B-2 und B-21 auf den Träger. Ein Zerstörer sieht jetzt viel weiter, als er schiesst, und fährt im Krieg von selbst los. Klick mit rechts auf ein Schiff: Da wählst du, worauf es geht, und rüstest es um. Ein U-Boot hört man nur nah, liegt es still, noch näher.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 150, 26, 8], [UT.CITY, 110, 24, 10], [UT.PORT, 120, 43, 8], [UT.FACTORY, 180, 30, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 150, 174, 8], [UT.CITY, 200, 176, 8], [UT.PORT, 170, 157, 8], [UT.FACTORY, 110, 164, 15]] }],
+      allow: ALL, quest: none, cam: [150, 92, 5.2],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; } for (const k of ['Ljaeger2', 'Ljaeger3', 'Ltarnb1', 'Ltarnb2', 'Ltraeger1', 'Ldeck1', 'Luboot1']) g.techDone(p, k); for (const k of ['Ljaeger2', 'Lbomber1']) g.techDone(f, k); g.declareWar(f, p);
+        const cv = Q.ship(p, 118, 74, 3); g.hangar(cv)[UT.STEALTH] = 1; cv.amk = { [UT.STEALTH]: 2 }; Q.ship(p, 176, 82, 0); Q.ship(p, 200, 92, 2);
+      }]],
+      loop: [3, 15, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(function (u) { return G.isField(u) && u.type === UT.SILO; }), E = f.units.find(G.isField), cv = p.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === 3; }), at = function (x, y) { return y * g.W + x; }; if (!F || !E) return;
+        for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const u of q.units) if (u.type === UT.WARSHIP) u.hp = Math.max(u.hp, g.shipFull(u) * 0.8); else if (u.type === UT.FACTORY || u.type === UT.CITY) { u.level = Math.max(u.level, 15); u.repLv = 0; } }
+        if (!(F.post >= 0)) { g.hangar(F)[UT.FIGHTER] = 4; F.amk = { [UT.FIGHTER]: 3 }; g.setPost(p, F, at(150, 72)); }
+        if (!f.units.some(function (u) { return u.type === UT.WARSHIP; })) Q.ship(f, 184, 114, 0);
+        const h = g.hangar(E), house = p.units.find(function (u) { return u.type === UT.FACTORY; });
+        if (k % 2) { h[UT.FIGHTER] = 4; E.amk = { [UT.FIGHTER]: 2, [UT.BOMBER]: 1 }; if (house) for (let i = 0; i < 2; i++) g.raid(f, E, house, i); } else { h[UT.BOMBER] = 2; E.amk = { [UT.BOMBER]: 1 }; for (let i = 0; i < 2; i++) { const u = g.launchPlane(f, UT.BOMBER, E, at(150, 26), 0); if (u) u.delay = i * 14; } }
+        if (cv && k % 3 === 1 && g.hangar(cv)[UT.STEALTH] > 0) g.exec(p.id, { k: 'build', u: UT.STEALTH, t: at(110, 164), s: cv.id });
+      }]
+    },
+    {
+      n: 366, date: '31.12.2026', title: 'Rework: Bomben zerstören, und du siehst es vorher', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Jede Waffe nimmt eine feste Zahl Stufen: ein Marschflugkörper 4 bis 13, ein Jet 3 bis 12, ein Bomber 8 bis 20, ein Tarnbomber 10 bis 25. Zielst du, steht da «Fabrik Stufe 20 → 5» und wie sicher es durchkommt. Atombombe, Wasserstoffbombe und MIRV löschen alles in ihrem Kreis aus, auch Städte. Gegen Truppen gibt es eine einzige Waffe: die Frontrakete aus dem Silo, in vier Stufen. Klick mit rechts auf ein feindliches Gebäude: Da stehen alle Waffen, die es erreichen.',
+      map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 80, 12], [3.5, 100, 60, 8], [UT.SILO, 110, 90, 8]] },
+      foes: [{ name: 'Ostland', x: 230, y: 80, box: [150, 0, 300, 160], troops: 900000, gold: 900000000, flag: 'fr', build: [[UT.CITY, 270, 80, 14], [UT.FACTORY, 196, 60, 20], [UT.CITY, 205, 120, 9], [UT.FACTORY, 214, 126, 12]] }],
+      allow: ALL, quest: none, cam: [170, 84, 5.6],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; } for (const k of ['Lbomber1', 'Lbomber2', 'Lbomber3', 'Lcruise1', 'Lcruise2', 'Lsrbm1', 'Lsrbm2', 'Latom1', 'Latom2']) g.techDone(p, k); g.declareWar(f, p); }]],
+      loop: [3, 14, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField), S = p.units.find(function (u) { return u.type === UT.SILO && !u.cls; }), at = function (x, y) { return y * g.W + x; }; if (!F || !S) return;
+        p.gold = 5e10; f.troops = Math.max(f.troops, 700000); p.troops = Math.max(p.troops, 600000); for (const q of [p, f]) q.st = { oel: 5e7, stahl: 5e7, elek: 5e7 };
+        if (k % 4 === 0) for (const e of [[UT.FACTORY, 196, 60, 20], [UT.CITY, 205, 120, 9], [UT.FACTORY, 214, 126, 12]]) { const t = at(e[1], e[2]), u = f.units.find(function (v) { return v.active && v.type === e[0] && v.x === e[1] && v.y === e[2]; }); if (g.owner[t] !== f.id) g.conquer(f, t); g.fallout[t] = 0; if (u) { u.level = e[3]; u.repLv = 0; } else g.levelPlace(f, e[0], e[1], e[2], e[3]); }
+        if (!f.out.some(function (a) { return a.active && a.tid === p.id; })) g.attack(f, p.id, 300000, -1, -1, 0);
+        for (let i = 0; i < S.ready.length; i++) S.ready[i] = 0;
+        if (k % 4 === 0) { g.hangar(F)[UT.BOMBER] = 1; F.amk = { [UT.BOMBER]: 3 }; g.exec(p.id, { k: 'build', u: UT.BOMBER, t: at(196, 60) }); } else if (k % 4 === 2) g.exec(p.id, { k: 'build', u: UT.ATOM, t: at(208, 122), s: S.id }); else g.exec(p.id, { k: 'build', u: UT.SRBM, t: at(152, 90) });
+      }]
+    },
+    {
+      n: 365, date: '31.12.2026', title: 'Rework: Flugabwehr wie in echt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Eine Regel für alles: Was in den Kreis einer Flugabwehr fliegt, bekommt genau einen Versuch, und die Zahl, die du siehst, ist die Chance. Drei nebeneinander schützen darum einen Ort gut, eine allein nicht, und die Kreise sind klein: Schütz, was wichtig ist. Tarnbomber kommen tief im Land meist durch, ein Radar daneben hilft dagegen. An der Front schiessen auch Soldaten, dort nützt Tarnung nichts. Tippe ein Gebäude an, da steht «Schutz hier». Links wachen drei, rechts eine. Kommen viele, ist das Magazin bald leer.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 80, 24, 20], [UT.SAM, 66, 32, 8], [UT.SAM, 80, 34, 8], [UT.SAM, 94, 32, 8], [4.7, 80, 16, 1], [UT.CITY, 220, 24, 20], [UT.SAM, 220, 34, 2]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 80, 172, 20], [3.5, 220, 172, 20], [UT.SILO, 140, 170, 10], [UT.SILO, 160, 170, 10]] }],
+      allow: ALL, quest: none, cam: [150, 76, 4.4],
+      events: [[1, function (Q) { const g = Q.g; Q.me.tech = {}; Q.foe[0].tech = {}; g.techDone(Q.me, 'Lradar1'); for (const k of ['Lbomber1', 'Lcruise1', 'Ltarnb1', 'Ltarnb2']) g.techDone(Q.foe[0], k); g.declareWar(Q.foe[0], Q.me); }]],
+      loop: [3, 16, function (Q, k) {
+        const g = Q.g, p = Q.foe[0]; p.gold = 5e9; p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; Q.me.gold = Math.max(Q.me.gold, 5e8); for (const u of Q.me.units) if (u.type === UT.CITY) { u.level = 20; u.repLv = 0; }
+        for (const x of [80, 220]) {
+          const f = p.units.find(function (u) { return G.isField(u) && u.x === x; }), s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && (u.x < 150) === (x < 150); }), t = 24 * g.W + x; if (!f || !s) continue;
+          const e = [[UT.CRUISE, 4], [UT.BOMBER, 2], [UT.STEALTH, 1], [UT.CRUISE, 12]][k % 4];
+          for (let i = 0; i < e[1]; i++) { let u; if (e[0] === UT.CRUISE) u = g.launch(p, UT.CRUISE, s, t); else { const m = e[0] === UT.STEALTH ? 2 : 1; g.hangar(f)[e[0]] = (f.air[e[0]] | 0) + 1; f.amk = { [e[0]]: m }; u = G.withModel(m, function () { return g.launchPlane(p, e[0], f, t, 0); }); } if (u) u.delay = i * 5; }
+        }
+      }]
+    },
+    {
+      n: 364, date: '31.12.2026', title: 'Rework: Rechtsklick zeigt nur, was dort geht', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Klick mit rechts auf Selvia, deinen Verbündeten: Geld, Truppen und Waffen schickst du mit einem Klick, sonst steht da nichts. Bei Gegnern stehen Angriff und Boot. Gebaut wird nur noch mit der Leiste unten. Zum Ausbauen klickst du auf ein Gebäude, ungefähr reicht, auch von weit weg und beim Stapeln. Halte die Leertaste: Du siehst Gelände, ein Raster von A1 an, alle Gebäude und wer Freund und wer Feind ist. Pause ist auf P.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 400000, gold: 900000000, build: [[UT.CITY, 80, 60, 14], [UT.CITY, 60, 110, 10], [UT.FACTORY, 40, 80, 8], [3.5, 104, 84, 8], [UT.SAM, 84, 76, 5]] },
+      foes: [{ name: 'Selvia', x: 210, y: 40, box: [149, 0, 300, 74], troops: 200000, gold: 60000000, build: [[UT.CITY, 220, 40, 10], [UT.PORT, 200, 20, 4]] }, { name: 'Varnholm', x: 220, y: 110, box: [149, 74, 300, 180], troops: 300000, gold: 60000000, build: [[UT.CITY, 220, 110, 14], [UT.SILO, 250, 120, 4]] }],
+      allow: ALL, quest: none, cam: [146, 78, 4.4],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; for (const q of [p].concat(Q.foe)) q.st = { oel: 4e7, stahl: 5e6, elek: 5e6 }; g.makeAlliance(p, Q.foe[0]); g.declareWar(p, Q.foe[1]); const a = p.units.find(G.isField); if (a) { g.putPlane(a, UT.FIGHTER, 1); g.putPlane(a, UT.FIGHTER, 1); } }]]
+    },
+    {
+      n: 363, date: '31.12.2026', title: 'Rework: Keile gehen wieder, weniger Knöpfe', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'In echten Partien liess sich kein Keil mehr zeichnen, das ist behoben: zieh mit rechts von deinem Land in das von Varnholm und drück «Angreifen». Knöpfe in den Fenstern gehen auch, während die Zahlen laufen, und Gold und Preise laufen in jedem offenen Fenster mit. «+5 Stufen» zeigt, auf welche Stufe du kommst. Weg sind: Aufklärungsflugzeug, Luftbrücke, die «Wege» in der Forschung und alle Listen «Was hilft gegen was».',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 900000000, build: [[UT.CITY, 80, 60, 14], [UT.CITY, 60, 110, 10], [UT.CITY, 120, 76, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 300000, gold: 60000000, build: [[UT.CITY, 220, 80, 14], [UT.CITY, 250, 50, 8]] }],
+      allow: ALL, quest: none, cam: [146, 78, 5],
+      events: [[1, function (Q) { const g = Q.g; for (const q of [Q.me, Q.foe[0]]) q.st = { oel: 4e7, stahl: 5e6, elek: 5e6 }; g.declareWar(Q.me, Q.foe[0]); }]],
+      loop: [2, 40, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 700000); f.troops = Math.max(f.troops, 250000); if (!p.out.length) g.exec(p.id, { k: 'strike', t: 78 * g.W + 190, r: 0.25, w: 2, s: 78 * g.W + 140 }); }]
+    },
+    {
+      n: 362, date: '31.12.2026', title: 'Rework: Warthogs selber an die Front schicken', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Die A-10 Warthog steht jetzt bei den Flugzeugen. Kauf sie am Flugplatz und klick auf eine Stelle an der Front: Zwei kreisen dort 45 Sekunden und treffen Truppen und Gräben im Kreis. Sie fliegen tief und langsam. Eine Flugabwehrkanone in der Nähe schiesst sie ab, das siehst du auch. Sie sind teuer, man erforscht sie einmal. Jets und Warthogs kosten pro Einsatz nur noch Öl, und im Hangar steht, wie viel Öl ein Flugzeug pro Minute braucht.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 700000, gold: 900000000, build: [[UT.CITY, 80, 60, 14], [UT.CITY, 60, 110, 10], [UT.FACTORY, 40, 80, 8], [3.5, 104, 84, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 700000, gold: 60000000, build: [[UT.CITY, 220, 80, 14], [UT.CITY, 250, 50, 8], [UT.FACTORY, 240, 110, 6]] }],
+      allow: ALL, quest: none, cam: [146, 78, 7],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], l = []; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 4e7, stahl: 5e6, elek: 5e6 }; } g.techDone(p, 'Lerdk1'); g.techDone(f, 'Lwehr1'); g.techDone(f, 'Lkanone1');
+        for (let i = 0; i < 15; i++) l.push((12 + i) * 75 + 39); g.trench(f, l); f.tank = 12; g.declareWar(p, f);
+      }]],
+      loop: [2, 58, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], a = p.units.find(G.isField); if (!a) return; p.st.oel = 4e7; f.tank = 12; f.troops = Math.max(f.troops, 700000); p.troops = Math.max(p.troops, 700000); g.hangar(a)[UT.CAS] = 4;
+        if (!f.out.length) g.attack(f, p.id, f.troops * 0.3, -1, 80 * g.W + 118, 2, 80 * g.W + 151);
+        g.build(p, UT.CAS, 80 * g.W + 150, 0);
+        if (g.ticks > 500 && !f.units.some(function (u) { return u.type === UT.SAM; })) { const u = g.build(f, UT.SAM, 84 * g.W + 154, 3); if (u) u.built = true; }
+      }]
+    },
     {
       n: 361, date: '30.12.2026', title: 'Rework: Am Schluss wird es gross', lang: true, rework: true, pixel: true, eco: true, fog: false, mat: false,
       text: 'Sind die Länder reich, etwa ab Minute 35, beginnt die Schlussphase, und es kommt eine Meldung. Ab dann sind Atombomben, Träger und neue Modelle von Schiffen und Flugzeugen viel billiger, vorher kosten sie so viel wie bisher. Gebäude werden weiter mit jeder Stufe teurer. Zum Sieg braucht es immer weniger Land, in 45 Minuten sinkt es von 25 auf 8 %. Späte Forschung geht schneller, und andere Länder brauchen für Atombomben jetzt auch die Forschung. Hier: vier Träger mit Begleitung, und alle 20 Sekunden fällt eine Bombe.',
@@ -315,61 +493,6 @@
       }]
     },
     {
-      n: 354, date: '30.12.2026', title: 'Rework: Streubomben gehören zu den Bomben', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Streubomben stehen jetzt bei «Raketen». Unter einem Bomber fliegt eine grosse Ladung weit ins Land, sonst tragen zwei Jets eine kleine. Sie töten Truppen, am meisten dort, wo viele dicht stehen. Gebäude verlieren höchstens eine Stufe, nie die letzte. Schon eine billige Flugabwehr holt Flugzeuge herunter, aber wenn viele zugleich kommen, geht etwas durch. Hier fallen sie auf einen Angriff.',
-      map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
-      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 80, 12], [3.5, 100, 80, 8]] },
-      foes: [{ name: 'Ostland', x: 230, y: 80, box: [150, 0, 300, 160], troops: 900000, gold: 900000000, flag: 'fr', build: [[UT.CITY, 240, 80, 14], [UT.CITY, 200, 60, 6], [UT.SAM, 206, 90, 2]] }],
-      allow: ALL, quest: none, cam: [150, 80, 6.5],
-      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; } for (const k of ['Lbomber1', 'Ljaeger2']) g.techDone(p, k); g.declareWar(f, p); }]],
-      loop: [3, 9, function (Q, k) {
-        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField); if (!F) return; p.gold = 5e9; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; f.troops = Math.max(f.troops, 700000); p.troops = Math.max(p.troops, 600000); if (k % 10 === 0) giveBack2(Q, 150);
-        if (!f.out.some(function (a) { return a.active && a.tid === p.id; })) g.attack(f, p.id, 300000, -1, -1, 0);
-        g.hangar(F)[UT.BOMBER] = k % 2 ? 0 : 2; g.hangar(F)[UT.FIGHTER] = 4; F.amk = { [UT.BOMBER]: 1, [UT.FIGHTER]: 2 }; g.exec(p.id, { k: 'build', u: UT.CLUSTER, t: g.levelTile(k % 2 ? 156 : 200, k % 2 ? 80 : 66) });
-      }]
-    },
-    {
-      n: 353, date: '30.12.2026', title: 'Rework: Atombomben zerstören wirklich', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Es zählt, wie gross ein Gebäude ist. Atombombe: Unter Stufe 5 ist es weg, ab Stufe 5 bleibt etwa ein Drittel, ab Stufe 10 verliert es rund die Hälfte. Die Wasserstoffbombe trifft fast doppelt so weit und löscht alles bis Stufe 10 aus, eine Stadt mit Stufe 20 fällt auf 3. Am Rand ist es weniger. Auch andere Bomben und Raketen richten mehr Schaden an. Die Atombombe fliegt vom Silo, vom U-Boot oder unter einem Bomber (ab B-52), die Wasserstoffbombe auch unter Tu-160 und B-21. Hier kommt zuerst eine Atombombe, dann eine Wasserstoffbombe.',
-      map: { w: 300, h: 200, rough: 4, shapes: [rect(0, 0, 300, 46), rect(0, 100, 300, 200)] },
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 150, 24, 8], [UT.SILO, 176, 28, 8]] },
-      foes: [{ name: 'Südküste', x: 150, y: 185, box: [0, 100, 300, 200], troops: 900000, gold: 900000000, build: [[UT.CITY, 145, 146, 4], [UT.CITY, 155, 146, 9], [UT.CITY, 150, 157, 20], [UT.FACTORY, 128, 156, 8], [UT.CITY, 40, 170, 10]] }],
-      allow: ALL, quest: none, cam: [150, 118, 5.5],
-      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; } for (const k of ['Lbomber1', 'Lbomber2', 'Latom1', 'Latom2', 'Latom3']) g.techDone(p, k); g.declareWar(p, f); }]],
-      loop: [4, 40, function (Q, k) {
-        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField); if (!F) return; p.gold = 5e10; p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 };
-        for (const e of [[UT.CITY, 145, 146, 4], [UT.CITY, 155, 146, 9], [UT.CITY, 150, 157, 20], [UT.FACTORY, 128, 156, 8]]) { const u = f.units.find(function (v) { return v.active && v.type === e[0] && v.x === e[1] && v.y === e[2]; }), t = e[2] * g.W + e[1]; if (g.owner[t] !== f.id) g.conquer(f, t); if (g.fallout) g.fallout[t] = 0; if (u) { u.level = e[3]; u.repLv = 0; } else g.levelPlace(f, e[0], e[1], e[2], e[3]); }
-        g.hangar(F)[UT.BOMBER] = 2; F.amk = { [UT.BOMBER]: 2 }; F.still = 0; const s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls; });
-        g.exec(p.id, k % 2 ? { k: 'build', u: UT.ATOM, t: g.levelTile(150, 146), s: F.id } : { k: 'build', u: UT.HYDRO, t: g.levelTile(150, 146), s: s && s.id });
-      }]
-    },
-    {
-      n: 352, date: '30.12.2026', title: 'Rework: Radar gegen Tarnung', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Jedes Flugzeug hat eine Tarnung von 0 bis 10. Der F-4 und der B-52 sind früh zu sehen, F-22 und F-117 erst nah, B-2, B-21 und F-47 ohne Radar gar nicht. Steht ein Radar daneben, sieht die Flugabwehr besser, und jede Stufe der Forschung «Aufklärung» holt etwas mehr heraus. Tippe eine Flugabwehr oder ein Radar an: Da steht, welche Flugzeuge es gut, erst nah oder gar nicht sieht. Hier fliegen F-4, F-22 und B-2 an, links steht kein Radar, rechts eines.',
-      map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 50, 24, 12], [UT.SAM, 60, 34, 6], [UT.CITY, 240, 24, 12], [UT.SAM, 230, 34, 6], [4.7, 270, 34, 1]] },
-      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[3.5, 60, 176, 8], [3.5, 230, 176, 8]] }],
-      allow: ALL, quest: none, cam: [150, 76, 4.2],
-      events: [[1, function (Q) { const g = Q.g; Q.me.tech = {}; Q.foe[0].tech = {}; for (const k of ['Lradar1', 'Lradar2']) g.techDone(Q.me, k); for (const k of ['Ltarnb1', 'Ltarnb2', 'Ljaeger4', 'Lbomber1']) g.techDone(Q.foe[0], k); g.declareWar(Q.foe[0], Q.me); }]],
-      loop: [3, 13, function (Q, k) {
-        const g = Q.g, p = Q.foe[0], e = [[UT.FIGHTER, 1], [UT.FIGHTER, 4], [UT.STEALTH, 2]][k % 3]; p.gold = 9e8; for (const u of Q.me.units) if (u.type === UT.CITY) u.level = 12;
-        for (const x of [60, 230]) { const f = p.units.find(function (u) { return G.isField(u) && u.x === x; }), t = 24 * g.W + (x < 150 ? 50 : 240); if (!f) continue; for (let i = 0; i < 2; i++) { g.hangar(f)[e[0]] = (f.air[e[0]] | 0) + 1; const u = G.withModel(e[1], function () { return g.launchPlane(p, e[0], f, t, 0); }); if (u) { u.job = 'streu'; u.delay = i * 6; } } }
-      }]
-    },
-    {
-      n: 351, date: '30.12.2026', title: 'Rework: Flugabwehr hat Munition', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Eine Flugabwehr hat jetzt ein Magazin: Der Balken unter ihr zeigt, wie viele Raketen noch da sind. Jeder Schuss kostet eine, sie kommen einzeln wieder. Ist sie leer, steht da, in wie vielen Sekunden sie wieder schiesst. Sie führt nur wenige Raketen zugleich, und nicht jede trifft. Ein einzelner Bomber kommt kaum durch, zwölf auf einmal schon. Zielst du mit einer Waffe, steht dabei, wie sicher sie durchkommt. Hier kommen Bomber und Marschflugkörper in Wellen, bis die Abwehr leer ist.',
-      map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 150, 22, 20], [UT.SAM, 150, 34, 4], [UT.FACTORY, 118, 26, 14]] },
-      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 150, 172, 20], [UT.SILO, 120, 170, 10]] }],
-      allow: ALL, quest: none, cam: [150, 70, 6],
-      events: [[1, function (Q) { const g = Q.g; Q.me.tech = {}; Q.foe[0].tech = {}; for (const k of ['Lbomber1', 'Lcruise1']) g.techDone(Q.foe[0], k); g.declareWar(Q.foe[0], Q.me); }]],
-      loop: [3, 22, function (Q, k) {
-        const g = Q.g, p = Q.foe[0], f = p.units.find(G.isField), s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls; }), n = [1, 14, 4][k % 3]; p.gold = 5e9; for (const u of Q.me.units) if (u.type <= UT.CLOAK) u.level = u.type === UT.CITY ? 20 : u.type === UT.SAM ? 4 : 14; if (!f) return;
-        for (let i = 0; i < n; i++) if (k % 3 === 2) { if (s) { const u = g.launch(p, UT.CRUISE, s, 26 * g.W + 118); if (u) u.delay = i * 5; } } else { g.hangar(f)[UT.BOMBER] = (f.air[UT.BOMBER] | 0) + 1; f.amk = { [UT.BOMBER]: 1 }; const u = g.launchPlane(p, UT.BOMBER, f, 22 * g.W + 150, 0); if (u) u.delay = i * 5; }
-      }]
-    },
-    {
       n: 350, date: '30.12.2026', title: 'Rework: Zwei Zerstörer, schnellere Schiffe, Atom-U-Boote', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Es gibt genau zwei Zerstörer: den normalen mit Geschütz und Raketen und den Flugabwehr-Zerstörer, der den Himmel frei hält und zur Not mit Maschinengewehren schiesst. Einzeln umstellen musst du nichts mehr. Alle Schiffe sind billiger und schneller, Träger und U-Boote am meisten, und ein Hafen hat mehr Liegeplätze. Ist die Atomrakete für U-Boote erforscht, hat jedes neue U-Boot sie an Bord und kostet mehr. Ein altes muss dafür einmal in den Hafen.',
       map: STRAIT,
@@ -440,11 +563,11 @@
       n: 344, date: '28.12.2026', title: 'Rework: Flugzeuge bringen Öl und Güter aus Verträgen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Ein Vertrag geht jetzt mit jedem Land, das ein Flugzeug von einem Flugplatz aus erreicht. Es muss dort nicht mehr selber ein Flugplatz stehen, eine Stadt genügt. Die Güter fliegen wirklich: Alle 30 Sekunden bringt ein Frachtflugzeug, was geladen wurde, erst dann liegt es bei dir im Lager und du bezahlst. Tippe das Flugzeug an, dann siehst du die Ladung. Kommt es zum Krieg, bleibt die Ware beim Verkäufer. Hier liefert dir Selvia Öl.',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8]] },
-      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 150, 168, 10], [UT.FACTORY, 120, 178, 8]] }],
-      allow: ALL, quest: none, cam: [160, 92, 5],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 150, 14, 10], [3.5, 178, 26, 8], [UT.PORT, 140, 43, 10]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 170, 168, 10], [UT.FACTORY, 120, 178, 8]] }],
+      allow: ALL, quest: none, cam: [155, 98, 5],
       events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { p.st = { oel: 0, stahl: 0, elek: 0 }; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
-      loop: [3, 5, function (Q) { const g = Q.g, f = Q.foe[0]; f.st.oel = 5e7; Q.me.st.oel = Math.min(Q.me.st.oel, 1e7); if (!g.deals.length) g.addDeal(f, Q.me, 'oel'); }]
+      loop: [3, 5, function (Q) { const g = Q.g, f = Q.foe[0]; f.st.oel = f.st.elek = 5e7; for (const k of ['oel', 'elek']) { Q.me.st[k] = Math.min(Q.me.st[k], 1e7); if (!g.deals.some(function (d) { return d.good === k; })) g.addDeal(f, Q.me, k); } for (const d of g.deals) if (d.good === 'elek' && d.way) d.way = 'luft'; }]
     },
     {
       n: 343, date: '28.12.2026', title: 'Rework: Jets schiessen aus der Ferne, jedes Flugzeug hat Radar und Tarnung', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
@@ -567,25 +690,6 @@
       loop: [3, 13, function (Q, k) {
         const g = Q.g, p = Q.me, f = Q.foe[0], A = p.units.find(G.isField), B = f.units.find(G.isField); if (!A || !B) return; f.gold = p.gold = 9e8; B.calm = 1;
         for (const u of p.units) if (u.type === UT.CITY && u.level < 8) u.level = 8; while (g.planesAt(A, UT.FIGHTER)[3] < 4) g.putPlane(A, UT.FIGHTER, 3); g.putPlane(B, UT.BOMBER, 1); Q.fire(f, UT.BOMBER, k % 2 ? 100 : 200, 26);
-      }]
-    },
-    {
-      n: 330, date: '27.12.2026', title: 'Rework: Streubomben, so wehrst du einen Angriff ab', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Raketen treffen Gebäude, kaum Truppen. Gegen Truppen gibt es jetzt Streubomben: Zwei Jets werfen sie nahe am Flugplatz auf die Front (gelber Kreis), ein Bomber trägt sie weiter. Auch Bomber werfen über Truppen eine lange Reihe Bomben. Wie du seine Versorgung triffst, zeigt die Szene «Versorgung über Gleise und Städte».',
-      map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
-      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 80, 12], [UT.CITY, 90, 40, 10], [3.5, 112, 80, 8], [UT.SILO, 96, 104, 8]] },
-      foes: [{ name: 'Ostland', x: 230, y: 80, box: [150, 0, 300, 160], troops: 900000, gold: 900000000, flag: 'fr', build: [[UT.CITY, 240, 80, 14], [UT.CITY, 210, 40, 10]] }],
-      allow: ALL, quest: none, cam: [148, 80, 7],
-      events: [[1, function (Q) {
-        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {}; f.tech = {}; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1', 'Lcruise1']) g.techDone(p, k);
-        const F = p.units.find(G.isField); for (let i = 0; i < 6; i++) g.putPlane(F, UT.FIGHTER, 3); g.putPlane(F, UT.BOMBER, 1); g.declareWar(f, p); f.troops = p.troops = 900000;
-      }]],
-      loop: [3, 9, function (Q, k) {   // a wedge comes; cluster bombs on it, then the bomber's carpet
-        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField); if (!F) return; p.gold = 5e9; f.troops = 900000; p.troops = Math.min(900000, p.troops + 200000);
-        for (const u of p.units) if (u.type === UT.SILO && u.level < 8) u.level = 8; while (g.planesAt(F, UT.FIGHTER)[3] < 6) g.putPlane(F, UT.FIGHTER, 3); if (!(F.air[UT.BOMBER] > 0)) g.putPlane(F, UT.BOMBER, 1);
-        let at = f.out.find(function (a) { return a.active && a.tid === p.id; }); if (!at) at = g.attack(f, p.id, 400000, -1, 80 * g.W + 90, 2, 80 * g.W + 151); if (!at || k % 4 === 0) return;
-        let x = 0, y = 0, n = 0; for (const t of at.front) { x += t % g.W; y += (t / g.W) | 0; n++; } if (!n) return; const t = Math.round(y / n) * g.W + Math.round(x / n);
-        if (k % 4 === 1) { g.exec(p.id, { k: 'build', u: UT.CLUSTER, t: t }); Q.streu = true; } else g.exec(p.id, { k: 'build', u: UT.BOMBER, t: t });
       }]
     },
     {
@@ -936,9 +1040,9 @@
         const g = Q.g, p = Q.me, f = Q.foe[0], w = 75, l = [], m = []; p.tech = {}; f.tech = {};
         for (const k of ['Lwehr1', 'Lartil1', 'Lerdk1', 'Langriff1']) g.techDone(p, k); for (const k of ['Lwehr1', 'Lartil1']) g.techDone(f, k);
         for (let i = 0; i < 15; i++) { l.push((12 + i) * w + 39 + (i > 4 && i < 10 ? 1 : 0)); m.push((13 + i) * w + 35 - (i > 8 ? 1 : 0)); }
-        g.trench(f, l); g.trench(p, m); p.cas = 20; p.tank = 10; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+        g.trench(f, l); g.trench(p, m); p.tank = 10; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
       }]],
-      loop: [25, 70, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 900000); p.cas = 20; p.tank = 10; g.attack(p, f.id, p.troops * 0.45, -1, 82 * g.W + 192, 2, 82 * g.W + 147); }]
+      loop: [25, 70, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 900000); p.tank = 10; g.attack(p, f.id, p.troops * 0.45, -1, 82 * g.W + 192, 2, 82 * g.W + 147); const a = p.units.find(G.isField); if (a) { g.hangar(a)[UT.CAS] = 4; g.build(p, UT.CAS, 82 * g.W + 154, 0); } }]
     },
     {
       n: 307, date: '26.12.2026', title: 'Rework: Gegen jede Waffe gibt es eine Antwort', lang: true, rework: true, pixel: true, eco: true, fog: false,
@@ -1047,7 +1151,7 @@
     },
     {
       n: 297, date: '26.12.2026', title: 'Rework: Flugabwehr fängt Marschflugkörper ab', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Eine Flugabwehr schiesst auf jeden Marschflugkörper, der durch ihren Kreis fliegt, solange sie Raketen hat. (Seit dem 30.12. trifft nicht mehr jeder Schuss, siehe «Flugabwehr hat Munition».) Gegen Bomber und Kurzstreckenraketen hilft sie auch, gegen Atomraketen die Raketenabwehr. Wer trotzdem durchkommen will, muss viele auf einmal schicken. Hier fliegen Marschflugkörper auf deine Stadt.',
+      text: 'Eine Flugabwehr schiesst auf jeden Marschflugkörper, der durch ihren Kreis fliegt, solange sie Raketen hat. (Seit dem 31.12. trifft nicht jeder Schuss, siehe «Flugabwehr wie in echt».) Gegen Bomber hilft sie auch, gegen Atomraketen die Raketenabwehr. Wer trotzdem durchkommen will, muss viele auf einmal schicken. Hier fliegen Marschflugkörper auf deine Stadt.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 20000000, build: [[UT.CITY, 150, 24, 6], [UT.CITY, 120, 22, 5], [UT.SAM, 132, 32, 12], [UT.SAM, 148, 32, 12]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.SILO, 150, 176, 8], [UT.CITY, 200, 180, 4]] }],
@@ -1426,7 +1530,7 @@
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 5], [UT.CITY, 170, 178, 6]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) { Q.ship(Q.me, 150, 70, 3); Q.ship(Q.me, 138, 64, 1); Q.ship(Q.me, 160, 62, 2); Q.ship(Q.me, 214, 66, 0); Q.ship(Q.me, 206, 72, 4); }]],
-      loop: [4, 9, function (Q) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.RECON, 160, 176); }]
+      loop: [4, 9, function (Q) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, 160, 176); }]
     },
     {
       n: 259, date: '25.12.2026', title: 'Pixel-Version: Orte wachsen aus dem Gelände, ruhige Schiffe, grüner Kreis beim Abfangen', lang: true, rework: true, pixel: true,
@@ -1452,7 +1556,7 @@
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 3], [UT.CITY, 170, 178, 6], [UT.CITY, 110, 172, 9], [UT.SAM, 200, 178, 4]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) { Q.ship(Q.me, 150, 72, 3); Q.ship(Q.me, 134, 64, 0); Q.ship(Q.me, 166, 64, 1); Q.ship(Q.me, 120, 76, 4); Q.ship(Q.foe[0], 150, 112, 0); }]],
-      loop: [3, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, 170, 176); Q.fire(Q.me, k % 3 === 0 ? UT.ATOM : UT.CRUISE, 120, 176); if (k % 2) Q.fire(Q.me, UT.RECON, 110, 170); }]
+      loop: [3, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, 170, 176); Q.fire(Q.me, k % 3 === 0 ? UT.ATOM : UT.CRUISE, 120, 176); if (k % 2) Q.fire(Q.me, UT.BOMBER, 110, 170); }]
     },
     {
       n: 257, date: '25.12.2026', title: 'Pixel-Version: «Rework», alles von oben und in Bewegung', lang: true, rework: true, pixel: true,

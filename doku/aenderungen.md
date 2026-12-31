@@ -4,6 +4,71 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 31.12.2026: Atombomben und Krater (nur «Rework», Szene 373)
+- **Löcher weg:** Das Zeichen für ein zerbombtes Gleis (braunes Loch mit Balken) ist aus der Karte verschwunden. Die Regel bleibt: Auf dem Gleis fährt eine Weile kein Zug.
+- **Krater** (`src/06t_krater.js`, nur Anzeige): Jeder Einschlag auf Land hinterlässt einen kleinen Krater, der nach 45 Sekunden verschwindet. Trifft es ein Gebäude, liegen drei bis fünf kleine daneben. Der Krater einer Atomwaffe bleibt 15 Minuten.
+- **Verseucht:** Das verstrahlte Land gab es in der Rechnung schon (wer es einnimmt, kommt 3 bis 5 mal langsamer voran), die Pixel-Version zeichnete es aber nie. Jetzt ist es aschgrau und giftgelb mit Dämpfen, weit weg mit Zeichen, bis es jemand einnimmt.
+- **Ziel:** Das Ziel einer Atomwaffe sehen ab dem Start alle, auch im Nebel, mit den Sekunden bis zum Einschlag in der Mitte. Wer sie selber abschiesst, sieht es schon beim Scharfmachen (`drawArming`, `drawIncoming` in `src/06_view.js`).
+- **Silo:** Eine Atomwaffe, die scharf wird, sperrte das ganze Silo. Jetzt hat jedes Rohr seine eigene (`armQ` in `src/04c_lang.js`), höchstens 8 bei einem grossen Silo. Nach dem ersten Ziel bleibt die Bombe in der Hand, solange ein Rohr frei ist und das Gold reicht; Esc beendet.
+
+## 31.12.2026: Gebäude am Fluss bleiben stehen, zuerst die Ruine (nur «Rework», Szenen 371 und 372)
+- **Problem:** Lag ein Flugplatz oder eine Fabrik auf einem Fluss, rückte nur das Bild bis zu zehn Felder zur Seite (`PW.placeOf`). Das Gleis endete weiter am echten Ort, also im Leeren (auf der Erde bei 20 von 50 Gleisenden an Flüssen).
+- **Lösung:** Das Bild bleibt, wo gebaut wurde. Der Fluss läuft in einem Rohr unter dem Hof durch, mit Betonmündung auf beiden Seiten (`culvert` in `src/06o_orte.js`, nicht bei Häfen). Städte rücken wie bisher höchstens ein bis zwei Felder. Danach 0 von 50 daneben.
+- **Schienen:** Ein langes gerades Gleis lief noch durch das Gebäude (`leaves` in `src/06s_schiene.js` geht jetzt in halben Feldern).
+- **Ruine:** Nach einem Treffer steht das Gebäude 10 Sekunden zerstört da (Trümmer, Feuer, Rauch), erst danach kommen Baustelle, Ring oder Reparaturbalken. Die Simulation merkt sich dafür Stufe, Zeit und Stärke des Treffers (`scar` in `src/04c_lang.js`: `hitL`, `hitT`, `hitK`), gezeigt wird es von `W.ruin` in `src/06p_rework.js`, gemalt von `wreck` in `src/06o_orte.js`. Die Regeln (Bauzeit, Reparatur) bleiben gleich.
+
+## 31.12.2026, grosse Runde, Paket 7: Stützpunkte bei Verbündeten
+- **Anfragen:** Rechtsklick auf einen Verbündeten, «Stützpunkt anfragen». Man zeichnet einen Kreis auf sein Land und wählt eine von vier Pachten pro Minute; daneben steht, ob er wohl ja sagt. Nach ein paar Sekunden kommt die Antwort. Ein Mensch antwortet im Fenster «Handel».
+- **Bauen:** In der Fläche darf der Gast Hafen, Flugplatz, Silo, Flugabwehr und Radar bauen. Das Land und die Truppen bleiben beim Gastgeber, er baut dort selbst nichts.
+- **Ende:** Wer aufgibt, nicht zahlt oder kein Verbündeter mehr ist, verliert die Gebäude nach einer Frist an den Gastgeber. Ohne Pacht kann man (mit «Rework») bei Verbündeten nichts mehr bauen.
+- Dateien: `src/04r_pacht.js` (Regeln), `src/07m_pacht.js` (Bildschirm), `test/pacht.js`.
+
+## 31.12.2026, grosse Runde, Paket 6: Geld und Öl
+- **Öl ist selten:** Auf der Erde haben noch 30 Gebiete Öl (vorher 44), dafür alle mit drei Sternen, höchstens eines pro Land, zwei nur in riesigen. Gas zählt nicht mehr als Öl. Auf den anderen Karten ist es eines von zehn.
+- **Öl ist wichtiger:** Land, Schiffe, Flugzeuge und Flüge brauchen mehr. Ohne Öl bringen Städte, Fabriken, Häfen und Flugplätze 30 % weniger (`G.OEL.dry`).
+- **Weltmarkt:** Ab und zu passiert etwas (Krieg beim grössten Öl-Land, neue Ölfelder, Stahl wird knapp), und der Preis bewegt sich für vier Minuten deutlich. Der Ölpreis kann bis auf das Fünffache steigen. Es steht als Meldung und im Fenster «Handel».
+- **Stellvertreterkriege:** Kämpfen zwei Länder und eines hat Öl, zahlen zwei grosse Länder je einer Seite Gold. Wer dem Sieger half, bekommt dessen Öl zum halben Preis. Der Spieler kann es auch: Rechtsklick auf das Land mit dem Öl oder Fenster «Handel», «Hilf …». Nationen mit zu wenig Öl suchen sich eher Nachbarn mit Öl als Gegner.
+- **Ausbauen statt neu bauen:** Ab der fünften Stadt, Fabrik oder dem fünften Hafen kostet jeder Neubau 15 % mehr (höchstens das Vierfache), die nächste Stufe nicht. Höhere Stufen bringen mehr (`G.bigLv`).
+- **Ein Weg ganz, selten zwei:** Sechs Arten (Schiffe, U-Boote, Jets und Träger, Bomber, Bodentruppen, Fabriken und Handel). Die letzte Stufe ist viel stärker als alles davor und teuer. Wer eine Art fertig hat, zahlt für die letzte Stufe der zweiten dreimal, der dritten fünfmal so viel (`G.WEGE`). Die grossen Zerstörer kommen eine Stufe später. Marschflugkörper kosten gleich viel wie bisher.
+
+## Fenster: Hafen, Flugplatz, Hangar, Krieg (31.12.2026, nur «Rework», Szene 368)
+- Neue Datei `src/07l_hangar.js` (`G.Hangar`), aus `07e_welt.js` herausgelöst.
+- **Flugplatz und Hangar:** Plätze als Kästchen, zuoberst «In der Luft» (welches Modell, was es angreift oder bombardiert, wie lange noch, «Zeigen», «Umkehren»), darunter, was bereitsteht, mit einem Hauptknopf («Ziel wählen», «Bombardieren», «An die Front»). Kaufen als Kacheln mit Bild, Preis und vier Zahlen.
+- **Ziele:** während man zielt, sind alle Gebäude und Schiffe der Kriegsgegner in Reichweite markiert (`G.Hangar.marks`, höchstens zweimal pro Sekunde gesucht), das gewählte in Gold.
+- **Krieg:** zuerst die Kriege, dann «Flugzeuge an die Front» (wählt das Flugzeug und fliegt die Karte zur Front), dann Gräben und «Zu Hause». Gekauft wird hier nichts.
+- **Hafen:** Schiffe, die da liegen, mit Umrüsten, dazu alle Schiffe zum Bauen. Umrüsten geht auch mit Rechtsklick aufs Schiff (Paket 4).
+- Die Tabelle «Stufe für Stufe» fehlt mit «Rework» in der Karte eines Gebäudes, der Ausbau steht bei Hafen und Flugplatz ganz oben.
+
+## Jets, Schiffe, U-Boote (31.12.2026, nur «Rework», Szene 367)
+- **Patrouille** (`src/04o_flotte.js`): ein Paar statt ein Jet, 1½ Minuten. Was in den Kreis des Radars kommt (`radarOf`, F-4 9 Felder bis F-47 36 auf der Szenenkarte), bekommt pro Jet einen Versuch (`catchOdds`, gezeigt = gewürfelt, zählt in `passOdds`). Gegen Jets fliegen sie hin und es gibt einen Luftkampf (`duel`, `merge`). Messung in `test/flotte.js`: F-15 gegen B-47 gezeigt 57, in echt 63 %, gegen F-117 31 und 43, gegen F-4 76 und 70 (je 40 Versuche). Abfangjäger, die von selbst starten, bleiben aus.
+- **Angriff der Jets:** Schiffe aus 90 bis 180 statt 60 bis 130 Feldern, 380 statt 270 Schaden. Gebäude von Anfang an aus 40 Feldern, mit «Fernangriff» bis 135.
+- **Umkehren** (Befehl `back`): ein Flugzeug (anklicken) oder alle eines Flugplatzes.
+- **Träger:** «Katapult» ist eine Stufe früher und lässt Bomber und Tarnbomber aufs Deck. Die A-10 bleibt an Land.
+- **Kreise der Schiffe** getrennt: sieht (`shipEye`), Geschütze (`gunR`), Land (`landR`, doppelt so weit), beim U-Boot «wird gehört» (`heardR`, still die Hälfte, neuere Modelle leiser). Ein Zerstörer hört ein U-Boot auch ohne Sonar, nur näher.
+- **Ziele** (`u.prey`, Befehl `prey`): Transporter, Kriegsschiffe, Handelsschiffe, Küste. Im Krieg fährt ein Schiff auf seinem Posten auf alles los, was es sieht und angreifen darf. Die Küste beschiesst es nur, wenn man es einschaltet (jeder Schuss kostet).
+- **Rechtsklick auf ein Schiff:** Zahlen, Ziele, Umrüsten, in den Hafen.
+- U-Boot und Träger 1.55 statt 1.3-mal so schnell. Radar, «Grosser Schirm» und Radarschiff ohne Forschung (`FREE` in `04e_stufen.js`).
+
+## Flugabwehr und Bomben neu (31.12.2026, nur «Rework», Szenen 365 und 366)
+- **Eine Regel für jede Abwehr** (`src/04m_luft.js`): Jede Stellung und jedes Schiff hat genau einen Versuch pro Flugkörper (`n.tried`). Gezeigt wird die Zahl, die auch gewürfelt wird (`hitOdds`). Durch kommt das Produkt aus (1 − Treffer), geprüft in `test/luft.js`: gezeigt 52, 27, 14 %, in echt 50, 26, 9 % (96 Schüsse).
+- **Kleinere Kreise** (60 bis 105 statt 90 bis 150 Felder), dafür schützen mehrere nebeneinander stark. Weg sind «führt n zugleich», «lädt neben anderen langsamer», eigene Kreise pro Flugzeug (`ecoSeen` ist immer 1).
+- **Tarnung** senkt die Trefferchance um 10 % pro Punkt. Ein Radar daneben und die Aufklärung holen Punkte zurück. **An der Front** schiessen Soldaten mit (`frontOdds`, 25 %), dort hilft Tarnung nicht. Die Kanone trifft nur, was tief fliegt.
+- **Bomben** (`src/04n_bomben.js`, `G.BOMBEN`): feste Zahl Stufen pro Treffer. Atombombe, Wasserstoffbombe und Sprengköpfe des MIRV löschen im ganzen Kreis alles aus, auch Städte.
+- **Frontrakete** statt Kurzstreckenrakete und Streubombe: aus dem Silo, nur gegen Truppen, vier Stufen. Das Silo hat höchstens 8 Rohre, lädt mit jeder Stufe schneller und wirft bis 40 % weiter; Marschflugkörper fliegen 420 statt 300 Felder.
+- **Anzeige:** Chance und Wirkung («Fabrik Stufe 20 → 5») beim Zielen und im Rechtsklick auf ein feindliches Gebäude (`G.Menu.arms`), Prozente an jedem Kreis, «Schutz hier» auf der Karte jedes eigenen Gebäudes (`guardAt`).
+- Szenen 330 und 351 bis 354 entfernt, sie zeigten die alten Regeln.
+
+## Bedienung: Rechtsklick, Ausbauen, Planansicht (31.12.2026, nur «Rework», Szene 364)
+- **Rechtsklick** (`src/07k_menu.js`, `G.Menu`) statt des Kreises: Verbündete nur Geld, Truppen, Waffen (Marschflugkörper, eigene Flugzeuge) in Beträgen, dazu Handel. Bei anderen Angriff und Boot. Gebaut wird nur noch über die Leiste.
+- **Ausbauen:** Klick auf ein eigenes Gebäude. Es zählt das nächste, gemessen am Bildschirm (`ownAt`, 22 Pixel Maus, 30 Finger), auch beim Stapeln. `structNear` nimmt im Rework das nächste Gebäude, nicht das erste gefundene.
+- **Planansicht** (`src/06l_plan.js`): Leertaste halten. Land nach Beziehung gefärbt, Höhenlinien, Raster A1 bis Z, Zeichen aller sichtbaren Gebäude mit Stufe. Pause nur noch auf P. Auf dem Handy der Knopf.
+
+## Fehler und Aufräumen (31.12.2026, nur «Rework», Szene 363)
+- **Keile:** Der Seite fehlte die Zellschicht (`map.cLand`), sobald das Spiel im Worker lief, also in jeder echten Partie. Vorschau und Pfeil brachen mit einem Fehler ab. Jetzt `G.cellLand`. Die alten Tests liefen ohne Worker, darum neu `test/echt.js`.
+- **Knöpfe und Gold in Fenstern:** `G.ui.morph` und `G.ui.put` schreiben nur, was anders ist; ein Klick zwischen zwei Zahlen geht nicht mehr verloren.
+- **«+5»:** Karten und Fenster nutzen für Zahlen die Schrift des Texts, jeder Knopf sagt «auf Stufe n».
+- **Weg:** Aufklärungsflugzeug (im normalen Langen Spiel bleibt es), Luftbrücke, «Weg der …» samt Wirkungen, «Dein Gegner», «Hilft gegen», «Was hilft gegen was».
+
 ## Schlussphase: am Schluss wird es gross (30.12.2026, nur «Rework», Szene 361)
 Aus dem Entwurf #57 übernommen, was gewünscht ist, der Rest nicht.
 - **Schlussphase** (`winAt`, `game.endAt`, `late`): Zum Sieg braucht es 25 % des Landes. Ist die Wirtschaft der Welt gross (`winEra` 52, im Entwurf gemessen etwa Minute 33 bis 36), kommt eine Meldung, und der Anteil sinkt in 45 Minuten bis 8 % (vorher auf 12 %). Gemessen wird am Reich in der Mitte statt am Durchschnitt (`eraTick`), und es geht nie zurück.

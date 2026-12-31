@@ -14,7 +14,9 @@
     MINE: 27,
     // «Langes Spiel» (30.11.2026): a cargo plane, trade by air from airfield to airfield (tickCargo).
     // Not a weapon: not in g.nukes, no flak shoots at it
-    CARGO: 28
+    CARGO: 28,
+    // «Rework» (28.12.2026): the A-10 Warthog, sent to circle over a fight (src/04f_waffen.js)
+    CAS: 29
   };
   // Buildings are the kinds up to CLOAK; everything after them moves. CLOAK (cloaking tower) and LASER
   // (satellite beam) went with the mode «Arsenal» (25.12.2026): only the numbers stay, nobody can build them.
@@ -64,7 +66,7 @@
     'Handelsschiff', 'Zug', 'Granate', 'Abwehrrakete', 'Atombombe', 'Wasserstoff\u00ADbombe', 'MIRV', 'Sprengkopf', 'Marschflug\u00ADkörper', 'Satelliten\u00ADstrahl',
     'Streubombe', 'Bunker\u00ADbrecher', 'Thermobare Bombe', 'Kurzstrecken\u00ADrakete', 'Bomber', 'Tarnbomber', 'Aufklärungs\u00ADflugzeug', 'Abfangjäger'];
   G.UNAME[7.5] = 'Schlachtschiff';
-  G.UNAME[7.2] = 'U-Boot'; G.UNAME[7.7] = 'Flugzeug\u00ADträger'; G.UNAME[7.9] = 'Seemine'; G.UNAME[7.3] = 'Flugabwehr-\u00ADZerstörer'; G.UNAME[7.4] = 'Radarschiff'; G.UNAME[27] = 'Seemine';   // «Langes Spiel», Paket 6 (src/07_ui.js)   // the interface's own number for warship class 1 (src/07_ui.js, BS)
+  G.UNAME[7.2] = 'U-Boot'; G.UNAME[7.7] = 'Flugzeug\u00ADträger'; G.UNAME[7.9] = 'Seemine'; G.UNAME[7.3] = 'Flugabwehr-\u00ADZerstörer'; G.UNAME[7.4] = 'Radarschiff'; G.UNAME[27] = 'Seemine'; G.UNAME[29] = 'A-10 Warthog';   // «Langes Spiel», Paket 6 (src/07_ui.js)   // the interface's own number for warship class 1 (src/07_ui.js, BS)
   G.UNAME[23.5] = 'Sprengbomber';   // «Langes Spiel»: the bomber with explosive bombs (bomber, cls 1, src/07_ui.js)
   G.UNAME[4.5] = 'Raketenabwehr';    // «Langes Spiel»: air defence class 1 (src/07_ui.js, ABM)
   G.UNAME[3.5] = 'Flugplatz';        // «Langes Spiel»: silo class 1 (src/07_ui.js, FIELD)
@@ -283,7 +285,7 @@
     // an attack for at most cellWait ticks against a realm, cellFree on free land; its losses stay the full ones
     cellWait: 15, cellFree: 4
   };
-  G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
+  G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER || t === UT.CAS; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
   // What the ground does to an attack, by what covers it (index: G.COVER). `speed` multiplies
   // what a tile costs in time, `loss` what it costs the attacker in troops. Height comes on top
@@ -466,7 +468,7 @@
       id: id, name: info.name, type: info.type, strength: info.strength || 1, flag: info.flag || '',
       troops: 0, gold: 0, tiles: 0, peak: 0, border: new Set(), alive: false, spawned: false, spawnTile: -1,
       x0: this.W, y0: this.H, x1: -1, y1: -1,
-      units: [], cnt: new Int32Array(29), cityLv: 0, dposts: [], boats: 0,
+      units: [], cnt: new Int32Array(30), cityLv: 0, dposts: [], boats: 0,
       out: [], inc: [], allies: new Map(), embargo: new Set(), reqCd: new Map(),
       rel: info.type === PT.NATION ? new Map() : null,
       traitorUntil: -1, betrayals: 0, lastChange: 0, lastCluster: 0, ai: null,
@@ -2470,7 +2472,7 @@
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'cas': case 'calm': case 'luft': case 'fire': case 'gr': case 'grl': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {

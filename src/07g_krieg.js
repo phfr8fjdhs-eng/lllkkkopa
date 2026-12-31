@@ -247,43 +247,26 @@
   };
 
   // ---------------------------------------------------------------- over the map: A-10s, who gathers
-  // One run of an A-10 over an attack: where it fires, which way it comes (from its own land to the enemy's), which way it leaves
-  const RUN = 13000;
-  function casRun(g, at, S, m, i, z) {
-    const own = function (x, y) { x = Math.round(x); y = Math.round(y); return x < 0 || y < 0 || x >= g.W || y >= g.H ? -1 : g.owner[y * g.W + x]; };
-    const px = S.x + (rnd(m, i) - 0.5) * 6, py = S.y + (rnd(m, i + 5) - 0.5) * 6, w0 = rnd(m, i + 9) * TAU; let best = -1, b = w0;
-    for (let k = 0; k < 12; k++) { const w = w0 + k * TAU / 12, c = Math.cos(w), s = Math.sin(w); let q = 0; for (const d of [5, 7, 9]) { if (own(px + c * d, py + s * d) === at.tid) q += 2; if (own(px - c * d, py - s * d) === at.a.id) q++; } if (q > best) { best = q; b = w; } }
-    return { m: m, x: px, y: py, a: b, c: Math.cos(b), s: Math.sin(b), v: Math.max(4, 105 / z), t: rnd(m, i + 3) < 0.5 ? 1 : -1, on: best >= 5 };
-  }
-  // where it is t seconds into its run: over its place after 3.4, from 4 on a wide bank away
-  function casAt(r, t) {
-    const s = r.v * (t - 3.4), s0 = r.v * 0.6; if (s <= s0) return { x: r.x + r.c * s, y: r.y + r.s * s, a: r.a };
-    const T = t - 4, W = 0.42 * r.t; let x = r.x + r.c * s0, y = r.y + r.s * s0, a = r.a; const n = 8, d = T / n;   // (the turn comes on softly: its rate grows over the first second)
-    for (let i = 0; i < n; i++) { const u = (i + 0.5) * d; a = r.a + W * (u < 1 ? u * u / 2 : u - 0.5); x += Math.cos(a) * r.v * d; y += Math.sin(a) * r.v * d; }
-    return { x: x, y: y, a: r.a + W * (T < 1 ? T * T / 2 : T - 0.5) };
-  }
+  // An A-10 over its place (u.job 'cas', its way in src/06q_flug.js): once a lap it fires, tracers run ahead of it and a line of
+  // dust goes over the ground
+  const RUNS = new WeakMap();
+  K.strafe = function (ctx, u, fl, z, ox, oy, now) {
+    if (z < 2) return;
+    let r = RUNS.get(u); const m = Math.floor(fl.lap);
+    if (!r || r.m !== m) { if (fl.lap - m > 0.15) return; RUNS.set(u, r = { m: m, t: now, x: fl.x, y: fl.y, c: Math.cos(fl.a), s: Math.sin(fl.a) }); }
+    const f = (now - r.t) / 1000 - 0.1; if (f <= 0 || f > 3) return;
+    const g0 = ctx.globalAlpha, R = G.Real, L = Math.max(12, z * 1.7) * 0.5, x = (fl.x + 0.5) * z + ox + r.c * L, y = (fl.y + 0.5) * z + oy + r.s * L;
+    if (f < 0.9) {
+      ctx.strokeStyle = 'rgba(255,226,150,' + (0.9 * Math.min(1, f / 0.1, (0.9 - f) / 0.25)).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, z * 0.09); ctx.lineCap = 'round'; ctx.beginPath();
+      for (let j = 0; j < 4; j++) { const q = (f * 2.6 + j / 4) % 1, e = 6 + 5 * f / 0.9, gx = (r.x + r.c * e + 0.5) * z + ox - x, gy = (r.y + r.s * e + 0.5) * z + oy - y; ctx.moveTo(x + gx * q, y + gy * q); ctx.lineTo(x + gx * Math.min(1, q + 0.16), y + gy * Math.min(1, q + 0.16)); }
+      ctx.stroke(); ctx.lineCap = 'butt';
+    }
+    for (let j = 0; j < 7; j++) { const q = (f - 0.15 - j * 0.11) / 1.7; if (q <= 0 || q >= 1) continue; const e = 6 + 5 * j / 6, o = (rnd(j, m) - 0.5) * 0.7; R.soft(ctx, 'ash' + j % 3, (r.x + r.c * e - r.s * o + 0.5) * z + ox, (r.y + r.s * e + r.c * o + 0.5) * z + oy - z * 0.5 * q, z * (0.45 + 0.95 * Math.sqrt(q)), 0.8 * (1 - q)); }
+    ctx.globalAlpha = g0;
+  };
   K.above = function (ctx, g, z, ox, oy, v, now, dpr) {
     if (!g.eco) return;
-    const h = g.human, RL = G.Rework && G.Rework.on ? G.Rework : null;
-    if (RL && RL.skin && z >= 2) for (const at of g.attacks) {
-      if (!at.active || !(at.cas > 0.02) || at.cx === undefined) continue;
-      if (at.a !== h && !G.fogSeen(g, at.cy * g.W + at.cx)) continue;
-      const S = at.vis || (at.vis = { x: at.cx, y: at.cy, t: now }), f = 1 - Math.exp(-Math.min(500, now - S.t) / 1800); S.t = now; S.x += (at.cx - S.x) * f; S.y += (at.cy - S.y) * f;
-      // one after the other they come in straight and low over the front, fire once, bank away and are gone (26.12.2026: calm)
-      const n = Math.min(3, Math.max(1, Math.round((at.a.cas || 1) / 4))), L = Math.max(24, z * 2.6), RS = S.r || (S.r = []);
-      for (let i = 0; i < n; i++) {
-        const c = now / RUN + i / n + at.id * 0.37, m = Math.floor(c), t = (c - m) * RUN / 1000; if (t > 8.4) { RS[i] = null; continue; }
-        let r = RS[i]; if (!r || r.m !== m) r = RS[i] = casRun(g, at, S, m, i, z); if (!r) continue;
-        const a = casAt(r, t), x = a.x * z + ox, y = a.y * z + oy, al = Math.min(1, t / 0.9, (8.4 - t) / 1.6); if (al <= 0) continue;
-        const tx = (r.x + r.c * 7) * z + ox, ty = (r.y + r.s * 7) * z + oy; if (Math.max(x, tx) < -80 || Math.max(y, ty) < -80 || Math.min(x, tx) > v.cw + 80 || Math.min(y, ty) > v.ch + 80) continue;
-        const f = t - 3; if (r.on && f > 0 && f < 3) {   // the burst: one line of dust running over the ground ahead of it
-          const g0 = ctx.globalAlpha, R = G.Real; if (f < 0.9) { ctx.strokeStyle = 'rgba(255,226,150,' + (0.8 * Math.min(1, f / 0.1, (0.9 - f) / 0.25)).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, z * 0.07); ctx.lineCap = 'round'; ctx.beginPath(); for (let j = 0; j < 4; j++) { const q = (f * 2.6 + j / 4) % 1, X = x + r.c * L * 0.48, Y = y + r.s * L * 0.48, h = f / 0.9, gx = (r.x + r.c * (5 + 4 * h)) * z + ox - X, gy = (r.y + r.s * (5 + 4 * h)) * z + oy - Y; ctx.moveTo(X + gx * q, Y + gy * q); ctx.lineTo(X + gx * Math.min(1, q + 0.13), Y + gy * Math.min(1, q + 0.13)); } ctx.stroke(); ctx.lineCap = 'butt'; }
-          for (let j = 0; j < 7; j++) { const q = (f - 0.15 - j * 0.11) / 1.7; if (q <= 0 || q >= 1) continue; const e = 5 + 4 * j / 6, o = (rnd(j, m) - 0.5) * 0.7; R.soft(ctx, 'ash' + j % 3, (r.x + r.c * e - r.s * o) * z + ox, (r.y + r.s * e + r.c * o) * z + oy - z * 0.5 * q, z * (0.35 + 0.75 * Math.sqrt(q)), 0.75 * (1 - q)); }
-          ctx.globalAlpha = g0;
-        }
-        const up = 0.45 + 0.75 * Math.min(1, Math.abs(t - 3.4) / 3); ctx.save(); ctx.globalAlpha = 0.28 * al; RL.skin(ctx, 'cas', at.a, x + L * 0.35 * up, y + L * 0.45 * up, L, a.a, dpr, 2); ctx.globalAlpha = al; RL.skin(ctx, 'cas', at.a, x, y, L, a.a, dpr); ctx.restore();
-      }
-    }
+    const h = g.human;
     for (const q of g.players) {
       const e = q && q.alive && q.gath; if (!e || e.q !== h.id || !e.by || g.ticks > e.at) continue;
       const x = e.x * z + ox, y = e.y * z + oy, k = (now / 900) % 1; if (x < -40 || y < -40 || x > v.cw + 40 || y > v.ch + 40) continue;
@@ -330,7 +313,7 @@
       if (h.gold < min * 0.1 && war > min) return ['Der Krieg kostet mehr, als du verdienst. Kürzere Angriffe oder Frieden.'];
       if (wide) return ['Du greifst auf der ganzen Front mit wenig Truppen an: viele Verluste. Zieh lieber einen Keil (rechts ziehen).'];
       if (air < -0.25) return ['Er beherrscht die Luft. ' + (g.jagd ? 'Mehr Jäger auf Flugplätzen nahe der Front.' : 'Eine Flugabwehr oder Kanone nahe der Front hilft.')];
-      if (q.gr && q.gr.length > 9 && !g.lineLv(h, 'artil') && !(h.cas >= 1)) return ['Er hat Gräben. Haubitzen (Forschung, Land), A-10 oder Bomben brechen sie auf.'];
+      if (q.gr && q.gr.length > 9 && !g.lineLv(h, 'artil') && !h.units.some(function (u) { return u.air && u.air[UT.CAS] > 0; })) return ['Er hat Gräben. Haubitzen (Forschung, Land), A-10 oder Bomben brechen sie auf.'];
       if (G.WELT.tanks && (h.tank || 0) < 1) return ['Ohne Panzer verlierst du viel mehr Truppen. Fenster «Armee».'];
       if (q.will !== undefined && q.will < 45) return ['Er ist fast am Ende. Seine Hauptstadt entscheidet.'];
       return ['Es läuft. Bomben auf seine Städte schwächen Nachschub und Willen.'];
@@ -341,8 +324,8 @@
     css();
     const m = h.wst || {}, ids = Object.keys(m).map(Number).sort(function (a, b) { return m[b].at - m[a].at; }), wars = g.warsOf(h).filter(function (q) { return q.type !== PT.BOT && q.alive; });
     for (const q of wars) if (ids.indexOf(q.id) < 0) ids.push(q.id);
-    let s = '<div class="wbtns"><button type="button" class="wb" data-act="we:dig">' + G.ui.svg('defense', 16) + 'Gräben ziehen</button></div>' + G.Handel.home(g, h) + G.Kurve.people(g, h, true);
-    if (!ids.length) return s + '<p class="notes">Noch kein Krieg. Hier siehst du dann Verluste, Kosten, gewonnenes Land und was dir fehlt.</p>';
+    const air = G.Hangar.front(g, h, wars), home = '<div class="wbox"><div class="hgTop"><div class="whd">' + G.ui.svg('defense', 18) + 'Verteidigung</div><button type="button" class="wb go" data-act="we:dig">Gräben ziehen</button></div></div>' + G.Handel.home(g, h) + G.Kurve.people(g, h, true); let s = '';
+    if (!ids.length) return air + home + '<p class="notes">Noch kein Krieg. Hier siehst du dann Verluste, Kosten, gewonnenes Land und was dir fehlt.</p>';
     for (const id of ids.slice(0, 8)) {
       const q = g.players[id], r = m[id], live = wars.indexOf(q) >= 0, top = r ? Math.max(1, r.lost, r.kill) : 1, mins = r ? Math.max(0.5, (r.at - r.t) / 600) : 1, tip = live ? K.tip(g, h, q, r) : null;
       const land = r ? Math.round(1000 * (r.won - r.gone) / Math.max(1, g.map.landTiles)) / 10 : 0;
@@ -352,6 +335,6 @@
       if (tip) s += '<div class="kwTip">' + tip[0] + '</div>' + (tip[1] ? '<div class="wbtns"><button type="button" class="wb" data-act="we:line:' + q.id + '">Grenze zu ' + esc(q.name) + ' sichern <small>' + fmt(g.trenchCost(h, Math.min(20, g.trenchRoom(h)))) + ' für 20</small></button></div>' : '');
       s += '</div>';
     }
-    return s;
+    return s + air + home;
   };
 })(globalThis.G = globalThis.G || {});

@@ -31,6 +31,7 @@
     // «Langes Spiel»: missile defence, two interceptors on a launcher
     abm: 'M2.5 19.5h19V22h-19zM6.5 18V8.2L8.5 3l2 5.2V18zM13.5 18V8.2L15.5 3l2 5.2V18zM5 18l1.5-3.5V18zM12 18l1.5-3.5V18zM10.5 18v-3.5L12 18zM17.5 18v-3.5L19 18z',
     gun: 'M5 20h14v-2.4h-3l-1.4-4.2l6.6-7.6l-1.5-1.3l-6.2 7.1l-1-.7l5-7.6l-1.7-1.1l-5.6 8.6H7.6L5.4 17.6H3V20z',
+    cas: 'M12 1.500l1.200 2.500V9L23 10.500v3.500l-9.800-.200V15h2.200v5H13.200v-.500L13 21h4.500v2H6.500v-2H11l-.200-1.500v.500H8.600v-5h2.200v-1.200L1 14v-3.500L10.800 9V4z',
     jet: 'M12 2l1.5 5v4l7.5 6v2l-7.5-2.5V20l2.2 1.5V23L12 22l-3.7 1v-1.500L10.500 20v-3.500L3 19v-2l7.500-6V7z',
     sam: 'M2.5 19.5h19V22h-19zM4.5 19L7 16.2L17.6 5.6L21.5 3.5L19.4 7.4L8.8 18zM6.2 13.4l3.2-.8l-2 2.2zM10.6 17.8l.8-3.2l1.4 2z',
     factory: 'M2.5 21V10l5.2 3.4V10l5.2 3.4V3.5h3.6V12h5v9zM5.2 15.5V18h2.4v-2.5zM10.4 15.5V18h2.4v-2.5zM15.6 15.5V18H18v-2.5z',
@@ -100,7 +101,7 @@
   let FOG = null, FOG_CW = 0;
   // own warships lift the fog SHIP_SEE tiles (x S) around them; behind them it stays open SHIP_WAKE ticks
   // (5 minutes; 30 s for a few hours on 16.12.2026, «nein schon so 5 min»)
-  const SHIP_WAKE = 3000, SHIP_SEE = 40;
+  const SHIP_WAKE = 3000, SHIP_SEE = 40;   // («Rework»: each class sees as far as it goes out for an enemy, Game.shipEye)
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
@@ -219,7 +220,7 @@
     by.fill(0);
     for (const u of h.units) {
       if (!u.active || u.type !== UT.WARSHIP) continue;
-      const r = Math.max(1, SHIP_SEE * g.S / CS), cx = u.x / CS, cy = u.y / CS;
+      const r = Math.max(1, (g.eco ? g.shipEye(u) : SHIP_SEE * g.S) / CS), cx = u.x / CS, cy = u.y / CS;
       for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
         for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
           if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) { grid[y * CW + x] = 1; by[y * CW + x] = 1; trail.set(y * CW + x, g.ticks + SHIP_WAKE); }
@@ -1601,12 +1602,14 @@
     PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
     if (g.eco && G.Krieg) { G.Krieg.ground(ctx, g, z, ox, oy, this, now, this.dpr); }   // «Rework»: trenches (src/07g_krieg.js)
+    if (RL && G.Krater) G.Krater.ground(ctx, g, z, ox, oy, this.cw, this.ch, now, PW_U > 0 && MODEL > 0);   // craters, poisoned land (src/06t_krater.js)
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (G.Anlagen && PIXV && (g.res || g.markt) && z >= G.RES.ZOOM) G.Anlagen.draw(ctx, g, z, ox, oy, this.cw, this.ch, this.dpr, now);   // 25.12.2026: the plants as pictures (src/06w_anlagen.js)
     this.drawStructures(ctx, g, z, ox, oy);
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
+    if (PIXP && G.PlanView && G.PlanView.show && g.eco) G.PlanView.land(ctx, g, z, ox, oy, now);
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.air(ctx, this, g, z, ox, oy, now);   // (the Steam version: vapour behind planes, under them)
     if (RL && G.Kampf && g.eco) G.Kampf.air(ctx, g, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null);   // whom the interceptors hunt
@@ -1617,9 +1620,10 @@
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
-    if (g.eco && G.Krieg) { G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.ground(ctx, g, z, ox, oy, this); G.Handel.above(ctx, g, z, ox, oy, this); }
+    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.above(ctx, g, z, ox, oy, this); }
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
+    if (PIXP && G.PlanView) G.PlanView.over(ctx, g, z, ox, oy, this.cw, this.ch);
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
     if (RL && G.Kampf) G.Kampf.draw(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr); else this.drawRaids(ctx, g, z, ox, oy, now);   // (src/06x_kampf.js)
@@ -1984,27 +1988,22 @@
     let list = this.salvo;
     if ((!list || !list.length) && g.salvoQ && g.salvoQ.length) { list = this.salvoWait || (this.salvoWait = []); list.length = 0; for (const e of g.salvoQ) if (e.p === h.id) list.push(e); }
     const gh = this.ghost, ty = gh && gh.type >= UT.ATOM ? gh.type : this.reachType || -1;   // reachType: a scene shows the circles without a weapon in hand
-    if (ty >= 0 && !(g.eco && ty === UT.CLUSTER)) {
-      const reach = g.weaponReach(ty);
+    if (ty >= 0) {
+      const reach = g.weaponReach(ty, g.eco ? h : undefined);
       if (reach < Infinity) {
         ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.45)';
         // every own launcher that can fire it: silos, and submarines with the research for it
         const sub = g.subCan(h, ty);
-        for (const u of h.units) if ((u.type === UT.SILO && u.built && !u.cls) || (sub && u.type === UT.WARSHIP && u.cls === 2 && u.ready)) { ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, reach * z, 0, 6.2832); ctx.stroke(); }
+        for (const u of h.units) if ((u.type === UT.SILO && u.built && !u.cls) || (sub && u.type === UT.WARSHIP && u.cls === 2 && u.ready)) { ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, (g.eco ? g.siloReach(u, ty, h) : reach) * z, 0, 6.2832); ctx.stroke(); }
         ctx.setLineDash([]);
       }
     }
-    // an atom or hydrogen bomb, or cluster bombs, under a bomber: how far each field's bomber carries it (src/04m_luft.js)
-    if (g.eco && gh && (gh.type === UT.ATOM || gh.type === UT.HYDRO || gh.type === UT.CLUSTER)) for (const u of h.units) if (G.isField(u) && u.air) {
-      let r = 0; for (const k of [UT.BOMBER, UT.STEALTH]) if (u.air[k] > 0 && (k === UT.BOMBER || gh.type !== UT.CLUSTER)) { const l = g.planesAt(u, k); for (let m = l.length - 1; m > 0; m--) if (l[m] > 0 && (gh.type === UT.CLUSTER || G.carries(k, m, gh.type))) r = Math.max(r, g.modelReach(u, k, m)); }
+    // an atom or hydrogen bomb under a bomber: how far each field's bomber carries it (src/04m_luft.js)
+    if (g.eco && gh && (gh.type === UT.ATOM || gh.type === UT.HYDRO)) for (const u of h.units) if (G.isField(u) && u.air) {
+      let r = 0; for (const k of [UT.BOMBER, UT.STEALTH]) if (u.air[k] > 0) { const l = g.planesAt(u, k); for (let m = l.length - 1; m > 0; m--) if (l[m] > 0 && G.carries(k, m, gh.type)) r = Math.max(r, g.modelReach(u, k, m)); }
       if (r) { ctx.setLineDash([9, 6]); ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,196,92,.9)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
     }
     // «Rework», the hangar: how far the chosen plane flies, and where planes can go
-    if (g.eco && gh && gh.type === UT.CLUSTER) {   // cluster bombs: only near an airfield with fighters (src/04j_abwehr.js)
-      ctx.setLineDash([9, 6]);
-      for (const u of h.units) if (G.isField(u)) { const on = u.air && u.air[UT.FIGHTER] > 0; ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.cluReach(u) * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = on ? 'rgba(255,196,92,.9)' : 'rgba(200,208,216,.45)'; ctx.lineWidth = 2; ctx.stroke(); }
-      ctx.setLineDash([]);
-    }
     const isPl = g.eco && gh && G.isPlane(gh.type), fp = g.eco ? this.fieldPick : null;
     if (isPl || fp) {
       const ty2 = fp ? fp.u : gh.type, ring = (u, m, col) => { ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.modelReach(u, ty2, m) * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); };
@@ -4162,14 +4161,14 @@
         ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.2832);
         ctx.fillStyle = '#63d391'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#0b1016'; ctx.stroke();
       }
-      if (!u.built) {
+      if (!u.built && !ruined(g, u)) {
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(x, y, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) levelTag(ctx, u.level, x, y, side);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (g.eco && u.type === UT.SAM && u.built) ammoBar(ctx, this, g, u, x, y + side * 0.5 + 5);
-      if (u.repLv) repairBar(ctx, u, x, y - side * 0.5 - 6);
+      if (u.repLv && !ruined(g, u)) repairBar(ctx, u, x, y - side * 0.5 - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }   // «Langes Spiel»: a nuclear weapon being armed, seen by all
     }
   };
@@ -4229,19 +4228,21 @@
         ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.2832);
         ctx.fillStyle = '#63d391'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#0b1016'; ctx.stroke();
       }
-      if (!u.built) {
+      if (!u.built && !ruined(g, u)) {
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(lx, ly, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) { if (RL && PW_U) reloadRing(ctx, u, x + 40, top - 20, 20, T); else reloadRing(ctx, u, x, y, side, T); }
       if (g.eco && u.type === UT.SAM && u.built) ammoBar(ctx, this, g, u, lx, ly + side * 0.5 + 5);
-      if (u.repLv) repairBar(ctx, u, lx, top - 6);
+      if (u.repLv && !ruined(g, u)) repairBar(ctx, u, lx, top - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); if (RL && PW_U) armRing(ctx, u, x, top - 20, 20, T); else armRing(ctx, u, x, y, side, T); }   // (near: a small dial above it, so the lid and the rocket are seen)
     }
     ctx.imageSmoothingEnabled = smooth;
   };
   // A bombed city under repair («Langes Spiel», langRepair): slow smoke and a bar that fills.
+  // just bombed («Rework»): its ruin is shown first, the repairs and the building site after it (src/06p_rework.js)
+  const ruined = function (g, u) { return u.hitT !== undefined && !!RL && !!RL.ruin && RL.ruin(g, u) > 0; };
   function repairBar(ctx, u, x, y) {
     for (let i = 0; i < 4; i++) {
       const ph = (NOW / 2600 + i * 0.25 + u.id * 0.37) % 1, r = 4 + Math.round(ph * 6);
@@ -5754,11 +5755,26 @@
     ctx.setLineDash([]);
   };
 
+  // «Rework»: what the own silos are arming shows its goal already, with the seconds until it lands (arming and flight).
+  // The others see it from the start on (drawIncoming)
+  View.prototype.drawArming = function (ctx, g, z, ox, oy, alpha, now) {
+    const h = g.human, T = g.ticks + alpha;
+    if (h.units) for (const s of h.units) {
+      if (s.type !== UT.SILO || !s.arm) continue;
+      for (let i = -1; i < (s.armQ ? s.armQ.length : 0); i++) {
+        const a = i < 0 ? s.arm : s.armQ[i], b = a.type === UT.MIRV ? [g.R.headOut, g.R.mirvRange] : blast(g.R, a.type); if (!b) continue;
+        const tx = a.tile % g.W, ty = Math.floor(a.tile / g.W), x = (tx + 0.5) * z + ox, y = (ty + 0.5) * z + oy, r = b[1] * z; if (x + r < -40 || y + r < -40 || x - r > this.cw + 40 || y - r > this.ch + 40) continue;
+        telegraph(ctx, x, y, b[0] * z, r, REL.self, now);
+        G.Krater.aim(ctx, x, y, b[0] * z, REL.self, (Math.max(0, a.at - T) + Math.hypot(tx - s.x, ty - s.y) / g.R.nukeSpeed) / 10, 'Start in ' + Math.max(0, Math.ceil((a.at - T) / 10)) + ' s');
+      }
+    }
+  };
   // Every bomb in the air shows where it will land, as in OpenFront: the two rings of its blast in
   // red (an enemy's), green (your own) or yellow (an ally's). A bomb aimed at you also shows the
   // seconds left, and the reach of your own air defence appears so you can see what is covered.
   View.prototype.drawIncoming = function (ctx, g, z, ox, oy, alpha, now) {
     const h = g.human;
+    if (RL && G.Krater && h && g.eco) this.drawArming(ctx, g, z, ox, oy, alpha, now);
     if (!h || !g.nukes.length) return;
     let threat = false; const by = RL ? new Map() : null;   // by: whose weapons are coming, and which
     for (const u of g.nukes) {
@@ -5768,14 +5784,17 @@
     if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self', by);
     const fs = within(z * 2.6, 12, 16);
     for (const u of g.nukes) {
-      if (!u.active || u.agm !== undefined || fogBomb(g, u)) continue;   // (one missile at one target: no circle)
-      const b = blast(g.R, u.type);
+      if (!u.active || u.agm !== undefined) continue;   // (one missile at one target: no circle)
+      // «Rework» (31.12.2026, «nobody sees where it will land»): the goal of a nuclear weapon is seen by all from the start on, fog or not
+      const nuke = RL && G.Krater && g.eco && G.isNuclear(u.type); if (!nuke && fogBomb(g, u)) continue;
+      const b = nuke && u.type === UT.MIRV ? [g.R.headOut, g.R.mirvRange] : blast(g.R, u.type);
       if (!b) continue;
       const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
       if (x + r < -40 || y + r < -40 || x - r > this.cw + 40 || y - r > this.ch + 40) continue;
       if (RL && GREEN.has(u) && GREEN.get(u).seen === now) continue;   // it is being shot down: green (drawGreen)
       const mine = u.owner === h, friend = !mine && g.friendly(u.owner, h);
       telegraph(ctx, x, y, b[0] * z, r, mine ? REL.self : friend ? REL.ally : REL.enemy, now);
+      if (nuke) { G.Krater.aim(ctx, x, y, b[0] * z, mine ? REL.self : friend ? REL.ally : REL.enemy, (Math.max(0, (1 - Math.min(1, u.prog + alpha * u.speed / u.dist)) * u.dist / u.speed) + (u.delay || 0)) / 10, G.UNAME[u.type].replace('\u00AD', '')); continue; }
       if (mine || friend) continue;
       // ticks still to run: the wait before it drops, then the rest of the flight
       const left = (u.delay || 0) + Math.max(0, (1 - Math.min(1, u.prog + alpha * u.speed / u.dist)) * u.dist / u.speed);
@@ -5987,8 +6006,9 @@
       const zz = z * (g.S || 1), m = 46 * zz + 30;
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
-      if (u.type === UT.BOMBER || (u.type === UT.STEALTH && u.mk) || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10, mk: u.mk }); }
+      if (u.type === UT.BOMBER || (u.type === UT.STEALTH && u.mk) || u.type === UT.CAS || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10, mk: u.mk }); }
       if (u.job === 'cap' && u.loit > 0 && !u.dogE && G.Krieg) G.Krieg.support(ctx, g, u, fl, z, ox, oy, NOW, dpr);
+      if (fl.lap >= 0 && G.Krieg) G.Krieg.strafe(ctx, u, fl, z, ox, oy, NOW);
       RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
       return;
     }
@@ -6049,9 +6069,24 @@
   // «Rework» (src/04f_waffen.js): what was ordered: the place a field's fighters circle over; how far a picked ship with
   // land missiles reaches and what it fires at
   View.prototype.drawTasks = function (ctx, g, h, sel, pick, z, ox, oy) {
+    // a jet is aimed: the circle its radar will cover there, what flies into it is shot at (src/04o_flotte.js)
+    const gh = this.ghost; if (gh && gh.watch > 0) { ctx.beginPath(); ctx.arc((gh.tile % g.W + 0.5) * z + ox, (((gh.tile / g.W) | 0) + 0.5) * z + oy, gh.watch * z, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(150,215,255,0.8)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.1)'; ctx.fill(); }
+    // a plane is aimed: what it can be sent at in reach, with corners round it; the one under the pointer in gold (src/07l_hangar.js)
+    if (gh && gh.silo && G.Hangar && G.isPlane(gh.type) && gh.type !== UT.CAS && G.isField(gh.silo)) {
+      const gx = gh.tile % g.W, gy = (gh.tile / g.W) | 0, s = within(z * 2.4 * (g.S || 1), 15, 26), c = s * 0.5; let on = null; ctx.setLineDash([]); ctx.beginPath();
+      const box = function (x, y, a) { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x + i * a, y + j * (a - c)); ctx.lineTo(x + i * a, y + j * a); ctx.lineTo(x + i * (a - c), y + j * a); } };
+      for (const e of G.Hangar.marks(g, h, gh.silo, gh.type, this.siloMk || g.fieldMk(gh.silo, gh.type))) { const x = (e[0] + 0.5) * z + ox, y = (e[1] + 0.5) * z + oy; if (Math.abs(e[0] - gx) < 1.5 && Math.abs(e[1] - gy) < 1.5) { on = [x, y]; continue; } if (x > -s && y > -s && x < this.cw + s && y < this.ch + s) box(x, y, s); }
+      ctx.strokeStyle = 'rgba(20,10,10,0.6)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#ff9a80'; ctx.lineWidth = 2; ctx.stroke();
+      if (on) { ctx.beginPath(); box(on[0], on[1], s * 1.6); ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.stroke(); }
+    }
     if (!g.jagd) for (const u of g.nukes) if (u.active && u.job === 'cap' && u.owner === h && !u.leg && !(u.delay > 0)) {   // a jet on patrol: how far its radar sees
       const r = g.radarOf(h, u.type, u.mk) * z, x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(150,215,255,0.7)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.07)'; ctx.fill();
+    }
+    let at = null; if (h.cnt[UT.CAS]) for (const u of g.nukes) if (u.active && u.type === UT.CAS && u.owner === h && !u.leg && !(u.delay > 0)) {   // A-10s: what they cover (a pair: one circle)
+      if (at && at.dx === u.dx && at.dy === u.dy && !at.leg) continue; at = u;
+      const r = g.casR() * z, x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.setLineDash(u.loit > 0 ? [] : [5, 6]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,196,92,.75)'; ctx.stroke();
     }
     const dash = function (x0, y0, x1, y1, col) { ctx.beginPath(); ctx.moveTo((x0 + 0.5) * z + ox, (y0 + 0.5) * z + oy); ctx.lineTo((x1 + 0.5) * z + ox, (y1 + 0.5) * z + oy); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke(); };
     for (const u of h.units) {
@@ -6059,8 +6094,12 @@
       if (u.post >= 0 && G.isField(u)) {
         const x = u.post % g.W, y = (u.post / g.W) | 0, r = G.WAFFEN.cap.sup * g.S * g.reach; if (Math.abs((x + 0.5) * z + ox - this.cw / 2) > this.cw || Math.abs((y + 0.5) * z + oy - this.ch / 2) > this.ch) continue;
         ctx.beginPath(); ctx.arc((x + 0.5) * z + ox, (y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.setLineDash([3, 7]); ctx.lineWidth = 1.6; ctx.strokeStyle = g.inWar(h) ? 'rgba(150,215,255,0.65)' : 'rgba(150,215,255,0.3)'; ctx.stroke();
-      } else if (u.type === UT.WARSHIP && g.fitHas(u, 'land') && (u.id === sel || pick.has(u.id))) {
-        ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.landR(u) * z, 0, 6.2832); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,170,96,0.8)'; ctx.stroke();
+      } else if (u.type === UT.WARSHIP && (u.id === sel || pick.has(u.id))) {   // its circles: sees, guns, missiles on land, is heard
+        const X = (u.x + 0.5) * z + ox, Y = (u.y + 0.5) * z + oy, T = [], ring = function (r, col, d, name) { r *= z; if (r < 8) return; ctx.beginPath(); ctx.arc(X, Y, r, 0, 6.2832); ctx.setLineDash(d); ctx.lineWidth = 1.8; ctx.strokeStyle = col; ctx.stroke(); T.push([r, col, name]); };
+        ring(g.shipEye(u), 'rgba(150,215,255,0.65)', [3, 7], 'sieht'); if (G.SHIP_CLASS[u.cls || 0].range) ring(g.gunR(u), 'rgba(255,110,90,0.9)', [], u.cls === 2 ? 'Torpedos' : 'Geschütze');
+        if (g.fitHas(u, 'land')) ring(g.landR(u), 'rgba(255,170,96,0.8)', [6, 6], 'Landraketen'); if (u.cls === 2) ring(g.heardR(u), 'rgba(255,226,120,0.9)', [2, 5], 'wird gehört');
+        ctx.font = '600 12px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.setLineDash([]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(9,15,22,.75)';
+        T.forEach(function (e, i) { const a = -1.57 + (i - (T.length - 1) / 2) * 0.42, tx = X + Math.cos(a) * e[0], ty = Y + Math.sin(a) * e[0]; ctx.strokeText(e[2], tx, ty); ctx.fillStyle = e[1]; ctx.fillText(e[2], tx, ty); });
         const t = u.aim && g.structAt.get(u.aim); if (t && t.active) dash(u.x, u.y, t.x, t.y, 'rgba(255,120,90,0.9)');
       }
     }
@@ -6438,6 +6477,7 @@
       const pay = PIXEL && f.k === 'coin';   // (the pixel version shows its gold after the names: drawPay)
       if (!pay) this.fxList.push(f); else if (f.mine && f.amt) this.addPay(g, f, z, now);
       if (RL && G.Treffer && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Treffer.boom(g, f, now);   // what it did to the buildings
+      if (RL && G.Krater && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Krater.boom(g, f);   // the crater it leaves
       if (RL && G.Kampf && f.aam && !fogFx(g, f)) G.Kampf.note(g, f, now);
       if (SPUR) SPUR.fx(f, g);   // round 14: whose coin was it (option «Blaue Spur», the trade routes)
       if (G.onFx) {
@@ -7498,7 +7538,7 @@
       if (RL) {   // only against what flies now (by: a list per attacker, his research counts) or is being aimed (a weapon)
         if (by instanceof Map) { r = 0; for (const e of by) r = Math.max(r, samRing(g, u, e[0], e[1]) * z); if (!r) continue; }
         else if (by === undefined || rel !== 'enemy' || !(r = g.samReach(u, by, h) * z)) continue;
-        own[rel].push({ x: x, y: y, r: r }); continue;
+        own[rel].push({ x: x, y: y, r: r, p: by instanceof Map || !h ? 0 : g.isDry(u) ? -1 : g.hitOdds(u, by, h) }); continue;
       }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = 'rgba(' + REL[rel] + ',0.05)'; ctx.fill();
@@ -7518,7 +7558,11 @@
         ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,18,.36)'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(' + REL[rel] + ',.8)'; ctx.stroke();
         ctx.setLineDash([]); ctx.lineDashOffset = 0;
       }
-      if (cs.length < 30) { ctx.fillStyle = 'rgba(' + REL[rel] + ',0.95)'; for (const c of cs) glyph(ctx, 'sam', c.x, c.y - within(5 + z * 3, 9, 22) * 0.95, 12); }
+      if (cs.length < 30) { ctx.fillStyle = 'rgba(' + REL[rel] + ',0.95)'; for (const c of cs) {
+        const y = c.y - within(5 + z * 3, 9, 22) * 0.95; glyph(ctx, 'sam', c.x, y, 12); if (!c.p) continue;
+        // its chance to hit what is aimed, the very die it rolls (src/04m_luft.js, hitOdds)
+        const s = c.p < 0 ? 'leer' : Math.round(100 * c.p) + ' %'; ctx.font = '700 13px Barlow Condensed, Arial Narrow, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,18,.85)'; ctx.strokeText(s, c.x, y - 7); ctx.fillText(s, c.x, y - 7);
+      } }
     }
     return hostile;
   };
@@ -7576,7 +7620,7 @@
       dashRing(ctx, sx, sy, 13, REL.self, 0.9, now, 14, 1.5);
     }
     // the blast: white while you aim, yellow when it would hit an ally and break the alliance
-    const b = g.eco && a.type === UT.CLUSTER ? [g.cluR() * 0.6, g.cluR()] : blast(R, a.type) || [R.headIn, R.headOut];
+    const b = g.eco && (a.type === UT.SRBM || a.type === UT.CAS) ? [(a.type === UT.CAS ? g.cluR() : g.frontR(h)) * 0.6, a.type === UT.CAS ? g.cluR() : g.frontR(h)] : blast(R, a.type) || [R.headIn, R.headOut];
     let rgb = REL.aim;
     if (h) { const o = g.owner[a.tile]; if (o && o !== h.id && h.allies.has(o)) rgb = REL.ally; }
     if (!a.ok) rgb = '200,208,216';

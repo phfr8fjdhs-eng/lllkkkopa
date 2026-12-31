@@ -5,10 +5,11 @@
 //   SPIELER=stark a player who plays well (default: the plain one)
 //   REWORK=0 the switch off, FREI=1 a start with much free land around, SETS='{"growBots":2}' numbers of G.LANG for this run,
 //   KURVE=<file.json> the incomes and spendings for test/geldkurve.js
+//   OHNE=0|1|ich: every second nation (or only the player) gets nothing from areas with oil and steel, to compare them with the others
 //   DIFF=0..3 difficulty, ROOT=<worktree> another state of the code
 const fs = require('fs'), path = require('path');
 const root = path.resolve(process.env.ROOT || path.join(__dirname, '..'));
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js']) if (fs.existsSync(path.join(root, 'src', f))) require(path.join(root, 'src', f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '05_ai.js', '05c_weltai.js']) if (fs.existsSync(path.join(root, 'src', f))) require(path.join(root, 'src', f));
 const G = globalThis.G, UT = G.UT, PT = G.PT;
 const sharp = require(process.env.SHARP || '/opt/npm-tools/node_modules/sharp');
 const MIN = +(process.argv[2] || 60), SEED = +(process.argv[3] || 7), BOTS = +(process.argv[4] || 600);
@@ -51,6 +52,22 @@ async function gray(b64) {
   const rnd = (n) => { q = (q * 1103515245 + 12345) % 2147483648; return Math.floor(q / 2147483648 * n); };
   const order = (c) => { S.orders[c.k] = (S.orders[c.k] || 0) + 1; const why = g.exec(g.human.id, c); if (why) { const k = c.k + ': ' + why; S.deny[k] = (S.deny[k] || 0) + 1; } };
   G.debug = { game: g };
+  const OHNE = process.env.OHNE, bar = (p) => !!OHNE && p.type !== PT.BOT && (OHNE === 'ich' ? p === g.human : p !== g.human && p.id % 2 === +OHNE);
+  if (OHNE) {   // their factories there work like factories anywhere else; whoever takes one has the area again
+    const tick0 = g.tick, all = [];
+    g.tick = function () {
+      const r = tick0.apply(this, arguments);
+      if (g.phase !== 'play') return r;
+      for (const u of g.units) if (u.type === UT.FACTORY && u.site !== undefined) { if (u.site0 === undefined) u.site0 = u.site; u.site = u.site0 >= 0 && bar(u.owner) && map.sites[u.site0].good !== 'lux' ? -1 : u.site0; }
+      const m = (g.ticks - g.playStart) / 600; if (!all.length) for (const p of g.players) if (p && p.type !== PT.BOT && p !== g.human) all.push(p);
+      if (m % (process.env.ALLE || 20) === 0 && m > 0) for (const b of [true, false]) {
+        const l = all.filter((p) => bar(p) === b), live = l.filter((p) => p.alive), inc = live.map((p) => (p.income || 0) * 60 / 1e6).sort((x, y) => x - y);
+        console.log('VERGLEICH Min ' + m + (b ? ' ohne' : ' mit ') + ' Öl und Stahl: ' + live.length + ' von ' + l.length + ' leben, Land ' + (100 * live.reduce((n, p) => n + p.tiles, 0) / map.landTiles).toFixed(1) + ' %, Einkommen Mitte ' + (inc[inc.length >> 1] || 0).toFixed(0) + ', im Schnitt ' + (inc.reduce((n, v) => n + v, 0) / Math.max(1, inc.length)).toFixed(0) + ' Mio, Schiffe ' + live.reduce((n, p) => n + p.cnt[UT.WARSHIP], 0));
+        const f = {}; for (const p of live) for (const k in p.finM || {}) f[k] = (f[k] || 0) + p.finM[k] / live.length / 1e6; console.log('          ' + Object.keys(f).sort((x, y) => Math.abs(f[y]) - Math.abs(f[x])).slice(0, 14).map((k) => k + ' ' + f[k].toFixed(1)).join(', ') + ' | Städte ' + (live.reduce((n, p) => n + p.cityLv, 0) / live.length).toFixed(1) + ' Fabriken ' + (live.reduce((n, p) => n + p.units.reduce((m0, u) => m0 + (u.type === UT.FACTORY ? u.level : 0), 0), 0) / live.length).toFixed(1) + ' Preise ' + JSON.stringify(g.mkP));
+      }
+      return r;
+    };
+  }
   new Function('S', 'G', 'rnd', 'order', think)(S, G, rnd, order);
 
   // SPIELER=stark: plays as a good person would: free land at once and all the time, then the weakest bots,
@@ -143,7 +160,8 @@ async function gray(b64) {
       fs.writeFileSync(process.env.KURVE, JSON.stringify({ seed: SEED, win: g.winner ? M0() : 0, rows: KU }));
     }
     if (g.eco && g.lineLv) {   // plan 8: who uses the new things now, and how often since the last line
-      const c = (f) => nat.filter((p) => p !== h && f(p)).length, fit = {}; let gun = 0, cas = 0, gr = 0; for (const p of nat) if (p !== h) { cas += Math.floor(p.cas || 0); gr += p.gr ? p.gr.length / 3 : 0; for (const u of p.units) { if (u.fit) fit[u.fit] = (fit[u.fit] || 0) + 1; if (u.type === UT.SAM && u.cls === 3) gun++; } }
+      const c = (f) => nat.filter((p) => p !== h && f(p)).length, fit = {}; let gun = 0, cas = 0, gr = 0; for (const p of nat) if (p !== h) { for (const u of p.units) if (u.air) cas += u.air[UT.CAS] | 0; gr += p.gr ? p.gr.length / 3 : 0; for (const u of p.units) { if (u.fit) fit[u.fit] = (fit[u.fit] || 0) + 1; if (u.type === UT.SAM && u.cls === 3) gun++; } }
+      if (g.kindsDone) { const k = [0, 0, 0, 0, 0, 0, 0]; for (const p of nat) k[g.kindsDone(p, '').length]++; console.log('      Ganz ausgebaut: 0 bis 6 Arten ' + k.join('/') + ' Reiche | Stellvertreterkriege ' + (g.pxw || []).length + ' | Weltmarkt ' + (g.mkE ? g.mkE.text : 'ruhig') + ' | Angebot/Nachfrage ' + ['oel', 'stahl', 'elek'].map((k) => (g.mkS[k] / 1e6).toFixed(0) + '/' + (g.mkD[k] / 1e6).toFixed(0)).join(' ') + ' | Helfer ' + JSON.stringify(g.pxN || {}) + ' | ohne Öl ' + nat.filter((p) => g.dry(p)).length + ' | Öl zum halben Preis ' + g.deals.filter((d) => d.px === 0.5).length); }
       console.log('      Neues: Ausrüstung ' + JSON.stringify(fit) + ' Kanonen ' + gun + ' A-10 ' + cas + ' Gräben ' + Math.round(gr) + ' Reiche mit: Krieg ' + c((p) => g.warsOf(p).some((q) => q.type !== PT.BOT)) + ' Kriegswirtschaft ' + c((p) => p.kw) + ' müde ' + c((p) => p.tireN > 30) + ' | seither ' + JSON.stringify(used)); used = {};
     }
     for (const p of real) { const s = st.get(p.id); s.inc = s.out = s.base = s.trade = s.rail = 0; s.war = p.warSum || 0; s.loot = p.lootTotal || 0; }

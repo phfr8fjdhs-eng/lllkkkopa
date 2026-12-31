@@ -44,7 +44,7 @@
   const range0 = Game.prototype.portRange;
   Game.prototype.portRange = function (lvl, kind) { return range0.call(this, lvl, kind) * (this.eco ? H_.portMul : 1); };
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
-  G.goodName = function (k) { return k === 'gold' ? 'Gold' : k === 'tank' ? 'Panzer' : k === 'cas' ? 'A-10' : G.GOOD[k].name; };
+  G.goodName = function (k) { return k === 'gold' ? 'Gold' : k === 'tank' ? 'Panzer' : G.GOOD[k].name; };
 
   // ---------- sending ----------
   Game.prototype.sendWhy = function (p, q) {
@@ -52,7 +52,7 @@
     if (this.atWar(p, q)) return 'Ihr seid im Krieg';
     return this.canTrade(p, q) ? '' : 'Handel gestoppt';
   };
-  // what: gold or a good (n: share of what p has), tank or cas (n pieces)
+  // what: gold or a good (n: share of what p has), tank (n pieces); planes: movePlane
   Game.prototype.send = function (p, q, what, n) {
     const why = this.sendWhy(p, q); if (why) return why;
     if (!(n > 0)) return 'Nicht möglich';
@@ -64,11 +64,11 @@
       const a = p.st, b = q.st, v = a && b ? Math.floor(Math.min(a[what] * Math.min(1, n), this.storeOfGood(q, what) - b[what])) : 0;
       if (v < 1) return a && b && a[what] >= 1 ? q.name + ' hat keinen Platz im Lager' : 'Dein Lager ist leer';
       a[what] -= v; b[what] += v; val = v * this.mkP[what]; text = G.goodT(what, v) + ' ' + G.GOOD[what].name;
-    } else if (what === 'tank' || what === 'cas') {
-      const room = what === 'tank' ? this.tankRoom(q) - (q.tank || 0) : this.casRoom(q) - (q.cas || 0), v = Math.floor(Math.min(n, p[what] || 0, room));
+    } else if (what === 'tank') {
+      const room = this.tankRoom(q) - (q.tank || 0), v = Math.floor(Math.min(n, p[what] || 0, room));
       if (v < 1) return (p[what] || 0) >= 1 ? q.name + ' hat keinen Platz dafür' : 'Du hast keine';
-      if (what === 'tank') { const k = Math.floor(q.tank || 0); q.tmk = Math.max(1, Math.round(((q.tmk || 1) * k + this.tankMk(p) * v) / (k + v))); }
-      p[what] -= v; q[what] = (q[what] || 0) + v; val = v * W_.tank; text = v + (what === 'tank' ? ' Panzer' : ' A-10');
+      { const k = Math.floor(q.tank || 0); q.tmk = Math.max(1, Math.round(((q.tmk || 1) * k + this.tankMk(p) * v) / (k + v))); }
+      p[what] -= v; q[what] = (q[what] || 0) + v; val = v * W_.tank; text = v + ' Panzer';
     } else return 'Nicht möglich';
     this.thank(q, p, val);
     if (q === this.human) this.say(p.name + ' schickt dir ' + text, 'good');
@@ -314,17 +314,10 @@
     const L0 = v.level, was = v.built; hit0.call(this, v, by, share);
     const lost = !v.active || (was && !v.built) ? L0 : L0 - v.level; hurt(this, v.owner, by, lost); this.goneWith(v, by, lost, L0);
   };
-  // What an atomic weapon does to building v (30.12.2026, G.WAFFEN.nuke): small ones are gone, middle ones lose most of
-  // their levels, large ones a fixed number and a share of what is above; at the edge of the blast about half of it.
-  G.nukeLost = function (type, L, inner) {
-    const N = G.WAFFEN.nuke[type] || G.WAFFEN.nuke[UT.WARHEAD], f = L < 5 ? L * N[0] : L < 10 ? L * N[1] : 10 * N[1] + (L - 10) * N[2];
-    return within(Math.round(f * (inner ? 1 : N[3])), 1, L);
-  };
+  // An atomic weapon (31.12.2026, Lenno: «always destroys everything»): every building in its circle is gone, a city too
   Game.prototype.nukeHit = function (v, type, inner, by) {
-    const L0 = v.level; let n = G.nukeLost(type, L0, inner);
-    if (v.shelter) n = Math.max(1, Math.round(n * this.shelterF(v.owner)));
-    if (v.type === UT.CITY) { this.cityHit(v, type, inner, by, n); return; }
-    if (n < L0) { const s = v.shelter; v.shelter = 0; this.structHitBy(v, by, n / L0); v.shelter = s; return; }
+    const L0 = v.level;
+    if (v.type === UT.CITY) { this.cityHit(v, type, inner, by, L0); return; }
     hurt(this, v.owner, by, L0); this.goneWith(v, by, L0, L0);
     if (v.owner === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' zerstört', 'bad');
     this.removeUnit(v);
@@ -374,7 +367,7 @@
   // the share of its taxes a country still pays
   Game.prototype.homeMul = function (p) { return (1 - H_.tired * (p.tireN || 0) / 100) * (p.kw ? 1 - H_.kw.less : 1); };
   Game.prototype.ecoRate = function (p) { const b = this.baseRate(p); return b + (rate0.call(this, p) - b) * this.homeMul(p); };
-  Game.prototype.ecoWarCost = function (troops, t, a) { return cost0.call(this, troops, t, a) * (a.kw ? H_.kw.war : 1) * (lv(this, a, 'wdokb') ? 0.7 : 1); };
+  Game.prototype.ecoWarCost = function (troops, t, a) { return cost0.call(this, troops, t, a) * (a.kw ? H_.kw.war : 1); };
   Game.prototype.ecoBase = function (p, type, cls, i) { const c = base0.call(this, p, type, cls, i); return p.kw && this.matOf(type, cls) ? Math.round(c * H_.kw.arms) : c; };
   Game.prototype.earn = function (p, k, n) { earn0.call(this, p, k, p.kw && n > 0 && (k === 'fab' || k === 'prod' || k === 'site') ? n * (1 - H_.kw.less) : n); };
   Game.prototype.warEco = function (p, on) {

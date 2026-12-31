@@ -11,36 +11,36 @@
   //              Their missiles are cruise missiles with one target (u.agm, u.tgt), u.w says which kind
   //   stealth    hides from the flak and the fighters until deep radar or a flying radar sees it (spots)
   //   gun        the third air defence (SAM class 3): short reach, fires bursts, quick to set up, can be taken back
-  //   ground     A-10 (p.cas), a number like the tanks: they circle over the own attacks (src/04g_front.js)
+  //   ground     A-10 (UT.CAS): a pair is sent to circle over a fight, hits troops, tanks and trenches
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const A_ = G.WAFFEN = {
     // 30.12.2026 (Lenno: «atom and hydrogen bombs much more destructive»): share of its levels a building loses below level 5,
     // from 5 to 9, of the levels above 10, and what part of it at the edge of the blast; troops nukeKill x as many;
-    // radii inner and outer (OpenFront fields); cruise missiles take cruMore more, bombers bombMore x
-    nuke: { 13: [1, 0.7, 0.3, 0.5], 14: [1, 1, 0.7, 0.6], 16: [1, 0.55, 0.25, 0.5] }, nukeKill: 1.7,
-    blast: { atom: [17, 38], hydro: [105, 135], head: [13, 20] }, cruMore: 0.13, bombMore: 1.35,
+    // radii inner and outer (OpenFront fields)
+    nukeKill: 1.7,
+    blast: { atom: [17, 38], hydro: [105, 135], head: [13, 20] },
     // ships: the air defence destroyer costs so much of a normal one; what cruise and atomic missiles add to the price of a submarine
     aaShip: 1.3, subCru: 0.25, subAtom: 0.75,
     // on-board flak: every n ticks one shot, chance to hit, reach (tiles x S)
     flak: { luft: [12, 0.6, 75], aegis: [8, 0.65, 105], cv: [14, 0.55, 60] }, self: 0.2, verbR: 40, verb: 1.25,
     // fighters' missiles: reach by level of «Fernangriff» (tiles x S), share of the levels of a building, damage to a ship
-    agmR: [0, 60, 85, 115], agm: [0, 0.2, 0.26, 0.33], asmR: [60, 75, 100, 130], asm: 270, asmK: [1, 1.4, 1.9, 2.5], shot: 1e6, pair: 2,   // shot: a fighter's missiles a sortie (29.12.2026, Lenno: «gekauft, dann viel billiger im Einsatz»: 1 instead of 3 Mio)
+    agmR: [40, 70, 100, 135], asmR: [90, 110, 140, 180], asm: 380, asmK: [1, 1.4, 1.9, 2.5], shot: 1e6, pair: 2,   // shot: a fighter's missiles a sortie (29.12.2026, Lenno: «gekauft, dann viel billiger im Einsatz»: 1 instead of 3 Mio)
     // Every plane has a value for its radar and one for its stealth, 0 to 10, by model (28.12.2026, Lenno: «gib jedem einen
     // Radarwert … jedem einen Tarnwert, das gibt eine Nähe»). Stealth: air defence sees it at 10 % less of its reach per
     // point. Radar: in the air it finds enemy planes within eyeR x radar (tiles x S), stealth takes off half as much there.
     // Who is found, or seen by a satellite with a radar, keeps only half of its stealth against that realm's air defence (src/04m_luft.js)
-    eye: { 23: [[1, 0], [2, 0], [4, 3], [4, 4]], 24: [[2, 7], [5, 8], [7, 9]], 25: [[7, 4]], 26: [[2, 1], [4, 2], [6, 1], [8, 7], [10, 9]] },
-    eyeR: 12, awacs: 3,
+    eye: { 23: [[1, 0], [2, 0], [4, 3], [4, 4]], 24: [[2, 7], [5, 8], [7, 9]], 25: [[7, 4]], 26: [[2, 1], [4, 2], [6, 1], [8, 7], [10, 9]], 29: [[1, 3]] },
+    eyeR: 17, awacs: 3,
     autoR: 45, autoT: 260,          // flak against fighters; ships struck by themselves
     duel: 1.6, home: 1.15,                                         // every model beats the one before 1.6 to 1; who defends is a little better
-    land: { r: 90, t: 260, aimT: 150, share: [0.1, 0.17], cost: 4e6 },     // ships against the coast: destroyer, battleship
+    land: { r: 180, t: 260, aimT: 150, cost: 4e6 },     // ships against the coast: destroyer, battleship
     // the gun: price, reach, ticks between bursts, chance to hit
-    radar: { ship: 150, lead: 1.25, sea: 1.8 },                     // radar ship: how far it sees (tiles x S); air defence in a radar's circle reaches so much farther; stations see so much farther over water
+    radar: { ship: 150, lead: 1.15, sea: 1.8 },                     // radar ship: how far it sees (tiles x S); air defence in a radar's circle reaches so much farther; stations see so much farther over water
     gun: { price: [25e6, 5e6], r: 30, lv: 2, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 150000, back: 0.8, best: 0.5 },   // (best: against the newest cruise missiles)
     // 27.12.2026 (Lenno: «everything that is shot down costs, always»): what a ship's shot costs, by what it fires
     seaShot: { sm: 2.5e6, ram: 1e6, gun: 150000 },
     high: [0.12, 0.25],                                            // air defence and radar on hills, on mountains: so much farther than in the plain
-    cas: { cost: 40e6, room: 2, loss: 0.02 },                     // A-10: price, room per airfield level
+    cas: { stay: 450, every: 40, load: 0.12, tank: 0.2, dig: 0.04, tough: 0.55 },   // A-10: ticks over the place and between two runs; what a run takes: troops (x a cluster bomb), tanks, trench; how well a hit brings it down
     // the fighters as they are in reality (26.12.2026, Lenno: «different ranges, look what there is»): how far they fly from
     // their field and how well they turn in a dogfight, by model: F-4, F-16, F-15E, F-22, F-47 (combat radius about 370, 295,
     // 690, 590 and 1000 nautical miles, evened out for the map)
@@ -53,36 +53,27 @@
     // how much of its reach a fighter strikes land at (the F-15E Strike Eagle is made for it, the F-22 is not) and what its
     // bombs do; how far bombers and stealth planes fly (x the reach of the field) and what they carry. The Nighthawk is a
     // small stealth jet with two bombs, the Spirit a bomber for the deepest targets
-    deep: [0.7, 0.75, 1, 0.7, 0.9], load: [1, 1.05, 1.6, 0.9, 1.5],
+    deep: [0.7, 0.75, 1, 0.7, 0.9],
     far: { 23: [1.5, 2.3, 1.9, 2.1], 24: [1.3, 2.5, 2.2] }, bombs: { 23: [1, 1.15, 1.3, 1.45], 24: [0.6, 1.15, 1.3] },
-    cap: { every: 350, stay: 220, once: 600, see: 24, sup: 44 },              // over a place (f.post): ticks between two pairs, over the place, how far they see, how far they help the front
+    cap: { every: 350, stay: 220, once: 900, see: 24, sup: 44 },              // over a place (f.post): ticks between two pairs, over the place, how far they see, how far they help the front
     air: [0.3, 0.12, 0.12],                                        // a pair over an attack: trenches hold less, the attack is faster; over the own land: the attacker is slower
     kill: 9                                                        // ticks a ship's missile needs to what it shoots down
   };
   const JET = A_.jet, jet = function (u, k) { return JET[k][within((u.mk || 1) - 1, 0, 4)]; };
   const jet0 = function (l, mk) { return l[within((mk || 1) - 1, 0, l.length - 1)]; };
   const lv = function (g, p, id) { return p ? g.lineLv(p, id) : 0; };
-  // ---------- prices: the ways and what they make cheaper ----------
+  // ---------- prices ----------
   const base0 = Game.prototype.ecoBase;
   Game.prototype.ecoBase = function (p, type, cls, i) {
-    if (type === UT.SAM && cls === 3) return (A_.gun.price[0] + A_.gun.price[1] * (this.classLv(p, type, 3) + (i || 0))) * (lv(this, p, 'rwegb') ? 0.8 : 1);
-    let c = base0.call(this, p, type, cls, i), k = 1;
+    if (type === UT.SAM && cls === 3) return (A_.gun.price[0] + A_.gun.price[1] * (this.classLv(p, type, 3) + (i || 0)));
+    let c = base0.call(this, p, type, cls, i);
     if (type === UT.SAM && !cls) c -= W_.sam[1] * this.classLv(p, type, 3);
-    if (type === UT.CITY || type === UT.FACTORY || type === UT.PORT) return c;
-    if (type === UT.WARSHIP) k = cls === 3 && lv(this, p, 'swega') ? 0.75 : cls === 2 && lv(this, p, 'swegb') ? 0.7 : 1;
-    else if (type === UT.FIGHTER) k = lv(this, p, 'lwega') ? 0.75 : lv(this, p, 'lwegb') && this.buyMk(p, type) > 3 ? 0.8 : 1;
-    else if (type === UT.STEALTH) k = lv(this, p, 'lwegb') ? 0.8 : 1;
-    else if (type === UT.SAM && cls < 2) k = lv(this, p, 'rwegb') ? 0.8 : 1;
-    else if (type === UT.CRUISE || type === UT.SRBM || type === UT.ATOM || type === UT.HYDRO || type === UT.MIRV) k = lv(this, p, 'rwega') ? 0.8 : 1;
-    if (type !== UT.SILO && type !== UT.DEFENSE && lv(this, p, 'wdokb')) k *= 0.85;
-    return c * k;
+    return c;
   };
-  const sea0 = Game.prototype.seaMul, full0 = Game.prototype.shipFull, slots0 = Game.prototype.airSlots, seen0 = Game.prototype.subSeen, aam0 = Game.prototype.aamR, range0 = Game.prototype.samRange;
-  Game.prototype.seaMul = function (p) { return sea0.call(this, p) * (lv(this, p, 'wdoka') ? 1.25 : 1); };
+  const slots0 = Game.prototype.airSlots, seen0 = Game.prototype.subSeen, aam0 = Game.prototype.aamR, range0 = Game.prototype.samRange;
   // a branch of its own for each of the three goods arms are made of
   const GOOD_LINE = { oel: 'raff', stahl: 'huette', elek: 'chip' };
   Game.prototype.goodMul = function (p, good) { const l = GOOD_LINE[good]; return l ? 1 + 0.25 * this.lineLv(p, l) : 1; };
-  Game.prototype.shipFull = function (u) { return full0.call(this, u) * (this.eco && u.cls === 3 && lv(this, u.owner, 'swega') ? 1.25 : 1); };
   Game.prototype.airSlots = function (u) { return slots0.call(this, u) + (u.type === UT.WARSHIP ? 2 * this.lineLv(u.owner, 'deck') : 0); };
   Game.prototype.aamR = function (p, mk) { return aam0.call(this, p, mk) * (1 + 0.25 * this.lineLv(p, 'aam')); };
   // A radar (station or ship) leads the air defence in its circle: it reaches farther. u.rad is set once a second (radarTick).
@@ -100,7 +91,7 @@
   };
   Game.prototype.samRange = function (u) {
     if (!this.eco) return range0.call(this, u);
-    const k = (lv(this, u.owner, 'rwegb') ? 1.15 : 1) * (u.rad ? A_.radar.lead : 1) * this.highMul(u.tile);
+    const k = (u.rad ? A_.radar.lead : 1) * this.highMul(u.tile);
     if (u.cls === 3) return Math.round((A_.gun.r + A_.gun.lv * (u.level - 1)) * this.S * this.reach * (this.lineLv(u.owner, 'kanone') > 1 ? 1.3 : 1) * k);
     return Math.round(range0.call(this, u) * k);
   };
@@ -133,7 +124,7 @@
   Game.prototype.samCan = function (u, type) { return this.eco && type === UT.FIGHTER && u.cls !== 2 ? u.cls !== 1 : samCan0.call(this, u, type); };
   Game.prototype.ecoCan = function (u, type) {
     if (u.cls !== 3) return can0.call(this, u, type);
-    return type === UT.CRUISE || type === UT.SRBM || type === UT.BOMBER || type === UT.STEALTH || type === UT.RECON || type === UT.FIGHTER || G.LANG_WEAPON(type);
+    return type === UT.CRUISE || type === UT.SRBM || type === UT.FIGHTER || type === UT.CAS;   // (only what flies low, not a bomber high up)
   };
   // What a fighter of p goes up for: planes only (27.12.2026; missiles belong to the air defence): bombers, scouts, fighters
   // on a strike; stealth only when p sees it
@@ -141,28 +132,7 @@
     const t = n.type;
     if (t === UT.STEALTH) return this.located(p, n);
     if (t === UT.FIGHTER) return !!n.job && !n.leg && (!this.isStealth(n) || this.located(p, n));
-    return t === UT.BOMBER || t === UT.RECON;
-  };
-  // ---------- the gun (Skyranger) ----------
-  const samTick0 = Game.prototype.tickSam;
-  Game.prototype.tickSam = function (u) {
-    if (u.cls !== 3) { samTick0.call(this, u); return; }
-    if (!this.nukes.length || u.gunAt > this.ticks) return;
-    const p = u.owner, K = this.lineLv(p, 'kanone'), beam = K > 3, r = this.samRange(u);
-    for (const n of this.nukes) {
-      if (!n.active || n.owner === p || (n.type === UT.FIGHTER && !n.job) || !this.ecoCan(u, n.type)) continue;
-      const d2 = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (d2 > r * r) continue;
-      if (G.isPlane(n.type) ? !this.hostile(n.owner, p) : this.friendly(n.owner, p)) continue;
-      if (G.isPlane(n.type)) { const k = this.ecoSeen(n.type, n.owner, p, n, u); if (d2 > r * r * k * k) continue; }
-      const hyper = n.type === UT.CRUISE && this.has(n.owner, 'hyper'); if (hyper && !beam) continue;   // too fast for a gun
-      u.gunAt = this.ticks + Math.max(3, Math.round((A_.gun.t - (K > 1 ? 2 : 0)) * 6 / (5 + u.level)));
-      if (!beam) this.shotCost(p, A_.gun.shot);
-      const best = n.type === UT.CRUISE && n.agm === undefined && this.lineLv(n.owner, 'cruise') > 3;
-      const hit = this.rng.next() < (beam ? A_.gun.laser : (K > 2 ? A_.gun.hit3 : A_.gun.hit) * (best ? A_.gun.best : 1)) * (n.low ? 0.5 : 1);
-      this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: beam ? 1 : 0, hit: hit ? 1 : 0, p: p.id });
-      if (hit) this.knockDown(n, u, p);
-      return;
-    }
+    return t === UT.BOMBER || t === UT.RECON || t === UT.CAS;
   };
   // Shots of the air defence have a line of their own among the expenses
   Game.prototype.shotCost = function (p, c) { if (c > 0 && !(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'shot', Math.min(Math.max(0, p.gold), c)); };
@@ -224,7 +194,7 @@
   Game.prototype.subSeen = function (v, p) {
     if (!this.eco || v.cls !== 2) return seen0.call(this, v, p);
     if (seen0.call(this, v, p)) return true;
-    const quiet = lv(this, v.owner, 'swegb') ? 0.75 : 1, r = 2 * G.LANG.sonarR * this.S * this.reach * (this.can(v, 'ub2') ? G.LANG.subQuiet : 1) * quiet;
+    const r = 2 * G.LANG.sonarR * this.S * this.reach * (this.can(v, 'ub2') ? G.LANG.subQuiet : 1);
     for (const w of p.units) if (w.type === UT.WARSHIP && this.fitHas(w, 'jagd') && (w.x - v.x) * (w.x - v.x) + (w.y - v.y) * (w.y - v.y) <= r * r) return true;
     return false;
   };
@@ -250,13 +220,13 @@
     if (F ? u.flakAt > this.ticks : (this.ticks + u.id) % 3) return;
     const r = (F ? F[2] : 22) * this.S * this.reach, r2 = r * r;
     for (const n of this.nukes) {
-      if (!n.active || n.owner === p || !(n.type === UT.CRUISE || n.type === UT.BOMBER || G.lowFly(n.type) || (n.type === UT.FIGHTER && n.job && !n.leg))) continue;
+      if (!n.active || n.owner === p || !(n.type === UT.CRUISE || n.type === UT.BOMBER || n.type === UT.CAS || G.lowFly(n.type) || (n.type === UT.FIGHTER && n.job && !n.leg))) continue;
       const d2 = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (n.doomT || d2 > r2) continue;
       if (G.isPlane(n.type) ? !this.hostile(n.owner, p) : this.friendly(n.owner, p)) continue;
       if (G.isPlane(n.type)) { const k = this.ecoSeen(n.type, n.owner, p, n, u); if (d2 > r2 * k * k) continue; }
-      if (!F && n.cg === u.id) continue;
+      if (n.tried && n.tried.indexOf(u.id) >= 0) continue;   // one try at each, as every air defence
       let c = F ? F[1] : A_.self; if (this.guarded(u)) c *= A_.verb; if (n.low) c *= 0.5;
-      if (F) u.flakAt = this.ticks + F[0]; else n.cg = u.id;
+      if (F) u.flakAt = this.ticks + 2; (n.tried || (n.tried = [])).push(u.id);
       this.shotCost(p, !F ? A_.seaShot.gun : cv ? A_.seaShot.ram : A_.seaShot.sm);
       const hit = this.rng.next() < c;
       // what it defends itself with: every ship has a rapid gun for the last moment; one for air defence sends missiles, a
@@ -276,7 +246,7 @@
   };
   // A ship with land attack missiles: now and then one at an enemy building in reach, what is dangerous first
   const RANK = function (v) { return v.type === UT.SILO || v.type === UT.SAM ? 0 : v.type === UT.PORT || v.type === UT.DEFENSE ? 1 : 2; };
-  Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.3 : 1); };
+  Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.4 : 1); };
   // The order: ships l fire at the enemy building near tile
   Game.prototype.fireAt = function (p, l, tile) {
     const tg = tile >= 0 && tile < this.N ? this.structNear(tile, 4) : null; if (!tg || !tg.built || tg.owner === p || this.friendly(tg.owner, p)) return 'Tippe auf ein feindliches Gebäude';
@@ -288,12 +258,12 @@
   };
   Game.prototype.shipLand = function (u) {
     if (!u.owner.war || u.landAt > this.ticks || !this.fitHas(u, 'land')) return;
-    const p = u.owner, two = this.lineLv(p, 'seel') > 1, r = this.landR(u); let best = null, bs = Infinity;
+    const p = u.owner, r = this.landR(u); let best = null, bs = Infinity;
     if (u.aim) {   // the target it was given: until it is gone
       const t = this.structAt.get(u.aim); if (!t || !t.active || !t.built || t.owner === p || !this.atWar(p, t.owner)) { u.aim = 0; if (p === this.human) this.say('Ziel ausgeschaltet, das Schiff wartet auf ein neues', 'good'); return; }
       if (Math.hypot(t.x - u.x, t.y - u.y) > r) return;
       best = t;
-    } else if (p.type === PT.HUMAN) return;   // (a person says himself what is shot at)
+    } else if (!(this.preyOn(u) & G.PREY.coast)) return;   // (src/04o_flotte.js)
     if (p.gold < A_.land.cost) return;
     if (!best) for (const q of this.warsOf(p)) for (const v of q.units) {
       if (v.type > UT.CLOAK || !v.built) continue;
@@ -303,17 +273,17 @@
     if (!best) { u.landAt = this.ticks + 60; return; }
     u.landAt = this.ticks + (u.aim ? A_.land.aimT : A_.land.t);
     this.spend(p, 'arms', A_.land.cost);
-    this.missile(p, u.x, u.y, best, A_.land.share[u.cls ? 1 : 0] * (two ? 1.3 : 1), 0, u);
+    this.missile(p, u.x, u.y, best, this.bombLv(p, UT.CRUISE, 1, u.cls | 0), 0, u);
     this.fx.push({ k: 'launch', x: u.x, y: u.y, mine: p === this.human });
   };
 
   // ---------- fighters: strikes ----------
   const isShip = function (v) { return v.type === UT.WARSHIP || v.type === UT.TRANSPORT || v.type === UT.TRADE; };
-  // A missile from (x, y) at one target tg, a building (share: of its levels) or a ship (dmg)
+  // A missile from (x, y) at one target tg, a building (share: levels it loses) or a ship (dmg)
   Game.prototype.missile = function (p, x, y, tg, share, dmg, from) {
     const m = this.newUnit(UT.CRUISE, p, from.tile);
     m.x = m.sx = x; m.y = m.sy = y; m.dx = tg.x; m.dy = tg.y; m.dst = tg.tile; m.dist = Math.max(1, Math.hypot(tg.x - x, tg.y - y));
-    m.prog = 0; m.speed = Math.min(this.R.nukeSpeed * 1.5, m.dist / (from.type !== UT.FIGHTER ? A_.fly : dmg ? A_.drop[1] : this.lineLv(p, 'agm') ? A_.drop[this.lineLv(p, 'agm') - 1] : 6)); m.tid = tg.owner.id; m.sam = false; m.delay = 0; m.tgt = tg; m.agm = share; m.dmg = dmg;
+    m.prog = 0; m.speed = Math.min(this.R.nukeSpeed * 1.5, m.dist / (from.type !== UT.FIGHTER ? A_.fly : dmg ? A_.drop[1] : A_.drop[Math.max(0, this.lineLv(p, 'agm') - 1)])); m.tid = tg.owner.id; m.sam = false; m.delay = 0; m.tgt = tg; m.agm = share; m.dmg = dmg;
     // how it flies and hits (src/06q_flug.js, F.shot): 1 skims the sea, 2 a bomb that glides (before «Fernangriff»), 3 a missile with an engine, 4 up out of a ship and low over land
     m.by = from.id; m.w = dmg ? 1 : from.type === UT.WARSHIP ? 4 : this.lineLv(p, 'agm') ? 3 : 2; if (dmg) { m.kl = this.lineLv(p, 'asm'); if (m.kl > 1) m.low = 1; }
     if (!dmg && this.lineLv(p, 'agm') > 2 && from.type === UT.FIGHTER) m.low = 1;
@@ -343,7 +313,7 @@
     u.prog += u.speed / u.dist;
     if (u.prog < 1) { u.x = u.sx + (u.dx - u.sx) * u.prog; u.y = u.sy + (u.dy - u.sy) * u.prog; return; }
     this.removeUnit(u);
-    if (tg.active && !this.friendly(tg.owner, u.owner)) this.structHitBy(tg, u.owner, u.agm);
+    if (tg.active && !this.friendly(tg.owner, u.owner)) this.structHitBy(tg, u.owner, u.agm / Math.max(1, tg.level));
     this.fx.push({ k: 'boom', x: u.dx, y: u.dy, r: Math.max(2, Math.round(3 * this.S)), t: UT.CRUISE, bombs: true, w: u.w });
   };
   // A missile has hit a troop boat or a merchant: it goes down with what is on it
@@ -376,8 +346,7 @@
     if (res.ok && !isShip(tg)) { const f = res.silo, r = this.jetRange(f) * A_.deep[within(this.fieldMk(f, UT.FIGHTER) - 1, 0, 4)]; if ((f.x - tg.x) * (f.x - tg.x) + (f.y - tg.y) * (f.y - tg.y) > r * r) { res.ok = false; res.why = 'Zu tief im Land für Jäger: nimm einen Bomber'; return; } }
     if (tg.owner && !this.mayWar(p, tg.owner)) { res.ok = false; res.why = this.lockWhy(p); return; }
     res.raid = tg;
-    if (res.silo && !res.buy) { const n = Math.min(A_.pair, res.silo.air[UT.FIGHTER] | 0); res.pair = n; res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : n * A_.shot; }
-    if (res.ok && p.gold < res.cost) { res.ok = false; res.why = 'Zu wenig Gold'; }
+    if (res.silo && !res.buy) { const n = Math.min(A_.pair, res.silo.air[UT.FIGHTER] | 0); res.pair = n; }
   };
   const launch0 = Game.prototype.launchPlane;
   Game.prototype.launchPlane = function (p, type, field, tile, cls) {
@@ -394,16 +363,16 @@
   // One fighter leaves field to strike tg; i: its place in the formation
   Game.prototype.raid = function (p, field, tg, i) {
     const S = this.S, ship = isShip(tg), mk = this.fieldMk(field, UT.FIGHTER);
-    const al = this.lineLv(p, 'agm'), r = (ship ? this.asmR(p) : al ? A_.agmR[al] : G.LUFT.glide[0]) * S * this.reach, least = this.planeV(mk) * (ship || al ? A_.drop[ship ? 1 : al - 1] : 6);
+    const al = this.lineLv(p, 'agm'), r = (ship ? this.asmR(p) : A_.agmR[al]) * S * this.reach, least = this.planeV(mk) * A_.drop[ship ? 1 : Math.max(0, al - 1)];
     const d = Math.max(1, Math.hypot(tg.x - field.x, tg.y - field.y)), k = Math.max(0.02, (d - Math.max(r, least)) / d), nx = -(tg.y - field.y) / d, ny = (tg.x - field.x) / d, o = i * 2.2 * S;
     const u = this.newPlane(p, UT.FIGHTER, field, within(Math.round(field.x + (tg.x - field.x) * k + nx * o), 0, this.W - 1), within(Math.round(field.y + (tg.y - field.y) * k + ny * o), 0, this.H - 1));
     u.job = ship ? 'sea' : 'land'; u.tgt = tg; u.tid = tg.owner.id; u.delay = i * 6; u.mk = mk;
-    this.takePlane(field, UT.FIGHTER, mk); field.airOut = (field.airOut | 0) + 1; this.burnOil(p, W_.oilSortie / 2);
+    this.takePlane(field, UT.FIGHTER, mk); field.airOut = (field.airOut | 0) + 1; this.burnOil(p, W_.oilSortie);
     this.addUnit(u); this.declareWar(p, tg.owner);
     if (tg.owner === this.human && !i) this.say('Jäger von ' + p.name + ' im Anflug auf ' + (ship ? tg.type === UT.TRANSPORT ? 'dein Truppenboot' : tg.type === UT.TRADE ? 'dein Handelsschiff' : 'dein Schiff' : 'deine Gebäude'), 'bad');
     return u;
   };
-  const strength = function (g, u, q) { return Math.pow(A_.duel, (u.mk || 1) - 1) * (1 + 0.25 * g.lineLv(u.owner, 'aam')) * jet(u, 'turn') * (lv(g, u.owner, 'lwega') ? 1.2 : 1) * (g.isStealth(u) && !g.located(q, u) ? 1.5 : 1); };
+  const strength = function (g, u, q) { return Math.pow(A_.duel, (u.mk || 1) - 1) * (1 + 0.25 * g.lineLv(u.owner, 'aam')) * jet(u, 'turn') * (g.isStealth(u) && !g.located(q, u) ? 1.5 : 1); };
   // the chance that fighter a (it defends) beats fighter b
   Game.prototype.duelOdds = function (a, b) { const x = strength(this, a, b.owner) * A_.home, y = strength(this, b, a.owner); return x / (x + y); };
   const fight0 = Game.prototype.ecoFighter;
@@ -427,7 +396,7 @@
     const p = u.owner, sea = u.job === 'sea', r = (sea ? this.asmR(p) : 0) * this.S * this.reach;
     if (sea && Math.hypot(tg.x - u.x, tg.y - u.y) > r * 1.5) { u.sx = u.x; u.sy = u.y; u.dx = Math.round(tg.x); u.dy = Math.round(tg.y); u.dist = Math.max(1, Math.hypot(u.dx - u.x, u.dy - u.y)); u.prog = 0; return; }   // the ship has sailed on
     const k = 1 + 0.1 * ((u.mk || 1) - 1);
-    if (!this.friendly(p, tg.owner)) this.missile(p, u.x, u.y, tg, sea ? 0 : (this.lineLv(p, 'agm') ? A_.agm[this.lineLv(p, 'agm')] : G.LUFT.glide[1]) * jet0(A_.load, u.mk), sea ? A_.asm * k * A_.asmK[this.lineLv(p, 'asm')] : 0, u);
+    if (!this.friendly(p, tg.owner)) this.missile(p, u.x, u.y, tg, sea ? 0 : this.bombLv(p, UT.FIGHTER, u.mk), sea ? A_.asm * k * A_.asmK[this.lineLv(p, 'asm')] : 0, u);
     u.sam = false; this.planeHome(u);
   };
   // ---------- dogfights (26.12.2026) ----------
@@ -481,7 +450,6 @@
     const p = f.owner, T = this.ticks;
     if (!this.jagd || (T + f.id) % 20 || f.calm || f.strikeAt > T || !f.air || !(f.air[UT.FIGHTER] > 2) || !this.inWar(p) || f.still > T || !this.oilOk(p, W_.oilSortie) || T < this.immuneUntil) return;
     const r = Math.min(this.jetRange(f), A_.autoR * this.S * this.reach); let best = null, bs = Infinity;
-    if (p.gold < A_.pair * A_.shot * 3) return;
     for (const v of this.seaNear(f.x, f.y, r)) {
       if (!(v.type === UT.WARSHIP ? !v.docked : v.type === UT.TRANSPORT && v.tid === p.id && !v.retreat) || !v.active || !this.atWar(p, v.owner) || !this.subSeen(v, p)) continue;
       const d = (v.x - f.x) * (v.x - f.x) + (v.y - f.y) * (v.y - f.y); if (d > r * r) continue;
@@ -490,7 +458,6 @@
     if (!best || upN(f)) { f.strikeAt = T + 60; return; }
     f.strikeAt = T + A_.autoT;
     for (let i = 0; i < A_.pair; i++) this.raid(p, f, best, i).auto = 1;
-    if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'arms', A_.pair * A_.shot);
   };
   // ---------- over a place ----------
   Game.prototype.inWar = function (p) { if (p.war) for (const k in p.war) { const q = this.players[k]; if (q && q.alive) return true; } return false; };
@@ -516,15 +483,14 @@
       if (up) { f.capAt = T + 20; return; }
       if (f.capN) { f.capN = 0; f.post = -1; return; }
       if (!(f.air[UT.FIGHTER] > 0)) { f.post = -1; return; }
-      if (p.gold < A_.shot) { f.post = -1; if (p === this.human) this.say('Zu wenig Gold für die Patrouille', 'warn'); return; }
-      f.capN = 1; f.capAt = T + 20; if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'arms', A_.shot);
+      f.capN = 1; f.capAt = T + 20;
     }
-    const n = Math.min((this.jagd ? 2 : 1) - up, f.air[UT.FIGHTER] | 0); if (n <= 0) { f.capAt = T + 40; return; }
+    const n = Math.min(2 - up, f.air[UT.FIGHTER] | 0); if (n <= 0) { f.capAt = T + 40; return; }
     for (let i = 0; i < n; i++) {
       const q = (this.jagd ? i - 0.5 : 0) * 5 * this.S, u = this.newPlane(p, UT.FIGHTER, f, within(Math.round(x + nx * q), 0, this.W - 1), within(Math.round(y + ny * q), 0, this.H - 1));
       u.job = 'cap'; u.tid = o && o !== p ? o.id : 0; u.delay = i * 8; u.loit = 0; this.takePlane(f, UT.FIGHTER, u.mk); f.airOut = (f.airOut | 0) + 1; this.addUnit(u);
     }
-    this.burnOil(p, n * W_.oilSortie / 2);
+    this.burnOil(p, n * W_.oilSortie);
   };
   // the pairs of p over (x, y), 0 to 1 (one pair is all that helps); where they circle is looked up once a second (p.sup: x, y, …)
   Game.prototype.airOver = function (p, x, y) {
@@ -538,22 +504,67 @@
   Game.prototype.ecoField = function (f) { field0.call(this, f); this.autoStrike(f); this.patrolSend(f); };
   // a silo of «Erstschlag» reloads faster
   const fire0 = Game.prototype.launch;
-  Game.prototype.launch = function (p, type, silo, tile) {
-    const u = fire0.call(this, p, type, silo, tile);
-    if (this.eco && lv(this, p, 'rwega')) for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] === this.ticks + G.SILO_RELOAD) silo.ready[i] = this.ticks + Math.round(G.SILO_RELOAD * 0.75);
+  Game.prototype.launch = function (p, type, silo, tile, armed) {
+    const u = fire0.call(this, p, type, silo, tile, armed);
     return u;
   };
 
-  // ---------- A-10: a number like the tanks ----------
-  Game.prototype.casRoom = function (p) { let n = 0; for (const u of p.units) if (u.type === UT.SILO && u.cls === 1 && u.built) n += u.level; return n * A_.cas.room; };
-  Game.prototype.casCost = function (p) { return this.ecoPrice(p, A_.cas.cost * (lv(this, p, 'wdokb') ? 0.85 : 1), this.matOf(UT.FIGHTER)); };
-  Game.prototype.buyCas = function (p, n) {
-    if (!this.lineLv(p, 'erdk')) return 'Braucht Forschung: ' + G.needName(this, 'Lerdk1');
-    n = within(n | 0, 1, 20); let k = 0;
-    const room = this.casRoom(p); if (!room) return 'Dafür brauchst du einen Flugplatz';
-    { const w = this.matWhy(p, A_.cas.cost, this.matOf(UT.FIGHTER)); if (w) return w; }
-    while (k < n && (p.cas || 0) + 1 <= room && !this.matWhy(p, A_.cas.cost, this.matOf(UT.FIGHTER))) { const c = this.casCost(p); if (p.gold < c) break; this.ecoPrice(p, A_.cas.cost * (lv(this, p, 'wdokb') ? 0.85 : 1), this.matOf(UT.FIGHTER), true); this.spend(p, 'arms', c); p.cas = (p.cas || 0) + 1; k++; }
-    return k ? '' : (p.cas || 0) + 1 > room ? 'Kein Platz mehr: Flugplatz ausbauen' : 'Zu wenig Gold';
+  // ---------- A-10 Warthog (28.12.2026, Lenno: «sent with a circle like the jets, seen, also how they are shot down») ----------
+  // An order sends a pair to a place at the front. They circle there, and every few seconds one flies at the troops below:
+  // enemy attacks whose front runs there and troops at home lose men (clusterFall), realms with tanks lose tanks, trenches
+  // crumble, the own attack breaks through better (casOver). Slow and low: the gun brings them down first of all
+  Game.prototype.casR = function () { return this.cluR(); };
+  const check1 = Game.prototype.ecoPlaneCheck, launch1 = Game.prototype.launchPlane, plane1 = Game.prototype.tickPlane;
+  Game.prototype.ecoPlaneCheck = function (p, type, tile, pick, res) {
+    check1.call(this, p, type, tile, pick, res);
+    if (type !== UT.CAS || !res.ok) return;
+    const o = this.players[this.owner[tile]];
+    if (!this.map.land[tile]) { res.ok = false; res.why = 'Nur auf Land'; }
+    else if (o && o !== p && !this.friendly(p, o) && !this.atWar(p, o)) { res.ok = false; res.why = 'Mit ' + o.name + ' bist du nicht im Krieg'; }
+  };
+  Game.prototype.launchPlane = function (p, type, field, tile, cls) {
+    if (type !== UT.CAS) return launch1.call(this, p, type, field, tile, cls);
+    const W = this.W, x = tile % W, y = (tile / W) | 0, o = this.players[this.owner[tile]]; let u = null;
+    for (let i = 0, n = Math.min(A_.pair, Math.max(1, this.hangar(field)[type] | 0)); i < n; i++) {
+      u = this.newPlane(p, type, field, x, y);   // both to the same place, one behind the other
+      u.job = 'cas'; u.delay = i * 14; u.loit = 0; u.tid = o && o !== p ? o.id : 0; this.ecoStart(p, type, field, u); this.addUnit(u);
+    }
+    if (o && o === this.human && o !== p) this.say('A-10 von ' + p.name + ' im Anflug auf deine Front', 'bad');
+    return u;
+  };
+  Game.prototype.tickPlane = function (u) {
+    if (u.type !== UT.CAS || u.leg) { plane1.call(this, u); return; }
+    if (u.doomT && this.doomed(u)) return;
+    if (u.delay > 0) { u.delay--; return; }
+    if (u.prog < 1) { u.prog += u.speed / u.dist; const k = Math.min(1, u.prog); u.x = u.sx + (u.dx - u.sx) * k; u.y = u.sy + (u.dy - u.sy) * k; return; }
+    const K = A_.cas; u.x = u.dx; u.y = u.dy;
+    if (++u.loit > K.stay) { u.sam = false; this.planeHome(u); this.casSay(u.owner); return; }
+    if (u.loit % K.every === 0) this.casFire(u);
+  };
+  // one run of the gun of u at what is below
+  Game.prototype.casFire = function (u) {
+    const p = u.owner, x = u.dx, y = u.dy, r = this.casR(), K = A_.cas; let tanks = 0;
+    const n = this.clusterFall(p, x, y, K.load, true, K.dig);
+    for (const q of this.players) {   // tanks: those that go along with an attack here, or stand behind the front
+      if (!q || !q.alive || q === p || !(q.tank > 0) || !this.atWar(p, q)) continue;
+      let here = this.owner[Math.round(y) * this.W + Math.round(x)] === q.id;
+      for (const at of q.out) if (!here && at.active && at.cx !== undefined && Math.hypot(at.cx - x, at.cy - y) <= r * 2) here = true;
+      if (here) { const k = Math.min(q.tank, K.tank); q.tank -= k; tanks += k; }
+    }
+    p.casN = Math.round((p.casN || 0) + n); p.casK = Math.round(100 * ((p.casK || 0) + tanks)) / 100;
+  };
+  // the last one turns for home: what they did
+  Game.prototype.casSay = function (p) {
+    for (const u of this.nukes) if (u.type === UT.CAS && u.owner === p && u.active && !u.leg) return;
+    if (p === this.human) this.say(p.casN > 50 || p.casK >= 1 ? 'A-10: ' + G.fmtTroops(p.casN || 0) + ' Truppen' + (p.casK >= 1 ? ' und ' + Math.round(p.casK) + ' Panzer' : '') + ' getroffen' : 'A-10: dort war nichts zu treffen, sie kommen zurück', p.casN > 50 || p.casK >= 1 ? 'good' : 'info');
+    p.casN = p.casK = 0;
+  };
+  // how much A-10s of p help an attack of his at (x, y), 0 to 1 (a pair is all that helps)
+  Game.prototype.casOver = function (p, x, y) {
+    if (!p.cnt[UT.CAS]) return 0;
+    const r = this.casR() * 1.6; let n = 0;
+    for (const u of this.nukes) if (u.type === UT.CAS && u.owner === p && u.loit > 0 && !u.leg && (u.dx - x) * (u.dx - x) + (u.dy - y) * (u.dy - y) <= r * r) n++;
+    return Math.min(1, n / 2);
   };
 
   // ---------- orders ----------
@@ -561,7 +572,6 @@
   Game.prototype.ecoExec = function (p, c, q) {
     switch (c.k) {
       case 'take': return this.takeGun(p, c.s | 0);
-      case 'cas': return this.buyCas(p, +c.n || 1);
       case 'fire': return this.fireAt(p, Array.isArray(c.l) ? c.l.slice(0, 40) : [], c.t | 0);
       case 'luft': { const u = this.fieldBy(p, c.s | 0); if (!u) return 'Kein eigener Flugplatz'; return this.setPost(p, u, c.t >= 0 && c.t < this.N ? c.t | 0 : -1); }
       case 'calm': { const u = this.fieldBy(p, c.s | 0); if (!u) return 'Kein eigener Flugplatz'; u.calm = c.y ? 1 : 0; return ''; }

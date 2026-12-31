@@ -2992,7 +2992,7 @@
     const img = render(src, mx - R, my - R, w, w, K, 1, null, { kinds: kw, scale: 1, K: K, cls: cls });
     let any = false;
     const m = new Uint8Array(w * w);
-    for (let i = 0; i < w * w; i++) if (!kw[i]) { m[i] = 1; any = true; }
+    for (let i = 0; i < w * w; i++) if (!kw[i]) { m[i] = cls[i] === 3 ? 2 : 1; any = true; }   // (2: a river)
     // («Rework», src/06o_orte.js) how the land lies there (heights every 4 art pixels) and the colour it has
     const hn = Math.ceil(R / 4), hw = 2 * hn + 1, h = new Float32Array(hw * hw); let c0 = 0, c1 = 0, c2 = 0, cn = 0;
     // the forest there, before anything is built (class 5), and its colour: the places plant it on up to their fences

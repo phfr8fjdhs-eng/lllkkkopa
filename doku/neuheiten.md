@@ -11,16 +11,24 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 373 | 31.12. | Rework: Atombomben mit Ziel, Krater und verseuchtem Land | Ein Silo der Stufe 100 macht drei Atombomben zusammen scharf, dazwischen fliegen Marschflugkörper. Geprüft: drei Bomben gleichzeitig im Silo oder das Land ist verseucht |
+| 372 | 31.12. | Rework: Zuerst die Ruine, dann die Baustelle | Ein Bomber trifft abwechselnd eine Stadt und eine Fabrik von Ostland. Geprüft: der Treffer ist gemerkt (Stufe vorher, Zeit, Stärke) |
+| 371 | 31.12. | Rework: Gebäude bleiben, wo du sie baust | Eine Fabrik und ein Flugplatz stehen auf einem Fluss in der Wüste, der Fluss läuft im Rohr darunter durch, die Gleise enden am Gebäude. Geprüft: beide stehen auf dem Fluss, die Gleise liegen |
+| 370 | 31.12. | Rework: Stützpunkte bei Verbündeten | Brenna ist verbündet und liegt jenseits der Meerenge. Der Spieler pachtet eine Fläche und baut Hafen, Flugplatz und Flugabwehr. Geprüft: alle drei stehen, das Land gehört weiter Brenna, Pacht ist geflossen |
+| 369 | 31.12. | Rework: Öl, Weltmarkt und Hilfe im Krieg | Drei Länder, zwei kämpfen, Nordria hat das Öl. Geprüft: Der Spieler hilft mit Gold, danach läuft ein Vertrag über Öl zum halben Preis, und es kommt Öl an |
+| 368 | 31.12. | Rework: Hafen, Hangar und Krieg neu | Flugplatz mit drei Aufträgen in der Luft, zwei alte Zerstörer im Hafen zum Umrüsten |
+| 367 | 31.12. | Rework: Jets und Schiffe neu | Ein Jet-Paar bewacht die Meerenge gegen Bomber und Jets, ein Zerstörer fährt von selbst los, ein B-2 startet vom Träger |
+| 366 | 31.12. | Rework: Bomben zerstören, und du siehst es vorher | Bomber auf eine Fabrik, Frontraketen auf einen Angriff, eine Atombombe löscht zwei Gebäude aus |
+| 365 | 31.12. | Rework: Flugabwehr wie in echt | Links wachen drei Stellungen mit Radar, rechts eine: Marschflugkörper, Bomber, ein B-2, dann zwölf auf einmal |
+| 364 | 31.12. | Rework: Rechtsklick zeigt nur, was dort geht | Selvia ist verbündet, Varnholm im Krieg mit dir: Karte beim Rechtsklick, Ausbauen, Leertaste |
+| 363 | 31.12. | Rework: Keile gehen wieder, weniger Knöpfe | Ein Keil läuft in das Land von Varnholm |
+| 362 | 31.12. | Rework: Warthogs selber an die Front schicken | zwei A-10 kreisen über dem Angriff von Varnholm, später schiesst eine Kanone sie ab |
 | 361 | 30.12. | Rework: Am Schluss wird es gross | Vier Träger mit Begleitung in der Meerenge, alle 20 Sekunden eine Atom- oder Wasserstoffbombe auf die Südküste |
 | 359 | 30.12. | Rework: Du siehst, wohin deine Flugzeuge fliegen | Bomber und Jets greifen die Südküste an, sie schickt Bomber zurück: Wege, Fadenkreuz, Sekunden |
 | 358 | 30.12. | Rework: Keine Forschung mehr für Panzer | Stadt und Fabrik, im Forschungsbaum fehlt die Linie «Panzer» |
 | 357 | 30.12. | Rework: Handeln, jetzt auch von dir aus | Du fragst Selvia nach Öl, sie sagt zu, der Frachter bringt es; Stahl und Gold liegen nebeneinander |
 | 356 | 30.12. | Rework: Mehr Platz auf kleinen Inseln | Drei Inseln mit Flugplatz, Hafen, Flugabwehr und Silo |
 | 355 | 30.12. | Rework: Jets auf Träger, und bessere Raketen gegen Schiffe | Zwei F-15 ziehen auf den fahrenden Träger um, dann greifen sie von dort ein Schlachtschiff an |
-| 354 | 30.12. | Rework: Streubomben gehören zu den Bomben | Abwechselnd wirft ein Bomber eine grosse und werfen zwei Jets eine kleine Ladung |
-| 353 | 30.12. | Rework: Atombomben zerstören wirklich | Eine Atombombe unter dem B-52, dann eine Wasserstoffbombe aus dem Silo, auf Städte verschiedener Stufen |
-| 352 | 30.12. | Rework: Radar gegen Tarnung | F-4, F-22 und B-2 fliegen zwei Stellungen an, nur neben der rechten steht ein Radar |
-| 351 | 30.12. | Rework: Flugabwehr hat Munition | Ein Bomber, dann vierzehn, dann Marschflugkörper, bis die Abwehr leer ist |
 | 350 | 30.12. | Rework: Zwei Zerstörer, schnellere Schiffe, Atom-U-Boote | Fünf Schiffe fahren hin und her, ein altes U-Boot holt sich im Hafen die Atomrakete |
 | 349 | 29.12. | Rework: Gräben von nah, wie sie gegraben sind | Gleiche Karte wie 308, Zoom 28: zwei fertige Gräben und einer im Bau |
 | 348 | 29.12. | Rework: Eine bombardierte Stadt bleibt stehen und repariert sich | Eine Stadt auf Stufe 8 wird schwer getroffen, bleibt auf Stufe 1, verliert Truppen und repariert sich von selbst; danach wieder |
@@ -41,7 +49,6 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 333 | 27.12. | Rework: Truppenboote und Frachter fahren sauber | Truppenboote landen am Strand, Frachter fahren an der Küste |
 | 332 | 27.12. | Rework: Schiffe anklicken, verstehen und umrüsten | Ein Schiff auf See fährt zum Umrüsten in den Hafen und bleibt dort |
 | 331 | 27.12. | Rework: Abfangjäger, die man sieht und versteht | Bomber kommen, Jäger steigen auf, eine Linie zeigt das Ziel |
-| 330 | 27.12. | Rework: Streubomben und Nachschub | Ein Keil kommt, Streubomben fallen, eine Rakete trifft den Nachschub |
 | 329 | 27.12. | Rework: Stahl, Öl, Gold und Technik | Stahlwerk und Mine hängen am Technikwerk, ein Vertrag über den Hafen |
 | 328 | 27.12. | Rework: Schiffe fahren sauber, und jedes Modell sieht anders aus | Alle Modelle nebeneinander, dazwischen fahren Schiffe aus dem Hafen und zurück |
 | 327 | 27.12. | Rework: Du siehst, wer dich angreift, und die Front ist sauber | Westland greift an (rote Pfeile, rotes Schild), du greifst Ostland an (helle Pfeile, dunkles Schild) |

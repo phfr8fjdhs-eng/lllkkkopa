@@ -1,20 +1,20 @@
 // «Rework»: the research on the whole screen (plan 8, doku/plan-8-eskalation.md, 26.12.2026). Five areas, each a screen
 // of its own: time runs from left to right, every subject is a branch, the side branches grow out of the step they need.
 // At the bottom of an area two ways of which a realm takes one. At the right what the chosen step does, what it costs,
-// what it helps against and where the thing is bought afterwards. The steps are G.LINES (src/04e_stufen.js); this file
+// where the thing is bought afterwards. The steps are G.LINES (src/04e_stufen.js); this file
 // only shows them. Opened by showTech (src/07_ui.js), taps come in as «bm:…».
 (function (G) {
   'use strict';
   const fmt = function (v) { return G.fmt(v); }, esc = function (s) { return G.ui.esc(s); }, svg = function (n, s) { return G.ui.svg(n, s); };
   // the branches of every area, row by row as they lie on the screen; the ways are drawn below
   const AREAS = [
-    { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['schutz']], way: ['ldoka', 'ldokb'] },
-    { id: 'Luft', name: 'Luft', icon: 'recon', col: '#5ab4f0', rows: [['jaeger'], ['agm', 'asm'], ['bomber'], ['erdk', 'tarnb'], ['platz'], ['awacs']], way: ['lwega', 'lwegb'] },
-    { id: 'See', name: 'See', icon: 'warship', col: '#4fc3b8', rows: [['zerst'], ['aegis'], ['ujagd', 'seel'], ['schlacht'], ['uboot'], ['torp'], ['ubk', 'ubatom'], ['traeger'], ['deck'], ['werft', 'verb']], way: ['swega', 'swegb'] },
-    { id: 'Raketen', name: 'Raketen und Abwehr', icon: 'cruise', col: '#ef7d57', rows: [['cruise'], ['srbm'], ['atom'], ['flak'], ['kanone'], ['abm'], ['radar']], way: ['rwega', 'rwegb'] },
-    { id: 'Wirtschaft', name: 'Wirtschaft', icon: 'factory', col: '#e6b84a', rows: [['indu'], ['huette'], ['stoff'], ['raff'], ['stadt'], ['repar'], ['bahn'], ['handel']], way: ['wdoka', 'wdokb'] }
+    { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['schutz']] },
+    { id: 'Luft', name: 'Luft', icon: 'recon', col: '#5ab4f0', rows: [['jaeger'], ['agm', 'asm'], ['bomber'], ['erdk', 'tarnb'], ['platz'], ['awacs']] },
+    { id: 'See', name: 'See', icon: 'warship', col: '#4fc3b8', rows: [['zerst'], ['aegis'], ['ujagd', 'seel'], ['schlacht'], ['uboot'], ['torp'], ['ubk', 'ubatom'], ['traeger'], ['deck'], ['werft', 'verb']] },
+    { id: 'Raketen', name: 'Raketen und Abwehr', icon: 'cruise', col: '#ef7d57', rows: [['cruise'], ['srbm'], ['atom'], ['flak'], ['kanone'], ['abm'], ['radar']] },
+    { id: 'Wirtschaft', name: 'Wirtschaft', icon: 'factory', col: '#e6b84a', rows: [['indu'], ['huette'], ['stoff'], ['raff'], ['stadt'], ['repar'], ['bahn'], ['handel']] }
   ];
-  let area = 'Land', sel = '', foe = 0;
+  let area = 'Land', sel = '';
   const clk = function (n) { n = Math.max(0, Math.ceil(n)); return Math.floor(n / 60) + ':' + ('0' + n % 60).slice(-2); };
   const areaOf = function (id) { return AREAS.find(function (a) { return a.id === id; }) || AREAS[0]; };
   // the slots of an area: a column per span of time, more than one where a branch has several steps in it
@@ -37,34 +37,14 @@
     const mk = i + 1, p = G.isModel(l.id) && G.Rework && G.Rework.on && G.Rework.pic ? G.Rework.pic(l.id, mk, h, w) : '';
     return p || svg(l.icon, Math.round(w * 0.56));
   };
-  // ---------- what helps against a realm: its strong side and the steps that answer it ----------
-  const ANSWER = [
-    ['Jäger', function (g, q) { return planes(q, 26); }, G.JAGD ? ['Laam1', 'Ljaeger2', 'Lkanone1'] : ['Lflak1', 'Lkanone1', 'Laegis1']], ['Bomber', function (g, q) { return planes(q, 23); }, G.JAGD ? ['Lflak1', 'Ljaeger2', 'Lkanone1'] : ['Lflak1', 'Lflak2', 'Lkanone1']],
-    ['Tarnbomber', function (g, q) { return planes(q, 24); }, ['Lawacs1', 'Lradar4']], ['Flugabwehr', function (g, q) { return builds(q, G.UT.SAM, 0); }, ['Lagm2', 'Lcruise5', 'Ltarnb1']],
-    ['Flotte', function (g, q) { return ships(q, 0) + ships(q, 1); }, ['Lagm1', 'Luboot3', 'Lschlacht2']], ['U-Boote', function (g, q) { return ships(q, 2); }, ['Lzerst2', 'Lujagd1']],
-    ['Flugzeugträger', function (g, q) { return ships(q, 3); }, ['Ltorp1', 'Luboot3']], ['Gräben', function (g, q) { let n = 0; for (const k in q.gr || {}) n++; return n / 6; }, ['Lartil2', 'Lerdk1', 'Lbomber1']],
-    ['Raketensilos', function (g, q) { return builds(q, G.UT.SILO, 0); }, ['Lflak2', 'Lkanone1', 'Lschutz1']], ['Atomwaffen', function (g, q) { return g.has(q, 'atom') ? 2 : 0; }, ['Labm1', 'Lubatom1', 'Lschutz2']],
-  ];
-  function planes(q, k) { let n = 0; for (const u of q.units) if (u.air) n += u.air[k] | 0; return n / 2; }
-  function builds(q, type, cls) { let n = 0; for (const u of q.units) if (u.type === type && (u.cls || 0) === cls) n += 1; return n; }
-  function ships(q, cls) { let n = 0; for (const u of q.units) if (u.type === G.UT.WARSHIP && (u.cls || 0) === cls) n++; return n; }
-  // [name, how much, ids of steps] of what q has, the strongest first; null: not known (no reconnaissance)
-  function strong(g, q) {
-    if (!g.knows(g.human, q)) return null;
-    return ANSWER.map(function (a) { return [a[0], a[1](g, q), a[2]]; }).filter(function (a) { return a[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4);
-  }
-  function foes(g, h) { const l = g.warsOf(h).filter(function (q) { return q.alive && q.type !== G.PT.BOT; }); if (foe && !l.some(function (q) { return q.id === foe; })) foe = 0; return l; }
-
   // ---------- the page ----------
   function html(g, h, uni) {
     css();
     const A = areaOf(area), at = slots(A), all = at[5], from = G.STUFEN.gold, lab = h.lab || [], q = h.queue || [], rates = g.labRates(h), run = {}, unis = g.labCap(h);
     lab.forEach(function (r, i) { run[r.id] = [r.pts, (rates[i] || 0) * 10]; });
-    const enemy = foes(g, h), qf = enemy.find(function (p) { return p.id === foe; }) || enemy[0], st = qf ? strong(g, qf) : null, help = {};
-    if (st) for (const e of st) for (const id of e[2]) help[id] = e[0];
     let s = '<div id="techCard" class="bmPage" style="--ac:' + A.col + ';--n:' + all + '"><div class="bmTop"><b class="bmH">Forschung</b><div class="bmTabs">';
     for (const a of AREAS) {
-      let n = 0, k = 0, go = 0; for (const r of a.rows.concat([a.way])) for (const id of r) { const l = G.LINE[id]; n += g.lineLv(h, id); k += l.steps.length; for (const t of l.steps) if (run[t.id]) go++; }
+      let n = 0, k = 0, go = 0; for (const r of a.rows) for (const id of r) { const l = G.LINE[id]; n += g.lineLv(h, id); k += l.steps.length; for (const t of l.steps) if (run[t.id]) go++; }
       s += '<button type="button" data-act="bm:a:' + a.id + '" aria-pressed="' + (a === A) + '" style="--ac:' + a.col + '">' + svg(a.icon, 20) + '<span>' + a.name + '</span><small>' + n + '/' + (k - 1) + '</small>' + (go ? '<i class="dot"></i>' : '') + '</button>';
     }
     s += '</div><div class="bmGold">' + svg('gold', 16) + '<b>' + fmt(h.gold) + '</b><small>+' + fmt((h.income || 0) * 60) + '/min</small></div><button type="button" class="tx bmX" data-act="close" aria-label="Forschung schliessen" title="Schliessen (Esc)">' + svg('close', 20) + '</button></div>';
@@ -89,18 +69,12 @@
           if (!i) for (const k of l.n) { if (pos[k]) wires += wire(pos[k], pos[t.id], g.has(h, k) ? (c === 'ok' ? 'ok' : 'can') : '', 1); else if (!g.has(h, k)) out += '<span class="bmNeed">braucht ' + esc(G.TECH_BY[k].name) + '</span>'; }
           nodes += '<button type="button" class="bmN ' + c + (sel === t.id ? ' sel' : '') + (G.isModel(id) ? ' model' : '') + '" data-act="bm:s:' + t.id + '" style="grid-column:' + (x + 1) + ';grid-row:' + (y + 2) + '" title="' + esc(t.name + ': ' + t.what) + '"><span class="bmF">' + face(l, i, h, 46) + '</span><span class="bmT">' + (i ? '' : '<em>' + esc(l.name) + '</em>') + '<b>' + esc(t.name) + '</b>' +
             '<small>' + (out || (c === 'ok' ? 'erforscht' : rr ? 'noch ' + (rr[1] > 0 ? clk((g.techCost(t.id) - rr[0]) / rr[1]) : '–') : c === 'gone' ? 'ausgeschlossen' : fmt(g.techGold(h, t.id)))) + '</small></span>' +
-            (c === 'ok' ? '<i class="bmOk">✓</i>' : '') + (qi >= 0 ? '<i class="bmQ">' + (qi + 1) + '</i>' : '') + (help[t.id] && c !== 'ok' && c !== 'gone' ? '<i class="bmHelp" title="Hilft gegen ' + esc(help[t.id]) + '">hilft</i>' : '') + (rr ? '<u style="width:' + Math.floor(100 * rr[0] / g.techCost(t.id)) + '%"></u>' : '') + '</button>';
+            (c === 'ok' ? '<i class="bmOk">✓</i>' : '') + (qi >= 0 ? '<i class="bmQ">' + (qi + 1) + '</i>' : '') + (rr ? '<u style="width:' + Math.floor(100 * rr[0] / g.techCost(t.id)) + '%"></u>' : '') + '</button>';
         });
       }
     });
     s += '<svg class="bmWires" viewBox="0 0 ' + all * 100 + ' ' + A.rows.length * 100 + '" preserveAspectRatio="none" style="grid-column:1/' + (all + 1) + ';grid-row:2/' + (A.rows.length + 2) + '">' + wires + '</svg>' + nodes;
-    // the two ways: only one of them in a game
-    s += '<div class="bmWay" style="grid-column:1/' + (all + 1) + ';grid-row:' + (A.rows.length + 2) + '"><span class="bmWh"><b>Dein Weg</b><small>nur einer von beiden</small></span>';
-    A.way.forEach(function (id, k) {
-      const l = G.LINE[id], t = l.steps[0], c = stateOf(g, h, t, 0, run), rr = run[t.id];
-      s += (k ? '<span class="bmOr">oder</span>' : '') + '<button type="button" class="bmW ' + c + (sel === t.id ? ' sel' : '') + '" data-act="bm:s:' + t.id + '">' + svg(l.icon, 26) + '<span><b>' + esc(t.name) + '</b><small>' + esc(t.what) + '</small></span><em>' + (c === 'ok' ? '✓' : c === 'gone' ? '–' : c === 'lock' ? 'braucht ' + esc(l.n.map(function (n) { return G.TECH_BY[n].name; }).join(', ')) : fmt(g.techGold(h, t.id))) + '</em>' + (rr ? '<u style="width:' + Math.floor(100 * rr[0] / g.techCost(t.id)) + '%"></u>' : '') + '</button>';
-    });
-    s += '</div></div></div><aside class="bmSide">' + side(g, h, run, unis, uni) + lane(g, h, run, unis) + against(g, h, enemy, qf, st) + '</aside></div></div>';
+    s += '</div></div><aside class="bmSide">' + side(g, h, run, unis, uni) + lane(g, h, run, unis) + '</aside></div></div>';
     return s;
   }
   // a wire from box a to box b (in hundredths of a slot); down: it leaves at the bottom of a and enters b from the left
@@ -130,7 +104,8 @@
     let n = '';
     if (G.isModel(t.line)) n = models(g, h, l, i);
     return '<div class="bmBox bmInfo ' + c + '"><div class="bmPic">' + face(l, i, h, 96) + '</div><em>' + esc(l.name) + (l.steps.length > 1 ? ' · Stufe ' + t.lv + ' von ' + l.steps.length : '') + '</em><b class="bmBig">' + esc(t.name) + '</b><p>' + esc(t.what) + '</p>' + n +
-      (l.vs ? '<div class="bmL"><span>Hilft gegen</span><b>' + esc(l.vs) + '</b></div>' : '') + (l.buy ? '<div class="bmL"><span>Danach kaufen</span><b>' + esc(l.buy) + '</b></div>' : '') +
+      (G.topOf(t.id) && c !== 'ok' ? '<div class="bmL"><span>Letzte Stufe</span><b>viel stärker als alles davor' + (function (o) { return o.length && !paid ? '. Kostet ' + (1 + G.WEGE.twice * o.length) + ' × so viel, weil du ' + o.map(function (k) { return k.name; }).join(' und ') + ' schon ganz ausgebaut hast' : '. Jede weitere Art kostet danach viel mehr'; })(g.kindsDone(h, t.id)) + '</b></div>' : '') +
+      (l.buy ? '<div class="bmL"><span>Danach kaufen</span><b>' + esc(l.buy) + '</b></div>' : '') +
       (c === 'ok' || c === 'gone' ? '' : '<div class="bmL"><span>Kostet</span><b>' + (paid ? 'schon bezahlt' : fmt(cost) + ' Gold') + ', ' + secs + ' min</b></div>' + (t.tier > 2 && !paid ? '<div class="bmL"><span>Preis</span><b>sinkt mit jedem Land, das es hat</b></div>' : '')) +
       (t.needs.length && c === 'lock' ? '<div class="bmL"><span>Braucht</span><b>' + t.needs.map(function (k) { return esc(G.TECH_BY[k].name) + (g.has(h, k) ? ' ✓' : ''); }).join(', ') + '</b></div>' : '') + go + '</div>';
   }
@@ -151,21 +126,11 @@
     for (let k = 0; k <= 4; k++) s += '<button type="button" data-act="fund:' + k + '" aria-pressed="' + (k === f) + '" title="' + (k ? fmt(g.px(L.fundCost[k]) * 600) + ' Gold pro Minute und Uni' : 'ohne Aufpreis') + '">×' + String(L.fundMul[k]).replace('.', ',') + '</button>';
     return s + '</div><small class="bmMut">' + (f ? 'Kostet ' + fmt(g.px(L.fundCost[f]) * 600) + ' pro Minute und Uni.' : 'Schneller forschen kostet laufend Gold.') + '</small>' + btn('unis', 'Unis verwalten', false, 'thin') + '</div>';
   }
-  // the enemy: what he has, and which steps help
-  function against(g, h, list, q, st) {
-    if (!q) return '';
-    let s = '<div class="bmBox"><b class="bmSm">Dein Gegner</b><div class="bmFoes">' + list.slice(0, 4).map(function (p) { return '<button type="button" data-act="bm:f:' + p.id + '" aria-pressed="' + (p === q) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>';
-    if (!st) return s + '<small class="bmMut">Was ' + esc(q.name) + ' hat, siehst du erst mit einem Spion oder Radar.</small></div>';
-    if (!st.length) return s + '<small class="bmMut">Noch keine besonderen Waffen.</small></div>';
-    for (const e of st) s += '<div class="bmVs"><span>' + e[0] + '</span><div>' + e[2].map(function (id) { return G.TECH_BY[id]; }).filter(Boolean).map(function (t) { return '<button type="button" data-act="bm:g:' + t.id + '"' + (g.has(h, t.id) ? ' class="ok"' : '') + '>' + esc(t.name) + '</button>'; }).join('') + '</div></div>';
-    return s + '</div>';
-  }
   function act(what) {
     const a = what.split(':'); let go = false;
     if (a[1] === 'a') { area = a[2]; sel = ''; }
     else if (a[1] === 's') { const t = G.TECH_BY[a[2]]; if (sel === t.id && now() - selAt < 500) go = true; sel = t.id; selAt = now(); }
-    else if (a[1] === 'g') { sel = a[2]; const A = AREAS.find(function (x) { return x.rows.concat([x.way]).some(function (r) { return r.indexOf(G.TECH_BY[sel].line) >= 0; }); }); if (A) area = A.id; }
-    else if (a[1] === 'f') foe = +a[2];
+    else if (a[1] === 'g') { sel = a[2]; const A = AREAS.find(function (x) { return x.rows.some(function (r) { return r.indexOf(G.TECH_BY[sel].line) >= 0; }); }); if (A) area = A.id; }
     G.ui.showTech();
     if (a[1] === 'g') { const e = document.querySelector('.bmN.sel'); if (e) e.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     if (go) { const b = document.querySelector('.bmInfo .bmB.go:not(:disabled)'); if (b) b.click(); }
@@ -189,17 +154,15 @@
       '.bmN.ok{background:color-mix(in srgb,var(--ac) 30%,#15222f);border-color:var(--ac)}.bmN.ok small{color:inherit;opacity:.7}.bmN.can{border-color:var(--accent);background:#2a2c2b}.bmN.can small{color:var(--accent)}.bmN.run{border-color:#58b4ff;background:#17314a}.bmN.lock,.bmN.time{color:#a9bac9}.bmN.lock .bmF,.bmN.time .bmF{opacity:.55}.bmN.gone{opacity:.35}' +
       '.bmN.sel,.bmW.sel{outline:2.5px solid #fff;outline-offset:1px}.bmOk{position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--ac);color:#0b1520;font:700 12px/18px var(--display);text-align:center}.bmQ{position:absolute;right:-6px;top:-6px;width:20px;height:20px;border-radius:50%;background:#58b4ff;color:#06203a;font:700 13px/20px var(--display);text-align:center}' +
       '.bmHelp{position:absolute;left:-4px;top:-8px;padding:0 6px;border-radius:7px;background:#ff7a5c;color:#2b0c04;font:700 11.5px/16px var(--display)}.bmN u,.bmW u{position:absolute;left:0;bottom:0;height:4px;border-radius:0 0 0 8px;background:#58b4ff}' +
-      '.bmWay{display:flex;align-items:stretch;gap:10px;margin-top:10px;padding:10px;border-top:1px solid var(--line)}.bmWh{display:grid;align-content:center;width:120px;flex:none}.bmWh b{font-size:17px}.bmWh small{color:var(--muted)}.bmOr{align-self:center;color:var(--muted);font-size:15px}' +
       '.bmW{position:relative;flex:1;display:flex;align-items:center;gap:12px;padding:9px 14px;border:1.5px solid rgba(190,215,240,.2);border-radius:12px;background:#182635;color:var(--ink);text-align:left;cursor:pointer}.bmW svg{fill:var(--ac);flex:none}.bmW span{flex:1;display:grid}.bmW b{font:700 17px var(--display)}.bmW small{font:500 13.5px/1.2 var(--body);color:var(--muted)}.bmW em{font:600 14px var(--display);color:var(--accent);max-width:120px;text-align:right}.bmW.can{border-color:var(--accent)}.bmW.ok{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 30%,#15222f)}.bmW.gone{opacity:.35}.bmW.lock em{color:#ffb08a}' +
       '.bmSide{overflow-y:auto;padding:12px 14px 90px;border-left:1px solid var(--line);background:rgba(0,0,0,.2);display:grid;align-content:start;gap:12px}.bmBox{padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.035);display:grid;gap:7px}.bmBox p{margin:0;font:500 15px/1.35 var(--body)}.bmBox>em{font:600 13px var(--display);color:var(--ac)}' +
       '.bmPic{display:grid;place-items:center;height:112px;border-radius:9px;background:radial-gradient(circle,#6f93ad,#2c4457)}.bmPic svg{fill:#eaf1f7}.bmBig{font:700 23px/1.05 var(--display)}.bmSm{font:700 16px var(--display)}.bmL{display:grid;grid-template-columns:98px 1fr;gap:8px;font:500 14px/1.25 var(--body)}.bmL span{color:var(--muted)}.bmL b{font-weight:600}' +
       '.bmB{min-height:42px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.06);color:var(--ink);font:700 16px var(--display);cursor:pointer}.bmB.go{background:var(--accent);color:#1b1405;border:0}.bmB:disabled{opacity:.45;cursor:default}.bmB.thin{min-height:32px;font-size:14px;font-weight:600}.bmDone{color:var(--ac);font-weight:700!important}.bmNo{color:#ffb08a}.bmMut,.bmBox small{color:var(--muted);font-size:13px;line-height:1.3}' +
       '.bmHow{margin:0;padding-left:20px;font:500 14.5px/1.35 var(--body)}.bmRun{display:grid;grid-template-columns:1fr auto;gap:3px;border:0;background:none;color:inherit;text-align:left;padding:0;cursor:pointer;font:600 14.5px var(--display)}.bmRun u{grid-column:1/3;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;text-decoration:none}.bmRun u i{display:block;height:100%;background:#58b4ff}.bmIdle{padding:5px 9px;border:1px dashed var(--accent);border-radius:8px;color:var(--accent);font:600 14px var(--display)}' +
       '.bmQu,.bmFoes{display:flex;flex-wrap:wrap;gap:4px}.bmQu button,.bmFoes button,.bmVs button,.bmFund button{padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--ink);font:600 13px var(--display);cursor:pointer}.bmQu i{font-style:normal;color:var(--muted)}.bmFoes button[aria-pressed=true],.bmFund button[aria-pressed=true]{border-color:var(--accent);background:rgba(244,183,64,.18)}.bmFund{display:flex;gap:4px;align-items:center}.bmFund button{flex:1;padding:6px 0}' +
-      '.bmVs{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:start;font:600 14px var(--display)}.bmVs>div{display:flex;flex-wrap:wrap;gap:4px}.bmVs button{border-color:#ff7a5c88}.bmVs button.ok{border-color:#63d391;color:#63d391}' +
       '@media(max-width:1180px){.bmBody{grid-template-columns:minmax(0,1fr) 270px}.bmTabs button{padding:0 10px;font-size:15px}.bmH{display:none}}' +
       '@media(max-width:760px){.bmTop{height:52px;padding:0 50px 0 4px;gap:4px}#techCard .bmX{top:6px;right:4px}.bmTabs button span{display:none}.bmTabs button[aria-pressed=true] span{display:inline;max-width:86px;overflow:hidden;text-overflow:ellipsis}.bmTabs small{display:none}.bmGold small{display:none}.bmBody{display:flex;flex-direction:column}.bmTree{flex:1;min-height:0;padding:6px}.bmGrid{grid-template-columns:repeat(var(--n),172px)}.bmSide{flex:none;max-height:42%;padding:8px 10px 12px;border-left:0;border-top:1px solid var(--line)}.bmPic{display:none}.bmWay{flex-direction:column;width:min(94vw,520px);position:sticky;left:0}.bmWh{width:auto}.bmOr{align-self:center}}';
     document.head.appendChild(e);
   }
-  G.Baum = { html: html, act: act, strong: strong, show: function (id) { act('bm:g:' + id); }, areas: AREAS };
+  G.Baum = { html: html, act: act, show: function (id) { act('bm:g:' + id); }, areas: AREAS };
 })(globalThis.G = globalThis.G || {});

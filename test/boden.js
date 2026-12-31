@@ -3,11 +3,11 @@
 // a ship sails home to change its outfit.
 //   node test/boden.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, S = G.NEUES.find((x) => x.n === 303); let bad = 0;
 const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 function make(o) {
-  const L = Object.assign({ n: 9001, lang: true, rework: true, eco: true, title: '', text: '', map: Object.assign({}, S.map, { w: 360, h: 200 }), allow: S.allow.concat(UT.CLUSTER), quest: S.quest, cam: [150, 80, 4], events: [],
+  const L = Object.assign({ n: 9001, lang: true, rework: true, eco: true, title: '', text: '', map: Object.assign({}, S.map, { w: 360, h: 200 }), allow: S.allow.concat(UT.SRBM), quest: S.quest, cam: [150, 80, 4], events: [],
     me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 1, gold: 5e9, build: [[UT.CITY, 80, 80, 10], [UT.CITY, 60, 40, 10], [UT.FACTORY, 40, 100, 8]] },
     foes: [{ name: 'Feind', x: 220, y: 80, box: [149, 0, 300, 180], troops: 1, gold: 5e9, build: [[UT.CITY, 200, 80, 4], [UT.CITY, 250, 40, 10], [UT.FACTORY, 250, 110, 8]] }] }, o || {});
   const old = G.levelDef; G.levelDef = (n) => (n === 9001 ? L : old(n));
@@ -18,17 +18,16 @@ function make(o) {
 }
 const field = (g, p, x, y, n) => { const f = g.levelPlace(p, UT.SILO, x, y, 5); f.cls = 1; g.hangar(f)[UT.FIGHTER] = n; return f; };
 const mid = (g, at) => { let x = 0, y = 0, n = 0; for (const t of at.front) { x += t % g.W; y += (t / g.W) | 0; n++; } return [Math.round(x / n), Math.round(y / n)]; };
-{ // cluster bombs: a wedge suffers most, buildings stay
+{ // the front missile (src/04n_bomben.js): a wedge suffers most, buildings stay
   const hit = (slim) => {
-    const { g, me, foe } = make(), f = field(g, me, 110, 50, 6); me.troops = 1e6; foe.troops = 1e6;
+    const { g, me, foe } = make(), f = g.levelPlace(me, UT.SILO, 110, 50, 6); f.ready = [0, 0]; g.techDone(me, 'Lsrbm1'); me.troops = 1e6; foe.troops = 1e6;
     const at = slim ? g.attack(foe, me.id, 400000, -1, 80 * g.W + 90, 2, 80 * g.W + 151) : g.attack(foe, me.id, 400000); for (let i = 0; i < 30; i++) g.tick();
-    const m = mid(g, at), a0 = at.troops, lv = me.cityLv, u = g.exec(me.id, { k: 'build', u: UT.CLUSTER, t: m[1] * g.W + m[0] }); let n = 0, said = ''; const say0 = g.say; g.say = function (t) { if (/^Streu/.test(t)) said = t; return say0.apply(g, arguments); };
+    const m = mid(g, at), a0 = at.troops, lv = me.cityLv, u = g.exec(me.id, { k: 'build', u: UT.SRBM, t: m[1] * g.W + m[0] }); let n = 0, said = ''; const say0 = g.say; g.say = function (t) { if (/^Frontr/.test(t)) said = t; return say0.apply(g, arguments); };
     while (n++ < 400 && !said) g.tick();
     return { u, said, k: 1 - at.troops / a0, lv: lv - me.cityLv, back: f, g };
   };
-  const w = hit(true), b = hit(false); ok(/Truppen getroffen/.test(w.said), 'Streubomben: ' + w.said); ok(w.k > 0.1, 'ein Keil verliert ' + Math.round(100 * w.k) + ' %'); ok(b.k > 0.03 && b.k < w.k, 'ein Angriff auf der ganzen Front ' + Math.round(100 * b.k) + ' %'); ok(!w.lv, 'Gebäude bleiben stehen');
-  for (let i = 0; i < 400; i++) w.g.tick(); ok(w.back.air[UT.FIGHTER] === 6 && !w.back.airOut, 'die Jäger sind wieder da');
-  const { g, me } = make(); field(g, me, 20, 80, 2); ok(/Zu weit|Keine|Kein/.test(g.buildCheck(me, UT.CLUSTER, 80 * g.W + 290).why), 'weit weg geht es nicht: ' + g.buildCheck(me, UT.CLUSTER, 80 * g.W + 290).why);
+  const w = hit(true), b = hit(false); ok(/Truppen getroffen/.test(w.said), w.said + w.u); ok(w.k > 0.1, 'ein Keil verliert ' + Math.round(100 * w.k) + ' %'); ok(b.k > 0.03 && b.k < w.k, 'ein Angriff auf der ganzen Front ' + Math.round(100 * b.k) + ' %'); ok(!w.lv, 'Gebäude bleiben stehen');
+  const { g, me } = make(); g.techDone(me, 'Lsrbm1'); g.levelPlace(me, UT.SILO, 20, 80, 1).ready = [0]; g.weaponReach = () => 60; { const w1 = g.buildCheck(me, UT.SRBM, 80 * g.W + 290).why; ok(/weit|Reichweite/.test(w1), 'weit weg geht es nicht: ' + w1); }
 }
 { // supply (src/04l_angriff.js)
   const run = (cut) => { const { g, me, foe } = make(); g.levelPlace(foe, UT.CITY, 168, 80, 8); const at = g.attack(foe, me.id, 500000); for (let i = 0; i < 60; i++) g.tick(); const dep = at.dep, own = g.owner[dep] === foe.id; if (cut) g.detonate({ type: UT.CRUISE, dx: dep % g.W, dy: (dep / g.W) | 0, owner: me }); const t0 = me.tiles; for (let i = 0; i < 300; i++) g.tick(); return { dep, own, lost: t0 - me.tiles, left: at.troops }; };

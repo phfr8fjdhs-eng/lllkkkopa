@@ -1,6 +1,6 @@
 // «Rework», plan 8 step 4 on the screen (src/04h_handel.js, doku/welt.md, «Handel, Druck und Preis des Krieges»): the page
 // «Handel» (what do I have and need, whom do I ask, what runs; «Länder»: send and press), the page «Chips» (everything
-// about chips and nowhere else), the box «Zu Hause» on the page «Krieg» and the hole in a bombed track. Reads the game, never changes it.
+// about chips and nowhere else) and the box «Zu Hause» on the page «Krieg». Reads the game, never changes it.
 (function (G) {
   'use strict';
   const D = G.Handel = {}, UT = G.UT, PT = G.PT, STOCK = ['oel', 'stahl'], TAU = Math.PI * 2;
@@ -55,6 +55,7 @@
     let s = '';
     if (h.dealAsk) for (const e of h.dealAsk) {
       const q = g.players[e.p]; if (!q || !q.alive || (e.good === 'elek') !== chips) continue;
+      if (e.pac) { s += '<div class="wbox"><div class="whd">' + G.ui.svg('port', 18) + esc(q.name) + ' will bei dir einen Stützpunkt pachten</div><small class="notes">Zahlt dir ' + fmt(e.rent) + ' pro Minute und darf dort bauen. Das Land und die Truppen bleiben deine.</small><div class="wbtns">' + btn('yes:' + e.id, 'Annehmen', false, '', 'go') + btn('no:' + e.id, 'Ablehnen') + '</div></div>'; continue; }
       s += '<div class="wbox"><div class="whd">' + pic(e.good, 18) + esc(q.name) + (e.want ? ' verlangt ' + G.goodName(e.good) + (e.free ? ', umsonst' : ' von dir') : e.sell ? ' will dir ' + G.goodName(e.good) + ' verkaufen' : chips ? ' will deine Chips kaufen' : ' will dein ' + G.goodName(e.good) + ' kaufen') + '</div>' + (e.want ? '<small class="notes">Sagst du ja, ist der Krieg vorbei.</small>' : e.more ? '<small class="notes">' + (e.sell ? 'Ein Fünftel billiger als der Weltmarkt.' : 'Bietet ein Viertel mehr als den Weltpreis.') + '</small>' : '') +
         '<div class="wbtns">' + btn('yes:' + e.id, 'Annehmen', false, '', 'go') + btn('no:' + e.id, 'Ablehnen') + '</div></div>';
     }
@@ -98,11 +99,30 @@
     return '<div class="hdR"><div class="t">' + pic(k, 18) + G.GOOD[k].name + '<em class="' + (no ? 'no' : yes ? 'yes' : '') + '">' + (no ? 'fehlt dir' : yes ? 'hast du übrig' : 'reicht') + '</em></div><div class="v">' + N(k, have) + '<small class="' + (net < 0 ? 'neg' : 'pos') + '">' + (net < 0 ? '−' : '+') + N(k, Math.abs(net)) + '/min</small></div><div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div><div class="p">Weltpreis <b class="' + (P > 1.1 ? 'neg' : P < 0.9 ? 'pos' : '') + '">' + Math.round(100 * P) + ' %</b> · Platz für ' + N(k, cap) + '</div>' + (now ? '<div class="wbtns">' +
       btn('mkt:' + k + ':0.1', 'Kaufen <small>' + fmt(rich ? 0 : c) + '</small>', cap - have < cap * 0.01 || (!rich && h.gold < c * 0.2), 'Sofort vom Weltmarkt: ein Zehntel des Lagers') + btn('mkt:' + k + ':-0.5', 'Verkaufen <small>+' + fmt(v) + '</small>', have < cap * 0.01, 'Sofort auf dem Weltmarkt') + '</div>' : '') + '</div>';
   }
+  // the world: what moves the prices, and the wars over oil one can take part in with gold (src/04q_oel.js)
+  function world(g, h) {
+    const e = g.mkE, l = g.oilWars().filter(function (w) { return w[0] !== h && w[1] !== h; }).slice(0, 4), T = g.ticks; let s = '';
+    if (e) s += '<div class="kwTip"><b>Weltmarkt:</b> ' + esc(e.text) + ', noch ' + Math.max(1, Math.round((e.until - T) / 600)) + ' min.</div>';
+    if (!l.length) return s;
+    s += '<h3>Kriege um Öl</h3><p class="notes">Hilf einer Seite mit Gold. Ist es genug, liefert sie dir ihr Öl zum halben Preis.</p>';
+    for (const w of l) {
+      const x = (g.pxw || []).find(function (o) { return (o.a === w[0].id && o.b === w[1].id) || (o.a === w[1].id && o.b === w[0].id); });
+      s += '<div class="hdQ"><i style="background:' + w[0].css + '"></i><span><b class="hdN">' + esc(w[0].name) + ' gegen ' + esc(w[1].name) + '</b><small>' + (x ? esc(g.players[x.x].name) + ' hilft ' + esc(g.players[x.a].name) + ', ' + esc(g.players[x.y].name) + ' hilft ' + esc(g.players[x.b].name) : 'Noch mischt sich niemand ein') + '</small></span>' +
+        w.filter(function (q) { return g.oilSites(q) > 0; }).map(function (q) { return D.help(g, h, q, btn); }).join('').replace(/^(.*)$/, '<span class="wbtns">$1</span>') + '</div>';
+    }
+    return s;
+  }
+  // help for q, which has oil and is at war: the button that pays what is missing
+  D.help = function (g, h, q, b) {
+    const no = g.sendWhy(h, q) || g.dealHard(h, q, 'oel', false), miss = Math.max(1, Math.ceil(g.helpNeed(q) * 1.02 - (q.helpG && q.helpG[h.id] || 0))), r = Math.min(1, miss / Math.max(1, h.gold));
+    return b('send:' + q.id + ':gold:' + r.toFixed(5), 'Hilf ' + esc(q.name) + ' <small>' + (no ? esc(no) : fmt(miss)) + '</small>', !!no || h.gold < miss, no);
+  };
   D.page = function (g, h) {
     css();
     let s = '<div class="hdTabs two">' + [['deal', 'Handeln'], ['land', 'Länder: schicken, Druck machen']].map(function (t) { return '<button type="button" data-act="we:view:' + t[0] + '" aria-pressed="' + (view === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' + inbox(g, h, false);
     if (h.sanK > 0.02) s += '<div class="kwTip">Sanktionen: ' + Math.round(100 * h.sanK) + ' % der Weltwirtschaft handeln nicht mit dir. Du kaufst ' + Math.round(100 * G.HANDEL.sank.buy * h.sanK) + ' % teurer ein. Frieden, Geschenke und Verbündete helfen.</div>';
     if (view === 'land') return s + land(g, h);
+    s += world(g, h);
     s += '<h3>Deine Rohstoffe</h3><div class="hdRes">' + STOCK.map(function (k) { return stock(g, h, k, true); }).join('') +
       '<div class="hdR"><div class="t">' + G.ui.svg('gold', 18) + 'Gold</div><div class="v">' + fmt(h.gold) + '<small class="pos">+' + fmt((h.income || 0) * 60) + '/min</small></div><div class="p">Damit zahlst du alles. Handel übers Meer bringt am meisten: ' + (h.cnt[UT.PORT] ? h.cnt[UT.PORT] + ' Hafenstufen' : 'dir fehlt ein Hafen') + '.</div></div></div>';
     s += running(g, h, false) + '<h3>Neue Anfrage</h3><div class="hdAsk">' + [[0, 'Kaufen'], [1, 'Verkaufen']].map(function (e) { return btn('sellm:' + e[0], e[1]).replace('<button', '<button aria-pressed="' + (sell === !!e[0]) + '"'); }).join('') + '<span style="width:10px"></span>' +
@@ -158,9 +178,8 @@
     const part = function (k, have) { return [10, 25, 50].map(function (n) { return btn('send:' + q.id + ':' + k + ':' + n / 100, n + ' % <small>' + fmt(have * n / 100) + '</small>', !!no || have < 10); }).join(''); };
     s += line('gold', 'Gold', 'Du hast ' + fmt(h.gold), part('gold', h.gold));
     for (const k of STOCK) s += line(k, G.GOOD[k].name, 'In deinem Lager ' + fmt(st[k] || 0) + ', bei ihm ' + fmt(q.st ? q.st[k] : 0), part(k, st[k] || 0));
-    const n = Math.floor(h.tank || 0), c = Math.floor(h.cas || 0);
+    const n = Math.floor(h.tank || 0);
     if (G.WELT.tanks || n) s += line('panzer', 'Panzer', 'Du hast ' + n, [1, 5].map(function (i) { return btn('send:' + q.id + ':tank:' + i, i + '', !!no || n < i); }).join(''));
-    if (c) s += line('panzer', 'A-10', 'Du hast ' + c, [1, 5].map(function (i) { return btn('send:' + q.id + ':cas:' + i, i + '', !!no || c < i); }).join(''));
     return s + '<p class="notes">Geschenke machen Freunde: wer dich mag, handelt mit dir und sagt eher ja zu einer Allianz. Seine Feinde merken es sich. Jäger und Bomber verschickst du im Fenster «Armee» mit «Verlegen».</p>';
   }
   function press(g, h, q) {
@@ -222,20 +241,6 @@
   };
 
   // ---------- on the map ----------
-  // a bombed track: a crater over the rails, sleepers thrown about; mended tracks look as before
-  D.ground = function (ctx, g, z, ox, oy, v) {
-    if (!g.eco || z < 2) return;
-    for (const e of g.rails) {
-      if (!(e.cutUntil > g.ticks) || !(e.hit >= 0)) continue;
-      const x = (e.hit % g.W + 0.5) * z + ox, y = ((e.hit / g.W | 0) + 0.5) * z + oy; if (x < -40 || y < -40 || x > v.cw + 40 || y > v.ch + 40) continue;
-      const r = Math.max(5, z * 1.5), rnd = function (i) { const k = Math.sin(e.hit * 12.9 + i * 78.2) * 43758.5; return k - Math.floor(k); };
-      ctx.save(); ctx.translate(x, y);
-      for (const c of [[1.25, 'rgba(70,52,36,.55)'], [0.95, '#5d4632'], [0.62, '#2e231a']]) { ctx.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU, q = r * c[0] * (0.82 + 0.3 * rnd(i % 14)); ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } ctx.fillStyle = c[1]; ctx.fill(); }
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) { const a = rnd(i + 20) * TAU, d = r * (0.7 + 0.7 * rnd(i + 30)), b = rnd(i + 40) * TAU, l = r * 0.26; ctx.lineWidth = Math.max(1.5, r * 0.13); ctx.strokeStyle = i % 3 ? '#7d5b3c' : '#b9bec4'; ctx.beginPath(); ctx.moveTo(Math.cos(a) * d - Math.cos(b) * l, Math.sin(a) * d - Math.sin(b) * l); ctx.lineTo(Math.cos(a) * d + Math.cos(b) * l, Math.sin(a) * d + Math.sin(b) * l); ctx.stroke(); }
-      ctx.restore();
-    }
-  };
   // the best places for chips, for a minute after the button on the page «Chips»: a ring between steel and gold
   D.above = function (ctx, g, z, ox, oy, v) {
     if (!g.eco || !(D.spotsT > performance.now())) return; const R = Math.max(18, G.STUFEN.near * 0.8 * g.S * z);

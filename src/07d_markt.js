@@ -45,7 +45,7 @@
         '<b>' + short(p) + '</b>' + ARROW[dir] + '</button>';
     }
     s += '<button type="button" class="mkQ" data-mkq="1" aria-label="So geht der Markt"><b>?</b></button>';
-    if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
+    G.ui.put(el, s);
   }
   // The curve of one good: the last two minutes, the base price dashed, and why it moves.
   function curve(g) {
@@ -69,7 +69,7 @@
       '<p class="mkWhy">' + ARROW[dir] + ui().esc(why) + '</p>' +
       '<p class="mkNum">Angebot ' + mk.sup[open] + '/s · Nachfrage ' + mk.dem[open] + '/s' +
       (d.make ? ' · hergestellt aus ' + d.make.map(function (e) { return e[1] + ' ' + GOODS[e[0]].name; }).join(' + ') : '') + '</p>';
-    if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
+    G.ui.put(el, s);
     el.hidden = false;
   }
 
@@ -112,7 +112,7 @@
     s += '<div class="ldSec">Fabriken hier <small>stellen ' + w.name + ' her</small></div><div class="ldRow">' + icon(w.id, 22) + '<b>' + w.name +
       '<small' + (still ? ' class="bad"' : mine ? ' class="good"' : '') + '>braucht ' + w.make.map(function (e) { return e[1] + ' ' + GOODS[e[0]].name; }).join(' + ') +
       (mine ? ' · deine: ' + mine + (still ? ', ' + still + ' stehen still' : '') : '') + '</small></b><em>' + fmt(g.mk.price[k.mkWare]) + '</em></div>';
-    if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
+    G.ui.put(el, s);
     el.hidden = false;
   }
 

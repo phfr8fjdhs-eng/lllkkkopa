@@ -203,12 +203,12 @@
     return q.length < M ? d * G.LANG.isleStruct : d;
   };
   Game.prototype.structNear = function (t, d) {
-    const W = this.W, x = t % W, y = (t / W) | 0, d2 = d * d;
+    const W = this.W, x = t % W, y = (t / W) | 0, d2 = d * d; let best = null, bd = d2;
     for (const u of this.structAt.values()) {
-      const dx = u.x - x, dy = u.y - y;
-      if (dx * dx + dy * dy < d2) return u;
+      const dx = u.x - x, dy = u.y - y, q = dx * dx + dy * dy;
+      if (q < bd) { if (!this.eco) return u; bd = q; best = u; }   // («Rework»: the nearest, not the first one found)
     }
-    return null;
+    return best;
   };
   // Switch `bahn`: factories are hubs and stand well apart (G.BAHN.factoryGap times the usual room).
   Game.prototype.factoryNear = function (t) {
@@ -285,15 +285,16 @@
   // reach (type), and the one the player picked (pick, a unit id) if it can.
   Game.prototype.readySilo = function (p, tile, type, pick) {
     const W = this.W, tx = tile % W, ty = (tile / W) | 0, T = this.ticks;
-    const reach = this.lang && type !== undefined ? this.weaponReach(type, p) : Infinity, r2 = reach * reach;
+    const reach = this.lang && type !== undefined ? this.weaponReach(type, p) : Infinity; let r2 = reach * reach;
     let best = null, bd = Infinity, any = false, far = false;
     for (const u of p.units) {
       if (u.type === UT.WARSHIP ? !(this.lang && u.cls === 2 && u.ready && this.subCan(p, type, u)) : (u.type !== UT.SILO || !u.built || u.cls)) continue;   // an airfield (class 1) is no silo; «Langes Spiel»: a missile submarine is one
       any = true;
-      let free = !u.arm;
+      let free = !u.arm || this.eco;   // («Rework»: every tube arms its own weapon)
       if (free) { free = false; for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= T) free = true; }
       if (!free) continue;
       const d = (u.x - tx) * (u.x - tx) + (u.y - ty) * (u.y - ty);
+      if (this.eco && reach < Infinity) { r2 = this.siloReach(u, type, p); r2 *= r2; }
       if (d > r2) { far = true; continue; }
       if (pick && u.id === pick) { best = u; bd = -1; continue; }
       if (d < bd) { bd = d; best = u; }
@@ -332,7 +333,7 @@
       if (!res.why) res.ok = p.gold >= res.cost || !!(res.why = 'Zu wenig Gold');
       return res;
     } else if (type === UT.WARSHIP) {
-      const need = this.eco && cls === 5 ? 'auf2' : this.eco && cls === 4 ? 'Laegis1' : G.SHIP_TECH[cls];
+      const need = this.eco && cls === 5 ? 'auf1' : this.eco && cls === 4 ? 'Laegis1' : G.SHIP_TECH[cls];
       if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, need)))) { res.why = this.lang ? 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[G.SHIP_TECH[cls]].name) : 'Nicht möglich'; return res; }
       const w = map.land[tile] ? this.waterNear(tile, 8) : (map.wsize[map.wcomp[tile]] >= 150 ? tile : -1);
       let best = null, bd = Infinity, any = false;
@@ -416,7 +417,7 @@
   // What the next level of u costs (i more levels already planned). «Langes Spiel»: a radar level
   // has its own price (G.LANG.radarUp), not the flak's ladder, which grows with every flak level.
   Game.prototype.upCost = function (p, u, i) {
-    if (this.eco) return this.ecoCost(p, u.type, u.cls, i);
+    if (this.eco) return this.ecoCost(p, u.type, u.cls, i || 0);
     if (this.lang && u.type === UT.SAM && u.cls === 2) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round(G.LANG.radarUp * (this.has(p, 'radB') ? 0.6 : 1));
     if (this.lang && u.type === UT.SILO && u.cls === 1) return this.fieldPrice(p, i);
     const own = this.lang && u.type === UT.SILO ? this.classLv(p, UT.SILO, 1) : this.lang && u.type === UT.SAM ? this.classLv(p, UT.SAM, 2) : 0;
@@ -763,6 +764,7 @@
     const sp = this.hafen ? G.HAFEN.ships[u.kind || 0].speed : 1;      // larger merchants are slower
     if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceTrade * sp); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     if (u.wait || (u.captured && (!d.active || d.owner !== p))) return;   // its new course is still being worked out
+    if (u.load) { this.dealLand(u, d); return; }   // the oil or steel of a contract (src/04h_handel.js)
     const q = d.owner, h = this.human;
     if (this.eco) this.earn(p, 'sea', u.gold); else p.gold += u.gold;
     this.tradePaid = (this.tradePaid || 0) + u.gold;
@@ -936,6 +938,8 @@
       else u.path = null;   // sailed past the join before the route was ready: ask again from here
     }, urgent, u.type === UT.WARSHIP, u.type === UT.WARSHIP);
   };
+  // how far its guns reach («Rework»: src/04o_flotte.js)
+  Game.prototype.gunR = function (u) { return G.SHIP_CLASS[u.cls || 0].range * this.S * this.reach * (this.lang && u.cls === 1 && this.has(u.owner, 'bs3') ? 1.3 : 1); };
   Game.prototype.tickWarship = function (u) {
     const T = this.ticks, R = this.R, p = u.owner, W = this.W, map = this.map;
     // Repairs, as in OpenFront: a damaged ship mends slowly while a home port is within reach,
@@ -1005,7 +1009,7 @@
     // only counts while it is inside the patrol area, so the ship is not lured away from its post.
     if ((T + u.id) % 5 === 0 && C.range) {
       let best = null, bs = Infinity, home;
-      const rr = C.range * this.S * this.reach * (this.lang && u.cls === 1 ? this.eco ? this.mkMul(u, 'reach') : this.has(p, 'bs3') ? 1.3 : 1 : 1), r2 = rr * rr, p2 = R.warPatrol * R.warPatrol, pcx = u.patrol % W, pcy = (u.patrol / W) | 0;
+      const rr = this.gunR(u), r2 = rr * rr, p2 = R.warPatrol * R.warPatrol, pcx = u.patrol % W, pcy = (u.patrol / W) | 0;
       // only the ships near this one (a grid of the sea, see seaNear), in the order of
       // this.units as before, so every device still picks the same target
       for (const v of this.seaNear(u.x, u.y, rr)) {
@@ -1014,7 +1018,9 @@
         if (v.safeUntil > T || v.docked) continue;   // just changed hands, or under repair at the quay
         if (!this.hostile(v.owner, p)) continue;   // «Langes Spiel»: only at war (src/04c_lang.js)
         if (ty === UT.WARSHIP && v.cls === 2 && !this.subSeen(v, p)) continue;   // «Langes Spiel»: a submarine nobody has found
-        if (C.sub && ty !== UT.TRADE && !(this.eco ? this.can(u, 'ubsonar') : this.has(p, 'ubsonar'))) continue;   // a submarine takes only merchants until U-Boot-Sonar (28.11.2026)
+        if (this.eco) { if (ty !== UT.WARSHIP && ty !== UT.TRANSPORT && ty !== UT.TRADE || !this.wants(u, v, () => home === undefined ? home = this.portNear(p, u.tile) : home) || (ty === UT.TRADE && (v.x - pcx) * (v.x - pcx) + (v.y - pcy) * (v.y - pcy) > p2)) continue; }   // src/04o_flotte.js
+        else {
+        if (C.sub && ty !== UT.TRADE && !this.has(p, 'ubsonar')) continue;   // a submarine takes only merchants until U-Boot-Sonar (28.11.2026)
         if (C.sub && ty === UT.TRANSPORT) continue;
         if (ty === UT.TRANSPORT) { const q = v.tid ? this.players[v.tid] : null; if (!q || (q !== p && !this.friendly(p, q))) continue; }
         if (ty === UT.TRADE) {
@@ -1024,6 +1030,7 @@
           if (home === undefined) home = this.portNear(p, u.tile);   // a submarine takes them too, into its own port
           if (!home) continue;
           if ((v.x - pcx) * (v.x - pcx) + (v.y - pcy) * (v.y - pcy) > p2) continue;
+        }
         }
         const dx = v.x - u.x, dy = v.y - u.y, d2 = dx * dx + dy * dy;
         if (d2 > r2) continue;
@@ -1234,9 +1241,10 @@
     }
     return hit;
   };
-  Game.prototype.launch = function (p, type, silo, tile) {
+  Game.prototype.siloLoad = function () { return G.SILO_RELOAD; };   // ticks a tube takes to load («Rework»: by the silo's level)
+  Game.prototype.launch = function (p, type, silo, tile, armed) {   // armed: its tube was taken when it was armed
     const T = this.ticks, W = this.W;
-    for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + G.SILO_RELOAD; break; }
+    if (!armed) for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + this.siloLoad(silo); break; }
     if (this.lang) { silo.firedAt = T; if (silo.type === UT.WARSHIP && !this.eco) silo.shown = T + G.LANG.subShow; }   // «Langes Spiel»: a silo or submarine that fires gives itself away
     const u = this.newUnit(type, p, silo.tile);
     u.dst = tile; u.sx = u.x; u.sy = u.y; u.dx = tile % W; u.dy = (tile / W) | 0;
@@ -1468,7 +1476,7 @@
     return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p, u.owner, null, u) : 0;
   };
   // its circles, the widest first, each with what it stops: [{ r, types }]; empty: it can not stop anything yet
-  const SAM_VS2 = [UT.CRUISE, UT.BOMBER, UT.FIGHTER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
+  const SAM_VS2 = [UT.CRUISE, UT.BOMBER, UT.FIGHTER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON, UT.CAS];
   const SAM_VS = [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
   Game.prototype.samZones = function (u, p) {
     const out = [];
@@ -1511,7 +1519,7 @@
     const n = u.target;
     // Target gone, or the launcher that fired it was destroyed: the interceptor is spent.
     if (!n.active || (u.src && !u.src.active)) {
-      if (n.active) n.sam = false;
+      if (n.active && !this.eco) n.sam = false;
       this.removeUnit(u);
       return;
     }
@@ -1523,7 +1531,7 @@
     // Contact. An interceptor that reaches its target always kills it, as in OpenFront. («Langes
     // Spiel»: a stealth bomber takes more than one.)
     this.removeUnit(u);
-    if (this.eco && u.src && this.rng.next() >= this.hitOdds(u.src, n.type, n.owner, n)) { n.sam = false; n.slip = this.ticks + G.LUFT.slip; this.fx.push({ k: 'pop', x: n.x, y: n.y, t: UT.SAMM, miss: 1, air: 0 }); return; }   // missed (src/04m_luft.js)
+    if (this.eco && u.src && !u.hit) { n.sam = false; this.fx.push({ k: 'pop', x: n.x, y: n.y, t: UT.SAMM, miss: 1, air: 0 }); return; }   // missed (src/04m_luft.js)
     if (n.hp > 1) { n.hp--; n.sam = false; return; }
     if (!this.eco && n.low && n.low < 2 && this.rng.next() < 0.5) { n.low = 2; n.sam = false; return; }   // «Rework»: a missile that hugs the ground slips past once
     this.removeUnit(n);
@@ -1569,7 +1577,7 @@
     else if (ty === UT.WARSHIP) this.tickWarship(u);
     else if (ty === UT.SHELL) this.tickShell(u);
     else if (ty === UT.SAMM) this.tickSamMissile(u);
-    else if (ty >= UT.BOMBER && ty <= UT.FIGHTER) this.tickPlane(u);
+    else if (G.isPlane(ty)) this.tickPlane(u);
     else if (ty === UT.MINE) this.tickMine(u);
     else if (ty === UT.CARGO) this.tickCargo(u);
     else this.tickNuke(u);

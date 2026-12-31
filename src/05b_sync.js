@@ -328,7 +328,8 @@
     if (pl.length) msg.players = pl;
     // units, attacks, rails
     const ud = [];
-    for (const u of T.units) { if (!all && u.type <= LAST && u.owner !== me && (turn + u.id) % CALM && this.prev.has(u)) continue; const c = this.diff(u, SKIP_UNIT); if (c) ud.push(u.id, c); }
+    for (const u of T.units) { if (!all && u.type <= LAST && u.owner !== me && (turn + u.id) % CALM && this.prev.has(u) && !(g.ticks - u.hitT < 10)) continue;   // (just hit: together with its blast)
+      const c = this.diff(u, SKIP_UNIT); if (c) ud.push(u.id, c); }
     if (ud.length) msg.units = ud;
     const ad = [];
     for (const a of T.attacks) {   // all of them on or by the person at this device, with their front

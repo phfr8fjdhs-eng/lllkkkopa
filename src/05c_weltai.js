@@ -110,7 +110,6 @@
     if (g.has(p, 'tarnb')) kinds.push(UT.STEALTH);
     kinds.push(UT.FIGHTER);           // bombs that glide, later from afar (src/04f_waffen.js, raid)
     if (g.has(p, 'luft4')) kinds.push(UT.BOMBER);
-    if (g.has(p, 'rak4')) kinds.push(UT.SRBM);
     if (g.has(p, 'rak1')) kinds.push(UT.CRUISE);
     let done = 0;
     for (const type of kinds) {
@@ -135,7 +134,7 @@
   // Every field with four fighters or more keeps a pair over the heaviest fighting in reach; with interceptors (game.jagd) else half way to the enemy's field
   A.airOrders = function () {
     const g = this.g, p = this.p, foes = g.warsOf(p).filter(function (q) { return q.type !== PT.BOT; });
-    if (foes.length) this.hitFront();
+    if (foes.length) { this.hitFront(); this.warthogs(); }
     for (const f of p.units) {
       if (!G.isField(f) || !f.built) continue;
       if (!foes.length || !f.air || (f.air[UT.FIGHTER] | 0) + (f.airOut | 0) < 4) { if (f.post >= 0) g.setPost(p, f, -1); continue; }
@@ -148,8 +147,8 @@
         let bd = 4 * r * r, b = null; for (const q of foes) for (const v of q.units) if (G.isField(v) && v.active) { const d = (v.x - f.x) * (v.x - f.x) + (v.y - f.y) * (v.y - f.y); if (d < bd) { bd = d; b = v; } }
         if (b) { const k = Math.min(0.5, 0.85 * r / Math.max(1, Math.sqrt(bd))); x = Math.round(f.x + (b.x - f.x) * k); y = Math.round(f.y + (b.y - f.y) * k); }
       }
-      // stealth planes against it and no satellite: a jet with its radar over the town nearest to the field, now and then
-      if (x < 0 && !g.jagd && !p.sat && p.gold > G.WAFFEN.shot * 40 && g.ticks > (f.eyeT || 0) && foes.some(function (q) { return q.units.some(function (v) { return v.air && v.air[UT.STEALTH] > 0; }); })) {
+      // a foe with planes: a pair over the town nearest to the field, now and then (src/04o_flotte.js: they shoot at what comes)
+      if (x < 0 && !g.jagd && g.oilOk(p, W_.oilSortie * 4) && g.ticks > (f.eyeT || 0) && foes.some(function (q) { return q.units.some(function (v) { return v.air && (v.air[UT.STEALTH] > 0 || v.air[UT.BOMBER] > 0 || v.air[UT.FIGHTER] > 3); }); })) {
         let bd = r * r, b = null; for (const u of p.units) if (u.type === UT.CITY && u.built) { const d = (u.x - f.x) * (u.x - f.x) + (u.y - f.y) * (u.y - f.y); if (d < bd) { bd = d; b = u; } }
         if (b) { f.eyeT = g.ticks + 1800; x = Math.round(b.x); y = Math.round(b.y); }
       }
@@ -159,13 +158,20 @@
       if (!(f.post >= 0) || Math.hypot(f.post % g.W - x, ((f.post / g.W) | 0) - y) > 12 * g.S) g.setPost(p, f, t);
     }
   };
-  // Attacked on the ground (src/04j_abwehr.js): cluster bombs on the front, a cruise missile on the depot behind it
+  // Attacked on the ground (src/04j_abwehr.js): a front missile on the front, a cruise missile on the depot behind it
   A.hitFront = function () {
     const g = this.g, p = this.p, T = g.ticks; if (T < (this.backT || 0)) return; this.backT = T + 120 + g.rng.int(0, 120);
     let at = null; for (const a of p.inc) if (a.active && a.a.type !== PT.BOT && a.troops > p.troops * 0.04 && !g.guardOf(a, p) && (!at || a.troops > at.troops)) at = a;
     if (!at) return;
-    if (at.cx !== undefined && p.gold > g.ecoCost(p, UT.CLUSTER) * 3) { const t = Math.round(at.cy) * g.W + Math.round(at.cx); if (g.map.land[t] && g.build(p, UT.CLUSTER, t, 0)) return; }
+    if (at.cx !== undefined && g.has(p, 'rak4') && p.gold > g.cost(p, UT.SRBM) * 2) { const t = Math.round(at.cy) * g.W + Math.round(at.cx); if (g.map.land[t] && g.build(p, UT.SRBM, t, 0)) return; }
     if (at.dep >= 0 && !(at.cutT > T) && g.has(p, 'rak1') && p.gold > g.cost(p, UT.CRUISE) * 3) g.build(p, UT.CRUISE, at.dep, 0);
+  };
+  // A-10s over the heaviest fighting of a war, a pair now and then
+  A.warthogs = function () {
+    const g = this.g, p = this.p, T = g.ticks; if (T < (this.casT || 0)) return; this.casT = T + 400 + g.rng.int(0, 300);
+    if (!p.units.some(function (u) { return u.air && u.air[UT.CAS] > 1 && G.isField(u); })) return;
+    let best = null; for (const l of [p.out, p.inc]) for (const at of l) if (at.active && at.cx !== undefined && (l === p.out ? g.players[at.tid] : at.a).type !== PT.BOT && (!best || at.troops > best.troops)) best = at;
+    if (best) { const t = Math.round(best.cy) * g.W + Math.round(best.cx); if (g.map.land[t]) g.build(p, UT.CAS, t, 0); }
   };
   // The big bomb for a blow on q, by what is researched and what the purse holds, or -1 (30.12.2026; before, a nation looked at
   // the old price, a fraction of the real one, and hydrogen bombs flew on the hard levels only)
@@ -203,14 +209,14 @@
     const share = war ? P_.war : min < 8 ? P_.arms[0] : P_.arms[0] + (P_.arms[1] - P_.arms[0]) * within((min - 8) / 12, 0, 1) + (P_.arms[2] - P_.arms[1]) * within((min - 20) / 25, 0, 1);
     this.armsG = Math.min(Math.max(p.gold, 0) * 0.9, this.armsG + inc * share * (T - this.planT) / 600); this.planT = T;
     const by = { city: [], fab: [], port: [], silo: [], field: [], flak: [], abm: [], radar: [], gun: [] }, sea = [], ships = [0, 0, 0, 0, 0, 0];
-    let planes = [0, 0, 0], room = null, afloat = 0;
+    let planes = [0, 0, 0, 0], room = null, afloat = 0;
     for (const u of p.units) {
       if (u.type === UT.CITY) by.city.push(u); else if (u.type === UT.FACTORY) by.fab.push(u);
       else if (u.type === UT.PORT) { by.port.push(u); if (u.built && G.seaPort(g, u)) sea.push(u); }
       else if (u.type === UT.SILO) (u.cls ? by.field : by.silo).push(u);
       else if (u.type === UT.SAM) (u.cls === 1 ? by.abm : u.cls === 2 ? by.radar : u.cls === 3 ? by.gun : by.flak).push(u);
       else if (u.type === UT.WARSHIP) { ships[u.cls || 0]++; afloat++; }
-      if (u.air) { planes[0] += u.air[26]; planes[1] += u.air[23]; planes[2] += u.air[24]; }
+      if (u.air) { planes[0] += u.air[26]; planes[1] += u.air[23]; planes[2] += u.air[24]; planes[3] += u.air[29] | 0; }
       if (G.isField(u) && !room && g.airCount(u) < g.airSlots(u)) room = u;
     }
     const lv = function (l) { let n = 0; for (const u of l) n += u.level; return n; };
@@ -260,10 +266,9 @@
     if (by.radar.length < 2 && g.has(p, 'auf1')) add('radar', by.radar.length, W_.radar, function () { const t = self.guardTile(by.radar); return t >= 0 && !!g.build(p, UT.SAM, t, 2); });
     if (room) {
       const buy = function (k, n, type) { if (!g.planeWhy(p, type)) add(k, n, g.ecoCost(p, type), function () { return g.buyPlane(p, room.id, type) === ''; }); };
-      buy('fighter', planes[0] * (g.jagd ? 0.7 : 1), UT.FIGHTER); buy('bomber', planes[1], UT.BOMBER); buy('stealth', planes[2] * 2, UT.STEALTH);
+      buy('fighter', planes[0] * (g.jagd ? 0.7 : 1), UT.FIGHTER); buy('bomber', planes[1], UT.BOMBER); buy('stealth', planes[2] * 2, UT.STEALTH); buy('cas', planes[3], UT.CAS);
     }
     if (by.fab.length && (p.tank || 0) + 1 <= g.tankRoom(p)) add('tank', (p.tank || 0) * 0.5, g.ecoPrice(p, W_.tank * G.mkCost(g.bestMk(p, 'tank'), 'tank', 0, g.late()), 'stahl'), function () { return g.buyTanks(p, 1) === ''; });
-    if (g.lineLv(p, 'erdk') && (p.cas || 0) + 1 <= g.casRoom(p)) add('cas', (p.cas || 0) * 0.5, g.casCost(p), function () { return g.buyCas(p, 1) === ''; });
     // a big bomb for the war: it saves for it like for a ship (A.nuke fires only what happens to lie in the purse)
     if (war && d > 0 && g.has(p, 'atom') && by.silo.length) {
       const big = this.hydroNext() && g.has(p, 'hydro') ? UT.HYDRO : UT.ATOM;
@@ -380,5 +385,15 @@
       }
       if (best) { if (best.type === PT.HUMAN) this.askT = g.ticks + 3000; g.makeDeal(p, best, k, false); return; }
     }
+  };
+
+  // ---------- nations want oil ----------
+  // of the neighbours it could go to war with, one that has oil, if it burns more than it makes
+  const oil0 = A.choose;
+  A.choose = function (list) {
+    const g = this.g, p = this.p, q = oil0.call(this, list);
+    if (!g.eco || !q || q.type === PT.BOT || g.atWar(p, q) || !p.fl || p.fl.oel >= g.oilNeed(p).all) return q;
+    let best = q, bn = g.oilSites(q); for (const o of list) if (o.type !== PT.BOT && o !== q && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && o.troops < p.troops * 1.3) { const n = g.oilSites(o); if (n > bn) { bn = n; best = o; } }
+    return best;
   };
 })(globalThis.G = globalThis.G || {});

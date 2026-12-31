@@ -570,8 +570,16 @@
   // The grid: map.cW x map.cH cells (not game.CW: that is the posture's grid of 16 x 16 tiles).
   // Ground per tile as tickAttack weighs it against a realm: height steps x G.groundSpeed (time) and
   // x G.groundLoss (defence), the river factor left out.
+  // Only the land tiles per cell: all the page needs of it when the game runs in the worker (31.12.2026: without it the
+  // preview of a wedge failed there, and no attack could be drawn)
+  G.cellLand = function (map) {
+    if (map.cLand) return;
+    const C = G.CELL, W = map.W, H = map.H, cW = Math.ceil(W / C), cH = Math.ceil(H / C), l = new Uint8Array(cW * cH), land = map.land;
+    for (let y = 0; y < H; y++) { const r = Math.floor(y / C) * cW; for (let x = 0; x < W; x++) if (land[y * W + x]) l[r + Math.floor(x / C)]++; }
+    map.cW = cW; map.cH = cH; map.cLand = l;
+  };
   G.cellLayer = function (map) {
-    if (map.cLand) return map;
+    if (map.cSpd) return map;
     const C = G.CELL, W = map.W, H = map.H, cW = Math.ceil(W / C), cH = Math.ceil(H / C), n = cW * cH;
     const land = map.land, mg = map.mag, ft = map.feat, cov = map.cover;
     const cLand = new Uint8Array(n), cSpd = new Uint8Array(n * 4), cDef = new Uint8Array(n), cRiv = new Uint8Array(n), cCover = new Uint8Array(n);
