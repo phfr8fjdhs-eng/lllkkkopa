@@ -186,3 +186,19 @@ teil('jet')(_da(45, fighter)); teil('prop')(_da(91, cargo)); teil('wing')(_da(62
 @teil('heli')
 def t_heli(k, x, y, ang, s, col=None, blatt=None, z=None, *a): anfang(k); k.bei(x, y, ang, lambda: mass(k, s / 17, lambda: (heli(k), rotor(k) if blatt is not False else None)))
 EINHEITEN['jet'] = dict(fn=lambda k: mass(k, 17 / 45, lambda: fighter(k)), l=22)
+
+# the bombs a bomber lets go one at a time (src/04m_luft.js): a round atom bomb with its box tail, a long hydrogen bomb
+def bombe(k, art):
+    P = lambda pts, m, n=28: leib(k, pts, m, n)
+    if art == 'a':
+        m = stoff(k, 0x8f8a4a, rough=.5, platten=(3, 2.2), fuge=.5); P([(-6, 1.3, 5, 1.3), (-3.4, 2.7, 5, 2.7), (0, 3.6, 5, 3.6), (3, 3.55, 5, 3.55), (5.4, 2.7, 5, 2.7), (6.8, 1.4, 5, 1.4), (7.2, .2, 5, .2)], m)
+        for x in (-1, 2.6): P([(x, 3.72, 5, 3.72), (x + .5, 3.72, 5, 3.72)], stoff(k, 0x3a3d30, rough=.7))
+        P([(5.35, 2.76, 5, 2.76), (5.9, 2.4, 5, 2.4)], stoff(k, 0xb23526)); t = stoff(k, 0x6f6c3c, rough=.55)
+        for s in (-1, 1): k.box(-9.4, s * 3 - .12, 4.2, .24, 2, 8, t, 0); k.mesh('f', [(-4.6, s * 1.6, 5.3), (-9.2, s * 3, 5.3), (-5.2, s * 3, 5.3)], [(0, 1, 2)], t)
+        for z in (2, 7.9): k.box(-9.4, -3, 4.2, 6, z, z + .2, t, 0) if z < 5 else [k.box(-9.4, -3, .5, 6, z, z + .2, t, 0), k.box(-5.7, -3, .5, 6, z, z + .2, t, 0)]
+        return
+    m = stoff(k, 0xd7d9d6, rough=.4, platten=(4, 2), fuge=.45); P([(-10, 1.2, 5, 1.2), (-7, 2.3, 5, 2.3), (6, 2.4, 5, 2.4), (8.4, 1.9, 5, 1.9), (10, .9, 5, .9), (10.5, .1, 5, .1)], m)
+    P([(8.38, 1.96, 5, 1.96), (10, .96, 5, .96), (10.55, .12, 5, .12)], stoff(k, 0xb23526)); [P([(x, 2.5, 5, 2.5), (x + .7, 2.5, 5, 2.5)], stoff(k, c)) for x, c in ((3.4, 0xd8a51f), (4.8, 0x26292c), (-5.4, 0x26292c))]
+    f = stoff(k, 0x6b737a, rough=.5)
+    for a in (.785, 2.356, 3.927, 5.498): c, s = math.cos(a), math.sin(a); k.mesh('f', [(-6.6, 2 * c, 5 + 2 * s), (-11.4, 1.1 * c, 5 + 1.1 * s), (-12, 4.6 * c, 5 + 4.6 * s), (-10.2, 4.6 * c, 5 + 4.6 * s)], [(0, 1, 2, 3)], f)
+EINHEITEN['bombea'] = dict(fn=lambda k: bombe(k, 'a'), l=17, n=16, flug=True); EINHEITEN['bombeh'] = dict(fn=lambda k: bombe(k, 'h'), l=23, n=16, flug=True)

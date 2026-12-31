@@ -3,7 +3,7 @@
 // zoom: device pixels per art pixel (0.05: the whole continent, 16: as near as it goes). W, H, Q like test/steambild.js
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path'), fs = require('fs'), E = process.env, dir = process.argv[2];
-const ORT = { alpen: [9.4, 46.4], sahara: [3, 27], mittelmeer: [10.5, 42.6], norwegen: [7, 61.3], himalaja: [87, 28.3], kongo: [21, 1], sibirien: [100, 66], frankreich: [2.5, 47], nil: [31, 27], anden: [-70, -15], usa: [-95, 39], florida: [-81, 26] };
+const ORT = { alpen: [9.4, 46.4], sahara: [3, 27], mittelmeer: [10.5, 42.6], norwegen: [7, 61.3], himalaja: [87, 28.3], kongo: [21, 1], sibirien: [100, 66], frankreich: [2.5, 47], nil: [31, 27], anden: [-70, -15], usa: [-95, 39], florida: [-81, 26], totes: [35.5, 31.3], pazifik: [-150, 5], atlantik: [-30, 30], tibet: [88, 27.5] };
 const list = (process.argv[3] || 'alpen@0.05,0.25,1,4;sahara@1,4;mittelmeer@1,4;norwegen@1').split(';').map((q) => q.split('@'));
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });

@@ -75,6 +75,22 @@
     if (o && o.shadow) { if (!e.dark) { const c = e.dark = canvas(cv.width, cv.height), q = c.getContext('2d'); q.drawImage(cv, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#0c1424'; q.fillRect(0, 0, c.width, c.height); } cv = e.dark; }
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); ctx.rotate(a); if (sq < 1) ctx.scale(sq, 1); ctx.rotate(-e.a); ctx.drawImage(cv, e.ox * U, e.oy * U, e.w * U, e.h * U); ctx.restore(); return true;
   };
+  // the hatch of a missile silo, r its radius: the shaft (gone: burnt out) and the lid on its way, open 0 to 1
+  Z.silo = function (ctx, x, y, r, open, gone, U, p, dpr) {
+    const u = U * r / 13.5, n = gone ? 'siloleer' : 'siloloch', v = open * open * (3 - 2 * open); if (!has(n) || !Z.unit('silodeckel', 0, p, u * dpr)) return false;
+    return Z.draw(ctx, n, x, y, 0, u, null, dpr) && Z.draw(ctx, 'silodeckel', x + v * 12.8 * u, y, 0, u, p, dpr);
+  };
+  // an atom or hydrogen bomb let go by a bomber, l the length of a common one
+  Z.big = function (ctx, x, y, c, s, l, dark, type) { const n = type === G.UT.HYDRO ? 'bombeh' : 'bombea'; return has(n) && Z.draw(ctx, n, x, y, Math.atan2(s, c), l * (n === 'bombeh' ? 1.5 : 1.2) / E[n].l, null, (Z.Fahrt && Z.Fahrt.dpr) || 1, { shadow: dark }); };
+  // a puff of steam (0), smoke (1, 2) or fire (3), r its radius on the screen: soft, lit from the upper left
+  const PUFF = [], TONE = [[[255, 255, 255], [176, 188, 202]], [[206, 206, 208], [118, 118, 126]], [[122, 118, 124], [46, 44, 50]], [[255, 236, 170], [220, 90, 34]]];
+  Z.puff = function (ctx, x, y, r, k) {
+    let v = PUFF[k]; if (!v) {
+      v = PUFF[k] = canvas(96, 96); const c = v.getContext('2d'), blob = function (bx, by, br, q, al) { const g = c.createRadialGradient(bx - br * 0.25, by - br * 0.25, 0, bx, by, br); g.addColorStop(0, 'rgba(' + q + ',' + al + ')'); g.addColorStop(0.55, 'rgba(' + q + ',' + al * 0.55 + ')'); g.addColorStop(1, 'rgba(' + q + ',0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); };
+      blob(50, 50, 44, TONE[k][1], 0.75); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = 8 + i % 3 * 7; blob(47 + Math.cos(a) * q, 47 + Math.sin(a) * q, 15 + i % 4 * 3, Math.cos(a) + Math.sin(a) < 0.2 ? TONE[k][0] : TONE[k][1], 0.6); }
+    }
+    r *= 1.35; ctx.imageSmoothingEnabled = true; ctx.drawImage(v, x - r, y - r, 2 * r, 2 * r);
+  };
   // its anchors for effects, in picture units from its middle, x ahead, y to its right: { bug, schraube, schlot, duese }, each
   // a list of [x, y]; null: not in the pack
   Z.unitAt = function (name) { return has(name) ? E[name].anker || null : null; };
