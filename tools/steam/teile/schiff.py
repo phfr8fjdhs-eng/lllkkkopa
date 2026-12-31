@@ -454,6 +454,14 @@ def fitland(k):
     for s in (-1, 1): k.bei(0, s * 4.1, 0, lambda: (kasten(k, 0, 0, 14, 6, 0, 3, haus(k, 0x59654a)), [kasten(k, -.4, q, 12, 2.2, 3, 4.6, stoff(k, 0x6d7a56, rough=.6, rillen=2.4), .3) for q in (-1.45, 1.45)], [zyl(k, 5.9, q, .8, 3, 4.4, dunkel(k), 16) for q in (-1.45, 1.45)], k.box(-5, -2.9, 1.2, 5.8, 4.58, 4.66, eigen(k), 0)))
 def fitlaser(k): zyl(k, 0, 0, 5.2, 0, .8, haus(k), 32); zyl(k, 0, 0, 3.6, .8, 3, haus(k, HELL), 28); dom(k, 0, 0, 3.4, 2.4, haus(k, 0xaab2b8), .2); k.rohr([(1.4, 0, 6), (6, 0, 6)], 1.5, haus(k, 0x48515a)); k.rohr([(6, 0, 6), (6.3, 0, 6)], 1.1, stoff(k, 0xff5030, emit=3, schmutz=0)); marke(k, [(-5, -1.5), (-3.8, -2), (-3.8, 2), (-5, 1.5)], eigen(k))
 def balken(k): m = weiss(k); k.box(-.7, -5, 1.4, 10, 5, 5.7, m, .15); k.box(-1.3, -4.8, .6, 9.6, 5.1, 5.6, stahl(k, 0x4f585f), .05); zyl(k, -.6, 0, .9, 4.4, 5.2, stahl(k), 16)
+def antenne(k):                    # a search radar as it turns: a shallow curved lattice, its feed on an arm before it, the drive below
+    g = stahl(k, 0xa9b1b7); d = stahl(k, 0x59626a); n = 12; P = [(-5.6 + 11.2 * i / n) for i in range(n + 1)]; f = lambda x: -1.5 + 1.1 * (x / 5.6) ** 2
+    zyl(k, 0, 0, .75, 0, 2, d, 16); kasten(k, 0, -.9, 1.5, 2, 1.8, 2.6, haus(k))
+    for o, z in ((0, 2.2), (.35, 4.4)): k.rohr([(x, f(x) + o, z) for x in P], .17, g)
+    k.rohr([(x, f(x) - .55, 3) for x in P], .13, d)
+    for i, x in enumerate(P): k.rohr([(x, f(x), 2.2), (x, f(x) + .35, 4.4)], .09, g); k.rohr([(x, f(x), 3), (x, f(x) - .55, 3)], .08, d)
+    k.mesh('netz', [(x, f(x) + .02 + o, z) for o, z in ((0, 2.25), (.33, 4.35)) for x in P], [(i, i + 1, i + n + 2, i + n + 1) for i in range(n)], stoff(k, 0xc4cbd0, rough=.6))
+    k.rohr([(0, -1, 2.6), (0, 1.7, 3.1)], .14, d); kasten(k, 0, 1.8, 1.6, .5, 2.8, 3.5, weiss(k))
 def schlepp(k):                    # a harbour tug
     H = 2; F = [[0, 0], [.05, .45], [.15, .8], [.3, 1], [.8, 1], [.95, .85], [1, .7]]; rumpf(k, 16, 3.2, F, H, stoff(k, 0x6e3022, rough=.8), stoff(k, 0x1f2429)); k.rohr([(x, y, H) for x, y in form(16, 3.1, F, 0)], .3, dunkel(k), True); bruecke(k, -1.6, 4.4, 1.9, H, H + 3.6, .9, weiss(k), weiss(k)); schornstein(k, -3, H, H + 2.4) if False else k.bei(-2.6, 0, 0, lambda: [zyl(k, 0, s * 1.2, .5, H, H + 3, eigen(k), 12) for s in (-1, 1)]); zyl(k, -5, 0, .8, H, H + .9, stahl(k), 14); mast(k, 1, H + 3.4, H + 7, 1)
 # ---------------------------------------------------------------- the same as parts of places (docks, piers)
@@ -485,7 +493,7 @@ for n, f in (('war2', war2), ('war2m1', war2m1), ('war2m2', war2m2), ('war2m3', 
 for n, m in (('war3', 1), ('war3m1', 0), ('war3m3', 2)): dazu(n, (lambda m: lambda k: traeger(k, m))(m), 144, bild=29, hoch=.75, fein=3.5)
 dazu('war4', war4, 86, bild=29, hoch=.62); dazu('war5', war5, 81, bild=29, hoch=.7); dazu('boat', boot, 46, hoch=.8)
 for n, f, l in (('trade0', trade0, 65), ('trade1', trade1, 84), ('trade2', trade2, 112), ('tank0', tanker(65, 6.8, 0x1c2430, 5), 65), ('tank1', tanker(84, 8, 0x182430, 7), 84), ('tank2', tanker(112, 10.4, 0x1d2126, 9), 112)): dazu(n, f, l, hoch=.65)
-for n, f, l in (('fitluft', fitluft, 22), ('fitjagd', fitjagd, 26), ('fitland', fitland, 26), ('fitlaser', fitlaser, 20), ('bar', balken, 14), ('tug', schlepp, 20)): dazu(n, f, l)
+for n, f, l in (('fitluft', fitluft, 22), ('fitjagd', fitjagd, 26), ('fitland', fitland, 26), ('fitlaser', fitlaser, 20), ('bar', balken, 14), ('antenne', antenne, 14), ('tug', schlepp, 20)): dazu(n, f, l)
 dazu('sub', lambda k: mass(k, .5, lambda: war2(k)), 50)
 
 # where the propellers turn: [x, y] from the middle, for the wash behind a ship; the bow is half the length

@@ -226,7 +226,7 @@
     }
     if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
     if (u.fit && FITS[kind] && FITS[kind][u.fit]) fitted(ctx, g, u, AT && AT.aus ? [AT.aus[0][0], AT.aus[0][1], 0.8] : FITS[kind][u.fit], X, Y, a, U, dpr, now);
-    if (AT) { if (AT.radar) thing(ctx, 'bar', X(AT.radar[0][0], AT.radar[0][1]), Y(AT.radar[0][0], AT.radar[0][1]), now / 900 + u.id, 32, null, U * 0.55, dpr); if (AT.ciws && AT.ciws.length) closeGuns(ctx, g, u, AT.ciws, X, Y, a, U, dpr, zz, now); }
+    if (AT) { if (AT.radar) thing(ctx, G.Steam.unitLen('antenne') ? 'antenne' : 'bar', X(AT.radar[0][0], AT.radar[0][1]), Y(AT.radar[0][0], AT.radar[0][1]), now / 900 + u.id, 32, null, U * 0.55, dpr); if (AT.ciws && AT.ciws.length) closeGuns(ctx, g, u, AT.ciws, X, Y, a, U, dpr, zz, now); }
     else { if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
     if (CIWS[kind]) closeGuns(ctx, g, u, CIWS[kind], X, Y, a, U, dpr, zz, now); }
     if (U > 0.42 && kind !== 'war2') banner(ctx, p, X(-l * 0.46, 0), Y(-l * 0.46, 0), U * 0.8, dpr, now + u.id * 311);
@@ -412,11 +412,11 @@
   // a small flag on its pole, seen a little from the side: the cloth in five strips that wave; the country's own flag,
   // else the owner's colour
   function banner(ctx, p, x, y, U, dpr, now, up) {
-    if (!p) return; const h = Math.max(4.5, Math.min(G.Steam ? 19 : 13, 7.5 * U)), w = h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
+    if (!p) return; const h = Math.max(4.5, Math.min(G.Steam ? 16 : 13, (G.Steam ? 4.6 : 7.5) * U)), w = G.Steam ? Math.round(h * 1.45 * dpr / 2) * 2 / dpr : h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
     const low = up === undefined ? 0 : (1 - up) * h * 1.1;   // (being hauled down or up: src/06y_leben.js)
     ctx.globalAlpha = g0 * 0.3; ctx.strokeStyle = '#1c183e'; ctx.lineWidth = Math.max(px, h * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h * 0.9, y + h * 0.8); ctx.stroke(); ctx.globalAlpha = g0;
     ctx.strokeStyle = '#eef1f4'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, top); ctx.stroke();
-    const n = G.Steam ? Math.max(5, Math.round(w * dpr / 2)) : 5, sw = w / n, wav = 5 / n; if (G.Steam) ctx.imageSmoothingEnabled = true; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
+    if (G.Steam) x = Math.round(x * dpr) / dpr; const n = G.Steam ? Math.max(2, Math.round(w * dpr / 2)) : 5, sw = w / n, wav = 5 / n; if (G.Steam) ctx.imageSmoothingEnabled = true; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
     for (let i = 0; i < n; i++) { const j = i * wav, fold = now / 330 - j * 1.05, d = Math.sin(fold) * h * 0.028 * (j + 0.4) + low, a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h);
       if (G.Steam) { const q = Math.cos(fold) * Math.min(1, j / 1.5); ctx.save(); ctx.globalAlpha = g0 * Math.abs(q) * (q > 0 ? 0.26 : 0.34); ctx.fillStyle = q > 0 ? '#fff' : '#0b1020'; ctx.fillRect(a, top + d, sw, h); ctx.restore(); } }   // (the light on its folds)
   }
@@ -477,7 +477,7 @@
         const n = 14, r = Math.floor(now / 90) % n; for (let i = 0; i < n; i++) { const a = -M.hw + 6 + i * (2 * M.hw - 12) / (n - 1), on = busy ? i === r || i === r - 1 : (i + Math.floor(now / 900)) % 2 === 0; for (const b of [-R0.w / 2 - 1.5, R0.w / 2 + 1.5]) dot(a, b, on ? '#fff3b0' : '#c99b3c'); }
         if (M.s >= 2) { const l = M.apron[2] - M.apron[0] - 20, t = (now / 1000 * 9 + id * 31) % (2 * l), a = M.apron[0] + 10 + (t < l ? t : 2 * l - t); T(id % 2 ? 'fuel' : 'truck', a, M.apron[3] - 3, t < l ? 0 : Math.PI, 16); }
       }
-      if (M.tower) T('bar', M.tower[0], M.tower[1], now / 800 + id, 16);
+      if (M.tower) T(G.Steam && G.Steam.unitLen('antenne') ? 'antenne' : 'bar', M.tower[0], M.tower[1], now / 800 + id, 16);
     } else if (kind === 'port') {
       if (M.cranes) for (let i = 0; i < M.cranes.length; i++) { const q = M.cranes[i], t = (now / 7600 + i * 0.37 + id * 0.21) % 1, v = t < 0.1 ? 0 : t < 0.5 ? (t - 0.1) / 0.4 : t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4, b = q[1] - 10 + 30 * v * v * (3 - 2 * v); T('box', q[0], b, t < 0.55 ? 0.001 : 0, 16, undefined, false, t > 0.55 ? 0.55 : 1); }
       if (M.light) {   // the beam of the lighthouse
