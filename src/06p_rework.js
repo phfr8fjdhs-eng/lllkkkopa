@@ -159,7 +159,7 @@
   R.skin = W.on ? skin : null;
   function thing(ctx, name, x, y, a, n, p, U, dpr, arg, flat) { const e = sprite(name, dirOf(a, n), n, p, Math.min(1, sizeFor(U * dpr)), arg, flat, U * dpr); if (e) { if (n > 1) blitTo(ctx, e, x, y, U, dpr, a); else blit(ctx, e, x, y, U, dpr); } return e; }
   // a puff: k 0 white, 1 grey, 2 dark, 3 fire; r in picture pixels
-  function puff(ctx, x, y, r, al, k, U, dpr) { if (al <= 0.02) return; const g = ctx.globalAlpha; ctx.globalAlpha = g * Math.min(1, al); thing(ctx, 'pf' + k, x, y, 0, 1, null, U, dpr, Math.max(2, Math.round(r)), true); ctx.globalAlpha = g; }
+  function puff(ctx, x, y, r, al, k, U, dpr) { if (al <= 0.02) return; const g = ctx.globalAlpha; ctx.globalAlpha = g * Math.min(1, al); if (G.Steam && G.Steam.puff) G.Steam.puff(ctx, x, y, r * U, k); else thing(ctx, 'pf' + k, x, y, 0, 1, null, U, dpr, Math.max(2, Math.round(r)), true); ctx.globalAlpha = g; }
   const rnd = function (a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
   function state(u) { let s = STATE.get(u); if (!s) { s = { last: null, tur: [], tw: [], turAt: 0, fired: -1e9, gun: 0, aim: 0 }; STATE.set(u, s); } return s; }
   W.stateOf = state;   // (test/leben.js)
@@ -259,7 +259,7 @@
     // its planes, those ready to start: with folded shadow on the deck beside the catapult; one that is out is missing
     for (let i = 0, n = 0; i < r.length && n < 6; i++) {
       const on = r[i] <= g.ticks, A = S.st || (S.st = []), v = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? 0.03 : -0.05))); A[i] = v;
-      if (v > 0) { const q = i < 4 ? [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; if (g.eco) thing(ctx, 'fighter' + g.fieldMk(u, UT.FIGHTER), X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.23, dpr, 'full'); else thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
+      if (v > 0) { const q = i < 4 ? G.Steam ? [25 + i * 7.6, 4.4 - i * 0.5, -2.5] : [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; if (g.eco) thing(ctx, 'fighter' + g.fieldMk(u, UT.FIGHTER), X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.23, dpr, 'full'); else thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
       n++;
     }
     if (f && now - f.go < 3200) {   // steam along the slot, thicker behind the jet
@@ -492,7 +492,7 @@
         const q = M.silos[i]; let open = !byTel && arm > 0.85 && i === next ? (arm - 0.85) / 0.15 : 0, ago = 1e9;
         for (const f of F) if (!f.tel && f.i === i) { const t = (g.ticks - f.at) / 10; if (t >= 0) { ago = Math.min(ago, t); open = Math.max(open, t < 5 ? 1 : t < 7.5 ? 1 - (t - 5) / 2.5 : 0); } }
         if (open <= 0.02) continue;
-        thing(ctx, 'silo', X(q[0], q[1]) + 7 * U, Y(q[0], q[1]), 0, 1, p, U * M.r / 13.5, dpr, ago < 1e9 ? 2 + Math.round(open * 8) / 8 : Math.round(open * 8) / 8);
+        if (!(G.Steam && G.Steam.silo && G.Steam.silo(ctx, X(q[0], q[1]), Y(q[0], q[1]), M.r, open, ago < 1e9, U, p, dpr))) thing(ctx, 'silo', X(q[0], q[1]) + 7 * U, Y(q[0], q[1]), 0, 1, p, U * M.r / 13.5, dpr, ago < 1e9 ? 2 + Math.round(open * 8) / 8 : Math.round(open * 8) / 8);
         if (near && ago < 7) for (let k = 0; k < 6; k++) { const v = (now / 1700 + k / 6) % 1; puff(ctx, X(q[0], q[1]) + (rnd(k, 1) - 0.5) * 22 * v * U + v * 10 * U, Y(q[0], q[1]) + (rnd(k, 2) - 0.5) * 18 * v * U - v * 8 * U, 4 + v * 7, 0.7 * (1 - v) * (1 - ago / 7), 0, U, dpr); }
       }
       if (M.tel) T('tel', M.tel[0], M.tel[1], 0, 1, Math.round(telUp * 10) / 10);
@@ -508,7 +508,8 @@
       for (let i = 0; i < 3; i++) { const t = (now / 3000 + i / 3) % 1; ctx.globalAlpha = gA * 0.7 * (1 - t); ctx.beginPath(); ctx.arc(X(M.wave[0], M.wave[1]), Y(M.wave[0], M.wave[1]), (6 + t * 40) * U, 0, TAU); ctx.stroke(); } ctx.globalAlpha = gA;
     } else if (kind === 'city') {
       if (near) for (let i = 0; i < M.cars.length; i++) drive(M.cars[i], i);
-      if (M.wheel) thing(ctx, 'wheel', X(M.wheel[0], M.wheel[1]), Y(M.wheel[0], M.wheel[1]), (now / 5200 % 1) * TAU / 6, 48, p, U, dpr, M.wheel[2]);
+      if (M.wheel && G.Steam && G.Steam.unitLen('wheel')) thing(ctx, 'wheel', X(M.wheel[0], M.wheel[1]), Y(M.wheel[0], M.wheel[1]), (now / 5200 % 1) * TAU / 6, 48, p, U * M.wheel[2] / 16, dpr);
+      else if (M.wheel) thing(ctx, 'wheel', X(M.wheel[0], M.wheel[1]), Y(M.wheel[0], M.wheel[1]), (now / 5200 % 1) * TAU / 6, 48, p, U, dpr, M.wheel[2]);
       if (M.fountain && near) for (let i = 0; i < 3; i++) { const t = (now / 900 + i / 3) % 1; dot(M.fountain[0] + Math.cos(i * 2.1) * t * 3, M.fountain[1] + Math.sin(i * 2.1) * t * 3, '#ffffff'); }
       if (M.beacon && (now / 700 + id | 0) % 3 === 0) dot(M.beacon[0], M.beacon[1], '#ff4a36', 2);
       if (near) for (let i = 0; i < M.smoke.length && i < 5; i++) smoke(M.smoke[i][0], M.smoke[i][1], 1.9, 1, 4600 + i * 300, 0.4);
