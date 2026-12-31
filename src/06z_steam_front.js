@@ -141,13 +141,42 @@
   };
   const SHOWN = []; let railGame = null;
   // for S.tracks (src/06s_schiene.js), near only; false: not ready, the plain one
-  Z.tracks = function (ctx, g, list, now) {
+  // what a town's picture was made from (tools/steam/liste.py: SAAT): its blocks and streets lie as in the picture, not as in the browser's
+  const SEEDS = [3, 8, 21, 34];
+  Z.townOf = function (s, o) { const n = Z.nameOf('city', s, o); if (!n) return o; const q = n.split('#'); return { type: +q[0].split('/')[2], seed: SEEDS[+q[1]], R: o.R, fein: true }; };
+  // the streets from the decks into the towns, and the level crossings where a country road goes over a track
+  const LANES = new Cells(48, 6, function (list, x0, y0, N, r) { const g = strip('gasse', r); if (!g) return null; const A = sheet(N * N); for (const L of list) lay(A, g, L, x0, y0, N, r, { cap: true }); return [A]; }), WAYS = new WeakMap(), CROSS = [], LSEEN = []; let laneGame = null, crossKey = '';
+  function lanes(g, list, now) {
+    let same = g === laneGame, n = 0; laneGame = g; if (!same) LANES.clear();
+    for (const e of list) {
+      const o = G.Schiene.geo(e, g, now); if (o.bare) continue; let w = WAYS.get(o);
+      if (!w) { WAYS.set(o, w = []); for (const [E, u] of [[o.eI[0], e.a], [o.eI[1], e.b]]) { const q = E.city ? G.Schiene.lane(E, u, o.K) : null; if (!q) continue; const m = q.length / 2, x = new Float64Array(m), y = new Float64Array(m), at = [0]; for (let i = 0; i < m; i++) { x[i] = q[i * 2]; y[i] = q[i * 2 + 1]; if (i) at.push(at[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1])); } w.push({ x: x, y: y, at: at, key: 's' + ++lineN }); } }
+      for (const L of w) { if (LSEEN[n] !== L) { LSEEN[n] = L; same = false; } n++; }
+    }
+    if (LSEEN.length !== n) { LSEEN.length = n; same = false; } if (!same) LANES.index(LSEEN);
+    const R = Z.Boden && Z.Boden.roads, key = R ? R.n + '/' + SHOWN.length + '/' + (SHOWN.length ? SHOWN[SHOWN.length - 1].key : '') : ''; if (key === crossKey) return; crossKey = key; CROSS.length = 0; if (!R) return;
+    for (const P of R.l) for (const L of SHOWN) {
+      const X = L.x, Y = L.y, m = X.length, T = L.at[m - 1]; for (let j = 1; j < m; j++) {
+        const ax = X[j - 1], ay = Y[j - 1], bx = X[j] - ax, by = Y[j] - ay;
+        for (let i = 1; i < P.length; i++) {
+          if (P[i][2] < 0.4) continue; const cx = P[i - 1][0], cy = P[i - 1][1], dx = P[i][0] - cx, dy = P[i][1] - cy, q = bx * dy - by * dx; if (Math.abs(q) < 1e-9) continue; const t = ((cx - ax) * dy - (cy - ay) * dx) / q, v = ((cx - ax) * by - (cy - ay) * bx) / q; if (t < 0 || t >= 1 || v < 0 || v >= 1) continue;
+          const s = L.at[j - 1] + (L.at[j] - L.at[j - 1]) * t; if (s > 6 && s < T - 6) CROSS.push(ax + bx * t, ay + by * t, ((Math.round(Math.atan2(by, bx) / TAU * 32) % 32) + 32) % 32);
+        }
+      }
+    }
+  }
+  function crossings(ctx, t) {
+    if (!CROSS.length || !BN.uebergang) return; const w = 8 * t.a; let f = 0; while (f < 3 && (128 >> (f + 1)) >= w * 0.98) f++; const a = tinted('uebergang.sch', null, f), b = tinted('uebergang', null, f), c = 128 >> f; if (!a || !b) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; for (let i = 0; i < CROSS.length; i += 3) { const x = CROSS[i] * t.a + t.e, y = CROSS[i + 1] * t.a + t.f, d = CROSS[i + 2]; if (x < -w || y < -w || x > ctx.canvas.width + w || y > ctx.canvas.height + w) continue; for (const q of [a, b]) ctx.drawImage(q, (d % 8) * c, (d >> 3) * c, c, c, x - w / 2, y - w / 2, w, w); } ctx.restore();
+  }
+  Z.tracks = function (ctx, g, list, now, over) {
     if (!BN.gleis) return false; let same = g === railGame, n = 0;
     for (const e of list) { const o = G.Schiene.geo(e, g, now); if (o.bare) continue; const L = lineOf(o, g, e); if (SHOWN[n] !== L) { same = false; SHOWN[n] = L; } n++; }
     if (SHOWN.length !== n) { SHOWN.length = n; same = false; }
     if (g !== railGame) { RAILS.clear(); railGame = g; } if (!same) RAILS.index(SHOWN);
     const t = ctx.getTransform(); if (!n) return true; if (!strip('gleis', 16) || !strip('bruecke', 16) || !strip('brueckeG', 16) || !strip('kopf', 16)) return false;
-    RAILS.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height); return true;
+    if (!over) lanes(g, list, now); if (BN.gasse) LANES.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height);
+    const full = RAILS.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height); if (full || over) crossings(ctx, t); return full;
   };
 
   // ---------------------------------------------------------------- trenches
@@ -204,7 +233,7 @@
     }
     DUG.draw(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), ctx.canvas.width, ctx.canvas.height); posts(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), K); return true;
   };
-  all = [RAILS, DUG];
+  all = [RAILS, DUG, LANES];
 
   // ---------------------------------------------------------------- pictures in the owner's colour, in halves
   const OWN = new Map();

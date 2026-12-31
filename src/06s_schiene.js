@@ -42,7 +42,7 @@
   // how far a place reaches to the east, south, west and north, in tiles from the middle of its field
   function box(g, u, K) {
     const kd = G.PixDraw.kindOf(u), off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], ox = off[0] / K, oy = off[1] / K; let r;
-    if (kd === 'city') { const t = G.Rework.townRim(u); r = (G.Steam && t.fein) || t.rim; }
+    if (kd === 'city') r = G.Rework.townRim(u).rim;
     else { const O = G.Oben, q = O.SIZE[kd] && O.SIZE[kd][O.stage(u.level)], R = !q ? [6, 6, 6, 6] : typeof q === 'number' ? [q, q, q, q] : kd === 'port' ? null : [q[0], q[2], q[0], q[1]]; r = R ? R.map((v) => v / O.SP) : [0, 1, 2, 3].map(function (d) { const e = (d - 1 - G.Real.seaSide(g, u) + 8) % 4; return (e === 0 ? 6 : e === 2 ? q[1] : q[0]) / O.SP; }); }   // (a port: its quay is no way in, the yard behind it)
     return [ox + r[0] / K, oy + r[1] / K, -ox + r[2] / K, -oy + r[3] / K];
   }
@@ -58,6 +58,27 @@
     }
     return last || Math.min(D, 0.5);
   }
+  // the Steam version: where it has left the last block of the town itself, a deck's width to both sides; null: no town
+  const inside = function (q, x, y) { let c = false; for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) if ((q[i + 1] > y) !== (q[j + 1] > y) && x < (q[j] - q[i]) * (y - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; return c; };
+  function leaves2(L, D, u, K, rev) {
+    if (kd(u) !== 'city') return null; const F = G.Rework.townRim(u).fein; if (!F) return null; const n = L.length, at = (i) => L[rev ? n - 1 - i : i], off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], SP = G.Oben.SP; let s = 0, last = 0, next = 0;
+    for (let i = 1; i < n && s < last + 200 / K; i++) {
+      const p = at(i - 1), q = at(i), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1e-9) continue; const cx = (q[0] - p[0]) / l, cy = (q[1] - p[1]) / l;
+      for (; next <= s + l; next += 0.4 / K) { const t = next - s, x = ((p[0] + cx * t - u.x) * K - off[0]) * SP, y = ((p[1] + cy * t - u.y) * K - off[1]) * SP; let hit = false; for (const d of [0, 6, -6, 13, -13]) if (!hit) for (const w of F.q) if (inside(w, x - cy * d, y + cx * d)) { hit = true; break; } if (hit) last = next; }
+      s += l;
+    }
+    return Math.min(D, last + 0.8 / K);
+  }
+  // the street from the deck over the track to the town's nearest street: art pixels, null without one. E: an end (end())
+  S.lane = function (E, u, K) {
+    const F = G.Rework.townRim(u).fein; if (!F || (!E.ux && !E.uy)) return null; const off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], X = (u.x + 0.5) * K + off[0], Y = (u.y + 0.5) * K + off[1], SP = G.Oben.SP; let b = null, bd = 1e9;
+    for (const l of F.s) for (let i = 0; i + 3 < l.length; i += 2) for (let k = 0; k <= 4; k++) {
+      const x = X + (l[i] + (l[i + 2] - l[i]) * k / 4) / SP - E.x, y = Y + (l[i + 1] + (l[i + 3] - l[i + 1]) * k / 4) / SP - E.y, t = x * E.ux + y * E.uy, d = Math.hypot(x, y) + (t > -2 ? 3 * (t + 2) : 0); if (d < bd) { bd = d; b = [x, y]; }
+    }
+    if (!b || bd > 60) return null; const d = Math.hypot(b[0], b[1]), h = Math.min(d * 0.55, 9), out = [];
+    const x0 = E.ux * 0.6, y0 = E.uy * 0.6, x1 = -E.ux * h, y1 = -E.uy * h; for (let i = 0; i <= 16; i++) { const t = i / 16, v = 1 - t; out.push(E.x + x0 * v * v + 2 * x1 * v * t + b[0] * t * t, E.y + y0 * v * v + 2 * y1 * v * t + b[1] * t * t); }
+    return out;
+  };
   // the part of a line from s0 to s1
   function part(L, s0, s1) {
     const o = []; let s = 0;
@@ -78,7 +99,7 @@
     return out;
   }
   const length = (L) => { let s = 0; for (let i = 1; i < L.length; i++) s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return s; };
-  const kd = (u) => G.PixDraw.kindOf(u), rimKey = (u) => (kd(u) === 'city' ? G.Rework.townRim(u).key : 0) + '.' + u.level;
+  const kd = (u) => G.PixDraw.kindOf(u), rimKey = (u) => (kd(u) === 'city' ? G.Rework.townRim(u).key : 0) + '.' + u.level + (G.Steam && G.PixWorld.placeOf ? '.' + G.PixWorld.placeOf(u) : '');
   const GEO = new WeakMap();
   // the route as it is drawn, in the shape pixRailGeo (src/06_view.js) gives: points in tiles, ps the route's steps
   S.geo = function (e, g, now) {
@@ -87,7 +108,7 @@
     const K = G.PixWorld.K(g), key = n + ':' + K + ':' + rimKey(e.a) + ':' + rimKey(e.b), until = now + 200 + (n * 37) % 100;
     if (o && o.key === key) { o.until = until; o.n0 = n; return o; }
     const C = corners(e.path, g.W); if (C.length < 2) C.push([C[0][0] + 0.01, C[0][1]]);
-    const L = S.round(C), D = length(L); let s0 = leaves(L, D, e.a, box(g, e.a, K), false), s1 = D - leaves(L, D, e.b, box(g, e.b, K), true);
+    const L = S.round(C), D = length(L); let s0 = G.Steam && leaves2(L, D, e.a, K, false), s1 = G.Steam && leaves2(L, D, e.b, K, true); if (typeof s0 !== 'number') s0 = leaves(L, D, e.a, box(g, e.a, K), false); s1 = D - (typeof s1 === 'number' ? s1 : leaves(L, D, e.b, box(g, e.b, K), true));
     const bare = s1 - s0 < 4 / K; if (bare) { const m = Math.max(0.02, Math.min(D - 0.02, (s0 + s1) / 2)); s0 = m - 0.02; s1 = m + 0.02; }   // (the two places touch: nothing between them)
     let Q = part(L, s0, s1); if (G.Steam && !bare) Q = short(Q, K); const xs = Q.map((p) => p[0]), ys = Q.map((p) => p[1]), A = [0]; for (let i = 1; i < Q.length; i++) A.push(A[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]) * K);
     const T = A[A.length - 1] || 1;
@@ -136,12 +157,13 @@
       for (const [o, e] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, 'rgba(22,24,26,.5)', Math.max(2.2 * px, 2.6)); const p = e.a.owner; line(ctx, 'rgb(' + [p.r, p.g, p.b].map((v) => Math.round(v + (235 - v) * 0.45)).join(',') + ')', Math.max(1.1 * px, 1.1)); }
       return;
     }
-    if (G.Steam && G.Steam.tracks(ctx, g, list, now)) return;   // (the Steam version: src/06z_steam_front.js)
+    const st = G.Steam && G.Steam.tracks(ctx, g, list, now); if (st) return;   // (the Steam version: src/06z_steam_front.js)
     for (const [o] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, 'rgba(38,32,24,.16)', 4.6); line(ctx, 'rgba(70,62,50,.4)', 3.6); }
     for (const [o] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, '#8b8478', 2.9); ctx.setLineDash([0.35, 0.8, 0.5, 1.1]); line(ctx, '#9b9488', 2.9); ctx.setLineDash([]); }
     for (const [o, e] of G2) for (const b of S.bridges(o, g, e)) bridge(ctx, o, b[0], b[1]);
     for (const [o] of G2) { const m = Math.max(1, Math.round(o.T / 1.5)), q = o.T / m; trace(ctx, o, 0, o.T, 0); ctx.lineDashOffset = 0.3; ctx.setLineDash([0.6, q - 0.6]); line(ctx, '#54463a', 2.15); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
     for (const [o] of G2) for (const d of [-0.68, 0.68]) { trace(ctx, o, 0, o.T, d); line(ctx, 'rgba(30,26,24,.5)', 0.62); line(ctx, '#ccd2d5', Math.max(0.36, px * 0.7)); }
+    if (st === false) G.Steam.tracks(ctx, g, list, now, true);   // (what is ready of it, over the plain one)
   };
   // a bridge: its shadow on the water, the deck, girders with their posts; a long one on piers, with a truss
   function bridge(ctx, o, s0, s1) {

@@ -674,7 +674,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     const roofs = T === 2 ? [0xeef3f9, 0xe1e8f2, 0xf6f9fc, 0xc25a42, 0xd9e2ee] : [[K.roofR, K.roofO, K.roofR, K.roofB, K.roofO, K.roofS], [0xb5533a, 0x9c4a38, 0xc46a48, K.roofB, 0xa85a40, 0x7c4a3c], [K.roofS, 0x6b7487, 0x4c566c, K.roofB, 0x7d8596, K.roofR], [0xcf7a4a, 0xd98f5c, K.roofO, 0xb9694a, 0x8d7a5e, K.roofR]][tint4], clay = [0xe3bf90, 0xd9ac7a, 0xeedbb8, 0xe8cfa6], pick = (l) => l[Math.floor(r() * l.length)];
     // how far the town reaches in a direction: uneven, longer along its roads; the same shape at every size
     const p1 = rs() * TAU, p2 = rs() * TAU, p3 = rs() * TAU, el = 0.03 + rs() * 0.17, reach = (x, y) => { const a = Math.atan2(y, x); return (R - 6) * ((s < 7 ? 0.8 : 0.88) * (0.9 + 0.05 * mid) + el * Math.cos(a * 2) + 0.05 * Math.sin(a * 2 + p1) + 0.1 * Math.sin(a * 3 + p2) + 0.06 * Math.sin(a * 5 + p3)); };
-    if (o.rim && s < 2) return [[1, 0], [0, 1], [-1, 0], [0, -1]].map((q) => Math.min(R - 2, Math.round(reach(q[0] * ca + q[1] * sa, q[1] * ca - q[0] * sa))));
+    if (o.rim && o.rim !== 'fein' && s < 2) return [[1, 0], [0, 1], [-1, 0], [0, -1]].map((q) => Math.min(R - 2, Math.round(reach(q[0] * ca + q[1] * sa, q[1] * ca - q[0] * sa))));
     let homes = 0; const home = (x, y, w, h, an, z) => { homes++; if (T === 1) P.clay(x, y, w, h, an, pick(clay), r()); else { P.house(x, y, w, h, an, homes % 17 === 9 ? OWNER : pick(roofs), z || 3.6); if (homes % 11 === 3) M.smoke.push(pt(x, y)); } };
     const field = (x, y, w, h, an, k) => P.at(x, y, an, () => P.rect(-w / 2, -h / 2, w, h, (u, v) => (P.pa = Math.min(w / 2 - Math.abs(u), h / 2 - Math.abs(v)) < 1.5 ? 120 : 215, Math.floor(v + 80) % 3) ? near1([0xd9c35a, 0x9cb84c, 0xc2a262][k % 3], 0.35) : near1([0xc7ac48, 0x84a640, 0xab8a4d][k % 3], 0.35), 0, { occ: 1 }));
     // the house of worship: a church, a mosque
@@ -685,6 +685,11 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
 
     if (s < 2) {   // a hamlet, a village: a road that bends, a lane off it to one side, farms along them
       const sg = rs() < 0.5 ? -1 : 1, lt = (rs() - 0.5) * 26, hx = (rs() < 0.5 ? -1 : 1) * 14, bn = 3 + rs() * 5, bend = (t) => Math.sin(t * 0.045 + p1) * bn - Math.sin(p1) * bn, L = (R - 2) * (0.84 + 0.08 * mid), rd = { dash: false, col: near1(T === 1 ? 0xb99f74 : 0xb9a57f, 0.25), rim: -1 };
+      if (o.rim === 'fein') {   // (the Steam version: the ground of its farms along both roads, and the roads)
+        const w0 = (u, v) => [u * ca - v * sa, u * sa + v * ca], g1 = (t) => w0(t, bend(t)), g2 = (t) => w0(lt + bend(t) * 0.6, bend(lt) + sg * t), a = goes(g1, -L), b = goes(g1, L), c = s > 0 || rs() < 0.5 ? goes(g2, s ? L : L * 0.6) : 0, out2 = { q: [], s: [] };
+        for (const [f, x0, x1] of c > 12 ? [[g1, a, b], [g2, 0, c]] : [[g1, a, b]]) { const l = []; for (let i = 0; i <= 18; i++) l.push(...f(x0 + (x1 - x0) * i / 18)); out2.s.push(l); for (let i = 0; i < 34; i += 6) { const X = l[i + 6] - l[i], Y = l[i + 7] - l[i + 1], d = Math.hypot(X, Y) || 1, h = 17, nx = -Y / d * h, ny = X / d * h; out2.q.push([l[i] + nx, l[i + 1] + ny, l[i + 6] + nx, l[i + 7] + ny, l[i + 6] - nx, l[i + 7] - ny, l[i] - nx, l[i + 1] - ny]); } }
+        return out2;
+      }
       P.disc(0, 0, R, (dx, dy, d) => { const e = d / (reach(dx * ca + dy * sa, dy * ca - dx * sa) * 1.05 + 1) + (noise(dx * 0.09 + 60, dy * 0.09 + 60, 7) - 0.5) * 0.5; if (e > 0.98) return -1; if (land) return -1; P.pa = e < 0.3 ? 225 : Math.round(225 * (0.98 - e) / 0.68); return (e > 0.55 ? out : gr)[noise(dx * 0.07 + 40, dy * 0.07 + 40, 12) > 0.6 ? 1 : hash(dx, dy, 8) < 0.03 ? 2 : 0]; }, 0);
       const W0 = (u, v) => [u * ca - v * sa, u * sa + v * ca], f1 = (t) => W0(t, bend(t)), f2 = (t) => W0(lt + bend(t) * 0.6, bend(lt) + sg * t);
       const way = (f, a, b, w) => { const q = []; for (let i = 0; i <= 18; i++) q.push(...f(a + (b - a) * i / 18)); bridge(q, w); P.road(q, w, rd); };
@@ -722,14 +727,10 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     // where the last house stands to the east, south, west and north, near the middle's row and column: there the
     // tracks of the station begin (O.rim)
     const rim = [14, 14, 14, 14]; for (const b of B) { let X0 = 1e9, X1 = -1e9, Y0 = 1e9, Y1 = -1e9; for (const u of [b.x0, b.x, b.x1]) for (const v of [b.y0, b.y1]) { const q = F(u, v); X0 = Math.min(X0, q[0]); X1 = Math.max(X1, q[0]); Y0 = Math.min(Y0, q[1]); Y1 = Math.max(Y1, q[1]); } if (Y1 > -58 && Y0 < 34) { rim[0] = Math.max(rim[0], Math.ceil(X1) + 6); rim[2] = Math.max(rim[2], 6 - Math.floor(X0)); } if (X1 > -58 && X0 < 34) { rim[1] = Math.max(rim[1], Math.ceil(Y1) + 6); rim[3] = Math.max(rim[3], 6 - Math.floor(Y0)); } }
-    if (o.rim === 'fein') {   // (the Steam version: the houses in the way of the track itself, a strip of 14 to each side of the middle)
-      const f = [10, 10, 10, 10]; for (const b of B) for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) { const q = F(b.x0 + (b.x1 - b.x0) * i / 10, b.y0 + (b.y1 - b.y0) * j / 10), x = q[0], y = q[1]; if (y > -14 && y < 14) { f[0] = Math.max(f[0], x); f[2] = Math.max(f[2], -x); } if (x > -14 && x < 14) { f[1] = Math.max(f[1], y); f[3] = Math.max(f[3], -y); } }
-      return f;
-    }
-    if (o.rim) return rim;
+    if (o.rim && o.rim !== 'fein') return rim;
     const blockAt = (u, v) => B.some((b) => u > b.x0 - 5 && u < b.x1 + 5 && v > b.y0 - 5 && v < b.y1 + 5), along = (a, b, v) => { const q = [], n = Math.max(1, Math.ceil(Math.abs(b - a) / 9)); for (let i = 0; i <= n; i++) q.push(...F(a + (b - a) * i / n, v)); return q; };
     // the land frays round the blocks, from the town's green to its own colour
-    for (const b of B) P.at(...F(b.x, b.y), turn(b.x), () => { const hw = (b.x1 - b.x0) / 2 * (1 - kp * b.y), hh = (b.y1 - b.y0) / 2; P.rect(-hw - 19, -hh - 19, 2 * hw + 38, 2 * hh + 38, (u, v) => { const X = Math.floor(P.X(u, v)), Y = Math.floor(P.Y(u, v)), e = Math.max(Math.abs(u) - hw, Math.abs(v) - hh), f = e - noise(X * 0.11, Y * 0.11, 6) * 13; if (e > 4) { if (f > 6) return -1; P.pa = Math.round(165 * Math.min(1, (6 - f) / 12)); if (P.pa < 8) return -1; } else P.pa = 165; return (e > 6 ? out : gr)[noise(X * 0.05 + 40, Y * 0.05 + 40, 12) > 0.64 ? 1 : hash(X, Y, 8) < 0.02 ? 2 : 0]; }, 0, { under: true }); });
+    if (!o.rim) for (const b of B) P.at(...F(b.x, b.y), turn(b.x), () => { const hw = (b.x1 - b.x0) / 2 * (1 - kp * b.y), hh = (b.y1 - b.y0) / 2; P.rect(-hw - 19, -hh - 19, 2 * hw + 38, 2 * hh + 38, (u, v) => { const X = Math.floor(P.X(u, v)), Y = Math.floor(P.Y(u, v)), e = Math.max(Math.abs(u) - hw, Math.abs(v) - hh), f = e - noise(X * 0.11, Y * 0.11, 6) * 13; if (e > 4) { if (f > 6) return -1; P.pa = Math.round(165 * Math.min(1, (6 - f) / 12)); if (P.pa < 8) return -1; } else P.pa = 165; return (e > 6 ? out : gr)[noise(X * 0.05 + 40, Y * 0.05 + 40, 12) > 0.64 ? 1 : hash(X, Y, 8) < 0.02 ? 2 : 0]; }, 0, { under: true }); });
     // the two main streets run on into the land, over a river on a bridge, never into the sea; the others as far as
     // the blocks beside them, at the edge often none at all
     let ua = 0, ub = 0, va = 0, vb = 0; for (const b of B) { if (b.y0 - 8 < my.p && b.y1 + 8 > my.p) { ua = Math.min(ua, b.x0); ub = Math.max(ub, b.x1); } if (b.x0 - 8 < mx.p && b.x1 + 8 > mx.p) { va = Math.min(va, b.y0); vb = Math.max(vb, b.y1); } }
@@ -744,6 +745,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
         segs.push([q, v ? [...F(q.p, ya.p), ...F(q.p, yb.p)] : along(xa.p, xb.p, q.p), v, e0, e1]);
       }
     }
+    if (o.rim === 'fein') return { s: [WU, WV].concat(segs.map((q) => q[1])), q: B.map((b) => { const m = (b.x0 + b.x1) / 2, q = []; for (const [u, v] of [[b.x0, b.y0], [m, b.y0], [b.x1, b.y0], [b.x1, b.y1], [m, b.y1], [b.x0, b.y1]]) q.push(...F(u, v)); return q; }) };   // (the Steam version: its blocks and streets)
     bridge(WU, my.w); bridge(WV, mx.w);
     strip(WU, my.w + 2, rimC, { occ: 1 }); strip(WV, mx.w + 2, rimC, { occ: 1 }); for (const q of segs) strip(q[1], q[0].w + 2, rimC, { occ: 1 });
     strip(WU, my.w, main); strip(WV, mx.w, main); for (const q of segs) strip(q[1], q[0].w, q[0].w > 6 ? main : lane);

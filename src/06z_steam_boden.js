@@ -641,9 +641,15 @@ void main() {
       if (a.to) continue; const n = 16 + a.s % 17, P = []; let an = Math.atan2(a.dy, a.dx), x = a.x, y = a.y; for (let i = 0; i <= n; i++) { P.push([x, y, 1]); an += 0.13 * Math.sin(i * 0.55 + a.s) + 0.05 * Math.sin(i * 0.21 + a.s * 3); x += Math.cos(an) * 6; y += Math.sin(an) * 6; if (stop(x, y)) break; }
       const m = P.length; if (m < 4) continue; for (let i = 0; i < m; i++) P[i][2] = Math.min(1, (m - 1 - i) / Math.min(9, m - 1)); out.push(P);
     }
+    // no road through the cutting of a railway: it ends before it, grown over
+    const bays = []; if (G.Schiene) for (const e of g.rails || []) { if (!e.path) continue; const o = G.Schiene.geo(e, g, performance.now()); if (!o.bare) for (const E of o.eI) bays.push(E); }
+    for (let m = out.length - 1; m >= 0; m--) {
+      const P = out[m], i = P.findIndex(function (q) { return bays.some(function (E) { const x = q[0] - E.x, y = q[1] - E.y, t = x * E.ux + y * E.uy; return t > -6 && t < Math.min(14, E.T / 2) && Math.abs(x * E.uy + y * E.ux) < 8; }); });
+      if (i < 0) continue; if (i < 5) { out.splice(m, 1); continue; } P.length = i; for (let j = 0; j < i; j++) P[j][2] = Math.min(P[j][2], (i - 1 - j) / Math.min(7, i - 1));
+    }
     let nv = 0, ni = 0; for (const P of out) { P.unshift([P[0][0] - (P[1][0] - P[0][0]), P[0][1] - (P[1][1] - P[0][1]), 1]); nv += P.length * 2; ni += (P.length - 1) * 6; }
     const d = new Float32Array(nv * 6), ix = new Uint32Array(ni); let v = 0, i = 0; for (const P of out) for (let k = 0; k < P.length; k++) { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = v / 6; for (const sd of [-1, 1]) { d[v] = P[k][0] / K; d[v + 1] = P[k][1] / K; d[v + 2] = -(b[1] - a[1]) / l; d[v + 3] = (b[0] - a[0]) / l; d[v + 4] = sd; d[v + 5] = P[k][2]; v += 6; } if (k) { ix[i++] = o - 2; ix[i++] = o - 1; ix[i++] = o; ix[i++] = o; ix[i++] = o - 1; ix[i++] = o + 1; } }
-    ROAD.d = d; ROAD.ix = ix; ROAD.l = out; ROAD.up = true;
+    ROAD.d = d; ROAD.ix = ix; ROAD.l = out; ROAD.up = true; ROAD.n = (ROAD.n | 0) + 1; B.roads = ROAD;
   }
   function mask(C) {
     const w = Math.ceil(C.w * C.ms), h = Math.ceil(C.h * C.ms), m = target('mk', gl.RGBA8, w + 32, h + 32, gl.RGBA, gl.UNSIGNED_BYTE, true), z = C.z * C.ms, ox = C.fx - 16 / z, oy = C.fy - 16 / z;
