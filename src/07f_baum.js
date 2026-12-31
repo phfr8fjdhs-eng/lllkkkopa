@@ -136,7 +136,7 @@
   }
   // a model beside the one before: what it costs to buy
   function models(g, h, l, i) {
-    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls));
+    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls), g.late());
     const e = G.planeEye(type, i + 1);
     return '<div class="bmL"><span>Ein Stück kostet</span><b>' + fmt(c) + ' Gold</b></div>' + (e ? '<div class="bmL"><span>Radar</span><b>' + e[0] + ' von 10</b></div><div class="bmL"><span>Tarnung</span><b>' + e[1] + ' von 10</b></div>' : '');
   }

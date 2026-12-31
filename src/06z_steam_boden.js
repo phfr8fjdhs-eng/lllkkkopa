@@ -230,7 +230,7 @@ void main() {
   vec2 px = gl_FragCoord.xy, f = uO + px / uZ, A = f * uK; zA = uZ / uK;
   vec4 mk = texture(uMask, px * uMk.xy + uMk.zw), n1 = texture(uNo, A / 61.0), n2 = texture(uNo, A / 337.0 + 0.31), n3 = texture(uNo, f / 173.0 + 0.7);
   vec2 cs = coast(f, n1, n2); float d = cs.x, dA = d * uK, aa = 0.75 / uZ, land = smoothstep(-aa, aa, d), basin = 0.0;
-  if (mk.b > 0.99) { float e = (mk.r - 0.583) / 0.35 + (n1.r - 0.5) * 0.7 + (n2.r - 0.5) * 0.5, h = max(1.3 - abs(e + d), 0.0) / 1.3; e = max(e, -d) + h * h * 0.325; basin = smoothstep(-aa, aa, e); mk.r = 0.0; }   // (a harbour's basin runs into the coast in a bend)
+  if (mk.b > 0.99) { float e = (mk.r - 0.583) / 0.35 + (n1.r - 0.5) * 0.7 + (n2.r - 0.5) * 0.5, h = max(1.3 - abs(e + d), 0.0) / 1.3; e = max(e, -d) + h * h * 0.325; basin = smoothstep(-aa, aa, e); mk.r = 0.0; d = min(d, -e); dA = d * uK; land = min(land, 1.0 - basin); }   // (a harbour's basin runs into the coast in a bend)
   vec2 fw = f + ((n1.gb - 0.5) * 9.0 + (n2.gb - 0.5) * 22.0) / uK;   // (edges between kinds of land run unevenly)
   vec4 t1 = at(uT1, fw), t2 = at(uT2, fw), t3 = at(uT3, f);
   float te = t2.g * 80.0 - 40.0 + (n2.r - 0.5) * 3.0, el = t2.b * t2.b * 8850.0, ro = t2.a, yard = smoothstep(0.30, 0.72, mk.g + ((n1.r - 0.5) * 0.9 + (n2.g - 0.5) * 0.5) * mk.g * (1.0 - mk.g) * 3.0);
@@ -371,7 +371,8 @@ void main() {
   if (f.x < 0.0 || f.y < 0.0 || f.x > uWH.x || f.y > uWH.y) water = 1.0;
   if (water > 0.004) {
     vec4 n1 = texture(uNo, A / 61.0), n2 = texture(uNo, A / 337.0 + 0.31), n3 = texture(uNo, f / 173.0 + 0.7), mk = texture(uMask, px * uMk.xy + uMk.zw); vec2 cs = coast(f, n1, n2);
-    float out_ = max(0.0, length(max(max(-f, f - uWH), 0.0)) - 0.0), dF = (cs.y > 2.2 ? cs.y : max(0.0, -cs.x)) + out_, dA = dF * uK, sea = smoothstep(0.25, -0.1, cs.x), sh; if (out_ > 0.0) sea = 1.0; vec4 mf = texelFetch(uMask, ivec2((px * uMk.xy + uMk.zw) * vec2(textureSize(uMask, 0))), 0); if (mf.b > 0.99 && mk.r > 0.05) { bas = 1.0; dA = max(dA, min(4.5, max(0.0, mk.r - 0.583) * 26.0 + 1.0)); sea = 1.0; }
+    float out_ = max(0.0, length(max(max(-f, f - uWH), 0.0)) - 0.0), dF = (cs.y > 2.2 ? cs.y : max(0.0, -cs.x)) + out_, dA = dF * uK, sea = smoothstep(0.25, -0.1, cs.x), sh; if (out_ > 0.0) sea = 1.0; vec4 mf = texelFetch(uMask, ivec2((px * uMk.xy + uMk.zw) * vec2(textureSize(uMask, 0))), 0); if (mf.b > 0.99 && mk.r > 0.05) { bas = 1.0; dA += max(0.0, mk.r - 0.583) / 0.35 * uK + 0.5; sea = 1.0;   // (as deep as the sea before the coast, without a step where the coast was)
+    }
     vec3 wv = wave(A, zA, sh); float calm = mix(0.42, 1.0, smoothstep(2.0, 60.0, dA)) * mix(0.55, 1.0, sea);
     // the swell: long crests that bend, lighter at their backs
     vec2 sw = A * mat2(0.86, -0.5, 0.5, 0.86) + (n2.rg - 0.5) * 60.0; float gust = smoothstep(0.3, 0.7, n3.g * 0.6 + n2.g * 0.4), sp1 = (sw.x * 0.062 - uT * 0.55 + n1.g * 1.6), sp2 = sw.x * 0.031 + sw.y * 0.017 - uT * 0.36, swf = smoothstep(0.5, 1.6, zA) * smoothstep(8.0, 60.0, dA) * sea * mix(0.4, 1.0, gust);
