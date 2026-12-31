@@ -208,7 +208,7 @@ float zA;
 vec4 mat(int l, vec2 A, float per, out vec2 nn) {
   float e = max(0.0, log2(uTx / per / zA) * 0.5 - 0.35), i = floor(e), t = smoothstep(0.25, 0.75, e - i), lod = log2(uTx / per / zA);
   vec2 u0 = R(i * 1.3) * A / (per * exp2(2.0 * i)) + i * 0.37, u1 = R(i * 1.3 + 1.3) * A / (per * exp2(2.0 * i + 2.0)) + i * 0.37 + 0.37;
-  float soft = l == 1 || l == 2 ? 2.4 : l == 0 ? 1.3 * smoothstep(1.2, 0.35, zA) : 0.0, l0 = lod - 2.0 * i + soft * min(i, 1.3);   // (stones and tufts of a larger octave would be giants: blurred)
+  float soft = l == 1 || l == 2 ? 2.4 : l == 0 ? 2.0 * smoothstep(1.2, 0.35, zA) : 0.0, l0 = lod - 2.0 * i + soft * min(i, 1.3);   // (stones and tufts of a larger octave would be giants: blurred)
   vec4 a; vec2 n;
   if (l < 3 && uOct > 1) {   // meadow, steppe, sand: pieces from two places of the picture, so that nothing repeats
     float v = textureLod(uNo, A / (per * exp2(2.0 * i) * 5.3), 0.0).b * 9.0, k = floor(v), q = fract(v); vec2 oa = sin(vec2(3.0, 7.0) * k) * 7.3, ob = sin(vec2(3.0, 7.0) * (k + 1.0)) * 7.3; vec4 a1 = textureLod(uMat, vec3(u0 + oa, l), l0), a2 = textureLod(uMat, vec3(u0 + ob, l), l0); q = smoothstep(0.25, 0.75, q + 0.5 * (a2.a - a1.a));
@@ -267,7 +267,7 @@ void main() {
     if (i == 5) q *= mix(vec3(1.04, 1.0, 0.95), vec3(1.25, 0.98, 0.75), sandy);
     if (i == 7) q *= mix(vec3(0.70, 0.76, 0.84), vec3(0.90, 0.91, 0.92), bh * 0.5 + n2.r * 0.5);
     if (i == 6) q *= mix(vec3(1.1, 1.04, 0.94), vec3(1.6, 1.25, 0.9), sandy);
-    c += q * v; nn += nr[i] * v * (i < 2 ? mix(0.38, 1.0, smoothstep(0.35, 1.2, zA)) : i == 7 ? 0.5 : i == 2 ? 0.75 : i == 4 ? 1.5 : 1.0); ws += v; }
+    c += q * v; nn += nr[i] * v * (i < 2 ? mix(0.2, 1.0, smoothstep(0.35, 1.2, zA)) : i == 7 ? 0.5 : i == 2 ? 0.75 : i == 4 ? 1.5 : 1.0); ws += v; }
   c /= ws; nn /= ws;
   if (farm > 0.01) {
     vec3 pq = pc.rgb * pc.rgb; float rows = sin(row * 6.2832 / 0.62) * smoothstep(2.5, 7.0, zA) + sin(row * 6.2832 / 3.1) * 0.35 * smoothstep(0.7, 2.0, zA); float lum = dot(c, vec3(0.3, 0.55, 0.15)) / 0.13;
@@ -401,7 +401,7 @@ void main() {
     float foam = sea * zf * clamp(seam * (0.30 + 0.62 * lace) + cr * (0.10 + 0.62 * lace), 0.0, 1.0) + sea * (1.0 - zf) * smoothstep(2.4, 0.0, dA) * 0.3;
     // out at sea: a few crests break, spread into lace and fade
     if (zA > 0.9 && sea > 0.5) { float far_ = smoothstep(35.0, 90.0, dA) * smoothstep(0.9, 2.2, zA), cy = texture(uNo, (A + vec2(0.86, 0.5) * uT * 2.4) / 190.0 + floor(uT / 7.0) * 0.0).a, cy2 = texture(uNo, (A - vec2(0.2, 0.9) * uT * 1.1) / 83.0).g, bk = smoothstep(0.80, 1.06, cy * 0.62 + cy2 * 0.38 + (sin(sp1) * 0.10 + 0.05) * gust); foam += far_ * bk * smoothstep(0.42, 0.72, wn * 0.4 + wn2 * 0.6) * 0.62; }
-    foam = max(foam, rf);
+    foam = max(foam * (1.0 - 0.8 * bas), rf);
     wa = mix(wa, vec3(0.74, 0.84, 0.86), clamp(foam, 0.0, 0.86));
     c = mix(c, sqrt(max(wa, 0.0)), water);
   }
