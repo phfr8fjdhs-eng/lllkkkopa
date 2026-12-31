@@ -1,83 +1,56 @@
 [
  {
   "id": "v3_a",
-  "voice": "ryan",
-  "text": "This is a browser game. And it escalates.",
+  "text": "So this is a browser game. And it gets out of hand pretty fast.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+  "voice": "leo"
  },
  {
   "id": "v3_b",
-  "voice": "ryan",
-  "text": "Level one: a tiny patch of land.",
+  "text": "You start with, like, this tiny bit of land.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+  "voice": "leo"
  },
  {
   "id": "v3_c",
-  "voice": "ryan",
-  "text": "Level two: an economy.",
+  "text": "Then you build a city, some factories, whatever.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+  "voice": "leo"
  },
  {
   "id": "v3_d",
-  "voice": "ryan",
-  "text": "Level three: a navy.",
+  "text": "Then you get yourself a navy.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+  "voice": "leo"
  },
  {
   "id": "v3_e",
-  "voice": "ryan",
-  "text": "Level four: a war.",
+  "text": "Then somebody annoys you, so now it's a war.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+  "voice": "leo"
  },
  {
   "id": "v3_f",
-  "voice": "ryan",
-  "text": "Level five: an air force.",
+  "text": "And now you've got planes.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+  "voice": "leo"
  },
  {
   "id": "v3_g",
-  "voice": "ryan",
-  "text": "Level six: a problem.",
+  "text": "And then they nuke you.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+  "voice": "leo"
  },
  {
   "id": "v3_h",
-  "voice": "ryan",
-  "text": "Level seven: no more problem.",
+  "text": "So you nuke them back. But bigger.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+  "voice": "leo"
  },
  {
   "id": "v3_i",
-  "voice": "ryan",
-  "text": "Grenzland. Free. No download. Solo or with friends.",
+  "text": "Anyway, it's called Grenzland. It's free, and you can play it with your friends.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+  "voice": "leo"
  }
 ]

@@ -5,7 +5,8 @@ Alles hier darf für Werbung benutzt werden, und im Text zum Video muss niemand 
 | Teil | Woher | Lizenz |
 | --- | --- | --- |
 | Spielbilder | aus Grenzland selbst aufgenommen | eigenes Spiel |
-| Stimme | Kokoro-82M, Stimme `am_fenrir` (künstlich) | Apache 2.0 |
+| Stimme | Orpheus 3B (canopylabs/orpheus-3b-0.1-ft), Stimme `leo` (künstlich) | Apache 2.0 laut Modellseite, Grundlage ist ein Llama-Modell |
+| Stimme, Umwandlung in Ton | SNAC 24 kHz | MIT |
 | Figur in Video 1 | `HairSample_Male.vrm`, github.com/madjin/vrm-samples (vroid/beta) | CC0 laut Datei |
 | Headset, Tisch, Zimmer | selbst gemacht (Code) | eigen |
 | Musik | selbst komponiert, Instrumente zum Teil aus MuseScore_General | eigen, MIT |

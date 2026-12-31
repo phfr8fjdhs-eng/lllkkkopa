@@ -54,8 +54,8 @@ def v2():
     t=pair(2,'c','c2','v2_2x','v2_2y',2.4,1,8.8,t); s.fx('whoosh_1_fast',t,-6,align='hit')
     p=t; n3=len(s.clips); t=pair(3,'d','d2','v2_3x','v2_3y',0,0,5.8,t,.9); s.fx('ka_ching',t-1.1,-8)
     q=s.clips[n3]; m=q['t0']+(q['t1']-q['t0'])*.55; o=q['t1']; q.update(t1=m,zoom=[1,1.35],cy=.42); s.clips.insert(n3+1,dict(file=S+'v1_d.mp4',t0=m,t1=o,**{'in':1.2},speed=round(5.2/(o-m),2),punch=.12)); s.fx('explosion_3_tight',m,-8)
-    e=s.say('e',t+.3); z=max(e+1.9,t+4.4); s.clip('v2_9',t,z,.3,(11.6-.3)/(z+2.9-t)); s.fx('riser_3s',e+.4,-9,align='hit'); s.fx('cinematic_hit',e+.45,-6)
-    q=s.say('f',z+.15); dur=q+.9; s.clip('v2_9',z,dur+.1,.3+(z-t)*(11.3/(z+2.9-t)),11.3/(z+2.9-t)); s.end(z,dur,'free, no download'); s.fx('cinematic_hit',z,-8)
+    e=s.say('e',t+.3); z=max(e+1.9,t+4.4); tl=json.load(open(F+'v2_f.json'))['duration']+1.25; s.clip('v2_9',t,z,.3,(11.6-.3)/(z+tl-t)); s.fx('riser_3s',e+.4,-9,align='hit'); s.fx('cinematic_hit',e+.45,-6)
+    q=s.say('f',z+.15); dur=q+.9; s.clip('v2_9',z,dur+.1,.3+(z-t)*(11.3/(z+tl-t)),11.3/(z+tl-t)); s.end(z,dur,'free, no download'); s.fx('cinematic_hit',z,-8)
     drop=e+.45; s.music=[dict(file='hype',**{'in':5.8667},out=round(t+.2,2),gain=-3,duck_db=10,fade_out=.15),dict(file='epic',t=round(max(t+.2,drop-6.4),2),**{'in':round(12.8-(drop-max(t+.2,drop-6.4)),2)},gain=-1,duck_db=7,fade_out=.9)]
     s.save(dur)
 def v3():
@@ -78,7 +78,7 @@ def v3():
     x=t+(5.17-2.6)/sp; s.fx('explosion_2',x,0); s.boom(x,30,.9,.5); t=t1
     l0=t; w=s.say('h',t+1.5); bang=w+1.25; cut=bang-.75; s.clip('v3_7a',l0,cut,1.0,min(1.6,5.4/(cut-l0))); s.text('LEVEL 7',l0,bang-.1,345,size=130,fill=YEL,anim='slam'); s.fx('missile_launch',l0+.1,-6)
     s.clip('v3_7b',cut,bang+3.3,.62,1); s.fx('nuke_prehit_suck',bang,-4,align='hit'); s.fx('nuke_explosion',bang,4); s.boom(bang,52,1.6)
-    t=bang+3.3; z=s.say('i',t+.15); dur=z+.8; s.clip('v3_7c',t,dur+.1,1.5,1.2); s.end(t,dur,'free. no download.')
+    t=bang+3.3; z=s.say('i',t+.15); dur=z+.8; s.clip('v3_7c',t,dur+.1,.6,round(min(1.2,5.2/(dur+.1-t)),2)); s.end(t,dur,'free. no download.')
     s.music=[dict(file='epic',**{'in':6.4},out=round(l0+.1,2),gain=-1,duck_db=9,fade_out=.1),dict(file='tension',t=round(l0,2),**{'in':round(62.4-(bang-.75-l0),2)},out=round(bang-.7,2),gain=-2,duck_db=7),dict(file='epic',t=round(t,2),**{'in':12.8},gain=-3,duck_db=9,fade_out=.8)]
     s.save(dur)
 EN={'KP':'North Korea','KR':'South Korea','MX':'Mexico','UZ':'Uzbekistan','SA':'Saudi Arabia','IR':'Iran','PL':'Poland','US':'USA','BR':'Brazil','CA':'Canada','IN':'India','AQ':'Antarctica','KG':'Kyrgyzstan','KZ':'Kazakhstan','AU':'Australia','CN':'China','RU':'Russia','DZ':'Algeria','TW':'Taiwan','MN':'Mongolia','AR':'Argentina','EG':'Egypt','LY':'Libya','GB':'UK','NL':'Netherlands','UA':'Ukraine','TR':'Turkey'}

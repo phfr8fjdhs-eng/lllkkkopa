@@ -1,37 +1,37 @@
 # Werbevideos: Titel, Texte, Hashtags
 
-Alle Videos: hochkant 1080 × 1920, Englisch, KI-Stimme (Kokoro «Fenrir»; das Bonusvideo hat nur Musik). Link für das Profil («Link in bio»):
+Alle Videos: hochkant 1080 × 1920, Englisch, KI-Stimme (Orpheus «Leo»; das Bonusvideo hat nur Musik). Link für das Profil («Link in bio»):
 https://phfr8fjdhs-eng.github.io/grenzland/pixel.html
 
 Vor dem Posten einschalten: **«KI-generiert»** (TikTok und Instagram haben beide einen Schalter) und auf TikTok unter «Werbliche Inhalte» **«Deine Marke»**. Das Spiel ist deins, also ist es Eigenwerbung.
 
 ## 1. Streamer: `1_streamer_switzerland.mp4`
-- **Titel:** I took over Europe. As Switzerland. 💀
-- **Andere Titel:** Can Switzerland conquer Europe? · Neutral was yesterday 🇨🇭
-- **Text:** He had a plan. The Netherlands had a better one. Free browser game, link in bio. (Virtual streamer, AI voice)
+- **Titel:** tried to take over europe as switzerland 💀
+- **Andere Titel:** switzerland was not built for this 🇨🇭 · so I nuked my own country
+- **Text:** it was going really well until it wasn't. game is free, link in bio (virtual streamer, AI voice)
 - **Hashtags:** #grenzland #browsergame #strategygame #vtuber #switzerland #gaming
-- **Erster Kommentar (anpinnen):** Which country should he try next? 👇
+- **Erster Kommentar (anpinnen):** which country should he try next?
 
 ## 2. Drei Fehler: `2_three_mistakes.mp4`
-- **Titel:** 3 mistakes that kill your empire
-- **Andere Titel:** You're playing it wrong (3 tips) · Why you always die first
-- **Text:** Free land first. Troops at home. Build cities. That's it. Free, no download, link in bio.
+- **Titel:** if you keep dying in this game, watch this
+- **Andere Titel:** stop sending your whole army 😭 · 3 mistakes everyone makes at the start
+- **Text:** number 2 gets everyone. it's free, you don't have to download anything, link in bio
 - **Hashtags:** #grenzland #browsergame #gamingtips #strategygame #iogames #openfront
-- **Erster Kommentar:** Be honest: which mistake was yours?
+- **Erster Kommentar:** ok which one do you do
 
 ## 3. Sieben Stufen: `3_seven_levels.mp4`
-- **Titel:** This runs in your BROWSER?! 🤯
-- **Andere Titel:** From one village to the hydrogen bomb · This browser game escalates fast
-- **Text:** Level 1: a tiny patch of land. Level 7: no more problem. Free, no download, link in bio.
+- **Titel:** this is a browser game btw
+- **Andere Titel:** it starts with one tiny piece of land · this got out of hand pretty fast
+- **Text:** started with one city, ended with nukes. it's free and you can play it with your friends, link in bio
 - **Hashtags:** #grenzland #browsergame #indiegame #gamedev #freegames #strategygame
-- **Erster Kommentar:** Wait for level 7.
+- **Erster Kommentar:** level 5 or level 7?
 
 ## Bonus: `4_all_countries.mp4`
-- **Titel:** Every country. No rules. Who wins?
-- **Andere Titel:** 160+ countries fight for the world · I let every country fight
-- **Text:** Nobody is playing here, the computer controls more than 160 countries. Comment a country for the next one.
+- **Titel:** I let every country fight each other
+- **Andere Titel:** did not expect this one to win · 160+ countries, one map
+- **Text:** nobody's playing here, it's all the computer. tell me which country to watch next
 - **Hashtags:** #grenzland #mapsimulation #geography #mapgame #strategygame #browsergame
-- **Erster Kommentar:** Comment your country 👇
+- **Erster Kommentar:** where are you from? maybe your country is in it
 
 ## Gut zu wissen
 - Das Spiel selbst ist auf Deutsch. Wer fragt: «The game is in German for now.»

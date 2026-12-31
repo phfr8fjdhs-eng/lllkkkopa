@@ -1,83 +1,56 @@
 [
  {
   "id": "v2_a",
-  "voice": "ryan",
-  "text": "Three mistakes, and you're dead in minutes.",
+  "text": "If you keep dying in this game, it's probably one of these three things.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+  "voice": "leo"
  },
  {
   "id": "v2_b",
-  "voice": "ryan",
-  "text": "One: starting a war while there's still free land.",
+  "text": "So first, don't start a fight while there's still empty land around you.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+  "voice": "leo"
  },
  {
   "id": "v2_b2",
-  "voice": "ryan",
-  "text": "Grab the free land first.",
+  "text": "Just take the empty land. It's basically free.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+  "voice": "leo"
  },
  {
   "id": "v2_c",
-  "voice": "ryan",
-  "text": "Two: sending everyone at once. Now nobody's home.",
+  "text": "Second, don't send your whole army. Do that, and everybody just walks in.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+  "voice": "leo"
  },
  {
   "id": "v2_c2",
-  "voice": "ryan",
-  "text": "Always keep some troops at home.",
+  "text": "So leave some guys at home.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+  "voice": "leo"
  },
  {
   "id": "v2_d",
-  "voice": "ryan",
-  "text": "Three: never building. No cities, no gold. You're a free buffet.",
+  "text": "And third, you gotta build stuff. If you don't, you're just lunch.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+  "voice": "leo"
  },
  {
   "id": "v2_d2",
-  "voice": "ryan",
-  "text": "Cities give you troops. Ports give you gold.",
+  "text": "Cities get you more troops, ports get you money.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+  "voice": "leo"
  },
  {
   "id": "v2_e",
-  "voice": "ryan",
-  "text": "And this is what it looks like without mistakes.",
+  "text": "Do all that, and it looks more like this.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+  "voice": "leo"
  },
  {
   "id": "v2_f",
-  "voice": "ryan",
-  "text": "Grenzland. Free, no download.",
+  "text": "It's called Grenzland. It's free, you don't have to download anything.",
   "lang": "en",
-  "engine": "custom",
-  "speed": 1.0,
-  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+  "voice": "leo"
  }
 ]
