@@ -4,6 +4,17 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Bedienung: Rechtsklick, Ausbauen, Planansicht (31.12.2026, nur «Rework», Szene 364)
+- **Rechtsklick** (`src/07k_menu.js`, `G.Menu`) statt des Kreises: Verbündete nur Geld, Truppen, Waffen (Marschflugkörper, eigene Flugzeuge) in Beträgen, dazu Handel. Bei anderen Angriff und Boot. Gebaut wird nur noch über die Leiste.
+- **Ausbauen:** Klick auf ein eigenes Gebäude. Es zählt das nächste, gemessen am Bildschirm (`ownAt`, 22 Pixel Maus, 30 Finger), auch beim Stapeln. `structNear` nimmt im Rework das nächste Gebäude, nicht das erste gefundene.
+- **Planansicht** (`src/06l_plan.js`): Leertaste halten. Land nach Beziehung gefärbt, Höhenlinien, Raster A1 bis Z, Zeichen aller sichtbaren Gebäude mit Stufe. Pause nur noch auf P. Auf dem Handy der Knopf.
+
+## Fehler und Aufräumen (31.12.2026, nur «Rework», Szene 363)
+- **Keile:** Der Seite fehlte die Zellschicht (`map.cLand`), sobald das Spiel im Worker lief, also in jeder echten Partie. Vorschau und Pfeil brachen mit einem Fehler ab. Jetzt `G.cellLand`. Die alten Tests liefen ohne Worker, darum neu `test/echt.js`.
+- **Knöpfe und Gold in Fenstern:** `G.ui.morph` und `G.ui.put` schreiben nur, was anders ist; ein Klick zwischen zwei Zahlen geht nicht mehr verloren.
+- **«+5»:** Karten und Fenster nutzen für Zahlen die Schrift des Texts, jeder Knopf sagt «auf Stufe n».
+- **Weg:** Aufklärungsflugzeug (im normalen Langen Spiel bleibt es), Luftbrücke, «Weg der …» samt Wirkungen, «Dein Gegner», «Hilft gegen», «Was hilft gegen was».
+
 ## Schlussphase: am Schluss wird es gross (30.12.2026, nur «Rework», Szene 361)
 Aus dem Entwurf #57 übernommen, was gewünscht ist, der Rest nicht.
 - **Schlussphase** (`winAt`, `game.endAt`, `late`): Zum Sieg braucht es 25 % des Landes. Ist die Wirtschaft der Welt gross (`winEra` 52, im Entwurf gemessen etwa Minute 33 bis 36), kommt eine Meldung, und der Anteil sinkt in 45 Minuten bis 8 % (vorher auf 12 %). Gemessen wird am Reich in der Mitte statt am Durchschnitt (`eraTick`), und es geht nie zurück.

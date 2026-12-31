@@ -17,7 +17,7 @@
     wire: 0.15, guns: 0.15, how: 0.25,       // research: barbed wire, guns in the trenches, howitzers against them
     heal: 0.04, bomb: 0.9,     // strength back every 10 s; a bomb takes so much
     town: [4, 0.25, 14], tLoss: [0.009, 0.5], tTime: [0.032, 1.8],   // reach by level, losses and time per level, at most
-    open: [1.35, 0.72], die: 0.3, wedge: 0.8, mom: [0.6, 1.3],   // open land (whole front and rolling up, a wedge on its way); how many die; «Bewegungskrieg»; how fast a wedge tires
+    open: [1.35, 0.72], die: 0.3, mom: [0.6, 1.3],   // open land (whole front and rolling up, a wedge on its way); how many die; how fast a wedge tires
     all: 0.55, wide: [0.9, 0.7],             // the whole front: with that share of the army no penalty, else up to (losses, time)
     cas: 0.45, gather: [250, 200], calm: 2400
   };
@@ -28,10 +28,10 @@
   Game.prototype.trenchCell = function (t) { const x = t % this.W, C = F_.cell; return Math.floor((t - x) / this.W / C) * gridW(this) + Math.floor(x / C); };
   // the tile in the middle of a trench cell
   Game.prototype.trenchTile = function (c) { const w = gridW(this), C = F_.cell, x = Math.min(this.W - 1, (c % w) * C + 2), y = Math.min(this.H - 1, Math.floor(c / w) * C + 2); return y * this.W + x; };
-  Game.prototype.trenchRoom = function (p) { return Math.floor((F_.room + F_.city * p.cityLv) * (lv(this, p, 'ldokb') ? 1.5 : 1)); };
+  Game.prototype.trenchRoom = function (p) { return Math.floor(F_.room + F_.city * p.cityLv); };
   Game.prototype.trenchCost = function (p, n) {   // n more
-    const k = lv(this, p, 'ldokb') ? 0.5 : 1, have = p.gr ? p.gr.length / 3 : 0; let s = 0;
-    for (let i = 0; i < n; i++) s += F_.price * (1 + (have + i) / F_.more) * k;
+    const have = p.gr ? p.gr.length / 3 : 0; let s = 0;
+    for (let i = 0; i < n; i++) s += F_.price * (1 + (have + i) / F_.more);
     return Math.round(s);
   };
   const LOOK = new WeakMap();
@@ -55,7 +55,7 @@
       const c = Math.floor(+e); if (!(c >= 0 && c < max) || have.has(c)) continue;
       if (this.owner[this.trenchTile(c)] !== p.id) { why = why || 'Gräben gehen nur auf eigenem Land'; continue; }
       if (out.length / 3 >= room) { why = 'Mehr Gräben gehen nicht: Städte ausbauen oder alte zuschütten'; break; }
-      const cost = Math.round(F_.price * (1 + out.length / 3 / F_.more) * (lv(this, p, 'ldokb') ? 0.5 : 1));
+      const cost = Math.round(F_.price * (1 + out.length / 3 / F_.more));
       if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) { if (p.gold < cost) { why = 'Zu wenig Gold'; break; } this.spend(p, 'arms', cost); }
       have.add(c); out.push(c, this.ticks, 1); n++;
     }
@@ -136,7 +136,7 @@
     if (!this.eco || !t) return mul0.call(this, a, t, narrow, prep);
     const o = mul0.call(this, a, t, true, prep); M.loss = o.loss; M.time = o.time;
     if (t.type === PT.BOT) return M;
-    if (narrow) { if (lv(this, a, 'ldoka')) M.time *= F_.wedge; return M; }
+    if (narrow) return M;
     const r = 0.4 + 0.6 * this.langRamp(), q = r * within(1 - (at ? at.part === undefined ? 0.5 : at.part : 0.2) / F_.all, 0, 1);
     M.loss *= 1 + F_.wide[0] * q; M.time *= 1 + F_.wide[1] * q;
     return M;

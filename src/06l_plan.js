@@ -1,4 +1,4 @@
-// Pixel version: the plan view (key M, 24.12.2026; Lenno: «mountains with contour lines, switched with a
+// Pixel version: the plan view (key M, with «Rework» the space bar held down, 24.12.2026; Lenno: «mountains with contour lines, switched with a
 // key, so that one can really plan attacks from further out»). Over the calm map of the middle and far
 // zoom it lays what matters to an attack: the hills shaded, a contour line at every step of height, the
 // peaks that slow an attack darkest, and the rivers. The tints of the realms stay visible under it.
@@ -104,5 +104,51 @@
     // the longest not drawn go, never one drawn in this picture
     if (PIECES.size > KEEP) for (const [k, e] of PIECES) { if (PIECES.size <= KEEP) break; if (e.at < FR - 1) PIECES.delete(k); }
   };
-  P.reset = function () { MAP = null; SOFT = null; PIECES.clear(); P.show = false; };
+  // ---------- «Rework» (31.12.2026, held space bar as in OpenFront): who is who, a grid, the buildings, names ----------
+  const REL = { own: [70, 205, 110], ally: [80, 165, 255], war: [240, 70, 55], other: [214, 190, 130], tribe: [120, 120, 130] };
+  P.relOf = function (g, q) { const h = g.human; return q === h ? 'own' : h && h.allies.has(q.id) ? 'ally' : h && g.atWar(h, q) ? 'war' : q.type === G.PT.BOT ? 'tribe' : 'other'; };
+  // the land in the colour of the relation, borders darker: a small picture, one point for Q x Q fields, anew every second
+  let LAND = null, LAT = 0, LG = null;
+  function relations(g, now) {
+    const Q = g.W * g.H > 4e6 ? 4 : 2, w = Math.ceil(g.W / Q), h = Math.ceil(g.H / Q);
+    if (LAND && LG === g && now - LAT < 1000) return Q;
+    if (!LAND || LAND.width !== w || LAND.height !== h) { LAND = document.createElement('canvas'); LAND.width = w; LAND.height = h; }
+    LAT = now; LG = g; const c = LAND.getContext('2d'), im = c.createImageData(w, h), px = new Uint32Array(im.data.buffer), own = g.owner, land = g.map.land, col = [0], dark = [0];
+    for (const q of g.players) if (q) { const k = REL[P.relOf(g, q)], n = (q.id % 5) * 5 - 10; col[q.id] = (135 << 24) | (Math.min(255, k[2] + n) << 16) | (Math.min(255, k[1] + n) << 8) | Math.min(255, k[0] + n); dark[q.id] = (235 << 24) | ((k[2] * 0.55) << 16) | ((k[1] * 0.55) << 8) | (k[0] * 0.55); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = y * Q * g.W + x * Q; if (!land[t]) continue; const o = own[t]; if (!o) continue; const r = x + 1 < w ? own[t + Q] : o, d = y + 1 < h ? own[t + Q * g.W] : o; px[y * w + x] = (r !== o && (r || 1) && land[t + Q]) || (d !== o && land[t + Q * g.W]) ? dark[o] : col[o]; }
+    c.putImageData(im, 0, 0); return Q;
+  }
+  P.land = function (ctx, g, z, ox, oy, now) { const Q = relations(g, now); ctx.save(); ctx.imageSmoothingEnabled = z * Q < 3; ctx.drawImage(LAND, ox, oy, LAND.width * Q * z, LAND.height * Q * z); ctx.restore(); };
+  const PATHS = {}, path = function (k) { return PATHS[k] || (PATHS[k] = new Path2D(G.ICON[k] || G.ICON.city)); };
+  const signOf = function (u) { const T = G.UT; return u.type === T.SAM ? (u.cls === 2 ? 'radar' : u.cls === 1 ? 'abm' : 'sam') : u.type === T.SILO ? (u.cls ? 'airfield' : 'silo') : u.type === T.CITY ? 'city' : u.type === T.PORT ? 'port' : u.type === T.FACTORY ? 'factory' : 'defense'; };
+  const RANK = { silo: 0, airfield: 1, sam: 2, abm: 2, radar: 3, port: 4, city: 5, factory: 6, defense: 7 };
+  // over everything else: the signs of the buildings with their level, a grid A1 to Z26, who is who
+  P.over = function (ctx, g, z, ox, oy, cw, ch) {
+    if (!P.show || !g.eco) return;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const list = [], taken = new Set();
+    if (z < 9) for (const u of g.structAt.values()) {
+      const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; if (x < -10 || y < -10 || x > cw + 10 || y > ch + 10 || (G.fogHides && G.fogHides(g, u))) continue;
+      const rel = P.relOf(g, u.owner); if (rel === 'tribe') continue; const k = signOf(u); if (z < 1 && RANK[k] > 5) continue; list.push([RANK[k] * 1000 - u.level, x, y, k, rel, u.level]);
+    }
+    list.sort(function (a, b) { return a[0] - b[0]; }); let n = 0; const R = 10;
+    for (const e of list) {
+      const cx = Math.floor(e[1] / 18), cy = Math.floor(e[2] / 18), k = cy * 1000 + cx; if (taken.has(k)) continue; taken.add(k); if (++n > 400) break;
+      const c = REL[e[4]]; ctx.beginPath(); ctx.arc(e[1], e[2], R, 0, 6.2832); ctx.fillStyle = 'rgba(12,21,32,.88)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgb(' + c + ')'; ctx.stroke();
+      ctx.save(); ctx.translate(e[1] - 6.5, e[2] - 6.5); ctx.scale(13 / 24, 13 / 24); ctx.fillStyle = '#f4efe2'; ctx.fill(path(e[3])); ctx.restore();
+      if (e[5] > 1 && z >= 1.4) { ctx.font = '700 11px "Barlow Condensed",sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,.9)'; ctx.strokeText(e[5], e[1] + 10, e[2] + 9); ctx.fillStyle = '#ffd666'; ctx.fillText(e[5], e[1] + 10, e[2] + 9); }
+    }
+    // the grid: 26 columns over the whole map; near, each square again in four (A1 a to d would say nothing: only lines)
+    const S = Math.ceil(g.W / 26), sq = S * z, x0 = Math.max(0, Math.floor(-ox / sq)), x1 = Math.min(26, Math.ceil((cw - ox) / sq)), rows = Math.ceil(g.H / S), y0 = Math.max(0, Math.floor(-oy / sq)), y1 = Math.min(rows, Math.ceil((ch - oy) / sq));
+    ctx.beginPath(); for (let i = x0; i <= x1; i++) { const x = Math.round(i * sq + ox) + 0.5; ctx.moveTo(x, Math.max(0, oy)); ctx.lineTo(x, Math.min(ch, g.H * z + oy)); } for (let i = y0; i <= y1; i++) { const y = Math.round(i * sq + oy) + 0.5; ctx.moveTo(Math.max(0, ox), y); ctx.lineTo(Math.min(cw, g.W * z + ox), y); }
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.stroke();
+    ctx.font = '700 15px "Barlow Condensed",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.8)'; ctx.fillStyle = '#fff';
+    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) { const s = String.fromCharCode(65 + i) + (j + 1), x = Math.max(4, i * sq + ox + 5), y = Math.max(4, j * sq + oy + 4); if (sq < 34 && (i + j) % 2) continue; ctx.strokeText(s, x, y); ctx.fillText(s, x, y); }
+    // who is who
+    const L = [['own', 'Du'], ['ally', 'Verbündet'], ['war', 'Im Krieg'], ['other', 'Andere'], ['tribe', 'Stämme']]; ctx.font = '600 14px "Barlow Condensed",sans-serif'; ctx.textBaseline = 'middle';
+    let w = 14; for (const e of L) w += ctx.measureText(e[1]).width + 32; let x = (cw - w) / 2; const y = 78; ctx.fillStyle = 'rgba(12,21,32,.88)'; ctx.fillRect(x, y - 15, w, 30); x += 14;
+    for (const e of L) { ctx.fillStyle = 'rgb(' + REL[e[0]] + ')'; ctx.fillRect(x, y - 6, 12, 12); ctx.fillStyle = '#f4efe2'; ctx.fillText(e[1], x + 17, y + 1); x += ctx.measureText(e[1]).width + 32; }
+    ctx.restore();
+  };
+  P.reset = function () { LAND = null; LG = null; MAP = null; SOFT = null; PIECES.clear(); P.show = false; };
 })(globalThis.G = globalThis.G || {});

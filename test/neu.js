@@ -10,6 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  364: (g) => { const h = g.human, q = g.players.find((p) => p && p.name === 'Selvia'); return h.allies.has(q.id) && g.atWar(h, g.players.find((p) => p && p.name === 'Varnholm')); },
+  363: (g) => g.human.out.some((a) => a.active && a.goal >= 0 && a.front && a.front.size > 0),
   362: (g, s) => { for (const u of g.nukes) if (u.type === UT.CAS && u.loit > 0) s.up = 1; for (const f of g.fx) if (f.k === 'crash' && f.t === UT.CAS) s.down = 1; return !!(s.up && s.down); },
   361: (g, s) => { for (const u of g.nukes) { if (u.type === UT.ATOM) s.a = 1; if (u.type === UT.HYDRO) s.h = 1; } return !!(s.a && s.h) && g.late() && g.ecoBase(g.human, UT.HYDRO) === 2.5e9 && g.ecoBase(g.human, UT.SILO, 0, 30) > g.ecoBase(g.human, UT.SILO, 0, 8); },   // (30.12.2026: the last phase)
   360: (g) => g.eco && !G.WELT.tanks && !g.tankRoom(g.human) && G.WELT.airR === 429 && G.PRODS.indexOf('panzer') < 0,   // (30.12.2026: no tanks, planes reach 30 % further)

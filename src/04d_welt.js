@@ -695,21 +695,21 @@
 
   // ---------- planes that belong to an airfield ----------
   // u.air: how many stand on it, by type; u.airOut: how many are in the air
-  const AIR = [UT.FIGHTER, UT.CAS, UT.BOMBER, UT.STEALTH, UT.RECON];
+  const AIR = [UT.FIGHTER, UT.CAS, UT.BOMBER, UT.STEALTH];
   G.AIR_KINDS = AIR;
   Game.prototype.hangar = function (u) { return u.air || (u.air = { 23: 0, 24: 0, 25: 0, 26: 0, 29: 0 }); };
   Game.prototype.airSlots = function (u) { return u.type === UT.WARSHIP ? W_.cvSlots + (u.mk || 1) - 1 : W_.slots * u.level; };
   Game.prototype.airCount = function (u) { const a = this.hangar(u); let n = u.airOut | 0; for (const k of AIR) n += a[k]; return n; };
   Game.prototype.planeWhy = function (p, type) {
     if (AIR.indexOf(type) < 0) return 'Nicht möglich';
-    const need = type === UT.BOMBER ? 'luft4' : type === UT.STEALTH ? 'tarnb' : type === UT.RECON ? 'reco' : type === UT.CAS ? 'erdk1' : '';
+    const need = type === UT.BOMBER ? 'luft4' : type === UT.STEALTH ? 'tarnb' : type === UT.CAS ? 'erdk1' : '';
     return need && !this.has(p, need) && p.type === PT.HUMAN ? 'Braucht Forschung: ' + G.needName(this, need) : need && !this.has(p, need) ? 'Nicht möglich' : '';
   };
   Game.prototype.fieldBy = function (p, id) { for (const u of p.units) if (u.id === id && G.isField(u)) return u; return null; };
   // (mk: the model, any that is researched; 0: the newest)
   Game.prototype.buyPlane = function (p, id, type, mk) { const g = this; return mk ? G.withModel(mk, function () { return g.buyNow(p, id, type); }) : this.buyNow(p, id, type); };
-  // What stands on a carrier: jets and scouts. The heavy ones need a long runway
-  G.onDeck = function (type) { return type === UT.FIGHTER || type === UT.RECON; };
+  // What stands on a carrier: jets. The heavy ones need a long runway
+  G.onDeck = function (type) { return type === UT.FIGHTER; };
   Game.prototype.deckWhy = function (u, type) { return u.type === UT.WARSHIP && !G.onDeck(type) ? 'Zu gross für einen Träger' : ''; };
   Game.prototype.buyNow = function (p, id, type) {
     const u = this.fieldBy(p, id), why = this.planeWhy(p, type);

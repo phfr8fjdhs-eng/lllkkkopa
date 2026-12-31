@@ -1606,6 +1606,7 @@
     this.drawStructures(ctx, g, z, ox, oy);
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
+    if (PIXP && G.PlanView && G.PlanView.show && g.eco) G.PlanView.land(ctx, g, z, ox, oy, now);
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     if (RL && G.Kampf && g.eco) G.Kampf.air(ctx, g, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null);   // whom the interceptors hunt
     if (RL && G.Flug && g.eco) { G.Flug.aim = aimAt; G.Flug.ways(ctx, g, alpha, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null); }   // where the planes go
@@ -1618,6 +1619,7 @@
     if (g.eco && G.Krieg) { G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.ground(ctx, g, z, ox, oy, this); G.Handel.above(ctx, g, z, ox, oy, this); }
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
+    if (PIXP && G.PlanView) G.PlanView.over(ctx, g, z, ox, oy, this.cw, this.ch);
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
     if (RL && G.Kampf) G.Kampf.draw(ctx, g, z, ox, oy, this.cw, this.ch, now, this.dpr); else this.drawRaids(ctx, g, z, ox, oy, now);   // (src/06x_kampf.js)

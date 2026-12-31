@@ -176,8 +176,8 @@
     }
     return s;
   }
-  const PLN = {}; PLN[UT.FIGHTER] = ['recon', 'Holt Flugzeuge herunter, trifft Ziele nahe der Küste und Grenze']; PLN[UT.BOMBER] = ['bomber', 'Bomben auch tief im Land, braucht freien Himmel']; PLN[UT.STEALTH] = ['stealth', 'Die Flugabwehr sieht ihn erst spät']; PLN[UT.RECON] = ['recon', 'Deckt ein Gebiet auf']; PLN[UT.CAS] = ['bomber', 'Zwei kreisen 45 Sekunden über der Stelle: treffen Truppen, Panzer und Gräben'];
-  const NAME = {}; NAME[UT.FIGHTER] = 'Jäger'; NAME[UT.BOMBER] = 'Bomber'; NAME[UT.STEALTH] = 'Tarnflugzeug'; NAME[UT.RECON] = 'Aufklärer'; NAME[UT.CAS] = 'A-10 Warthog';
+  const PLN = {}; PLN[UT.FIGHTER] = ['recon', 'Holt Flugzeuge herunter, trifft Ziele nahe der Küste und Grenze']; PLN[UT.BOMBER] = ['bomber', 'Bomben auch tief im Land, braucht freien Himmel']; PLN[UT.STEALTH] = ['stealth', 'Die Flugabwehr sieht ihn erst spät']; PLN[UT.CAS] = ['bomber', 'Zwei kreisen 45 Sekunden über der Stelle: treffen Truppen, Panzer und Gräben'];
+  const NAME = {}; NAME[UT.FIGHTER] = 'Jäger'; NAME[UT.BOMBER] = 'Bomber'; NAME[UT.STEALTH] = 'Tarnflugzeug'; NAME[UT.CAS] = 'A-10 Warthog';
   // ---------- hangar (27.12.2026, Lenno: which jet stands where, which one flies, moving them) ----------
   const fieldsOf = function (h) { return h.units.filter(G.isField).sort(function (a, b) { return (a.type === UT.WARSHIP) - (b.type === UT.WARSHIP) || a.id - b.id; }); };
   const fieldName = function (h, u) { const sea = u.type === UT.WARSHIP; let n = 0; for (const v of fieldsOf(h)) if ((v.type === UT.WARSHIP) === sea) { n++; if (v === u) break; } return (sea ? 'Träger ' : 'Flugplatz ') + n; };
@@ -228,7 +228,6 @@
     ['Billig: Schiffe und Ziele nahe der Grenze', 'Billig, fliegt etwas weiter', 'Der Jagdbomber: trägt am meisten, trifft auch tief im Land', 'Getarnt: die Flugabwehr sieht ihn erst nah, trägt wenig', 'Fliegt am weitesten, getarnt, das beste Radar, sehr teuer'];
   GOOD[UT.BOMBER] = ['Billige Bomben auf Truppen und Gebäude', 'Fliegt am weitesten', 'Schnell, trägt viel', 'Trägt am meisten, Störsender gegen Flugabwehr'];
   GOOD[UT.STEALTH] = ['Kleiner Tarnjet: wenige Bomben, kommt an der Flugabwehr vorbei', 'Für die tiefsten Ziele: weit, viele Bomben, fast unsichtbar', 'Wie der B-2, trägt auch eine Atombombe'];
-  GOOD[UT.RECON] = ['Deckt fremdes Land auf'];
   GOOD[UT.CAS] = ['Kreist über der Front: trifft Truppen, Panzer und Gräben. Kanonen holen ihn herunter'];
   function buyList(g, h, u, full, none) {
     let s = ''; const rich = g.opts.infiniteGold;
@@ -239,12 +238,8 @@
         s += '<div class="up">' + shot(ln || (k === UT.CAS ? 'cas' : ''), m, h, k === UT.FIGHTER || k === UT.CAS ? 44 : 56) + '<span><b>' + (ln ? G.modelName(ln, m) : NAME[k]) + '</b><br><small>' + GOOD[k][m - 1] + '<br>Reichweite ' + Math.round(g.modelReach(u, k, m)) + eye(k, m) + ' · ' + keep(g, h, g.keepOf(k, m)) + '</small></span><span class="wbtns">' + btn('buy:' + u.id + ':' + k + ':' + m, 'Kaufen <small>' + fmt(c) + mt + '</small>', full || (!rich && h.gold < c), full ? 'Kein Platz' : '') + '</span></div>';
       }
     }
-    return s + (u.type === UT.WARSHIP ? '<small class="notes">Auf Träger passen nur Jäger und Aufklärer, Bomber sind zu gross.</small>' : none ? '<small class="notes">Braucht noch Forschung: ' + none + '</small>' : '');
+    return s + (u.type === UT.WARSHIP ? '<small class="notes">Auf Träger passen nur Jets, Bomber sind zu gross.</small>' : none ? '<small class="notes">Braucht noch Forschung: ' + none + '</small>' : '');
   }
-  // what answers what in the air, in one table
-  const COUNTER = !G.JAGD ? [['A-10 Warthog', 'Kanone nahe der Front, dazu Flugabwehr'], ['Flugabwehr', 'Viele Ziele auf einmal: sie hat nur ein Magazin und führt wenige Raketen zugleich. Tarnflugzeuge, Hyperschall, tief fliegende Raketen'], ['Jets mit Marschflugkörpern', 'Flugabwehr und Kanone am Ziel, Schiffe mit Flugabwehr auf dem Weg'], ['Bomber (B-52 …)', 'Flugabwehr und Kanone'], ['Tarnflugzeuge (F-117, B-2)', 'Radar neben der Flugabwehr und Forschung «Aufklärung», Satellit, ein Jet auf Patrouille'], ['Raketen von Schiffen', 'Kanone, Flugabwehr-Zerstörer'], ['Träger', 'U-Boote, Jets mit Raketen']] :
-    [['Jäger (F-16, F-22 …)', 'bessere Jäger, Flugabwehrkanone'], ['Jagdbomber mit Bomben', 'Jäger, Kanone nahe am Ziel, Flugabwehr'], ['Bomber (B-52 …)', 'Flugabwehr und Jäger: ohne Begleitung kommt er nicht durch'], ['Tarnflugzeuge (F-117, B-2)', 'Satellit mit Radar oder AWACS, dann treffen Abwehr und Jäger wieder'], ['Raketen von Jets und Schiffen', 'Kanone, Flugabwehr-Zerstörer, Laser'], ['Träger', 'U-Boote, Jäger mit Raketen']];
-  const counters = function () { return '<div class="wbox"><div class="whd">' + sv('sam') + 'Was hilft gegen was</div>' + COUNTER.map(function (e) { return '<div class="up"><span><b>' + e[0] + '</b><br><small>' + e[1] + '</small></span></div>'; }).join('') + '</div>'; };
   function hangar(g, h) {
     const fs = fieldsOf(h); let s = '';
     if (moving) {
@@ -257,7 +252,7 @@
       }
     }
     return s + '<small class="notes">Jedes Flugzeug steht auf einem Flugplatz, und seine Reichweite zählt ab dort. «Losschicken», dann das Ziel auf der Karte antippen.</small>' +
-      (fs.length ? fs.slice(0, 30).map(function (u) { return field(g, h, u); }).join('') : '<p class="notes">Du hast noch keinen Flugplatz. Bau einen: Bauleiste, Gruppe «Flugzeuge». Er hat ' + G.WELT.slots + ' Plätze pro Stufe.</p>') + (moving ? '' : counters());
+      (fs.length ? fs.slice(0, 30).map(function (u) { return field(g, h, u); }).join('') : '<p class="notes">Du hast noch keinen Flugplatz. Bau einen: Bauleiste, Gruppe «Flugzeuge». Er hat ' + G.WELT.slots + ' Plätze pro Stufe.</p>');
   }
   let moving = null;   // [field, kind, model, how many]: where to?
   function armee(g, h) {
@@ -464,7 +459,7 @@
     }
     if (c !== 1) {
       const by = { rad: c === 2 ? 1 : u.rad, owner: h }, r = c === 2 ? 0 : g.samRange(u), l = [];
-      for (const k of G.AIR_KINDS) { const ln = G.modelLine(k); if (!ln || k === UT.RECON) continue; for (let i = 1; i < 6; i++) { const e = G.planeEye(k, i), nm = G.modelName(ln, i); if (e && nm && !l.some(function (q) { return q[0] === nm; })) l.push([nm, g.ecoSeen(k, null, h, { mk: i }, by)]); } }
+      for (const k of G.AIR_KINDS) { const ln = G.modelLine(k); if (!ln) continue; for (let i = 1; i < 6; i++) { const e = G.planeEye(k, i), nm = G.modelName(ln, i); if (e && nm && !l.some(function (q) { return q[0] === nm; })) l.push([nm, g.ecoSeen(k, null, h, { mk: i }, by)]); } }
       const grp = [['Gut', .75, 2, 'ok'], ['Erst nah', .001, .75, 'mid'], ['Gar nicht', -1, .001, 'no']].map(function (q) { const x = l.filter(function (e) { return e[1] >= q[1] && e[1] < q[2]; }); return x.length ? '<div class="see ' + q[3] + '"><b>' + q[0] + '</b><span>' + x.map(function (e) { return e[0] + (q[3] === 'mid' ? ' <small>' + (r ? Math.round(r * e[1]) + ' Felder' : Math.round(100 * e[1]) + ' %') + '</small>' : ''); }).join(', ') + '</span></div>' : ''; }).join('');
       s += '<div class="whd">' + sv('radar') + (c === 2 ? 'Flugabwehr in diesem Kreis sieht' : 'Sieht im Anflug') + '</div>' + grp + '<small class="notes">' + (by.rad ? 'Mit Radar. ' : 'Kein Radar in der Nähe: stell eines daneben, dann sieht sie besser. ') + 'Forschung «Aufklärung» sieht auch neuere Tarnflugzeuge.</small>';
     }

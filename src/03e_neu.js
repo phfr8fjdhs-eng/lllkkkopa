@@ -232,6 +232,25 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 364, date: '31.12.2026', title: 'Rework: Rechtsklick zeigt nur, was dort geht', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Klick mit rechts auf Selvia, deinen Verbündeten: Geld, Truppen und Waffen schickst du mit einem Klick, sonst steht da nichts. Bei Gegnern stehen Angriff und Boot. Gebaut wird nur noch mit der Leiste unten. Zum Ausbauen klickst du auf ein Gebäude, ungefähr reicht, auch von weit weg und beim Stapeln. Halte die Leertaste: Du siehst Gelände, ein Raster von A1 an, alle Gebäude und wer Freund und wer Feind ist. Pause ist auf P.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 400000, gold: 900000000, build: [[UT.CITY, 80, 60, 14], [UT.CITY, 60, 110, 10], [UT.FACTORY, 40, 80, 8], [3.5, 104, 84, 8], [UT.SAM, 84, 76, 5]] },
+      foes: [{ name: 'Selvia', x: 210, y: 40, box: [149, 0, 300, 74], troops: 200000, gold: 60000000, build: [[UT.CITY, 220, 40, 10], [UT.PORT, 200, 20, 4]] }, { name: 'Varnholm', x: 220, y: 110, box: [149, 74, 300, 180], troops: 300000, gold: 60000000, build: [[UT.CITY, 220, 110, 14], [UT.SILO, 250, 120, 4]] }],
+      allow: ALL, quest: none, cam: [146, 78, 4.4],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; for (const q of [p].concat(Q.foe)) q.st = { oel: 4e7, stahl: 5e6, elek: 5e6 }; g.makeAlliance(p, Q.foe[0]); g.declareWar(p, Q.foe[1]); const a = p.units.find(G.isField); if (a) { g.putPlane(a, UT.FIGHTER, 1); g.putPlane(a, UT.FIGHTER, 1); } }]]
+    },
+    {
+      n: 363, date: '31.12.2026', title: 'Rework: Keile gehen wieder, weniger Knöpfe', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'In echten Partien liess sich kein Keil mehr zeichnen, das ist behoben: zieh mit rechts von deinem Land in das von Varnholm und drück «Angreifen». Knöpfe in den Fenstern gehen auch, während die Zahlen laufen, und Gold und Preise laufen in jedem offenen Fenster mit. «+5 Stufen» zeigt, auf welche Stufe du kommst. Weg sind: Aufklärungsflugzeug, Luftbrücke, die «Wege» in der Forschung und alle Listen «Was hilft gegen was».',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 900000000, build: [[UT.CITY, 80, 60, 14], [UT.CITY, 60, 110, 10], [UT.CITY, 120, 76, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 300000, gold: 60000000, build: [[UT.CITY, 220, 80, 14], [UT.CITY, 250, 50, 8]] }],
+      allow: ALL, quest: none, cam: [146, 78, 5],
+      events: [[1, function (Q) { const g = Q.g; for (const q of [Q.me, Q.foe[0]]) q.st = { oel: 4e7, stahl: 5e6, elek: 5e6 }; g.declareWar(Q.me, Q.foe[0]); }]],
+      loop: [2, 40, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.troops = Math.max(p.troops, 700000); f.troops = Math.max(f.troops, 250000); if (!p.out.length) g.exec(p.id, { k: 'strike', t: 78 * g.W + 190, r: 0.25, w: 2, s: 78 * g.W + 140 }); }]
+    },
+    {
       n: 362, date: '31.12.2026', title: 'Rework: Warthogs selber an die Front schicken', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Die A-10 Warthog steht jetzt bei den Flugzeugen. Kauf sie am Flugplatz und klick auf eine Stelle an der Front: Zwei kreisen dort 45 Sekunden und treffen Truppen und Gräben im Kreis. Sie fliegen tief und langsam. Eine Flugabwehrkanone in der Nähe schiesst sie ab, das siehst du auch. Sie sind teuer, man erforscht sie einmal. Jets und Warthogs kosten pro Einsatz nur noch Öl, und im Hangar steht, wie viel Öl ein Flugzeug pro Minute braucht.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
@@ -1444,7 +1463,7 @@
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 5], [UT.CITY, 170, 178, 6]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) { Q.ship(Q.me, 150, 70, 3); Q.ship(Q.me, 138, 64, 1); Q.ship(Q.me, 160, 62, 2); Q.ship(Q.me, 214, 66, 0); Q.ship(Q.me, 206, 72, 4); }]],
-      loop: [4, 9, function (Q) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.RECON, 160, 176); }]
+      loop: [4, 9, function (Q) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, 160, 176); }]
     },
     {
       n: 259, date: '25.12.2026', title: 'Pixel-Version: Orte wachsen aus dem Gelände, ruhige Schiffe, grüner Kreis beim Abfangen', lang: true, rework: true, pixel: true,
@@ -1470,7 +1489,7 @@
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 3], [UT.CITY, 170, 178, 6], [UT.CITY, 110, 172, 9], [UT.SAM, 200, 178, 4]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) { Q.ship(Q.me, 150, 72, 3); Q.ship(Q.me, 134, 64, 0); Q.ship(Q.me, 166, 64, 1); Q.ship(Q.me, 120, 76, 4); Q.ship(Q.foe[0], 150, 112, 0); }]],
-      loop: [3, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, 170, 176); Q.fire(Q.me, k % 3 === 0 ? UT.ATOM : UT.CRUISE, 120, 176); if (k % 2) Q.fire(Q.me, UT.RECON, 110, 170); }]
+      loop: [3, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, 170, 176); Q.fire(Q.me, k % 3 === 0 ? UT.ATOM : UT.CRUISE, 120, 176); if (k % 2) Q.fire(Q.me, UT.BOMBER, 110, 170); }]
     },
     {
       n: 257, date: '25.12.2026', title: 'Pixel-Version: «Rework», alles von oben und in Bewegung', lang: true, rework: true, pixel: true,

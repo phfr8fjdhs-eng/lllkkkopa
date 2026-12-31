@@ -6,10 +6,9 @@ Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw
 | Paket | Stand |
 | --- | --- |
 | Main geholt, Warthogs angepasst (Szene 362) | fertig, `waffen`, `welt`, `handel`, `luft`, `graben`, `neu`, `planen`, `angriff`, `keil`, `pfeile` gut |
-| Knöpfe oben, Gold in offenen Fenstern | **gebaut, nur zum Teil geprüft.** Ursache: Fenster wurden bei jeder Zahl ganz neu geschrieben, ein Klick dazwischen ging verloren. Neu ändern `G.ui.morph` und `G.ui.put` (`src/07_ui.js`) nur, was anders ist. 36 Klicks auf die Leiste und 24 auf die Reiter: alle angekommen. Die Bauen-Karte lebt mit (`fillBuild`, `liveSheet`). Offen: Szene, Änderungseintrag, Test auf dem Handy |
-| «+5»-Anzeige | nicht angeschaut (Bild der Karte machen, `fillBuild`) |
-| Keile | **Fehler nicht gefunden.** `keil.js`, `angriff.js`, `planen.js` sind gut. In einer echten Partie mit Worker und Standard-Optionen nachstellen |
-| alles andere unten | nichts gebaut, nur entworfen |
+| Paket 1: Fehler und Aufräumen (Szene 363) | **fertig.** Keile: der Seite fehlte im Worker `map.cLand`. Neuer Test `test/echt.js` |
+| Paket 2: Bedienung (Szene 364) | **fertig.** `src/07k_menu.js`, `ownAt` und `foeAt` in `07_ui.js`, Leertaste in `06l_plan.js` |
+| Pakete 3 bis 7 | nichts gebaut, nur entworfen |
 
 Nach dem Mergen noch nie gelaufen: `schnell.js`, `fuzz.js`, `schalter.js`, `worker.js`, `pixgleich.js`, ganze Partien. Schon vorher offen: `staerker.js` «Haubitzen helfen gegen Gräben» fällt durch. In `CLAUDE.md` fehlt `casOver` (A-10), in `aenderungen.md` und `welt.md` fehlen die Einträge zu Warthogs und Öl-Unterhalt (Text von main übernommen).
 

@@ -111,7 +111,7 @@
   const short = function (t) { return SHORT[t] || plain(t); };
   const langOnly = function (t) { return t === 4.3 || t === 4.5 || t === 4.7 || t === 3.5 || t === 7.2 || t === 7.3 || t === 7.4 || t === 7.7 || t === 7.9 || G.LANG_WEAPON(t) || G.isPlane(t); };
   // what can be built in this game: in a level only what it unlocks
-  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if ((t === GUN || t === UT.FIGHTER || t === UT.CAS) && !game.eco) return false; if (game.lang && G.langCut && ((G.langCut(real(t).u, real(t).cls) && !(game.eco && (t === UT.STEALTH || t === 7.4 || t === 7.3 || t === UT.CLUSTER))) || t === 23.5)) return false; t = real(t).u; return !game.lv || game.levelAllows(t); };
+  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if (t === UT.RECON && game.eco) return false; if ((t === GUN || t === UT.FIGHTER || t === UT.CAS) && !game.eco) return false; if (game.lang && G.langCut && ((G.langCut(real(t).u, real(t).cls) && !(game.eco && (t === UT.STEALTH || t === 7.4 || t === 7.3 || t === UT.CLUSTER))) || t === 23.5)) return false; t = real(t).u; return !game.lv || game.levelAllows(t); };
   // what starts from an airfield: planes, and with «Rework» the cluster bombs under a fighter (src/04j_abwehr.js)
   const fromField = function (t) { t = real(t).u; return G.isPlane(t) || (!!game.eco && t === UT.CLUSTER); };
   // The battleship is warship class 1 in the game; the interface gives it a number of its own (BS,
@@ -234,6 +234,7 @@
       'body.pix .panel{border-radius:0;border:2px solid #16273b;box-shadow:inset 0 0 0 1px #4f515e,inset 0 2px 0 1px rgba(177,189,208,.14);-webkit-backdrop-filter:none;backdrop-filter:none;}' +
       'body.pix button,body.pix .stat>span,body.pix input,body.pix select{border-radius:0!important;}' +
       'body.pix #hotbar button,body.pix #hotbar .hb{background:#2c303d;border:2px solid #16273b;box-shadow:inset 1px 1px 0 #4f515e,inset -1px -1px 0 #20283a;}' +
+      'body.pix #sheet,body.pix #modal,body.pix #hov{--display:"Barlow Condensed","Arial Narrow",sans-serif;}' +   // (31.12.2026: in cards and windows the numbers in the font of the text, «+5 Stufen» fell apart)
       'body.pix img.pxi,body.pix #hotbar img{image-rendering:pixelated;}' +
       'body.pix .stat b{font-size:20px;letter-spacing:0;text-shadow:2px 2px 0 #16273b;}' +
       'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}' +
@@ -942,7 +943,7 @@
     $('bRes').hidden = true;
     if (G.Spur) { G.Spur.reset(); G.Spur.show = !!(game.lv && game.lv.def && game.lv.def.spur); }   // round 14: the trade routes view, a scene may show it
     plans.length = 0; salvoList.length = 0; prepSent = ''; syncPlans();
-    if (G.PlanView) { G.PlanView.reset(); $('bPlan').hidden = !(PIX && game.lang); planToggle(false); }
+    if (G.PlanView) { G.PlanView.reset(); $('bPlan').hidden = !(PIX && game.lang); $('bPlan').dataset.key = game.eco ? 'Leertaste' : 'M'; $('bPlan').title = game.eco ? 'Leertaste halten: Gelände, Raster, Namen, Gebäude' : ''; planToggle(false); }
     $('mPunkt').hidden = !game.punkt; setThrust(cfg.thrust);
     $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear(); outOpen = false;
     $('lbRows').innerHTML = ''; $('lbRows').dataset.html = ''; $('clock').textContent = '0:00';
@@ -1351,7 +1352,7 @@
       const tg = (h.trainTotal || 0) - trainSeen;
       if (tg > 0) { addMsg('Züge bringen ' + fmt(tg) + ' Gold', 'good'); trainSeen = h.trainTotal || 0; }
     }
-    liveSheet();
+    liveSheet(); if (G.Menu && G.Menu.on) G.Menu.refresh();
     if (modalKind === 'info' && T % 5 === 0) renderInfo();
     if (modalKind === 'fleet' && T % 10 === 0) showFleet();
     if (modalKind === 'gold' && T % 10 === 0) { const top = $('modalCard').scrollTop; showGoldCard(); $('modalCard').scrollTop = top; }
@@ -1558,11 +1559,16 @@
   }
   // 24.12.2026: the plan view (src/06l_plan.js), key M: contour lines and rivers over the map, and while it is
   // on a click with a weapon plans the strike (as Shift + click), so that «Los» starts it with the arrows
+  let planHold = false;   // «Rework» (31.12.2026): the space bar held down, as in OpenFront; let go, it is off again
+  function planKey_(down) {
+    if (down === planHold || (down && (!PIX || !game || !game.eco))) return;
+    planHold = down; if (G.PlanView) planToggle(down);
+  }
   function planToggle(on) {
     if (!G.PlanView || !PIX || !game || !game.lang) return;
     G.PlanView.show = on === undefined ? !G.PlanView.show : !!on;
     $('bPlan').setAttribute('aria-pressed', G.PlanView.show ? 'true' : 'false');
-    if (on === undefined) toast(G.PlanView.show ? 'Planansicht: Pfeile ziehen, Raketen setzen, dann «Los»' : 'Planansicht aus');
+    if (on === undefined && !planHold) toast(G.PlanView.show ? 'Planansicht: Pfeile ziehen, Raketen setzen, dann «Los»' : 'Planansicht aus');
   }
   // Plan 1, step 2 (15.12.2026): the size of the controls, pixel version only (CSS in template.html):
   // cfg.ui in steps, «−» and «+» in the tools and in the menu. Three groups get their own factor: the
@@ -1854,11 +1860,19 @@
 
   // ---------- circle menu ----------
   function closeRadial() {
+    if (G.Menu) G.Menu.close();
     $('radial').hidden = true; sel = null;
     if (view) view.mark = -1;
   }
   function openRadial(tile, sx, sy) {
     const h = game.human;
+    if (game.eco && G.Menu) {   // «Rework»: a card with what makes sense there (src/07k_menu.js); an own building shows its own
+      if (tile < 0) return; closeRadial(); if (!$('sheet').hidden) closeBuild();
+      const sh = h.alive ? shipNear(sx, sy) : null; if (sh) { G.Menu.open(tile, sx, sy, sh); return; }
+      const o = h.alive && (game.owner[tile] === h.id || !game.map.land[tile]) ? ownAt(tile) : null; if (o) { openBuild(o.tile); return; }
+      const f = h.alive ? foeAt(tile) : null;
+      G.Menu.open(f ? f.tile : tile, sx, sy, f && !game.friendly(f.owner, h) ? f : null); return;
+    }
     if (!h.alive) { if (game.owner[tile]) openInfo(game.owner[tile]); return; }
     const a = game.actionsAt(h, tile), R = $('radial');
     sel = a; view.mark = tile;
@@ -1927,14 +1941,14 @@
     fillBuild(buildTile);
   }
   function openBuild(tile) {
-    fillBuild(tile);
+    fillBuild(tile); if (buildTile < 0) return;
     $('sheet').scrollTop = 0; $('sheet').hidden = false; sheetAt = performance.now(); snd('open');
   }
   function fillBuild(tile) {
     const h = game.human;
     buildTile = tile; sheetDrawn = performance.now();
     let html = '';
-    const near = game.owner[tile] === h.id ? game.structNear(tile, 4) : null;
+    const near = game.owner[tile] === h.id || game.eco ? game.structNear(tile, 4) : null;
     if (near && near.owner === h && near.built) {
       const top = G.maxLevel(near.type), max = near.level >= top, room = top - near.level;
       const one = game.upCost(h, near), rich = game.opts.infiniteGold;
@@ -1952,13 +1966,14 @@
         let cost5 = 0;
         for (let i = 0; i < five; i++) cost5 += game.upCost(h, near, i);
         const btn = function (n, label, cost, ok) {
-          return '<button class="upbtn" type="button" data-up="' + n + '"' + (ok ? '' : ' disabled') + '><span>' + label + '</span>' + coin(cost) + '</button>';
+          return '<button class="upbtn" type="button" data-up="' + n + '"' + (ok ? '' : ' disabled') + '><span>' + label + '</span>' + (game.eco ? '<small>auf Stufe ' + (near.level + n) + '</small>' : '') + coin(cost) + '</button>';
         };
         const mt = game.eco && G.Welt && !rich ? G.Welt.mat(game, h, near.type, near.cls) : null;   // the material a level needs
         btns = (mt ? '<div class="upMat ' + (mt.ok ? 'ok' : 'no') + '"><i>' + G.Welt.icon(mt.k, 14) + '</i>' + fmt(mt.n) + ' ' + G.GOOD[mt.k].name + ' pro Stufe' + (mt.ok ? '' : h.autoB ? ', wird dazugekauft' : ', im Lager nur ' + fmt(h.st ? h.st[mt.k] : 0)) + '</div>' : '') + '<div class="uprow">' + btn(1, '+1 Stufe', one, rich || (h.gold >= one && (!mt || mt.ok || h.autoB)));
         if (room > 1) {
           btns += btn(five, '+' + five + ' Stufen', cost5, rich || (h.gold >= cost5 && all.n >= five));
-          btns += btn(all.n || 1, all.n > 1 ? 'Max: +' + all.n : 'Max', all.n ? all.cost : one, all.n > 0);
+          if (!game.eco) btns += btn(all.n || 1, all.n > 1 ? 'Max: +' + all.n : 'Max', all.n ? all.cost : one, all.n > 0);
+          else if (all.n > 1 && all.n !== five) btns += btn(all.n, 'Alles: +' + all.n, all.cost, true);
         }
         btns += '</div>';
       }
@@ -1999,7 +2014,10 @@
       return extra + '<button class="item' + (nuke ? ' nuke' : '') + (!game.opts.infiniteGold && h.gold < cost ? ' poor' : '') + '" type="button" data-t="' + b.t + '"' + (ok ? '' : ' disabled') + '><kbd>' + (key === undefined ? b.key : key).toUpperCase() + '</kbd>' + badge(have) +
         '<span class="ic">' + svg(b.icon, PIX ? 30 : 24) + '</span><b>' + G.UNAME[b.t] + '</b><small>' + esc(note) + '</small>' + coin(cost) + '</button>';
     };
-    if (game.lang) {
+    if (game.eco) {
+      // «Rework» (31.12.2026): only the building itself, new ones come from the bar
+      if (!html) { closeBuild(); return; }
+    } else if (game.lang) {
       // «Langes Spiel»: the same four groups as the bar, as tabs (big enough for a finger)
       html += groupTabs('stab') + '<div class="grid">' + groupItems(barGroup).map(function (c) { return cell(c.b, c.key); }).join('') +
         (game.lang && barGroup === 0 && !PIX ? '<button class="item" type="button" data-unis="1"><span class="ic">' + svg('flask', 24) + '</span><b>Uni</b><small>Öffnet die Forschung; ohne Uni dort «Uni bauen» (Stadt ab Stufe ' + G.LANG.uniLevel + ')</small></button>' : '') +
@@ -2008,7 +2026,8 @@
       html += '<h3>Gebäude</h3><div class="grid">' + BUILD.filter(function (b) { return b.t <= UT.CLOAK && offered(b.t); }).map(function (b) { return cell(b); }).join('') + '</div>';
       html += '<h3>Flotte und Raketen</h3><div class="grid">' + BUILD.filter(function (b) { return b.t > UT.CLOAK && offered(b.t); }).map(function (b) { return cell(b); }).join('') + '</div>';
     }
-    put($('sheetBody'), html);
+    put($('sheetBody'), html); $('sheet').classList.toggle('one', !!game.eco);
+    { const t = $('sheet').querySelector('h2'), n = game.eco ? 'Ausbauen' : 'Bauen'; if (t.textContent !== n) t.textContent = n; }
     put($('purse'), svg('gold', 15) + (game.opts.infiniteGold ? '∞' : fmt(h.gold)));
     view.mark = tile;
     view.selUnit = near && near.owner === h && near.built ? near : null;     // its reach as a circle (drawReach)
@@ -2419,8 +2438,22 @@
     act({ k: 'salvo', list: salvoList.slice(), say: salvoList.length + ' Schläge gestartet: sie schlagen gleichzeitig ein' });
     salvoList.length = 0; view.salvo = salvoList; syncPlans();
   }
+  // «Rework» (31.12.2026, Lenno: «das muss besser erkennen, nicht nur wenn man pixelgenau drauf ist»): the nearest building of
+  // one's own at a tile, counted on the screen, so far out as well (kind: only of this kind, for stacking). `foe`: one of somebody else
+  function ownAt(tile, kind) {
+    const h = game.human;
+    if (!game.eco) { const u = game.structNear(tile, 3); return u && u.owner === h && u.built && (kind === undefined || sameKind(u, kind)) ? u : null; }
+    const W = game.W, x = tile % W, y = (tile / W) | 0; let best = null, bd = Math.max(kind === undefined ? 4 : game.R.structDist * 0.9, (finePointer() ? 22 : 30) / view.cam.z);
+    for (const u of h.units) if (G.isStruct(u.type) && u.built && u.active && (kind === undefined || sameKind(u, kind))) { const d = Math.hypot(u.x - x, u.y - y); if (d < bd) { bd = d; best = u; } }
+    return best;
+  }
+  function foeAt(tile) {
+    const W = game.W, x = tile % W, y = (tile / W) | 0; let best = null, bd = Math.max(4, (finePointer() ? 20 : 28) / view.cam.z);
+    for (const u of game.structAt.values()) if (u.built && u.owner !== game.human && !(G.fogHides && G.fogHides(game, u))) { const d = Math.hypot(u.x - x, u.y - y); if (d < bd) { bd = d; best = u; } }
+    return best;
+  }
   function doUpgrade(tile, n) {
-    const u = game.structNear(tile, 4);
+    const u = game.eco ? ownAt(tile) : game.structNear(tile, 4); if (u && game.eco) tile = u.tile;
     act({ k: 'up', t: tile, n: n || 1, say: (u ? plain(u.type) : 'Gebäude') + ' ausgebaut' });
   }
   // The mouse over an own air defence, factory or port (25.11.2026): the view then rings every one of
@@ -2471,7 +2504,7 @@
   // The tap that opens the card must not also press a button of it: on a phone the browser sends a click
   // to whatever lies under the finger after the touch, and that is the card by then.
   let sheetAt = 0;
-  function closeBuild() { $('sheet').hidden = true; if (view) { view.mark = -1; view.selUnit = null; } }
+  function closeBuild() { $('sheet').hidden = true; if (game && game.eco) buildTile = -1; if (view) { view.mark = -1; view.selUnit = null; } }
   function onBuild(e) {
     if (performance.now() - sheetAt < 350) return;
     const b = e.target.closest('[data-t],[data-up],[data-shelter],[data-uni],[data-unis],[data-grp],[data-fleet],[data-act^="we:"]');
@@ -2659,8 +2692,7 @@
   // The player's own finished building of the kind being placed, if the pointer is on it.
   function ghostUpgrade(tile) {
     if (!ghost || ghost.t > UT.CLOAK) return null;
-    const u = game.structNear(tile, 3);
-    return u && u.owner === game.human && u.built && sameKind(u, ghost.t) ? u : null;
+    return ownAt(tile, ghost.t);
   }
   // «Langes Spiel»: the own submarine at a tile (within 4 tiles) that can fire weapon u, or null
   function subAt(tile, u) {
@@ -3444,14 +3476,14 @@
       (pf ? row(K('Enter'), 'Geplante Pfeile losschicken') + row(K('⌫'), 'Letzten Pfeil entfernen') : '');
     if (net) h += '<h4>Aufstellung</h4>' + row(K('V') + ' halten', 'Verdichten, wo die Maus ist') + row(K('Shift') + K('V'), 'halten: ausdünnen') +
       row('+ / −', 'Rechts am Rand: einmal ziehen, lange drücken bleibt an') + row('2× tippen', 'und halten: verdichten') + row(K('N'), 'Aufstellung mit allem');
-    h += '<h4>Bauen</h4>' + row(K('U'), 'Gebäude unter der Maus ausbauen') + row(K('Shift') + K('1') + '–' + K('6'), 'Nächstes dieser Art ausbauen') + row(K('Strg') + ' Klick', 'Baumenü') +
+    h += '<h4>Bauen</h4>' + row(K('U'), 'Gebäude unter der Maus ausbauen') + row(K('Shift') + K('1') + '–' + K('6'), 'Nächstes dieser Art ausbauen') + (game && game.eco ? row('Klick', 'auf ein eigenes Gebäude: ausbauen') + row('Rechtsklick', 'Land, Schiff oder Gebäude: was damit geht') : row(K('Strg') + ' Klick', 'Baumenü')) +
       (game && game.lang ? row(K('R'), 'Nächste Gruppe: Gebäude, Raketen, Schiffe, Flugzeuge') + row(K('Shift') + K('R'), 'Gruppe zurück') + row(K('1') + '–' + K('0'), 'In der Gruppe wählen') +
-        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), '«Los»: Pfeile und Schläge zusammen') + (PIX ? row(K('M'), 'Planansicht mit Höhenlinien') + (game.eco ? row(K('V'), 'Gräben ziehen') : '') : '') : '') +
+        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), '«Los»: Pfeile und Schläge zusammen') + (PIX ? (game.eco ? row('Leertaste', 'halten: Planansicht mit Gelände, Raster, Namen und Gebäuden') : row(K('M'), 'Planansicht mit Höhenlinien')) + (game.eco ? row(K('V'), 'Gräben ziehen') : '') : '') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
       (PIX ? row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
       (game && game.res ? row(K(game.lang ? 'Z' : 'R'), 'Vorkommen ein/aus') : '') + (game && game.markt ? row(K(game.lang ? 'Z' : 'R'), 'Anlagen ein/aus') + row('Tipp oben', 'Preiskurve eines Guts') : '') +
-      row(K('P'), 'Pause (auch Leertaste)') + row(K(',') + K('.'), 'Tempo −/+') + row(K('O'), 'Ton an/aus') + row(K('Esc'), 'Schliessen') + row(K('?'), 'Diese Liste');
+      row(K('P'), game && game.eco ? 'Pause' : 'Pause (auch Leertaste)') + row(K(',') + K('.'), 'Tempo −/+') + row(K('O'), 'Ton an/aus') + row(K('Esc'), 'Schliessen') + row(K('?'), 'Diese Liste');
     return h;
   }
   function showKeys(on) {
@@ -3621,7 +3653,7 @@
   }
   // «Rework»: picked ships and a foreign building: they fire at it (src/04f_waffen.js, fireAt)
   function fireTap(ids, tile) {
-    const t = game.eco ? game.structNear(tile, 4) : null; if (!t || !t.built || t.owner === game.human || game.friendly(t.owner, game.human)) return false;
+    const t = game.eco ? foeAt(tile) : null; if (!t || game.friendly(t.owner, game.human)) return false;
     act({ k: 'fire', l: ids, t: t.tile, say: 'Raketen auf ' + goalName(t) });
     return true;
   }
@@ -3697,11 +3729,8 @@
     // a single click only looked around and a double click attacked.
     if (mouse) {
       if (menu || game.phase !== 'play' || !h.alive) return;
-      if (game.owner[tile] === h.id) {
-        const u = game.structNear(tile, 3);
-        if (u && u.owner === h && u.built) openBuild(u.tile);
-        return;
-      }
+      { const u = game.owner[tile] === h.id || (game.eco && !game.map.land[tile]) ? ownAt(tile) : null; if (u) { openBuild(u.tile); return; } }
+      if (game.owner[tile] === h.id) return;
       if (game.map.land[tile]) strikeAt(tile);
       return;
     }
@@ -3716,8 +3745,8 @@
     snd('tap');
     // a tap on one of your own buildings goes straight to its upgrade card
     if (!menu && o === h.id && h.alive) {
-      const u = game.structNear(tile, 3);
-      if (u && u.owner === h && u.built) { openBuild(u.tile); return; }
+      const u = ownAt(tile);
+      if (u) { openBuild(u.tile); return; }
     }
     openRadial(tile, sx, sy);
   }
@@ -3901,7 +3930,8 @@
         shiftHeld = e.shiftKey;
         if ((e.ctrlKey || e.metaKey) && game && game.phase === 'play' && game.human.alive && !aim) {
           const t = view.tileAt(e.clientX - r.left, e.clientY - r.top);
-          if (t >= 0) { closeRadial(); openBuild(t); }
+          if (t >= 0 && game.eco) { const u = ownAt(t); closeRadial(); if (u) openBuild(u.tile); }
+          else if (t >= 0) { closeRadial(); openBuild(t); }
           return;
         }
         tap(e.clientX - r.left, e.clientY - r.top, performance.now() - downAt > 400, e.pointerType === 'mouse');
@@ -3951,8 +3981,8 @@
     window.addEventListener('resize', function () { view.resize(); fitHud(); });
     document.addEventListener('visibilitychange', function () { last = performance.now(); G.Audio.hush(document.hidden); });
     const held = new Set();
-    document.addEventListener('keyup', function (e) { const k = keyIn(e.key.toLowerCase()); held.delete(k); if (k === 'v') keyBrush(false); });
-    window.addEventListener('blur', function () { held.clear(); keyBrush(false); });
+    document.addEventListener('keyup', function (e) { const k = keyIn(e.key.toLowerCase()); held.delete(k); if (k === 'v') keyBrush(false); if (k === ' ') planKey_(false); });
+    window.addEventListener('blur', function () { held.clear(); keyBrush(false); planKey_(false); });
     G.heldKeys = held;
     document.addEventListener('keydown', function (e) {
       if (keyWait && modalKind === 'settings' && !$('modal').hidden) { takeKey(e); return; }
@@ -3972,7 +4002,7 @@
         else if (netOn) setNet(false);
         else if (aim) stopAim();
         else if (view && view.shipPick && view.shipPick.size) { shipPickClear(); toast('Schiffe abgewählt'); }
-        else if (!$('radial').hidden) closeRadial();
+        else if (!$('radial').hidden || (G.Menu && G.Menu.on)) closeRadial();
         else if (!$('sheet').hidden) closeBuild();
         else if (!$('modal').hidden && modalKind !== 'start' && modalKind !== 'starthelp' && modalKind !== 'lobby' && modalKind.indexOf('lv') !== 0) closeModal();
         return;
@@ -3981,6 +4011,7 @@
       if (!game || !$('modal').hidden) return;
       // The layout follows OpenFront's default keys.
       if (k === '?') { showKeys(); return; }
+      if (k === ' ' && game.eco && PIX) { e.preventDefault(); planKey_(true); return; }
       if (k === 'p' || k === ' ') { e.preventDefault(); togglePause(); return; }
       // (25.12.2026: Z in «Langes Spiel», where R goes to the next group of the build bar)
       const resKey = game.lang ? 'z' : 'r';
@@ -4001,6 +4032,7 @@
       if (k === 'c') { $('bHome').click(); return; }
       if (k === 'n') { if (game.netz && handOk()) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
+      if (k === 'm' && game.eco) return;
       if (k === 'm') { if (!e.repeat) planToggle(); return; }
       if (k === 'v' && G.Krieg && game.eco) { if (!e.repeat) G.Krieg.tool(); return; }
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz && handOk()) keyBrush(true, e.shiftKey); return; }
@@ -4554,6 +4586,8 @@
         closeModal(); if (!$('sheet').hidden) closeBuild(); setGhost(t); ghostMk = mk || 0; siloSel = from; view.siloSel = from; view.siloMk = ghostMk;
         toast(t === UT.FIGHTER ? 'Tippe auf ein Schiff oder Gebäude: angreifen. Freie Stelle: dort kreisen' : 'Tippe auf das Ziel. Der Kreis zeigt die Reichweite');
       },
+      nameShip: nameShip, groundName: groundName, clock: clock, plain: plain, fmtT: fmtT, openInfo: openInfo, strikeAt: strikeAt, passOf: passOf, goalName: goalName, get ratio() { return ratio; },
+      infoAct: function (id, what) { infoId = id; onModalAct(what); },
       pickField: pickField, spur: spurToggle, closeSheet: closeBuild, fleetDoing: fleetDoing,
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }

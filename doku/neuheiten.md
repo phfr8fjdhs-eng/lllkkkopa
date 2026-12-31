@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 364 | 31.12. | Rework: Rechtsklick zeigt nur, was dort geht | Selvia ist verbündet, Varnholm im Krieg mit dir: Karte beim Rechtsklick, Ausbauen, Leertaste |
+| 363 | 31.12. | Rework: Keile gehen wieder, weniger Knöpfe | Ein Keil läuft in das Land von Varnholm |
 | 362 | 31.12. | Rework: Warthogs selber an die Front schicken | zwei A-10 kreisen über dem Angriff von Varnholm, später schiesst eine Kanone sie ab |
 | 361 | 30.12. | Rework: Am Schluss wird es gross | Vier Träger mit Begleitung in der Meerenge, alle 20 Sekunden eine Atom- oder Wasserstoffbombe auf die Südküste |
 | 359 | 30.12. | Rework: Du siehst, wohin deine Flugzeuge fliegen | Bomber und Jets greifen die Südküste an, sie schickt Bomber zurück: Wege, Fadenkreuz, Sekunden |

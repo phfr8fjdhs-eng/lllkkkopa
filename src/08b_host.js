@@ -81,7 +81,7 @@
     if (d.k === 'dump') { const cb = this.dumpCb; this.dumpCb = null; if (cb) cb(d.dump); return; }
     this.sync.apply(d);
     if (d.k === 'ready') {
-      this.game = this.sync.m; this.busy = false;
+      this.game = this.sync.m; this.busy = false; if (this.game.zell) G.cellLand(this.game.map);
       const w = this.waiting; this.waiting = [];
       for (const cb of w) cb();
       return;

@@ -203,12 +203,12 @@
     return q.length < M ? d * G.LANG.isleStruct : d;
   };
   Game.prototype.structNear = function (t, d) {
-    const W = this.W, x = t % W, y = (t / W) | 0, d2 = d * d;
+    const W = this.W, x = t % W, y = (t / W) | 0, d2 = d * d; let best = null, bd = d2;
     for (const u of this.structAt.values()) {
-      const dx = u.x - x, dy = u.y - y;
-      if (dx * dx + dy * dy < d2) return u;
+      const dx = u.x - x, dy = u.y - y, q = dx * dx + dy * dy;
+      if (q < bd) { if (!this.eco) return u; bd = q; best = u; }   // («Rework»: the nearest, not the first one found)
     }
-    return null;
+    return best;
   };
   // Switch `bahn`: factories are hubs and stand well apart (G.BAHN.factoryGap times the usual room).
   Game.prototype.factoryNear = function (t) {

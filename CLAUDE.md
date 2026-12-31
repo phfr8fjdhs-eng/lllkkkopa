@@ -103,6 +103,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `07g_krieg.js` | 330 | «Rework»: Gräben zeichnen und zeigen, A-10 und Jäger (`support`) über der Front, Zeichen «Truppen sammeln sich», Fenster «Krieg» (`G.Krieg`: `tool`, `ground`, `above`, `page`, `tip`) |
 | `07h_handel.js` | 210 | «Rework»: Seite «Handel» (`G.Handel`: `page`, `deal`, `send`, `press`), Kasten «Zu Hause», Zeichen für zerbombte Gleise |
 | `07i_kurve.js` | 40 | «Rework»: Einkommenskurve auf der Seite «Finanzen» (`G.Kurve`: `curve`, `note`, `people`) |
+| `07k_menu.js` | 160 | «Rework»: Karte beim Rechtsklick (`G.Menu`: `open`, `ally`, `foe`, `act`), ersetzt den Kreis |
 | `07d_markt.js` | 230 | nur Version «Rohstoffe», Modus «Markt» auf dem Bildschirm: `G.Markt` (Marktleiste `#mkBar`, Kurve `#mkPop`, Länderkarte in `#land`, Anlagen auf der Karte `draw`, Zeilen für «?» `helpHtml`); in `tools/build.py` unter `RES_PAGE` |
 | `template.html` | | Seitengerüst (HTML und CSS) |
 
@@ -162,6 +163,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Feldzug (jedes Level baut sich, bleibt gleich, ist zu gewinnen): `node test/level.js`
 - «Änderungen» (jede Szene baut sich, bleibt gleich, zeigt ihre Änderung): `node test/neu.js`
 - Eine ganze Runde im Browser wie ein Spieler (Pixel-Seite, Worker, Erde, 4×; Fehler, kaputter Text, Endfenster): `node test/durchspielen.js` (nach dem Build, etwa 15 Minuten)
+- «Rework» wie beim Spieler, mit Worker und Standard-Optionen (Keil, jede Waffe, jedes Fenster, Karte eines Gebäudes): `node test/echt.js [ordner]` (nach dem Build). Neue Bedienung immer hier prüfen: Was der Seite im Worker fehlt, sieht man nur hier
 - Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`; Grösse der Bedienung und Bauleiste der Pixel-Version: `node test/bedienung.js [ordner]`; Forschungsbaum und «Uni bauen»: `node test/forschung.js [ordner]`
 - Pixel-Version, Flackern beim Zoomen: `node test/flackern.js [html] [cpu] [szene]`; Linien zwischen den Kacheln beim Zoomen: `node test/kachelnaht.js [html] [n] [szene]`; Info-Kästchen der Forschung wischen: `node test/forschung_wisch.js [ordner]` (beide nach dem Build)
 - «Rework», bricht ein Bild beim Zeichnen ab (jede Szene frisch, weit bis nah): `node test/bildfehler.js [von] [bis]` (nach dem Build)
