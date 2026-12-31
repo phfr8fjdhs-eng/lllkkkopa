@@ -4,10 +4,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Schlussphase: am Schluss wird es gross (30.12.2026, nur «Rework», Szene 361)
+## Ab Minute 70 sind grosse Waffen billiger (30. und 31.12.2026, nur «Rework», Szene 361)
 Aus dem Entwurf #57 übernommen, was gewünscht ist, der Rest nicht.
-- **Schlussphase** (`winAt`, `game.endAt`, `late`): Zum Sieg braucht es 25 % des Landes. Ist die Wirtschaft der Welt gross (`winEra` 52, im Entwurf gemessen etwa Minute 33 bis 36), kommt eine Meldung, und der Anteil sinkt in 45 Minuten bis 8 % (vorher auf 12 %). Gemessen wird am Reich in der Mitte statt am Durchschnitt (`eraTick`), und es geht nie zurück.
-- **Billiger erst ab dann:** neue Modelle von Schiffen und Flugzeugen, Träger (`G.STUFEN.mkLate`), Atombombe 1 statt 2 Mrd, Wasserstoffbombe 2,5 statt 6, MIRV 10 statt 25 (`G.WELT.armsLate`). Vorher gelten die Preise wie bisher. Jeder Preis fragt `game.late()` (`G.mkCost`, viertes Argument), auch Verkaufen, Umrüsten und Unterhalt.
+- **Keine Schlussphase:** Sie war kurz auf `main` und ist auf Wunsch wieder weg («verstehe ich nicht»). Der Sieg geht wie vorher: 25 % des Landes, mit grosser Weltwirtschaft 12 % (`winAt`, `eraTick`).
+- **Billiger erst ab Minute 70** (`G.WELT.lateFrom`): neue Modelle von Schiffen und Flugzeugen, Träger (`G.STUFEN.mkLate`), Atombombe 1 statt 2 Mrd, Wasserstoffbombe 2,5 statt 6, MIRV 10 statt 25 (`G.WELT.armsLate`). Vorher gelten die Preise wie bisher. Jeder Preis fragt `game.late()` (`G.mkCost`, viertes Argument), auch Verkaufen, Umrüsten und Unterhalt.
 - **Gebäude** werden weiter mit jeder Stufe teurer, ohne Grenze. Die Grenze nach 8 Stufen aus dem Entwurf wurde nicht übernommen.
 - **Forschung schneller** (`G.STUFEN.time`): vor allem die späten Stufen brauchen weniger Zeit. Der Preis in Gold ist gleich.
 - **Fehler behoben:** Nationen warfen Atomwaffen ohne Forschung (`weaponWhy`) und rechneten mit einem alten, viel zu tiefen Preis (`A.bombFor`). Im Krieg sparen sie jetzt auf eine Bombe.

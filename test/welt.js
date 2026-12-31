@@ -156,15 +156,14 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
 { // ---------- prices of the late game (30.12.2026)
   const { g, me } = start(), W = G.WELT, b = (t, c, i) => g.ecoBase(me, t, c, i);
   for (const [t, c, name] of [[UT.SILO, 0, 'Silo'], [UT.SILO, 1, 'Flugplatz'], [UT.SAM, 0, 'Flugabwehr'], [UT.SAM, 1, 'Raketenabwehr']]) ok(b(t, c, 60) > b(t, c, 20) && b(t, c, 20) > b(t, c, 8), name + ': wird immer teurer, auch nach Stufe 8: ' + G.fmt(b(t, c, 60)));
-  me.gold = 1e12; for (let i = 1; i <= 3; i++) g.techDone(me, 'Ltraeger' + i); const six = () => [b(UT.ATOM), b(UT.HYDRO), b(UT.MIRV), b(UT.WARSHIP, 3), b(UT.SILO, 0), b(UT.CITY), b(UT.SAM, 0)], p0 = six(), sell = g.planeWorth(UT.FIGHTER, 5); g.endAt = g.ticks; const p1 = six();
-  ok(p0[0] === 2e9 && p0[1] === 6e9 && p1[0] === 1e9 && p1[1] === 2.5e9 && p1[2] < p0[2], 'Atombomben: bis zur Schlussphase wie bisher, dann billiger (' + p0.slice(0, 2).map(G.fmt) + ' → ' + p1.slice(0, 2).map(G.fmt) + ')');
+  me.gold = 1e12; for (let i = 1; i <= 3; i++) g.techDone(me, 'Ltraeger' + i); const six = () => [b(UT.ATOM), b(UT.HYDRO), b(UT.MIRV), b(UT.WARSHIP, 3), b(UT.SILO, 0), b(UT.CITY), b(UT.SAM, 0)], p0 = six(), sell = g.planeWorth(UT.FIGHTER, 5); const ps0 = g.playStart; ok(!g.late(), 'vor Minute 70 gelten die Preise wie bisher'); g.playStart = g.ticks - W.lateFrom; const p1 = six();
+  ok(p0[0] === 2e9 && p0[1] === 6e9 && p1[0] === 1e9 && p1[1] === 2.5e9 && p1[2] < p0[2], 'Atombomben: ab Minute 70 billiger (' + p0.slice(0, 2).map(G.fmt) + ' → ' + p1.slice(0, 2).map(G.fmt) + ')');
   ok(p1[3] < p0[3] * 0.6, 'der neuste Träger auch: ' + G.fmt(p0[3]) + ' → ' + G.fmt(p1[3])); ok(p0.slice(4).every((v, k) => v === p1[4 + k]), 'Gebäude bleiben gleich teuer'); ok(g.planeWorth(UT.FIGHTER, 5) < sell && g.planeWorth(UT.FIGHTER, 5) * 2 <= W.plane[UT.FIGHTER] * G.mkCost(5, UT.FIGHTER, 0, true) + 1, 'Verkaufen bringt nie mehr als Kaufen kostet');
-  g.endAt = undefined;
+  g.playStart = ps0;
   const foe = g.players.find((p) => p && p.type === G.PT.NATION), q = Object.assign(Object.create(me), { tiles: 5000 }), ai = Object.create(G.AI.prototype); ai.g = g; ai.p = foe; foe.tech = {}; foe.gold = 1e12;
   ok(ai.bombFor(q) === -1, 'eine Nation ohne Forschung hat keine Bombe'); for (const k of ['atom', 'hydro']) foe.tech[k] = 1; g.opts.difficulty = 1; const l = [0, 1, 2].map((n) => { ai.bombN = n; return ai.bombFor(q); });
   ok(l[0] === UT.ATOM && l[1] === UT.ATOM && l[2] === UT.HYDRO, 'mit Forschung ist jede dritte eine Wasserstoffbombe'); foe.gold = W.arms[UT.HYDRO] * 0.9; ok(ai.bombFor(q) === UT.ATOM, 'reicht das Gold nicht, nimmt sie die Atombombe'); foe.gold = 1e8; ok(ai.bombFor(q) === -1, 'ohne Gold keine');
   ok(/Forschung/.test(g.weaponWhy(Object.assign(Object.create(foe), { tech: {} }), UT.ATOM)) && g.weaponWhy(foe, UT.ATOM) === '', 'auch Nationen brauchen für Atomwaffen die Forschung');
-  g.eraN = 0; const was = g.players.map((p) => p && p.income); for (const p of g.players) if (p) p.income = 1e6 / 60; me.income = 1e12; g.eraTick(); const e = g.eraN; ok(e < 8, 'ein einzelnes reiches Land bringt das Ende nicht näher (' + e.toFixed(1) + ')'); g.eraN = 30; g.eraTick(); ok(g.eraN === 30, 'und die Welt fällt nicht zurück'); g.players.forEach((p, i) => { if (p) p.income = was[i]; });
 }
 { // ---------- the same twice, and nonsense orders
   const sum = () => { const { g } = start(); run(g, 1500); return g.checksum(); }; ok(sum() === sum(), 'zweimal gleich');

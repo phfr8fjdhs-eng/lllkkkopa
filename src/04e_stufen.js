@@ -173,12 +173,12 @@
     23: [40, 120, 425, 500], 24: [120, 720, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
     ship: [[60, 120, 270, 650, 1300], [160, 320, 700, 1500, 3200], [240, 600, 1400, 2600], [1100, 3500, 7500]]
   };
-  // In the last phase of a match (game.late, 30.12.2026) the large things are cheaper, so that it can escalate
+  // Late in a match (game.late, from minute 70) the large things are cheaper, so that it can escalate
   S_.mkLate = {
     23: [40, 90, 180, 250], 24: [120, 300, 400], 26: [20, 35, 55, 90, 150], tank: [20, 28, 40, 60, 90],
     ship: [[60, 120, 240, 480, 840], [160, 300, 600, 1100, 1800], [240, 400, 700, 1100], [1000, 2000, 3500]]
   };
-  // times the first model as it costs early on; late: in the last phase
+  // times the first model as it costs early on; late: late in the match
   G.mkCost = function (mk, type, cls, late) { const of = function (m) { return type === UT.WARSHIP ? m.ship[cls || 0] : m[type]; }, l = of(S_.mk); return l ? of(late ? S_.mkLate : S_.mk)[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
   // Every plane keeps its model (27.12.2026; before, a field had one per kind, the mean of all). u.mix counts the planes that
   // stand on a field, by kind and model (type * 10 + model); their sum is u.air[type]. Where a count was set from outside

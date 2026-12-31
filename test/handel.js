@@ -85,9 +85,7 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
   const o = start(), g = o.g, a = o.me, b = o.foe, r0 = g.goldRate(a); g.tire(a, g.maxTroops(a) * 0.6); const r1 = g.goldRate(a); ok(r1 < r0 * 0.9, 'viele Tote: die Städte zahlen weniger (' + Math.round(100 * r1 / r0) + ' %)');
   run(g, 4000); ok(a.tireN < 1, 'das vergeht'); const k0 = g.ecoBase(a, UT.CRUISE), w0 = g.ecoWarCost(1e5, b, a); ok(!g.exec(a.id, { k: 'kw', on: 1 }), 'Kriegswirtschaft an');
   ok(g.ecoBase(a, UT.CRUISE) < k0 && g.ecoWarCost(1e5, b, a) < w0 && g.goldRate(a) < r0, 'Waffen und Angriffe billiger, weniger Einnahmen'); { const g0 = a.gold; a.income = 1000; a.gold = 5e4; ok(g.exec(a.id, { k: 'kw', on: 0 }) !== '', 'Umstellen kostet Gold statt Wartezeit'); a.gold = g0; ok(g.exec(a.id, { k: 'kw', on: 0 }) === '' && a.gold < g0, 'mit Gold geht es sofort'); }
-  g.lv = null; const e0 = g.eraN; g.eraN = 0; const w = g.winAt(); g.playStart = g.ticks - 60000; ok(w === H.win[0] && g.winAt() === w, 'keine Uhr: ' + Math.round(100 * w) + ' % des Landes reichen zum Sieg, egal wie lange es dauert'); 
-  const T0 = g.ticks; g.endAt = T0; ok(g.winAt() === H.win[0], 'die Schlussphase beginnt dort'); g.ticks = T0 + H.winLast / 2; const mid = g.winAt(); g.ticks = T0 + 2 * H.winLast; ok(mid < H.win[0] && mid > H.win[1] && Math.abs(g.winAt() - H.win[1]) < 1e-9, 'und sinkt langsam bis ' + Math.round(100 * H.win[1]) + ' %, nicht tiefer');
-  g.ticks = T0; g.endAt = undefined; g.eraN = 100; for (let k = 0; k < 100; k++) g.tick(); ok(g.endAt > T0, 'sie beginnt von selbst, wenn die Wirtschaft der Welt gross ist'); g.ticks = T0; g.endAt = undefined; g.eraN = e0;
+  g.lv = null; const e0 = g.eraN; g.eraN = 0; const w = g.winAt(); g.playStart = g.ticks - 60000; ok(w === H.win[0] && g.winAt() === w, 'keine Uhr: ' + Math.round(100 * w) + ' % des Landes reichen zum Sieg, egal wie lange es dauert'); g.eraN = 100; ok(g.winAt() === H.win[1], 'ist die Wirtschaft der Welt gross, reichen ' + Math.round(100 * g.winAt()) + ' %'); g.eraN = e0;
 }
 { // ---------- sanctions
   const o = start(), g = o.g, a = o.me, b = o.foe; run(g, 100); const buy = g.buyAt(b), sell = g.sellAt(b);
