@@ -13173,7 +13173,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
     airR: 429,   // (30.12.2026, Blackout: all planes reach 30 % further, was 330)
     speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56, 29: 0.36 }, up: 30,   // reach, pace, ticks before a fighter is up
-    civil: { oel: 300000, stahl: 60000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
+    civil: { oel: 300000, stahl: 110000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     climb: 12, scramble: 120, airHit: 0.6, again: 25,   // fighters on alarm: ticks in the air before the first missile, between two starts of a field, chance to hit, ticks to the second missile
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
     stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 2.5e6, abmShot: 14e6,
@@ -13215,11 +13215,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.chips = function () { return !!this.eco && !(this.opts && this.opts.mat === false); };
   // which good a raw material of the countries' table (src/03c_res.js) stands for
   const RAW_GOOD = {
-    oel: 'oel', gas: 'stahl', kohle: 'stahl', eisen: 'stahl', kupfer: 'stahl', gold: 'lux', edel: 'lux', lith: 'lux', selt: 'lux', uran: 'lux'
+    oel: 'oel', gas: 'lux', kohle: 'stahl', eisen: 'stahl', kupfer: 'stahl', gold: 'lux', edel: 'lux', lith: 'lux', selt: 'lux', uran: 'lux'
   };
   const MADE = { oel: 'oel', stahl: 'eisen', lux: 'gold' }, REST = ['eisen', 'gold', 'eisen', 'eisen', 'gold'];
   // the area a raw material of the table becomes: what lies in no ground here (corn, fish, wood …) one of the three
-  // (31.12.2026: few places with oil, but large ones: gas counts as steel, and a country has at most one area of oil, two if it is
+  // (31.12.2026: few places with oil, but large ones: gas only brings money, and a country has at most one area of oil, two if it is
   // huge)
   const areaOf = function (raw, h) { return RAW_GOOD[raw] ? MADE[RAW_GOOD[raw]] : REST[h % REST.length]; };
   const GEN = ['oel', 'eisen', 'gold', 'eisen', 'gold', 'eisen', 'gold', 'eisen', 'eisen', 'gold'];   // on maps without countries (31.12.2026: oil is rare, one in ten)
@@ -13269,7 +13269,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         for (let j = 0; j < SL; j++) if (at[c * SL + j] >= 0) list.push(at[c * SL + j]);
         const share = area[c] / all, num = within(Math.round(Math.sqrt(share * 900)), 1, 9);
         let wells = share > 0.03 ? 2 : 1;
-        for (let i = 0; i < num; i++) spot(list, (function (raw) { if (raw !== 'oel') return raw; return wells-- > 0 ? raw : 'eisen'; })(areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? REST[(c + i) % REST.length] : raws[i % raws.length], hash(c * 13 + i))), e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
+        for (let i = 0; i < num; i++) spot(list, (function (raw) { if (raw !== 'oel') return raw; return wells-- > 0 ? raw : 'gold'; })(areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? REST[(c + i) % REST.length] : raws[i % raws.length], hash(c * 13 + i))), e[1], 1 + (hash(c * 31 + i) % 5 === 0 ? 2 : hash(c * 17 + i) % 2), i < raws.length);
       }
       return;
     }
@@ -45510,7 +45510,7 @@ G.OBEN_FNS[1]();
     if (b.dataset.uni) act({ k: 'uni', t: buildTile, say: 'Uni gebaut' });
     else if (b.dataset.fix) act({ k: 'fix', t: +b.dataset.fix, say: 'Reparatur läuft' });
     else if (b.dataset.shelter) act({ k: 'shelter', t: buildTile, say: 'Schutzräume gebaut' });
-    else if (b.dataset.up) { doUpgrade(buildTile, +b.dataset.up); setTimeout(function () { liveSheet(true); }, 160); return; }   // (it stays open: the next level is one click away)
+    else if (b.dataset.up) { doUpgrade(buildTile, +b.dataset.up); if (!game.eco) { closeBuild(); return; } setTimeout(function () { liveSheet(true); }, 160); return; }   // (it stays open: the next level is one click away)
     else {
       const t = +b.dataset.t;
       if (t >= UT.ATOM) closeBuild();

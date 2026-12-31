@@ -2528,7 +2528,7 @@
     if (b.dataset.uni) act({ k: 'uni', t: buildTile, say: 'Uni gebaut' });
     else if (b.dataset.fix) act({ k: 'fix', t: +b.dataset.fix, say: 'Reparatur läuft' });
     else if (b.dataset.shelter) act({ k: 'shelter', t: buildTile, say: 'Schutzräume gebaut' });
-    else if (b.dataset.up) { doUpgrade(buildTile, +b.dataset.up); setTimeout(function () { liveSheet(true); }, 160); return; }   // (it stays open: the next level is one click away)
+    else if (b.dataset.up) { doUpgrade(buildTile, +b.dataset.up); if (!game.eco) { closeBuild(); return; } setTimeout(function () { liveSheet(true); }, 160); return; }   // (it stays open: the next level is one click away)
     else {
       const t = +b.dataset.t;
       if (t >= UT.ATOM) closeBuild();
