@@ -412,12 +412,13 @@
   // a small flag on its pole, seen a little from the side: the cloth in five strips that wave; the country's own flag,
   // else the owner's colour
   function banner(ctx, p, x, y, U, dpr, now, up) {
-    if (!p) return; const h = Math.max(4.5, Math.min(13, 7.5 * U)), w = h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
+    if (!p) return; const h = Math.max(4.5, Math.min(G.Steam ? 19 : 13, 7.5 * U)), w = h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
     const low = up === undefined ? 0 : (1 - up) * h * 1.1;   // (being hauled down or up: src/06y_leben.js)
     ctx.globalAlpha = g0 * 0.3; ctx.strokeStyle = '#1c183e'; ctx.lineWidth = Math.max(px, h * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h * 0.9, y + h * 0.8); ctx.stroke(); ctx.globalAlpha = g0;
     ctx.strokeStyle = '#eef1f4'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, top); ctx.stroke();
-    const n = 5, sw = w / n; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
-    for (let i = 0; i < n; i++) { const d = Math.sin(now / 330 - i * 1.05) * h * 0.028 * (i + 0.4) + low, a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h); }
+    const n = G.Steam ? Math.max(5, Math.round(w * dpr / 2)) : 5, sw = w / n, wav = 5 / n; if (G.Steam) ctx.imageSmoothingEnabled = true; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
+    for (let i = 0; i < n; i++) { const j = i * wav, fold = now / 330 - j * 1.05, d = Math.sin(fold) * h * 0.028 * (j + 0.4) + low, a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h);
+      if (G.Steam) { const q = Math.cos(fold) * Math.min(1, j / 1.5); ctx.save(); ctx.globalAlpha = g0 * Math.abs(q) * (q > 0 ? 0.26 : 0.34); ctx.fillStyle = q > 0 ? '#fff' : '#0b1020'; ctx.fillRect(a, top + d, sw, h); ctx.restore(); } }   // (the light on its folds)
   }
   W.banner = banner; W.thing = thing; W.skin = skin;   // (for src/07g_krieg.js)
   // everything that moves on a place. Models: a Patriot battery's launchers standing about their radar, an
