@@ -1,0 +1,83 @@
+[
+ {
+  "id": "v3_a",
+  "voice": "ryan",
+  "text": "This is a browser game. And it escalates.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+ },
+ {
+  "id": "v3_b",
+  "voice": "ryan",
+  "text": "Level one: a tiny patch of land.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+ },
+ {
+  "id": "v3_c",
+  "voice": "ryan",
+  "text": "Level two: an economy.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+ },
+ {
+  "id": "v3_d",
+  "voice": "ryan",
+  "text": "Level three: a navy.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+ },
+ {
+  "id": "v3_e",
+  "voice": "ryan",
+  "text": "Level four: a war.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+ },
+ {
+  "id": "v3_f",
+  "voice": "ryan",
+  "text": "Level five: an air force.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+ },
+ {
+  "id": "v3_g",
+  "voice": "ryan",
+  "text": "Level six: a problem.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+ },
+ {
+  "id": "v3_h",
+  "voice": "ryan",
+  "text": "Level seven: no more problem.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+ },
+ {
+  "id": "v3_i",
+  "voice": "ryan",
+  "text": "Grenzland. Free. No download. Solo or with friends.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Calm, low, suspenseful, dry humour, natural, not like an announcer."
+ }
+]

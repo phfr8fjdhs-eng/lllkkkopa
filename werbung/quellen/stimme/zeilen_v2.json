@@ -1,0 +1,83 @@
+[
+ {
+  "id": "v2_a",
+  "voice": "ryan",
+  "text": "Three mistakes, and you're dead in minutes.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+ },
+ {
+  "id": "v2_b",
+  "voice": "ryan",
+  "text": "One: starting a war while there's still free land.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+ },
+ {
+  "id": "v2_b2",
+  "voice": "ryan",
+  "text": "Grab the free land first.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+ },
+ {
+  "id": "v2_c",
+  "voice": "ryan",
+  "text": "Two: sending everyone at once. Now nobody's home.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+ },
+ {
+  "id": "v2_c2",
+  "voice": "ryan",
+  "text": "Always keep some troops at home.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+ },
+ {
+  "id": "v2_d",
+  "voice": "ryan",
+  "text": "Three: never building. No cities, no gold. You're a free buffet.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+ },
+ {
+  "id": "v2_d2",
+  "voice": "ryan",
+  "text": "Cities give you troops. Ports give you gold.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+ },
+ {
+  "id": "v2_e",
+  "voice": "ryan",
+  "text": "And this is what it looks like without mistakes.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+ },
+ {
+  "id": "v2_f",
+  "voice": "ryan",
+  "text": "Grenzland. Free, no download.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Casual and direct, like a friend explaining a game, natural, relaxed."
+ }
+]

@@ -1,0 +1,92 @@
+[
+ {
+  "id": "v1_a",
+  "voice": "ryan",
+  "text": "I'm taking over Europe. As Switzerland.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.12,
+  "style": "Excited and cheeky, streamer talking to his viewers."
+ },
+ {
+  "id": "v1_b",
+  "voice": "ryan",
+  "text": "Easy! I'm basically a genius.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Smug, laughing a little, proud of himself."
+ },
+ {
+  "id": "v1_c",
+  "voice": "ryan",
+  "text": "Bye bye, Italy!",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Cheeky, teasing, cheerful."
+ },
+ {
+  "id": "v1_c2",
+  "voice": "ryan",
+  "text": "And bye bye, Poland!",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Cheeky, teasing, cheerful."
+ },
+ {
+  "id": "v1_d",
+  "voice": "ryan",
+  "text": "Wait. Why is everyone attacking me?",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Confused, then panicking."
+ },
+ {
+  "id": "v1_d2",
+  "voice": "ryan",
+  "text": "No no no no no!",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Panicking, fast."
+ },
+ {
+  "id": "v1_e",
+  "voice": "ryan",
+  "text": "Okay. Plan B.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Suddenly calm, dry, determined."
+ },
+ {
+  "id": "v1_f",
+  "voice": "ryan",
+  "text": "Was that... my country?",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Quiet, shocked, realizing a terrible mistake."
+ },
+ {
+  "id": "v1_g",
+  "voice": "ryan",
+  "text": "Should have stayed neutral.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Dry, resigned, deadpan."
+ },
+ {
+  "id": "v1_h",
+  "voice": "ryan",
+  "text": "Grenzland. Free in your browser.",
+  "lang": "en",
+  "engine": "custom",
+  "speed": 1.0,
+  "style": "Friendly, relaxed."
+ }
+]
