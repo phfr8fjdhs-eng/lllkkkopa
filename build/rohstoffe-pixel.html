@@ -6583,6 +6583,24 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 361, date: '30.12.2026', title: 'Rework: Am Schluss wird es gross', lang: true, rework: true, pixel: true, eco: true, fog: false, mat: false,
+      text: 'Sind die Länder reich, etwa ab Minute 35, beginnt die Schlussphase, und es kommt eine Meldung. Ab dann sind Atombomben, Träger und neue Modelle von Schiffen und Flugzeugen viel billiger, vorher kosten sie so viel wie bisher. Gebäude werden weiter mit jeder Stufe teurer. Zum Sieg braucht es immer weniger Land, in 45 Minuten sinkt es von 25 auf 8 %. Späte Forschung geht schneller, und andere Länder brauchen für Atombomben jetzt auch die Forschung. Hier: vier Träger mit Begleitung, und alle 20 Sekunden fällt eine Bombe.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 20000000000, build: [[UT.CITY, 100, 24, 14], [UT.PORT, 150, 45, 10], [UT.SILO, 190, 30, 8], [UT.FACTORY, 60, 26, 10]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 110, 170, 14], [UT.CITY, 200, 176, 12], [UT.PORT, 160, 157, 6]] }],
+      allow: ALL, quest: none, cam: [150, 90, 5],
+      events: [[0, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; g.eraN = 100; for (const q of [p, f]) q.st = { oel: 3e7, stahl: 0, elek: 0 };
+        g.declareWar(p, f); g.declareWar(f, p);
+        for (const e of [[90, 82, 3], [130, 76, 3], [170, 76, 3], [210, 82, 3], [110, 96, 0], [150, 94, 0], [190, 96, 1]]) Q.ship(p, e[0], e[1], e[2]);
+      }]],
+      loop: [3, 20, function (Q, k) {
+        const p = Q.me, f = Q.foe[0]; p.st.oel = 3e7;
+        for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        Q.fire(p, k % 2 ? UT.HYDRO : UT.ATOM, k % 2 ? 200 : 110, k % 2 ? 180 : 174);
+      }]
+    },
+    {
       n: 360, date: '30.12.2026', title: 'Rework: Keine Panzer mehr, Flugzeuge fliegen weiter', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Panzer gibt es nicht mehr: Im Fenster «Armee» kann man keine kaufen, Fabriken bauen keine, und auch die Nationen haben keine. Alle Flugzeuge, Jäger, Bomber, Tarnflugzeuge und die vom Träger, fliegen 30 % weiter. Der Kreis um deinen Flugplatz zeigt es. Und U-Boote mit der Forschung «Atom-U-Boot» schiessen auch Wasserstoffbomben, sobald du sie erforscht hast.',
       map: { w: 300, h: 200, seed: 1009, rough: 5, shapes: [rect(10, 10, 290, 190)] },
@@ -11928,7 +11946,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Why p may not fire this weapon now ('' if he may): nuclear weapons only late in the game.
   Game.prototype.weaponWhy = function (p, type) {
     const need = this.techFor(type, 0);
-    if (need && p.type === PT.HUMAN && !this.has(p, need)) return 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[need].name);
+    // («Rework»: nations need the research for nuclear weapons too; without this they fired them unlearnt, 30.12.2026)
+    if (need && (p.type === PT.HUMAN || (this.eco && NUCLEAR(type))) && !this.has(p, need)) return 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[need].name);
     if (this.eco) return '';   // no clock: the price of the research and of the bomb decide
     const from = G.LANG.nukeFrom[type === UT.STEALTH ? UT.ATOM : type];
     if (from && this.ticks - this.playStart + this.langEarly < from) return G.UNAME[type].replace('\u00AD', '') + ' erst ab Minute ' + Math.round(from / 600);
@@ -13402,6 +13421,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
     ship: [60e6, 160e6, 240e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 16e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
+    armsLate: { 13: 1e9, 14: 2.5e9, 15: 10e9 },   // in the last phase (game.late, src/04h_handel.js), as the newer models (G.STUFEN.mkLate)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
     tanks: false,                     // 30.12.2026 (Blackout): no tanks any more, not to buy, not from factories, not for nations
     berth: 3,                        // warships per port level
@@ -13547,9 +13567,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const l = W_.era; let k = 1; while (k < l.length - 1 && inc > l[k][0]) k++;
     return Math.min(l[k][1], l[k - 1][1] + (l[k][1] - l[k - 1][1]) * Math.max(0, inc - l[k - 1][0]) / (l[k][0] - l[k - 1][0]));
   };
-  // how far the world is: from the mean income of its realms, looked at every 10 s
+  // how far the world is: from the income of the realm in the middle, looked at every 10 s; it never goes back (30.12.2026;
+  // before, the mean, which two or three very rich realms pulled far ahead)
   Game.prototype.era = function () { return this.eraN || 0; };
-  Game.prototype.eraTick = function () { let s = 0, n = 0; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) { s += (p.income || 0) * 60; n++; } this.eraN = n ? G.eraOf(s / n) : 0; };
+  Game.prototype.eraTick = function () { const l = []; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) l.push((p.income || 0) * 60); if (l.length) { l.sort(function (a, b) { return a - b; }); this.eraN = Math.max(this.eraN || 0, G.eraOf(l[(l.length - 1) >> 1])); } };
   Game.prototype.ecoLevel = function (p, i) {
     const n = p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT] + (i || 0), L = 100 * p.tiles / Math.max(1, this.map.landTiles) * Math.min(1, this.map.landTiles / 2e6);
     const x = n / (W_.flat + W_.wide * Math.sqrt(L));
@@ -13564,11 +13585,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case UT.DEFENSE: return Math.min(W_.post[2], W_.post[0] + W_.post[1] * (p.cnt[type] + i));
       case UT.SILO: return cls ? lad(W_.fieldP, this.classLv(p, type, 1)) : lad(W_.silo, p.cnt[type] - this.classLv(p, type, 1));
       case UT.SAM: return cls === 2 ? W_.radar : cls ? lad(W_.abm, this.classLv(p, type, 1)) : lad(W_.sam, p.cnt[type] - this.classLv(p, type, 1) - this.classLv(p, type, 2));
-      case UT.WARSHIP: { const c = cls === 4 ? 0 : cls || 0; return W_.ship[c] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, c), type, c) * (cls === 4 ? G.WAFFEN.aaShip : c === 2 ? G.subPrice(this.subArms(p)) : 1); }
+      case UT.WARSHIP: { const c = cls === 4 ? 0 : cls || 0; return W_.ship[c] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, c), type, c, this.late()) * (cls === 4 ? G.WAFFEN.aaShip : c === 2 ? G.subPrice(this.subArms(p)) : 1); }
       case UT.MINE: return this.px(G.LANG.mineCost);
     }
-    if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.buyMk(p, type), type);
-    return W_.arms[type] || 0;
+    if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.buyMk(p, type), type, 0, this.late());
+    return (this.late() && W_.armsLate[type]) || W_.arms[type] || 0;
   };
   // the material a thing is made of ('' none)
   G.matOf = function (type, cls) {
@@ -14000,7 +14021,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     let done = 0;
     for (; done < n; done++) {
       if ((p.tank || 0) + 1 > this.tankRoom(p) + 0.001) return done ? '' : 'Kein Platz: mehr Fabrikstufen erlauben mehr Panzer';
-      const mk = this.bestMk(p, 'tank'), base = W_.tank * G.mkCost(mk, 'tank'), c = this.ecoPrice(p, base, 'stahl');
+      const mk = this.bestMk(p, 'tank'), base = W_.tank * G.mkCost(mk, 'tank', 0, this.late()), c = this.ecoPrice(p, base, 'stahl');
       if (p.gold < c) return done ? '' : 'Zu wenig Gold';
       { const w = this.matWhy(p, base, 'stahl'); if (w) return done ? '' : w; }
       this.ecoPrice(p, base, 'stahl', true); this.spend(p, 'arms', c); { const n = p.tank || 0; p.tmk = Math.floor(((p.tmk || mk) * n + mk) / (n + 1)); p.tank = n + 1; }
@@ -14085,7 +14106,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     return '';
   };
   // what a plane brings when it is sold: half of what its model costs
-  Game.prototype.planeWorth = function (type, mk) { return Math.round(W_.plane[type] * G.mkCost(mk || 1, type) / 2); };
+  Game.prototype.planeWorth = function (type, mk) { return Math.round(W_.plane[type] * G.mkCost(mk || 1, type, 0, this.late()) / 2); };
   // to an ally without choosing the field: the first of its fields with room
   Game.prototype.sendPlane = function (p, id, type, q, mk) {
     const why = this.sendWhy(p, q); if (why) return why;
@@ -14242,6 +14263,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const S_ = G.STUFEN = {
     gold: [6e6, 40e6, 200e6, 750e6, 2.5e9],      // the price of a level by its tier, times the line's w
+    time: [80, 130, 190, 240, 300],                // points a level takes by its tier, times w (G.LANG.tierCost without «Rework»)
     refit: 1.1,                                    // refitting costs the difference between the two models x refit
     // the three lines every income hangs on (30.12.2026, the great investments are gone, what they gave is here now): what
     // each level adds, times the one before
@@ -14364,7 +14386,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const res0 = Game.prototype.research, enq0 = Game.prototype.enqueue;
   Game.prototype.research = function (p, id, tile) { return res0.call(this, p, this.eco && OLD[id] || id, tile); };
   Game.prototype.enqueue = function (p, id) { return enq0.call(this, p, this.eco && OLD[id] || id); };
-  Game.prototype.techCost = function (id) { return cost0.call(this, this.eco && OLD[id] ? OLD[id] : id); };
+  Game.prototype.techCost = function (id) { const t = this.eco ? TECH[OLD[id] || id] : null; return t && t.line ? Math.round(S_.time[t.tier - 1] * t.w) : cost0.call(this, id); };
   Game.prototype.techDone = function (p, id) {
     const t = TECH[id];
     if (!this.eco || !t || !t.line) return done0.call(this, p, id);
@@ -14405,7 +14427,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     23: [40, 120, 425, 500], 24: [120, 720, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
     ship: [[60, 120, 270, 650, 1300], [160, 320, 700, 1500, 3200], [240, 600, 1400, 2600], [1100, 3500, 7500]]
   };
-  G.mkCost = function (mk, type, cls) { const l = type === UT.WARSHIP ? S_.mk.ship[cls || 0] : S_.mk[type]; return l ? l[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
+  // In the last phase of a match (game.late, 30.12.2026) the large things are cheaper, so that it can escalate
+  S_.mkLate = {
+    23: [40, 90, 180, 250], 24: [120, 300, 400], 26: [20, 35, 55, 90, 150], tank: [20, 28, 40, 60, 90],
+    ship: [[60, 120, 240, 480, 840], [160, 300, 600, 1100, 1800], [240, 400, 700, 1100], [1000, 2000, 3500]]
+  };
+  // times the first model as it costs early on; late: in the last phase
+  G.mkCost = function (mk, type, cls, late) { const of = function (m) { return type === UT.WARSHIP ? m.ship[cls || 0] : m[type]; }, l = of(S_.mk); return l ? of(late ? S_.mkLate : S_.mk)[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
   // Every plane keeps its model (27.12.2026; before, a field had one per kind, the mean of all). u.mix counts the planes that
   // stand on a field, by kind and model (type * 10 + model); their sum is u.air[type]. Where a count was set from outside
   // (a scene, a test), the ones missing in it are of the model u.amk[type].
@@ -14432,7 +14460,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // the model that is bought: the one asked for, if it is researched, else the newest
   Game.prototype.buyMk = function (p, type) { const b = this.bestMk(p, type); return want ? Math.min(want, b) : b; };
   // What the planes of p cost a minute (gold), by their models; of one model alone: keepOf
-  Game.prototype.keepOf = function (type, mk) { return W_.plane[type] * G.mkCost(mk, type) * W_.keep; };
+  Game.prototype.keepOf = function (type, mk) { return W_.plane[type] * G.mkCost(mk, type, 0, this.late()) * W_.keep; };
   Game.prototype.airKeep = function (p) {
     let s = 0; if (p.type === PT.HUMAN && this.opts.infiniteGold) return 0;
     for (const u of p.units) if (u.air && G.isField(u)) for (const k of G.AIR_KINDS) if (u.air[k] > 0) { const l = this.planesAt(u, k); for (let i = 1; i < 6; i++) if (l[i]) s += l[i] * this.keepOf(k, i); }
@@ -14466,14 +14494,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     else if (u.type === UT.WARSHIP && !type) { cls = u.cls || 0; type = UT.WARSHIP; from = u.mk || 1; }
     else {
       const l = this.planesAt(u, type), to = this.bestMk(p, type); let v = 0; n = 0; from = 0;
-      for (let i = 1; i < to; i++) if (l[i] && (!only || only === i)) { from = from || i; n += l[i]; v += l[i] * (G.mkCost(to, type) - G.mkCost(i, type)); }
+      for (let i = 1; i < to; i++) if (l[i] && (!only || only === i)) { from = from || i; n += l[i]; v += l[i] * (G.mkCost(to, type, 0, this.late()) - G.mkCost(i, type, 0, this.late())); }
       if (!n) return null;
       const base = this.modelBase(type) * v * S_.refit, mat = this.matOf(type);
       return { n: n, from: from, to: to, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type) };
     }
     const to = Math.max(from, this.bestMk(p, type, cls)), arms = type === UT.WARSHIP && cls === 2 ? this.subArms(p) : 0, old = arms ? (u.wp | 0) & arms : 0;   // (a submarine: new missiles as well)
     if (!(n > 0) || (to <= from && arms === old)) return null;
-    const base = this.modelBase(type, cls) * (arms ? G.mkCost(to, type, cls) * G.subPrice(arms) - G.mkCost(from, type, cls) * G.subPrice(old) : G.mkCost(to, type, cls) - G.mkCost(from, type, cls)) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = this.matOf(type, cls);
+    const base = this.modelBase(type, cls) * (arms ? G.mkCost(to, type, cls, this.late()) * G.subPrice(arms) - G.mkCost(from, type, cls, this.late()) * G.subPrice(old) : G.mkCost(to, type, cls, this.late()) - G.mkCost(from, type, cls, this.late())) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = this.matOf(type, cls);
     return { n: n, from: from, to: to, wp: arms & ~old, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type, cls) };
   };
   // what a refit gives, in words
@@ -14588,7 +14616,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     if (k === 'panzer') {
       u.tk = (u.tk || 0) + v; u.make = v / per; u.acc = 0;
-      const c = W_.tank * G.mkCost(this.tankMk(p), 'tank') * 0.8;
+      const c = W_.tank * G.mkCost(this.tankMk(p), 'tank', 0, this.late()) * 0.8;
       if (u.tk >= c) { if ((p.tank || 0) + 1 <= this.tankRoom(p)) { if (!(p.tank >= 0.5)) p.tmk = this.bestMk(p, 'tank'); u.tk -= c; p.tank = (p.tank || 0) + 1; } else { u.tk = c; this.earn(p, 'prod', v * 0.5); } }
       return 0;
     }
@@ -15443,7 +15471,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   at home    dead soldiers tire a country (p.tireN: fewer taxes), attacks use up steel, the war economy (p.kw)
   //              makes arms cheaper and everything else poorer
   //   repair     damaged buildings mend for gold by themselves, or wait for the click (u.repWait, p.autoRep 0); tracks mend themselves
-  //   the end    no clock: whoever owns `win` of the land wins, less of it once the economies of the world are large (winAt)
+  //   the end    no clock: whoever owns `win` of the land wins, less of it once the economies of the world are large, and less and less from then on (winAt)
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within, fmt = G.fmt;
   const H_ = G.HANDEL = {
     giftMin: 6,                      // a present of so many minutes of the receiver's income is as good as it gets
@@ -15468,7 +15496,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     fix: 0.4,                        // repairing a level costs this share of building one
     bombDead: 0.3,                   // a bombed city: dead a lost level, x the people of a level (cityPeople), 29.12.2026
     cut: 600,                        // ticks a bombed track stands still
-    win: [0.25, 0.12], winEra: [42, 52]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
+    // the share of the land that wins: at first, and at the end of the last phase. That begins once the economy of the realm in
+    // the middle is large (eraN) and runs winLast ticks (30.12.2026: before, 12 % at once; a match is meant to take some 70 minutes)
+    win: [0.25, 0.08], winEra: 52, winLast: 27000
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   // how far the merchants of a port sail, for trade and contracts by sea (src/04_units.js): with «Rework» twice as far
@@ -15831,15 +15861,25 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   // ---------- the end of a match ----------
   Game.prototype.winAt = function () {
-    return this.eco ? H_.win[0] + (H_.win[1] - H_.win[0]) * within(((this.eraN || 0) - H_.winEra[0]) / (H_.winEra[1] - H_.winEra[0]), 0, 1) : G.LANG.winShare;
+    if (!this.eco) return G.LANG.winShare;
+    return this.endAt >= 0 ? H_.win[0] + (H_.win[1] - H_.win[0]) * within((this.ticks - this.endAt) / H_.winLast, 0, 1) : H_.win[0];
   };
+
+  // the last phase of a match has begun: large weapons and newer models are cheaper from now on
+  Game.prototype.late = function () { return this.endAt >= 0; };
 
   const tick0 = Game.prototype.ecoTick, exec0 = Game.prototype.ecoExec, contr0 = Game.prototype.dealHard;
   Game.prototype.ecoTick = function () {
     tick0.call(this);
     const T = this.ticks;
     if (T % 10 === 4) this.homeTick();
-    if (T % 100 === 14) this.eraTick();
+    if (T % 100 === 14) {
+      this.eraTick();
+      if (this.eraN >= H_.winEra && !(this.endAt >= 0)) {
+        this.endAt = T;
+        if (!this.lv) this.say('Die Schlussphase beginnt: Zum Sieg braucht es immer weniger Land, in ' + Math.round(H_.winLast / 600) + ' Minuten noch ' + Math.round(100 * H_.win[1]) + ' %. Neue Modelle, Träger und Atombomben sind jetzt billiger.', 'warn');
+      }
+    }
     if (T % 100 === 64) this.sankTick();
     if (T % 10 === 8) this.radarTick();
   };
@@ -17378,7 +17418,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (s && g.build(p, UT.CRUISE, s.tile)) return true;
     }
     let type = -1;
-    if (d >= 2 && p.gold >= g.px(6e6) && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
+    if (g.eco) type = this.bombFor(q);   // (src/05c_weltai.js)
+    else if (d >= 2 && p.gold >= g.px(6e6) && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
     else if (p.gold >= g.px(1e6)) type = UT.ATOM;
     if (type < 0) return false;
     const rad = type === UT.HYDRO ? g.R.hydroOut : g.R.atomOut;
@@ -17397,7 +17438,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
       if (s > bs) { bs = s; best = t; }
     }
-    return best >= 0 && !!g.build(p, type, best);
+    if (best < 0 || !g.build(p, type, best)) return false;
+    this.bombN = (this.bombN | 0) + 1;
+    return true;
   };
   // Nobody left to fight over land: pick a rival across the water, bomb it and land troops there.
   AI.prototype.rival = function () {
@@ -17470,12 +17513,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     kw: 0.3,                           // war economy: when the war costs so much of the income
     block: 600,                        // ticks between two looks at the enemy's ports
     gift: 0.08,                        // what it sends a realm that holds out against the giant
+    purse: 1.1, hydro: 3,              // big bombs: so many times the price in the purse; on the normal level one in so many is a hydrogen bomb
     save: 10,                          // minutes of the arms budget saved for one thing
     lean: [                            // what a nation likes: land, sea, air, missiles, trade
       { tank: 2.5, flak: 1.4 }, { dest: 2, battle: 2.2, sub: 1.6, carrier: 2.6, port: 1.4 }, { field: 1.8, fighter: 2.2, bomber: 2.2, stealth: 2.5, carrier: 1.4 },
       { silo: 2.4, abm: 1.5, sub: 1.4 }, { port: 1.8, fab: 1.3, dest: 1.3 }
     ],
-    want: { flak: 2, abm: 1, silo: 1.2, field: 1.3, radar: 0.4, fighter: 1.5, bomber: 1, stealth: 0.8, tank: 1.6, cas: 1.2, gun: 1.1, dest: 1.2, battle: 1, sub: 1, carrier: 1.3, eye: 0.7 }
+    want: { flak: 2, abm: 1, silo: 1.2, field: 1.3, radar: 0.4, fighter: 1.5, bomber: 1, stealth: 0.8, tank: 1.6, cas: 1.2, gun: 1.1, dest: 1.2, battle: 1, sub: 1, carrier: 1.3, eye: 0.7, bomb: 1 }
   };
   const P_ = G.AI_WELT;
   // ---------- whom to attack ----------
@@ -17620,6 +17664,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (at.cx !== undefined && p.gold > g.ecoCost(p, UT.CLUSTER) * 3) { const t = Math.round(at.cy) * g.W + Math.round(at.cx); if (g.map.land[t] && g.build(p, UT.CLUSTER, t, 0)) return; }
     if (at.dep >= 0 && !(at.cutT > T) && g.has(p, 'rak1') && p.gold > g.cost(p, UT.CRUISE) * 3) g.build(p, UT.CRUISE, at.dep, 0);
   };
+  // The big bomb for a blow on q, by what is researched and what the purse holds, or -1 (30.12.2026; before, a nation looked at
+  // the old price, a fraction of the real one, and hydrogen bombs flew on the hard levels only)
+  A.bombFor = function (q) {
+    const g = this.g, p = this.p, d = g.opts.difficulty, can = function (t, tech) { return g.has(p, tech) && p.gold >= g.cost(p, t) * P_.purse; };
+    if (q.tiles > 3000 && this.hydroNext() && can(UT.HYDRO, 'hydro')) return UT.HYDRO;
+    return can(UT.ATOM, 'atom') ? UT.ATOM : -1;
+  };
+  A.hydroNext = function () { const d = this.g.opts.difficulty; return d > 1 || (d > 0 && (this.bombN | 0) % P_.hydro === P_.hydro - 1); };
   // ---------- spending ----------
   A.siteList = function () {
     const g = this.g, p = this.p;
@@ -17707,8 +17759,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const buy = function (k, n, type) { if (!g.planeWhy(p, type)) add(k, n, g.ecoCost(p, type), function () { return g.buyPlane(p, room.id, type) === ''; }); };
       buy('fighter', planes[0] * (g.jagd ? 0.7 : 1), UT.FIGHTER); buy('bomber', planes[1], UT.BOMBER); buy('stealth', planes[2] * 2, UT.STEALTH);
     }
-    if (by.fab.length && (p.tank || 0) + 1 <= g.tankRoom(p)) add('tank', (p.tank || 0) * 0.5, g.ecoPrice(p, W_.tank * G.mkCost(g.bestMk(p, 'tank'), 'tank'), 'stahl'), function () { return g.buyTanks(p, 1) === ''; });
+    if (by.fab.length && (p.tank || 0) + 1 <= g.tankRoom(p)) add('tank', (p.tank || 0) * 0.5, g.ecoPrice(p, W_.tank * G.mkCost(g.bestMk(p, 'tank'), 'tank', 0, g.late()), 'stahl'), function () { return g.buyTanks(p, 1) === ''; });
     if (g.lineLv(p, 'erdk') && (p.cas || 0) + 1 <= g.casRoom(p)) add('cas', (p.cas || 0) * 0.5, g.casCost(p), function () { return g.buyCas(p, 1) === ''; });
+    // a big bomb for the war: it saves for it like for a ship (A.nuke fires only what happens to lie in the purse)
+    if (war && d > 0 && g.has(p, 'atom') && by.silo.length) {
+      const big = this.hydroNext() && g.has(p, 'hydro') ? UT.HYDRO : UT.ATOM;
+      add('bomb', 1, g.cost(p, big) * P_.purse, function () { if (!self.strikeFromAir(war)) return false; p.nukeAt = T; self.skip.bomb = T + G.NUKE_PAUSE; return true; });
+    }
     if (sea.length && g.berths(p) > 0) {
       this.fitOut(ships);
       const ship = function (k, cls, n, tech) { if (!tech || g.has(p, tech)) add(k, n, g.ecoCost(p, UT.WARSHIP, cls), function () { return !!g.build(p, UT.WARSHIP, r.pick(sea).water, cls); }); };
@@ -43509,7 +43566,7 @@ G.OBEN_FNS[1]();
       '<li><b>Übers Wasser:</b> Tippe auf ein fremdes Ufer und schicke ein <b>Boot</b>. Höchstens drei sind gleichzeitig unterwegs.</li>' +
       '<li><b>Allianzen:</b> Verbündete greifen sich zehn Minuten lang nicht an. Wer eine Allianz bricht, ist 30 Sekunden lang leichter zu erobern.</li>' +
       '<li><b>Einkreisen:</b> Wer ganz von einem Gegner umschlossen ist, wird sofort übernommen.</li>' +
-      (G.Rework && G.Rework.on && game && game.eco ? '<li><b>Sieg:</b> Wer 25 % des Landes hält, gewinnt. Wird die Wirtschaft der Welt gross, reichen am Schluss 14 %. Die Zahl steht über der Rangliste.</li><li><b>Geld:</b> Am Anfang ist es knapp: erst Bots, Städte und Fabriken. Danach lohnt sich Forschung in Städte, Industrie und Handel, sie vermehrt alles, was du schon hast.</li><li><b>Handel stören:</b> Fenster «Handel», «Druck»: Seewege mit Schiffen sperren, Sanktionen ausrufen.</li><li><b>Radar:</b> sieht über See fast doppelt so weit, und die Flugabwehr in seinem Kreis schiesst weiter. Das Radarschiff schaut von der Küste ins Land.</li>' : '<li><b>Sieg:</b> Wer 80 % des Landes hält, gewinnt.</li>') +
+      (G.Rework && G.Rework.on && game && game.eco ? '<li><b>Sieg:</b> Wer 25 % des Landes hält, gewinnt. Wird die Wirtschaft der Welt gross, beginnt die Schlussphase: Der nötige Anteil sinkt langsam bis 8 %, und neue Modelle, Träger und Atombomben werden billiger. Die Zahl steht über der Rangliste.</li><li><b>Geld:</b> Am Anfang ist es knapp: erst Bots, Städte und Fabriken. Danach lohnt sich Forschung in Städte, Industrie und Handel, sie vermehrt alles, was du schon hast.</li><li><b>Handel stören:</b> Fenster «Handel», «Druck»: Seewege mit Schiffen sperren, Sanktionen ausrufen.</li><li><b>Radar:</b> sieht über See fast doppelt so weit, und die Flugabwehr in seinem Kreis schiesst weiter. Das Radarschiff schaut von der Küste ins Land.</li>' : '<li><b>Sieg:</b> Wer 80 % des Landes hält, gewinnt.</li>') +
       '<li><b>Bots:</b> Kleine Reiche mit langen Namen. Ihr Land ist grau. Sie bauen nichts, nehmen sich ein Stück freies Land und wehren sich kaum. Angreifen tun sie nur, wer viel weniger Truppen hat als sie selbst, und auch dann nur langsam. Wer eines erobert, bekommt sein Gold und eine Prämie.</li>' +
       '<li><b>Ausbauen:</b> Tippe auf ein eigenes Gebäude und dann auf <b>Ausbau</b>. Jede Stufe macht es stärker, bis Stufe 5.</li>' +
       '<li><b>Bomben:</b> Wähle im Baumenü eine Bombe. Die Karte zeigt dann die Flugbahn, den Einschlag, den Radius und die Reichweite jeder Flugabwehr. Erst <b>Abfeuern</b> startet sie.</li>' +
@@ -47784,7 +47841,7 @@ G.OBEN_FNS[1]();
   const FROM = { oel: 'Fabrik in einem Öl-Gebiet', stahl: 'Fabrik in einem Stahl-Gebiet', lux: 'Fabrik in einem Gold-Gebiet' };
   // what is made with it, as examples for the page: [name, type, class]
   const MADE = { stahl: G.WELT.tanks ? [['Panzer', 'tank']] : [] };
-  const needOf = function (g, h, type, cls) { return g.matNeed(h, type === 'tank' ? G.WELT.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank') : g.ecoBase(h, type, cls), 'stahl'); };
+  const needOf = function (g, h, type, cls) { return g.matNeed(h, type === 'tank' ? G.WELT.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank', 0, g.late()) : g.ecoBase(h, type, cls), 'stahl'); };
   // the material a thing needs, for the build bar (src/07_ui.js): { k: good, n: how much, ok: is it in the store }. A plane that
   // stands ready needs only the oil for its flight
   function matNow(g, h, type, cls, fly) {
@@ -47900,10 +47957,10 @@ G.OBEN_FNS[1]();
   }
   let moving = null;   // [field, kind, model, how many]: where to?
   function armee(g, h) {
-    const T = G.WELT, tk = Math.round((h.tank || 0) * 10) / 10, room = g.tankRoom(h), c = g.ecoPrice(h, T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank'), 'stahl'), w = count(h, UT.WARSHIP)[0], rich = g.opts.infiniteGold;
+    const T = G.WELT, tk = Math.round((h.tank || 0) * 10) / 10, room = g.tankRoom(h), c = g.ecoPrice(h, T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank', 0, g.late()), 'stahl'), w = count(h, UT.WARSHIP)[0], rich = g.opts.infiniteGold;
     let s = '';
     if (T.tanks) s += '<div class="wbox"><div class="whd">' + sv('troops') + 'Panzer: ' + G.modelName('panzer', tk >= 1 ? g.tankMk(h) : g.bestMk(h, 'tank')) + ' <small>' + tk + ' von ' + room + '</small></div><small class="notes">Fahren in jedem Angriff mit: weniger Verluste, schneller vorwärts. Auch bei der Abwehr. Ein Panzer reicht für ' + G.fmtTroops(T.tankPer) + ' Truppen. Brauchen Öl.</small><div class="wbtns">' +
-      [1, 5, 10].map(function (n) { return btn('tank:' + n, '+' + n + ' <small>' + fmt(c * n) + plusMat(g, h, n * T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank'), 'stahl') + '</small>', !h.cnt[UT.FACTORY] || tk + 1 > room || (!rich && h.gold < c)); }).join('') + '</div>' + (tk >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '') + (h.cnt[UT.FACTORY] ? '' : '<small class="notes">Dafür brauchst du eine Fabrik.</small>') + '</div>';
+      [1, 5, 10].map(function (n) { return btn('tank:' + n, '+' + n + ' <small>' + fmt(c * n) + plusMat(g, h, n * T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank', 0, g.late()), 'stahl') + '</small>', !h.cnt[UT.FACTORY] || tk + 1 > room || (!rich && h.gold < c)); }).join('') + '</div>' + (tk >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '') + (h.cnt[UT.FACTORY] ? '' : '<small class="notes">Dafür brauchst du eine Fabrik.</small>') + '</div>';
     { const ro = g.casRoom(h), n = h.cas || 0, k = g.casCost(h), why = g.lineLv(h, 'erdk') ? '' : 'Braucht Forschung: A-10 Warthog (Luft)';
       s += '<div class="wbox"><div class="whd">' + sv('bomber') + 'Erdkampfflugzeuge A-10 <small>' + Math.floor(n) + ' von ' + ro + '</small></div><small class="notes">' + (why || 'Kreisen von selbst über deinen Angriffen und treffen Gräben und Panzer. Flugabwehr und Kanonen holen sie herunter. Jede Flugplatzstufe hat Platz für ' + G.WAFFEN.cas.room + '.') + '</small>' + (why ? '' : '<div class="wbtns">' + [1, 4].map(function (m) { return btn('cas:' + m, '+' + m + ' <small>' + fmt(k * m) + '</small>', n + 1 > ro || (!rich && h.gold < k)); }).join('') + '</div>') + '</div>'; }
     s += '<div class="wbox"><div class="whd">' + sv('warship') + 'Flotte <small>' + w + ' Schiffe, ' + Math.max(0, g.berths(h)) + ' Liegeplätze frei</small></div><small class="notes">Jede Hafenstufe hat ' + T.berth + ' Liegeplätze.</small></div>' + dock(g, h, null);
@@ -47984,7 +48041,7 @@ G.OBEN_FNS[1]();
     let s = '<h3>Was stellt diese Fabrik her?</h3><div class="wpick">';
     for (const k of list) {
       const raw = k === 'raw', d = raw ? G.GOOD[g.map.sites[u.site].good] : G.PROD[k], off = !raw && k !== 'ware' && u.level < S.prodLv;
-      const pl = k === 'panzer' ? 'alle ' + clk(G.WELT.tank * G.mkCost(g.tankMk(h), 'tank') * 0.8 / Math.max(1, g.prodPlan(h, k, u.level, u.opt, g.fabMul(h) * g.railMul(h)).out) * 60) + ' einer' : '+' + fmt(val[k]) + '/min';
+      const pl = k === 'panzer' ? 'alle ' + clk(G.WELT.tank * G.mkCost(g.tankMk(h), 'tank', 0, g.late()) * 0.8 / Math.max(1, g.prodPlan(h, k, u.level, u.opt, g.fabMul(h) * g.railMul(h)).out) * 60) + ' einer' : '+' + fmt(val[k]) + '/min';
       s += '<button type="button" class="wp" data-act="we:prod:' + u.id + ':' + k + '" aria-pressed="' + (now === k) + '"' + (off ? ' disabled' : '') + '><span class="gi">' + icon(raw ? g.map.sites[u.site].good : k, 24) + '</span><b>' + (raw ? d.name : G.GOOD[k].name) + '</b><em>' + (off ? 'ab Stufe ' + S.prodLv : pl) + '</em><small>' +
         (raw ? 'aus dem Gebiet ' + '★'.repeat(g.map.sites[u.site].rich) : d.what) + '</small>' + (best === k && !off ? '<u>lohnt sich</u>' : '') + '</button>';
     }
@@ -48282,7 +48339,7 @@ G.OBEN_FNS[1]();
   }
   // a model beside the one before: what it costs to buy
   function models(g, h, l, i) {
-    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls));
+    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls), g.late());
     const e = G.planeEye(type, i + 1);
     return '<div class="bmL"><span>Ein Stück kostet</span><b>' + fmt(c) + ' Gold</b></div>' + (e ? '<div class="bmL"><span>Radar</span><b>' + e[0] + ' von 10</b></div><div class="bmL"><span>Tarnung</span><b>' + e[1] + ' von 10</b></div>' : '');
   }

@@ -9,6 +9,7 @@
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const S_ = G.STUFEN = {
     gold: [6e6, 40e6, 200e6, 750e6, 2.5e9],      // the price of a level by its tier, times the line's w
+    time: [80, 130, 190, 240, 300],                // points a level takes by its tier, times w (G.LANG.tierCost without «Rework»)
     refit: 1.1,                                    // refitting costs the difference between the two models x refit
     // the three lines every income hangs on (30.12.2026, the great investments are gone, what they gave is here now): what
     // each level adds, times the one before
@@ -131,7 +132,7 @@
   const res0 = Game.prototype.research, enq0 = Game.prototype.enqueue;
   Game.prototype.research = function (p, id, tile) { return res0.call(this, p, this.eco && OLD[id] || id, tile); };
   Game.prototype.enqueue = function (p, id) { return enq0.call(this, p, this.eco && OLD[id] || id); };
-  Game.prototype.techCost = function (id) { return cost0.call(this, this.eco && OLD[id] ? OLD[id] : id); };
+  Game.prototype.techCost = function (id) { const t = this.eco ? TECH[OLD[id] || id] : null; return t && t.line ? Math.round(S_.time[t.tier - 1] * t.w) : cost0.call(this, id); };
   Game.prototype.techDone = function (p, id) {
     const t = TECH[id];
     if (!this.eco || !t || !t.line) return done0.call(this, p, id);
@@ -172,7 +173,13 @@
     23: [40, 120, 425, 500], 24: [120, 720, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
     ship: [[60, 120, 270, 650, 1300], [160, 320, 700, 1500, 3200], [240, 600, 1400, 2600], [1100, 3500, 7500]]
   };
-  G.mkCost = function (mk, type, cls) { const l = type === UT.WARSHIP ? S_.mk.ship[cls || 0] : S_.mk[type]; return l ? l[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
+  // In the last phase of a match (game.late, 30.12.2026) the large things are cheaper, so that it can escalate
+  S_.mkLate = {
+    23: [40, 90, 180, 250], 24: [120, 300, 400], 26: [20, 35, 55, 90, 150], tank: [20, 28, 40, 60, 90],
+    ship: [[60, 120, 240, 480, 840], [160, 300, 600, 1100, 1800], [240, 400, 700, 1100], [1000, 2000, 3500]]
+  };
+  // times the first model as it costs early on; late: in the last phase
+  G.mkCost = function (mk, type, cls, late) { const of = function (m) { return type === UT.WARSHIP ? m.ship[cls || 0] : m[type]; }, l = of(S_.mk); return l ? of(late ? S_.mkLate : S_.mk)[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
   // Every plane keeps its model (27.12.2026; before, a field had one per kind, the mean of all). u.mix counts the planes that
   // stand on a field, by kind and model (type * 10 + model); their sum is u.air[type]. Where a count was set from outside
   // (a scene, a test), the ones missing in it are of the model u.amk[type].
@@ -199,7 +206,7 @@
   // the model that is bought: the one asked for, if it is researched, else the newest
   Game.prototype.buyMk = function (p, type) { const b = this.bestMk(p, type); return want ? Math.min(want, b) : b; };
   // What the planes of p cost a minute (gold), by their models; of one model alone: keepOf
-  Game.prototype.keepOf = function (type, mk) { return W_.plane[type] * G.mkCost(mk, type) * W_.keep; };
+  Game.prototype.keepOf = function (type, mk) { return W_.plane[type] * G.mkCost(mk, type, 0, this.late()) * W_.keep; };
   Game.prototype.airKeep = function (p) {
     let s = 0; if (p.type === PT.HUMAN && this.opts.infiniteGold) return 0;
     for (const u of p.units) if (u.air && G.isField(u)) for (const k of G.AIR_KINDS) if (u.air[k] > 0) { const l = this.planesAt(u, k); for (let i = 1; i < 6; i++) if (l[i]) s += l[i] * this.keepOf(k, i); }
@@ -233,14 +240,14 @@
     else if (u.type === UT.WARSHIP && !type) { cls = u.cls || 0; type = UT.WARSHIP; from = u.mk || 1; }
     else {
       const l = this.planesAt(u, type), to = this.bestMk(p, type); let v = 0; n = 0; from = 0;
-      for (let i = 1; i < to; i++) if (l[i] && (!only || only === i)) { from = from || i; n += l[i]; v += l[i] * (G.mkCost(to, type) - G.mkCost(i, type)); }
+      for (let i = 1; i < to; i++) if (l[i] && (!only || only === i)) { from = from || i; n += l[i]; v += l[i] * (G.mkCost(to, type, 0, this.late()) - G.mkCost(i, type, 0, this.late())); }
       if (!n) return null;
       const base = this.modelBase(type) * v * S_.refit, mat = this.matOf(type);
       return { n: n, from: from, to: to, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type) };
     }
     const to = Math.max(from, this.bestMk(p, type, cls)), arms = type === UT.WARSHIP && cls === 2 ? this.subArms(p) : 0, old = arms ? (u.wp | 0) & arms : 0;   // (a submarine: new missiles as well)
     if (!(n > 0) || (to <= from && arms === old)) return null;
-    const base = this.modelBase(type, cls) * (arms ? G.mkCost(to, type, cls) * G.subPrice(arms) - G.mkCost(from, type, cls) * G.subPrice(old) : G.mkCost(to, type, cls) - G.mkCost(from, type, cls)) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = this.matOf(type, cls);
+    const base = this.modelBase(type, cls) * (arms ? G.mkCost(to, type, cls, this.late()) * G.subPrice(arms) - G.mkCost(from, type, cls, this.late()) * G.subPrice(old) : G.mkCost(to, type, cls, this.late()) - G.mkCost(from, type, cls, this.late())) * n * S_.refit * (type === UT.WARSHIP && this.lineLv(p, 'werft') > 2 ? 0.5 : 1), mat = this.matOf(type, cls);
     return { n: n, from: from, to: to, wp: arms & ~old, base: base, mat: mat, cost: this.ecoPrice(p, base, mat), line: G.modelLine(type, cls) };
   };
   // what a refit gives, in words
@@ -355,7 +362,7 @@
     }
     if (k === 'panzer') {
       u.tk = (u.tk || 0) + v; u.make = v / per; u.acc = 0;
-      const c = W_.tank * G.mkCost(this.tankMk(p), 'tank') * 0.8;
+      const c = W_.tank * G.mkCost(this.tankMk(p), 'tank', 0, this.late()) * 0.8;
       if (u.tk >= c) { if ((p.tank || 0) + 1 <= this.tankRoom(p)) { if (!(p.tank >= 0.5)) p.tmk = this.bestMk(p, 'tank'); u.tk -= c; p.tank = (p.tank || 0) + 1; } else { u.tk = c; this.earn(p, 'prod', v * 0.5); } }
       return 0;
     }

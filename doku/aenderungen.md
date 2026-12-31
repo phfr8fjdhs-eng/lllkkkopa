@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Schlussphase: am Schluss wird es gross (30.12.2026, nur «Rework», Szene 361)
+Aus dem Entwurf #57 übernommen, was gewünscht ist, der Rest nicht.
+- **Schlussphase** (`winAt`, `game.endAt`, `late`): Zum Sieg braucht es 25 % des Landes. Ist die Wirtschaft der Welt gross (`winEra` 52, im Entwurf gemessen etwa Minute 33 bis 36), kommt eine Meldung, und der Anteil sinkt in 45 Minuten bis 8 % (vorher auf 12 %). Gemessen wird am Reich in der Mitte statt am Durchschnitt (`eraTick`), und es geht nie zurück.
+- **Billiger erst ab dann:** neue Modelle von Schiffen und Flugzeugen, Träger (`G.STUFEN.mkLate`), Atombombe 1 statt 2 Mrd, Wasserstoffbombe 2,5 statt 6, MIRV 10 statt 25 (`G.WELT.armsLate`). Vorher gelten die Preise wie bisher. Jeder Preis fragt `game.late()` (`G.mkCost`, viertes Argument), auch Verkaufen, Umrüsten und Unterhalt.
+- **Gebäude** werden weiter mit jeder Stufe teurer, ohne Grenze. Die Grenze nach 8 Stufen aus dem Entwurf wurde nicht übernommen.
+- **Forschung schneller** (`G.STUFEN.time`): vor allem die späten Stufen brauchen weniger Zeit. Der Preis in Gold ist gleich.
+- **Fehler behoben:** Nationen warfen Atomwaffen ohne Forschung (`weaponWhy`) und rechneten mit einem alten, viel zu tiefen Preis (`A.bombFor`). Im Krieg sparen sie jetzt auf eine Bombe.
+- Am Einkommen ändert sich nichts. Tests: `test/welt.js`, `test/handel.js`, Szene 361.
+
 ## Flugwege der Flugzeuge (30.12.2026, nur «Rework», Szene 359)
 - **Flugwege** (`F.ways` in `src/06q_flug.js`, gerufen in `View.draw`, nur Anzeige; Wunsch: «man versteht nicht, wo die Flugzeuge hingehen»): Jedes eigene Flugzeug zeigt den Rest seines Wegs, so wie es ihn wirklich fliegt. Hellblau gestrichelt zum Ziel, dort Fadenkreuz und Schild (Anzahl, Modell, Sekunden). Blasse Punkte heisst Rückflug. Rot sind Gegner, die zu einem selbst fliegen, nur wenn man sie sieht (`fogHides`). Flugzeuge mit gleichem Start, Ziel und Typ teilen sich eine Linie, höchstens 40 Linien. Liegt das Ziel ausserhalb des Bilds oder unter der Bauleiste, steht das Schild dort, wo die Linie hinausgeht. Abfangjäger zeigen wie bisher, wen sie jagen (`G.Kampf.air`).
 
