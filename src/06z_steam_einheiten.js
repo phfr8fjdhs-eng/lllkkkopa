@@ -77,7 +77,8 @@
   };
   // the hatch of a missile silo, r its radius: the shaft (gone: burnt out) and the lid on its way, open 0 to 1
   Z.silo = function (ctx, x, y, r, open, gone, U, p, dpr) {
-    const u = U * r / 13.5, n = gone ? 'siloleer' : 'siloloch', v = open * open * (3 - 2 * open); if (!has(n) || !Z.unit('silodeckel', 0, p, u * dpr)) return false;
+    const u = U * r / 13.5, n = gone ? 'siloleer' : 'siloloch', v = open * open * (3 - 2 * open); if (!has(n) || !has('silodeckel')) return false; const a = Z.unit(n, 0, null, u * dpr), b = Z.unit('silodeckel', 0, p, u * dpr); if (!a || !b) return true;   // (on their way)
+   
     return Z.draw(ctx, n, x, y, 0, u, null, dpr) && Z.draw(ctx, 'silodeckel', x + v * 12.8 * u, y, 0, u, p, dpr);
   };
   // an atom or hydrogen bomb let go by a bomber, l the length of a common one
