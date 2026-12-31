@@ -216,7 +216,7 @@ def trichter(k):                       # the hole of a shell: thrown up earth ar
     n, L = 40, [(0, .1), (.2, .12), (.36, .5), (.52, 1.6), (.68, 3), (.8, 3.5), (.92, 3.2), (1.1, 1.9), (1.3, .9), (1.52, .3), (1.8, .02)]; R = random.Random(9); w = [R.random() * TAU for _ in range(4)]
     f = lambda a: 1 + .05 * math.sin(3 * a + w[0]) + .04 * math.sin(5 * a + w[1]) + .03 * math.sin(9 * a + w[2]); v = [(q * 6.6 * f(a) * math.cos(a), q * 6.6 * f(a) * math.sin(a), z * (1 + .18 * math.sin(4 * a + w[3])) + R.uniform(-.05, .05)) for q, z in L for a in (TAU * i / n for i in range(n))]
     k.mesh('trichter', v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(L) - 1) for i in range(n)], k.mat('boden', 0x6a5836, rough=1, var=.34, scale=.5, dirt=0x2c2317, dirtk=.65, bump=.6, bscale=2.2), smooth=True)
-    k.scheibe(0, 0, .2, 2.5, k.mat('russ', 0x0f0c09, rough=1, var=.3), 32); P = []
+    P = []
     for _ in range(190): a, q = R.random() * TAU, 5 + abs(R.gauss(0, 4)); P.append((q * math.cos(a), q * math.sin(a), max(.1, 2 - abs(q - 6) * .5), R.uniform(.15, .5))) if q < 14.5 else None
     steine(k, P, rand_mat(k, 'brocken', [0x5f4e32, 0x7a6644, 0x4b3d27, 0x867350, 0x716349]), R)
 def graben_bau(kaputt):
@@ -432,7 +432,7 @@ def zug(name, bau, zelle=32):
     for i in range(32): k.bei((i % 8 + .5) * zelle, (i // 8 + .5) * zelle, TAU * i / 32, lambda: bau(k))
     teile = [o for o in k.col.objects]; studio(k, k.w, k.h); licht(k); a, own = knips(k, True)
     if name == 'trichter':             # its thrown up earth thins out into the grass, the bowl lies in the dark
-        n = zelle * FEIN; y, x = (np.mgrid[0:n, 0:n] + .5) / FEIN - zelle / 2; d = np.tile(np.hypot(x, y), (4, 8)); g = np.random.RandomState(3).rand(*d.shape); a[..., 3] *= np.clip((11.4 - d) / 5 + (g - .5) * .5, 0, 1); a[..., :3] *= (1 - .55 * np.clip((4.6 - d) / 3, 0, 1))[..., None]
+        n = zelle * FEIN; y, x = (np.mgrid[0:n, 0:n] + .5) / FEIN - zelle / 2; d = np.tile(np.hypot(x, y), (4, 8)); g = np.random.RandomState(3).rand(*d.shape); a[..., 3] *= np.clip((11.4 - d) / 5 + (g - .5) * .22, 0, 1); a[..., :3] *= (1 - .8 * np.clip((5.2 - d) / 4.2, 0, 1) ** 1.3)[..., None]
     size = sichern(a, name); hat = bool(own is not None and own.max() > .02)
     if hat: sichern(np.dstack([a[..., :3], np.clip(own, 0, 1) * 255]), name + '.own', 88)
     boden(k)
@@ -440,6 +440,7 @@ def zug(name, bau, zelle=32):
     b, _ = knips(k); n = zelle * FEIN
     for r in range(4):                 # shadows fall right and down only: what lies left or above is the neighbour's
         for q in range(8): c = (slice(r * n, r * n + n), slice(q * n, q * n + n)); m = a[c][..., 3] > 120; b[c][:max(0, np.where(m.any(1))[0][0] - 3), :, 3] = 0; b[c][:, :max(0, np.where(m.any(0))[0][0] - 3), 3] = 0
+    if name == 'trichter': b[..., 3] *= .55 * np.clip((10.5 - d) / 6, 0, 1)   # (it lies in the ground: no edge of its own)
     sichern(np.dstack([b[..., :3] * 0 + 10, b[..., 3] * .8]), name + '.sch', 80)
     return dict(w=size[0], h=size[1], c=zelle * FEIN, k=16, own=hat)
 
