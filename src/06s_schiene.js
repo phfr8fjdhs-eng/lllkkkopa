@@ -42,7 +42,7 @@
   // how far a place reaches to the east, south, west and north, in tiles from the middle of its field
   function box(g, u, K) {
     const kd = G.PixDraw.kindOf(u), off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], ox = off[0] / K, oy = off[1] / K; let r;
-    if (kd === 'city') r = G.Rework.townRim(u).rim;
+    if (kd === 'city') { const t = G.Rework.townRim(u); r = (G.Steam && t.fein) || t.rim; }
     else { const O = G.Oben, q = O.SIZE[kd] && O.SIZE[kd][O.stage(u.level)], R = !q ? [6, 6, 6, 6] : typeof q === 'number' ? [q, q, q, q] : kd === 'port' ? null : [q[0], q[2], q[0], q[1]]; r = R ? R.map((v) => v / O.SP) : [0, 1, 2, 3].map(function (d) { const e = (d - 1 - G.Real.seaSide(g, u) + 8) % 4; return (e === 0 ? 6 : e === 2 ? q[1] : q[0]) / O.SP; }); }   // (a port: its quay is no way in, the yard behind it)
     return [ox + r[0] / K, oy + r[1] / K, -ox + r[2] / K, -oy + r[3] / K];
   }

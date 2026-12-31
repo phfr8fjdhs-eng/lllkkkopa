@@ -25,7 +25,7 @@ G.OBEN_FNS.push(function () {
     const P = new O.P(2 * (m[0] + MARG), 2 * (m[1] + MARG)); P.W2 = q[0]; P.U = q[1]; P.D = q[2]; return P;
   }
   // a picture: { p, meta }
-  O.rim = function (s, o) { return city(s, { type: o.type, seed: o.seed, R: o.R, land: o.land, rim: true }); };
+  O.rim = function (s, o) { return city(s, { type: o.type, seed: o.seed, R: o.R, land: o.land, rim: o.fein ? 'fein' : true }); };
   // Every place its own (25.12.2026, Lenno: «that it is really worked into land and forest, not copy and paste»):
   // o.seed: turned over, a battery or a fort turned as the land lies, small things beside it; o.mid 0..2: a step
   // between two pictures, more of them stands there; o.land (G.PixMap.townSite): its ground frays into the land's
@@ -722,6 +722,10 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     // where the last house stands to the east, south, west and north, near the middle's row and column: there the
     // tracks of the station begin (O.rim)
     const rim = [14, 14, 14, 14]; for (const b of B) { let X0 = 1e9, X1 = -1e9, Y0 = 1e9, Y1 = -1e9; for (const u of [b.x0, b.x, b.x1]) for (const v of [b.y0, b.y1]) { const q = F(u, v); X0 = Math.min(X0, q[0]); X1 = Math.max(X1, q[0]); Y0 = Math.min(Y0, q[1]); Y1 = Math.max(Y1, q[1]); } if (Y1 > -58 && Y0 < 34) { rim[0] = Math.max(rim[0], Math.ceil(X1) + 6); rim[2] = Math.max(rim[2], 6 - Math.floor(X0)); } if (X1 > -58 && X0 < 34) { rim[1] = Math.max(rim[1], Math.ceil(Y1) + 6); rim[3] = Math.max(rim[3], 6 - Math.floor(Y0)); } }
+    if (o.rim === 'fein') {   // (the Steam version: the houses in the way of the track itself, a strip of 14 to each side of the middle)
+      const f = [10, 10, 10, 10]; for (const b of B) for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) { const q = F(b.x0 + (b.x1 - b.x0) * i / 10, b.y0 + (b.y1 - b.y0) * j / 10), x = q[0], y = q[1]; if (y > -14 && y < 14) { f[0] = Math.max(f[0], x); f[2] = Math.max(f[2], -x); } if (x > -14 && x < 14) { f[1] = Math.max(f[1], y); f[3] = Math.max(f[3], -y); } }
+      return f;
+    }
     if (o.rim) return rim;
     const blockAt = (u, v) => B.some((b) => u > b.x0 - 5 && u < b.x1 + 5 && v > b.y0 - 5 && v < b.y1 + 5), along = (a, b, v) => { const q = [], n = Math.max(1, Math.ceil(Math.abs(b - a) / 9)); for (let i = 0; i <= n; i++) q.push(...F(a + (b - a) * i / n, v)); return q; };
     // the land frays round the blocks, from the town's green to its own colour
