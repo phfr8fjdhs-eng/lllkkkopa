@@ -6157,7 +6157,7 @@
       ctx.lineCap = 'butt';
       // its shadow runs along the ground below, so the height of the arc can be read
       const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog, hgt = arcShape(prog, low);
-      ctx.beginPath(); if (!(G.Steam && G.Steam.Fahrt && RL && G.Steam.Fahrt.shade(ctx, ty, u.owner, gx, gy, ex - sx, ey - sy, RL.rocketLen(ty, z * (g.S || 1)), hgt, 1, this.dpr))) ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
+      ctx.beginPath(); if (!(G.Steam && G.Steam.Fahrt && RL && G.Steam.Fahrt.shade(ctx, ty, u.owner, gx, gy, ex - sx, ey - sy, RL.rocketLen(ty, z * (g.S || 1)), hgt, 1, this.dpr, prog, x, y))) ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
       ctx.fillStyle = 'rgba(0,0,0,' + (0.3 - 0.16 * hgt).toFixed(3) + ')'; ctx.fill();
     }
     // pixel style (doku/stil.md, 06g_pixarms.js): each weapon its own picture in 8 drawn directions
