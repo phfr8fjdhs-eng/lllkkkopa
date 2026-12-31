@@ -8,11 +8,11 @@
   const fmt = function (v) { return G.fmt(v); }, esc = function (s) { return G.ui.esc(s); }, svg = function (n, s) { return G.ui.svg(n, s); };
   // the branches of every area, row by row as they lie on the screen; the ways are drawn below
   const AREAS = [
-    { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['panzer'], ['schutz']], way: ['ldoka', 'ldokb'] },
-    { id: 'Luft', name: 'Luft', icon: 'recon', col: '#5ab4f0', rows: [['jaeger'], ['agm'], ['bomber'], ['erdk', 'tarnb'], ['platz'], ['awacs']], way: ['lwega', 'lwegb'] },
+    { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['schutz']], way: ['ldoka', 'ldokb'] },
+    { id: 'Luft', name: 'Luft', icon: 'recon', col: '#5ab4f0', rows: [['jaeger'], ['agm', 'asm'], ['bomber'], ['erdk', 'tarnb'], ['platz'], ['awacs']], way: ['lwega', 'lwegb'] },
     { id: 'See', name: 'See', icon: 'warship', col: '#4fc3b8', rows: [['zerst'], ['aegis'], ['ujagd', 'seel'], ['schlacht'], ['uboot'], ['torp'], ['ubk', 'ubatom'], ['traeger'], ['deck'], ['werft', 'verb']], way: ['swega', 'swegb'] },
     { id: 'Raketen', name: 'Raketen und Abwehr', icon: 'cruise', col: '#ef7d57', rows: [['cruise'], ['srbm'], ['atom'], ['flak'], ['kanone'], ['abm'], ['radar']], way: ['rwega', 'rwegb'] },
-    { id: 'Wirtschaft', name: 'Wirtschaft', icon: 'factory', col: '#e6b84a', rows: [['indu'], ['huette'], ['chip'], ['stoff'], ['raff'], ['stadt'], ['repar'], ['bahn'], ['handel']], way: ['wdoka', 'wdokb'] }
+    { id: 'Wirtschaft', name: 'Wirtschaft', icon: 'factory', col: '#e6b84a', rows: [['indu'], ['huette'], ['stoff'], ['raff'], ['stadt'], ['repar'], ['bahn'], ['handel']], way: ['wdoka', 'wdokb'] }
   ];
   let area = 'Land', sel = '', foe = 0;
   const clk = function (n) { n = Math.max(0, Math.ceil(n)); return Math.floor(n / 60) + ':' + ('0' + n % 60).slice(-2); };
@@ -44,7 +44,6 @@
     ['Flotte', function (g, q) { return ships(q, 0) + ships(q, 1); }, ['Lagm1', 'Luboot3', 'Lschlacht2']], ['U-Boote', function (g, q) { return ships(q, 2); }, ['Lzerst2', 'Lujagd1']],
     ['Flugzeugträger', function (g, q) { return ships(q, 3); }, ['Ltorp1', 'Luboot3']], ['Gräben', function (g, q) { let n = 0; for (const k in q.gr || {}) n++; return n / 6; }, ['Lartil2', 'Lerdk1', 'Lbomber1']],
     ['Raketensilos', function (g, q) { return builds(q, G.UT.SILO, 0); }, ['Lflak2', 'Lkanone1', 'Lschutz1']], ['Atomwaffen', function (g, q) { return g.has(q, 'atom') ? 2 : 0; }, ['Labm1', 'Lubatom1', 'Lschutz2']],
-    ['Panzer', function (g, q) { return (q.tank || 0) / 4; }, ['Lpanzer2', 'Lerdk1', 'Lartil1']]
   ];
   function planes(q, k) { let n = 0; for (const u of q.units) if (u.air) n += u.air[k] | 0; return n / 2; }
   function builds(q, type, cls) { let n = 0; for (const u of q.units) if (u.type === type && (u.cls || 0) === cls) n += 1; return n; }
@@ -137,7 +136,7 @@
   }
   // a model beside the one before: what it costs to buy
   function models(g, h, l, i) {
-    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls));
+    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls), g.late());
     const e = G.planeEye(type, i + 1);
     return '<div class="bmL"><span>Ein Stück kostet</span><b>' + fmt(c) + ' Gold</b></div>' + (e ? '<div class="bmL"><span>Radar</span><b>' + e[0] + ' von 10</b></div><div class="bmL"><span>Tarnung</span><b>' + e[1] + ' von 10</b></div>' : '');
   }

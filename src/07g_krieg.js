@@ -116,6 +116,98 @@
     const dx = a[2] - a[0], dy = a[3] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * k, ny = dx / l * k, P = function (f, s, m) { ctx[m || 'lineTo']((a[0] + dx * f + nx * s) * z + ox, (a[1] + dy * f + ny * s) * z + oy); };
     P(0, 0, 'moveTo'); if (k > 0) { P(0.27, 0); P(0.33, 1); P(0.67, 1); P(0.73, 0); } P(1, 0);
   }
+  // Near (29.12.2026, Lenno: «genauer, nicht mehr als Symbol, so wie die Städte»): a trench as it is dug, from above, in
+  // tiles: churned ground, the thrown-up earth on both sides lit from the top left (stil.md), the cut with its sunlit far
+  // wall and its floor, from closer duckboards along it; square fire bays. Still nothing on it, no men and no guns
+  // (26.12.2026). Hurt: shell holes, filled in here and there. Young: being dug, spoil in heaps, the cut not yet through.
+  function dug(ctx, g, p, all, hurt, young, z, ox, oy, line, col) {
+    const sh = function (dx, dy, f) { ctx.save(); ctx.translate(dx * z, dy * z); f(); ctx.restore(); }, fine = z >= 14;
+    line(all.concat(young), 2.3 * z, 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',.16)');            // the owner's ground
+    line(all, 2 * z, 'rgba(96,74,48,.32)');                                                       // churned, trodden
+    sh(0.14, 0.16, function () { line(all, 1.55 * z, 'rgba(34,24,16,.38)'); });                  // the mounds' shadow
+    line(all, 1.5 * z, '#9c8058'); sh(-0.07, -0.07, function () { line(all, 1.12 * z, '#b39570'); });
+    sh(-0.13, -0.13, function () { line(all, 0.62 * z, 'rgba(206,182,140,.55)'); });              // light on the tops
+    ctx.lineJoin = 'miter';
+    line(all, 0.74 * z, '#2c2017');                                                               // the cut
+    sh(0.09, 0.09, function () { line(all, 0.52 * z, '#6e533a'); });                             // its far wall, in the sun
+    sh(0.05, 0.05, function () { line(all, 0.3 * z, '#47352a'); });                               // the floor
+    if (fine) sh(0.05, 0.05, function () { line(all, 0.24 * z, '#8c7051', [0.09 * z, 0.13 * z]); });   // duckboards
+    ctx.lineJoin = 'round';
+    if (fine) {   // clods of earth along the mounds
+      ctx.fillStyle = 'rgba(70,52,34,.5)';
+      for (const a of all) for (let i = 0; i < 5; i++) {
+        const f = rnd(a[5], i), side = rnd(a[5], i + 7) < 0.5 ? -1 : 1, dx = a[2] - a[0], dy = a[3] - a[1], l = Math.hypot(dx, dy) || 1;
+        const x = a[0] + dx * f - dy / l * side * (0.62 + 0.18 * rnd(a[5], i + 3)), y = a[1] + dy * f + dx / l * side * (0.62 + 0.18 * rnd(a[5], i + 3));
+        ctx.fillRect(x * z + ox, y * z + oy, Math.max(1, 0.12 * z), Math.max(1, 0.1 * z));
+      }
+    }
+    for (const a of hurt) for (let i = 0; i < 2; i++) {   // shell holes, and the trench filled in by them
+      const f = 0.25 + 0.5 * rnd(a[5], i + 20), x = (a[0] + (a[2] - a[0]) * f) * z + ox, y = (a[1] + (a[3] - a[1]) * f) * z + oy, r = (0.55 + 0.3 * rnd(a[5], i + 30)) * z;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.25, 0, TAU); ctx.fillStyle = '#a08660'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = '#4d3a2a'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 0.12 * r, y + 0.12 * r, r * 0.72, 0, TAU); ctx.fillStyle = '#6a5038'; ctx.fill();
+    }
+    // being dug: heaps of earth first, a cut that is not through yet
+    line(young, 1.3 * z, 'rgba(156,128,88,.85)', [0.55 * z, 0.75 * z]);
+    line(young, 0.42 * z, 'rgba(44,32,23,.8)', [0.35 * z, 0.95 * z]);
+  }
+  // ---- near, in the style of the towns (29.12.2026, Lenno: «so wie die Städte, realistischer»): painted with the towns' painter
+  // (G.Oben, 06n_oben.js) in art pixels, heights and long violet shadows to the lower right, per piece of PIECE x PIECE tiles,
+  // once for each state of its trenches. A trench as from an aircraft: the earth thrown up on both sides, the narrow cut with
+  // its floor of duckboards, fire bays and traverses like a row of battlements. Nothing on it, no men and no guns (26.12.2026)
+  const PIECE = 32, PX = 14, PICS = new Map();   // tiles a piece, painter pixels a tile; the pictures by player and piece
+  const EARTH = [0x9a7a52, 0xa8875c, 0xb39468, 0x8d6e48], FLOOR = 0x4a3a2b, BOARD = 0x8f6c46, CRATER = 0x5b4632;
+  function bays(P, a, x0, y0, f) {   // the line of one link as battlements: f(xa, ya, xb, yb) for each straight bit, in painter pixels
+    const ax = (a[0] - x0) * PX - P.cx, ay = (a[1] - y0) * PX - P.cy, bx = (a[2] - x0) * PX - P.cx, by = (a[3] - y0) * PX - P.cy;
+    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, nx = -uy, ny = ux, n = Math.max(1, Math.round(l / 11)), L = l / n, A = 5;
+    let px = ax, py = ay;
+    for (let j = 0; j < n; j++) {
+      const o = j > 0 && j < n - 1 && j % 2 ? A : 0, sx = ax + ux * L * j + nx * o, sy = ay + uy * L * j + ny * o, ex = sx + ux * L, ey = sy + uy * L;
+      if (Math.abs(px - sx) + Math.abs(py - sy) > 0.5) f(px, py, sx, sy); f(sx, sy, ex, ey); px = ex; py = ey;
+    }
+    if (Math.abs(px - bx) + Math.abs(py - by) > 0.5) f(px, py, bx, by);
+  }
+  function paint(g, p, list, X0, Y0) {
+    const O = G.Oben, P = new O.P(PIECE * PX, PIECE * PX), soil = function (u, v) { const h = O.hash(Math.floor(u), Math.floor(v), 11); return EARTH[h < 0.55 ? 1 : h < 0.8 ? 0 : h < 0.93 ? 2 : 3]; };
+    const each = function (st, f) { for (const e of list) if (e[1] === st || (st < 0 && e[1] !== 2)) bays(P, e[0], X0, Y0, f); };
+    const run = function (st, w, col, z, cap) { each(st, function (xa, ya, xb, yb) { P.line(xa, ya, xb, yb, w, col, z); if (cap) P.disc(xb, yb, w / 2, col, z); }); };
+    P.ink = 70; run(-1, 22, OWN_T(p), 0, true); run(2, 18, OWN_T(p), 0, true); P.ink = 255;   // the trodden ground, in the owner's colour
+    run(-1, 14, soil, 4, true);                                                                // the earth thrown up, the parapet
+    run(-1, 6, FLOOR, 0, true);                                                                // the cut; the shadow falls into it
+    each(-1, function (xa, ya, xb, yb) {                                                       // duckboards across its floor
+      const l = Math.hypot(xb - xa, yb - ya), ux = (xb - xa) / (l || 1), uy = (yb - ya) / (l || 1);
+      for (let t = 1; t < l; t += 3) P.line(xa + ux * t - uy * 1.6, ya + uy * t + ux * 1.6, xa + ux * t + uy * 1.6, ya + uy * t - ux * 1.6, 1, BOARD, 0.2);
+    });
+    for (const e of list) if (e[1] === 1) {                                                    // shot to pieces: shell holes, filled in here and there
+      for (let i = 0; i < 3; i++) {
+        const a = e[0], f = 0.15 + 0.7 * rnd(a[5], i + 20), x = (a[0] + (a[2] - a[0]) * f - X0) * PX - P.cx + (rnd(a[5], i + 40) - 0.5) * 8, y = (a[1] + (a[3] - a[1]) * f - Y0) * PX - P.cy + (rnd(a[5], i + 50) - 0.5) * 8, r = 5 + 3 * rnd(a[5], i + 30);
+        P.disc(x, y, r + 3, soil, 2.2); P.disc(x, y, r, CRATER, 0); P.disc(x - r * 0.25, y - r * 0.25, r * 0.45, 0x6e5640, 0);
+      }
+    }
+    each(2, function (xa, ya, xb, yb) {                                                        // being dug: heaps of earth, the cut here and there
+      const l = Math.hypot(xb - xa, yb - ya); for (let t = 0; t < l; t += 7) { const x = xa + (xb - xa) * t / l, y = ya + (yb - ya) * t / l; P.disc(x + 4, y - 3, 3.4, soil, 2.5); if ((t / 7 | 0) % 2) P.line(x, y, x + (xb - xa) / l * 5, y + (yb - ya) / l * 5, 5, FLOOR, 0); }
+    });
+    const px = P.finish([p.r, p.g, p.b]), c = document.createElement('canvas'); c.width = P.w; c.height = P.h;
+    const cx = c.getContext('2d'), im = cx.createImageData(P.w, P.h); new Uint32Array(im.data.buffer).set(px); cx.putImageData(im, 0, 0);
+    return c;
+  }
+  function OWN_T(p) { return G.Oben.OWN + 70; }   // (the owner's colour, darker)
+  // the pieces in sight: painted when their trenches changed, at most two new ones a frame; false: none could be shown
+  function painted(ctx, g, p, s, segs, z, ox, oy, cw, ch) {
+    const by = new Map();
+    for (const e of segs) { const a = e[0]; for (const X of [Math.floor((Math.min(a[0], a[2]) - 1) / PIECE), Math.floor((Math.max(a[0], a[2]) + 1) / PIECE)]) for (const Y of [Math.floor((Math.min(a[1], a[3]) - 1) / PIECE), Math.floor((Math.max(a[1], a[3]) + 1) / PIECE)]) by.set(X + ',' + Y, 1); }
+    let budget = 2, all = true; ctx.imageSmoothingEnabled = false;
+    for (const k of by.keys()) {
+      const i = k.indexOf(','), X0 = +k.slice(0, i) * PIECE, Y0 = +k.slice(i + 1) * PIECE, x = X0 * z + ox, y = Y0 * z + oy;
+      if (x > cw || y > ch || x + PIECE * z < 0 || y + PIECE * z < 0) continue;
+      const l = []; for (const e of segs) { const a = e[0]; if (Math.max(a[0], a[2]) >= X0 - 2 && Math.min(a[0], a[2]) <= X0 + PIECE + 2 && Math.max(a[1], a[3]) >= Y0 - 2 && Math.min(a[1], a[3]) <= Y0 + PIECE + 2) l.push(e); }
+      let sig = l.length; for (const e of l) sig = (sig * 31 + e[0][4] * 3 + e[1]) % 1000000007;
+      const key = p.id + ':' + k; let c = PICS.get(key);
+      if (!c || c.sig !== sig) { if (budget-- > 0) { const pic = paint(g, p, l, X0, Y0); c = { pic: pic, sig: sig }; PICS.set(key, c); if (PICS.size > 400) PICS.delete(PICS.keys().next().value); } }
+      if (c) ctx.drawImage(c.pic, x, y, PIECE * z, PIECE * z); else all = false;
+    }
+    return all;
+  }
   K.ground = function (ctx, g, z, ox, oy, v, now, dpr) {
     if (!g.eco || z < 0.5) return;
     const cw = v.cw, ch = v.ch, m = 4 * z, near = z >= 7;
@@ -129,16 +221,18 @@
         const k = (g.ticks - p.gr[a[4] + 1]) / G.FRONT.ticks; (k < 1 ? young : p.gr[a[4] + 2] < 0.6 ? hurt : full).push(a);
       }
       if (!full.length && !young.length && !hurt.length) continue;
-      const col = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')', kz = near ? 0.75 : 0, line = function (l, w, c, dash) { if (!l.length) return; ctx.beginPath(); for (const a of l) zig(ctx, a, z, ox, oy, kz); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.setLineDash(dash || []); ctx.stroke(); };
+      const col = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')', kz = near ? 1 : 0, line = function (l, w, c, dash) { if (!l.length) return; ctx.beginPath(); for (const a of l) zig(ctx, a, z, ox, oy, kz); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.setLineDash(dash || []); ctx.stroke(); };
       const all = full.concat(hurt);
       if (!near) {   // from far: a dark line with short bars, in the colour of its owner
         const w = Math.max(3, Math.min(6, z * 1.1));
         line(all, w + 2, 'rgba(20,16,12,.9)'); line(all, w - 0.5, col); line(hurt, w - 0.5, 'rgba(20,16,12,.55)', [2, 5]); line(young, w, 'rgba(20,16,12,.55)', [3, 5]);
         continue;
       }
-      line(young, 0.3 * z, 'rgba(48,34,24,.55)', [z * 0.5, z * 0.7]);
-      line(all, 0.95 * z, 'rgba(48,32,22,.2)'); line(all, 0.66 * z, '#ab9068'); line(all, 0.32 * z, '#3b2b20'); line(all, 0.09 * z, '#5d4734');
-      line(hurt, 0.74 * z, '#a08a68', [z * 0.6, z * 1.8]);   // shot to pieces: filled in here and there
+      if (G.Oben && typeof document !== 'undefined') {   // painted like the towns; until a piece is painted, the lines
+        const segs = []; for (const a of full) segs.push([a, 0]); for (const a of hurt) segs.push([a, 1]); for (const a of young) segs.push([a, 2]);
+        if (painted(ctx, g, p, s, segs, z, ox, oy, cw, ch)) continue;
+      }
+      dug(ctx, g, p, all, hurt, young, z, ox, oy, line, col);
     }
     if (K.on && draft && draft.size) { ctx.setLineDash([]); for (const c of draft) { const t = g.trenchTile(c), x = (t % g.W - 2) * z + ox, y = (Math.floor(t / g.W) - 2) * z + oy; ctx.fillStyle = off ? 'rgba(230,80,60,.45)' : 'rgba(244,183,64,.55)'; ctx.fillRect(x, y, C * z, C * z); } }
     ctx.restore();
@@ -204,7 +298,7 @@
     if (inc.length && !out.length) {
       if (!(h.gr && h.gr.length)) return ['Er greift an, und du hast keine Gräben. Zieh eine Linie hinter die Grenze.', 'dig'];
       if (inc.some(function (a) { return a.cas > 0; })) return ['Über der Front kreisen A-10. Eine Flugabwehrkanone nahe der Front holt sie herunter.'];
-      return ['Deine Front hält besser mit Geschützen in den Gräben (Forschung, Land) und Panzern.'];
+      return ['Deine Front hält besser mit Geschützen in den Gräben (Forschung, Land).'];
     }
     if (out.length) {
       const wide = out.some(function (a) { return a.goal < 0 && a.spot < 0 && (a.part || 0) < G.FRONT.all * 0.8; }), air = Math.min.apply(null, out.map(function (a) { return a.air || 0; }));
@@ -212,7 +306,7 @@
       if (wide) return ['Du greifst auf der ganzen Front mit wenig Truppen an: viele Verluste. Zieh lieber einen Keil (rechts ziehen).'];
       if (air < -0.25) return ['Er beherrscht die Luft. ' + (g.jagd ? 'Mehr Jäger auf Flugplätzen nahe der Front.' : 'Eine Flugabwehr oder Kanone nahe der Front hilft.')];
       if (q.gr && q.gr.length > 9 && !g.lineLv(h, 'artil') && !h.units.some(function (u) { return u.air && u.air[UT.CAS] > 0; })) return ['Er hat Gräben. Haubitzen (Forschung, Land), A-10 oder Bomben brechen sie auf.'];
-      if ((h.tank || 0) < 1) return ['Ohne Panzer verlierst du viel mehr Truppen. Fenster «Armee».'];
+      if (G.WELT.tanks && (h.tank || 0) < 1) return ['Ohne Panzer verlierst du viel mehr Truppen. Fenster «Armee».'];
       if (q.will !== undefined && q.will < 45) return ['Er ist fast am Ende. Seine Hauptstadt entscheidet.'];
       return ['Es läuft. Bomben auf seine Städte schwächen Nachschub und Willen.'];
     }
@@ -222,7 +316,7 @@
     css();
     const m = h.wst || {}, ids = Object.keys(m).map(Number).sort(function (a, b) { return m[b].at - m[a].at; }), wars = g.warsOf(h).filter(function (q) { return q.type !== PT.BOT && q.alive; });
     for (const q of wars) if (ids.indexOf(q.id) < 0) ids.push(q.id);
-    let s = '<div class="wbtns"><button type="button" class="wb" data-act="we:dig">' + G.ui.svg('defense', 16) + 'Gräben ziehen</button></div>' + G.Handel.home(g, h) + G.Invest.people(g, h, true);
+    let s = '<div class="wbtns"><button type="button" class="wb" data-act="we:dig">' + G.ui.svg('defense', 16) + 'Gräben ziehen</button></div>' + G.Handel.home(g, h) + G.Kurve.people(g, h, true);
     if (!ids.length) return s + '<p class="notes">Noch kein Krieg. Hier siehst du dann Verluste, Kosten, gewonnenes Land und was dir fehlt.</p>';
     for (const id of ids.slice(0, 8)) {
       const q = g.players[id], r = m[id], live = wars.indexOf(q) >= 0, top = r ? Math.max(1, r.lost, r.kill) : 1, mins = r ? Math.max(0.5, (r.at - r.t) / 600) : 1, tip = live ? K.tip(g, h, q, r) : null;

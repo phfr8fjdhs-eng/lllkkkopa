@@ -18,7 +18,8 @@ const miss = [...need].filter((c) => !F.has(c));
 check('jede Nation der Karten hat eine', need.size > 150 && !miss.length, need.size + ' Nationen ' + miss.join(' '));
 let own = 0, all = 0;
 for (const p in F.PATTERNS) for (const s in F.SIGNS) { all++; const c = '~' + p + 'rwb' + s + 'y'; if (G.flagOk(c) === c && draws(c)) own++; }
-for (let i = 0; i < 200; i++) { all++; const c = F.random(); if (G.flagOk(c) === c && draws(c)) own++; }
+const had = new Set();   // the same one rolled again comes from the store of F.pic and paints nothing: each is checked once
+while (had.size < 200) { const c = F.random(); if (had.has(c)) continue; had.add(c); if (/^~.rwb.y$/.test(c)) continue; all++; if (G.flagOk(c) === c && draws(c)) own++; }
 check('eigene Flaggen', own === all, own + ' von ' + all);
 const junk = [undefined, null, 5, {}, 'ch', 'CHX', '~abc', '~abcdefg', '"><img src=x>', ['CH']];
 check('Unsinn aus dem Netz wird leer', junk.every((j) => G.flagOk(j) === ''));

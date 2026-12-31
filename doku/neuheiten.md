@@ -8,11 +8,27 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 18.12.2026)
+## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 345 | 28.12. | Rework: Warthogs selber an die Front schicken | zwei A-10 kreisen über dem Angriff von Varnholm und treffen Panzer, später schiesst eine Kanone sie ab |
-| 344 | 28.12. | Rework: Öl kommt mit dem Schiff, Technik mit dem Flugzeug | Selvia liefert beides, ein Frachter bringt Öl, ein Flugzeug Technik |
+| 362 | 31.12. | Rework: Warthogs selber an die Front schicken | zwei A-10 kreisen über dem Angriff von Varnholm, später schiesst eine Kanone sie ab |
+| 361 | 30.12. | Rework: Am Schluss wird es gross | Vier Träger mit Begleitung in der Meerenge, alle 20 Sekunden eine Atom- oder Wasserstoffbombe auf die Südküste |
+| 359 | 30.12. | Rework: Du siehst, wohin deine Flugzeuge fliegen | Bomber und Jets greifen die Südküste an, sie schickt Bomber zurück: Wege, Fadenkreuz, Sekunden |
+| 358 | 30.12. | Rework: Keine Forschung mehr für Panzer | Stadt und Fabrik, im Forschungsbaum fehlt die Linie «Panzer» |
+| 357 | 30.12. | Rework: Handeln, jetzt auch von dir aus | Du fragst Selvia nach Öl, sie sagt zu, der Frachter bringt es; Stahl und Gold liegen nebeneinander |
+| 356 | 30.12. | Rework: Mehr Platz auf kleinen Inseln | Drei Inseln mit Flugplatz, Hafen, Flugabwehr und Silo |
+| 355 | 30.12. | Rework: Jets auf Träger, und bessere Raketen gegen Schiffe | Zwei F-15 ziehen auf den fahrenden Träger um, dann greifen sie von dort ein Schlachtschiff an |
+| 354 | 30.12. | Rework: Streubomben gehören zu den Bomben | Abwechselnd wirft ein Bomber eine grosse und werfen zwei Jets eine kleine Ladung |
+| 353 | 30.12. | Rework: Atombomben zerstören wirklich | Eine Atombombe unter dem B-52, dann eine Wasserstoffbombe aus dem Silo, auf Städte verschiedener Stufen |
+| 352 | 30.12. | Rework: Radar gegen Tarnung | F-4, F-22 und B-2 fliegen zwei Stellungen an, nur neben der rechten steht ein Radar |
+| 351 | 30.12. | Rework: Flugabwehr hat Munition | Ein Bomber, dann vierzehn, dann Marschflugkörper, bis die Abwehr leer ist |
+| 350 | 30.12. | Rework: Zwei Zerstörer, schnellere Schiffe, Atom-U-Boote | Fünf Schiffe fahren hin und her, ein altes U-Boot holt sich im Hafen die Atomrakete |
+| 349 | 29.12. | Rework: Gräben von nah, wie sie gegraben sind | Gleiche Karte wie 308, Zoom 28: zwei fertige Gräben und einer im Bau |
+| 348 | 29.12. | Rework: Eine bombardierte Stadt bleibt stehen und repariert sich | Eine Stadt auf Stufe 8 wird schwer getroffen, bleibt auf Stufe 1, verliert Truppen und repariert sich von selbst; danach wieder |
+| 347 | 29.12. | Rework: Dreimal so viel Geld, Krieg zehnmal teurer, zwei neue Optionen | Ein Angriff kostet sichtbar mehr, ohne Technik und ohne Versorgung (`mat`, `supply` im Szenen-Eintrag) |
+| 346 | 29.12. | Rework: Häfen handeln doppelt so weit | Gleiche Karte wie 326, zwei Häfen auf Stufe 2; der Kreis um den Hafen reicht doppelt so weit |
+| 345 | 29.12. | Rework: Zerstörer in zwei Versionen, U-Boote haben alles an Bord | Gleiche Meerenge wie 332: ein normaler Zerstörer, einer mit Luftabwehr und ein U-Boot; erforscht sind U-Jagd, Landziel-Raketen und Marschflugkörper für U-Boote, kein Stahl im Lager |
+| 344 | 28.12. | Rework: Flugzeuge bringen Öl und Güter aus Verträgen | Selvia hat nur eine Stadt und liefert Öl, ein Frachtflugzeug bringt es alle 30 Sekunden |
 | 343 | 28.12. | Rework: Jets schiessen aus der Ferne, jedes Flugzeug hat Radar und Tarnung | zwei Jets auf ein Schiff und eine Fabrik, einer auf Patrouille findet einen Tarnbomber |
 | 342 | 28.12. | Rework: Der Forschungsbaum ist kürzer | Tarnbomber fliegen auf die Fabrik; mit Satellit und Radar holt die Abwehr sie herunter |
 | 341 | 28.12. | Rework: Versorgung über Gleise und Städte | Ostland greift an, eine Linie zeigt die Stadt, die ihn versorgt; Raketen treffen sie, der Angriff wird schwächer |
@@ -36,7 +52,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 323 | 27.12. | Rework: Hangar, du siehst, welcher Jet wo steht | Ein F-16 zieht auf den anderen Flugplatz um und zurück, dann startet ein gewählter Bomber |
 | 321 | 26.12. | Rework: Radar sieht weit übers Meer, neu mit Radarschiff | Mit Nebel: eine Station sieht die Schiffe im Süden, ein Radarschiff schaut ins fremde Land |
 | 320 | 26.12. | Rework: Sanktionen und gesperrte Seewege | Vier Zerstörer lauern vor Selvia, dann macht Ostmark bei den Sanktionen mit |
-| 319 | 26.12. | Rework: Echte Preise und zwanzig grosse Investitionen | Nacheinander werden Nationalbank, Kohlekraftwerk, Autobahnen und Universitäten gebaut |
+| 319 | 26.12. | Rework: Echte Preise | Nach und nach kommen Schritte der Forschung dazu, die das Einkommen erhöhen |
 | 318 | 26.12. | Rework: Raketen steigen gerade aus dem Silo, Luftkämpfe sind ruhiger | Nacheinander starten Atom-, Wasserstoff- und Kurzstreckenrakete, dann treffen sich Jäger über dem Meer |
 | 317 | 26.12. | Rework: Du sagst Jets und Schiffen, was sie tun | Ein Paar Jäger kreist über der Front, ein Paar greift ein Schiff an, ein Zerstörer schiesst auf die Stadt, zwei Jäger verteidigen |
 | 316 | 26.12. | Rework: Jede Fabrik sieht nach dem aus, was sie macht | Neun Fabriken nebeneinander: Raffinerie, Stahlwerk, Chipwerk, Kornsilos, Goldmine, Gewächshäuser, Autowerk, Chemiewerk, Panzerwerk |
@@ -44,7 +60,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 313 | 26.12. | Rework: Keine Zeitsperren mehr, nur noch der Preis zählt | Schon in der ersten Minute fliegt eine Atombombe: Forschung, Silo und Gold genügen |
 | 312 | 26.12. | Rework: Schiffe fahren sauber nebeneinander, ihre Ausrüstung ist zu sehen | Zwei Gruppen fahren aneinander vorbei, jede Ausrüstung auf dem Deck, Jäger greifen den Träger an |
 | 311 | 26.12. | Rework: Krieg tut weh, und du reparierst per Klick | Varnholm bombardiert Gleise und Städte: gelber Hammer, Krater auf den Gleisen, Fenster «Krieg» mit Kriegsmüdigkeit |
-| 310 | 26.12. | Rework: Handeln, schicken, blockieren, Druck machen | Vier Schiffe blockieren die Häfen von Selvia, Seite «Handel» mit dem Balken «Druck» |
+| 310 | 26.12. | Rework: Handeln, schicken, Druck machen | Vier Schiffe sperren die Seewege von Selvia, Seite «Handel» mit dem Balken «Druck» |
 | 309 | 26.12. | Rework: Späher melden, wenn sich Truppen sammeln | Varnholm sammelt Truppen (rotes Zeichen mit Zeit) und greift dann mit einem Keil an |
 | 308 | 26.12. | Rework: Gräben zeichnen, statt überall ein unsichtbarer Schild | Zwei Linien mit Geschützen; alle 70 s ein Keil auf Varnholm, darüber drei A-10 |
 | 307 | 26.12. | Rework: Gegen jede Waffe gibt es eine Antwort | Jäger aus dem Süden greifen abwechselnd deinen Träger und deine Fabrik an; Begleitschiffe und zwei Kanonen wehren sich |

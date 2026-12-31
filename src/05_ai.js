@@ -638,7 +638,7 @@
     let lead = null;
     const rank = function (u) { return u.cls === 3 ? 3 : u.cls === 1 ? 2 : 1; };
     for (const u of p.units) {
-      if (u.type !== UT.WARSHIP || !u.active || u.storing || u.repair || u.block) continue;   // (block: it closes a port)
+      if (u.type !== UT.WARSHIP || !u.active || u.storing || u.repair || u.lie > T) continue;
       if (u.cls === 2) { subs.push(u); continue; }
       own.push(u);
       if (!lead || rank(u) > rank(lead)) lead = u;
@@ -759,7 +759,8 @@
       if (s && g.build(p, UT.CRUISE, s.tile)) return true;
     }
     let type = -1;
-    if (d >= 2 && p.gold >= g.px(6e6) && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
+    if (g.eco) type = this.bombFor(q);   // (src/05c_weltai.js)
+    else if (d >= 2 && p.gold >= g.px(6e6) && q.tiles > 3000) type = UT.HYDRO;   // a MIRV only late, see mirvLate
     else if (p.gold >= g.px(1e6)) type = UT.ATOM;
     if (type < 0) return false;
     const rad = type === UT.HYDRO ? g.R.hydroOut : g.R.atomOut;
@@ -778,7 +779,9 @@
       }
       if (s > bs) { bs = s; best = t; }
     }
-    return best >= 0 && !!g.build(p, type, best);
+    if (best < 0 || !g.build(p, type, best)) return false;
+    this.bombN = (this.bombN | 0) + 1;
+    return true;
   };
   // Nobody left to fight over land: pick a rival across the water, bomb it and land troops there.
   AI.prototype.rival = function () {

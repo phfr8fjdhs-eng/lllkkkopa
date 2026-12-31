@@ -190,6 +190,7 @@
   // search that stops at isleMass tiles (no table of all landmasses: 25 MB on the Earth).
   Game.prototype.structGap = function (t) {
     const d = this.R.structDist;
+    if (this.eco && this.map.isle && this.map.isle.has(t)) return d * G.LANG.isleStruct;   // a base island (G.ISLES): room for a whole base
     if (!this.zell || !this.map.land[t]) return d;
     const W = this.W, N = this.N, land = this.map.land, M = G.LANG.isleMass, seen = new Set([t]), q = [t];
     for (let i = 0; i < q.length && q.length < M; i++) {
@@ -309,7 +310,7 @@
     if (this.eco && !G.isPlane(type)) res.cost = this.ecoCost(p, type, cls);
     const map = this.map, W = this.W;
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
-    if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && (type === UT.STEALTH || (type === UT.WARSHIP && cls === 5)))) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
+    if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && (type === UT.STEALTH || (type === UT.WARSHIP && (cls === 5 || cls === 4))))) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
       if (type === UT.SAM && cls === 3 && !this.eco) { res.why = 'Nicht möglich'; return res; }   // the flak gun: only with «Rework»
       if (type === UT.CLOAK) { res.why = 'Nicht möglich'; return res; }   // gone with the mode «Arsenal» (25.12.2026)
@@ -331,7 +332,8 @@
       if (!res.why) res.ok = p.gold >= res.cost || !!(res.why = 'Zu wenig Gold');
       return res;
     } else if (type === UT.WARSHIP) {
-      if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, this.eco && cls === 5 ? 'auf2' : G.SHIP_TECH[cls])))) { res.why = this.lang ? 'Braucht Forschung: ' + (this.eco ? G.needName(this, cls === 5 ? 'auf2' : G.SHIP_TECH[cls]) : G.TECH_BY[G.SHIP_TECH[cls]].name) : 'Nicht möglich'; return res; }
+      const need = this.eco && cls === 5 ? 'auf2' : this.eco && cls === 4 ? 'Laegis1' : G.SHIP_TECH[cls];
+      if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, need)))) { res.why = this.lang ? 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[G.SHIP_TECH[cls]].name) : 'Nicht möglich'; return res; }
       const w = map.land[tile] ? this.waterNear(tile, 8) : (map.wsize[map.wcomp[tile]] >= 150 ? tile : -1);
       let best = null, bd = Infinity, any = false;
       for (const u of p.units) {
@@ -719,11 +721,11 @@
       else go = rng.next() * rate < 1;
       if (go) kind = this.shipTop(u.level);      // what it could send; the way decides below
     } else go = rng.chance(rate);
-    if (!go || u.shut > this.ticks) return;                // (shut: a blockade, src/04h_handel.js)
+    if (!go) return;
     const p = u.owner, wc = this.map.wcomp, comp = wc[u.water], cand = [];
     const reach = this.hafen ? this.portRange(u.level, kind) * this.S * this.reach : 0, r2 = reach * reach;
     for (const v of ports) {
-      if (v.owner === p || !v.owner.alive || !this.canTrade(p, v.owner) || wc[v.water] !== comp || v.shut > this.ticks) continue;
+      if (v.owner === p || !v.owner.alive || !this.canTrade(p, v.owner) || wc[v.water] !== comp) continue;
       if (reach && (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) > r2) continue;   // out of this port's reach
       cand.push(v);
     }
@@ -823,7 +825,7 @@
     ts.owner = np; np.units.push(ts); ts.captured = true;
     if (this.hafen) ts.gold = Math.floor(ts.gold * G.HAFEN.loot);      // part of the cargo is lost in the fight
     this.fx.push({ k: 'flag', x: ts.x, y: ts.y });
-    if (np === h) this.say('Handelsschiff von ' + o.name + ' gekapert (' + fmt(ts.gold) + ' Gold an Bord)', 'good');
+    if (np === h) this.say('Handelsschiff von ' + o.name + ' gekapert (' + (ts.load ? G.goodT(ts.good, ts.load) + ' ' + G.goodName(ts.good) : fmt(ts.gold) + ' Gold') + ' an Bord)', 'good');
     else if (o === h) this.say(np.name + ' hat ein Handelsschiff von dir gekapert', 'warn');
     ts.wait = false;
     this.tradeHome(ts);
@@ -959,8 +961,9 @@
       else {
         const d2 = (sp.x - u.x) * (sp.x - u.x) + (sp.y - u.y) * (sp.y - u.y);
         if (d2 <= 25) {
-          sp.store = sp.store || [0, 0]; sp.store[u.cls || 0] = (sp.store[u.cls || 0] || 0) + 1; if (this.eco) (sp.fits || (sp.fits = [])).push([u.cls || 0, u.fit || '', u.mk || 1]);
-          if (p === this.human) this.say(C.name + ' liegt im Hafen (auf Lager: ' + sp.store[u.cls || 0] + ')', 'info');
+          const k = this.eco && !u.cls && u.fit === 'luft' ? 4 : u.cls || 0;   // (class 4 in the store and in orders: the air defence destroyer)
+          sp.store = sp.store || [0, 0]; sp.store[k] = (sp.store[k] || 0) + 1; if (this.eco) (sp.fits || (sp.fits = [])).push([k, u.fit || '', u.mk || 1, u.wp | 0]);
+          if (p === this.human) this.say((this.eco ? G.shipName(u) : C.name) + ' liegt im Hafen (auf Lager: ' + sp.store[k] + ')', 'info');
           this.removeUnit(u);
           return;
         }
@@ -1163,8 +1166,8 @@
     }
     if (!best) return false;
     const at = this.rework ? this.berth(best, w) : w;
-    if (best.block) best.block = 0;   // (no longer closing a port, src/04h_handel.js)
-    best.patrol = this.deepNear(at, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0; if (best.block) best.block = 0;
+    
+    best.patrol = this.deepNear(at, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0;
     this.sail(best, at, true, 'order');
     return true;
   };
@@ -1288,18 +1291,19 @@
     const before = new Map();
     // troops lost per hit tile, in tiles' worth of the average (OpenFront: 5; ours 3, see
     // doku/openfront-abgleich.md)
-    const kill = (type === UT.WARHEAD ? G.WARHEAD_KILL : G.NUKE_KILL) * (type === UT.BUNKER ? 0.3 : 1);
+    const kill = (type === UT.WARHEAD ? G.WARHEAD_KILL : G.NUKE_KILL) * (this.eco && !clean ? G.WAFFEN.nukeKill : 1) * (type === UT.BUNKER ? 0.3 : 1);
     // «Langes Spiel» (src/04c_lang.js): a city loses levels and people instead of falling at once;
     // the tile of a city still standing is not torn from its owner
     const cityRule = this.lang && G.LANG.cityHit[type] !== undefined;
+    const nukeRule = this.eco && !clean;       // «Rework»: every building loses levels by its size (nukeHit, src/04h_handel.js)
     const levelRule = this.lang && (type === UT.CRUISE || type === UT.SRBM);   // a share of the levels
     let keep = null;
-    if (cityRule || levelRule) {
+    if (cityRule || levelRule || nukeRule) {
       for (const v of this.units) {
-        if (!v.active || !v.built || (levelRule ? v.type > UT.CLOAK : v.type !== UT.CITY)) continue;
+        if (!v.active || !v.built || (levelRule || nukeRule ? v.type > UT.CLOAK : v.type !== UT.CITY)) continue;
         const vd2 = (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy);
         if (vd2 > out2) continue;
-        if (levelRule) this.structHitBy(v, u.owner); else this.cityHit(v, type, vd2 <= in2, u.owner);
+        if (nukeRule) this.nukeHit(v, type, vd2 <= in2, u.owner); else if (levelRule) this.structHitBy(v, u.owner); else this.cityHit(v, type, vd2 <= in2, u.owner);
         if (v.active) (keep || (keep = new Set())).add(this.zell ? this.cellAt(v.tile) : v.tile);   // plan 5: with cells its whole cell stays
       }
     }
@@ -1457,12 +1461,12 @@
   G.seenAt = function (type) { return type === UT.SRBM ? G.LANG.srbmSeen : type === UT.STEALTH ? G.LANG.stealthSeen : G.lowFly(type) ? G.CRUISE_RANGE : 1; };
   // How near a weapon of player p (left out: without «Hyperschall») has to come to a launcher that reaches sr. The one
   // rule for shooting (tickSam), for the warning (samsOnPath) and for every circle on the map (samReach, samZones).
-  Game.prototype.seenShare = function (sr, type, p, by, n) {
-    return sr * (this.eco ? this.ecoSeen(type, p, by, n) : G.seenAt(type)) * (p && this.lang && (type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper') ? G.LANG.hyperSeen : 1);
+  Game.prototype.seenShare = function (sr, type, p, by, n, u) {
+    return sr * (this.eco ? this.ecoSeen(type, p, by, n, u) : G.seenAt(type)) * (p && this.lang && (type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper') ? G.LANG.hyperSeen : 1);
   };
   // the circle in which launcher u (or a plan of one: level, cls, owner) shoots down that weapon now, 0: never
   Game.prototype.samReach = function (u, type, p) {
-    return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p, u.owner) : 0;
+    return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p, u.owner, null, u) : 0;
   };
   // its circles, the widest first, each with what it stops: [{ r, types }]; empty: it can not stop anything yet
   const SAM_VS2 = [UT.CRUISE, UT.BOMBER, UT.FIGHTER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON, UT.CAS];
@@ -1477,6 +1481,14 @@
     }
     return out.sort(function (a, b) { return b.r - a.r; });
   };
+  // the interceptor of launcher u at n, right after samSolve
+  Game.prototype.samRocket = function (u, n) {
+    const m = this.newUnit(UT.SAMM, u.owner, u.tile);
+    m.target = n; m.src = u;
+    if (this.lang) { m.ax = SOLVE.x; m.ay = SOLVE.y; m.ap = SOLVE.prog; m.sp = this.sammSpeed(u.owner, n); }   // «Langes Spiel»: straight to where they meet
+    if (this.lang) this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y, sam: 1, t: n.type });   // «Langes Spiel»: who fires is seen (sam 1: the launch, drawn as a rocket start)
+    return m;
+  };
   Game.prototype.tickSam = function (u) {
     if (!this.nukes.length) return;
     const T = this.ticks, sr = this.samRange(u);
@@ -1490,11 +1502,7 @@
         if (!this.samSolve(u, n, this.seenShare(sr, n.type, n.owner, u.owner, n))) continue;
         if (this.eco) this.ecoShot(u);
         shot = true; n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
-        const m = this.newUnit(UT.SAMM, u.owner, u.tile);
-        m.target = n; m.src = u;
-        if (this.lang) { m.ax = SOLVE.x; m.ay = SOLVE.y; m.ap = SOLVE.prog; m.sp = this.sammSpeed(u.owner, n); }   // «Langes Spiel»: straight to where they meet
-        this.addUnit(m);
-        if (this.lang) this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y, sam: 1, t: n.type });   // «Langes Spiel»: who fires is seen (sam 1: the launch, drawn as a rocket start)
+        this.addUnit(this.samRocket(u, n));
         break;
       }
       if (this.eco && !shot) return;   // nothing for this slot: nothing for the others (a big launcher has 80)
@@ -1516,8 +1524,9 @@
     // Contact. An interceptor that reaches its target always kills it, as in OpenFront. («Langes
     // Spiel»: a stealth bomber takes more than one.)
     this.removeUnit(u);
+    if (this.eco && u.src && this.rng.next() >= this.hitOdds(u.src, n.type, n.owner, n)) { n.sam = false; n.slip = this.ticks + G.LUFT.slip; this.fx.push({ k: 'pop', x: n.x, y: n.y, t: UT.SAMM, miss: 1, air: 0 }); return; }   // missed (src/04m_luft.js)
     if (n.hp > 1) { n.hp--; n.sam = false; return; }
-    if (n.low && n.low < 2 && this.rng.next() < 0.5) { n.low = 2; n.sam = false; return; }   // «Rework»: a missile that hugs the ground slips past once
+    if (!this.eco && n.low && n.low < 2 && this.rng.next() < 0.5) { n.low = 2; n.sam = false; return; }   // «Rework»: a missile that hugs the ground slips past once
     this.removeUnit(n);
     // `air`: how high the picture shows the bomb at this point of its arc, so the flash is drawn there
     this.fx.push({ k: 'pop', x: n.x, y: n.y, t: n.type, pg: n.prog, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });
@@ -1536,7 +1545,7 @@
     for (const u of this.structAt.values()) {
       if (u.type === UT.SAM && this.lang && type !== undefined && !this.samCan(u, type)) continue;
       if (u.type !== UT.SAM || !u.built || u.owner === p || this.friendly(u.owner, p)) continue;
-      const sr = type === undefined ? this.samRange(u) : this.seenShare(this.samRange(u), type, p), r2 = sr * sr;
+      const sr = type === undefined ? this.samRange(u)   : this.seenShare(this.samRange(u), type, p, this.eco ? u.owner : undefined, null, this.eco ? u : null), r2 = sr * sr; if (!(sr > 0)) continue;
       for (let i = 0; i <= 40; i++) {
         const x = sx + (dx - sx) * i / 40, y = sy + (dy - sy) * i / 40;
         if ((x - u.x) * (x - u.x) + (y - u.y) * (y - u.y) <= r2) { out.push(u); break; }

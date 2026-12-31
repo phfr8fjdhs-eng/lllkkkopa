@@ -4,17 +4,63 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Warthogs an die Front, Öl ist Unterhalt, Stahl ist Herstellung (28.12.2026, «Rework», Szenen 344 und 345)
-Lennos Worte stehen in `plan-9-angriff-abwehr-luft.md`, die Regeln in `welt.md`.
-- **A-10 Warthog** (`UT.CAS`, `src/04f_waffen.js`): ein Flugzeug wie die anderen. Man schickt zwei an eine Stelle der Front, sie kreisen dort 45 s, treffen Truppen, Panzer und Gräben und kommen zurück. Kanonen in der Nähe schiessen sie ab. Eine Forschung ohne Stufen. Weg sind die unsichtbaren A-10 als Zahl (`p.cas`) und die A-10C. Szene 308 zeigt sie jetzt auch so.
-- **Einsätze kosten kein Gold mehr**, nur Öl (`oilSortie`). Der Unterhalt eines Flugzeugs ist Öl pro Minute, je nach Modell (`keepOf`); der Hangar zeigt die Menge und was sie heute kostet (`oilGold`).
-- **Material** (`matOf`): Stahl für Schiffe und Panzer, Technik für Flugabwehr, Radar, Silo und Flugplatz, nichts für Flugzeuge und Raketen. Was eine Rakete oder ein Abwehrschuss in Gold kostet, bleibt.
-- **Verträge** (`dealSail`, `dealLand`): Mit einem Menschen fährt Öl und Stahl wirklich auf einem Frachter. Kapert ihn jemand, hat der die Ware. Flugzeuge bringen nur Technik.
-- **Gebiete auf der Erde:** Gold 97 statt 81, Öl 76 statt 89, Stahl 87 statt 95. Ein Gebiet bringt weniger Extrageld (`siteMul`, `siteRich`).
-- **Kriegswirtschaft** macht Flugzeuge und Raketen weiter billiger, auch ohne Material.
-- **Länder ohne Öl und Stahl** (`OHNE` in `test/land.js`): hatten 24 bis 35 % weniger Einkommen, fast alles davon Verträge der andern. Ausgeglichen mit `deal` 0,8 statt 1, `siteMul` 1,1 statt 1,3, weniger Bedarf der Städte der Welt (`civil`): nach 40 Minuten noch 14 bis 22 % statt 26 bis 38, nach 80 Minuten leben von beiden gleich viele.
-- **Gemessen** (`test/land.js`, Startwerte 5 und 11), vor diesem Ausgleich: Sieger nach 81 und 83 Minuten. Danach 83, 83 und 94 Minuten; in einer vierten gewann der gespielte Spieler nach 66 Minuten mit 22 % des Landes.
-- Ein Zeichenfehler (ein Bild lang ohne A-10) ist behoben (`show` in `src/06m_real.js`).
+## Schlussphase: am Schluss wird es gross (30.12.2026, nur «Rework», Szene 361)
+Aus dem Entwurf #57 übernommen, was gewünscht ist, der Rest nicht.
+- **Schlussphase** (`winAt`, `game.endAt`, `late`): Zum Sieg braucht es 25 % des Landes. Ist die Wirtschaft der Welt gross (`winEra` 52, im Entwurf gemessen etwa Minute 33 bis 36), kommt eine Meldung, und der Anteil sinkt in 45 Minuten bis 8 % (vorher auf 12 %). Gemessen wird am Reich in der Mitte statt am Durchschnitt (`eraTick`), und es geht nie zurück.
+- **Billiger erst ab dann:** neue Modelle von Schiffen und Flugzeugen, Träger (`G.STUFEN.mkLate`), Atombombe 1 statt 2 Mrd, Wasserstoffbombe 2,5 statt 6, MIRV 10 statt 25 (`G.WELT.armsLate`). Vorher gelten die Preise wie bisher. Jeder Preis fragt `game.late()` (`G.mkCost`, viertes Argument), auch Verkaufen, Umrüsten und Unterhalt.
+- **Gebäude** werden weiter mit jeder Stufe teurer, ohne Grenze. Die Grenze nach 8 Stufen aus dem Entwurf wurde nicht übernommen.
+- **Forschung schneller** (`G.STUFEN.time`): vor allem die späten Stufen brauchen weniger Zeit. Der Preis in Gold ist gleich.
+- **Fehler behoben:** Nationen warfen Atomwaffen ohne Forschung (`weaponWhy`) und rechneten mit einem alten, viel zu tiefen Preis (`A.bombFor`). Im Krieg sparen sie jetzt auf eine Bombe.
+- Am Einkommen ändert sich nichts. Tests: `test/welt.js`, `test/handel.js`, Szene 361.
+
+## Flugwege der Flugzeuge (30.12.2026, nur «Rework», Szene 359)
+- **Flugwege** (`F.ways` in `src/06q_flug.js`, gerufen in `View.draw`, nur Anzeige; Wunsch: «man versteht nicht, wo die Flugzeuge hingehen»): Jedes eigene Flugzeug zeigt den Rest seines Wegs, so wie es ihn wirklich fliegt. Hellblau gestrichelt zum Ziel, dort Fadenkreuz und Schild (Anzahl, Modell, Sekunden). Blasse Punkte heisst Rückflug. Rot sind Gegner, die zu einem selbst fliegen, nur wenn man sie sieht (`fogHides`). Flugzeuge mit gleichem Start, Ziel und Typ teilen sich eine Linie, höchstens 40 Linien. Liegt das Ziel ausserhalb des Bilds oder unter der Bauleiste, steht das Schild dort, wo die Linie hinausgeht. Abfangjäger zeigen wie bisher, wen sie jagen (`G.Kampf.air`).
+
+
+## Rework: keine Panzer mehr, Flugzeuge fliegen 30 % weiter (30.12.2026, Szene 360)
+- Wunsch Blackout: Panzer sind ganz weg (`G.WELT.tanks` = false in `src/04d_welt.js`): nicht zu kaufen, keine Panzerwerke in Fabriken, Nationen kaufen keine (`tankRoom` 0), im Fenster «Armee», in der Leiste, bei «Güter» und «Handel» steht nichts mehr davon, die Tipps im Fenster «Krieg» nennen sie nicht mehr. Die Mechanik bleibt im Code hinter dem Schalter (Tests schalten sie kurz ein).
+- Reichweite aller Flugzeuge +30 %: `G.WELT.airR` 330 → 429 (Jäger, Bomber, Tarnflugzeuge, Träger, Aufklärer; alles rechnet über `airRange`).
+- U-Boote und Wasserstoffbomben: Das ging schon (Atom-U-Boot plus Forschung «Wasserstoffbombe», `subCan`). Neu ist ein Test dafür in `test/waffen.js`.
+- Tests: `welt.js`, `handel.js`, `waffen.js` angepasst.
+## Rework: keine Forschung mehr für Panzer (30.12.2026, Szene 358)
+- Wunsch Blackout: Die Linie «Panzer» (Patton, M60, Abrams, Abrams X) ist aus dem Forschungsbaum unter «Land» entfernt (`NO_RES` in `src/04e_stufen.js`, Zeile im Baum in `src/07f_baum.js`). Panzer gibt es weiter (kaufen, Fabrik), alle sind das Modell vom Start (Sherman), Umrüsten fällt damit weg. Bei «Was hilft gegen Panzer» steht die Stufe Patton nicht mehr.
+- Test: `test/welt.js` prüft jetzt, dass es keine Panzer-Forschung gibt.
+
+## Rework aufgeräumt: Handel, Chips, Schiffe, Atomwaffen, Flugabwehr mit Munition, Radar, Träger, Inseln (30.12.2026, nur «Rework», Szenen 350 bis 357)
+Auftrag vom 30.12. in 17 Punkten. Test für alles rund um Luft und Bomben: `test/luft.js`.
+- **Investieren weg:** Seite, Befehl und Geldtopf gibt es nicht mehr (`src/04i_invest.js` gelöscht). Was es brachte, steckt in den Forschungslinien der Wirtschaft (`growOf`, `fabMul`, `seaMul`, `ecoMul`). Die Einkommenskurve bleibt (`src/07i_kurve.js`).
+- **Chips** (vorher «Technik») werden in Stück gezählt, ein Stück ist 5 Mio wert: ein Jet braucht eine Handvoll, nicht Millionen (`G.WELT.chip`, `chipUse`). Man macht sie im Chipwerk neben oder an der Bahn mit Stahl und Gold (`chipPlace`), am besten dort, wo beide Gebiete nah beieinander liegen (`chipSpots`, Knopf «Gute Orte»). Alles dazu steht auf der Seite «Chips» und nur, wenn der Schalter «Chips» auf der Startseite an ist (`game.chips()`).
+- **Rohstoffe:** Öl ist seltener (eines von sieben Gebieten, wo die Länderliste nichts vorgibt), Stahl und Gold häufiger. Der Preis von Öl und Chips kann bis auf das Drei- und Vierfache steigen (`G.WELT.range`). Die Städte der Welt brauchen mehr Öl und Stahl (`civil`), sonst wären beide spät im Spiel fast umsonst.
+- **Handel:** Man fragt selbst an, kaufen oder verkaufen (`askDeal`, `putAsk`, `askTick`). Die Antwort kommt nach 2 bis 4 Sekunden, bei Nein mit dem Grund, «ein Viertel mehr bieten» hilft. Fracht fährt wirklich und ist weg, wenn sie gekapert wird. Häfen reichen 2,6-mal so weit (vorher 2). Hafen blockieren gibt es nicht mehr, Seewege sperren (`hunt`) bleibt. Seite «Handel» neu, dazu die Leiste oben in der Mitte.
+- **Schiffe:** Zwei Zerstörer: normal und Flugabwehr-Zerstörer (`u.fit` 'luft', im Bau Klasse 4). Keine Ausrüstung pro Schiff mehr. Preise tiefer, drei Liegeplätze pro Hafenstufe, alles schneller (`reSea` 0,65, Träger und U-Boote noch 30 % mehr).
+- **U-Boote** haben an Bord, was beim Bau erforscht ist (`u.wp`: 1 Marschflugkörper, 2 Atomrakete). Ein Atom-U-Boot kostet 75 % mehr, ein altes rüstet im Hafen um.
+- **Atomwaffen** nach Gebäudestufe (`G.WAFFEN.nuke`, `G.nukeLost`): Atombombe bis Stufe 4 alles weg, 9 → 3, 20 → 10; Wasserstoffbombe bis Stufe 10 alles weg, 20 → 3, 30 → 6. Am Rand weniger. Radien 17/38 und 105/135 Felder (`blast`). Marschflugkörper und Bomben richten auch mehr an.
+- **Flugabwehr mit Munition** (`src/04m_luft.js`, Zahlen `G.LUFT`): Magazin, wenige Raketen zugleich geführt, Trefferchance statt sicherem Abschuss, leer geschossen Pause. Balken unter der Stellung, Fenster mit Magazin und «sieht gut, erst nah, gar nicht», beim Zielen die Chance durchzukommen.
+- **Radar und Tarnung:** Ein Radar in der Nähe und jede Stufe «Aufklärung» ziehen Punkte von der Tarnung ab; ab 7,5 Punkten ist ein Flugzeug unsichtbar (F-47, B-21 und B-2 für alte Abwehr), auch auf der Karte.
+- **Bomber und Jets:** Atombombe auch unter B-52 und besser, Wasserstoffbombe unter Tu-160 und B-21. Streubomben bei «Raketen», unter einem Bomber oder zwei Jets, höchstens eine Gebäudestufe Schaden. Jets greifen Gebäude ohne Forschung mit Gleitbomben an; neue Linie «Seezielraketen» (`asm`).
+- **Anzeige im Luftkrieg** (gefunden mit einer sehr vollen Karte, 1100 bis 1900 Einheiten): Die Kreise der Flugabwehr sind eine gemeinsame Umrisslinie statt hunderter Kreise (`restArcs`), und die Bauleiste zählt Stellungen statt aller Schüsse zusammen.
+- **Fehler behoben:** Nationen hatten plötzlich Zehntausende A-10. Ein Angriff konnte beim letzten Stück Land unter null Truppen fallen, und aus Verlusten wurde Zuwachs (`tickAttack`). Älter als dieser Tag, gefunden in einer ganzen Partie.
+- **Träger:** Jets ziehen um, wenn der Träger in Reichweite ist, und folgen ihm, wenn er weiterfährt (`homeward`); ist er gesunken, suchen sie einen anderen Platz. Knopf «Jet herholen» am Schiff.
+- **Kleine Inseln** auf der Erde grösser, mit ungleichmässiger Küste, dazu 18 neue (`G.ISLES_BIG`, `G.ISLES_MORE`, `isles: 2`). Gebäude dürfen dort näher beieinander stehen. Geprüft mit `test/inseln.js`: auf jeder mindestens vier.
+
+## Dreimal so viel Geld, Krieg zehnmal teurer, bombardierte Städte bleiben, Gräben von nah, zwei Optionen (29.12.2026, «Rework», Szenen 347 bis 349)
+Wünsche aus dem Gespräch vom 29.12. (Lenno über den Spieler).
+- **Geld ×3** (`G.WELT.gain`): Grundeinkommen, Städte, Fabriken (damit auch Gebiete, Produkte und Verkäufe), Häfen und Flugplätze bringen dreimal so viel. Die Preise bleiben. Die Stufen der Wirtschaft (`G.WELT.era`, das «Alter» statt der Uhr) sind Einkommen und wachsen mit, damit Nationen und das Ziel zum Sieg nicht früher umschalten. Bots bekommen nicht mehr.
+- **Truppen im Krieg ×10** (`G.WELT.warX`): Ein Angriff kostet zehnmal so viel Gold wie vorher (`warMin` ×10, `warShare` ×10/3, weil das Einkommen schon dreimal grösser ist). Gemessen an Einkommen ist ein Angriff also gut dreimal teurer.
+- **Jets:** Ein gekaufter Jet kostet pro Einsatz 1 statt 3 Mio für seine Raketen (`G.WAFFEN.shot`), ein Paar also 2 Mio; der Kauf bleibt gleich teuer.
+- **Bombardierte Stadt** (Bomber, Jäger, Marschflugkörper, Kurzstreckenraketen; `structHitBy`): verliert Stufen, aber eine bleibt immer stehen (vorher fiel sie bei einem schweren Treffer ganz aus). Für jede verlorene Stufe sterben Menschen (`cityDead`, `G.HANDEL.bombDead` 0,3 × die Menschen einer Stufe nach `cityPeople`). Repariert wird von selbst für Gold (`p.autoRep` ist an, solange man es nicht ausschaltet); vorher wartete die Stadt eines Menschen auf den Klick. Atombomben wie bisher.
+- **Gräben von nah** (ab Zoom 7): gemalt mit dem Maler der Städte (`paint` in `src/07g_krieg.js`, Kunstpixel, Höhe, violetter Schatten), Stücke von 32 × 32 Feldern, höchstens zwei neue pro Bild: aufgeworfene Erde, schmaler Graben mit Laufbrettern, Schützennischen und Querwälle; im Bau Erdhaufen; zerschossen Trichter. Ein erster Versuch mit weichen Linien (`dug`, bleibt als Zwischenbild) sah «komisch» aus. Weit weg die Linie wie bisher.
+- **Optionen auf der Startseite** (nur Pixel-Version): «Technik als Material» (`opts.mat`) und «Versorgung der Front» (`opts.supply`), beide zuerst aus. Ohne Technik kostet alles nur Gold (`Game.matOf`); ohne Versorgung wird ein Angriff fern von Gleisen und Städten nicht schwächer (`supplyTick`). Ein Spiel ohne diese Angaben (Tests, ältere Szenen) hat beides an.
+- **Gemessen** (`test/land.js`, Startwerte 5, 11, 17, noch mit 3 Mio pro Jet-Einsatz und ohne die Städte-Regel): Sieger nach 57,6, 55,1 und 51,0 Minuten (vorher 83 bis 92). Das Geld wächst sich selbst hoch: ein mittleres Reich hat bei Minute 12 etwa 300 Mio pro Minute (vorher 20), bei Minute 44 etwa 7 Mrd. Etwa 60 Reiche kaufen Forschung der letzten Stufe, im Schnitt 16, höchstens 23 (vorher keines). Bleibt so: «es ist okay, wenn man 300 Millionen hat» (Entscheid vom 30.12.).
+
+## Zerstörer in zwei Versionen, U-Boote haben alles, Schiffe nur Gold, Häfen doppelt so weit (29.12.2026, «Rework», Szenen 345 und 346)
+Aus Lennos Sprachnachrichten vom 29.12. Noch offen daraus: schnellerer Start, kürzere Partie (etwa 70 Minuten), Preise, stärkerer Angriff, Drohnen, Endspiel, Stützpunkte, Flugzeugträger. Der Mindestabstand zwischen Fabriken bleibt (Entscheid vom 29.12.).
+- **Zerstörer** nur noch «Normal» und «Luftabwehr» (`G.FIT[0]`). Der normale hat U-Jagd und Landziel-Raketen, sobald sie erforscht sind (`fitHas` in `src/04f_waffen.js`), ohne Umrüsten und ohne Aufpreis. Vorher vier Ausrüstungen, eine pro Schiff. Gegen Schiffe weiter 20 % mehr Schaden, die Luftabwehr-Version 10 % weniger.
+- **U-Boot** ohne Wahl (`G.FIT[2]` weg): Torpedos, Marschflugkörper und Atomraketen, je nach Forschung. Die Torpedos treffen nicht mehr schwächer, wenn Raketen an Bord sind (vorher 0,8). Forschen muss man weiterhin.
+- **Nur Gold für Schiffe:** Schiffe und ihre Ausrüstung brauchen vorerst keinen Stahl aus dem Lager (`G.matOf`). Der Preis ist der Grundpreis in Gold (vorher 65 % Gold und 35 % Stahl). Panzer brauchen weiter Stahl, Flugzeuge und Raketen Technik. Öl als Unterhalt bleibt.
+- **Häfen handeln doppelt so weit** (Wunsch: «die Reichweite verdoppelt, obendrauf»), auf jeder Stufe (`G.HANDEL.portMul` 2, `portRange`): Stufe 1 700 statt 350 Felder (Erde), Stufe 3 1400 statt 700, ab Stufe 7 2800 statt 1400. Gilt für Handelsschiffe, Verträge übers Meer und den Kreis um den Hafen. Ohne «Rework» wie bisher.
+- Forschungstexte angepasst («Jedes U-Boot trägt Marschflugkörper» statt «ausrüsten»).
+- Tests: `test/waffen.js` (U-Jagd nur beim normalen Zerstörer mit Forschung, U-Boot ohne Forschung schiesst keine Rakete), `test/welt.js` (Schiff kostet mit und ohne Stahl gleich), `test/handel.js` (doppelte Reichweite), Szenen 326, 345, 346 in `test/neu.js`.
 
 ## Flugzeuge bringen Güter aus Verträgen (28.12.2026, «Rework», Szene 344)
 - Ein Vertrag geht mit jedem Land, dessen Flugplatz oder Stadt ein eigener Flugplatz erreicht, oder umgekehrt (`dealWay`). Vorher brauchten beide einen Flugplatz.

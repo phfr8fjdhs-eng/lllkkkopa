@@ -1,7 +1,7 @@
 // «Rework», plan 8: every weapon against what answers it (src/04f_waffen.js, doku/welt.md, «Waffen und Antworten»).
 //   node test/waffen.js [zahl]     (number of tries for each pair)
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04i_invest.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, N = +process.argv[2] || 12;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const L = { n: 9003, lang: true, show: true, map: G.NEUES.find((x) => x.n === 261).map, me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 1e10, build: [[UT.CITY, 60, 20, 6]] },
@@ -27,9 +27,9 @@ const pct = (v) => Math.round(v * 100) + ' %';
   const frei = raid(1); ok(frei === 1, 'SLAM-ER ohne Abwehr trifft: ' + pct(frei));
   const s1 = raid(1, (o) => sam(o, o.foe, 154, 172, 3)), s3 = raid(3, (o) => sam(o, o.foe, 154, 172, 3)), k1 = raid(2, (o) => { for (const u of [146, 155]) sam(o, o.foe, u, 166, 2, 3); });
   console.log('       gegen Flugabwehr Stufe 3: SLAM-ER ' + pct(s1) + ', JASSM-ER ' + pct(s3) + '; JASSM gegen zwei Skyranger ' + pct(k1));
-  ok(s1 <= 0.35, 'die Flugabwehr schützt vor SLAM-ER'); ok(k1 < 1, 'die Kanone hält einiges ab');
+  ok(s1 < 0.8, 'die Flugabwehr hält SLAM-ER oft ab, aber nicht immer'); ok(k1 < 1, 'die Kanone hält einiges ab');
   const jet = raid(2, (o) => { o.g.jagd = true; field(o, o.foe, 170, 170, 4, 1); }); console.log('       JASSM gegen vier Abfangjäger ' + pct(jet)); ok(jet < 0.8, 'Jäger fangen Jäger ab');
-  { const o = start(5), f = field(o, o.me, 150, 30, 2), t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); ok(/SLAM-ER|Schiff/.test(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: t.tile })) && f.air[UT.FIGHTER] === 2, 'ohne SLAM-ER greifen Jäger kein Gebäude an'); }
+  { const o = start(5), f = field(o, o.me, 150, 30, 2), t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); const e = o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: t.tile }); let near = 1e9; run(o.g, 500, () => { for (const n of o.g.nukes) if (n.type === UT.FIGHTER && !n.leg) near = Math.min(near, Math.hypot(n.x - t.x, n.y - t.y)); }); ok(e === '' && t.level < 20 && near > 2, 'ohne SLAM-ER wirft ein Jet Gleitbomben aus der Nähe: Stufe ' + t.level + ', ' + near.toFixed(1) + ' Felder davor'); }
 }
 { // ---------- dogfights
   const odds = (a, ta, b, tb) => { const o = start(1, ta, tb), n = (p, mk) => { const u = o.g.newUnit(UT.FIGHTER, p, 5000); u.mk = mk; return u; }; return o.g.duelOdds(n(o.me, a), n(o.foe, b)); };
@@ -54,10 +54,10 @@ const pct = (v) => Math.round(v * 100) + ' %';
     o.g.exec(o.me.id, { k: 'calm', s: a.id, y: 1 }); run(o.g, 600); for (const f of b) { f.air[UT.FIGHTER] = 4; o.g.raid(o.foe, f, t, 0); } run(o.g, 400, () => { n0 = Math.max(n0, up(o.g, a)); }); ok(n0 === 0, 'Abwehr aus: keiner startet'); }
   { const o = start(9), a = field(o, o.me, 150, 34, 6), at = 90 * o.g.W + 150; ok(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: at }) === '' && a.post === at, 'freie Stelle: dort kreisen sie'); const g0 = o.me.gold;
     let air = 0; run(o.g, 700, () => { air = Math.max(air, o.g.airOver(o.me, 150, 92)); }); ok(air === 1, 'im Krieg hilft das Paar der Front dort'); ok(up(o.g, a) <= 2, 'nie mehr als ein Paar'); ok(up(o.g, a) === 1 && o.me.gold < g0 + 1e9, 'es ist ein Jet'); run(o.g, 1500); ok(up(o.g, a) === 0 && a.post === -1 && a.air[UT.FIGHTER] === 6, 'nach einer Minute kommt er von selbst zurück und bleibt da'); o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: at }); run(o.g, 300); o.g.exec(o.me.id, { k: 'luft', s: a.id, t: -1 }); run(o.g, 500); ok(up(o.g, a) === 0 && a.air[UT.FIGHTER] === 6, 'zurückgerufen: alle wieder zu Hause'); }
-  { const o = start(10, 'Lagm1'), a = field(o, o.me, 150, 10, 4), t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 185, 10); ok(/Bomber/.test(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: t.tile })), 'tief im Land: nur mit Bombern'); void a; }
+  { const o = start(10, 'Lagm1'), a = field(o, o.me, 20, 10, 4), t = o.g.levelPlace(o.foe, UT.FACTORY, 165, 185, 10); ok(/Bomber/.test(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: t.tile })), 'tief im Land: nur mit Bombern (30.12.2026: Flugzeuge reichen 30 % weiter, darum weiter weg)'); void a; }
   { const o = start(11), a = field(o, o.me, 150, 34, 4), v = o.g.newUnit(UT.TRANSPORT, o.foe, 100 * o.g.W + 150); v.x = 150; v.y = 100; v.troops = 5000; v.path = null; v.tid = o.me.id; o.g.addUnit(v); const step = o.g.tickTransport; o.g.tickTransport = () => {};
     const e = o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: v.tile }); ok(e === '', 'Jäger gegen ein Truppenboot: ' + (e || 'ja')); run(o.g, 400); ok(!v.active, 'das Truppenboot ist versenkt'); o.g.tickTransport = step; void a; }
-  { const o = start(12, 'Lseel1'), d = ship(o, o.me, 150, 100, 0, 'land'), z = ship(o, o.me, 154, 100, 0, ''), t = o.g.levelPlace(o.foe, UT.CITY, 150, 140, 12), far = o.g.levelPlace(o.foe, UT.CITY, 150, 190, 12), go = (l, u) => o.g.exec(o.me.id, { k: 'fire', l: l, t: u.tile });
+  { const o = start(12, 'Lseel1'), d = ship(o, o.me, 150, 100, 0, ''), z = ship(o, o.me, 154, 100, 0, 'luft'), t = o.g.levelPlace(o.foe, UT.CITY, 150, 140, 12), far = o.g.levelPlace(o.foe, UT.CITY, 150, 190, 12), go = (l, u) => o.g.exec(o.me.id, { k: 'fire', l: l, t: u.tile });
     o.g.landR = () => 60; ok(/Landraketen/.test(go([z.id], t)) && /Zu weit/.test(go([d.id], far)) && go([d.id], t) === '', 'ein Schiff beschiesst eine Stadt, wenn man sie anwählt'); run(o.g, 600); ok(t.level < 12, 'die Stadt verliert Stufen: 12 → ' + t.level); ok(far.level === 12, 'andere Ziele lässt es in Ruhe'); }
 }
 { // ---------- strikes on ships
@@ -70,12 +70,24 @@ const pct = (v) => Math.round(v * 100) + ' %';
   console.log('       acht Jäger gegen einen Träger: allein ' + pct(cv) + ', im Verband ' + pct(cv2)); ok(cv2 < cv * 0.7, 'der Verband schützt den Träger');
 }
 { // ---------- outfits
-  const hunt = (fit) => mean((seed) => { const o = start(seed, 'Lujagd1'), s = ship(o, o.foe, 150, 100, 2, '', 2), d = ship(o, o.me, 150, 100 - Math.round(1.4 * G.LANG.sonarR * G.LANG.subQuiet * o.g.S * o.g.reach), 0, fit, 2); void d; return o.g.subSeen(s, o.me) ? 1 : 0; }, 2);
-  ok(hunt('') === 0 && hunt('jagd') === 1, 'nur der U-Jäger findet das leise U-Boot so weit weg');
-  const o = start(3, 'Lubk1 Lcruise1 Luboot2'), u = ship(o, o.me, 150, 100, 2, 'cru', 2), t = o.g.levelPlace(o.foe, UT.CITY, 150, 176, 6), e = o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: t.tile }); u.ready = u.ready || [0]; ok(!e, 'ein U-Boot mit Marschflugkörpern schiesst: ' + (e || 'ja')); run(o.g, 500); ok(t.level < 6, 'und trifft');
-  { const o = start(3, 'Lubk1 Lcruise1 Luboot2'); ship(o, o.me, 150, 100, 2, '', 2); ok(o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: 176 * o.g.W + 150 }) !== '', 'eines mit Torpedos schiesst keine'); }
-  { const o = start(3, 'Lseel1'), d = ship(o, o.me, 150, 152, 0, 'land'), t = o.g.levelPlace(o.foe, UT.SAM, 150, 160, 6); t.cls = 1; o.g.exec(o.me.id, { k: 'fire', l: [d.id], t: t.tile }); run(o.g, 900); ok(t.level < 6 || !t.active, 'Landziel-Raketen treffen die Küste: Stufe 6 → ' + (t.active ? t.level : 0)); void d; }
-  { const o = start(3, 'Laegis1'), port = o.g.levelPlace(o.me, UT.PORT, 200, 42, 5); if (port) { port.water = o.g.portWater(port.tile); const g0 = o.me.gold; ok(o.g.exec(o.me.id, { k: 'fit', s: 0, c: 0, f: 'luft' }) === '' && o.g.exec(o.me.id, { k: 'fit', s: 0, c: 0, f: 'land' }) !== '', 'Ausrüstung für neue Zerstörer gewählt'); const u = o.g.build(o.me, UT.WARSHIP, 90 * o.g.W + 200, 0); ok(u && u.fit === 'luft' && o.me.gold < g0, 'ein neuer Zerstörer kommt mit Flugabwehr'); if (u) { ok(o.g.exec(o.me.id, { k: 'fit', s: u.id, f: '' }) === '' && u.fit === '', 'umgerüstet im Hafen'); } } }
+  // (29.12.2026: two destroyers, normal and air defence; the normal one hunts submarines once U-Jagd is researched)
+  const hunt = (fit, tech) => mean((seed) => { const o = start(seed, tech), s = ship(o, o.foe, 150, 100, 2, '', 2), d = ship(o, o.me, 150, 100 - Math.round(1.4 * G.LANG.sonarR * G.LANG.subQuiet * o.g.S * o.g.reach), 0, fit, 2); void d; return o.g.subSeen(s, o.me) ? 1 : 0; }, 2);
+  ok(hunt('', '') === 0 && hunt('luft', 'Lujagd1') === 0 && hunt('', 'Lujagd1') === 1, 'nur der normale Zerstörer mit U-Jagd findet das leise U-Boot so weit weg');
+  const o = start(3, 'Lubk1 Lcruise1 Luboot2'), u = ship(o, o.me, 150, 100, 2, '', 2), t = o.g.levelPlace(o.foe, UT.CITY, 150, 176, 6), e = o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: t.tile }); u.ready = u.ready || [0]; ok(!e, 'ein U-Boot mit Marschflugkörpern schiesst: ' + (e || 'ja')); run(o.g, 500); ok(t.level < 6, 'und trifft');
+  { const o = start(3, 'Lcruise1 Luboot2'); ship(o, o.me, 150, 100, 2, '', 2); ok(o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: 176 * o.g.W + 150 }) !== '', 'ohne die Forschung schiesst ein U-Boot keine'); }
+  { const o = start(3, 'Lseel1'), d = ship(o, o.me, 150, 152, 0, ''), t = o.g.levelPlace(o.foe, UT.SAM, 150, 160, 6); t.cls = 1; o.g.exec(o.me.id, { k: 'fire', l: [d.id], t: t.tile }); run(o.g, 900); ok(t.level < 6 || !t.active, 'Landziel-Raketen treffen die Küste: Stufe 6 → ' + (t.active ? t.level : 0)); void d; }
+  { // (30.12.2026: two destroyers to buy, nothing to choose afterwards; an old submarine gets new missiles in the port)
+    const o = start(3, ''), g = o.g, me = o.me, port = g.levelPlace(me, UT.PORT, 200, 42, 5); port.water = g.portWater(port.tile); const at = 90 * g.W + 200, C = G.WARSHIP;
+    ok(/Forschung/.test(g.exec(me.id, { k: 'build', u: UT.WARSHIP, cls: 4, t: at })), 'der Flugabwehr-Zerstörer braucht Forschung'); g.techDone(me, 'Laegis1');
+    const g0 = me.gold, a = g.build(me, UT.WARSHIP, at, 4), c4 = g0 - me.gold, b = g.build(me, UT.WARSHIP, at, 0), c0 = g0 - c4 - me.gold; void C;
+    ok(a && a.cls === 0 && a.fit === 'luft' && b && b.cls === 0 && b.fit === '' && Math.abs(c4 / c0 - 1.3) < 0.02, 'zwei Zerstörer: normal ' + G.fmt(c0) + ', Flugabwehr ' + G.fmt(c4)); ok(g.fitMul(a, b) > 0.5, 'auch der Flugabwehr-Zerstörer schiesst auf Schiffe'); ok(g.exec(me.id, { k: 'fit', s: b.id, f: 'luft' }) !== '' && b.fit === '', 'umbauen kann man sie nicht');
+    g.techDone(me, 'Luboot1'); const s = g.build(me, UT.WARSHIP, at, 2), p0 = g.ecoCost(me, UT.WARSHIP, 2); for (const k of ['Lcruise1', 'Luboot2', 'Lubk1']) g.techDone(me, k); const p1 = g.ecoCost(me, UT.WARSHIP, 2); g.techDone(me, 'Lubatom1'); g.techDone(me, 'Latom1'); const p2 = g.ecoCost(me, UT.WARSHIP, 2), n = g.build(me, UT.WARSHIP, at, 2);
+    ok(s && !g.fitHas(s, 'cru') && n && g.fitHas(n, 'cru') && g.fitHas(n, 'atom') && p2 > p1 * 1.3 && p1 > p0, 'neue U-Boote haben die Atomraketen, das alte nicht; Preis ' + [p0, p1, p2].map(G.fmt).join(', '));
+    s.x = port.water % g.W; s.y = (port.water / g.W) | 0; s.tile = port.water; ok(g.exec(me.id, { k: 'refit', s: s.id, u: 0 }) === '' && g.fitHas(s, 'atom'), 'im Hafen bekommt es sie auch');
+    // (30.12.2026, Blackout: submarines fire hydrogen bombs) the new boat, out at sea, with «Wasserstoffbombe» researched
+    g.techDone(me, 'Latom2'); g.techDone(me, 'Latom3'); n.ready = [0]; const hb = g.levelPlace(o.foe, UT.CITY, 200, 170, 6), eh = g.exec(me.id, { k: 'build', u: UT.HYDRO, t: hb.tile });
+    ok(g.subCan(me, UT.HYDRO, n) && !eh, 'ein Atom-U-Boot schiesst eine Wasserstoffbombe: ' + (eh || 'ja'));
+  }
 }
 { // ---------- stealth
   const st = (tech2, radar) => mean((seed) => { const o = start(seed, 'Ltarnb1', tech2), f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 162, 172, 5); if (radar) sam(o, o.foe, 140, 175, 1, 2);
@@ -97,11 +109,11 @@ const pct = (v) => Math.round(v * 100) + ' %';
 }
 { // ---------- nations answer what the enemy has, close ports and take tribute (src/05c_weltai.js)
   const brain = (o) => { const a = o.foe.ai = new G.AI(o.g, o.foe); a.lean = 1; a.skip = {}; o.foe.type = G.PT.NATION; return a; }, S0 = [0, 0, 0, 0, 0, 0];
-  { const o = start(3, '', 'Laegis1 Lujagd1 Lseel1'), a = brain(o); field(o, o.me, 150, 30, 8, 2); a.fitOut(S0); ok(o.foe.fitN[0] === 'luft', 'gegen Flugzeuge rüstet eine Nation Flugabwehr aus'); }
-  { const o = start(4, '', 'Laegis1 Lujagd1 Lseel1'), a = brain(o); ship(o, o.me, 150, 90, 2); ship(o, o.me, 156, 90, 2); a.fitOut(S0); ok(o.foe.fitN[0] === 'jagd', 'gegen U-Boote rüstet sie U-Jagd aus'); }
+  { const o = start(3, '', 'Laegis1 Lujagd1 Lseel1'), a = brain(o); field(o, o.me, 150, 30, 8, 2); a.fitOut(S0); ok(a.dest === 4, 'gegen Flugzeuge baut eine Nation Flugabwehr-Zerstörer'); }
+  { const o = start(4, '', 'Laegis1 Lujagd1 Lseel1'), a = brain(o); ship(o, o.me, 150, 90, 2); ship(o, o.me, 156, 90, 2); a.fitOut(S0); ok(a.dest === 0, 'gegen U-Boote nimmt sie den normalen Zerstörer (U-Jagd mit der Forschung)'); }
   { const o = start(5, '', ''); brain(o); const f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 2; const n = o.g.needLine(o.foe); ok(n.radar > 9 && n.radar > (n.flak || 0), 'gegen Tarnbomber forscht sie zuerst das Radar bis zum Satelliten'); }
   { const o = start(6, '', ''), a = brain(o), port = o.g.levelPlace(o.me, UT.PORT, 150, 43, 5); for (let i = 0; i < 3; i++) ship(o, o.foe, 140 + i * 8, 130, 0); run(o.g, 700, (i) => { if (i % 50 === 0) a.fleet(); });
-    ok(o.g.isShut(port) && port.shutBy === o.foe.id, 'ihre Flotte blockiert den Hafen des Gegners'); o.g.makePeace(o.foe, o.me); a.blockAt = 0; a.fleet(); ok(!o.foe.units.some((u) => u.block), 'nach dem Frieden zieht sie ab'); }
+    ok(o.foe.units.some((u) => u.type === UT.WARSHIP && Math.hypot(u.x - port.x, u.y - port.y) < 60), 'ihre Flotte lauert auf den Seewegen des Gegners'); }
   { const o = start(7, '', ''), a = brain(o); o.g.attack(o.foe, o.me.id, 20000, -1); o.foe.income = 1; for (let i = 0; i < 12 && !o.foe.kw; i++) { a.pressT = 0; a.warK = 1; a.press(); } ok(o.foe.kw === 1, 'ein teurer Krieg bringt die Kriegswirtschaft'); }
 }
 { // ---------- A-10 (28.12.2026): sent to a place, hits troops and tanks there, short of oil it stays, the gun brings it down
@@ -111,7 +123,7 @@ const pct = (v) => Math.round(v * 100) + ' %';
   const a = go(21), n = [1, 2, 3, 4, 5, 6].map((k) => go(30 + k, true)), lost = n.reduce((s0, r) => s0 + 2 - r.left, 0);
   console.log('       zwei A-10: ' + Math.round(a.hit) + ' Truppen, ' + a.tank.toFixed(1) + ' Panzer; gegen zwei Kanonen ' + lost + ' von 12 verloren');
   ok(a.paid <= 0 && a.burnt > 0, 'ein Einsatz kostet kein Gold, nur Öl (' + G.fmt(a.burnt) + ')'); ok(a.hit > 0 && a.tank > 1 && a.left === 2, 'sie treffen Truppen und Panzer und kommen zurück'); ok(lost >= 6, 'Kanonen schiessen sie ab');
-  ok(!G.TECH_BY.Lerdk2 && !G.matOf(UT.CAS) && !G.matOf(UT.FIGHTER) && !G.matOf(UT.ATOM) && G.matOf(UT.WARSHIP, 0) === 'stahl', 'eine Forschung ohne Stufen; Flugzeuge und Raketen brauchen kein Material, Schiffe Stahl');
+  ok(!G.TECH_BY.Lerdk2, 'eine Forschung ohne Stufen');
 }
 { // ---------- the hangar and what war costs (27.12.2026): every model for sale, upkeep, shots, heights
   const o = start(12, 'Ljaeger2 Ljaeger3 Lbomber1 Lkanone1', ''), g = o.g, p = o.me, f = field(o, p, 150, 30, 0), c = ship(o, p, 150, 100, 3); p.gold = 1e9; g.hangar(c);

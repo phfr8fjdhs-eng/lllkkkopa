@@ -22,7 +22,7 @@ ok('Danach geht es steil hoch', k.mid / e.mid > 6, 'mal ' + (k.mid / e.mid).toFi
 ok('Und es hört nicht auf', h.mid / k.mid > 5, 'mal ' + (h.mid / k.mid).toFixed(1) + ' von Minute ' + k.m + ' bis ' + h.m);
 ok('Am Anfang wenig Krieg', e.wars < 25, e.wars + ' Reiche im Krieg bei Minute ' + e.m + ', am meisten ' + Math.max.apply(null, P.map(function (p) { return p.wars; })));
 ok('Der Abstand bleibt spielbar', near(40).high / near(40).mid < 4, 'die Reichen haben bei Minute 40 mal ' + (near(40).high / near(40).mid).toFixed(1) + ' so viel wie die Mitte');
-const W = [['Städte, Fabriken, Häfen', ['build']], ['grosse Investitionen', ['inv']], ['Forschung', ['tech']], ['Waffen und Abwehr', ['arms', 'war']], ['Einkauf von Gütern', ['buy']]];
+const W = [['Städte, Fabriken, Häfen', ['build']], ['Forschung', ['tech']], ['Waffen und Abwehr', ['arms', 'war']], ['Einkauf von Gütern', ['buy']]];
 for (const w of W) console.log('  ' + w[0].padEnd(26) + [[0, 15], [15, 35], [35, 55], [55, 200]].map(function (q) { return Math.round(100 * share(w[1], q[0], q[1])) + ' %'; }).join('  ') + '   (bis 15, bis 35, bis 55, danach)');
 ok('Städte allein sind nicht alles', share(['build'], 20, 200) < 0.45, Math.round(100 * share(['build'], 20, 200)) + ' % nach Minute 20');
 ok('Waffen und Forschung lohnen sich', share(['arms', 'tech', 'war'], 20, 200) > 0.35, Math.round(100 * share(['arms', 'tech', 'war'], 20, 200)) + ' % nach Minute 20');

@@ -12,7 +12,7 @@
   const B_ = G.ABWEHR = {
     // r: what they cover (tiles x S), far: the share of a fighter's reach; kill: of an attack's troops per plane, first with
     // little of its front below, then with all of it; home: of the troops at home, all on the land below
-    clu: { r: 9, far: 0.5, kill: [0.025, 0.12], home: 4, homeMax: 0.012, pair: 2, see: 3 },
+    clu: { r: 9, far: 0.5, kill: [0.03, 0.17], home: 5, homeMax: 0.016, pair: 2, see: 3 },
     carpet: { n: 5, gap: 0.9, load: 0.45 },         // a bomber's row: how many, how far apart (x the radius), how strong each
     meet: 0.5, meetT: 300,                          // a wedge: how much of it one counter-attack takes, ticks until the next can
     beach: [110, 300],   // a landing: tiles of front it counts as at first, ticks until that is gone
@@ -31,6 +31,8 @@
     let bd = Infinity, any = false, far = false;
     for (const f of p.units) {
       if (!G.isField(f)) continue; any = true;
+      if (f.air && f.air[UT.BOMBER] > 0 && !(f.still > this.ticks)) { const d = (f.x - x) * (f.x - x) + (f.y - y) * (f.y - y), r = this.planeReach(f, UT.BOMBER); if (d <= r * r && (pick && f.id === pick || !res.by && !(pick && res.silo && res.silo.id === pick) || d < bd)) { res.silo = f; res.by = UT.BOMBER; bd = pick && f.id === pick ? -1 : d; continue; } }
+      if (res.by) continue;   // (a bomber carries more than two jets)
       if (!f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks) continue;
       const d = (f.x - x) * (f.x - x) + (f.y - y) * (f.y - y), r = this.cluReach(f);
       if (d > r * r) { far = true; continue; }
@@ -38,7 +40,7 @@
     }
     const o = this.players[this.owner[tile]];
     if (!this.has(p, 'luft4')) res.why = 'Braucht Forschung: ' + G.needName(this, 'luft4');
-    else if (!res.silo) res.why = !any ? 'Dafür brauchst du einen Flugplatz mit Jägern' : far ? 'Zu weit: Streubomben gehen nur nahe am Flugplatz' : 'Kein Jäger bereit: kaufe welche im Hangar';
+    else if (!res.silo) res.why = !any ? 'Dafür brauchst du einen Flugplatz mit Jets oder Bombern' : far ? 'Zu weit für die Jets hier: mit einem Bomber reichen Streubomben weiter' : 'Kein Jet und kein Bomber bereit: kaufe welche im Hangar';
     else if (!this.map.land[tile]) res.why = 'Nur auf Land';
     else if (this.ticks < this.immuneUntil) res.why = 'Schonfrist läuft noch';
     else if (o && o !== p && !this.friendly(p, o) && !this.mayWar(p, o)) res.why = this.lockWhy(p);
@@ -52,7 +54,8 @@
   Game.prototype.build = function (p, type, tile, cls, fresh, pick) {
     if (!this.eco || type !== UT.CLUSTER) return build0.call(this, p, type, tile, cls, fresh, pick);
     const c = this.buildCheck(p, type, tile, cls, fresh, pick); if (!c.ok) return null;
-    this.ecoTake(p, type); this.spend(p, 'arms', c.cost); this.burnOil(p, W_.oilSortie);
+    this.ecoTake(p, type); this.spend(p, 'arms', c.cost); if (!c.by) this.burnOil(p, W_.oilSortie);
+    if (c.by) { const v = this.launchPlane(p, UT.BOMBER, c.silo, tile, 0); if (v) v.job = 'streu'; return v; }   // (one bomber full of them; launchPlane burns the oil)
     const f = c.silo, W = this.W, x = tile % W, y = (tile / W) | 0, d = Math.max(1, Math.hypot(x - f.x, y - f.y)), nx = -(y - f.y) / d, ny = (x - f.x) / d, n = Math.min(B_.clu.pair, f.air[UT.FIGHTER] | 0); let u = null;
     for (let i = 0; i < n; i++) {
       const o = n > 1 ? (i - 0.5) * this.cluR() * 0.7 : 0;
@@ -96,6 +99,9 @@
     }
     this.trenchHit(x, y, r, dig || 0.2);
     if (quiet) return sum;
+    // buildings hardly suffer: now and then the nearest one loses a level, never its last
+    let house = null, hd = r2; for (const v of this.structAt.values()) if (v.active && v.built && v.level > 1 && v.owner !== p && this.atWar(p, v.owner)) { const d = (v.x - x) * (v.x - x) + (v.y - y) * (v.y - y); if (d <= hd) { hd = d; house = v; } }
+    if (house && this.rng.next() < G.LUFT.cluHouse) this.structHitBy(house, p, 1 / house.level);
     const dep = this.supplyHit(p, x, y, r);
     this.fx.push({ k: 'boom', x: x, y: y, r: r, t: UT.CLUSTER, streu: 1 });
     if (p === this.human && (sum > 100 || !dep)) this.say(sum > 100 ? 'Streubomben: ' + G.fmtTroops(sum) + ' Truppen getroffen' : 'Streubomben: dort standen keine Truppen', sum > 100 ? 'good' : 'info');
@@ -112,6 +118,8 @@
     this.clusterFall(u.owner, u.dx, u.dy, G.WAFFEN.load[within((u.mk || 1) - 1, 0, 4)]);
     u.sam = false; this.planeHome(u);
   };
+  // one bomber full of them (tickPlane)
+  Game.prototype.clusterDrop = function (u) { const m = this.clusterAim(u.owner, u.dx, u.dy) || [u.dx, u.dy]; this.clusterFall(u.owner, m[0], m[1], G.LUFT.cluLoad * this.bombLoad(u)); };
   // a bomber's carpet, along the way it came
   const bomb0 = Game.prototype.bombHit;
   Game.prototype.bombHit = function (u) {
@@ -177,20 +185,18 @@
   Game.prototype.tickSam = function (u) { if (!u.owner.white) sam0.call(this, u); };
   Game.prototype.tickWarship = function (u) { if (!u.owner.white) ship0.call(this, u); };
   Game.prototype.guardOf = function (at, t) { return t.white ? 0 : guard0.call(this, at, t); };   // nobody left who throws a small attack back
-  // ---------- a warship changes its outfit: it sails home by itself ----------
-  const fit0 = Game.prototype.setFit;
-  Game.prototype.setFit = function (p, id, cls, f) {
-    let u = null; if (this.eco && id) for (const v of p.units) if (v.id === id && v.type === UT.WARSHIP) u = v;
-    f = typeof f === 'string' ? f : '';
-    if (!u || this.nearYard(p, u)) { if (u) u.toFit = undefined; return fit0.call(this, p, id, cls, f); }
-    const why = this.fitWhy(p, u.cls || 0, f); if (why) return why;
-    if ((u.fit || '') === f) { u.toFit = undefined; return 'Schon so ausgerüstet'; }
-    if (p.gold < this.fitCost(p, u.cls || 0, f)) return 'Zu wenig Gold';
+  // ---------- a warship is refitted: it sails home for it by itself ----------
+  const refit0 = Game.prototype.refit;
+  Game.prototype.refit = function (p, id, type, only) {
+    let u = null; if (this.eco && !type && id) for (const v of p.units) if (v.id === id && v.type === UT.WARSHIP) u = v;
+    if (!u || this.nearYard(p, u)) { if (u) u.toFit = undefined; return refit0.call(this, p, id, type, only); }
+    const a = this.refitAsk(p, u); if (!a) return 'Schon das neuste Modell';
+    if (p.gold < a.cost) return 'Zu wenig Gold';
     let port = null, bd = Infinity; for (const v of p.units) if (v.type === UT.PORT && v.built && this.map.wcomp[v.water] === this.map.wcomp[u.tile]) { const d = (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y); if (d < bd) { bd = d; port = v; } }
     if (!port) return 'Kein eigener Hafen an diesem Gewässer';
     if (u.fol) u.fol = 0;
     if (!this.moveWarship(p, port.water, u.id)) return 'Das Schiff kommt nicht zum Hafen';
-    u.toFit = f; u.fitP = port.id; p.fitting = 1;
+    u.toFit = 1; u.fitP = port.id; p.fitting = 1;
     return '';
   };
   // (another order on the way calls the refit off)
@@ -201,8 +207,8 @@
     for (const u of p.units) {
       if (u.type !== UT.WARSHIP || u.toFit === undefined) continue;
       if (!this.nearYard(p, u)) { any = 1; continue; }
-      const f = u.toFit, why = fit0.call(this, p, u.id, u.cls || 0, f); u.toFit = undefined;
-      if (p === this.human) this.say(why ? 'Umrüsten ging nicht: ' + why : G.SHIP_CLASS[u.cls || 0].name + ' ist umgerüstet und liegt im Hafen', why ? 'warn' : 'good');
+      const why = refit0.call(this, p, u.id); u.toFit = undefined;
+      if (p === this.human) this.say(why ? 'Umrüsten ging nicht: ' + why : G.shipName(u) + ' ist umgerüstet und liegt im Hafen', why ? 'warn' : 'good');
     }
     p.fitting = any;
   };
