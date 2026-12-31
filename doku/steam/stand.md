@@ -41,3 +41,8 @@ Zoom: 16 Bildpunkte pro Kunstpixel ist ganz nah (Browser: 8). Ein Bild hat 4 Bil
 - Bahnhöfe: `halt`, `bahnhof1` offener Einschnitt mit Portal, `bahnhof2`, `bahnhof3` Glashalle mit Kopfbau, `gueter` Tor mit Kran; `kurz` und `guek`, wo wenig Platz ist (`NEED`, `Z.station`). Ebene `.u` unter, `.o` über den Zügen.
 - Welcher Zug: `LOAD` nach der Nummer des Zugs; Länge `G.Schiene.CARS`. Sehr kurze Gleise macht `short` in `06s_schiene.js` gerade.
 - Test: `tools/steam/schwer.sh node test/steambahn.js <ordner> gleis:<strecke>:<art 0-6>:<ort> <zoom>`; Gräben mit `SZENE=308 … graben 4,8,14`.
+
+## Einheiten (Stand 31.12.2026)
+- Alle Einheiten sind in voller Auflösung gerendert (`python3 tools/steam/alles.py einheiten [namen]`, 4 Punkte pro Bildpunkt, Träger 3,5). Alles neu zu rechnen dauert mit zwei Plätzen etwa eineinhalb Stunden.
+- Radar, Nahabwehr und Starter stehen pro Modell an Ankerpunkten (`punkte` in `EINHEITEN`, `tools/steam/teile/schiff.py`), gelesen mit `G.Steam.unitAt`.
+- Alle Schiffe, Flugzeuge oder kleinen Dinge auf einem Blatt, gezeichnet wie im Spiel: `node test/steameinheiten.js <bild.png> [schiffe|flug|klein] [zoom] [grad]` (`ZIEL=1` mit Gegner, `FIT=luft` Flugabwehr-Zerstörer).
