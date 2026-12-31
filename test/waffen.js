@@ -54,7 +54,7 @@ const pct = (v) => Math.round(v * 100) + ' %';
     o.g.exec(o.me.id, { k: 'calm', s: a.id, y: 1 }); run(o.g, 600); for (const f of b) { f.air[UT.FIGHTER] = 4; o.g.raid(o.foe, f, t, 0); } run(o.g, 400, () => { n0 = Math.max(n0, up(o.g, a)); }); ok(n0 === 0, 'Abwehr aus: keiner startet'); }
   { const o = start(9), a = field(o, o.me, 150, 34, 6), at = 90 * o.g.W + 150; ok(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: at }) === '' && a.post === at, 'freie Stelle: dort kreisen sie'); const g0 = o.me.gold;
     let air = 0; run(o.g, 700, () => { air = Math.max(air, o.g.airOver(o.me, 150, 92)); }); ok(air === 1, 'im Krieg hilft das Paar der Front dort'); ok(up(o.g, a) <= 2, 'nie mehr als ein Paar'); ok(up(o.g, a) === 1 && o.me.gold < g0 + 1e9, 'es ist ein Jet'); run(o.g, 1500); ok(up(o.g, a) === 0 && a.post === -1 && a.air[UT.FIGHTER] === 6, 'nach einer Minute kommt er von selbst zurück und bleibt da'); o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: at }); run(o.g, 300); o.g.exec(o.me.id, { k: 'luft', s: a.id, t: -1 }); run(o.g, 500); ok(up(o.g, a) === 0 && a.air[UT.FIGHTER] === 6, 'zurückgerufen: alle wieder zu Hause'); }
-  { const o = start(10, 'Lagm1'), a = field(o, o.me, 150, 10, 4), t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 185, 10); ok(/Bomber/.test(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: t.tile })), 'tief im Land: nur mit Bombern'); void a; }
+  { const o = start(10, 'Lagm1'), a = field(o, o.me, 20, 10, 4), t = o.g.levelPlace(o.foe, UT.FACTORY, 165, 185, 10); ok(/Bomber/.test(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: t.tile })), 'tief im Land: nur mit Bombern (30.12.2026: Flugzeuge reichen 30 % weiter, darum weiter weg)'); void a; }
   { const o = start(11), a = field(o, o.me, 150, 34, 4), v = o.g.newUnit(UT.TRANSPORT, o.foe, 100 * o.g.W + 150); v.x = 150; v.y = 100; v.troops = 5000; v.path = null; v.tid = o.me.id; o.g.addUnit(v); const step = o.g.tickTransport; o.g.tickTransport = () => {};
     const e = o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: v.tile }); ok(e === '', 'Jäger gegen ein Truppenboot: ' + (e || 'ja')); run(o.g, 400); ok(!v.active, 'das Truppenboot ist versenkt'); o.g.tickTransport = step; void a; }
   { const o = start(12, 'Lseel1'), d = ship(o, o.me, 150, 100, 0, ''), z = ship(o, o.me, 154, 100, 0, 'luft'), t = o.g.levelPlace(o.foe, UT.CITY, 150, 140, 12), far = o.g.levelPlace(o.foe, UT.CITY, 150, 190, 12), go = (l, u) => o.g.exec(o.me.id, { k: 'fire', l: l, t: u.tile });
@@ -84,6 +84,9 @@ const pct = (v) => Math.round(v * 100) + ' %';
     g.techDone(me, 'Luboot1'); const s = g.build(me, UT.WARSHIP, at, 2), p0 = g.ecoCost(me, UT.WARSHIP, 2); for (const k of ['Lcruise1', 'Luboot2', 'Lubk1']) g.techDone(me, k); const p1 = g.ecoCost(me, UT.WARSHIP, 2); g.techDone(me, 'Lubatom1'); g.techDone(me, 'Latom1'); const p2 = g.ecoCost(me, UT.WARSHIP, 2), n = g.build(me, UT.WARSHIP, at, 2);
     ok(s && !g.fitHas(s, 'cru') && n && g.fitHas(n, 'cru') && g.fitHas(n, 'atom') && p2 > p1 * 1.3 && p1 > p0, 'neue U-Boote haben die Atomraketen, das alte nicht; Preis ' + [p0, p1, p2].map(G.fmt).join(', '));
     s.x = port.water % g.W; s.y = (port.water / g.W) | 0; s.tile = port.water; ok(g.exec(me.id, { k: 'refit', s: s.id, u: 0 }) === '' && g.fitHas(s, 'atom'), 'im Hafen bekommt es sie auch');
+    // (30.12.2026, Blackout: submarines fire hydrogen bombs) the new boat, out at sea, with «Wasserstoffbombe» researched
+    g.techDone(me, 'Latom2'); g.techDone(me, 'Latom3'); n.ready = [0]; const hb = g.levelPlace(o.foe, UT.CITY, 200, 170, 6), eh = g.exec(me.id, { k: 'build', u: UT.HYDRO, t: hb.tile });
+    ok(g.subCan(me, UT.HYDRO, n) && !eh, 'ein Atom-U-Boot schiesst eine Wasserstoffbombe: ' + (eh || 'ja'));
   }
 }
 { // ---------- stealth

@@ -6243,6 +6243,36 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 360, date: '30.12.2026', title: 'Rework: Keine Panzer mehr, Flugzeuge fliegen weiter', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Panzer gibt es nicht mehr: Im Fenster «Armee» kann man keine kaufen, Fabriken bauen keine, und auch die Nationen haben keine. Alle Flugzeuge, Jäger, Bomber, Tarnflugzeuge und die vom Träger, fliegen 30 % weiter. Der Kreis um deinen Flugplatz zeigt es. Und U-Boote mit der Forschung «Atom-U-Boot» schiessen auch Wasserstoffbomben, sobald du sie erforscht hast.',
+      map: { w: 300, h: 200, seed: 1009, rough: 5, shapes: [rect(10, 10, 290, 190)] },
+      me: { x: 80, y: 100, box: [0, 0, 150, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 80, 100, 10], [UT.FACTORY, 100, 120, 6], [3.5, 70, 80, 4]] },
+      foes: [{ name: 'Nordland', x: 220, y: 100, box: [150, 0, 300, 200], troops: 200000, build: [[UT.CITY, 220, 100, 6]] }],
+      allow: ALL, quest: none, cam: [90, 100, 4]
+    },
+    {
+      n: 359, date: '30.12.2026', title: 'Rework: Du siehst, wohin deine Flugzeuge fliegen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Jedes Flugzeug zeigt jetzt seinen Weg. Hellblau gestrichelt: deine fliegen zum Ziel. Dort ist ein Fadenkreuz, daneben steht, wie viele kommen, welche es sind und in wie vielen Sekunden sie da sind. Punkte: sie fliegen nach Hause. Rot: ein Gegner kommt zu dir, sobald du ihn siehst. Fliegen mehrere zum gleichen Ziel, teilen sie sich eine Linie. Hier greifen Bomber und Jets die Südküste an, und die Südküste schickt Bomber zurück.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 900000, gold: 5000000000, build: [[3.5, 100, 24, 8], [3.5, 200, 24, 8], [UT.CITY, 160, 22, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 900000, gold: 5000000000, build: [[UT.CITY, 140, 172, 20], [UT.PORT, 210, 157, 20], [3.5, 80, 176, 8]] }],
+      allow: ALL, quest: none, cam: [150, 96, 5],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; for (const k of ['Lbomber1', 'Ljaeger2', 'Ljaeger3']) g.techDone(q, k); } g.declareWar(p, f); }]],
+      loop: [3, 5, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.filter(G.isField), E = f.units.find(G.isField); for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.troops = 900000; }
+        const go = function (q, s, type, x, y) { g.hangar(s)[type] = Math.max(g.hangar(s)[type] | 0, 2); g.exec(q.id, { k: 'build', u: type, t: g.levelTile(x, y), s: s.id }); };
+        if (F.length < 2) return; if (k % 3 === 1) { go(p, F[0], UT.BOMBER, 140, 172); go(p, F[0], UT.BOMBER, 140, 172); } else if (k % 3 === 2) { const c = f.units.find(function (u) { return u.type === UT.PORT; }); if (c) go(p, F[1], UT.FIGHTER, c.x * 300 / g.W, c.y * 200 / g.H); } else if (E) for (let i = 0; i < 2; i++) { g.hangar(E)[UT.BOMBER] = 2; g.launchPlane(f, UT.BOMBER, E, g.levelTile(160, 22), 0); }
+      }]
+    },
+    {
+      n: 358, date: '30.12.2026', title: 'Rework: Keine Forschung mehr für Panzer', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Im Forschungsbaum unter «Land» gibt es die Linie «Panzer» (Patton bis Abrams X) nicht mehr. Panzer kaufst du weiter im Fenster «Armee» oder baust sie in einer Fabrik, sie sind alle das Modell vom Start, der Sherman. Umrüsten fällt damit weg. Gegen Panzer helfen weiter Erdkampf (A-10) und Geschütze.',
+      map: { w: 300, h: 200, seed: 1008, rough: 5, shapes: [rect(10, 10, 290, 190)] },
+      me: { x: 80, y: 100, box: [0, 0, 150, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 80, 100, 10], [UT.FACTORY, 100, 120, 6]] },
+      foes: [{ name: 'Nordland', x: 220, y: 100, box: [150, 0, 300, 200], troops: 200000, build: [[UT.CITY, 220, 100, 6]] }],
+      allow: ALL, quest: none, cam: [90, 105, 5]
+    },
+    {
       n: 357, date: '30.12.2026', title: 'Rework: Handeln, jetzt auch von dir aus', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true,
       text: 'Oben in der Mitte steht, was du hast und was pro Minute dazukommt oder fehlt. Tippe auf ein Gut oder auf «Verträge»: Da siehst du, wer es verkauft und wer es braucht, und schickst selbst eine Anfrage, kaufen oder verkaufen. Nach ein paar Sekunden kommt die Antwort, bei Nein mit dem Grund. Der Frachter fährt wirklich: Wird er gekapert, ist die Ladung weg. Den Hafen blockieren gibt es nicht mehr, Seewege sperren schon. Chips haben ihre eigene Seite und sind so selten wie Öl: Hier liegen Stahl und Gold nebeneinander, ein guter Ort dafür.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [96, 22, 'gold', 3], [230, 178, 'oel', 3]],
@@ -13033,10 +13063,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ship: [60e6, 160e6, 240e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 19: 16e6, 20: 60e6, 21: 150e6, 22: 80e6 },   // (a missile is a salvo of ten or so)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6 }, tank: 20e6,   // (a tank is a company of them)
+    tanks: false,                     // 30.12.2026 (Blackout): no tanks any more, not to buy, not from factories, not for nations
     berth: 3,                        // warships per port level
     // ---------- air ----------
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
-    airR: 330, speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56 }, up: 30,   // reach, pace, ticks before a fighter is up
+    airR: 429,   // (30.12.2026, Blackout: all planes reach 30 % further, was 330)
+    speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56 }, up: 30,   // reach, pace, ticks before a fighter is up
     civil: { oel: 300000, stahl: 60000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     climb: 12, scramble: 120, airHit: 0.6, again: 25,   // fighters on alarm: ticks in the air before the first missile, between two starts of a field, chance to hit, ticks to the second missile
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
@@ -13620,9 +13652,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (ka > 0) a.tank = Math.max(0, a.tank - ta * W_.tankWear * 10 * 1 / pz * (1 + kt));
     if (kt > 0) t.tank = Math.max(0, t.tank - tt * W_.tankWear * 10 * 1 / pt * (1 + ka));
   };
-  Game.prototype.tankRoom = function (p) { return 2 + p.cnt[UT.FACTORY] * W_.tankLv; };
+  Game.prototype.tankRoom = function (p) { return W_.tanks ? 2 + p.cnt[UT.FACTORY] * W_.tankLv : 0; };
   Game.prototype.buyTanks = function (p, n) {
     n = within(Math.floor(n), 1, 50);
+    if (!W_.tanks) return 'Panzer gibt es nicht mehr';
     if (p.cnt[UT.FACTORY] < 1) return 'Dafür brauchst du eine Fabrik';
     let done = 0;
     for (; done < n; done++) {
@@ -13893,7 +13926,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ['bahn', 'Wirtschaft', 'Eisenbahn', 'net', 1, 0, 0.8, [['Stahlschienen', 'Züge bringen 8 % mehr'], ['Diesellok', 'Züge 8 % mehr, Truppen fahren auf Schienen schneller', ['heer2']], ['Güterzentrum', 'Züge bringen nochmals 8 % mehr'], ['Elektrolok', 'Züge bringen nochmals 8 % mehr'], ['Hochleistungsnetz', 'Züge bringen nochmals 8 % mehr']]],
     ['handel', 'Wirtschaft', 'Handel', 'port', 1, 0, 1.5, [['Handelsflotte', 'Häfen und Frachtflüge bringen 25 % mehr'], ['Container', 'Häfen und Frachtflüge nochmals 40 % mehr'], ['Freihandel', 'Häfen und Frachtflüge nochmals 60 % mehr'], ['Megafrachter', 'Häfen und Frachtflüge nochmals 80 % mehr'], ['Weltkonzern', 'Häfen und Frachtflüge nochmals 110 % mehr']]],
     ['stadt', 'Wirtschaft', 'Städte', 'city', 1, 0, 1.5, [['Strassennetz', 'Städte: 25 % mehr Steuern, 6 % mehr Platz für Truppen'], ['Infrastruktur', 'Nochmals 40 % mehr Steuern, 6 % mehr Platz, Städte versorgen im doppelten Umkreis', ['infra']], ['Hochhäuser', 'Nochmals 60 % mehr Steuern, 6 % mehr Platz'], ['Metropole', 'Nochmals 80 % mehr Steuern, 6 % mehr Platz'], ['Megacity', 'Nochmals 110 % mehr Steuern, 6 % mehr Platz']]],
-    ['stoff', 'Wirtschaft', 'Rohstoffe', 'gold', 1, 0, 0.7, [['Grosse Lager', 'Doppelt so viel Platz in allen Lagern', ['lager']], ['Tiefbohrung', 'Fabriken in Gebieten bringen 8 % mehr'], ['Sparsame Motoren', 'Schiffe und Panzer brauchen 25 % weniger Öl', ['sprit']], ['Recycling', 'Fabriken brauchen 25 % weniger Material'], ['Tiefseebergbau', 'Fabriken in Gebieten bringen nochmals 15 % mehr']]],
+    ['stoff', 'Wirtschaft', 'Rohstoffe', 'gold', 1, 0, 0.7, [['Grosse Lager', 'Doppelt so viel Platz in allen Lagern', ['lager']], ['Tiefbohrung', 'Fabriken in Gebieten bringen 8 % mehr'], ['Sparsame Motoren', 'Schiffe brauchen 25 % weniger Öl', ['sprit']], ['Recycling', 'Fabriken brauchen 25 % weniger Material'], ['Tiefseebergbau', 'Fabriken in Gebieten bringen nochmals 15 % mehr']]],
     ['angriff', 'Land', 'Angriff', 'sword', 1, 0, 1, [['Blitzkrieg', 'Truppen marschieren schneller, Stösse starten mit mehr Schwung', ['blitz']], ['Sturmtruppen', 'Deine Angriffe verlieren 5 % weniger Truppen'], ['Luftunterstützung', 'Nochmals 5 % weniger Verluste, nahe eigener Flugplätze 15 %', ['heer3a']], ['Panzerkeil', 'Nochmals 5 % weniger Verluste, Schwung hält 30 % länger', ['heer4']], ['Pioniere', 'Nochmals 5 %, Berge, Wald und Flüsse bremsen weniger', ['pionier']]]],
     ['wehr', 'Land', 'Verteidigung', 'defense', 1, 0, 1, [['Stacheldraht', 'Gezeichnete Gräben halten 15 % besser', ['heer1']], ['Minenfelder', 'Angreifer verlieren 5 % mehr, Verteidigungsposten sind stärker', ['posten', 'tief']], ['Durchhaltewille', 'Dein Reich gibt später auf, Angreifer verlieren nochmals 5 % mehr', ['moral']], ['Kampfhub\u00ADschrauber', 'Feinde kommen hinter deiner Front langsamer voran', ['heer3b']], ['Bunkerlinie', 'Gräben halten nochmals 15 % besser, Bomben schaden ihnen nur halb', ['heer5']]], { vs: 'Angriffe an Land', buy: 'Verteidigung zeichnen (Knopf «Graben»)' }],
     ['panzer', 'Land', 'Panzer', 'troops', 1, 1, 1, [['Sherman', 'Der Panzer vom Start'], ['Patton', 'Wirkt 12 % stärker, hält länger'], ['M60', 'Nochmals 12 % stärker, hält länger'], ['Abrams', 'Nochmals 12 % stärker, hält länger'], ['Abrams X', 'Nochmals 12 % stärker, hält länger']]],
@@ -13915,7 +13948,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 0, 0.8, [['Radar', 'Radar bauen: sieht weit, übers Meer fast doppelt, und die Flugabwehr darin reicht 25 % weiter. Meldet auch, wenn ein Nachbar Truppen gegen dich sammelt', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Du siehst jeden Raketenstart auf der Welt. Dein Radar sieht auch Tarnflugzeuge: die Abwehr trifft sie wieder', ['auf5', 'auf3'], 2]]],
     // ---------- plan 8: the side branches ----------
     ['raff', 'Wirtschaft', 'Öl', 'gold', 2, 0, 0.7, [['Raffinerie', 'Fabriken in Ölgebieten bringen 25 % mehr'], ['Fracking', 'Nochmals 25 % mehr Öl']], { n: ['Lstoff1'], vs: 'Ölmangel im Krieg' }],
-    ['huette', 'Wirtschaft', 'Stahl', 'gold', 2, 0, 0.7, [['Hochofen', 'Fabriken in Stahlgebieten bringen 25 % mehr'], ['Elektrostahl', 'Nochmals 25 % mehr Stahl']], { n: ['Lindu1'], vs: 'teure Schiffe und Panzer' }],
+    ['huette', 'Wirtschaft', 'Stahl', 'gold', 2, 0, 0.7, [['Hochofen', 'Fabriken in Stahlgebieten bringen 25 % mehr'], ['Elektrostahl', 'Nochmals 25 % mehr Stahl']], { n: ['Lindu1'], vs: 'teure Schiffe' }],
     ['chip', 'Wirtschaft', 'Chips', 'gold', 3, 0, 0.8, [['Chipwerk', 'Fabriken machen 25 % mehr Chips'], ['Nanochips', 'Nochmals 25 % mehr Chips']], { n: ['Lindu2'], vs: 'teure Flugzeuge und Raketen' }],
     ['repar', 'Wirtschaft', 'Aufbau', 'hammer', 2, 0, 0.6, [['Bautrupps', 'Städte reparieren kostet nur die Hälfte'], ['Schnellgleise', 'Zerbombte Gleise fahren nach einem Drittel der Zeit wieder']], { n: ['Lstadt1'], vs: 'Bomben auf Städte und Gleise', buy: 'Reparieren: auf die Stadt klicken' }],
     ['wdoka', 'Wirtschaft', 'Weg der Wirtschaft', 'port', 3, 0, 1, [['Handelsmacht', 'Häfen, Frachtflüge und Verträge bringen 25 % mehr']], { n: ['Lhandel2'], or: 'wdok' }],
@@ -13952,6 +13985,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // what each main line helps against, and where its things are bought
   const VS = { angriff: 'verteidigte Fronten', panzer: 'Gräben, auch in der Abwehr', schutz: 'Bomben auf Städte', jaeger: G.JAGD ? 'Bomber, Jäger, Schiffe' : 'Schiffe, Gebäude, Fronten', bomber: 'Truppen, Gräben und Gebäude, solange keine Flugabwehr steht', tarnb: 'Länder mit starker Flugabwehr', platz: 'ferne Ziele', zerst: 'Boote, Handelsschiffe, U-Boote', schlacht: 'Kriegsschiffe', uboot: 'Handelsschiffe, später auch Kriegsschiffe', traeger: 'ferne Länder ohne eigenen Flugplatz', cruise: 'Gebäude ohne Flugabwehr', srbm: 'Gebäude mit wenig Flugabwehr', atom: 'grosse Reiche', flak: 'Bomber und Marschflugkörper', abm: 'Atomraketen', radar: 'Überraschungen aus der Luft', bahn: '', stadt: '' };
   const BUY = { panzer: 'Fenster «Armee» oder Fabrik', jaeger: 'Flugplatz oder Träger', bomber: 'Flugplatz', tarnb: 'Flugplatz', zerst: 'Hafen', schlacht: 'Hafen', uboot: 'Hafen', traeger: 'Hafen', cruise: 'Raketensilo', srbm: 'Raketensilo', atom: 'Raketensilo', flak: 'Bauleiste: Gebäude', abm: 'Bauleiste: Gebäude', radar: 'Bauleiste: Gebäude' };
+  // 30.12.2026 (Blackout): no research for tanks any more. The line stays for the name of the model, every tank is the first
+  // one (Sherman), there is nothing to refit
+  const NO_RES = { panzer: 1 };
   G.TECH_ECO = [];                                 // every level that can be researched, as one entry (src/04c_lang.js)
   // (28.12.2026: a stealth jet is a matter of the model now, G.WAFFEN.eye; lasers are gone from ships, on land the last step of the gun)
   for (const id of ['tarnj', 'laser', 'strahl']) L_.splice(L_.findIndex(function (e) { return e[0] === id; }), 1);
@@ -13962,7 +13998,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const t = { id: 'L' + e[0] + (i + 1), br: e[1], tier: Math.min(5, e[4] + i), name: s[0], what: s[1], needs: i > e[5] ? ['L' + e[0] + i] : i === e[5] ? l.n.slice() : [], or: i ? '' : l.or, w: e[6] * (s[3] || 1), re: 1, line: e[0], lv: i + 1, gives: s[2] || [] };
       l.steps.push(t);
       for (const k of t.gives) OLD[k] = t.id;
-      if (i < e[5]) return;                        // owned from the start
+      if (i < e[5] || NO_RES[e[0]]) return;        // owned from the start, or not to be researched (NO_RES)
       TECH[t.id] = t; G.TECH_ECO.push(t);
     });
     return l;
@@ -14128,7 +14164,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     elek: { mat: 'stahl', what: 'Aus Stahl und Gold' },
     panzer: { mat: 'stahl', what: 'Baut von selbst Panzer, 20 % billiger als gekauft' }
   };
-  G.PRODS = ['ware', 'elek', 'panzer'];
+  G.PRODS = G.WELT.tanks ? ['ware', 'elek', 'panzer'] : ['ware', 'elek'];   // (30.12.2026: no tank works without tanks)
   G.GOOD.ware = { name: 'Güter', col: '#b98a4a', what: PROD.ware.what, icon: 'ware' };
   G.GOOD.panzer = { name: 'Panzer', col: '#6b7443', what: PROD.panzer.what, icon: 'panzer' };
   // which own works hang on the same line as factory f: 1 a steel works, 2 a gold mine, 3 both
@@ -32607,6 +32643,42 @@ G.OBEN_FNS[1]();
       draw(u);
     }
   };
+  // ---------- where they go (30.12.2026, Lenno: «one does not understand where the planes go») ----------
+  // From every own plane the rest of its way as it will really be flown: out a clear line of running dashes to its target,
+  // with a cross there, how many of what and the seconds left; home a faint line of dots to its runway. Of others only those
+  // seen that come for the person, in red. Planes of one order share a line. hid(u): not seen in the fog
+  const WAYS = new Map(), BLUE = '#8fe0ff', RED = '#ff7a68', DARK = 'rgba(9,15,22,.55)', MAXWAY = 40;
+  F.ways = function (ctx, g, alpha, z, ox, oy, cw, ch, now, hid) {
+    const h = g.human; if (!h || !g.nukes) return; const S = g.S || 1, cell = 7 * S; WAYS.clear();
+    for (const u of g.nukes) {
+      if (!u.active || !G.isPlane(u.type) || u.type === UT.CARGO || u.delay > 0 || u.dogE || (u.type === UT.FIGHTER && u.leg === 0 && !u.job) || (u.job === 'cap' && u.leg !== 1 && u.prog >= 1)) continue;
+      const own = u.owner === h; if (!own && (u.leg === 1 || u.tid !== h.id || (hid && hid(u)))) continue;
+      const t = u.leg !== 1 && u.tgt && u.tgt.active ? u.tgt : null, tx = t ? t.x : u.dx, ty = t ? t.y : u.dy;
+      const key = u.owner.id + ':' + (u.leg === 1 ? 1 : 0) + ':' + u.home + ':' + (u.leg === 1 ? Math.round(u.sx / cell) * 9973 + Math.round(u.sy / cell) : Math.round(tx / cell) * 9973 + Math.round(ty / cell)) + ':' + u.type;
+      const e = WAYS.get(key), left = (1 - u.prog) * u.dist / u.speed;
+      if (!e) { if (WAYS.size < MAXWAY) WAYS.set(key, { u: u, n: 1, own: own, tx: tx, ty: ty, on: !!t, first: left, last: left }); }
+      else { e.n++; e.first = Math.min(e.first, left); if (left > e.last) { e.last = left; e.u = u; } }   // the line starts at the last of them
+    }
+    if (!WAYS.size) return;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '600 13px "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
+    for (const e of WAYS.values()) {
+      const u = e.u, back = u.leg === 1, X = (e.tx + 0.5) * z + ox, Y = (e.ty + 0.5) * z + oy, x0 = (u.x + 0.5) * z + ox, y0 = (u.y + 0.5) * z + oy, m = 60;
+      if (Math.max(x0, X) < -m || Math.max(y0, Y) < -m || Math.min(x0, X) > cw + m || Math.min(y0, Y) > ch + m) continue;
+      const f = F.plane(g, u, alpha, now), left = f.left, c = e.own ? BLUE : RED; if (!(left > 0) || left > 1e8) continue;
+      const N = Math.max(8, Math.min(28, Math.ceil(left * z / 24))); let ex = NaN, ey = 0; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const p = f.at(-left * i / N), x = (p.x + 0.5) * z + ox, y = (p.y + 0.5) * z + oy; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); if (x > 24 && y > 110 && x < cw - 24 && y < ch - 150) { ex = x; ey = y; } }   // the last point well in the picture
+      if (back) { ctx.setLineDash([1, 7]); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1; continue; }
+      if (e.on) ctx.lineTo(X, Y);   // (its missiles fly the rest)
+      ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = DARK; ctx.stroke();
+      ctx.setLineDash([9, 8]); ctx.lineDashOffset = -(now / 40) % 17; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      const off = X < 0 || Y < 0 || X > cw || Y > ch, out = off || Y < 110 || Y > ch - 150; if (off && ex !== ex) continue; const at = out && ex === ex, lx0 = at ? ex : X, ly = at ? ey : Y;   // a target outside the picture or under the bars: the words stand where the line leaves it
+      const r = Math.max(8, Math.min(15, z * 1.4)); if (!off) { ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); for (let i = 0; i < 4; i++) { const a = Math.cos(i * TAU / 4), b = Math.sin(i * TAU / 4); ctx.moveTo(X + a * r * 0.55, Y + b * r * 0.55); ctx.lineTo(X + a * r * 1.45, Y + b * r * 1.45); }
+      ctx.lineWidth = 4.5; ctx.strokeStyle = DARK; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); }
+      const sec = Math.max(1, Math.ceil(e.first / 10)), name = u.job === 'cap' ? 'Patrouille' : G.modelName(G.modelLine(u.type), u.mk) || 'Drohne', txt = (e.n > 1 ? e.n + ' × ' : '') + name + ' · ' + sec + ' s';
+      const w = ctx.measureText(txt).width + 12, lx = lx0 + r * 1.6 + 4 + w > cw ? lx0 - r * 1.6 - 4 - w : lx0 + r * 1.6 + 4; ctx.fillStyle = e.own ? 'rgba(13,20,27,.88)' : 'rgba(150,26,18,.92)'; ctx.beginPath(); ctx.roundRect(lx, ly - 10, w, 20, 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, lx + 6, ly + 0.5);
+    }
+    ctx.restore();
+  };
   // A fighter after a bomber or a cruise missile (27.12.2026, Lenno: «they just spawn; let them start cleanly and fly a
   // real curve»): the simulation's hunt is reckoned ahead once, then its way is laid from the runway or the catapult in
   // arcs to where it fires, so that it is there in time: beside or behind the bomber as it is shown then, nose to it; or
@@ -35778,6 +35850,7 @@ G.OBEN_FNS[1]();
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     if (G.Steam && G.Steam.Fahrt) G.Steam.Fahrt.air(ctx, this, g, z, ox, oy, now);   // (the Steam version: vapour behind planes, under them)
     if (RL && G.Kampf && g.eco) G.Kampf.air(ctx, g, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null);   // whom the interceptors hunt
+    if (RL && G.Flug && g.eco) { G.Flug.aim = aimAt; G.Flug.ways(ctx, g, alpha, z, ox, oy, this.cw, this.ch, now, FOG ? function (u) { return fogHides(g, u); } : null); }   // where the planes go
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; if (u.type === UT.TRANSPORT && u.path && g.human && (u.owner === g.human || u.tid === g.human.id)) this.boatLine(ctx, g, u, z, ox, oy, 0, 0.5 * k); G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
@@ -47293,7 +47366,7 @@ G.OBEN_FNS[1]();
       s += '<button type="button" data-we="handel" class="' + (up < 0 ? 'low' : up > 0 ? 'well' : '') + '" title="' + G.GOOD[k].name + (k === 'oel' ? ': ' + (up < 0 ? 'leer, Schiffe und Flugzeuge stehen still' : 'du brauchst ' + fmt(g.oilNeed(h).all) + ' pro Minute, dazu jeder Flug') : ': ' + G.GOOD[k].what) + '"><span class="gi">' + icon(k, 16) + '</span><b>' + fmt(st[k] || 0) + '</b><small>' + (make >= use ? '+' : '−') + fmt(Math.abs(make - use)) + '</small><i class="lv"><i style="width:' + Math.min(100, 100 * (st[k] || 0) / g.storeOfGood(h, k)).toFixed(0) + '%"></i></i></button>';
     }
     if (g.chips()) { const n = Math.floor((st.elek || 0) / G.WELT.chip); s += '<button type="button" data-we="chips" class="' + (n < 2 ? 'low' : '') + '" title="Chips: Vorrat, Handel, Herstellung"><span class="gi">' + icon('elek', 16) + '</span><b>' + n + '</b><small>Chips</small></button>'; }
-    s += '<button type="button" data-we="armee" title="Panzer und Flugzeuge">' + G.ui.svg('sword', 17) + '<b>' + Math.round(h.tank || 0) + '</b><small>Panzer</small><b>' + planes(h) + '</b><small>Jets</small></button>';
+    s += '<button type="button" data-we="armee" title="' + (G.WELT.tanks ? 'Panzer und Flugzeuge' : 'Flugzeuge') + '">' + G.ui.svg('sword', 17) + (G.WELT.tanks ? '<b>' + Math.round(h.tank || 0) + '</b><small>Panzer</small>' : '') + '<b>' + planes(h) + '</b><small>Jets</small></button>';
     s += '<button type="button" data-we="handel" class="' + (ask ? 'ask' : '') + '" title="Handel: Verträge und Anfragen' + (wait ? ', ' + wait + ' wartet auf Antwort' : '') + '">' + G.ui.svg('port', 17) + '<b>' + (ask ? '!' : g.deals.filter(function (d) { return d.a === h.id || d.b === h.id; }).length + (wait ? '…' : '')) + '</b><small>Verträge</small></button>';
     if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
   }
@@ -47337,7 +47410,7 @@ G.OBEN_FNS[1]();
   }
   const FROM = { oel: 'Fabrik in einem Öl-Gebiet', stahl: 'Fabrik in einem Stahl-Gebiet', lux: 'Fabrik in einem Gold-Gebiet' };
   // what is made with it, as examples for the page: [name, type, class]
-  const MADE = { stahl: [['Panzer', 'tank']] };
+  const MADE = { stahl: G.WELT.tanks ? [['Panzer', 'tank']] : [] };
   const needOf = function (g, h, type, cls) { return g.matNeed(h, type === 'tank' ? G.WELT.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank') : g.ecoBase(h, type, cls), 'stahl'); };
   // the material a thing needs, for the build bar (src/07_ui.js): { k: good, n: how much, ok: is it in the store }. A plane that
   // stands ready needs only the oil for its flight
@@ -47351,7 +47424,7 @@ G.OBEN_FNS[1]();
     const st = h.st || {}, fl = h.fl || {}, by = {}, rich = g.opts.infiniteGold;
     for (const u of h.units) if (u.type === UT.FACTORY && u.built) { const k = g.goodOf(u) || 'ware', e = by[k] || (by[k] = [0, 0]); e[0]++; e[1] += u.level; }
     const free = {}; for (const x of g.map.sites) if (g.owner[x.t] === h.id && !(g.siteLv[x.id] > 0)) free[x.good] = (free[x.good] | 0) + 1;
-    let s = '<p class="notes"><b>Öl</b> ist selten und du brauchst es laufend, sonst bleibt alles stehen. <b>Stahl</b> gibt es häufiger, er steckt in Panzern und in vielem, was Fabriken herstellen. Du bekommst sie von Fabriken in Gebieten, aus Verträgen oder vom Weltmarkt.</p>';
+    let s = '<p class="notes"><b>Öl</b> ist selten und du brauchst es laufend, sonst bleibt alles stehen. <b>Stahl</b> gibt es häufiger, er steckt in vielem, was Fabriken herstellen. Du bekommst sie von Fabriken in Gebieten, aus Verträgen oder vom Weltmarkt.</p>';
     s += '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen <small>aus: ohne Material kannst du nicht bauen</small></label>';
     for (const k of ['oel', 'stahl', 'lux', 'ware']) {
       const d = G.GOOD[k], stock = STOCK.indexOf(k) >= 0, n = by[k], x = '<small class="notes">' + (n ? n[0] + (n[0] === 1 ? ' Fabrik' : ' Fabriken') + ' mit ' + n[1] + ' Stufen' : k === 'ware' ? 'Keine Fabrik macht Güter' : 'Noch keine: ' + FROM[k]) + (free[k] ? ' · ' + free[k] + (free[k] === 1 ? ' freies Gebiet' : ' freie Gebiete') + ' in deinem Land' : '') + '</small>';
@@ -47360,7 +47433,7 @@ G.OBEN_FNS[1]();
         const cap = g.storeOfGood(h, k), have = st[k] || 0, make = fl[k] || 0, use = k === 'oel' ? g.oilNeed(h).all : fl['u' + k] || 0, net = make - use, P = g.mkP[k], cost = function (r) { return Math.min(r * cap, cap - have) * P * g.buyAt(h); };
         const up = g.supOf(h, k), nd = k === 'oel' ? g.oilNeed(h) : null, run = nd ? nd.all : 0;
         const cell = function (n, v, why) { return '<span class="' + (why || '') + '"><b>' + fmt(v) + '</b>' + n + '</span>'; };
-        s += '<div class="gNeed">' + (nd ? cell('Land', nd.base) + cell('Schiffe', nd.ship) + cell('Flugzeuge', nd.air) + cell('Panzer', nd.tank) + cell('pro Flug', G.WELT.oilSortie, 'one') :
+        s += '<div class="gNeed">' + (nd ? cell('Land', nd.base) + cell('Schiffe', nd.ship) + cell('Flugzeuge', nd.air) + (G.WELT.tanks ? cell('Panzer', nd.tank) : '') + cell('pro Flug', G.WELT.oilSortie, 'one') :
           MADE[k].filter(function (e) { return e[1] === 'tank' || !G.isPlane(e[1]) || !g.planeWhy(h, e[1]); }).map(function (e) { const n = needOf(g, h, e[1], e[2]); return cell(e[0], n, have >= n - 1 ? 'yes' : 'no'); }).join('')) + '</div>' +
           (nd ? '<small class="notes">Verbrauch pro Minute. Schiffe im Hafen brauchen fast nichts. Ohne Öl bleiben Schiffe liegen und Flugzeuge am Boden.</small>' : '<small class="notes">So viel ' + d.name + ' steckt in einem Stück. Grün: dein Lager reicht dafür.</small>') +
           '<div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div>' +
@@ -47455,7 +47528,8 @@ G.OBEN_FNS[1]();
   let moving = null;   // [field, kind, model, how many]: where to?
   function armee(g, h) {
     const T = G.WELT, tk = Math.round((h.tank || 0) * 10) / 10, room = g.tankRoom(h), c = g.ecoPrice(h, T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank'), 'stahl'), w = count(h, UT.WARSHIP)[0], rich = g.opts.infiniteGold;
-    let s = '<div class="wbox"><div class="whd">' + sv('troops') + 'Panzer: ' + G.modelName('panzer', tk >= 1 ? g.tankMk(h) : g.bestMk(h, 'tank')) + ' <small>' + tk + ' von ' + room + '</small></div><small class="notes">Fahren in jedem Angriff mit: weniger Verluste, schneller vorwärts. Auch bei der Abwehr. Ein Panzer reicht für ' + G.fmtTroops(T.tankPer) + ' Truppen. Brauchen Öl.</small><div class="wbtns">' +
+    let s = '';
+    if (T.tanks) s += '<div class="wbox"><div class="whd">' + sv('troops') + 'Panzer: ' + G.modelName('panzer', tk >= 1 ? g.tankMk(h) : g.bestMk(h, 'tank')) + ' <small>' + tk + ' von ' + room + '</small></div><small class="notes">Fahren in jedem Angriff mit: weniger Verluste, schneller vorwärts. Auch bei der Abwehr. Ein Panzer reicht für ' + G.fmtTroops(T.tankPer) + ' Truppen. Brauchen Öl.</small><div class="wbtns">' +
       [1, 5, 10].map(function (n) { return btn('tank:' + n, '+' + n + ' <small>' + fmt(c * n) + plusMat(g, h, n * T.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank'), 'stahl') + '</small>', !h.cnt[UT.FACTORY] || tk + 1 > room || (!rich && h.gold < c)); }).join('') + '</div>' + (tk >= 1 ? '<div class="wbtns">' + refitBtn(g, h, null, 'tank') + '</div>' : '') + (h.cnt[UT.FACTORY] ? '' : '<small class="notes">Dafür brauchst du eine Fabrik.</small>') + '</div>';
     { const ro = g.casRoom(h), n = h.cas || 0, k = g.casCost(h), why = g.lineLv(h, 'erdk') ? '' : 'Braucht Forschung: A-10 Warthog (Luft)';
       s += '<div class="wbox"><div class="whd">' + sv('bomber') + 'Erdkampfflugzeuge A-10 <small>' + Math.floor(n) + ' von ' + ro + '</small></div><small class="notes">' + (why || 'Kreisen von selbst über deinen Angriffen und treffen Gräben und Panzer. Flugabwehr und Kanonen holen sie herunter. Jede Flugplatzstufe hat Platz für ' + G.WAFFEN.cas.room + '.') + '</small>' + (why ? '' : '<div class="wbtns">' + [1, 4].map(function (m) { return btn('cas:' + m, '+' + m + ' <small>' + fmt(k * m) + '</small>', n + 1 > ro || (!rich && h.gold < k)); }).join('') + '</div>') + '</div>'; }
@@ -47707,7 +47781,7 @@ G.OBEN_FNS[1]();
   const fmt = function (v) { return G.fmt(v); }, esc = function (s) { return G.ui.esc(s); }, svg = function (n, s) { return G.ui.svg(n, s); };
   // the branches of every area, row by row as they lie on the screen; the ways are drawn below
   const AREAS = [
-    { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['panzer'], ['schutz']], way: ['ldoka', 'ldokb'] },
+    { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['schutz']], way: ['ldoka', 'ldokb'] },
     { id: 'Luft', name: 'Luft', icon: 'recon', col: '#5ab4f0', rows: [['jaeger'], ['agm', 'asm'], ['bomber'], ['erdk', 'tarnb'], ['platz'], ['awacs']], way: ['lwega', 'lwegb'] },
     { id: 'See', name: 'See', icon: 'warship', col: '#4fc3b8', rows: [['zerst'], ['aegis'], ['ujagd', 'seel'], ['schlacht'], ['uboot'], ['torp'], ['ubk', 'ubatom'], ['traeger'], ['deck'], ['werft', 'verb']], way: ['swega', 'swegb'] },
     { id: 'Raketen', name: 'Raketen und Abwehr', icon: 'cruise', col: '#ef7d57', rows: [['cruise'], ['srbm'], ['atom'], ['flak'], ['kanone'], ['abm'], ['radar']], way: ['rwega', 'rwegb'] },
@@ -47743,7 +47817,6 @@ G.OBEN_FNS[1]();
     ['Flotte', function (g, q) { return ships(q, 0) + ships(q, 1); }, ['Lagm1', 'Luboot3', 'Lschlacht2']], ['U-Boote', function (g, q) { return ships(q, 2); }, ['Lzerst2', 'Lujagd1']],
     ['Flugzeugträger', function (g, q) { return ships(q, 3); }, ['Ltorp1', 'Luboot3']], ['Gräben', function (g, q) { let n = 0; for (const k in q.gr || {}) n++; return n / 6; }, ['Lartil2', 'Lerdk1', 'Lbomber1']],
     ['Raketensilos', function (g, q) { return builds(q, G.UT.SILO, 0); }, ['Lflak2', 'Lkanone1', 'Lschutz1']], ['Atomwaffen', function (g, q) { return g.has(q, 'atom') ? 2 : 0; }, ['Labm1', 'Lubatom1', 'Lschutz2']],
-    ['Panzer', function (g, q) { return (q.tank || 0) / 4; }, ['Lpanzer2', 'Lerdk1', 'Lartil1']]
   ];
   function planes(q, k) { let n = 0; for (const u of q.units) if (u.air) n += u.air[k] | 0; return n / 2; }
   function builds(q, type, cls) { let n = 0; for (const u of q.units) if (u.type === type && (u.cls || 0) === cls) n += 1; return n; }
@@ -48229,7 +48302,7 @@ G.OBEN_FNS[1]();
     if (inc.length && !out.length) {
       if (!(h.gr && h.gr.length)) return ['Er greift an, und du hast keine Gräben. Zieh eine Linie hinter die Grenze.', 'dig'];
       if (inc.some(function (a) { return a.cas > 0; })) return ['Über der Front kreisen A-10. Eine Flugabwehrkanone nahe der Front holt sie herunter.'];
-      return ['Deine Front hält besser mit Geschützen in den Gräben (Forschung, Land) und Panzern.'];
+      return ['Deine Front hält besser mit Geschützen in den Gräben (Forschung, Land).'];
     }
     if (out.length) {
       const wide = out.some(function (a) { return a.goal < 0 && a.spot < 0 && (a.part || 0) < G.FRONT.all * 0.8; }), air = Math.min.apply(null, out.map(function (a) { return a.air || 0; }));
@@ -48237,7 +48310,7 @@ G.OBEN_FNS[1]();
       if (wide) return ['Du greifst auf der ganzen Front mit wenig Truppen an: viele Verluste. Zieh lieber einen Keil (rechts ziehen).'];
       if (air < -0.25) return ['Er beherrscht die Luft. ' + (g.jagd ? 'Mehr Jäger auf Flugplätzen nahe der Front.' : 'Eine Flugabwehr oder Kanone nahe der Front hilft.')];
       if (q.gr && q.gr.length > 9 && !g.lineLv(h, 'artil') && !(h.cas >= 1)) return ['Er hat Gräben. Haubitzen (Forschung, Land), A-10 oder Bomben brechen sie auf.'];
-      if ((h.tank || 0) < 1) return ['Ohne Panzer verlierst du viel mehr Truppen. Fenster «Armee».'];
+      if (G.WELT.tanks && (h.tank || 0) < 1) return ['Ohne Panzer verlierst du viel mehr Truppen. Fenster «Armee».'];
       if (q.will !== undefined && q.will < 45) return ['Er ist fast am Ende. Seine Hauptstadt entscheidet.'];
       return ['Es läuft. Bomben auf seine Städte schwächen Nachschub und Willen.'];
     }
@@ -48423,7 +48496,7 @@ G.OBEN_FNS[1]();
     s += line('gold', 'Gold', 'Du hast ' + fmt(h.gold), part('gold', h.gold));
     for (const k of STOCK) s += line(k, G.GOOD[k].name, 'In deinem Lager ' + fmt(st[k] || 0) + ', bei ihm ' + fmt(q.st ? q.st[k] : 0), part(k, st[k] || 0));
     const n = Math.floor(h.tank || 0), c = Math.floor(h.cas || 0);
-    s += line('panzer', 'Panzer', 'Du hast ' + n, [1, 5].map(function (i) { return btn('send:' + q.id + ':tank:' + i, i + '', !!no || n < i); }).join(''));
+    if (G.WELT.tanks || n) s += line('panzer', 'Panzer', 'Du hast ' + n, [1, 5].map(function (i) { return btn('send:' + q.id + ':tank:' + i, i + '', !!no || n < i); }).join(''));
     if (c) s += line('panzer', 'A-10', 'Du hast ' + c, [1, 5].map(function (i) { return btn('send:' + q.id + ':cas:' + i, i + '', !!no || c < i); }).join(''));
     return s + '<p class="notes">Geschenke machen Freunde: wer dich mag, handelt mit dir und sagt eher ja zu einer Allianz. Seine Feinde merken es sich. Jäger und Bomber verschickst du im Fenster «Armee» mit «Verlegen».</p>';
   }

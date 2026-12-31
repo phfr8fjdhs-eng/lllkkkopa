@@ -163,6 +163,42 @@
       draw(u);
     }
   };
+  // ---------- where they go (30.12.2026, Lenno: «one does not understand where the planes go») ----------
+  // From every own plane the rest of its way as it will really be flown: out a clear line of running dashes to its target,
+  // with a cross there, how many of what and the seconds left; home a faint line of dots to its runway. Of others only those
+  // seen that come for the person, in red. Planes of one order share a line. hid(u): not seen in the fog
+  const WAYS = new Map(), BLUE = '#8fe0ff', RED = '#ff7a68', DARK = 'rgba(9,15,22,.55)', MAXWAY = 40;
+  F.ways = function (ctx, g, alpha, z, ox, oy, cw, ch, now, hid) {
+    const h = g.human; if (!h || !g.nukes) return; const S = g.S || 1, cell = 7 * S; WAYS.clear();
+    for (const u of g.nukes) {
+      if (!u.active || !G.isPlane(u.type) || u.type === UT.CARGO || u.delay > 0 || u.dogE || (u.type === UT.FIGHTER && u.leg === 0 && !u.job) || (u.job === 'cap' && u.leg !== 1 && u.prog >= 1)) continue;
+      const own = u.owner === h; if (!own && (u.leg === 1 || u.tid !== h.id || (hid && hid(u)))) continue;
+      const t = u.leg !== 1 && u.tgt && u.tgt.active ? u.tgt : null, tx = t ? t.x : u.dx, ty = t ? t.y : u.dy;
+      const key = u.owner.id + ':' + (u.leg === 1 ? 1 : 0) + ':' + u.home + ':' + (u.leg === 1 ? Math.round(u.sx / cell) * 9973 + Math.round(u.sy / cell) : Math.round(tx / cell) * 9973 + Math.round(ty / cell)) + ':' + u.type;
+      const e = WAYS.get(key), left = (1 - u.prog) * u.dist / u.speed;
+      if (!e) { if (WAYS.size < MAXWAY) WAYS.set(key, { u: u, n: 1, own: own, tx: tx, ty: ty, on: !!t, first: left, last: left }); }
+      else { e.n++; e.first = Math.min(e.first, left); if (left > e.last) { e.last = left; e.u = u; } }   // the line starts at the last of them
+    }
+    if (!WAYS.size) return;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '600 13px "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
+    for (const e of WAYS.values()) {
+      const u = e.u, back = u.leg === 1, X = (e.tx + 0.5) * z + ox, Y = (e.ty + 0.5) * z + oy, x0 = (u.x + 0.5) * z + ox, y0 = (u.y + 0.5) * z + oy, m = 60;
+      if (Math.max(x0, X) < -m || Math.max(y0, Y) < -m || Math.min(x0, X) > cw + m || Math.min(y0, Y) > ch + m) continue;
+      const f = F.plane(g, u, alpha, now), left = f.left, c = e.own ? BLUE : RED; if (!(left > 0) || left > 1e8) continue;
+      const N = Math.max(8, Math.min(28, Math.ceil(left * z / 24))); let ex = NaN, ey = 0; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const p = f.at(-left * i / N), x = (p.x + 0.5) * z + ox, y = (p.y + 0.5) * z + oy; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); if (x > 24 && y > 110 && x < cw - 24 && y < ch - 150) { ex = x; ey = y; } }   // the last point well in the picture
+      if (back) { ctx.setLineDash([1, 7]); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1; continue; }
+      if (e.on) ctx.lineTo(X, Y);   // (its missiles fly the rest)
+      ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = DARK; ctx.stroke();
+      ctx.setLineDash([9, 8]); ctx.lineDashOffset = -(now / 40) % 17; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      const off = X < 0 || Y < 0 || X > cw || Y > ch, out = off || Y < 110 || Y > ch - 150; if (off && ex !== ex) continue; const at = out && ex === ex, lx0 = at ? ex : X, ly = at ? ey : Y;   // a target outside the picture or under the bars: the words stand where the line leaves it
+      const r = Math.max(8, Math.min(15, z * 1.4)); if (!off) { ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); for (let i = 0; i < 4; i++) { const a = Math.cos(i * TAU / 4), b = Math.sin(i * TAU / 4); ctx.moveTo(X + a * r * 0.55, Y + b * r * 0.55); ctx.lineTo(X + a * r * 1.45, Y + b * r * 1.45); }
+      ctx.lineWidth = 4.5; ctx.strokeStyle = DARK; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); }
+      const sec = Math.max(1, Math.ceil(e.first / 10)), name = u.job === 'cap' ? 'Patrouille' : G.modelName(G.modelLine(u.type), u.mk) || 'Drohne', txt = (e.n > 1 ? e.n + ' × ' : '') + name + ' · ' + sec + ' s';
+      const w = ctx.measureText(txt).width + 12, lx = lx0 + r * 1.6 + 4 + w > cw ? lx0 - r * 1.6 - 4 - w : lx0 + r * 1.6 + 4; ctx.fillStyle = e.own ? 'rgba(13,20,27,.88)' : 'rgba(150,26,18,.92)'; ctx.beginPath(); ctx.roundRect(lx, ly - 10, w, 20, 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, lx + 6, ly + 0.5);
+    }
+    ctx.restore();
+  };
   // A fighter after a bomber or a cruise missile (27.12.2026, Lenno: «they just spawn; let them start cleanly and fly a
   // real curve»): the simulation's hunt is reckoned ahead once, then its way is laid from the runway or the catapult in
   // arcs to where it fires, so that it is there in time: beside or behind the bomber as it is shown then, nose to it; or

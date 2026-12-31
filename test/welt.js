@@ -78,7 +78,8 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(!me.inc.some((a) => a.active) && !raids, 'er ist aufgerieben, ohne Alarm');
   me.income = 10000; me.gold = 1e9; const c = G.warCost(5e5, foe, g, me); ok(near(c, W.warShare * 10000 * 5e5 / g.maxTroops(me), 0.01) || c === 5e5 * W.warMin / 1000, 'Krieg kostet einen Teil des Einkommens: ' + G.fmt(c) + ' pro Sekunde');
   // tanks
-  ok(g.buyTanks(me, 2) === '' && me.tank === 2, 'Panzer gekauft'); me.tank = 20; const at = g.attack(me, foe.id, 5e5, -1); run(g, 11); { const wt = at.wt / G.paceAt(at.od); ok(at.wl < 0.9 && wt < 0.9, 'mit Panzern: Verluste x' + at.wl.toFixed(2) + ', Zeit x' + wt.toFixed(2)); }   // (without the pace of the odds, src/04l_angriff.js)
+  ok(/nicht mehr/.test(g.buyTanks(me, 2)) && !me.tank && !g.tankRoom(me) && G.PRODS.indexOf('panzer') < 0, 'Panzer gibt es nicht mehr (30.12.2026): nicht zu kaufen, kein Panzerwerk');
+  G.WELT.tanks = true; ok(g.buyTanks(me, 2) === '' && me.tank === 2, 'mit dem Schalter G.WELT.tanks gingen sie noch'); G.WELT.tanks = false; me.tank = 20; const at = g.attack(me, foe.id, 5e5, -1); run(g, 11); { const wt = at.wt / G.paceAt(at.od); ok(at.wl < 0.9 && wt < 0.9, 'mit Panzern: Verluste x' + at.wl.toFixed(2) + ', Zeit x' + wt.toFixed(2)); }   // (without the pace of the odds, src/04l_angriff.js)
   // giving up
   let how = -1, left = 0; run(g, 6000, (i) => { if (how < 0 && foe.white) { how = i; left = foe.tiles; } me.troops = 1e6; me.gold = 1e9; foe.troops = Math.min(foe.troops, 2e5); if (foe.alive && !me.out.some((a) => a.active)) g.attack(me, foe.id, 5e5, -1); });
   ok(how >= 0 && left > 100 && g.capits === 1, 'der Gegner hisst nach ' + (how / 10).toFixed(0) + ' s die weisse Flagge, mit noch ' + left + ' Feldern'); ok(!foe.alive, 'und ist dann rasch ganz erobert');
@@ -108,7 +109,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
     const g1 = me.gold; ok(g.exec(me.id, { k: 'pmove', s: field.id, u: UT.FIGHTER, m: 4 }) === '' && l() === [0, 1, n0, 0, 0, 0].join() && Math.abs(me.gold - g1 - g.planeWorth(UT.FIGHTER, 4)) < 1, 'verkauft wird das gewählte Modell zu seinem halben Preis');
     g.exec(me.id, { k: 'pmove', s: field.id, u: UT.FIGHTER, m: 1 }); ok(l() === [0, 0, n0, 0, 0, 0].join() && field.air[UT.FIGHTER] === n0, 'die Zahl stimmt danach');
   }
-  me.tank = 3; me.tmk = 1; g.techDone(me, 'Lpanzer2'); ok(g.exec(me.id, { k: 'refit', u: 'tank' }) === '' && g.tankMk(me) === 2, 'Panzer umgerüstet');
+  me.tank = 3; me.tmk = 1; ok(!G.TECH_BY.Lpanzer2 && !G.TECH_ECO.some((t) => t.line === 'panzer') && g.bestMk(me, 'tank') === 1, 'Panzer haben keine Forschung mehr (30.12.2026), alle sind das erste Modell');
 }
 { // ---------- what a factory makes
   const { g, me } = start(); me.gold = 1e8; me.tech = {}; g.map.sites = []; const f = me.units.find((u) => u.type === UT.FACTORY) || g.levelPlace(me, UT.FACTORY, 150, 30, 4); f.site = undefined; run(g, 40);
@@ -120,7 +121,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
     for (const e of at) g.levelPlace(me, UT.FACTORY, e[0], e[1], 1); g.levelPlace(me, UT.CITY, f.x + 10, f.y + 10, 1); g.railDirty = true; run(g, 200); ok(f.lk === 3, 'an der gleichen Bahnlinie: verknüpft (' + f.lk + ')'); }
   { const c = g.storeOfGood(me, 'oel'), g0 = me.gold; ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: 0.5 }) === '' && me.st.oel > c * 0.4 && me.gold < g0, 'Öl sofort gekauft: ' + G.fmt(me.st.oel) + ' für ' + G.fmt(g0 - me.gold)); const g1 = me.gold; ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: -1 }) === '' && me.st.oel < 1 && me.gold > g1 && me.gold < g0, 'und wieder verkauft, mit Verlust'); }
   f.level = 6; g.exec(me.id, { k: 'prod', s: f.id, o: 'spar' }); const p1 = g.prodPlan(me, 'elek', 6, f.opt, 1).need, p0 = g.prodPlan(me, 'elek', 6, '', 1).need; ok(p1 < p0 * 0.6, 'sparsam braucht weniger Material');
-  me.tank = 0; g.exec(me.id, { k: 'prod', s: f.id, g: 'panzer' }); run(g, 900); ok(me.tank >= 1, 'ein Panzerwerk baut Panzer von selbst: ' + Math.round(me.tank));
+  me.tank = 0; ok(g.exec(me.id, { k: 'prod', s: f.id, g: 'panzer' }) !== '', 'ein Panzerwerk gibt es nicht mehr');
 }
 { // ---------- growth comes with research: Industrie, Handel, Städte (30.12.2026, the great investments are gone)
   const { g, me } = start(); const set = (l, n) => { for (let i = 1; i <= n; i++) me.tech['L' + l + i] = 1; };
@@ -141,8 +142,8 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   const n0 = g.oilNeed(me).all; ok(n0 > 0 && n0 < (me.income || 0) * 60 * 0.05, 'ohne Militär nur ein kleiner Grundbedarf: ' + G.fmt(n0) + ' pro Minute');
   const w = me.units.filter((u) => u.type === UT.WARSHIP).length; me.tank = 10; ok(g.oilNeed(me).all > n0 + 1e5, 'mit 10 Panzern ' + G.fmt(g.oilNeed(me).all) + ' (' + w + ' Schiffe)');
   me.st.oel = 0; run(g, 20); ok(g.dry(me) && !g.oilOk(me, 1), 'leer: nichts fährt, nichts fliegt'); ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: 0.5 }) === '', 'Öl gekauft'); run(g, 60); ok(!g.dry(me) && g.oilOk(me, 1.5e6), 'danach geht es weiter');
-  me.st.stahl = 0; me.tank = 0; ok(/Es fehlen .*Stahl/.test(g.buyTanks(me, 1)), 'ohne Stahl kein Panzer: ' + g.buyTanks(me, 1)); me.st.stahl = 5e7; const s0 = me.st.stahl, t0 = me.tank; ok(g.buyTanks(me, 1) === '' && me.tank === t0 + 1 && me.st.stahl < s0, 'mit Stahl schon, er ist weg: ' + G.fmt(s0 - me.st.stahl));
-  me.st.stahl = 0; g.exec(me.id, { k: 'mkt', g: 'auto', r: 1 }); ok(g.buyTanks(me, 1) === '', 'mit dem Haken kauft es den Stahl dazu');
+  G.WELT.tanks = true; me.st.stahl = 0; me.tank = 0; ok(/Es fehlen .*Stahl/.test(g.buyTanks(me, 1)), 'ohne Stahl kein Panzer: ' + g.buyTanks(me, 1)); me.st.stahl = 5e7; const s0 = me.st.stahl, t0 = me.tank; ok(g.buyTanks(me, 1) === '' && me.tank === t0 + 1 && me.st.stahl < s0, 'mit Stahl schon, er ist weg: ' + G.fmt(s0 - me.st.stahl));
+  me.st.stahl = 0; g.exec(me.id, { k: 'mkt', g: 'auto', r: 1 }); ok(g.buyTanks(me, 1) === '', 'mit dem Haken kauft es den Stahl dazu'); G.WELT.tanks = false;
   ok(g.storeOfGood(me, 'stahl') > 4e7, 'Platz im Lager: ' + G.fmt(g.storeOfGood(me, 'stahl')));
 }
 { // ---------- peace crosses over to the page: what went inside a field goes in the mirror too, the drawing's own notes stay
