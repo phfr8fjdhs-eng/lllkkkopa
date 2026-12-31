@@ -5284,6 +5284,7 @@
   }
   // `wx`, `wy`: where the rocket is, in tiles, already lifted into its arc
   function samTrack(u, n, src, wx, wy) {
+    if (G.Steam && !(Math.abs(wx) < 1e7 && Math.abs(wy) < 1e7)) return;   // (no number, from a target without a way of its own: kept in the trail it would spoil its angle for good)
     const now = NOW;
     let t = SAM_TRAIL.get(u);
     if (!t) {

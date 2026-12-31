@@ -13,9 +13,12 @@ Kosten: Rechnen rund 0,1 bis 0,2 ms pro Bild bei 6 Schiffen (`stats.js`). `stats
 
 Test (nach `python3 tools/build.py steam`): `tools/steam/schwer.sh node test/steamfahrt.js <ordner> schiffe,kurve,halt,feuer,start,tauch,raketen,steil,fall,jets,jaeger,arsenal 60 2200`; `AUGE=1,-2,0` lässt die Kamera mitfahren (Nummer, Felder nach rechts, nach unten). Eine Waffe von Hand muss in `g.nukes` und in `g.units` stehen, sonst wird sie nicht gezeichnet.
 
+- **Streubombe**: öffnet sich auf den letzten 16 % des Wegs, 22 Bomblets (`waffe-bomblet`) fächern sich auf (`shade`). Die Granate (`waffe-granate`) bleibt ungezeichnet: im Massstab des Spiels wäre sie kleiner als ein Bildpunkt, man sieht ihre Leuchtspur.
+- **Uboot**: beim Auf- und Abtauchen Gischt am Rumpf (`froth`), die alte helle Scheibe (`R.ship`) ist dann aus.
+- **Ungültige Richtung** (`t.ha` in `drawSamRocket`): entsteht nur, wenn das Ziel keinen eigenen Weg (`dist`) hat, also bei von Hand gebauten Einheiten in Testszenen; im Spiel ist `dist` immer gesetzt. `samTrack` nimmt solche Punkte auf der Steam-Seite nicht mehr an, `test/steamfahrt.js` und `test/steamdauer.js` melden sie mit `NAN`.
+
+Dauerlauf mit Worker auf der Erde: `tools/steam/schwer.sh node test/steamdauer.js 10 <ordner>` (Fehler, Speicher, Zahl der Teilchen, Brände und Krater).
+
 ## Offen
 - Kosten auf einer echten Grafikkarte messen (`G.Steam.Fahrt.stats.all`).
-- Die Modelle `waffe-granate` und `waffe-bomblet` sind gerendert, werden im Spiel aber noch nirgends gezeichnet.
-- Im Bild noch nicht geprüft: Torpedo mit Modell, fallende Bomben, Wirbel in Kurven, Flugabwehrraketen, Schaum an der Küste, Wechsel der Zoomstufe.
-- `skin` in `06p_rework.js` fängt eine ungültige Richtung ab (NaN aus `drawSamRocket`, `t.ha`); woher sie kommt, ist nicht geklärt.
-- Kondensstreifen wirken noch etwas gerade und gleichmässig (Shader, `kd==1`). Hubschrauber: kein Staub unter dem Rotor.
+- Hubschrauber: kein Staub unter dem Rotor.

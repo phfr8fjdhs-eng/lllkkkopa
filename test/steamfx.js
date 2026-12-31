@@ -37,7 +37,8 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
     const ok = await p.evaluate(([n, zoom]) => { const d = SCENES[n], v = G.debug.view, F = G.Steam.FX; if (!d) return false; for (const f of SZ.off) f(); SZ.off = []; v.fxList.length = 0; F.clear(); v.fly = null; v.cam.x = d[0] + 0.5; v.cam.y = d[1] + 0.5; v.cam.z = zoom * G.PixWorld.K(G.debug.game) / v.dpr; v.clampCam(); SZ.step = null; SZ.run(33); return true; }, [n, ZOOM]);
     if (!ok) { console.log('keine Szene', n); continue; } for (let i = 0; i < 6; i++) { await p.waitForTimeout(250); await p.evaluate(() => SZ.run(33)); }
     await p.evaluate((n) => { SCENES[n][2](); SZ.step = SCENES[n][3]; }, n); let was = 0;
-    for (const ms of MS) { const st = await p.evaluate((d) => { SZ.run(d); return { live: G.Steam.FX.live, js: +G.Steam.FX.stats.js.toFixed(2) }; }, ms - was); was = ms; if (dir) { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, n + '_' + ZOOM + '_' + String(ms).padStart(5, '0') + '.png'); await p.screenshot({ path: f }); console.log(f, JSON.stringify(st)); } }
+    for (const ms of MS) { if (E.ZOOM2 && ms === MS[MS.length - 1]) await p.evaluate((q) => { const v = G.debug.view; v.cam.z *= q; v.cam.x += 2; v.clampCam(); }, +E.ZOOM2);   // (the camera moves in between: everything has to stay in its place)
+      const st = await p.evaluate((d) => { SZ.run(d); return { live: G.Steam.FX.live, js: +G.Steam.FX.stats.js.toFixed(2) }; }, ms - was); was = ms; if (dir) { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, n + '_' + ZOOM + '_' + String(ms).padStart(5, '0') + '.png'); await p.screenshot({ path: f }); console.log(f, JSON.stringify(st)); } }
   }
   // what it costs: 5000 particles alive, the page's side only; and nothing at all when nothing happens
   const c = await p.evaluate(() => {

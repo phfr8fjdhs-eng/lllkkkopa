@@ -7,7 +7,7 @@ const path = require('path'), fs = require('fs'), E = process.env, MIN = +(proce
   const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const p = await b.newPage({ viewport: { width: +(E.W || 800), height: +(E.H || 560) } }), bad = [], say = (m) => { if (bad.length < 40) { bad.push(m); log(m.slice(0, 600)); } };
   p.on('pageerror', (e) => say('SEITE ' + (e.stack || e.message))); p.on('crash', () => say('ABGESTÜRZT')); p.on('console', (m) => { if (m.type() === 'error' && !/Bild fehlt|Failed to load/.test(m.text()) || /Effekte|Kielwasser|NAN/.test(m.text())) say(m.text()); });
-  await p.goto('file://' + path.resolve(path.join(__dirname, '../app/spiel/steam.html')) + '?karte=' + (E.KARTE || 'erde')); await p.waitForTimeout(1500); await p.evaluate(() => document.getElementById('fStart').click());
+  await p.goto('file://' + path.resolve(path.join(__dirname, '../app/spiel/steam.html')) + '?karte=' + (E.KARTE || 'erde') + '&fog=0'); await p.waitForTimeout(1500); await p.evaluate(() => document.getElementById('fStart').click());
   await p.waitForFunction(() => { const g = G.debug.game, l = document.getElementById('lade'); return g && g.players.length > 5 && !(l && !l.hidden); }, null, { timeout: 300000 }); log('Spiel geladen');
   await p.evaluate(() => {
     const g = G.debug.game, W = g.W; let best = -1; for (let y = Math.round(g.H * 0.2); y < g.H * 0.6 && best < 0; y++) for (let x = Math.round(W * 0.53); x < W * 0.58 && best < 0; x += 3) { const t = y * W + x; if (g.canSpawnAt(t) && !g.map.shore[t]) best = t; } G.debug.act({ k: 'spawn', t: best });

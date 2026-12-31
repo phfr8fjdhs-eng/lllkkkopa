@@ -38,7 +38,7 @@
   const rr = function (a, b) { return a + (b - a) * rnd(); };
 
   // ---------------------------------------------------------------- the particles
-  const N = 24, CAP = [1500, 3700, 24, 2600], LAY = CAP.map(function (n) { return { n: n, d: new Float32Array(n * N), head: 0, tail: 0, a: -1, b: -1, wrap: false, end: 0, buf: null, vao: null }; });
+  const N = 24, CAP = [1500, 3700, 90, 2600], LAY = CAP.map(function (n) { return { n: n, d: new Float32Array(n * N), head: 0, tail: 0, a: -1, b: -1, wrap: false, end: 0, buf: null, vao: null }; });
   const PUFF = 0, GLOW = 1, STREAK = 2, SHOCK = 3, CHUNK = 4, CHSHADOW = 5, STAIN = 6, FOAM = 7, CLOUD = 8, EMBER = 9, CROWN = 10, MUZZLE = 11, ASH = 12, MASS = 13, WALL = 14, JET = 15;
   let T0 = 0, now = 0, tNow = 0, view = null, game = null, z = 1, ox = 0, oy = 0, qn = 1;
   // what the next particles belong to: its middle (fields), how far it reaches (fields) and the least it is shown at (CSS pixels)
@@ -309,8 +309,8 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
       const p = f.r * z, q = Math.min(1, (now - f.t0) / 900) * Math.min(1, (f.t1 - now) / 6000), far = p < 3 ? 0.6 : 1, r = f.r * (0.55 + 0.45 * q); at(f.x, f.y, f.r, f.min || 2.2);
       f.a += dt * 30 * Math.min(1, 14 / FIRES.length) * far * S * (0.3 + q); while (f.a > 1) { f.a--; const n = rnd() * 4 | 0, h = Math.sin(f.x * 12.9 + f.y * 78.2 + n * 37.7) * 43758.5, a = (h - Math.floor(h)) * TAU, d = r * (0.25 + 0.2 * n) * rr(0.6, 1.25), w = 1 - 0.17 * n, u = rr(0, 1);   // (four seats of its own, uneven: tongues that lean with the wind, never one ball)
         P(1, MASS, 0, rr(0.22, 0.5), Math.cos(a) * d + r * u * 0.5, Math.sin(a) * d + r * u * 0.4, r * rr(0.5, 1.7), r * rr(0.2, 1.3), 0, r * rr(0.3, 0.62) * w * (1 - 0.5 * u), r * rr(0.08, 0.25) * w, rnd() * TAU, rr(-3, 3), rr(0.95, 1.5) * (0.5 + 0.5 * q), 0.95, 0.09, 0.07, 0.06, 0.6); }
-      f.b += dt * 3.4 * far * S * f.s * (0.35 + 0.65 * q); while (f.b > 1) { f.b--; const a = rnd() * TAU, d = r * 0.3 * rnd(), g = rr(0.055, 0.13); P(1, PUFF, 0, rr(3.6, 6.2), Math.cos(a) * d + r * 0.25, Math.sin(a) * d + r * 0.2, r * rr(0.35, 0.75), r * rr(0.22, 0.55), 0.15, r * rr(0.3, 0.5), r * rr(1.5, 2.6), rnd() * TAU, rr(-0.35, 0.35), 0.34 * q, 0.62, g, g * 0.95, g * 0.95, 1.6); }
-      f.c += dt * 4 * far * S; while (f.c > 1) { f.c--; P(3, GLOW, 0, 0.42, 0, 0, 0, 0, 0, r * rr(1.5, 2.3), r * 1.9, 0, 0, 1, 0.2 * q, 1.6, 0.68, 0.2, 0); if (p > 6 && rnd() < 0.55) P(3, STREAK, 0, rr(0.7, 1.6), 0, 0, r * rr(0.2, 2.6), r * rr(-0.6, 1.9), 0.5, r * 0.035, 0, 0, 0, 0, 0.8, 1.5, 0.55, 0.12, 0.05); }
+      f.b += dt * 3.4 * far * S * f.s * (0.35 + 0.65 * q); while (f.b > 1) { f.b--; const a = rnd() * TAU, d = r * 0.3 * rnd(), g = rr(0.055, 0.13); P(1, PUFF, 0, rr(3.6, 6.2), Math.cos(a) * d * (p < 14 ? 2.5 : 1) + r * 0.25, Math.sin(a) * d * (p < 14 ? 2.5 : 1) + r * 0.2, r * rr(0.35, 0.75), r * rr(0.22, 0.55), 0.15, r * rr(0.3, 0.5), r * rr(1.5, 2.6), rnd() * TAU, rr(-0.35, 0.35), p < 14 ? -1 : 0.34 * q, p < 14 ? 0.42 : 0.62, g, g * 0.95, g * 0.95, 1.6); }
+      f.c += dt * 4 * far * S; while (f.c > 1) { f.c--; P(1, GLOW, 0, 0.42, 0, 0, 0, 0, 0, r * rr(1.5, 2.3), r * 1.9, 0, 0, 1, 0.2 * q, 1.6, 0.68, 0.2, 0); if (p > 6 && rnd() < 0.55) P(1, STREAK, 0, rr(0.7, 1.6), 0, 0, r * rr(0.2, 2.6), r * rr(-0.6, 1.9), 0.5, r * 0.035, 0, 0, 0, 0, 0.8, 1.5, 0.55, 0.12, 0.05); }
     }
   }
 
@@ -428,7 +428,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
       P(3, ASH, T * 0.4, 16, 0, 0, 0, 0, 0, R0 * 1.1, R0 * 1.3, 0, 0, 0, 0.85, 1, 1, 1, 0);
       for (let j = 0; j < 7; j++) later(1500 + j * 700, function () { at(x, y, R0, min); for (let i = cnt(7); i > 0; i--) { const a = rnd() * TAU, d = R0 * rr(0.3, 0.85), v = R0 * rr(0.08, 0.34), b = a + rr(-0.5, 0.5); P(3, STREAK, rnd() * 0.7, rr(0.7, 1.8), Math.cos(a) * d, Math.sin(a) * d, Math.cos(b) * v, Math.sin(b) * v, 0.8, R0 * rr(0.0015, 0.0035), 0, 0, 0, 0, rr(0.5, 1), 1.7, 0.62, 0.16, 0.09); } });   // sparks torn off the fires, outwards
     }
-    for (let i = 0; i < (mini ? 1 : 4); i++) { const c = rr(0.24, 0.36), a = rnd() * TAU; later(T * (0.5 + 0.12 * i) * 1000, function () { at(x, y, R0, min); P(1, MASS, 0, T * rr(1, 1.5), Math.cos(a) * cap * 0.35 + cap * 0.35, Math.sin(a) * cap * 0.35 + cap * 0.32, 0, 0, 0, cap * 0.6, cap * rr(1, 1.4), rnd() * TAU, 0.03, 0.08, 0.62, c, c * 0.96, c * 0.92, 0.16); }); }   // (made when they are due: the fires would have pushed them out by then)
+    for (let i = 0; i < (mini ? 1 : 4); i++) { const c = rr(0.24, 0.36), a = rnd() * TAU; later(T * (0.5 + 0.12 * i) * 1000, function () { at(x, y, R0, min); P(2, MASS, 0, T * rr(1, 1.5), Math.cos(a) * cap * 0.35 + cap * 0.35, Math.sin(a) * cap * 0.35 + cap * 0.32, 0, 0, 0, cap * 0.6, cap * rr(1, 1.4), rnd() * TAU, 0.03, 0.08, 0.62, c, c * 0.96, c * 0.92, 0.16); }); }   // (made when they are due: the fires would have pushed them out by then)
     // what stays: a wide veil of smoke, and the ground burning in many places
     later(T * 480, function () { at(x, y, R0, min); for (let i = cnt(26 * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * 0.62 * Math.sqrt(rnd()), c = rr(0.16, 0.34); P(1, PUFF, T * rr(0, 0.35), rr(7, 13), Math.cos(a) * d, Math.sin(a) * d, 0, 0, 0, R0 * 0.14, R0 * rr(0.3, 0.55), rnd() * TAU, rr(-0.12, 0.12), 0.12, 0.42, c, c * 0.95, c * 0.9, 0.16); } });
     if (!sea) for (let i = Math.round((big ? 30 : 22) * n); i > 0; i--) { const a = rnd() * TAU, d = R0 * rr(0.2, 0.92); fire(x + Math.cos(a) * d, y + Math.sin(a) * d, R0 * rr(0.014, 0.034), rr(14, 40), T * rr(0.15, 0.5), 0.8, 1.6); }
