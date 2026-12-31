@@ -26,7 +26,7 @@ def lkw(k, l=10, c=0x59633a, haus_=None, plane=False, last=None):
         n = 9; R = [[(x, math.cos(PI * i / n) * 1.78, 1.1 + math.sin(PI * i / n) ** .6 * 2.1) for i in range(n + 1)] for x in (a, a + .05, b - .05, b)]; netz(k, R, matt(k, c), zu=False, kappen=(True, True)); [k.rohr([(a + (b - a) * j / 4, math.cos(PI * i / n) * 1.8, 1.1 + math.sin(PI * i / n) ** .6 * 2.13) for i in range(n + 1)], .08, matt(k, tone(c, -.2))) for j in range(5)]
     else: k.box(a, -1.78, b - a, 3.56, 1, 3.4, m, .1)
 def feuerwehr(k): lkw(k, 13, 0xa8241a, None, last=lambda a, b: (k.box(a, -1.75, b - a, 3.5, .9, 2.9, lack(k, 0xa8241a), .12), [k.rohr([(a + .3, s * .45, 3.3), (b + 1.6, s * .45, 3.6)], .13, stoff(k, 0xc9ced2, metal=.6)) for s in (-1, 1)], [stab(k, (a + .6 + i * .8, -.45, 3.3), (a + .6 + i * .8, .45, 3.3), .09, stoff(k, 0xc9ced2, metal=.6)) for i in range(12)], zyl(k, a + 1, 0, .8, 2.9, 3.3, stoff(k, 0xc9ced2), 16), [kasten(k, b + 1.5, s * .8, .4, .6, 2.95, 3.2, stoff(k, 0x3a8cff, emit=1.5, schmutz=0), 0) for s in (-1, 1)]))
-def ambulanz(k): lkw(k, 10, 0xe6e7e4, None, last=lambda a, b: (k.box(a, -1.7, b - a, 3.4, .8, 3.3, lack(k, 0xe6e7e4), .15), k.box(a + 1.6, -.35, 3, .7, 3.28, 3.36, lack(k, 0xc02418), 0), k.box(a + 2.75, -1.5, .7, 3, 3.28, 3.37, lack(k, 0xc02418), 0), k.box(b - .5, -1.3, .4, 2.6, 3.28, 3.5, stoff(k, 0x3a8cff, emit=1.5, schmutz=0), 0)))
+def ambulanz(k): lkw(k, 10, 0xe6e7e4, None, last=lambda a, b: (k.box(a, -1.7, b - a, 3.4, .8, 3.3, lack(k, 0xe6e7e4), .15), [k.box(a + .3, s * 1.15 - .28, b - a - 1, .56, 3.28, 3.36, stoff(k, 0xe8651a, schmutz=.1), 0) for s in (-1, 1)], k.box(a + 1.2, -.5, 1.6, 1, 3.28, 3.6, lack(k, 0xbfc4c6), .1), k.box(b - .5, -1.3, .4, 2.6, 3.28, 3.5, stoff(k, 0x3a8cff, emit=1.5, schmutz=0), 0)))
 def tankwagen(k, l, c, h): lkw(k, l, h, None, last=lambda a, b: (leib(k, [(a, 1.1, 2.1, .9), (a + .3, 1.6, 2.1, 1.3), (b - .3, 1.6, 2.1, 1.3), (b, 1.1, 2.1, .9)], stoff(k, c, rough=.3, metal=.4, schmutz=.2), 22), [zyl(k, a + (b - a) * q, 0, .45, 3.3, 3.6, dunkel(k), 14) for q in (.25, .5, .75)], k.box(a + .6, -.75, b - a - 1.2, .2, 3.36, 3.45, stoff(k, 0x8a9096), 0), k.box(a + (b - a) * .5 - .35, -1.62, .7, 3.24, 1.6, 2.1, eigen(k), 0)))
 def panzer(k, c=GRUEN, turm=False): # 16 long as the painter's; the turret by itself: turmpz
     m = matt(k, c); d = matt(k, tone(c, -.25))
@@ -92,6 +92,8 @@ def rad(k, r):                     # a big wheel seen from above? no: a carousel
     n = 12
     for i in range(n): a0, a1 = TAU * i / n, TAU * (i + 1) / n; k.mesh('z', [(math.cos(a0) * r, math.sin(a0) * r, 5), (math.cos((a0 + a1) / 2) * r * 1.04, math.sin((a0 + a1) / 2) * r * 1.04, 4.7), (math.cos(a1) * r, math.sin(a1) * r, 5), (0, 0, 5 + r * .55)], [(0, 1, 3), (1, 2, 3)], eigen(k) if i % 2 else stoff(k, 0xe2e2dc, rough=.7, schmutz=.1))
     zyl(k, 0, 0, 1.2, 4 + r * .55, 6 + r * .55, stoff(k, 0xd8b23c, metal=.5), 16)
+    for i in range(n): a = TAU * i / n; k.rohr([(math.cos(a) * r * 1.01, math.sin(a) * r * 1.01, 5.1), (0, 0, 5.1 + r * .55)], .16, stoff(k, 0xd8b23c, metal=.4)); zyl(k, math.cos(a) * r, math.sin(a) * r, .5, 4.6, 5.7, stoff(k, 0xffd98a, emit=.6, schmutz=0), 8)
+    k.dreh(0, 0, [(r * .45, 5 + r * .55 * .55), (r * .45, 5.35 + r * .55 * .55), (r * .41, 5.35 + r * .59 * .55), (r * .41, 5 + r * .59 * .55)], stoff(k, 0xd8b23c, metal=.4), 48, False)
 
 EINHEITEN = {}
 def dazu(name, fn, l, **o): EINHEITEN[name] = dict(fn=fn, l=l, **o)
@@ -111,6 +113,26 @@ dazu('tankh', lambda k: mass(k, 13 / 16, lambda: panzer(k)), 18); dazu('tankt', 
 dazu('launch2', lambda k: werfer(k, 2, 19), 26); dazu('launch3', lambda k: werfer(k, 3, 20), 26); dazu('launch4', lambda k: werfer(k, 4, 25, 0x666d47), 32); dazu('flatr', lambda k: flachradar(k, 20), 26); dazu('dish', lambda k: schuessel(k, 19, 17), 48); dazu('dishS', lambda k: schuessel(k, 8, 9), 22); dazu('how', haubitze, 30); dazu('sky', himmel, 34); dazu('jib', ausleger, 76, hoch=.5)
 dazu('box', lambda k: kasten(k, 0, 0, 8, 3.6, 0, 4, stoff(k, 0x8c3324, rough=.6, rillen=.8, schmutz=.3)), 12, n=16); dazu('balloon', ballon, 22, n=1, flug=True)
 for i in range(11): dazu(f'tel/{i / 10:g}', (lambda u: lambda k: tel(k, u))(i / 10), 34, n=1)
+
+# the silo of an ICBM while it is open (src/06z_steam_einheiten.js `silo`): the shaft with the rocket in it or burnt out, and
+# its lid, which slides over the closed one of the building's picture (teile/militaer.py `silo`, r = 13.5)
+def stahl(k, c=0x7c858c): return stoff(k, c, rough=.45, metal=.5)
+def siloloch(k, leer=False):
+    r = 13.5; ru = 0x3b3835 if leer else 0x8b8980; k.dreh(0, 0, [(r * .62, 0), (r * .62, .7), (r * .56, 1.6), (r * .5, 1.6), (r * .47, .1), (.01, .1)], stoff(k, ru, rough=.95, var=.3, schmutz=.6), 64)
+    zyl(k, 0, 0, r * .475, .05, .16, stoff(k, 0x050608, rough=1, var=0, schmutz=0), 48)
+    for i in range(8): a = i * TAU / 8 + .39; k.rohr([(r * .52 * math.cos(a), r * .52 * math.sin(a), 1.65), (r * .4 * math.cos(a), r * .4 * math.sin(a), .5)], .22, stahl(k, 0x4a3d33 if leer else 0x6f7a82))
+    k.dreh(0, 0, [(r * .455, .2), (r * .455, .75), (r * .42, .75), (r * .42, .2)], stahl(k, 0x2b2622 if leer else 0x5b646b), 48, False)
+    if leer:
+        k.prisma([((.7 + .035 * math.sin(i * 2.9) + .03 * math.sin(i * 5.3 + 1)) * r * math.cos(i * TAU / 60), (.7 + .035 * math.sin(i * 2.9) + .03 * math.sin(i * 5.3 + 1)) * r * math.sin(i * TAU / 60)) for i in range(60)], 0, .06, stoff(k, 0x2b2826, rough=1, var=.4, schmutz=.8), 0)
+        return
+    w = stoff(k, 0xe4e4de, rough=.45); k.dreh(0, 0, [(4, .2), (4, .7), (3.2, 1.2), (3.1, 1.35)], w, 40); k.dreh(0, 0, [(3.1, 1.35), (2.9, 1.5), (1.9, 2.3), (1.7, 2.45)], stoff(k, 0xa8241a, rough=.45), 40); k.dreh(0, 0, [(1.7, 2.45), (.8, 3), (.02, 3.3)], dunkel(k, 0x2a2d31), 32); [k.bei(0, 0, a, lambda: k.box(4, -.35, 1.6, .7, .3, .8, stahl(k), .05)) for a in (.4, 1.97, 3.54, 5.11)]
+def silodeckel(k):
+    r = 13.5; R_ = r * .5; n = 12; e = stoff(k, 0x59636b, rough=.5, metal=.45, var=.18); e2 = stoff(k, 0x6f7a82, rough=.45, metal=.5, var=.15); P = [(R_ * math.cos(i * TAU / n + .2618), R_ * math.sin(i * TAU / n + .2618)) for i in range(n)]
+    [k.box(-R_ * .7, s * r * .33 - .5, R_ * 1.4, 1, .8, 1.4, dunkel(k), .05) for s in (-1, 1)]; k.prisma(P, 1.3, 3.1, e, .35); k.prisma([(u * .8, v * .8) for u, v in P], 3, 3.4, e2, .12)
+    for i in range(6): k.bei(0, 0, i * TAU / 6, lambda: k.box(R_ * .28, -.22, R_ * .46, .44, 3.3, 3.65, e, .05))
+    for i in range(n): a = i * TAU / n + .1309; zyl(k, R_ * .88 * math.cos(a), R_ * .88 * math.sin(a), .24, 3, 3.35, stahl(k), 8)
+    k.dreh(0, 0, [(R_ * .27, 3.3), (R_ * .27, 3.7), (R_ * .22, 3.8)], stahl(k), 24); k.box(-1.1, -1.1, 2.2, 2.2, 3.7, 4.05, stoff(k, OWN + 128), .1)
+dazu('siloloch', siloloch, 20, n=1); dazu('siloleer', lambda k: siloloch(k, True), 26, n=1); dazu('silodeckel', silodeckel, 18, n=1); dazu('wheel', lambda k: rad(k, 16), 38)
 
 # ---------------------------------------------------------------- the same as parts of places
 @teil('car')

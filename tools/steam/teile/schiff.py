@@ -88,7 +88,7 @@ def bruecke(k, x0, x1, w, z0, z1, c=1.6, m=None, dach=None, schirm=True, nock=0)
     if nock:
         for s in (-1, 1): kasten(k, x1 - c - 1, s * (w + nock / 2 - .3), 1.7, nock, z1 - h * .42, z1 - h * .3, m); kasten(k, x1 - c - .25, s * (w + nock / 2 - .3), .16, nock, z1 - h * .42, z1 - h * .05, m)
 def mast(k, x, z0, z1, w=3, gitter=True):  # a raked tripod with its yards, a small radar and the light at the top
-    m = stahl(k, 0x7d868d); t = (x - .8, 0, z1)
+    m = stahl(k, 0x7d868d); t = (x - .8, 0, z1); punkt(k, 'radar', x - .8, 0, z1)
     for a, b in ((1.4, 0), (-1.6, -1.3), (-1.6, 1.3)): stab(k, (x + a, b, z0), t, .26, m)
     for f, q in ((.62, 1), (.82, .72)):
         z = z0 + (z1 - z0) * f; xx = x - .6 * f; stab(k, (xx, -w * q, z), (xx, w * q, z), .17, m)
@@ -162,11 +162,11 @@ def war0(k):                       # Arleigh Burke
     a = [(3.4, -4.7), (12.6, -4.7), (16.8, -1.9), (16.8, 1.9), (12.6, 4.7), (3.4, 4.7), (2.4, 3.6), (2.4, -3.6)]; b = [(4.4, -3.6), (11.6, -3.6), (14.7, -1.4), (14.7, 1.4), (11.6, 3.6), (4.4, 3.6), (3.6, 2.8), (3.6, -2.8)]
     schraeg(k, a, b, H, 9.6, haus(k, HELL)); bruecke(k, 6.4, 14.6, 3.7, 9.6, 12.4, 1.7, nock=1.1)
     for s in (-1, 1): flachradar(k, 15.1, s * 3.25, s * .76, 6.6); flachradar(k, 3.1, s * 4.05, PI - s * .8, 6.4); dom(k, 5.5, s * 2.5, .8, 12.4); inseln(k, 5, s * 4.25, 9.4, 3); klima(k, 8.4, s * 1.8, 12.5)
-    stufe(k, 7, 10.6, 1.8, 12.4, 13.8, haus(k), .5); mast(k, 6.6, 12.5, 19.5, 3.6); dom(k, 11.6, 0, .75, 12.4); dom(k, 9.4, 0, .6, 13.7)
+    stufe(k, 7, 10.6, 1.8, 12.4, 13.8, haus(k), .5); mast(k, 6.6, 12.5, 19.5, 3.6); dom(k, 9.4, 0, .6, 13.7)
     stufe(k, -13.4, 3, 3.3, H, 6.2, haus(k), .5); schlot(k, 0, 2.7, 6.2, 10.6); schlot(k, -9.6, 2.7, 6.2, 10.2)
     for s in (-1, 1): rhib(k, -4.6, s * 3.9, H + .3, 3.8); inseln(k, -11.8, s * 4.1, H, 4); inseln(k, 1.2, s * 4.6, H, 1); dom(k, -5.4, s * 1.5, .75, 6.2); torpedos(k, -13.2, s * 4.25, H, s * .06, 3, 2.6)
     klima(k, -4, 0, 6.2, 2, 1.4); klima(k, -13, 0, 6.2)
-    block(k, -23.6, -14, 4.8, H, 7.2, haus(k, HELL), .7); zellen(k, -17.6, 0, 5, 4, 7.2, 1.2); [kasten(k, -23.7, s * 2.2, .3, 3.2, H, 6.6, stoff(k, 0x59636b, rillen=.0)) for s in (-1, 1)]; dom(k, -21.8, 0, .85, 7.2); [klima(k, -22, s * 3.2, 7.2) for s in (-1, 1)]
+    block(k, -23.6, -14, 4.8, H, 7.2, haus(k, HELL), .7); zellen(k, -17.6, 0, 5, 4, 7.2, 1.2); [kasten(k, -23.7, s * 2.2, .3, 3.2, H, 6.6, stoff(k, 0x59636b, rillen=.0)) for s in (-1, 1)]; [klima(k, -22, s * 3.2, 7.2) for s in (-1, 1)]
     kram(k, -13, -4.8, -2.8, 2.8, 6.2, 9, 3); kram(k, -4.6, 2.6, -2.8, 2.8, 6.2, 6, 5); kram(k, 3.8, 6, -3.4, 3.4, 9.6, 6, 7); kram(k, -23, -21, -4.2, 4.2, 7.2, 6, 2); [stab(k, (-14, s * 2, 6.3), (3, s * 2.9, 6.5), .12, stahl(k)) for s in (-1, 1)]
     landeplatz(k, -30.6, 12.6, 4.5, H); bugheck(k, 79, 5.9, F_BURKE, .1, .04)
 def war0m1(k):                     # Fletcher
@@ -187,7 +187,7 @@ def war0m2(k):                     # Forrest Sherman
     zellen(k, -25, 0, 3, 3, H, 1.15); klima(k, -20.4, 0, 5.8); kram(k, -21, 7, -2.8, 2.8, 5.8, 24, 6); bugheck(k, 79, 5.2, F_OLD, .12, .05)
 def war0m3(k):                     # Spruance
     H = 3.4; rumpf(k, 79, 5.6, F_BURKE, H, deck(k, 0x47525c)); anker(k, 79, H); wellenbrecher(k, 24.4, 3.5, H); zellen(k, 20.4, 0, 5, 4, H, 1.15); stufe(k, -23.2, 15.8, 4.6, H, 7.4, haus(k), 1); block(k, 7.2, 15, 3.9, 7.4, 9.4, haus(k, HELL), 1.4); bruecke(k, 8.6, 14.8, 3.4, 9.4, 12, 1.5, nock=1)
-    schlot(k, 1.6, 1.8, 7.4, 11.4, 2.9, -2.2); schlot(k, -12.4, 1.8, 7.4, 11.4, 2.9, 2.2); mast(k, 6.4, 9.4, 19, 3.8); mast(k, -7, 7.4, 16.5, 3); dom(k, -3.4, 1.8, 1, 7.4); dom(k, -18, -2, 1, 7.4); dom(k, 10.6, 0, .9, 12); klima(k, -2, -2.4, 7.4); klima(k, -16.6, 1.6, 7.4, 2, 1.3); klima(k, 3.4, 2.4, 7.4, 2, 1.3); klima(k, -8.6, -2.8, 7.4)
+    schlot(k, 1.6, 1.8, 7.4, 11.4, 2.9, -2.2); schlot(k, -12.4, 1.8, 7.4, 11.4, 2.9, 2.2); mast(k, 6.4, 9.4, 19, 3.8); mast(k, -7, 7.4, 16.5, 3); dom(k, -3.4, 1.8, 1, 7.4); dom(k, 10.6, 0, .9, 12); klima(k, -2, -2.4, 7.4); klima(k, -16.6, 1.6, 7.4, 2, 1.3); klima(k, 3.4, 2.4, 7.4, 2, 1.3); klima(k, -8.6, -2.8, 7.4)
     for s in (-1, 1): rhib(k, 3, s * 3.7, 7.5, 3.6); inseln(k, -11, s * 4, 7.4, 4); inseln(k, -4, s * 4.1, 7.4, 3); kasten(k, -23.3, s * 2.1, .3, 3, H, 6.8, stoff(k, 0x59636b))
     kram(k, -18, 6, -3.6, 3.6, 7.4, 30, 8); zellen(k, -20.6, 0, 3, 3, 7.4, 1.1); landeplatz(k, -30.2, 12.6, 4.5, H); bugheck(k, 79, 5.6, F_BURKE, .1, .04)
 def war0m5(k):                     # Zumwalt
@@ -360,7 +360,7 @@ def traeger(k, m):                 # m: 0 Midway, 1 Nimitz, 2 Ford
         block(k, -l / 2, l / 2, 2.5, Z, Z + 5, haus(k, HELL), .8, .8, .2); bruecke(k, -l / 2 + 2, l / 2 - .3, 2.2, Z + 5, Z + 8.4, .8, nock=.8); bruecke(k, -l / 2 + 3, l / 2 - 1.8, 1.6, Z + 8.4, Z + 11, .7); g = glas(k); kasten(k, 0, 2.3, l * .7, .25, Z + 6.6, Z + 7.6, g)
         zyl(k, -.6, 0, .75, Z + 11, Z + 17, stahl(k, 0x7d868d), 12); [stab(k, (-.6 - q, -3 + q, Z + 13 + q * 2), (-.6 - q, 3 - q, Z + 13 + q * 2), .17, stahl(k)) for q in (0, .7, 1.4)]; [zyl(k, -.6 - q, s * (3 - q), .26, Z + 13 + q * 2, Z + 14 + q * 2, W, 8) for q in (0, .7, 1.4) for s in (-1, 1)]; dom(k, l / 2 - 3.2, 0, .95, Z + 11); dom(k, -l / 2 + 1.1, 1, .8, Z + 5); dom(k, -l / 2 + 1.1, -1, .6, Z + 5)
         if m == 0: grossschlot(k, -4.4, 1.35, Z + 5, Z + 12, l=1.7)
-        k.bei(-l / 2 + 3.4, 0, .6, lambda: kasten(k, 0, 0, .5, 3.4, Z + 11.4, Z + 13, stahl(k, 0xb9c1c7))); marke(k, [(1.4, -1.5), (3, -1.5), (3, 1.5), (1.4, 1.5)], eigen(k)); kram(k, -l / 2 + .6, l / 2 - .8, -2.2, 2.2, Z + 5, 10, 3)
+        punkt(k, 'radar', -l / 2 + 4.2, 0, Z + 13); zyl(k, -l / 2 + 4.2, 0, .4, Z + 10, Z + 12.6, stahl(k), 10); marke(k, [(1.4, -1.5), (3, -1.5), (3, 1.5), (1.4, 1.5)], eigen(k)); kram(k, -l / 2 + .6, l / 2 - .8, -2.2, 2.2, Z + 5, 10, 3)
         if m == 2: [flachradar(k, *q, Z + 5) for q in ((l / 2 - .4, 1.6, .5), (-l / 2 + .4, -1.6, PI + .5))]
     k.bei(x, 10.8, 0, insel)
     if m: k.bei(x - l / 2 - 4.8, 10.4, .1, lambda: (kasten(k, 0, 0, 4.4, 1.7, Z + .3, Z + 1.6, gelb), k.rohr([(-1, 0, Z + 1.8), (4.6, 0, Z + 4)], .24, gelb), [kasten(k, a, b, .8, .5, Z, Z + .6, dk) for a in (-1.4, 1.4) for b in (-.9, .9)]))
@@ -492,3 +492,6 @@ dazu('sub', lambda k: mass(k, .5, lambda: war2(k)), 50)
 for n, P in (('war0', [(-37, -2.6), (-37, 2.6)]), ('war1', [(-54, -4.4), (-54, -1.6), (-54, 1.6), (-54, 4.4)]), ('war2', [(-40, 0)]), ('war3', [(-68, -5), (-68, -2), (-68, 2), (-68, 5)]), ('war4', [(-41, -3), (-41, 3)]), ('war5', [(-38.5, -3), (-38.5, 3)]), ('trade', None), ('tank', None), ('boat', [(-22, -4), (-22, 4)]), ('tug', [(-7.6, 0)])):
     for m in EINHEITEN:
         if m.startswith(n): EINHEITEN[m]['schraube'] = [list(q) for q in P] if P else [[round(-EINHEITEN[m]['l'] / 2 + 1.5, 1), 0]]
+
+# where the turning close-in guns stand (in the game, src/06p_rework.js) and what an air defence destroyer has mounted aft
+for n, C, A in (('war0', [(-21.8, 0), (11.6, 0)], (-30.6, 0)), ('war0m1', [], (-32, 0)), ('war0m2', [], (-31, 0)), ('war0m3', [(-18, -2)], (-30.2, 0)), ('war0m5', [], (-28, 0)), ('war1', [(-27, -5), (-27, 5)], None), ('war1m5', [(-23.8, 0)], None), ('war4', [(-17, 0), (14.2, 0)], None)): EINHEITEN[n]['punkte'] = {'ciws': [list(q) for q in C], **({'aus': [list(A)]} if A else {})}
