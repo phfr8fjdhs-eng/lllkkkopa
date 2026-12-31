@@ -13,7 +13,7 @@ Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw
 | Paket 5: Fenster (Szene 368) | **fertig.** `src/07l_hangar.js` |
 | Paket 6: Geld und Öl | fertig (31.12.2026): weniger und grössere Ölgebiete, mehr Verbrauch, Weltmarkt mit Ereignissen, Stellvertreterkriege, Neubau teurer als Ausbau, letzte Stufen (`src/04p_wege.js`, `src/04q_oel.js`, `test/oel.js`). Geprüft in ganzen Partien, siehe unten |
 | Paket 7: Stützpunkte | fertig (31.12.2026): Fläche zeichnen, Pacht bieten, dort bauen, aufgeben (`src/04r_pacht.js`, `src/07m_pacht.js`, `test/pacht.js`). Nationen fragen selbst noch nicht nach Stützpunkten |
-| Runde nach dem Spielen, 31.12., 18:57 (Szene 371) | gebaut auf Branch `claude/project-thread-n8qc5s`, noch nicht auf main. Schiffe, Massstab der Flugzeuge, Platz, Ausbau im Stützpunkt, Schläge planen, Rechtsklick-Karte. Einzelheiten in `aenderungen.md` |
+| Runde nach dem Spielen, 31.12., 18:57 (Szene 371) | gebaut auf Branch `claude/project-thread-n8qc5s`, noch nicht auf main. Schiffe, Massstab der Flugzeuge, Platz, Ausbau im Stützpunkt, Schläge planen, Rechtsklick-Karte. Einzelheiten in `aenderungen.md`. Ganze Partie (`land.js 100 5`): Sieger nach 79 Minuten, in Minute 80 haben 30 von 55 Reichen eine Art ganz ausgebaut, keines zwei. Stahl wird weiterhin billig (0,68) |
 
 ### Schluss (31.12.2026)
 Auf Lennos Wort auf `main`. `schnell.js` (43 Teile), `neu.js`, `worker.js`, `echt.js`, `pixgleich.js` sind gut.
