@@ -106,7 +106,7 @@
       const left = L.limit ? ' · noch ' + G.levelClock(L.limit - Q.secs) : '';
       const html = '<small>Level ' + L.n + ' · ' + ui().esc(L.name) + left + '</small><b>' + ui().esc(L.quest.text) + '</b>' +
         '<div class="bar"><i style="width:' + (G.within(r.prog || 0, 0, 1) * 100).toFixed(1) + '%"></i></div><span>' + ui().esc(r.line || '') + '</span>';
-      if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+      G.ui.put(bar, html);
     }
     tips(g);
   }

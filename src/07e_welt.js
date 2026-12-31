@@ -99,7 +99,7 @@
     if (g.chips()) { const n = Math.floor((st.elek || 0) / G.WELT.chip); s += '<button type="button" data-we="chips" class="' + (n < 2 ? 'low' : '') + '" title="Chips: Vorrat, Handel, Herstellung"><span class="gi">' + icon('elek', 16) + '</span><b>' + n + '</b><small>Chips</small></button>'; }
     s += '<button type="button" data-we="armee" title="' + (G.WELT.tanks ? 'Panzer und Flugzeuge' : 'Flugzeuge') + '">' + G.ui.svg('sword', 17) + (G.WELT.tanks ? '<b>' + Math.round(h.tank || 0) + '</b><small>Panzer</small>' : '') + '<b>' + planes(h) + '</b><small>Jets</small></button>';
     s += '<button type="button" data-we="handel" class="' + (ask ? 'ask' : '') + '" title="Handel: Verträge und Anfragen' + (wait ? ', ' + wait + ' wartet auf Antwort' : '') + '">' + G.ui.svg('port', 17) + '<b>' + (ask ? '!' : g.deals.filter(function (d) { return d.a === h.id || d.b === h.id; }).length + (wait ? '…' : '')) + '</b><small>Verträge</small></button>';
-    if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
+    G.ui.put(el, s);
   }
 
   // ---------- the pages ----------
@@ -330,7 +330,7 @@
       s += '<p class="notes">Deck, ' + onIt(g, u) + ' von ' + g.airSlots(u) + ' Plätzen: ' + (on.join(', ') || 'noch leer') + (u.airOut ? ', ' + u.airOut + ' unterwegs' : '') + '</p>';
     }
     const a = g.refitAsk(h, u); s += '<div class="shB">' + (cls === 3 ? '<button type="button" data-act="deck">' + G.ui.svg('airfield', 16) + 'Flugzeuge</button><button type="button" data-act="load"' + (onIt(g, u) >= g.airSlots(u) || !loadFrom(g, h, u) ? ' disabled' : '') + '>' + G.ui.svg('jet', 16) + 'Jet herholen</button>' : '') + (a && u.toFit === undefined ? '<button type="button" data-act="mk:' + (near ? '1' : '') + '"' + (!rich && h.gold < a.cost ? ' disabled' : '') + '>' + G.refitName(a) + ' <small>' + fmt(a.cost) + (near ? '' : ', fährt dafür heim') + '</small></button>' : '') + '<button type="button" data-act="home">' + G.ui.svg('port', 16) + 'In den Hafen</button></div>';
-    if (el.dataset.html !== s && !(down && !el.hidden)) { el.innerHTML = s; el.dataset.html = s; }
+    G.ui.put(el, s);
     el.hidden = false; if (!shipOn) { shipOn = 1; document.body.classList.add('shipOn'); }
   }
   // the card of a factory: what it makes, and how
@@ -359,32 +359,11 @@
       return '<button type="button" data-act="we:page:' + p[0] + '" aria-pressed="' + (page === p[0]) + '">' + (p[0] === 'chips' ? '<span class="gi">' + icon('elek', 13) + '</span>' : G.ui.svg(p[2], 16)) + p[1] + '</button>'; }).join('') + '</div>' + VIEW[page](g, g.human) + '</div>';
   }
   let shown = '';
-  // the new page into the old one, only what is different (27.12.2026, Lenno: the page lagged): the page may be
-  // looked at anew twice a second and nothing flickers, jumps or loses the mouse
-  function morph(a, b) {
-    let x = a.firstChild, y = b.firstChild;
-    while (y) {
-      const ny = y.nextSibling;
-      if (!x) a.appendChild(y);
-      else {
-        const nx = x.nextSibling;
-        if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) a.replaceChild(y, x);
-        else if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; }
-        else {
-          for (const t of Array.from(x.attributes)) if (!y.hasAttribute(t.name)) x.removeAttribute(t.name);
-          for (const t of Array.from(y.attributes)) if (x.getAttribute(t.name) !== t.value) x.setAttribute(t.name, t.value);
-          if (x.nodeName === 'CANVAS' || x.innerHTML !== y.innerHTML) morph(x, y);
-        }
-        x = nx;
-      }
-      y = ny;
-    }
-    while (x) { const n = x.nextSibling; a.removeChild(x); x = n; }
-  }
+  const morph = function (a, b) { G.ui.morph(a, b); };
   function open(p) { const g = G.ui.game; if (!g || !g.eco || !g.human.alive) return; css(); if (p) page = p; moving = null; shown = html(g); G.ui.openModal(shown, 'welt'); }
   function refresh(now) {
     const g = G.ui.game; if (G.ui.modalKind !== 'welt' || !g) return;
-    const s = html(g); if (s === shown || (!now && down)) return;
+    const s = html(g); if (s === shown) return;
     shown = s; const t = document.createElement('div'); t.innerHTML = s; morph($('modalCard'), t);
   }
   let down = false;   // a finger or button is down: no redraw under it

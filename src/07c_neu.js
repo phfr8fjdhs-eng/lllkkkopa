@@ -62,7 +62,7 @@
       '<button type="button" data-nw="nwGo:' + L.n + '">Nochmals</button>' +
       '<button type="button" data-nw="nwList">Liste</button>' +
       '<button type="button" data-nw="nwGo:' + (next ? next.n : 0) + '"' + (next ? '' : ' disabled') + '>Neuere' + u.svg('chev', 14) + '</button></div>';
-    if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+    G.ui.put(bar, html);
   }
   // The whole little map in the part of the screen the panels leave free: to the right of the
   // bottom column on a wide screen, above it on a phone. Once, when the scene appears.
