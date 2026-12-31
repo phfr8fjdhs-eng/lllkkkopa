@@ -8,7 +8,7 @@ case "$1" in
   einpacken) mkdir -p $Z
     rm -f $Z/gebaeude*.tar
     # towns are the largest part: one file per level
-    for k in $(cd $P && ls *.webp | sed -E 's/^(city-[0-9]+|[a-zA-Z]+).*/\1/' | sort -u); do
+    for k in $(cd $P && ls *.webp | sed -E 's/^(city-[0-9]+|[a-zA-Z0-9]+).*/\1/' | sort -u); do
       tar $O -cf $Z/gebaeude-$k.tar -C $P $(cd $P && ls $k-*.webp); done
     tar $O -cf $Z/liste.tar -C $P stand.json paket.js
     tar $O -cf $Z/einheiten.tar -C $P einheiten; tar $O -cf $Z/bahn.tar -C $P bahn; tar $O -cf $Z/boden.tar -C $P boden.js; ls -la $Z;;
