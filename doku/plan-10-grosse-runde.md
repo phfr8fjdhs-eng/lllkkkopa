@@ -1,6 +1,6 @@
 # Plan 10: grosse Runde vom 31.12.2026 (nur «Rework»)
 
-Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw`, main (bis Szene 361) ist hineingeholt. Auf main erst auf sein Wort. Nächste freie Szene: **371**. Tokens sparen: ganze Partien und Videos erst am Schluss.
+Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw`, main (bis Szene 361) ist hineingeholt. Auf main seit 31.12.2026. Nächste freie Szene: **371**. Tokens sparen: ganze Partien und Videos erst am Schluss.
 
 ## Stand
 | Paket | Stand |
@@ -11,11 +11,24 @@ Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw
 | Paket 3: Luftabwehr und Bomben (Szenen 365, 366) | **fertig.** `src/04m_luft.js` neu geschrieben, `src/04n_bomben.js` neu |
 | Paket 4: Jets, Schiffe, U-Boote (Szene 367) | **fertig.** `src/04o_flotte.js`, Test `test/flotte.js` |
 | Paket 5: Fenster (Szene 368) | **fertig.** `src/07l_hangar.js` |
-| Paket 6: Geld und Öl | fertig (31.12.2026): weniger und grössere Ölgebiete, mehr Verbrauch, Weltmarkt mit Ereignissen, Stellvertreterkriege, Neubau teurer als Ausbau, letzte Stufen (`src/04p_wege.js`, `src/04q_oel.js`, `test/oel.js`). Die Zahlen sind noch nicht in ganzen Partien geprüft, das kommt am Schluss |
+| Paket 6: Geld und Öl | fertig (31.12.2026): weniger und grössere Ölgebiete, mehr Verbrauch, Weltmarkt mit Ereignissen, Stellvertreterkriege, Neubau teurer als Ausbau, letzte Stufen (`src/04p_wege.js`, `src/04q_oel.js`, `test/oel.js`). Geprüft in ganzen Partien, siehe unten |
 | Paket 7: Stützpunkte | fertig (31.12.2026): Fläche zeichnen, Pacht bieten, dort bauen, aufgeben (`src/04r_pacht.js`, `src/07m_pacht.js`, `test/pacht.js`). Nationen fragen selbst noch nicht nach Stützpunkten |
-| Pakete 6 und 7 | nichts gebaut, nur entworfen |
 
-Nach dem Mergen noch nie gelaufen: `schnell.js`, `fuzz.js`, `schalter.js`, `worker.js`, `pixgleich.js`, ganze Partien. Schon vorher offen: `staerker.js` «Haubitzen helfen gegen Gräben» fällt durch. In `CLAUDE.md` fehlt `casOver` (A-10), in `aenderungen.md` und `welt.md` fehlen die Einträge zu Warthogs und Öl-Unterhalt (Text von main übernommen).
+### Schluss (31.12.2026)
+Auf Lennos Wort auf `main`. `schnell.js` (43 Teile), `neu.js`, `worker.js`, `echt.js`, `pixgleich.js` sind gut.
+
+Ganze Partien mit dem letzten Stand (`test/land.js 100`):
+- Startwert 5: Sieger nach 82 Minuten. In Minute 80 hatten 35 von 55 Reichen eine Art ganz ausgebaut, keines zwei.
+- Startwert 11: in Minute 80 noch kein Sieger (grösstes Reich 10,5 % des Landes), 32 von 56 mit einer Art, eines mit zwei.
+
+Nach den ersten Partien geändert: mehr Bedarf an Stahl, ein Sieger macht Platz für den Ölvertrag des Helfers (`dealRoom`), Nationen gehen einen Weg (`ownKind`).
+
+Offen:
+- Stahl wird ab etwa Minute 60 wieder billig (Preis 0,65).
+- Öl zum halben Preis kommt selten zustande: 0 bis 2 Verträge gleichzeitig, meist hat der Sieger kein Öl.
+- Nationen fragen nicht selbst nach Stützpunkten.
+- Fallen auch auf dem alten `main` durch: `staerker.js` («Haubitzen helfen gegen Gräben»), `forschung_wisch.js`, `pixfehler.js`, `flackern.js` (schwankt).
+- Nicht gelaufen: `durchspielen.js`, Handy-Tests, `minute30.js`, `startladen.js`, `front.js`, `ausbreitung.js`, `res.js`, `markt.js`, `inseln.js`. Nicht auf einem echten Handy geprüft.
 
 ## Lennos Worte
 13:44:
