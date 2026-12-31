@@ -232,6 +232,23 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 368, date: '31.12.2026', title: 'Rework: Hafen, Hangar und Krieg neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Klick auf den Flugplatz: Oben siehst du, welches Flugzeug gerade wo ist und was es bombardiert, darunter, was bereitsteht. «Ziel wählen», und auf der Karte sind alle Ziele in Reichweite markiert. Kaufen kannst du dort oder im Hangar (oben in der Leiste). Im Fenster «Krieg» schickst du Flugzeuge an die Front. Im Hafen stehen die Schiffe, die da liegen, mit einem Knopf zum Umrüsten, und die neuen Schiffe zum Bauen.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 150, 30, 6], [UT.CITY, 110, 24, 10], [UT.PORT, 130, 43, 8], [UT.FACTORY, 180, 30, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 200, 168, 12], [UT.PORT, 170, 157, 8], [UT.FACTORY, 110, 164, 20], [UT.FACTORY, 150, 170, 20]] }],
+      allow: ALL, quest: none, cam: [150, 92, 5.2],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1', 'Ltarnb1', 'Lcas1', 'Lzerst2']) if (G.TECH_BY[k]) g.techDone(p, k); g.declareWar(p, Q.foe[0]);
+        for (const x of [126, 134]) { const u = Q.ship(p, x, 47, 0); u.mk = 1; } Q.ship(Q.foe[0], 160, 128, 0);
+      }]],
+      loop: [2, 20, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(function (u) { return G.isField(u); }), at = function (x, y) { return y * g.W + x; }; if (!F) return; const a = g.hangar(F);
+        for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const u of q.units) if (u.type === UT.FACTORY) { u.level = Math.max(u.level, 20); u.repLv = 0; } }
+        if (!(F.airOut > 0)) { a[UT.FIGHTER] = 4; a[UT.BOMBER] = 2; a[UT.STEALTH] = 1; F.amk = { [UT.FIGHTER]: 3, [UT.BOMBER]: 1, [UT.STEALTH]: 1 }; g.setPost(p, F, at(175, 80)); g.launchPlane(p, UT.BOMBER, F, at(110, 164), 0); g.launchPlane(p, UT.STEALTH, F, at(150, 170), 0); }
+      }]
+    },
+    {
       n: 367, date: '31.12.2026', title: 'Rework: Jets und Schiffe neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Ein Jet-Paar auf Patrouille ist eine Flugabwehr, die fliegt: Was in den Kreis seines Radars kommt, wird beschossen, gegen feindliche Jets gibt es einen Luftkampf. Schiffe und Küste greifen Jets von weit weg an und drehen um, und jedes Flugzeug kannst du umkehren lassen (anklicken). Mit «Katapult» passen auch B-2 und B-21 auf den Träger. Ein Zerstörer sieht jetzt viel weiter, als er schiesst, und fährt im Krieg von selbst los. Klick mit rechts auf ein Schiff: Da wählst du, worauf es geht, und rüstest es um. Ein U-Boot hört man nur nah, liegt es still, noch näher.',
       map: STRAIT,

@@ -5949,6 +5949,23 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 368, date: '31.12.2026', title: 'Rework: Hafen, Hangar und Krieg neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Klick auf den Flugplatz: Oben siehst du, welches Flugzeug gerade wo ist und was es bombardiert, darunter, was bereitsteht. «Ziel wählen», und auf der Karte sind alle Ziele in Reichweite markiert. Kaufen kannst du dort oder im Hangar (oben in der Leiste). Im Fenster «Krieg» schickst du Flugzeuge an die Front. Im Hafen stehen die Schiffe, die da liegen, mit einem Knopf zum Umrüsten, und die neuen Schiffe zum Bauen.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 150, 30, 6], [UT.CITY, 110, 24, 10], [UT.PORT, 130, 43, 8], [UT.FACTORY, 180, 30, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 200, 168, 12], [UT.PORT, 170, 157, 8], [UT.FACTORY, 110, 164, 20], [UT.FACTORY, 150, 170, 20]] }],
+      allow: ALL, quest: none, cam: [150, 92, 5.2],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1', 'Ltarnb1', 'Lcas1', 'Lzerst2']) if (G.TECH_BY[k]) g.techDone(p, k); g.declareWar(p, Q.foe[0]);
+        for (const x of [126, 134]) { const u = Q.ship(p, x, 47, 0); u.mk = 1; } Q.ship(Q.foe[0], 160, 128, 0);
+      }]],
+      loop: [2, 20, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(function (u) { return G.isField(u); }), at = function (x, y) { return y * g.W + x; }; if (!F) return; const a = g.hangar(F);
+        for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const u of q.units) if (u.type === UT.FACTORY) { u.level = Math.max(u.level, 20); u.repLv = 0; } }
+        if (!(F.airOut > 0)) { a[UT.FIGHTER] = 4; a[UT.BOMBER] = 2; a[UT.STEALTH] = 1; F.amk = { [UT.FIGHTER]: 3, [UT.BOMBER]: 1, [UT.STEALTH]: 1 }; g.setPost(p, F, at(175, 80)); g.launchPlane(p, UT.BOMBER, F, at(110, 164), 0); g.launchPlane(p, UT.STEALTH, F, at(150, 170), 0); }
+      }]
+    },
+    {
       n: 367, date: '31.12.2026', title: 'Rework: Jets und Schiffe neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Ein Jet-Paar auf Patrouille ist eine Flugabwehr, die fliegt: Was in den Kreis seines Radars kommt, wird beschossen, gegen feindliche Jets gibt es einen Luftkampf. Schiffe und Küste greifen Jets von weit weg an und drehen um, und jedes Flugzeug kannst du umkehren lassen (anklicken). Mit «Katapult» passen auch B-2 und B-21 auf den Träger. Ein Zerstörer sieht jetzt viel weiter, als er schiesst, und fährt im Krieg von selbst los. Klick mit rechts auf ein Schiff: Da wählst du, worauf es geht, und rüstest es um. Ein U-Boot hört man nur nah, liegt es still, noch näher.',
       map: STRAIT,
@@ -21674,6 +21691,14 @@ void main() {
   View.prototype.drawTasks = function (ctx, g, h, sel, pick, z, ox, oy) {
     // a jet is aimed: the circle its radar will cover there, what flies into it is shot at (src/04o_flotte.js)
     const gh = this.ghost; if (gh && gh.watch > 0) { ctx.beginPath(); ctx.arc((gh.tile % g.W + 0.5) * z + ox, (((gh.tile / g.W) | 0) + 0.5) * z + oy, gh.watch * z, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(150,215,255,0.8)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.1)'; ctx.fill(); }
+    // a plane is aimed: what it can be sent at in reach, with corners round it; the one under the pointer in gold (src/07l_hangar.js)
+    if (gh && gh.silo && G.Hangar && G.isPlane(gh.type) && gh.type !== UT.CAS && G.isField(gh.silo)) {
+      const gx = gh.tile % g.W, gy = (gh.tile / g.W) | 0, s = within(z * 2.4 * (g.S || 1), 15, 26), c = s * 0.5; let on = null; ctx.setLineDash([]); ctx.beginPath();
+      const box = function (x, y, a) { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x + i * a, y + j * (a - c)); ctx.lineTo(x + i * a, y + j * a); ctx.lineTo(x + i * (a - c), y + j * a); } };
+      for (const e of G.Hangar.marks(g, h, gh.silo, gh.type, this.siloMk || g.fieldMk(gh.silo, gh.type))) { const x = (e[0] + 0.5) * z + ox, y = (e[1] + 0.5) * z + oy; if (Math.abs(e[0] - gx) < 1.5 && Math.abs(e[1] - gy) < 1.5) { on = [x, y]; continue; } if (x > -s && y > -s && x < this.cw + s && y < this.ch + s) box(x, y, s); }
+      ctx.strokeStyle = 'rgba(20,10,10,0.6)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#ff9a80'; ctx.lineWidth = 2; ctx.stroke();
+      if (on) { ctx.beginPath(); box(on[0], on[1], s * 1.6); ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.stroke(); }
+    }
     if (!g.jagd) for (const u of g.nukes) if (u.active && u.job === 'cap' && u.owner === h && !u.leg && !(u.delay > 0)) {   // a jet on patrol: how far its radar sees
       const r = g.radarOf(h, u.type, u.mk) * z, x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(150,215,255,0.7)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.07)'; ctx.fill();
@@ -25738,7 +25763,7 @@ void main() {
           btns += '<div class="uprow"><small>Uni: ' + (r ? 'forscht an «' + esc(G.TECH_BY[r.id].name) + '»' : 'frei, wähle unter «Forschung»') + ' · ' + (Math.round(game.uniRate(near) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s</small></div>';
         } else { const un = game.uniNeed(h); btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= un.lv && (rich || h.gold >= un.cost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < un.lv ? ' (ab Stufe ' + un.lv + ')' : '') + '</span>' + coin(un.cost) + '</button></div>'; }
       }
-      if (game.lang && near.type === UT.PORT) btns += '<div class="uprow"><button class="upbtn" type="button" data-fleet="1"><span>Liste aller Schiffe und Flugzeuge</span></button></div>';
+      if (game.lang && !game.eco && near.type === UT.PORT) btns += '<div class="uprow"><button class="upbtn" type="button" data-fleet="1"><span>Liste aller Schiffe und Flugzeuge</span></button></div>';
       if (near.repWait) btns += G.Handel.fixRow(game, h, near);
       else if (near.repLv) btns += '<div class="uprow"><small>Beschädigt: wird von selbst repariert, noch etwa ' + Math.ceil(near.repT / 10) + ' s und ' + (rich ? 0 : fmt(near.repC)) + ' Gold. Danach wieder +' + near.repLv + (near.repLv === 1 ? ' Stufe' : ' Stufen') + '' + (near.type === UT.CITY ? '; bis dahin wachsen hier nur halb so viele Truppen.' : '.') + (!rich && h.gold < 1 ? ' Kein Gold: die Reparatur wartet.' : '') + '</small></div>';
       if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume: halb so viele Tote, halb so viele verlorene Stufen bei einem Treffer</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';
@@ -25747,7 +25772,7 @@ void main() {
         '<div class="sinfo"><b>' + (game.eco && near.type === UT.SILO && near.cls === 1 ? 'Flugplatz' : vt === GUN ? 'Flugabwehrkanone' : G.UNAME[near.type]) + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
         '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
         goldLine(near) +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + (game.eco && G.Welt ? G.Welt.card(game, h, near) + btns + levelTable(h, near) : levelTable(h, near) + btns) + '</div>';
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + (game.eco && G.Welt ? (near.type === UT.PORT || G.isField(near) ? btns + G.Welt.card(game, h, near) : G.Welt.card(game, h, near) + btns) + '' : levelTable(h, near) + btns) + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && fromField(b.t), nuke = b.t >= UT.ATOM && !plane;
@@ -28339,10 +28364,11 @@ void main() {
       setUi: setUi, get uiFit() { return uiFit.slice(); }, fitHud: fitHud,
       pickTool: function (t, from, mk) {
         closeModal(); if (!$('sheet').hidden) closeBuild(); setGhost(t); ghostMk = mk || 0; siloSel = from; view.siloSel = from; view.siloMk = ghostMk;
-        toast(t === UT.FIGHTER ? 'Tippe auf ein Schiff oder Gebäude: angreifen. Freie Stelle: dort kreisen' : 'Tippe auf das Ziel. Der Kreis zeigt die Reichweite');
+        toast(t < UT.ATOM ? 'Tippe aufs Meer: dort bezieht das Schiff Posten' : t === UT.CAS ? 'Tippe auf die Front: dort kreist sie' : t === UT.FIGHTER ? 'Tippe auf ein Schiff oder Gebäude: angreifen. Freie Stelle: dort kreisen' : 'Tippe auf das Ziel. Der Kreis zeigt die Reichweite');
       },
       nameShip: nameShip, groundName: groundName, clock: clock, plain: plain, fmtT: fmtT, openInfo: openInfo, strikeAt: strikeAt, passOf: passOf, goalName: goalName, get ratio() { return ratio; },
       infoAct: function (id, what) { infoId = id; onModalAct(what); },
+      shipTools: function () { return BUILD.filter(function (b) { return real(b.t).u === UT.WARSHIP && offered(b.t); }).map(function (b) { const r = real(b.t), h = game.human; return { t: b.t, icon: b.icon, name: plain(b.t), note: b.note, cost: costOf(h, b.t), why: (function (w) { return /Forschung/.test(w || '') ? w : ''; })(game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why) }; }); },
       pickField: pickField, spur: spurToggle, closeSheet: closeBuild, fleetDoing: fleetDoing,
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }

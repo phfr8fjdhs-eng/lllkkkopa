@@ -10,7 +10,8 @@ Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw
 | Paket 2: Bedienung (Szene 364) | **fertig.** `src/07k_menu.js`, `ownAt` und `foeAt` in `07_ui.js`, Leertaste in `06l_plan.js` |
 | Paket 3: Luftabwehr und Bomben (Szenen 365, 366) | **fertig.** `src/04m_luft.js` neu geschrieben, `src/04n_bomben.js` neu |
 | Paket 4: Jets, Schiffe, U-Boote (Szene 367) | **fertig.** `src/04o_flotte.js`, Test `test/flotte.js` |
-| Pakete 5 bis 7 | nichts gebaut, nur entworfen |
+| Paket 5: Fenster (Szene 368) | **fertig.** `src/07l_hangar.js` |
+| Pakete 6 und 7 | nichts gebaut, nur entworfen |
 
 Nach dem Mergen noch nie gelaufen: `schnell.js`, `fuzz.js`, `schalter.js`, `worker.js`, `pixgleich.js`, ganze Partien. Schon vorher offen: `staerker.js` «Haubitzen helfen gegen Gräben» fällt durch. In `CLAUDE.md` fehlt `casOver` (A-10), in `aenderungen.md` und `welt.md` fehlen die Einträge zu Warthogs und Öl-Unterhalt (Text von main übernommen).
 

@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  368: (g, s) => { const o = g.nukes.filter((u) => u.active && u.owner === g.human && !u.leg); if (o.some((u) => u.type === UT.BOMBER) && o.some((u) => u.job === 'cap')) s.a = 1; if (g.human.units.some((u) => u.type === UT.WARSHIP && g.refitAsk(g.human, u))) s.r = 1; return !!(s.a && s.r); },
   367: (g, s) => { for (const u of g.nukes) { if (u.job === 'cap' && u.used) s.f = 1; if (u.dogE) s.d = 1; if (u.type === UT.STEALTH && u.owner === g.human) s.c = 1; } for (const u of g.human.units) if (u.type === UT.WARSHIP && !u.cls && u.leg === 'prey') s.s = 1; return !!(s.f && s.d && s.c && s.s); },
   366: (g, s) => { const f = g.lv.foes[0], v = f.units.find((u) => u.type === UT.FACTORY && u.x === 196); if (v && v.level === 5) s.b = 1; for (const x of g.fx) { if (x.streu) s.t = 1; if (x.k === 'boom' && x.t === UT.ATOM) s.a = !f.units.some((u) => u.x === 205 || u.x === 214); } return !!(s.b && s.t && s.a); },
   365: (g, s) => { for (const n of g.nukes) if (n.tried) s.n = Math.max(s.n | 0, n.tried.length); for (const u of g.human.units) if (u.type === UT.SAM && u.cls !== 2 && g.isDry(u)) s.d = 1; for (const x of g.fx) { if (x.k === 'tracer' && x.sam === 2) s.h = 1; if (x.miss) s.m = 1; } return s.n === 3 && !!(s.d && s.h && s.m); },

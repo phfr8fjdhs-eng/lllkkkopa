@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Fenster: Hafen, Flugplatz, Hangar, Krieg (31.12.2026, nur «Rework», Szene 368)
+- Neue Datei `src/07l_hangar.js` (`G.Hangar`), aus `07e_welt.js` herausgelöst.
+- **Flugplatz und Hangar:** Plätze als Kästchen, zuoberst «In der Luft» (welches Modell, was es angreift oder bombardiert, wie lange noch, «Zeigen», «Umkehren»), darunter, was bereitsteht, mit einem Hauptknopf («Ziel wählen», «Bombardieren», «An die Front»). Kaufen als Kacheln mit Bild, Preis und vier Zahlen.
+- **Ziele:** während man zielt, sind alle Gebäude und Schiffe der Kriegsgegner in Reichweite markiert (`G.Hangar.marks`, höchstens zweimal pro Sekunde gesucht), das gewählte in Gold.
+- **Krieg:** zuerst die Kriege, dann «Flugzeuge an die Front» (wählt das Flugzeug und fliegt die Karte zur Front), dann Gräben und «Zu Hause». Gekauft wird hier nichts.
+- **Hafen:** Schiffe, die da liegen, mit Umrüsten, dazu alle Schiffe zum Bauen. Umrüsten geht auch mit Rechtsklick aufs Schiff (Paket 4).
+- Die Tabelle «Stufe für Stufe» fehlt mit «Rework» in der Karte eines Gebäudes, der Ausbau steht bei Hafen und Flugplatz ganz oben.
+
 ## Jets, Schiffe, U-Boote (31.12.2026, nur «Rework», Szene 367)
 - **Patrouille** (`src/04o_flotte.js`): ein Paar statt ein Jet, 1½ Minuten. Was in den Kreis des Radars kommt (`radarOf`, F-4 9 Felder bis F-47 36 auf der Szenenkarte), bekommt pro Jet einen Versuch (`catchOdds`, gezeigt = gewürfelt, zählt in `passOdds`). Gegen Jets fliegen sie hin und es gibt einen Luftkampf (`duel`, `merge`). Messung in `test/flotte.js`: F-15 gegen B-47 gezeigt 57, in echt 63 %, gegen F-117 31 und 43, gegen F-4 76 und 70 (je 40 Versuche). Abfangjäger, die von selbst starten, bleiben aus.
 - **Angriff der Jets:** Schiffe aus 90 bis 180 statt 60 bis 130 Feldern, 380 statt 270 Schaden. Gebäude von Anfang an aus 40 Feldern, mit «Fernangriff» bis 135.
