@@ -1,4 +1,4 @@
-// «Langes Spiel», plan an attack (24.12.2026): the plan view (key M) shows contour lines, arrows and strikes
+// «Langes Spiel», plan an attack (24.12.2026): the plan view (space held) shows contour lines, arrows and strikes
 // are planned and ripen, «Los» starts everything (the strikes first, the arrows when they land), gold and weapons
 // for an ally.   node test/planen.js [folder for pictures]   (first `python3 tools/build.py`)
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
@@ -33,10 +33,11 @@ const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (x === undef
   const before = await p.evaluate(() => G.PlanView.made);
   await p.waitForTimeout(700);
   if (OUT) await p.screenshot({ path: OUT + '/plan_aus.png' });
-  await p.keyboard.press('m');
+  await p.keyboard.down('Space');
   await p.waitForFunction((b) => G.PlanView.made > b, before, { timeout: 20000 });
   await p.waitForTimeout(1500);
-  ok(await p.evaluate(() => G.PlanView.show), 'Planansicht mit M', await p.evaluate(() => G.PlanView.made) + ' Stücke');
+  ok(await p.evaluate(() => G.PlanView.show), 'Planansicht mit gedrückter Leertaste', await p.evaluate(() => G.PlanView.made) + ' Stücke');
+  await p.keyboard.up('Space'); await p.waitForTimeout(200); ok(!(await p.evaluate(() => G.PlanView.show)), 'loslassen: wieder die Karte');
   // two arrows with the right button
   const at = (t, dx, dy) => p.evaluate(([t, dx, dy]) => { const g = G.debug.game, v = G.debug.view, c = v.cam, r = v.cv.getBoundingClientRect(); return [r.left + v.cw / 2 + (t % g.W + dx - c.x) * c.z, r.top + v.ch / 2 + ((t / g.W | 0) + dy - c.y) * c.z]; }, [t, dx, dy]);
   const drag = async (dx, dy) => { const a = await at(s.home, 0, 0), b = await at(s.goal, dx, dy); await p.mouse.move(a[0], a[1]); await p.mouse.down({ button: 'right' }); await p.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await p.mouse.move(b[0], b[1], { steps: 4 }); await p.waitForFunction(() => G.debug.view.plan, null, { timeout: 8000 }).catch(() => 0); await p.mouse.up({ button: 'right' }); await p.waitForTimeout(400); };

@@ -161,6 +161,7 @@ async function gray(b64) {
     }
     if (g.eco && g.lineLv) {   // plan 8: who uses the new things now, and how often since the last line
       const c = (f) => nat.filter((p) => p !== h && f(p)).length, fit = {}; let gun = 0, cas = 0, gr = 0; for (const p of nat) if (p !== h) { for (const u of p.units) if (u.air) cas += u.air[UT.CAS] | 0; gr += p.gr ? p.gr.length / 3 : 0; for (const u of p.units) { if (u.fit) fit[u.fit] = (fit[u.fit] || 0) + 1; if (u.type === UT.SAM && u.cls === 3) gun++; } }
+      if (g.kindsDone) { const k = [0, 0, 0, 0, 0, 0, 0]; for (const p of nat) k[g.kindsDone(p, '').length]++; console.log('      Ganz ausgebaut: 0 bis 6 Arten ' + k.join('/') + ' Reiche | Stellvertreterkriege ' + (g.pxw || []).length + ' | Weltmarkt ' + (g.mkE ? g.mkE.text : 'ruhig') + ' | ohne Öl ' + nat.filter((p) => g.dry(p)).length + ' | Öl zum halben Preis ' + g.deals.filter((d) => d.px === 0.5).length); }
       console.log('      Neues: Ausrüstung ' + JSON.stringify(fit) + ' Kanonen ' + gun + ' A-10 ' + cas + ' Gräben ' + Math.round(gr) + ' Reiche mit: Krieg ' + c((p) => g.warsOf(p).some((q) => q.type !== PT.BOT)) + ' Kriegswirtschaft ' + c((p) => p.kw) + ' müde ' + c((p) => p.tireN > 30) + ' | seither ' + JSON.stringify(used)); used = {};
     }
     for (const p of real) { const s = st.get(p.id); s.inc = s.out = s.base = s.trade = s.rail = 0; s.war = p.warSum || 0; s.loot = p.lootTotal || 0; }
