@@ -222,7 +222,14 @@
   // Building u (often a city) has just lost `lost` levels and still stands: they come back one after the other, for gold.
   // On the city: repLv levels still to come, repT ticks left, repE ticks a level, repA ticks in all, repC gold still to pay.
   // Another hit adds to what is left. Conquered, the repair ends (dropRepair in captureUnit).
+  // «Rework» (31.12.2026, Blackout: «first one sees it destroyed, the building site only after some 10 seconds»): when a
+  // building was hit, the level it had, and how badly (1 to 3), for its ruin on the screen (src/06p_rework.js)
+  Game.prototype.scar = function (u, was) {
+    if (!this.eco) return; const T = this.ticks; if (u.hitT === undefined || T - u.hitT >= 100 || was > u.hitL) u.hitL = was;
+    const k = u.built ? 1 - u.level / u.hitL : 1; u.hitT = T; u.hitK = k < 0.34 ? 1 : k < 0.7 ? 2 : 3;
+  };
   Game.prototype.cityHurt = function (u, lost) {
+    this.scar(u, u.level + lost);
     const L = G.LANG, p = u.owner, n = (u.repLv || 0) + lost;
     let c = u.repC || 0;
     for (let i = 0; i < lost; i++) c += Math.max(this.px(L.repMin), L.repShare * this.upCost(p, u, i));
@@ -241,7 +248,7 @@
     if (!this.lang) return false;
     const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.min(Math.max(0, p.gold), this.px(L.repMin)), T = this.ticks;
     if (u.type === UT.CITY) p.cityLv -= u.level;
-    u.built = false; u.buildStart = T; u.buildEnd = T + L.repOut;
+    u.built = false; u.buildStart = T; u.buildEnd = T + L.repOut; this.scar(u, u.level);
     if (u.type === UT.DEFENSE) { this.refreshPosts(p); this.dirtyDisc(u.tile); }
     else if (u.type === UT.PORT) this.portList = null;
     if (u.type === UT.SAM) this.samSig = (this.samSig | 0) + 1;
@@ -375,8 +382,11 @@
   Game.prototype.armSilo = function (p, type, silo, tile) {
     const T = this.ticks, af = this.armFactory(p, silo), dur = Math.round(G.LANG.arm[type] * af.k * this.armMul(p, type));
     for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + dur + this.siloLoad(silo); break; }
-    silo.arm = { type: type, tile: tile, at: T + dur, from: T, fab: af.f, len: dur };
-    (this.armed || (this.armed = [])).push(silo);
+    const a = { type: type, tile: tile, at: T + dur, from: T, fab: af.f, len: dur };
+    // «Rework» (31.12.2026, «with a silo of level 100 I can still place only one atom bomb»): a weapon per tube at the same
+    // time. arm is the one that starts first, armQ the others in the order they start
+    if (this.eco && silo.arm) { const q = [silo.arm].concat(silo.armQ || [], a).sort(function (x, y) { return x.at - y.at; }); silo.arm = q.shift(); silo.armQ = q; }
+    else { silo.arm = a; silo.armQ = null; (this.armed || (this.armed = [])).push(silo); }
     const h = this.human;
     if (h && h !== p) this.say('Raketensilo von ' + p.name + ' macht eine ' + G.UNAME[type].replace('\u00AD', '') + ' scharf', 'bad');
     else if (h === p) this.say(G.UNAME[type].replace('\u00AD', '') + ' wird ' + (af.f ? 'in der Fabrik gebaut' : 'ohne Fabrik gebaut (langsam)') + ': Start in ' + Math.round(dur / 10) + ' s', 'warn');
@@ -387,7 +397,7 @@
     const T = this.ticks, list = this.armed;
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i], a = s.arm;
-      if (!s.active || !s.built || !a) { if (s.active) s.arm = null; list.splice(i, 1); continue; }
+      if (!s.active || !s.built || !a) { if (s.active) { s.arm = null; s.armQ = null; } list.splice(i, 1); continue; }
       if (a.fab && (!a.fab.active || a.fab.owner !== s.owner)) {
         // the factory that made it is gone: the work is set back
         const late = Math.round(a.len * G.LANG.armLost);
@@ -396,8 +406,8 @@
         if (s.owner === this.human) this.say('Rüstungsfabrik verloren: ' + G.UNAME[a.type].replace('\u00AD', '') + ' kommt ' + Math.round(late / 10) + ' s später', 'bad');
       }
       if (T < a.at) continue;
-      s.arm = null; list.splice(i, 1);
-      if (s.owner.alive) this.launch(s.owner, a.type, s, a.tile);
+      s.arm = s.armQ && s.armQ.length ? s.armQ.shift() : null; if (!s.arm) list.splice(i, 1);
+      if (s.owner.alive) this.launch(s.owner, a.type, s, a.tile, this.eco);
     }
   };
   // Second strike: whoever a nuclear weapon hits fires what his silos are arming at once.
@@ -405,7 +415,7 @@
     if (!(NUCLEAR(type) || type === UT.WARHEAD) || !this.armed || !this.armed.length) return;
     const own = this.owner, W = this.W, t = Math.round(cy) * W + Math.round(cx), o = own[t];
     if (!o) return;
-    for (const s of this.armed) if (s.active && s.arm && s.owner.id === o) s.arm.at = Math.min(s.arm.at, this.ticks + 1);
+    for (const s of this.armed) if (s.active && s.arm && s.owner.id === o) { s.arm.at = Math.min(s.arm.at, this.ticks + 1); if (s.armQ) for (const a of s.armQ) a.at = Math.min(a.at, this.ticks + 1); }
   };
   // After a launch: a nuclear weapon makes an outcast of whoever fired it, a cruise missile makes
   // the next one dearer.
@@ -448,7 +458,7 @@
     const order = plan.slice().sort(function (a, b) { return (b.need - a.need) || (a.t - b.t); });
     for (const e of order) {
       let f = free.get(e.s);
-      if (!f) { f = e.L.ready.map(function (r) { return Math.max(T, r); }); if (e.L.arm) for (let i = 0; i < f.length; i++) f[i] = Math.max(f[i], e.L.arm.at); free.set(e.s, f); }
+      if (!f) { f = e.L.ready.map(function (r) { return Math.max(T, r); }); if (e.L.arm && !this.eco) for (let i = 0; i < f.length; i++) f[i] = Math.max(f[i], e.L.arm.at); free.set(e.s, f); }
       let k = 0;
       for (let i = 1; i < f.length; i++) if (f[i] < f[k]) k = i;
       const want = T + top - e.need, at = Math.max(want, f[k]);
@@ -469,7 +479,7 @@
   Game.prototype.launcherFree = function (p, id) {
     let L = null;
     for (const u of p.units) if (u.id === id) { L = u; break; }
-    if (!L || !L.active || !L.ready || L.arm) return !L || !L.active || !L.ready;
+    if (!L || !L.active || !L.ready || (L.arm && !this.eco)) return !L || !L.active || !L.ready;
     for (let i = 0; i < L.ready.length; i++) if (L.ready[i] <= this.ticks) return true;
     return false;
   };

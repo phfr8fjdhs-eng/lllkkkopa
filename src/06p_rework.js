@@ -337,30 +337,39 @@
   const seedOf = function (u) { return (u.x * 7919 + u.y * 104729) % 9973; };
   // how far on to its next picture: three steps between two of them, so that every few levels show
   function midOf(u, s, L) { const a = L[s], b = L[s + 1] || 2 * a; return Math.max(0, Math.min(2, Math.floor(3 * (u.level - a) / (b - a)))); }
+  // a building just hit: how badly (1 to 3) while its ruin is shown, for 10 seconds, also when the game runs faster; else 0
+  W.ruin = function (g, u) {
+    const T = g.ticks - u.hitT; if (!(T >= 0 && T < 360)) return 0; const S = state(u), t = perf.now(); if (S.hitT !== u.hitT) { S.hitLv = S.hitAt !== undefined && t - S.hitAt < 10000 ? Math.max(S.hitLv || 0, u.hitL) : u.hitL; S.hitT = u.hitT; S.hitAt = t - T * 100; }   // (hit again while it lies in ruins, at 4x: still the place it was before)
+    return T < 100 || t - S.hitAt < 10000 ? u.hitK : 0;
+  };
+  // the level whose size it has on the screen: while it lies in ruins still the one before the hit (the tracks end there)
+  W.ruinLv = function (g, u) { return u.hitT !== undefined && W.ruin(g, u) ? state(u).hitLv || u.hitL : u.level; };
   function want(g, u, kind, U, dpr, ty, wet) {
     const lv = sizeFor(U * dpr), p = u.owner;
     const L = kind === 'city' ? G.PixArt.CLEV : O.LEVELS, sd = seedOf(u), l = G.PixWorld.cityLand(u); if (!l) return null;
-    if (!u.built) { const q = Math.min(3, Math.floor(4 * (g.ticks - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart))); return place('site', Math.max(0, q), { type: l.type, seed: sd, land: l }, 'g' + l.id, p, lv); }
-    if (kind === 'city') { const s = G.pixStage(u), m = midOf(u, s, L); return place('city', s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l }, 'g' + l.id + '.' + m, p, lv); }
-    const s = O.stage(u.level), t = Math.max(0, ty | 0), m = midOf(u, s, L);   // (the trees of the land it stands in)
-    if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return null; return place('port', s, { dir: d, reach: r, type: t, seed: sd, mid: m, land: l, wet: wet ? { R: wet.R, m: wet.m } : null }, 'g' + l.id + '.' + m + '.' + r, p, lv); }
+    const S = state(u), hurt = W.ruin(g, u), was = hurt ? { level: S.hitLv || u.hitL } : u;   // (hurt: the building as it was, in ruins)
+    if (!u.built && !hurt) { const q = Math.min(3, Math.floor(4 * (g.ticks - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart))); return place('site', Math.max(0, q), { type: l.type, seed: sd, land: l }, 'g' + l.id, p, lv); }
+    const rk = hurt ? '.r' + hurt : '';
+    if (kind === 'city') { const s = hurt ? (S.pre === undefined ? G.PixArt.cstage(u.hitL) : S.pre) : G.pixStage(u), m = midOf(was, s, L); if (!hurt) S.pre = s; return place('city', s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l, ruin: hurt }, 'g' + l.id + '.' + m + rk, p, lv); }
+    const s = O.stage(was.level), t = Math.max(0, ty | 0), m = midOf(was, s, L);   // (the trees of the land it stands in)
+    if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return null; return place('port', s, { dir: d, reach: r, type: t, seed: sd, mid: m, land: l, wet: wet ? { R: wet.R, m: wet.m } : null, ruin: hurt }, 'g' + l.id + '.' + m + '.' + r + rk, p, lv); }
     const mk = kind === 'factory' && g.eco ? G.Leben.look(g, u) : undefined;   // (its shape follows what it makes)
-    return place(kind, s, { type: t, seed: sd, mid: m, land: l, made: mk }, 'g' + l.id + '.' + m + (mk ? '.' + mk : ''), p, lv);
+    return place(kind, s, { type: t, seed: sd, mid: m, land: l, made: mk, ruin: hurt }, 'g' + l.id + '.' + m + (mk ? '.' + mk : '') + rk, p, lv);
   }
   // where the tracks begin at a town: its last houses to the east, south, west and north, in art pixels
   const RIM = new Map();
   W.townRim = function (u) {
-    const s = G.pixStage(u), ty = Math.max(0, G.pixCityType(u)), l = G.PixWorld.cityLand(u), sd = seedOf(u), m = midOf(u, s, G.PixArt.CLEV), k = (l ? l.id * 64 : -64 * sd - 64) + s * 4 + m; let r = RIM.get(k);
+    const S0 = state(u), s = S0.pre !== undefined && S0.hitAt !== undefined && perf.now() - S0.hitAt < 10000 ? S0.pre : G.pixStage(u), ty = Math.max(0, G.pixCityType(u)), l = G.PixWorld.cityLand(u), sd = seedOf(u), m = midOf(u, s, G.PixArt.CLEV), k = (l ? l.id * 64 : -64 * sd - 64) + s * 4 + m; let r = RIM.get(k);
     if (!r) { r = { organic: true, rim: O.rim(s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l }).map(function (v) { return Math.ceil(v / O.SP) + 1; }), key: k }; if (RIM.size > 3000) RIM.clear(); RIM.set(k, r); }
     return r;
   };
   // u at (x, y); unit: CSS pixels per art pixel. The top of the picture, null while there is none yet
   W.building = function (ctx, g, u, kind, st, x, y, unit, dpr, now, ty, wet) {
     const U = unit / O.SP, S = state(u); let e = want(g, u, kind, U, dpr, ty, wet);
-    const kd = u.built ? kind : 'site';
+    const hurt = W.ruin(g, u), kd = hurt ? 'ruin' : u.built ? kind : 'site';
     if (e) { S.last = e; S.by = u.owner; S.kd = kd; } else if (S.last && S.by === u.owner && KEEP.size && alive(S.last)) { e = S.last; e.seen = FRAME; } else return null;
     blit(ctx, e, x, y, U, dpr);
-    if (e.meta && S.kd === kd && (e.f <= 2 || kind === 'airfield' || kind === 'port')) { const g0 = ctx.globalAlpha; moving(ctx, g, u, kd, e.meta, x, y, U, dpr, now, S, e); ctx.globalAlpha = g0; }
+    if (e.meta && !hurt && S.kd === kd && (e.f <= 2 || kind === 'airfield' || kind === 'port')) { const g0 = ctx.globalAlpha; moving(ctx, g, u, kd, e.meta, x, y, U, dpr, now, S, e); ctx.globalAlpha = g0; }
     ctx.imageSmoothingEnabled = false;
     const q = kind === 'city' ? G.PixMap.cityR(st) * O.SP : e.h / 2 - 14; W.h = 2 * q * U;
     return y - q * U;

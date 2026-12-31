@@ -504,8 +504,8 @@
   Game.prototype.ecoField = function (f) { field0.call(this, f); this.autoStrike(f); this.patrolSend(f); };
   // a silo of «Erstschlag» reloads faster
   const fire0 = Game.prototype.launch;
-  Game.prototype.launch = function (p, type, silo, tile) {
-    const u = fire0.call(this, p, type, silo, tile);
+  Game.prototype.launch = function (p, type, silo, tile, armed) {
+    const u = fire0.call(this, p, type, silo, tile, armed);
     return u;
   };
 

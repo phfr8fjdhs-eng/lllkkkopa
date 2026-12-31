@@ -200,7 +200,7 @@ Gilt vor älteren Zahlen weiter oben. Alle Weiten in Feldern mal S mal `reach`.
 | Zerstörer, Schlachtschiff (mit «Zielerkennung» 1.6-mal) | 4, 6 |
 | Atombombe, Wasserstoffbombe, MIRV | alles im Kreis |
 
-Ein Bomber trifft sein Ziel ganz, was daneben steht halb. Eine Stadt behält bei gewöhnlichen Bomben eine Stufe, Schutzräume halbieren. **Frontrakete:** Umkreis, Wirkung und Reichweite wachsen in vier Stufen, höchstens 60 % eines Angriffs. **Silo:** 1 Rohr, alle 3 Stufen eines mehr bis 8, lädt 5 % schneller und reicht 2 % weiter pro Stufe.
+Ein Bomber trifft sein Ziel ganz, was daneben steht halb. Eine Stadt behält bei gewöhnlichen Bomben eine Stufe, Schutzräume halbieren. **Frontrakete:** Umkreis, Wirkung und Reichweite wachsen in vier Stufen, höchstens 60 % eines Angriffs. **Silo:** Jedes Rohr macht seine eigene Atomwaffe scharf (31.12.2026). 1 Rohr, alle 3 Stufen eines mehr bis 8, lädt 5 % schneller und reicht 2 % weiter pro Stufe.
 
 ### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szenen 315 und 317)
 Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht». Zahlen in `G.WAFFEN.jet`, `dog`, `cap`.

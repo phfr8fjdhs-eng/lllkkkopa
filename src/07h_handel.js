@@ -1,6 +1,6 @@
 // «Rework», plan 8 step 4 on the screen (src/04h_handel.js, doku/welt.md, «Handel, Druck und Preis des Krieges»): the page
 // «Handel» (what do I have and need, whom do I ask, what runs; «Länder»: send and press), the page «Chips» (everything
-// about chips and nowhere else), the box «Zu Hause» on the page «Krieg» and the hole in a bombed track. Reads the game, never changes it.
+// about chips and nowhere else) and the box «Zu Hause» on the page «Krieg». Reads the game, never changes it.
 (function (G) {
   'use strict';
   const D = G.Handel = {}, UT = G.UT, PT = G.PT, STOCK = ['oel', 'stahl'], TAU = Math.PI * 2;
@@ -241,20 +241,6 @@
   };
 
   // ---------- on the map ----------
-  // a bombed track: a crater over the rails, sleepers thrown about; mended tracks look as before
-  D.ground = function (ctx, g, z, ox, oy, v) {
-    if (!g.eco || z < 2) return;
-    for (const e of g.rails) {
-      if (!(e.cutUntil > g.ticks) || !(e.hit >= 0)) continue;
-      const x = (e.hit % g.W + 0.5) * z + ox, y = ((e.hit / g.W | 0) + 0.5) * z + oy; if (x < -40 || y < -40 || x > v.cw + 40 || y > v.ch + 40) continue;
-      const r = Math.max(5, z * 1.5), rnd = function (i) { const k = Math.sin(e.hit * 12.9 + i * 78.2) * 43758.5; return k - Math.floor(k); };
-      ctx.save(); ctx.translate(x, y);
-      for (const c of [[1.25, 'rgba(70,52,36,.55)'], [0.95, '#5d4632'], [0.62, '#2e231a']]) { ctx.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU, q = r * c[0] * (0.82 + 0.3 * rnd(i % 14)); ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } ctx.fillStyle = c[1]; ctx.fill(); }
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) { const a = rnd(i + 20) * TAU, d = r * (0.7 + 0.7 * rnd(i + 30)), b = rnd(i + 40) * TAU, l = r * 0.26; ctx.lineWidth = Math.max(1.5, r * 0.13); ctx.strokeStyle = i % 3 ? '#7d5b3c' : '#b9bec4'; ctx.beginPath(); ctx.moveTo(Math.cos(a) * d - Math.cos(b) * l, Math.sin(a) * d - Math.sin(b) * l); ctx.lineTo(Math.cos(a) * d + Math.cos(b) * l, Math.sin(a) * d + Math.sin(b) * l); ctx.stroke(); }
-      ctx.restore();
-    }
-  };
   // the best places for chips, for a minute after the button on the page «Chips»: a ring between steel and gold
   D.above = function (ctx, g, z, ox, oy, v) {
     if (!g.eco || !(D.spotsT > performance.now())) return; const R = Math.max(18, G.STUFEN.near * 0.8 * g.S * z);

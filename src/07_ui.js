@@ -1244,7 +1244,7 @@
         else if (u.type === UT.WARSHIP) { if (!(game.lang && u.cls === 2 && game.subCan(h, rt))) continue; }
         else if (u.type !== UT.SILO || !u.built || u.cls) continue;
         all += u.ready.length;
-        if (u.arm) continue;
+        if (u.arm && !game.eco) continue;
         for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= T) n++;
       }
       return all ? { n: n, all: all, cls: n ? ' ammo' : ' ammo empty', show: true } : { n: 0, cls: '' };
@@ -2722,6 +2722,7 @@
     for (let i = 0; i < salvoList.length; i++) { const l = r.plan ? r.plan[i].late : 0; salvoList[i].late = l; if (l > 0) { n++; most = Math.max(most, l); } }
     return n ? n + ' Ziel' + (n === 1 ? '' : 'e') + ' bis ' + Math.ceil(most / 10) + ' s später (derselbe Abschussort lädt nach)' : '';
   }
+  let nukeAt = 0;   // when the last nuclear weapon was placed
   function placeGhost(tile) {
     const h = game.human, t = ghost.t, up = ghostUpgrade(tile);
     if (up) {
@@ -2747,11 +2748,17 @@
         return;
       }
     }
+    // «Rework» (31.12.2026, «I can still place only one atom bomb»): it stays in hand while another tube is free, and a double click is one shot
+    const nuke = !!game.eco && G.isNuclear(real(t).u); if (nuke && performance.now() - nukeAt < 350) return;
     tile = jetTile(t, tile);
     const c = withMk(function () { return game.buildCheck(h, real(t).u, tile, real(t).cls, false, siloSel); });
     if (!c.ok) { toast(plain(t) + ': ' + (c.why || 'Hier nicht möglich')); snd('deny'); return; }
     if (t >= UT.ATOM) act({ k: 'build', u: real(t).u, cls: real(t).cls || undefined, t: tile, s: siloSel || undefined, m: ghostMk || undefined, say: game.eco && t === UT.BOMBER || t === UT.STEALTH && game.eco ? planeSays(c, t).replace('kaufen und losschicken', 'gekauft und unterwegs') : c.raid ? (c.pair === 1 ? 'Ein Jäger greift an: ' : 'Zwei Jäger greifen an: ') + goalName(c.raid) : c.post ? (game.jagd ? 'Jäger übernehmen den Luftraum hier' : 'Ein Jet geht auf Patrouille') : plain(t) + (game.lang && G.LANG.arm[t] ? ' wird scharfgemacht' : ' gestartet') });
     else doBuild(t, tile);
+    if (nuke) {
+      nukeAt = performance.now(); let n = -1; for (const u of h.units) if (u.type === UT.SILO && u.built && !u.cls) for (const r of u.ready) if (r <= game.ticks) n++;
+      if (n > 0 && (game.opts.infiniteGold || h.gold >= 2 * c.cost)) { toast(plain(t) + ' wird scharfgemacht. Noch ' + n + (n === 1 ? ' Rohr' : ' Rohre') + ' frei: nächstes Ziel wählen, Esc beendet'); ghostKey = ''; return; }
+    }
     if (!shiftHeld) setGhost(null);   // hold Shift to place several in a row
   }
 

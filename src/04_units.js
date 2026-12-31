@@ -290,7 +290,7 @@
     for (const u of p.units) {
       if (u.type === UT.WARSHIP ? !(this.lang && u.cls === 2 && u.ready && this.subCan(p, type, u)) : (u.type !== UT.SILO || !u.built || u.cls)) continue;   // an airfield (class 1) is no silo; «Langes Spiel»: a missile submarine is one
       any = true;
-      let free = !u.arm;
+      let free = !u.arm || this.eco;   // («Rework»: every tube arms its own weapon)
       if (free) { free = false; for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= T) free = true; }
       if (!free) continue;
       const d = (u.x - tx) * (u.x - tx) + (u.y - ty) * (u.y - ty);
@@ -1242,9 +1242,9 @@
     return hit;
   };
   Game.prototype.siloLoad = function () { return G.SILO_RELOAD; };   // ticks a tube takes to load («Rework»: by the silo's level)
-  Game.prototype.launch = function (p, type, silo, tile) {
+  Game.prototype.launch = function (p, type, silo, tile, armed) {   // armed: its tube was taken when it was armed
     const T = this.ticks, W = this.W;
-    for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + this.siloLoad(silo); break; }
+    if (!armed) for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + this.siloLoad(silo); break; }
     if (this.lang) { silo.firedAt = T; if (silo.type === UT.WARSHIP && !this.eco) silo.shown = T + G.LANG.subShow; }   // «Langes Spiel»: a silo or submarine that fires gives itself away
     const u = this.newUnit(type, p, silo.tile);
     u.dst = tile; u.sx = u.x; u.sy = u.y; u.dx = tile % W; u.dy = (tile / W) | 0;

@@ -1600,6 +1600,7 @@
     PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
     if (g.eco && G.Krieg) { G.Krieg.ground(ctx, g, z, ox, oy, this, now, this.dpr); }   // «Rework»: trenches (src/07g_krieg.js)
+    if (RL && G.Krater) G.Krater.ground(ctx, g, z, ox, oy, this.cw, this.ch, now, PW_U > 0 && MODEL > 0);   // craters, poisoned land (src/06t_krater.js)
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (G.Anlagen && PIXV && (g.res || g.markt) && z >= G.RES.ZOOM) G.Anlagen.draw(ctx, g, z, ox, oy, this.cw, this.ch, this.dpr, now);   // 25.12.2026: the plants as pictures (src/06w_anlagen.js)
@@ -1616,7 +1617,7 @@
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
-    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.ground(ctx, g, z, ox, oy, this); G.Handel.above(ctx, g, z, ox, oy, this); }
+    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.above(ctx, g, z, ox, oy, this); }
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (PIXP && G.PlanView) G.PlanView.over(ctx, g, z, ox, oy, this.cw, this.ch);
@@ -4151,14 +4152,14 @@
         ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.2832);
         ctx.fillStyle = '#63d391'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#0b1016'; ctx.stroke();
       }
-      if (!u.built) {
+      if (!u.built && !ruined(g, u)) {
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(x, y, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) levelTag(ctx, u.level, x, y, side);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (g.eco && u.type === UT.SAM && u.built) ammoBar(ctx, this, g, u, x, y + side * 0.5 + 5);
-      if (u.repLv) repairBar(ctx, u, x, y - side * 0.5 - 6);
+      if (u.repLv && !ruined(g, u)) repairBar(ctx, u, x, y - side * 0.5 - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }   // «Langes Spiel»: a nuclear weapon being armed, seen by all
     }
   };
@@ -4218,19 +4219,21 @@
         ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.2832);
         ctx.fillStyle = '#63d391'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#0b1016'; ctx.stroke();
       }
-      if (!u.built) {
+      if (!u.built && !ruined(g, u)) {
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(lx, ly, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) { if (RL && PW_U) reloadRing(ctx, u, x + 40, top - 20, 20, T); else reloadRing(ctx, u, x, y, side, T); }
       if (g.eco && u.type === UT.SAM && u.built) ammoBar(ctx, this, g, u, lx, ly + side * 0.5 + 5);
-      if (u.repLv) repairBar(ctx, u, lx, top - 6);
+      if (u.repLv && !ruined(g, u)) repairBar(ctx, u, lx, top - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); if (RL && PW_U) armRing(ctx, u, x, top - 20, 20, T); else armRing(ctx, u, x, y, side, T); }   // (near: a small dial above it, so the lid and the rocket are seen)
     }
     ctx.imageSmoothingEnabled = smooth;
   };
   // A bombed city under repair («Langes Spiel», langRepair): slow smoke and a bar that fills.
+  // just bombed («Rework»): its ruin is shown first, the repairs and the building site after it (src/06p_rework.js)
+  const ruined = function (g, u) { return u.hitT !== undefined && !!RL && !!RL.ruin && RL.ruin(g, u) > 0; };
   function repairBar(ctx, u, x, y) {
     for (let i = 0; i < 4; i++) {
       const ph = (NOW / 2600 + i * 0.25 + u.id * 0.37) % 1, r = 4 + Math.round(ph * 6);
@@ -5733,11 +5736,26 @@
     ctx.setLineDash([]);
   };
 
+  // «Rework»: what the own silos are arming shows its goal already, with the seconds until it lands (arming and flight).
+  // The others see it from the start on (drawIncoming)
+  View.prototype.drawArming = function (ctx, g, z, ox, oy, alpha, now) {
+    const h = g.human, T = g.ticks + alpha;
+    if (h.units) for (const s of h.units) {
+      if (s.type !== UT.SILO || !s.arm) continue;
+      for (let i = -1; i < (s.armQ ? s.armQ.length : 0); i++) {
+        const a = i < 0 ? s.arm : s.armQ[i], b = a.type === UT.MIRV ? [g.R.headOut, g.R.mirvRange] : blast(g.R, a.type); if (!b) continue;
+        const tx = a.tile % g.W, ty = Math.floor(a.tile / g.W), x = (tx + 0.5) * z + ox, y = (ty + 0.5) * z + oy, r = b[1] * z; if (x + r < -40 || y + r < -40 || x - r > this.cw + 40 || y - r > this.ch + 40) continue;
+        telegraph(ctx, x, y, b[0] * z, r, REL.self, now);
+        G.Krater.aim(ctx, x, y, b[0] * z, REL.self, (Math.max(0, a.at - T) + Math.hypot(tx - s.x, ty - s.y) / g.R.nukeSpeed) / 10, 'Start in ' + Math.max(0, Math.ceil((a.at - T) / 10)) + ' s');
+      }
+    }
+  };
   // Every bomb in the air shows where it will land, as in OpenFront: the two rings of its blast in
   // red (an enemy's), green (your own) or yellow (an ally's). A bomb aimed at you also shows the
   // seconds left, and the reach of your own air defence appears so you can see what is covered.
   View.prototype.drawIncoming = function (ctx, g, z, ox, oy, alpha, now) {
     const h = g.human;
+    if (RL && G.Krater && h && g.eco) this.drawArming(ctx, g, z, ox, oy, alpha, now);
     if (!h || !g.nukes.length) return;
     let threat = false; const by = RL ? new Map() : null;   // by: whose weapons are coming, and which
     for (const u of g.nukes) {
@@ -5747,14 +5765,17 @@
     if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self', by);
     const fs = within(z * 2.6, 12, 16);
     for (const u of g.nukes) {
-      if (!u.active || u.agm !== undefined || fogBomb(g, u)) continue;   // (one missile at one target: no circle)
-      const b = blast(g.R, u.type);
+      if (!u.active || u.agm !== undefined) continue;   // (one missile at one target: no circle)
+      // «Rework» (31.12.2026, «nobody sees where it will land»): the goal of a nuclear weapon is seen by all from the start on, fog or not
+      const nuke = RL && G.Krater && g.eco && G.isNuclear(u.type); if (!nuke && fogBomb(g, u)) continue;
+      const b = nuke && u.type === UT.MIRV ? [g.R.headOut, g.R.mirvRange] : blast(g.R, u.type);
       if (!b) continue;
       const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
       if (x + r < -40 || y + r < -40 || x - r > this.cw + 40 || y - r > this.ch + 40) continue;
       if (RL && GREEN.has(u) && GREEN.get(u).seen === now) continue;   // it is being shot down: green (drawGreen)
       const mine = u.owner === h, friend = !mine && g.friendly(u.owner, h);
       telegraph(ctx, x, y, b[0] * z, r, mine ? REL.self : friend ? REL.ally : REL.enemy, now);
+      if (nuke) { G.Krater.aim(ctx, x, y, b[0] * z, mine ? REL.self : friend ? REL.ally : REL.enemy, (Math.max(0, (1 - Math.min(1, u.prog + alpha * u.speed / u.dist)) * u.dist / u.speed) + (u.delay || 0)) / 10, G.UNAME[u.type].replace('\u00AD', '')); continue; }
       if (mine || friend) continue;
       // ticks still to run: the wait before it drops, then the rest of the flight
       const left = (u.delay || 0) + Math.max(0, (1 - Math.min(1, u.prog + alpha * u.speed / u.dist)) * u.dist / u.speed);
@@ -6436,6 +6457,7 @@
       const pay = PIXEL && f.k === 'coin';   // (the pixel version shows its gold after the names: drawPay)
       if (!pay) this.fxList.push(f); else if (f.mine && f.amt) this.addPay(g, f, z, now);
       if (RL && G.Treffer && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Treffer.boom(g, f, now);   // what it did to the buildings
+      if (RL && G.Krater && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Krater.boom(g, f);   // the crater it leaves
       if (RL && G.Kampf && f.aam && !fogFx(g, f)) G.Kampf.note(g, f, now);
       if (SPUR) SPUR.fx(f, g);   // round 14: whose coin was it (option «Blaue Spur», the trade routes)
       if (G.onFx) {
