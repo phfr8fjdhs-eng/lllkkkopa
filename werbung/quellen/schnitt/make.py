@@ -81,11 +81,11 @@ def v3():
     t=bang+3.3; z=s.say('i',t+.15); dur=z+.8; s.clip('v3_7c',t,dur+.1,1.5,1.2); s.end(t,dur,'free. no download.')
     s.music=[dict(file='epic',**{'in':6.4},out=round(l0+.1,2),gain=-1,duck_db=9,fade_out=.1),dict(file='tension',t=round(l0,2),**{'in':round(62.4-(bang-.75-l0),2)},out=round(bang-.7,2),gain=-2,duck_db=7),dict(file='epic',t=round(t,2),**{'in':12.8},gain=-3,duck_db=9,fade_out=.8)]
     s.save(dur)
-EN={'SA':'Saudi Arabia','IR':'Iran','PL':'Poland','US':'USA','BR':'Brazil','CA':'Canada','IN':'India','AQ':'Antarctica','KG':'Kyrgyzstan','KZ':'Kazakhstan','AU':'Australia','CN':'China','RU':'Russia','DZ':'Algeria','TW':'Taiwan','MN':'Mongolia','AR':'Argentina','EG':'Egypt','LY':'Libya','GB':'UK','NL':'Netherlands','UA':'Ukraine','TR':'Turkey'}
+EN={'KP':'North Korea','KR':'South Korea','MX':'Mexico','UZ':'Uzbekistan','SA':'Saudi Arabia','IR':'Iran','PL':'Poland','US':'USA','BR':'Brazil','CA':'Canada','IN':'India','AQ':'Antarctica','KG':'Kyrgyzstan','KZ':'Kazakhstan','AU':'Australia','CN':'China','RU':'Russia','DZ':'Algeria','TW':'Taiwan','MN':'Mongolia','AR':'Argentina','EG':'Egypt','LY':'Libya','GB':'UK','NL':'Netherlands','UA':'Ukraine','TR':'Turkey'}
 def v4():
     s=T('v4'); d=json.load(open(S+'v4.top.json')); fr=d['frames']; fps=d['fps']; n=len(fr)/fps; dur=n+2.6
     s.clip('v4',0,dur+.1,0,1); s.shades.append(dict(t0=0,t1=dur,g=[0,760,.72,.0]))
-    s.text('168 COUNTRIES. *NO RULES.*',0,n,325,size=104,anim='none',out=False)
+    s.text('160+ COUNTRIES. *NO RULES.*',0,n,325,size=104,anim='none',out=False)
     miss=set(); step=max(1,int(round(fps/3))); prev=[None]*3
     for i in range(0,len(fr),step):
         t0=i/fps; t1=min(n,(i+step)/fps)

@@ -1,6 +1,6 @@
 # Werbevideos: Titel, Texte, Hashtags
 
-Alle Videos: hochkant 1080 × 1920, Englisch, KI-Stimme (Kokoro «Fenrir»). Link für das Profil («Link in bio»):
+Alle Videos: hochkant 1080 × 1920, Englisch, KI-Stimme (Kokoro «Fenrir»; das Bonusvideo hat nur Musik). Link für das Profil («Link in bio»):
 https://phfr8fjdhs-eng.github.io/grenzland/pixel.html
 
 Vor dem Posten einschalten: **«KI-generiert»** (TikTok und Instagram haben beide einen Schalter) und auf TikTok unter «Werbliche Inhalte» **«Deine Marke»**. Das Spiel ist deins, also ist es Eigenwerbung.
@@ -28,8 +28,8 @@ Vor dem Posten einschalten: **«KI-generiert»** (TikTok und Instagram haben bei
 
 ## Bonus: `4_all_countries.mp4`
 - **Titel:** Every country. No rules. Who wins?
-- **Andere Titel:** 168 countries fight for the world · I let every country fight
-- **Text:** Nobody is playing here, the computer controls all 168 countries. Comment a country for the next one.
+- **Andere Titel:** 160+ countries fight for the world · I let every country fight
+- **Text:** Nobody is playing here, the computer controls more than 160 countries. Comment a country for the next one.
 - **Hashtags:** #grenzland #mapsimulation #geography #mapgame #strategygame #browsergame
 - **Erster Kommentar:** Comment your country 👇
 
