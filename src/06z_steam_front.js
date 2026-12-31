@@ -154,7 +154,7 @@
       for (const L of w) { if (LSEEN[n] !== L) { LSEEN[n] = L; same = false; } n++; }
     }
     if (LSEEN.length !== n) { LSEEN.length = n; same = false; } if (!same) LANES.index(LSEEN);
-    const R = Z.Boden && Z.Boden.roads, key = R ? R.n + '/' + SHOWN.length + '/' + (SHOWN.length ? SHOWN[SHOWN.length - 1].key : '') : ''; if (key === crossKey) return; crossKey = key; CROSS.length = 0; if (!R) return;
+    const R = Z.boden && Z.boden.roads, key = R ? R.n + '/' + SHOWN.length + '/' + (SHOWN.length ? SHOWN[SHOWN.length - 1].key : '') : ''; if (key === crossKey) return; crossKey = key; CROSS.length = 0; if (!R) return;
     for (const P of R.l) for (const L of SHOWN) {
       const X = L.x, Y = L.y, m = X.length, T = L.at[m - 1]; for (let j = 1; j < m; j++) {
         const ax = X[j - 1], ay = Y[j - 1], bx = X[j] - ax, by = Y[j] - ay;
@@ -356,11 +356,11 @@
   const ARR = new Map();
   // the body: from nothing at its tail to full colour at its head; the origin in the middle, it points to +x
   function arrow(col, r, d) {
-    const key = col + '/' + r + '/' + d; let cv = ARR.get(key); if (cv) return cv; if (ARR.size > 80) ARR.clear(); const L = r * 5.4, H = r * 3.6, P = r; cv = canvas((L + 2 * P) * d, (H + 2 * P) * d); const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, cv.width / 2, cv.height / 2);
-    const path = function () { c.beginPath(); c.moveTo(-L / 2, -r * 0.2); c.quadraticCurveTo(-r * 0.6, -r * 0.34, r * 0.75, -r * 0.72); c.lineTo(r * 0.45, -r * 1.55); c.lineTo(L / 2, 0); c.lineTo(r * 0.45, r * 1.55); c.lineTo(r * 0.75, r * 0.72); c.quadraticCurveTo(-r * 0.6, r * 0.34, -L / 2, r * 0.2); c.closePath(); };
+    const key = col + '/' + r + '/' + d; let cv = ARR.get(key); if (cv) return cv; if (ARR.size > 80) ARR.clear(); const L = r * 6.6, H = r * 3.7, P = r * 1.4; cv = canvas((L + 2 * P) * d, (H + 2 * P) * d); const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, cv.width / 2, cv.height / 2);
+    const path = function () { c.beginPath(); c.moveTo(-L / 2, -r * 0.12); c.quadraticCurveTo(-r * 0.4, -r * 0.3, r * 1.3, -r * 0.74); c.lineTo(r * 0.8, -r * 1.6); c.quadraticCurveTo(r * 2, -r * 0.7, L / 2, 0); c.quadraticCurveTo(r * 2, r * 0.7, r * 0.8, r * 1.6); c.lineTo(r * 1.3, r * 0.74); c.quadraticCurveTo(-r * 0.4, r * 0.3, -L / 2, r * 0.12); c.closePath(); };
     const fade = function (a, s) { const q = c.createLinearGradient(-L / 2, 0, L / 2, 0), m = /(\d+),(\d+),(\d+)/.exec(a), t = 'rgba(' + m[1] + ',' + m[2] + ',' + m[3] + ','; q.addColorStop(0, t + '0)'); q.addColorStop(0.55, t + 0.85 * s + ')'); q.addColorStop(1, t + s + ')'); return q; };
     const v = col.split(',').map(Number), hell = v.map(function (q) { return mix(q, 255, 0.45); }).join(','), dark = v.map(function (q) { return mix(q, 0, 0.35); }).join(','); c.lineJoin = 'round';
-    c.save(); c.shadowColor = 'rgba(' + col + ',.9)'; c.shadowBlur = r * 1.1 * d; path(); c.fillStyle = fade(dark, 0.9); c.fill(); c.restore(); c.save(); path(); c.lineWidth = r * 0.42; c.strokeStyle = fade('8,12,18', 0.8); c.stroke(); c.restore();
+    c.save(); c.shadowColor = 'rgba(' + col + ',.9)'; c.shadowBlur = r * 1.5 * d; path(); c.fillStyle = fade(dark, 0.9); c.fill(); c.restore(); c.save(); path(); c.lineWidth = r * 0.42; c.strokeStyle = fade('8,12,18', 0.8); c.stroke(); c.restore();
     path(); const q = c.createLinearGradient(0, -r * 1.5, 0, r * 1.5); q.addColorStop(0, 'rgb(' + hell + ')'); q.addColorStop(0.5, 'rgb(' + col + ')'); q.addColorStop(1, 'rgb(' + dark + ')'); c.save(); c.clip(); const u = canvas(cv.width, cv.height), b = u.getContext('2d'); b.setTransform(d, 0, 0, d, cv.width / 2, cv.height / 2); b.fillStyle = q; b.fillRect(-L, -H, 2 * L, 2 * H); b.globalCompositeOperation = 'destination-in'; b.fillStyle = fade('0,0,0', 1); b.fillRect(-L, -H, 2 * L, 2 * H); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(u, 0, 0); c.restore();
     path(); c.lineWidth = Math.max(0.8, r * 0.13); c.strokeStyle = fade('255,255,255', 0.75); c.stroke(); ARR.set(key, cv); return cv;
   }
@@ -368,7 +368,7 @@
   Z.arrow = function (ctx, col, r, k, go) {
     const d = Z.dpr, cv = arrow(col, Math.round(r), d), w = cv.width / d, h = cv.height / d, push = Math.sin(go * TAU) * r * 0.16; ctx.globalAlpha = k; ctx.drawImage(cv, -w / 2 + push, -h / 2, w, h);
     ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (let i = 0; i < 3; i++) { const f = (go + i / 3) % 1, X = (-1.7 + f * 3.5) * r + push, s = r * (0.16 + 0.36 * f), al = k * Math.min(1, 1.6 * Math.sin(Math.PI * f)) * 0.9; if (al < 0.04) continue; ctx.globalAlpha = al; ctx.lineWidth = r * 0.2; ctx.beginPath(); ctx.moveTo(X - s * 0.6, -s); ctx.lineTo(X + s * 0.4, 0); ctx.lineTo(X - s * 0.6, s); ctx.stroke(); }
+    for (let i = 0; i < 3; i++) { const f = (go + i / 3) % 1, X = (-1.9 + f * 4.3) * r + push, s = r * (0.12 + 0.4 * f), al = k * Math.min(1, 1.6 * Math.sin(Math.PI * f)) * 0.9; if (al < 0.04) continue; ctx.globalAlpha = al; ctx.lineWidth = r * (0.12 + 0.12 * f); ctx.beginPath(); ctx.moveTo(X - s * 0.6, -s); ctx.lineTo(X + s * 0.4, 0); ctx.lineTo(X - s * 0.6, s); ctx.stroke(); }
   };
   // the plate of an attack: dark glass with a bar in the colour of the opponent
   const PLATE = new Map();
