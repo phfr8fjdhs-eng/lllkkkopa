@@ -135,7 +135,7 @@
   function airfield(ctx, g, u, M, H, t, id) {
     const A = M.apron, land = H.land, d = land === undefined ? 1e9 : (H.now - land) / 1000;
     if (M.tower) {   // the windsock: the wind turns slowly, the sock flutters
-      const x = M.tower[0] - 12, y = M.tower[1] + 9, w = 0.6 + Math.sin(t / 17 + id) * 0.5; H.dot(x, y, '#f4f3ec', 1.2); for (let i = 0; i < 4; i++) { const a = w + Math.sin(t * 5 - i) * 0.09 * i; H.dot(x + Math.cos(a) * (1.5 + i * 1.9), y + Math.sin(a) * (1.5 + i * 1.9), i % 2 ? '#ffffff' : '#ff6a35', 2.1 - i * 0.25); }
+      const x = M.tower[0] - 12, y = M.tower[1] + 9, w = 0.6 + Math.sin(t / 17 + id) * 0.5; H.dot(x, y, '#f4f3ec', 1.2); if (G.Steam && G.Steam.sock) G.Steam.sock(ctx, H.X(x, y), H.Y(x, y), w, t, H.U); else for (let i = 0; i < 4; i++) { const a = w + Math.sin(t * 5 - i) * 0.09 * i; H.dot(x + Math.cos(a) * (1.5 + i * 1.9), y + Math.sin(a) * (1.5 + i * 1.9), i % 2 ? '#ffffff' : '#ff6a35', 2.1 - i * 0.25); }
     }
     if (A) for (let i = 0; i < 3; i++) walk(H, [[A[0] + 14, A[3] - 8], [(A[0] + A[2]) / 2, A[1] + 12], [A[2] - 16, A[3] - 9], [(A[0] + A[2]) / 2 + 9, A[3] - 5]], t, id + i * 17, ['#ffd23a', '#5fd06a', '#ff5b45'][i]);
     if (d < 14 && M.run && A) {   // someone has just landed: the fire engine waits beside the runway

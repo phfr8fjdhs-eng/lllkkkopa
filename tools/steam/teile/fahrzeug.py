@@ -112,7 +112,7 @@ dazu('reload', reload_, 24); dazu('mlrs', mlrs, 26, n=16); dazu('reaper', maehdr
 dazu('tankh', lambda k: mass(k, 13 / 16, lambda: panzer(k)), 18); dazu('tankt', lambda k: k.bei(.4, 0, 0, lambda: mass(k, 13 / 16, lambda: turmpz(k))), 28); dazu('tank', lambda k: mass(k, 13 / 16, lambda: panzer(k, turm=True)), 18)
 dazu('launch2', lambda k: werfer(k, 2, 19), 26); dazu('launch3', lambda k: werfer(k, 3, 20), 26); dazu('launch4', lambda k: werfer(k, 4, 25, 0x666d47), 32); dazu('flatr', lambda k: flachradar(k, 20), 26); dazu('dish', lambda k: schuessel(k, 19, 17), 48); dazu('dishS', lambda k: schuessel(k, 8, 9), 22); dazu('how', haubitze, 30); dazu('sky', himmel, 34); dazu('jib', ausleger, 76, hoch=.5)
 dazu('box', lambda k: kasten(k, 0, 0, 8, 3.6, 0, 4, stoff(k, 0x8c3324, rough=.6, rillen=.8, schmutz=.3)), 12, n=16); dazu('balloon', ballon, 22, n=1, flug=True)
-for i in range(11): dazu(f'tel/{i / 10:g}', (lambda u: lambda k: tel(k, u))(i / 10), 34, n=1)
+for i in range(11): dazu(f'tel/{i / 10:g}', (lambda u: lambda k: tel(k, u))(i / 10), 34, n=8)
 
 # the silo of an ICBM while it is open (src/06z_steam_einheiten.js `silo`): the shaft with the rocket in it or burnt out, and
 # its lid, which slides over the closed one of the building's picture (teile/militaer.py `silo`, r = 13.5)
