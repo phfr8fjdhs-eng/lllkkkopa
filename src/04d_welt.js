@@ -63,7 +63,7 @@
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
     airR: 429,   // (30.12.2026, Blackout: all planes reach 30 % further, was 330)
     speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56, 29: 0.36 }, up: 30,   // reach, pace, ticks before a fighter is up
-    civil: { oel: 300000, stahl: 110000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
+    civil: { oel: 300000, stahl: 250000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     climb: 12, scramble: 120, airHit: 0.6, again: 25,   // fighters on alarm: ticks in the air before the first missile, between two starts of a field, chance to hit, ticks to the second missile
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
     stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 2.5e6, abmShot: 14e6,

@@ -55,13 +55,15 @@
       l.splice(i, 1);
       // over: the side that stands, or holds more than at the start, has won; its backer gets the oil
       const da = a.alive && !a.white ? a.tiles / Math.max(1, e.ta) : 0, db = b.alive && !b.white ? b.tiles / Math.max(1, e.tb) : 0, w = da >= db ? a : b, s = w === a ? x : y;
-      if (w.alive && s.alive && this.oilSites(w) && !this.dealHard(s, w, 'oel', false)) { this.addDeal(w, s, 'oel', 0, O_.cheap); if (this.human && !this.lv) this.say(w.name + ' hat gewonnen und liefert jetzt Öl an ' + s.name, 'info'); }
+      if (w.alive && s.alive && this.oilSites(w)) { this.dealRoom(w); this.dealRoom(s); }
+      const N = this.pxN || (this.pxN = {}), why = !w.alive || !s.alive ? 'tot' : !this.oilSites(w) ? 'kein Öl' : this.dealHard(s, w, 'oel', false).replace(/^.*(Verbindung|Reichweite|Hafen und keinen|viele Verträge|Verträge|Krieg|handelt).*$/, '$1'); N[why || 'ja'] = (N[why || 'ja'] | 0) + 1;
+      if (!why) { this.addDeal(w, s, 'oel', 0, O_.cheap); if (this.human && !this.lv) this.say(w.name + ' hat gewonnen und liefert jetzt Öl an ' + s.name, 'info'); }
     }
     if (l.length >= O_.pxMax || this.era() < O_.from || !this.rng.chance(3)) return;
     const wars = this.oilWars().filter(function (e) { return !l.some(function (o) { return (o.a === e[0].id && o.b === e[1].id) || (o.a === e[1].id && o.b === e[0].id); }); });
     if (!wars.length) return; const w = this.rng.pick(wars);
     const big = this.players.filter(function (p) { return p && p.alive && p.type === PT.NATION && p !== w[0] && p !== w[1]; }).sort(function (p, q) { return (q.income || 0) - (p.income || 0) || p.id - q.id; }).slice(0, 8);
-    const like = function (p, q) { return g.sendWhy(p, q) ? -1e9 : g.relation(p, q) + (p.allies.has(q.id) ? 60 : 0); };
+    const like = function (p, q) { return g.sendWhy(p, q) ? -1e9 : g.relation(p, q) + (p.allies.has(q.id) ? 60 : 0) + (g.dealWay(p, q) ? 40 : 0); };   // (rather somebody the oil can reach)
     let x = null, y = null, bs = -1e8;
     for (const p of big) for (const q of big) if (p !== q && !p.allies.has(q.id)) { const s = like(p, w[0]) - like(p, w[1]) * 0.5 + like(q, w[1]) - like(q, w[0]) * 0.5 - g.relation(p, q) * 0.3; if (like(p, w[0]) > -1e8 && like(q, w[1]) > -1e8 && s > bs) { bs = s; x = p; y = q; } }
     if (!x) return;
@@ -69,11 +71,17 @@
     this.relate(x, y, -15); this.relate(y, x, -15); this.relate(w[1], x, -15); this.relate(w[0], y, -15); this.relate(w[0], x, 10); this.relate(w[1], y, 10);
     if (this.human && !this.lv && !w.includes(this.human)) this.say('Stellvertreterkrieg um Öl: ' + x.name + ' hilft ' + w[0].name + ', ' + y.name + ' hilft ' + w[1].name + '. Mit einem Rechtsklick auf eines der beiden Länder kannst du mitmischen.', 'info');
   };
+  // a nation whose contracts are all taken lets the oldest go that no person is part of
+  Game.prototype.dealRoom = function (p) {
+    if (p.type !== PT.NATION) return; const g = this, l = this.deals.filter(function (d) { return d.a === p.id || d.b === p.id; }); if (l.length < this.dealMax(p)) return;
+    const d = l.find(function (e) { return g.players[e.a].type === PT.NATION && g.players[e.b].type === PT.NATION; }); if (d) this.endDeal(p, d.id);
+  };
   // gold a person (or anybody) sends to a country at war is help: enough of it, and it sells its oil at a low price
   const send0 = Game.prototype.send;
   Game.prototype.send = function (p, q, what, n) {
     const was = q ? q.gold : 0, why = send0.call(this, p, q, what, n); if (why || what !== 'gold' || !this.eco || !this.warsOf(q).some(function (o) { return o !== p && o.type !== PT.BOT; })) return why;
     const h = q.helpG || (q.helpG = {}); h[p.id] = (h[p.id] || 0) + Math.max(0, q.gold - was);
+    if (h[p.id] >= this.helpNeed(q)) this.dealRoom(q);
     if (h[p.id] >= this.helpNeed(q) && this.oilSites(q) && !this.dealHard(p, q, 'oel', false)) { h[p.id] = 0; this.addDeal(q, p, 'oel', 0, O_.cheap); if (p === this.human) this.say(q.name + ' dankt dir für die Hilfe: Öl zum halben Preis', 'good'); }
     return why;
   };

@@ -13173,7 +13173,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
     airR: 429,   // (30.12.2026, Blackout: all planes reach 30 % further, was 330)
     speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56, 29: 0.36 }, up: 30,   // reach, pace, ticks before a fighter is up
-    civil: { oel: 300000, stahl: 110000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
+    civil: { oel: 300000, stahl: 250000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
     climb: 12, scramble: 120, airHit: 0.6, again: 25,   // fighters on alarm: ticks in the air before the first missile, between two starts of a field, chance to hit, ticks to the second missile
     aam: 18, hunt: 0.6,              // fighters: reach of their rockets (tiles x S), share of the airfield's reach they defend
     stealthSam: 0.25, samShots: 4, samReload: 60, samSeen: 0.95, srbmSeen: 0.6, shot: 2.5e6, abmShot: 14e6,
@@ -14371,12 +14371,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.ecoNationTech = function (p) {
     if ((((this.ticks / 10) | 0) + p.id) % 10) return;
     p.techG = Math.min(Math.max(0, p.gold), (p.techG || 0) + (p.income || 0) * 10 * S_.nat);   // its budget for research: this much of the income, saved up
-    const order = NAT[this.natKind(p)], sea = p.cnt[UT.PORT] > 0, need = this.needLine ? this.needLine(p) : {}; let best = null, bs = -1e9;
+    const order = NAT[this.natKind(p)], sea = p.cnt[UT.PORT] > 0, need = this.needLine ? this.needLine(p) : {}, fav = this.ownKind(p); let best = null, bs = -1e9;
     for (const l of G.LINES) {
       if ((l.br === 'See' && !sea) || (l.id === 'chip' && !this.chips())) continue;
       const n = this.lineLv(p, l.id); if (n >= l.steps.length) continue;
       const t = l.steps[n]; if (this.techWhy(p, t.id)) continue;
-      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w - (G.topOf(t.id) ? 12 * this.kindsDone(p, t.id).length : 0) + (l.id === 'indu' || l.id === 'stadt' || (l.id === 'handel' && sea) ? 9 : 0) + (need[l.id] || 0);
+      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w - (G.topOf(t.id) ? 12 * this.kindsDone(p, t.id).length : 0) + (l.id === 'indu' || l.id === 'stadt' || (l.id === 'handel' && sea) ? 9 : 0) + (need[l.id] || 0) + (fav.indexOf(l.id) >= 0 ? 24 : 0);
       if (s > bs) { bs = s; best = t; }
     }
     const c = best ? this.techGold(p, best.id) : 0; if (!best || p.techG < c || p.gold < c * 1.2) return;
@@ -16612,6 +16612,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const out = []; for (const k of E_.kinds) if (k !== TOP[id] && k.top.some(function (t) { return (p.tech && p.tech[t] === 1) || (p.techPaid && p.techPaid[t]); })) out.push(k);
     return out;
   };
+  // the kind a nation takes to the end (its lines come up to two tiers before all others): by its number, without a port none at sea
+  const LINES_OF = E_.kinds.map(function (k) { return k.top.map(function (t) { return t.slice(1).replace(/\d+$/, ''); }); });
+  Game.prototype.ownKind = function (p) { let i = (p.id * 5 + (p.id >> 3)) % 6; if (i < 2 && !(p.cnt[UT.PORT] > 0)) i += 3; return LINES_OF[i]; };
   G.topOf = function (id) { return TOP[id] || null; };
   const gold0 = Game.prototype.techGold;
   Game.prototype.techGold = function (p, id) {
@@ -16702,13 +16705,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       l.splice(i, 1);
       // over: the side that stands, or holds more than at the start, has won; its backer gets the oil
       const da = a.alive && !a.white ? a.tiles / Math.max(1, e.ta) : 0, db = b.alive && !b.white ? b.tiles / Math.max(1, e.tb) : 0, w = da >= db ? a : b, s = w === a ? x : y;
-      if (w.alive && s.alive && this.oilSites(w) && !this.dealHard(s, w, 'oel', false)) { this.addDeal(w, s, 'oel', 0, O_.cheap); if (this.human && !this.lv) this.say(w.name + ' hat gewonnen und liefert jetzt Öl an ' + s.name, 'info'); }
+      if (w.alive && s.alive && this.oilSites(w)) { this.dealRoom(w); this.dealRoom(s); }
+      const N = this.pxN || (this.pxN = {}), why = !w.alive || !s.alive ? 'tot' : !this.oilSites(w) ? 'kein Öl' : this.dealHard(s, w, 'oel', false).replace(/^.*(Verbindung|Reichweite|Hafen und keinen|viele Verträge|Verträge|Krieg|handelt).*$/, '$1'); N[why || 'ja'] = (N[why || 'ja'] | 0) + 1;
+      if (!why) { this.addDeal(w, s, 'oel', 0, O_.cheap); if (this.human && !this.lv) this.say(w.name + ' hat gewonnen und liefert jetzt Öl an ' + s.name, 'info'); }
     }
     if (l.length >= O_.pxMax || this.era() < O_.from || !this.rng.chance(3)) return;
     const wars = this.oilWars().filter(function (e) { return !l.some(function (o) { return (o.a === e[0].id && o.b === e[1].id) || (o.a === e[1].id && o.b === e[0].id); }); });
     if (!wars.length) return; const w = this.rng.pick(wars);
     const big = this.players.filter(function (p) { return p && p.alive && p.type === PT.NATION && p !== w[0] && p !== w[1]; }).sort(function (p, q) { return (q.income || 0) - (p.income || 0) || p.id - q.id; }).slice(0, 8);
-    const like = function (p, q) { return g.sendWhy(p, q) ? -1e9 : g.relation(p, q) + (p.allies.has(q.id) ? 60 : 0); };
+    const like = function (p, q) { return g.sendWhy(p, q) ? -1e9 : g.relation(p, q) + (p.allies.has(q.id) ? 60 : 0) + (g.dealWay(p, q) ? 40 : 0); };   // (rather somebody the oil can reach)
     let x = null, y = null, bs = -1e8;
     for (const p of big) for (const q of big) if (p !== q && !p.allies.has(q.id)) { const s = like(p, w[0]) - like(p, w[1]) * 0.5 + like(q, w[1]) - like(q, w[0]) * 0.5 - g.relation(p, q) * 0.3; if (like(p, w[0]) > -1e8 && like(q, w[1]) > -1e8 && s > bs) { bs = s; x = p; y = q; } }
     if (!x) return;
@@ -16716,11 +16721,17 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.relate(x, y, -15); this.relate(y, x, -15); this.relate(w[1], x, -15); this.relate(w[0], y, -15); this.relate(w[0], x, 10); this.relate(w[1], y, 10);
     if (this.human && !this.lv && !w.includes(this.human)) this.say('Stellvertreterkrieg um Öl: ' + x.name + ' hilft ' + w[0].name + ', ' + y.name + ' hilft ' + w[1].name + '. Mit einem Rechtsklick auf eines der beiden Länder kannst du mitmischen.', 'info');
   };
+  // a nation whose contracts are all taken lets the oldest go that no person is part of
+  Game.prototype.dealRoom = function (p) {
+    if (p.type !== PT.NATION) return; const g = this, l = this.deals.filter(function (d) { return d.a === p.id || d.b === p.id; }); if (l.length < this.dealMax(p)) return;
+    const d = l.find(function (e) { return g.players[e.a].type === PT.NATION && g.players[e.b].type === PT.NATION; }); if (d) this.endDeal(p, d.id);
+  };
   // gold a person (or anybody) sends to a country at war is help: enough of it, and it sells its oil at a low price
   const send0 = Game.prototype.send;
   Game.prototype.send = function (p, q, what, n) {
     const was = q ? q.gold : 0, why = send0.call(this, p, q, what, n); if (why || what !== 'gold' || !this.eco || !this.warsOf(q).some(function (o) { return o !== p && o.type !== PT.BOT; })) return why;
     const h = q.helpG || (q.helpG = {}); h[p.id] = (h[p.id] || 0) + Math.max(0, q.gold - was);
+    if (h[p.id] >= this.helpNeed(q)) this.dealRoom(q);
     if (h[p.id] >= this.helpNeed(q) && this.oilSites(q) && !this.dealHard(p, q, 'oel', false)) { h[p.id] = 0; this.addDeal(q, p, 'oel', 0, O_.cheap); if (p === this.human) this.say(q.name + ' dankt dir für die Hilfe: Öl zum halben Preis', 'good'); }
     return why;
   };
