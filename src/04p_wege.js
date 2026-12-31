@@ -29,7 +29,7 @@
     const out = []; for (const k of E_.kinds) if (k !== TOP[id] && k.top.some(function (t) { return (p.tech && p.tech[t] === 1) || (p.techPaid && p.techPaid[t]); })) out.push(k);
     return out;
   };
-  // the kind a nation takes to the end (its lines come up to two tiers before all others): by its number, without a port none at sea
+  // the kind a nation takes to the end (its lines come about one tier before all others, but never far ahead of industry and cities): by its number, without a port none at sea
   const LINES_OF = E_.kinds.map(function (k) { return k.top.map(function (t) { return t.slice(1).replace(/\d+$/, ''); }); });
   Game.prototype.ownKind = function (p) { let i = (p.id * 5 + (p.id >> 3)) % 6; if (i < 2 && !(p.cnt[UT.PORT] > 0)) i += 3; return LINES_OF[i]; };
   G.topOf = function (id) { return TOP[id] || null; };

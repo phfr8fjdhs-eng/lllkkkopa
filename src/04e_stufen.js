@@ -376,7 +376,7 @@
       if ((l.br === 'See' && !sea) || (l.id === 'chip' && !this.chips())) continue;
       const n = this.lineLv(p, l.id); if (n >= l.steps.length) continue;
       const t = l.steps[n]; if (this.techWhy(p, t.id)) continue;
-      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w - (G.topOf(t.id) ? 12 * this.kindsDone(p, t.id).length : 0) + (l.id === 'indu' || l.id === 'stadt' || (l.id === 'handel' && sea) ? 9 : 0) + (need[l.id] || 0) + (fav.indexOf(l.id) >= 0 ? 24 : 0);
+      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w - (G.topOf(t.id) ? 12 * this.kindsDone(p, t.id).length : 0) + (l.id === 'indu' || l.id === 'stadt' || (l.id === 'handel' && sea) ? 9 : 0) + (need[l.id] || 0) + (fav.indexOf(l.id) >= 0 && this.lineLv(p, 'indu') >= t.tier - 2 && this.lineLv(p, 'stadt') >= t.tier - 2 ? 11 : 0);
       if (s > bs) { bs = s; best = t; }
     }
     const c = best ? this.techGold(p, best.id) : 0; if (!best || p.techG < c || p.gold < c * 1.2) return;

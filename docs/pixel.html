@@ -14376,7 +14376,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if ((l.br === 'See' && !sea) || (l.id === 'chip' && !this.chips())) continue;
       const n = this.lineLv(p, l.id); if (n >= l.steps.length) continue;
       const t = l.steps[n]; if (this.techWhy(p, t.id)) continue;
-      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w - (G.topOf(t.id) ? 12 * this.kindsDone(p, t.id).length : 0) + (l.id === 'indu' || l.id === 'stadt' || (l.id === 'handel' && sea) ? 9 : 0) + (need[l.id] || 0) + (fav.indexOf(l.id) >= 0 ? 24 : 0);
+      const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w - (G.topOf(t.id) ? 12 * this.kindsDone(p, t.id).length : 0) + (l.id === 'indu' || l.id === 'stadt' || (l.id === 'handel' && sea) ? 9 : 0) + (need[l.id] || 0) + (fav.indexOf(l.id) >= 0 && this.lineLv(p, 'indu') >= t.tier - 2 && this.lineLv(p, 'stadt') >= t.tier - 2 ? 11 : 0);
       if (s > bs) { bs = s; best = t; }
     }
     const c = best ? this.techGold(p, best.id) : 0; if (!best || p.techG < c || p.gold < c * 1.2) return;
@@ -16612,7 +16612,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const out = []; for (const k of E_.kinds) if (k !== TOP[id] && k.top.some(function (t) { return (p.tech && p.tech[t] === 1) || (p.techPaid && p.techPaid[t]); })) out.push(k);
     return out;
   };
-  // the kind a nation takes to the end (its lines come up to two tiers before all others): by its number, without a port none at sea
+  // the kind a nation takes to the end (its lines come about one tier before all others, but never far ahead of industry and cities): by its number, without a port none at sea
   const LINES_OF = E_.kinds.map(function (k) { return k.top.map(function (t) { return t.slice(1).replace(/\d+$/, ''); }); });
   Game.prototype.ownKind = function (p) { let i = (p.id * 5 + (p.id >> 3)) % 6; if (i < 2 && !(p.cnt[UT.PORT] > 0)) i += 3; return LINES_OF[i]; };
   G.topOf = function (id) { return TOP[id] || null; };
