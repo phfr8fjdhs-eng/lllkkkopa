@@ -122,8 +122,8 @@ void main(){
   float a=atan(vU.y,vU.x)/6.28318+.5, rad=.06+.8*(1.-pow(1.-k,2.3))+(textureLod(uN,vec2(a*2.,seed*.31),3.).g-.5)*.16+(textureLod(uN,vec2(a*7.,seed*.67+k*.3),2.).g-.5)*.07, W=.1+.3*k, L=lodOf(2.1,px), H[3], e=2./px+.004, n1=0.;
   vec2 rd=vU/max(r,.001),td=vec2(-rd.y,rd.x); for(int i=0;i<3;i++){ float rr=r+(i==1?e:0.), aa=a+(i==2?e/max(r,.05)/6.28318:0.); float y=(rad-rr)/W; vec4 na=textureLod(uN,vec2(aa*8.,rr*2.1-t*.16+seed),L),nb=textureLod(uN,vec2(aa*19.,rr*5.-t*.3+seed*2.),L); float f=na.r*.62+nb.r*.38; if(i==0) n1=f*.75+na.g*.45; H[i]=f*.2+.3*sqrt(max(0.,1.-pow(clamp(y*1.7-.85,-1.,1.),2.))); }
   float y=(rad-r)/W, g=smoothstep(0.,.16,y)*smoothstep(1.25,.15,y); g=smoothstep(.06+.8*k,.62+.8*k,n1*.85+g*.6-.18)*smoothstep(0.,.35,g); vec3 no=normalize(vec3(-(rd*(H[1]-H[0])+td*(H[2]-H[0]))/e*mix(.6,.22,k),1.));
-  float li=.42+.75*clamp(dot(no,LI),0.,1.); vec3 c=col*li*mix(mix(.42,.72,min(1.,k*3.)),1.08,smoothstep(.35,.75,n1)); float gl=max(0.,1.-t/2.6)*heat; c+=vec3(1.7,.62,.16)*gl*(.25+.9*clamp(-dot(no.xy,rd),0.,1.));
-  o=vec4(c,1.)*g*al*(1.-smoothstep(.4,1.,k))*smoothstep(.0,.24,k); return; }
+  float li=.42+.75*clamp(dot(no,LI),0.,1.); vec3 c=col*li*mix(mix(.42,.72,min(1.,k*3.)),1.08,smoothstep(.35,.75,n1)); float gl=max(0.,1.-t/2.6)*heat; c+=vec3(1.7,.62,.16)*gl*smoothstep(.2,.75,n1)*(.2+1.0*clamp(-dot(no.xy,rd),0.,1.));
+  o=vec4(c,1.)*g*al*(1.-smoothstep(.4,1.,k))*smoothstep(.0,.07,k); return; }
  if(kd==4){ float ca=floor((atan(vU.y,vU.x)/6.28318+.5)*7.+seed); if(r*(1.05+.9*fract(sin(ca*12.9+seed)*437.5))>1.) discard; float s=sin(rot+vU.x*.4); float f=1.-smoothstep(.8,1.,k); vec3 c=col*(.75+.35*s)*(vU.y<-.1?1.25:.8); if(heat>0.) c+=fire(heat*(1.-min(1.,t*1.1)))*.8; o=vec4(c,1.)*f*al; return; }
  if(kd==5){ float f=1.-smoothstep(.8,1.,k); float g=(1.-smoothstep(.5,1.,abs(vU.x)))*(1.-smoothstep(.5,1.,abs(vU.y))); o=vec4(.03,.03,.08,1.)*g*f*al/(1.+vL.x*.6); return; }
  if(kd==6){ if(r>=1.) discard; vec4 n=textureLod(uN,vU*.23+vec2(seed*.37,seed*.71),lodOf(.23,px)); float g=smoothstep(.04,.75,(1.-r)*1.25+(n.g-.5)*heat); g*=smoothstep(0.,.12,k)*(1.-smoothstep(.6,1.,k)); o=vec4(col,1.)*g*al; return; }
@@ -289,7 +289,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
       const s = DEC[i], k = (now - s.t) / s.life; if (k >= 1) { DEC.splice(i, 1); continue; } const r = s.r * z, x = s.x * z + ox, y = s.y * z + oy; if (r < 1.5 || x < -r || y < -r || x > v.cw + r || y > v.ch + r) continue;
       const d = s.a ? 0 : dpr, m = s.a ? dpr : 0, al = g0 * s.al * within((now - s.t) / 250, 0, 1) * within((1 - k) / 0.55, 0, 1); ctx.setTransform(d, m, m, d, x * dpr, y * dpr);
       const put = function (n, r, a) { const l = SCORCH[n]; let q = 0; while (q < l.length - 1 && l[q + 1].width >= 2 * r * dpr) q++; ctx.globalAlpha = a; ctx.drawImage(l[q], -r, -r, 2 * r, 2 * r); };
-      if (nah < 1 && s.i < 7) put(7 + (s.i & 1), r * 0.8, al * (1 - nah) * 0.7); put(s.i, s.i < 7 ? r * (0.42 + 0.58 * nah) : r, al);   // (mirrored over the diagonal the light comes from)
+      if (nah < 1 && s.i < 7) put(7 + (s.i & 1), r * 0.8, al * (1 - nah) * 0.7); put(s.i < 5 && r * dpr < 15 ? 7 + (s.i & 1) : s.i, s.i < 7 ? r * (0.42 + 0.58 * nah) : r, al);   // (mirrored over the diagonal the light comes from)
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = g0; ctx.imageSmoothingEnabled = s0;
   }
@@ -325,17 +325,19 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   function small(x, y, r, w, o) {
     o = o || 0; const min = o.min === undefined ? 4 : o.min, p = lod(r, min), sea = o.sea === undefined ? !dry(x, y) : o.sea, al = o.al || 1; at(x, y, r, min); w = w || 0;
     P(3, GLOW, w, 0.13, 0, 0, 0, 0, 0, r * 2.6, r * 3, 0, 0, 0, 1.5 * al, 1.6, 1.25, 0.8, 1); P(3, GLOW, w, 0.5, 0, 0, 0, 0, 0, r * 2.3, r * 1.6, 0, 0, 0, 0.42 * al, 1.6, 0.55, 0.14, 0);
-    P(1, MASS, w, 1.15, 0, 0, 0, 0, 0, r * 0.35, r * 1.15, rnd() * TAU, 0.3, 1.4, al, 0.13, 0.11, 0.1, 0.4);
-    for (let i = cnt(3) + 1; i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.6, 2.6); P(1, PUFF, w, rr(0.35, 0.75), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 5, r * 0.22, r * rr(0.42, 0.7), rnd() * TAU, rr(-1.5, 1.5), rr(1.05, 1.45), al, 0.12, 0.1, 0.09, 0.4); }
+    const far = p < 26, ax = rnd() * TAU, cx = Math.cos(ax), cy = Math.sin(ax);   // (seen small: a few torn flames thrown to one side, never one ball)
+    if (!far) P(1, MASS, w, 1.15, 0, 0, 0, 0, 0, r * 0.35, r * 1.15, rnd() * TAU, 0.3, 1.4, al, 0.13, 0.11, 0.1, 0.4);
+    else for (let i = 0; i < 5; i++) { const q = rr(-0.9, 1.1), o = rr(-0.45, 0.45); P(1, MASS, w + rr(0, 0.12), rr(0.3, 0.75), (cx * q - cy * o) * r, (cy * q + cx * o) * r, cx * q * r, cy * q * r, 3, r * rr(0.2, 0.55), r * rr(0.25, 0.6), rnd() * TAU, rr(-1, 1), rr(1, 1.6), al, 0.12, 0.1, 0.09, 0.4); }
+    if (!far) for (let i = cnt(3) + 1; i > 0; i--) { const a = rnd() * TAU, v = r * rr(0.6, 2.6); P(1, PUFF, w, rr(0.35, 0.75), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 5, r * 0.22, r * rr(0.42, 0.7), rnd() * TAU, rr(-1.5, 1.5), rr(1.05, 1.45), al, 0.12, 0.1, 0.09, 0.4); }
     if (sea) { P(0, FOAM, w, 1.8, 0, 0, 0, 0, 0, r * 0.4, r * 1.9, 0, 0, 1, 0.75 * al, 0.86, 0.94, 0.97, 0); P(1, CROWN, w, 0.95, 0, 0, 0, 0, 0, r * 1.7, r * 1.9, 0, 0, 0, 0.9 * al, 0.86, 0.93, 0.97, 0); }
     else {
-      if (p > 5) P(0, CROWN, w, 0.6, 0, 0, 0, 0, 0, r * 1.5, r * 1.8, 0, 0, 0, 0.6 * al, 0.27, 0.2, 0.13, 0);
+      if (p > 20) P(0, CROWN, w, 0.6, 0, 0, 0, 0, 0, r * 1.5, r * 1.8, 0, 0, 0, 0.6 * al, 0.27, 0.2, 0.13, 0);
       for (let i = cnt(5); i > 0; i--) { const a = rnd() * TAU, v = r * rr(1.2, 3); P(0, PUFF, w, rr(1.2, 2.4), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 3.4, r * 0.25, r * rr(0.7, 1.25), rnd() * TAU, rr(-0.6, 0.6), -1, 0.5 * al, 0.5, 0.41, 0.3, 0.8); }
       if (!o.noscar) { P(0, STAIN, w, 2, 0, 0, 0, 0, 0, r * 0.8, r * 1.05, 0, 0, 1.1, 0.4 * al, 0.05, 0.04, 0.03, 0); scar(x, y, r * (o.hole || 1.5), 75, 0.9 * al); }
     }
     P(1, MASS, w + 0.25, rr(3, 4.5), 0, 0, 0, 0, 0, r * 0.6, r * 1.8, rnd() * TAU, 0.05, 0.05, 0.5 * al, 0.17, 0.16, 0.15, 1.4);
     for (let i = cnt(2) + 1; i > 0; i--) { const a = rnd() * TAU, g = rr(0.1, 0.24); P(1, PUFF, w + rr(0.05, 0.25), rr(1.6, 3.6), 0, 0, Math.cos(a) * r * rr(0.2, 1.1), Math.sin(a) * r * rr(0.2, 0.9), 1.4, r * 0.35, r * rr(0.8, 1.35), rnd() * TAU, rr(-0.5, 0.5), 0, 0.5 * al, g, g * 0.95, g * 0.92, 1.3); }
-    if (p > 7) for (let i = cnt(7); i > 0; i--) { const a = rnd() * TAU, v = r * rr(4, 11); P(3, STREAK, w, rr(0.25, 0.7), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 3.5, r * rr(0.02, 0.04), 0, 0, 0, 0, al, 1.6, 0.7, 0.18, 0.09); }
+    if (p > 5) for (let i = cnt(far ? 5 : 7); i > 0; i--) { const a = far ? ax + rr(-0.9, 0.9) : rnd() * TAU, v = r * rr(4, 11); P(3, STREAK, w, rr(0.25, 0.7), 0, 0, Math.cos(a) * v, Math.sin(a) * v, 3.5, r * rr(0.02, 0.04), 0, 0, 0, 0, al, 1.6, 0.7, 0.18, 0.09); }
   }
   // pieces thrown up and lying about after it, of what `at` says
   function pieces(r, w, al, n, far) {
@@ -408,7 +410,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
     const min = mini ? 12 : big ? 34 : 24, p = lod(R0, min), T = mini ? 6 : big ? 17 : 12.5, cap = R0 * (mini ? 0.55 : 0.68), sea = !dry(x, y), dr = sea ? 0.78 : 0.56, dg = sea ? 0.86 : 0.46, db = sea ? 0.92 : 0.35, n = mini ? 0.35 : 1; at(x, y, R0, min);
     P(3, GLOW, 0, mini ? 0.4 : 0.9, 0, 0, 0, 0, 0, R0 * 2, R0 * 2.8, 0, 0, 0, 1.7, 1.6, 1.4, 1.1, 1); P(3, GLOW, 0, mini ? 1.6 : 4.2, 0, 0, 0, 0, 0, R0 * 2.9, R0 * 1.9, 0, 0, 0, 0.75, 1.6, 0.62, 0.2, 0);
     // the pressure wave: a thin bright rim, the dust it lifts running behind it
-    P(3, SHOCK, 0.08, mini ? 1 : big ? 2.6 : 2, 0, 0, 0, 0, 0, R0 * 1.8, R0 * 1.8, 0, 0, 0, 1, 1, 1, 1, 0); P(0, SHOCK, 0.1, mini ? 1.8 : big ? 5 : 4, 0, 0, 0, 0, 0, R0 * 1.75, R0 * 1.75, 0, 0, 1.5, 0.8, dr, dg, db, 0);
+    P(3, SHOCK, 0.08, mini ? 1 : big ? 2.6 : 2, 0, 0, 0, 0, 0, R0 * 1.8, R0 * 1.8, 0, 0, 0, 1, 1, 1, 1, 0); P(0, SHOCK, 0.1, mini ? 1.8 : big ? 5 : 4, 0, 0, 0, 0, 0, R0 * 1.75, R0 * 1.75, 0, 0, 0.5, 0.75, dr, dg, db, 0);
     P(0, WALL, 0.12, mini ? 2.6 : big ? 9 : 7, 0, 0, 0, 0, 0, R0 * 1.7, R0 * 1.75, 0, 0, sea ? 0.4 : 1, 0.96, dr, dg, db, 0);
     if (sea) P(0, FOAM, 0.2, T * 0.7, 0, 0, 0, 0, 0, R0 * 0.3, R0 * 1.3, 0, 0, 1, 0.8, 0.88, 0.95, 0.98, 0);
     else { P(0, STAIN, 0.3, T + 12, 0, 0, 0, 0, 0, R0 * 0.95, R0 * 1.05, 0, 0, 1.1, 0.7, 0.05, 0.04, 0.032, 0); P(0, EMBER, 0.4, T + 7, 0, 0, 0, 0, 0, R0 * 0.72, R0 * 0.78, 0, 0, 0, 1, 1, 1, 1, 0); scar(x, y, R0 * 1.12, mini ? 260 : 700, 1, 1); }
@@ -485,11 +487,11 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
     if (h < 0) return; const burn = ty === UT.CRUISE ? 0.5 : cold ? 2.4 : 1.3;
     if (h < burn) {
       const f = 1 - 0.5 * h / burn; P(3, GLOW, 0, 0.06, 0, 0, 0, 0, 0, r * 1.5, r * 1.5, 0, 0, 0, 1.7 * f * rr(0.8, 1.15), 1.6, 1.05, 0.5, 1); P(3, GLOW, 0, 0.06, 0, 0, 0, 0, 0, r * 5.5, r * 5.5, 0, 0, 0, 0.42 * f * rr(0.85, 1.1), 1.6, 0.68, 0.22, 0);
-      for (let i = now2(34); i > 0; i--) { const q = rnd() * TAU; P(1, PUFF, 0, rr(0.3, 0.6), 0, 0, Math.cos(q) * r * rr(0.5, 2.5), Math.sin(q) * r * rr(0.5, 2.5), 4, r * 0.22, r * rr(0.35, 0.6), rnd() * TAU, 0, 1.5 * f, 0.95, 0.4, 0.32, 0.25, 0.2); }
-      for (let i = now2(95); i > 0; i--) {   // smoke rolling out over the ground, out of both vents of a shaft stronger
+      for (let i = now2(34); i > 0; i--) { const q = rnd() * TAU; P(1, PUFF, 0, rr(0.3, 0.6), 0, 0, Math.cos(q) * r * rr(0.5, 2.5), Math.sin(q) * r * rr(0.5, 2.5), 4, r * 0.22, r * rr(0.35, 0.6), rnd() * TAU, 0, 1.5 * f, 0.95, 0.78, 0.74, 0.69, 0.2); }
+      for (let i = now2(46); i > 0; i--) {   // smoke rolling out over the ground, out of both vents of a shaft stronger: one mass, a few torn wisps round it
         let q = rnd() * TAU; if (cold && rnd() < 0.62) q = (rnd() < 0.5 ? 0 : Math.PI) + rr(-0.3, 0.3); else if (ty === UT.CRUISE && a !== undefined) q = a + Math.PI + rr(-0.45, 0.45);
-        const v = r * rr(0.7, 4.6) * (cold ? 1.25 : 1), c = rr(0.62, 0.95) * wt; P(0, PUFF, 0, rr(2.6, 6), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 1.5, r * 0.2, r * rr(0.5, 1.15) * (ty === UT.CRUISE ? 0.6 : 1), rnd() * TAU, rr(-0.4, 0.4), -1, 0.62, c, c * 0.98, c * 0.95, 0.5);
-        if (rnd() < 0.3) P(1, PUFF, 0, rr(0.35, 0.8), 0, 0, Math.cos(q) * v * 0.8, Math.sin(q) * v * 0.8, 3, r * 0.2, r * rr(0.4, 0.8), rnd() * TAU, 0, 1.3 * f, 0.7, 0.3, 0.2, 0.12, 0.2);   // lit by the flame, near it
+        const v = r * rr(0.7, 4.6) * (cold ? 1.25 : 1), c = rr(0.62, 0.95) * wt; const wd = rnd() < 0.72, m = ty === UT.CRUISE ? 0.62 : 1; P(0, wd ? MASS : PUFF, 0, rr(2.8, 6.5), 0, 0, Math.cos(q) * v * (wd ? 0.72 : 1), Math.sin(q) * v * (wd ? 0.72 : 1), 1.5, r * (wd ? 0.4 : 0.2), r * (wd ? rr(1.3, 2.3) : rr(0.7, 1.4)) * m, rnd() * TAU, rr(-0.25, 0.25), -1, wd ? 0.6 : 0.34, c, c * 0.98, c * 0.95, 0.5);
+        if (rnd() < 0.3) P(1, PUFF, 0, rr(0.35, 0.8), 0, 0, Math.cos(q) * v * 0.8, Math.sin(q) * v * 0.8, 3, r * 0.2, r * rr(0.4, 0.8), rnd() * TAU, 0, 1.3 * f, 0.7, 0.8, 0.74, 0.66, 0.2);   // lit by the flame, near it
       }
       for (let i = now2(9); i > 0; i--) { const q = rnd() * TAU, v = r * rr(3, 8); P(3, STREAK, 0, rr(0.3, 0.7), 0, 0, Math.cos(q) * v, Math.sin(q) * v, 2.5, r * 0.02, 0, 0, 0, 0, 0.8, 1.6, 0.8, 0.3, 0.07); }
       if (h < 0.12) shake(x, y, r * 4, cold ? 0.3 : 0.16);
