@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 370 | 31.12. | Rework: Stützpunkte bei Verbündeten | Brenna ist verbündet und liegt jenseits der Meerenge. Der Spieler pachtet eine Fläche und baut Hafen, Flugplatz und Flugabwehr. Geprüft: alle drei stehen, das Land gehört weiter Brenna, Pacht ist geflossen |
 | 369 | 31.12. | Rework: Öl, Weltmarkt und Hilfe im Krieg | Drei Länder, zwei kämpfen, Nordria hat das Öl. Geprüft: Der Spieler hilft mit Gold, danach läuft ein Vertrag über Öl zum halben Preis, und es kommt Öl an |
 | 368 | 31.12. | Rework: Hafen, Hangar und Krieg neu | Flugplatz mit drei Aufträgen in der Luft, zwei alte Zerstörer im Hafen zum Umrüsten |
 | 367 | 31.12. | Rework: Jets und Schiffe neu | Ein Jet-Paar bewacht die Meerenge gegen Bomber und Jets, ein Zerstörer fährt von selbst los, ein B-2 startet vom Träger |

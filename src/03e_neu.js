@@ -232,6 +232,20 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 370, date: '31.12.2026', title: 'Rework: Stützpunkte bei Verbündeten', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Rechtsklick auf einen Verbündeten, «Stützpunkt anfragen»: Zeichne einen Kreis auf sein Land und biete eine Pacht pro Minute. Es steht dabei, ob er wohl ja sagt. In der Fläche kannst du dann Hafen, Flugplatz, Silo, Flugabwehr und Radar bauen. Das Land bleibt seins: Dort stehen nur seine Truppen, keine von dir. Endet das Bündnis oder kannst du nicht zahlen, gehen die Gebäude an ihn.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 120, 150), rect(170, 8, 292, 150)] },
+      me: { x: 60, y: 80, box: [0, 0, 130, 170], troops: 300000, gold: 3000000000, build: [[UT.CITY, 60, 60, 10], [UT.PORT, 116, 80, 5]] },
+      foes: [{ name: 'Brenna', x: 240, y: 80, box: [160, 0, 300, 170], troops: 200000, gold: 100000000, build: [[UT.CITY, 260, 50, 8], [UT.FACTORY, 260, 110, 8]] }],
+      allow: ALL, quest: none, cam: [170, 80, 4.6],
+      events: [[1, function (Q) { const g = Q.g, b = Q.foe[0]; b.type = G.PT.NATION; b.rel = b.rel || new Map(); g.makePeace(Q.me, b); g.makeAlliance(Q.me, b); }]],
+      loop: [2, 3, function (Q) {
+        const g = Q.g, p = Q.me, b = Q.foe[0], e = (g.pacht || [])[0]; if (!b.alive) return; p.gold = Math.max(p.gold, 2e9);
+        if (!e) { g.exec(p.id, { k: 'lease', p: b.id, x: 196, y: 80, r: 26, v: 2 * g.leaseFair(b, g.leaseLand(b, 196, 80, 26)) }); return; }
+        const n = p.units.filter(function (u) { return u.base; }).length, w = [[UT.PORT, 174, 80, 0], [UT.SILO, 196, 70, 1], [UT.SAM, 204, 92, 0]][n]; if (w) g.build(p, w[0], w[2] * g.W + w[1], w[3]);
+      }]
+    },
+    {
       n: 369, date: '31.12.2026', title: 'Rework: Öl, Weltmarkt und Hilfe im Krieg', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Öl gibt es nur noch an wenigen Orten, und du brauchst mehr davon: Ist es leer, stehen Schiffe und Flugzeuge still, und deine Städte und Fabriken bringen 30 % weniger. Kämpfen zwei Länder und eines hat Öl, mischen sich grosse Länder ein. Du auch: Rechtsklick auf das Land mit dem Öl, «Hilf», und es liefert dir Öl zum halben Preis (hier Nordria). Im Fenster «Handel» steht, was die Weltpreise bewegt und wo gerade um Öl gekämpft wird. Ausbauen lohnt sich mehr als neu bauen, und die letzte Stufe jeder Waffe ist sehr stark und sehr teuer: Such dir eine Art aus.',
       map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 150)] }, sites: [[200, 45, 'oel', 3]],

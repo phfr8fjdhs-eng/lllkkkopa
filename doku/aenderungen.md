@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 31.12.2026, grosse Runde, Paket 7: Stützpunkte bei Verbündeten
+- **Anfragen:** Rechtsklick auf einen Verbündeten, «Stützpunkt anfragen». Man zeichnet einen Kreis auf sein Land und wählt eine von vier Pachten pro Minute; daneben steht, ob er wohl ja sagt. Nach ein paar Sekunden kommt die Antwort. Ein Mensch antwortet im Fenster «Handel».
+- **Bauen:** In der Fläche darf der Gast Hafen, Flugplatz, Silo, Flugabwehr und Radar bauen. Das Land und die Truppen bleiben beim Gastgeber, er baut dort selbst nichts.
+- **Ende:** Wer aufgibt, nicht zahlt oder kein Verbündeter mehr ist, verliert die Gebäude nach einer Frist an den Gastgeber. Ohne Pacht kann man (mit «Rework») bei Verbündeten nichts mehr bauen.
+- Dateien: `src/04r_pacht.js` (Regeln), `src/07m_pacht.js` (Bildschirm), `test/pacht.js`.
+
 ## 31.12.2026, grosse Runde, Paket 6: Geld und Öl
 - **Öl ist selten:** Auf der Erde haben noch 30 Gebiete Öl (vorher 44), dafür alle mit drei Sternen, höchstens eines pro Land, zwei nur in riesigen. Gas zählt nicht mehr als Öl. Auf den anderen Karten ist es eines von zehn.
 - **Öl ist wichtiger:** Land, Schiffe, Flugzeuge und Flüge brauchen mehr. Ohne Öl bringen Städte, Fabriken, Häfen und Flugplätze 30 % weniger (`G.OEL.dry`).

@@ -4681,7 +4681,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'gr': case 'grl': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -6593,6 +6593,20 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
+    {
+      n: 370, date: '31.12.2026', title: 'Rework: Stützpunkte bei Verbündeten', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Rechtsklick auf einen Verbündeten, «Stützpunkt anfragen»: Zeichne einen Kreis auf sein Land und biete eine Pacht pro Minute. Es steht dabei, ob er wohl ja sagt. In der Fläche kannst du dann Hafen, Flugplatz, Silo, Flugabwehr und Radar bauen. Das Land bleibt seins: Dort stehen nur seine Truppen, keine von dir. Endet das Bündnis oder kannst du nicht zahlen, gehen die Gebäude an ihn.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 120, 150), rect(170, 8, 292, 150)] },
+      me: { x: 60, y: 80, box: [0, 0, 130, 170], troops: 300000, gold: 3000000000, build: [[UT.CITY, 60, 60, 10], [UT.PORT, 116, 80, 5]] },
+      foes: [{ name: 'Brenna', x: 240, y: 80, box: [160, 0, 300, 170], troops: 200000, gold: 100000000, build: [[UT.CITY, 260, 50, 8], [UT.FACTORY, 260, 110, 8]] }],
+      allow: ALL, quest: none, cam: [170, 80, 4.6],
+      events: [[1, function (Q) { const g = Q.g, b = Q.foe[0]; b.type = G.PT.NATION; b.rel = b.rel || new Map(); g.makePeace(Q.me, b); g.makeAlliance(Q.me, b); }]],
+      loop: [2, 3, function (Q) {
+        const g = Q.g, p = Q.me, b = Q.foe[0], e = (g.pacht || [])[0]; if (!b.alive) return; p.gold = Math.max(p.gold, 2e9);
+        if (!e) { g.exec(p.id, { k: 'lease', p: b.id, x: 196, y: 80, r: 26, v: 2 * g.leaseFair(b, g.leaseLand(b, 196, 80, 26)) }); return; }
+        const n = p.units.filter(function (u) { return u.base; }).length, w = [[UT.PORT, 174, 80, 0], [UT.SILO, 196, 70, 1], [UT.SAM, 204, 92, 0]][n]; if (w) g.build(p, w[0], w[2] * g.W + w[1], w[3]);
+      }]
+    },
     {
       n: 369, date: '31.12.2026', title: 'Rework: Öl, Weltmarkt und Hilfe im Krieg', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Öl gibt es nur noch an wenigen Orten, und du brauchst mehr davon: Ist es leer, stehen Schiffe und Flugzeuge still, und deine Städte und Fabriken bringen 30 % weniger. Kämpfen zwei Länder und eines hat Öl, mischen sich grosse Länder ein. Du auch: Rechtsklick auf das Land mit dem Öl, «Hilf», und es liefert dir Öl zum halben Preis (hier Nordria). Im Fenster «Handel» steht, was die Weltpreise bewegt und wo gerade um Öl gekämpft wird. Ausbauen lohnt sich mehr als neu bauen, und die letzte Stufe jeder Waffe ist sehr stark und sehr teuer: Such dir eine Art aus.',
@@ -17054,6 +17068,130 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   const tick0 = Game.prototype.ecoTick;
   Game.prototype.ecoTick = function () { tick0.call(this); if (this.ticks % 100 === 84 && !this.lv) this.proxyTick(); };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
+  // «Rework», 31.12.2026 (Lenno: «bei Verbündeten einen Stützpunkt anfragen: Fläche einzeichnen, Preis bieten. Dort stehen
+  // keine eigenen Truppen, nur seine, aber ich kann dort bauen»; doku/welt.md, «Stützpunkte»). Only with game.eco.
+  // game.pacht: [{ id, g: guest, h: host, x, y, r (a circle in tiles), rent (gold a minute), at, sum }]. The land stays the
+  // host's and so do the troops on it; the guest may build a port, silo, airfield, air defences and radars there. It ends
+  // with the alliance, when the guest cannot pay, or when the guest gives it up; the buildings then go to the host
+  // (langBases, src/04c_lang.js). p.pacAsk: the questions of p, [{ id, q, x, y, r, rent, at, ans, why }]
+  const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within, fmt = G.fmt;
+  const B_ = G.PACHT = {
+    r: [5, 45], max: 0.2,            // radius: at least so many tiles, at most so many x S (28 on small maps), and the largest share of the host's land all bases may take
+    base: 0.05, area: 0.6,           // what is fair a minute: this share of the host's income, and so much for all its land
+    like: 0.5, wait: 25              // how much the liking (−100 … 100) moves the price asked, ticks until the answer
+  };
+  const KINDS = function (t) { return t === UT.PORT || t === UT.SILO || t === UT.SAM; };
+  const inside = function (g, e, tile) { const x = tile % g.W - e.x, y = ((tile / g.W) | 0) - e.y; return x * x + y * y <= e.r * e.r; };
+  G.pachtR = function (g, r) { return within(Math.round(r), B_.r[0], Math.max(28, Math.round(B_.r[1] * g.S * (g.reach || 1)))); };
+  // the base of p that covers tile (of anybody with p = null)
+  Game.prototype.leaseAt = function (p, tile) { for (const e of this.pacht || []) if ((!p || e.g === p.id) && inside(this, e, tile)) return e; return null; };
+  // tiles of q in the circle, counted on every second one of large circles
+  Game.prototype.leaseLand = function (q, x, y, r) {
+    const st = r > 16 ? 2 : 1; let n = 0;
+    for (let dy = -r; dy <= r; dy += st) for (let dx = -r; dx <= r; dx += st) { const X = x + dx, Y = y + dy; if (dx * dx + dy * dy <= r * r && X >= 0 && Y >= 0 && X < this.W && Y < this.H && this.owner[Y * this.W + X] === q.id) n++; }
+    return n * st * st;
+  };
+  // what q finds fair a minute for that land, and the least it takes from p
+  Game.prototype.leaseFair = function (q, land) { return Math.max(1e5, Math.round((q.income || 0) * 60 * (B_.base + B_.area * land / Math.max(1, q.tiles)) / 1e4) * 1e4); };
+  Game.prototype.leaseLeast = function (p, q, land) { return this.leaseFair(q, land) * within(1 - B_.like * this.relation(q, p) / 100, 0.5, 1.5); };
+  // what cannot work at all
+  Game.prototype.leaseHard = function (p, q, x, y, r) {
+    if (!this.eco || !q || !q.alive || !p.alive || q === p || q.type === PT.BOT) return 'Nicht möglich';
+    if (!p.allies.has(q.id)) return 'Nur bei Verbündeten';
+    if (!(x >= 0 && y >= 0 && x < this.W && y < this.H) || !(r >= 1)) return 'Nicht möglich';
+    const n = this.leaseLand(q, x, y, r); if (n < 40) return 'Zeichne die Fläche auf das Land von ' + q.name;
+    let all = n; for (const e of this.pacht || []) if (e.h === q.id) { all += this.leaseLand(q, e.x, e.y, e.r); if ((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y) < (e.r + r) * (e.r + r)) return 'Dort ist schon ein Stützpunkt'; }
+    if (all > q.tiles * B_.max) return 'Zu gross: höchstens ' + Math.round(100 * B_.max) + ' % des Landes';
+    return '';
+  };
+  // whether q would say no to this offer, and why
+  Game.prototype.leaseMind = function (p, q, x, y, r, rent) {
+    if (q.type !== PT.NATION) return '';
+    if (this.relation(q, p) < -30) return q.name + ' traut dir nicht: ein Geschenk hilft';
+    const cap = q.wz ? q.wz.cap : -1; if (cap >= 0 && inside(this, { x: x, y: y, r: r }, cap)) return 'Nicht in der Hauptstadt';
+    return rent < this.leaseLeast(p, q, this.leaseLand(q, x, y, r)) ? q.name + ' will mehr Pacht' : '';
+  };
+  Game.prototype.leaseAsk = function (p, q, x, y, r, rent) {
+    x = Math.round(x); y = Math.round(y); r = G.pachtR(this, r); rent = Math.round(rent);
+    if (!(rent >= 0 && rent < 1e13)) return 'Nicht möglich';
+    const why = this.leaseHard(p, q, x, y, r); if (why) return why;
+    const l = p.pacAsk || (p.pacAsk = []); if (l.some(function (e) { return !e.ans && e.q === q.id; })) return q.name + ' überlegt noch';
+    while (l.length > 3) l.shift();
+    const e = { id: ++this.dealN, q: q.id, x: x, y: y, r: r, rent: rent, at: this.ticks, ans: 0, why: '' }; l.push(e);
+    if (q.type === PT.HUMAN) { const d = q.dealAsk || (q.dealAsk = []); d.push({ id: e.id, p: p.id, good: 'gold', pac: 1, rent: rent, r: r, at: this.ticks }); if (d.length > 4) d.shift(); if (q === this.human) this.say(p.name + ' will bei dir einen Stützpunkt pachten: Fenster «Handel»', 'info'); }
+    return '';
+  };
+  Game.prototype.leaseStart = function (p, q, e) {
+    (this.pacht || (this.pacht = [])).push({ id: e.id, g: p.id, h: q.id, x: e.x, y: e.y, r: e.r, rent: e.rent, at: this.ticks, sum: 0 });
+    this.relate(q, p, 5); if (p === this.human) this.say(q.name + ' verpachtet dir die Fläche: Du kannst dort bauen', 'good');
+  };
+  Game.prototype.leaseEnd = function (p, id) {
+    const l = this.pacht || [], i = l.findIndex(function (e) { return e.id === id && (e.g === p.id || e.h === p.id); }); if (i < 0) return 'Nicht möglich';
+    const e = l[i], a = this.players[e.g], b = this.players[e.h]; l.splice(i, 1);
+    for (const u of [a, b]) if (u === this.human) this.say('Stützpunkt bei ' + b.name + ' beendet: Die Gebäude gehen in ' + Math.round(G.LANG.baseLeave / 10) + ' s an ' + b.name, 'warn');
+    return '';
+  };
+  // once a second: answers and rent
+  Game.prototype.leaseTick = function () {
+    const T = this.ticks;
+    for (const p of this.players) {
+      if (!p || !p.pacAsk) continue;
+      for (let i = p.pacAsk.length - 1; i >= 0; i--) {
+        const e = p.pacAsk[i], q = this.players[e.q]; if (e.ans) { if (T - e.at > 600) p.pacAsk.splice(i, 1); continue; }
+        if (T - e.at < (q.type === PT.HUMAN && q.alive ? 1200 : B_.wait)) continue;
+        const why = q.type === PT.HUMAN ? 'Keine Antwort' : this.leaseHard(p, q, e.x, e.y, e.r) || this.leaseMind(p, q, e.x, e.y, e.r, e.rent);
+        e.ans = why ? 2 : 1; e.why = why; e.at = T; if (!why) this.leaseStart(p, q, e); else if (p === this.human) this.say('Stützpunkt abgelehnt: ' + why, 'warn');
+      }
+    }
+    for (const e of (this.pacht || []).slice()) {
+      const p = this.players[e.g], q = this.players[e.h], v = e.rent / 60, free = p.type === PT.HUMAN && this.opts.infiniteGold;
+      if (!p.alive || !q.alive || !p.allies.has(q.id) || (!free && p.gold < v)) { this.leaseEnd(p, e.id); continue; }
+      if (!free) this.spend(p, 'rentO', v); this.earn(q, 'rentI', v); e.sum += v;
+    }
+  };
+  const host0 = Game.prototype.baseHost, why0 = Game.prototype.baseWhy, bases0 = Game.prototype.langBases, check0 = Game.prototype.buildCheck, ans0 = Game.prototype.answerDeal, tick0 = Game.prototype.ecoTick, exec0 = Game.prototype.ecoExec;
+  Game.prototype.baseHost = function (p, tile, type) {
+    if (!this.eco) return host0.call(this, p, tile, type);
+    const e = KINDS(type) && this.leaseAt(p, tile); return e && this.owner[tile] === e.h && p.allies.has(e.h) ? this.players[e.h] : null;
+  };
+  Game.prototype.baseWhy = function (p, tile, type) {
+    if (!this.eco) return why0.call(this, p, tile, type);
+    if (this.leaseAt(p, tile)) return 'Hier nur Hafen, Flugplatz, Silo, Flugabwehr und Radar';
+    return 'Land von ' + this.players[this.owner[tile]].name + ': Rechtsklick, «Stützpunkt anfragen»';
+  };
+  Game.prototype.buildCheck = function (p, type, tile, cls, fresh, pick) {
+    const res = check0.call(this, p, type, tile, cls, fresh, pick);
+    if (res.ok && this.eco && type <= UT.CLOAK && this.pacht && this.owner[tile] === p.id) { const e = this.leaseAt(null, tile); if (e && e.h === p.id) { res.ok = false; res.why = 'Diese Fläche ist verpachtet'; } }
+    return res;
+  };
+  Game.prototype.langBases = function () {
+    if (!this.eco) return bases0.call(this);
+    const T = this.ticks;
+    for (const u of this.structAt.values()) {
+      if (!u.base) continue; const q = this.players[u.base], p = u.owner;
+      if (!q || !q.alive || this.owner[u.tile] !== q.id) { delete u.base; delete u.baseEnd; continue; }
+      // (a port lies on the shore next to the place: a little outside still counts)
+      if ((this.pacht || []).some(function (e) { return e.g === p.id && e.h === q.id && (u.x - e.x) * (u.x - e.x) + (u.y - e.y) * (u.y - e.y) <= (e.r + 12) * (e.r + 12); })) { delete u.baseEnd; continue; }
+      if (u.baseEnd === undefined) u.baseEnd = T + G.LANG.baseLeave; else if (T >= u.baseEnd) { delete u.base; delete u.baseEnd; this.captureUnit(u, q); }
+    }
+  };
+  Game.prototype.answerDeal = function (p, id, yes) {
+    const l = p.dealAsk || [], i = l.findIndex(function (e) { return e.id === id && e.pac; }); if (i < 0) return ans0.call(this, p, id, yes);
+    const q = this.players[l[i].p], e = q && (q.pacAsk || []).find(function (o) { return o.id === id && !o.ans; }); l.splice(i, 1); if (!e) return 'Nicht mehr aktuell';
+    const why = yes ? this.leaseHard(q, p, e.x, e.y, e.r) : p.name + ' will nicht'; e.ans = why ? 2 : 1; e.why = why; e.at = this.ticks; if (!why) this.leaseStart(q, p, e); else if (q === this.human) this.say('Stützpunkt abgelehnt: ' + why, 'warn');
+    return yes ? why : '';
+  };
+  Game.prototype.ecoTick = function () { tick0.call(this); if (this.ticks % 10 === 3) this.leaseTick(); };
+  Game.prototype.ecoExec = function (p, c, q) {
+    if (c.k === 'lease') return this.leaseAsk(p, q, +c.x, +c.y, +c.r, +c.v);
+    if (c.k === 'leasend') return this.leaseEnd(p, +c.id);
+    return exec0.call(this, p, c, q);
+  };
+  G.leaseText = function (e) { return fmt(e.rent) + ' pro Minute'; };
 })(globalThis.G = globalThis.G || {});
 
 (function (G) {
@@ -36691,7 +36829,7 @@ G.OBEN_FNS[1]();
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
-    if (g.eco && G.Krieg) { G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.ground(ctx, g, z, ox, oy, this); G.Handel.above(ctx, g, z, ox, oy, this); }
+    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.ground(ctx, g, z, ox, oy, this); G.Handel.above(ctx, g, z, ox, oy, this); }
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (PIXP && G.PlanView) G.PlanView.over(ctx, g, z, ox, oy, this.cw, this.ch);
@@ -44129,6 +44267,7 @@ G.OBEN_FNS[1]();
     if (G.Markt) G.Markt.shown(game);
     if (G.Welt) G.Welt.hide();
     if (G.Krieg) G.Krieg.reset();
+    if (G.Pacht) G.Pacht.stop();
     view.cam.z = within(Math.max(view.cw / map.W, view.ch / map.H) * 0.5, view.cam.z, 4);
     $('modal').hidden = true; modalKind = '';
     $('hud').hidden = false; $('spawnBar').hidden = false; $('ctrl').hidden = true; $('lb').hidden = true; $('aimBar').hidden = true;
@@ -44504,6 +44643,7 @@ G.OBEN_FNS[1]();
     $('clock').textContent = clock((T - game.playStart) / 10);
     if (game.markt && G.Markt) G.Markt.hud(game);
     if (G.Krieg) G.Krieg.hud(game);
+    if (G.Pacht) G.Pacht.hud();
     if (G.Welt) { if (game.eco) { G.Welt.hud(game); G.Welt.ship(game, view); } else G.Welt.hide(); }   // «Rework»: goods, money, planes (src/07e_welt.js)
     renderHotbar();
     if (game.lang) showEvac();
@@ -44695,7 +44835,7 @@ G.OBEN_FNS[1]();
       // «Langes Spiel»: a spy, and leave for an ally to build bases in your land
       if (game.lang) {
         s += '<button class="btn ghost" data-act="spy" type="button">' + (game.spying(h, p) ? 'Spion ist dort · ' + Math.ceil((h.spy[p.id] - T) / 600) + ' min' : 'Spion schicken (' + fmt(game.px(G.LANG.spyCost)) + ')') + '</button>';
-        if (al && p.type === PT.HUMAN) s += '<button class="btn ghost" data-act="host" type="button">' + (h.hostOk && h.hostOk[p.id] ? 'Stützpunkte verbieten' : 'Stützpunkte erlauben') + '</button>';
+        if (al && p.type === PT.HUMAN && !game.eco) s += '<button class="btn ghost" data-act="host" type="button">' + (h.hostOk && h.hostOk[p.id] ? 'Stützpunkte verbieten' : 'Stützpunkte erlauben') + '</button>';
         // research is seen by neighbours, allies and spies (a hydrogen bomb in the works warns everyone)
         const rs = game.researching(p);
         if (rs.length && (al || game.spying(h, p) || game.sharesBorder(h, p.id))) s += '<p class="notes">Forscht an: ' + rs.map(esc).join(', ') + '</p>';
@@ -44703,7 +44843,7 @@ G.OBEN_FNS[1]();
           const mine = G.techList(game).filter(function (t) { return game.has(h, t.id) && !game.has(p, t.id) && !(p.tech && p.tech[t.id] === -1); });
           if (mine.length) s += '<div class="acts"><select id="giveTech">' + mine.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') + '</select><select id="givePrice"><option value="0">schenken</option><option value="500000">für 500K</option><option value="1000000">für 1M</option><option value="3000000">für 3M</option></select><button class="btn ghost" data-act="give" type="button">Technik weitergeben</button></div>';
         }
-        if (al) { const age = game.allyAge(h, p), L = G.LANG; s += '<p class="notes">Bündnis seit ' + Math.floor(age / 600) + ' min: ' + (game.eco || age >= L.allyRadar ? 'Sicht, Radar und Stützpunkte geteilt' : age >= L.allySight ? 'Sicht geteilt, Radar und Stützpunkte ab Minute ' + Math.round(L.allyRadar / 600) : 'Sicht ab Minute ' + Math.round(L.allySight / 600)) + '</p>'; }
+        if (al) { const age = game.allyAge(h, p), L = G.LANG; s += '<p class="notes">Bündnis seit ' + Math.floor(age / 600) + ' min: ' + (game.eco || age >= L.allyRadar ? (game.eco ? 'Sicht und Radar geteilt' : 'Sicht, Radar und Stützpunkte geteilt') : age >= L.allySight ? 'Sicht geteilt, Radar und Stützpunkte ab Minute ' + Math.round(L.allyRadar / 600) : 'Sicht ab Minute ' + Math.round(L.allySight / 600)) + '</p>'; }
       }
     }
     if (p.alive) s += '<button class="btn ghost" data-act="show" type="button">Auf der Karte zeigen</button>';
@@ -48302,8 +48442,8 @@ G.OBEN_FNS[1]();
       ['site', 'factory', 'Gold aus Gebieten', sites + ' Fabriken in Gebieten. Öl und Stahl gehen ins Lager, Gold ist sofort Geld'],
       ['sea', 'port', 'Seehandel (' + h.cnt[UT.PORT] + ' Hafenstufen)', 'je weiter der Weg, desto mehr; Kriegsschiffe können ihn kapern'],
       ['air', 'airfield', 'Flugplätze (' + air[1] + ' Stufen)', 'Frachtflüge zu fremden Städten und Flugplätzen'],
-      ['sale', 'gold', 'Verkauf auf dem Weltmarkt', 'was du verkaufst und was nicht mehr ins Lager passt'], ['deal', 'port', 'Verträge', 'was deine Partner dir zahlen'], ['loot', 'sword', 'Beute', 'eroberte Reiche, gekaperte Schiffe, verkaufte Flugzeuge']];
-    const out = [['war', 'sword', 'Krieg', 'ein Anteil deines Einkommens, je mehr Truppen im Angriff'], ['mob', 'sword', 'Bereitschaft im Krieg', 'Sold und Nachschub, solange du mit einem Land im Krieg bist'], ['shot', 'sam', 'Schüsse der Abwehr', 'jede Abfangrakete kostet, das Geschütz am wenigsten'], ['build', 'hammer', 'Bauen und ausbauen', ''], ['arms', 'cruise', 'Waffen, Schiffe, Flugzeuge, Panzer', 'dazu der Unterhalt der Flugzeuge'], ['buy', 'factory', 'Güter gekauft', 'was dir gefehlt hat'], ['tech', 'flask', 'Forschung', ''], ['gift', 'gold', 'Verschickt', 'Geschenke an andere Länder'], ['deal', 'port', 'Abgaben', 'was du nach einem verlorenen Krieg zahlst']];
+      ['sale', 'gold', 'Verkauf auf dem Weltmarkt', 'was du verkaufst und was nicht mehr ins Lager passt'], ['deal', 'port', 'Verträge', 'was deine Partner dir zahlen'], ['rentI', 'port', 'Pacht von Verbündeten', 'für ihre Stützpunkte in deinem Land'], ['loot', 'sword', 'Beute', 'eroberte Reiche, gekaperte Schiffe, verkaufte Flugzeuge']];
+    const out = [['rentO', 'port', 'Pacht für Stützpunkte', 'deine Flächen bei Verbündeten'], ['war', 'sword', 'Krieg', 'ein Anteil deines Einkommens, je mehr Truppen im Angriff'], ['mob', 'sword', 'Bereitschaft im Krieg', 'Sold und Nachschub, solange du mit einem Land im Krieg bist'], ['shot', 'sam', 'Schüsse der Abwehr', 'jede Abfangrakete kostet, das Geschütz am wenigsten'], ['build', 'hammer', 'Bauen und ausbauen', ''], ['arms', 'cruise', 'Waffen, Schiffe, Flugzeuge, Panzer', 'dazu der Unterhalt der Flugzeuge'], ['buy', 'factory', 'Güter gekauft', 'was dir gefehlt hat'], ['tech', 'flask', 'Forschung', ''], ['gift', 'gold', 'Verschickt', 'Geschenke an andere Länder'], ['deal', 'port', 'Abgaben', 'was du nach einem verlorenen Krieg zahlst']];
     let a = 0, b = 0, s = '', t = '';
     for (const e of inc) { const n = v(e[0]); a += n; if (n > 1e4 || e[0] === 'base' || e[0] === 'city') s += row(sv(e[1]), e[2], n, e[3]); }
     for (const e of out) { const n = v(e[0]); b += n; if (n < -1e4) t += row(sv(e[1]), e[2], n, e[3]); }
@@ -49162,6 +49302,7 @@ G.OBEN_FNS[1]();
     let s = '';
     if (h.dealAsk) for (const e of h.dealAsk) {
       const q = g.players[e.p]; if (!q || !q.alive || (e.good === 'elek') !== chips) continue;
+      if (e.pac) { s += '<div class="wbox"><div class="whd">' + G.ui.svg('port', 18) + esc(q.name) + ' will bei dir einen Stützpunkt pachten</div><small class="notes">Zahlt dir ' + fmt(e.rent) + ' pro Minute und darf dort bauen. Das Land und die Truppen bleiben deine.</small><div class="wbtns">' + btn('yes:' + e.id, 'Annehmen', false, '', 'go') + btn('no:' + e.id, 'Ablehnen') + '</div></div>'; continue; }
       s += '<div class="wbox"><div class="whd">' + pic(e.good, 18) + esc(q.name) + (e.want ? ' verlangt ' + G.goodName(e.good) + (e.free ? ', umsonst' : ' von dir') : e.sell ? ' will dir ' + G.goodName(e.good) + ' verkaufen' : chips ? ' will deine Chips kaufen' : ' will dein ' + G.goodName(e.good) + ' kaufen') + '</div>' + (e.want ? '<small class="notes">Sagst du ja, ist der Krieg vorbei.</small>' : e.more ? '<small class="notes">' + (e.sell ? 'Ein Fünftel billiger als der Weltmarkt.' : 'Bietet ein Viertel mehr als den Weltpreis.') + '</small>' : '') +
         '<div class="wbtns">' + btn('yes:' + e.id, 'Annehmen', false, '', 'go') + btn('no:' + e.id, 'Ablehnen') + '</div></div>';
     }
@@ -49768,6 +49909,81 @@ G.OBEN_FNS[1]();
     return false;
   };
   H.reset = function () { moving = null; };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
+  // «Rework»: a base in an ally's land on the screen (src/04r_pacht.js). Right click on an ally, «Stützpunkt anfragen»:
+  // a circle is drawn on their land with the finger or the mouse, the rent is chosen, and what the country will probably
+  // say is written beside it. The bases there are lie on the map as a dashed ring in the colour of the guest.
+  const Q = G.Pacht = { on: false }, fmt = G.fmt, $ = function (id) { return document.getElementById(id); }, esc = function (s) { return G.ui.esc(s); };
+  const BID = [0.7, 1, 1.4, 2];
+  let bar = null, who = 0, c = null, bid = 1, down = null, shown = '';   // c: { x, y, r } the circle
+  const fingers = new Map(), game = function () { return G.ui && G.ui.game; };
+  const at = function (e) { const v = G.ui.view, r = $('cv').getBoundingClientRect(); return [(e.clientX - r.left - v.cw / 2) / v.cam.z + v.cam.x, (e.clientY - r.top - v.ch / 2) / v.cam.z + v.cam.y]; };
+  const lives = function () { const g = game(); return !!(g && g.eco && g.phase === 'play' && g.human && g.human.alive && g.players[who] && g.human.allies.has(who)); };
+  const mine = function (g, h, q) { return (g.pacht || []).filter(function (e) { return e.g === h.id && e.h === q.id; }); };
+  // the row in the menu of an ally
+  Q.row = function (g, h, q, btn) {
+    const l = mine(g, h, q), a = (h.pacAsk || []).filter(function (e) { return e.q === q.id; }).pop(); let s = '';
+    for (const e of l) s += btn('order:' + G.Menu.cmd({ k: 'leasend', id: e.id }) + ':1', '<b>Aufgeben</b><small>' + fmt(e.rent) + '/min</small>', { tip: 'Der Stützpunkt endet, die Gebäude dort gehen an ' + q.name });
+    s += btn('pacht', '<b>' + (l.length ? 'Noch einen' : 'Stützpunkt anfragen') + '</b><small>Fläche zeichnen</small>', { off: !!a && !a.ans, tip: 'Du zeichnest eine Fläche und bietest Pacht. Dort kannst du bauen, bewacht wird sie von ' + q.name });
+    return '<div class="rmRow"><span class="rmIc">' + G.ui.svg('port', 20) + '</span><div><small>Stützpunkt' + (a && !a.ans ? ' <i>' + esc(q.name) + ' überlegt …</i>' : a && a.ans === 2 ? ' <i>' + esc(a.why) + '</i>' : '') + '</small><div class="rmSeg">' + s + '</div></div></div>';
+  };
+  function make() {
+    if (bar) return;
+    const st = document.createElement('style');
+    st.textContent = '#pacBar{position:absolute;left:50%;bottom:calc(var(--uiPad,10px) + 6px);transform:translateX(-50%);z-index:30;width:min(620px,calc(100% - 20px));padding:12px;display:grid;gap:9px}#pacBar[hidden]{display:none}#pacBar p{margin:0;font:600 15px var(--display);color:var(--ink)}#pacBar small{display:block;color:var(--muted);font:500 12.5px var(--display)}' +
+      '#pacBar div{display:flex;gap:6px;flex-wrap:wrap}#pacBar button{flex:1 1 auto;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.05);color:var(--ink);font:600 14px var(--display);cursor:pointer}#pacBar button[aria-pressed=true]{border-color:var(--accent);background:rgba(244,183,64,.2)}#pacBar button:disabled{opacity:.45;cursor:default}' +
+      '#pacBar .pgo{background:var(--accent);color:#1b1405;border-color:transparent}#pacBar .ok{color:var(--good,#7fd68a)}#pacBar .no{color:var(--bad,#ff8f7d)}body.leasing #ctrl,body.leasing #hotbar,body.leasing #techFab{visibility:hidden!important}body.leasing #cv{cursor:crosshair}';
+    document.head.appendChild(st);
+    bar = document.createElement('div'); bar.id = 'pacBar'; bar.className = 'panel'; bar.hidden = true; $('cv').parentNode.appendChild(bar);
+    bar.addEventListener('click', function (e) {
+      const b = e.target.closest('button'); if (!b) return; const a = b.dataset.p;
+      if (a === 'end') Q.stop(); else if (a === 'go') { const o = offer(); if (o && !o.hard) { G.ui.order({ k: 'lease', p: who, x: Math.round(c.x), y: Math.round(c.y), r: c.r, v: o.rent, say: 'Anfrage an ' + game().players[who].name + ' geschickt' }); Q.stop(); } } else { bid = +a; paint(); }
+    });
+    const cv = $('cv');
+    cv.addEventListener('pointerdown', function (e) {
+      if (!Q.on || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      fingers.set(e.pointerId, 1); if (fingers.size > 1) { down = null; return; }
+      e.stopImmediatePropagation(); e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ }
+      const p = at(e); down = e.pointerId; c = { x: p[0], y: p[1], r: G.pachtR(game(), 0) }; paint();
+    }, true);
+    cv.addEventListener('pointermove', function (e) { if (!Q.on || e.pointerId !== down) return; e.stopImmediatePropagation(); const p = at(e); c.r = G.pachtR(game(), Math.hypot(p[0] - c.x, p[1] - c.y)); paint(); }, true);
+    const up = function (e) { fingers.delete(e.pointerId); if (!Q.on || e.pointerId !== down) return; down = null; e.stopImmediatePropagation(); paint(); };
+    cv.addEventListener('pointerup', up, true); cv.addEventListener('pointercancel', up, true);
+    document.addEventListener('keydown', function (e) { if (Q.on && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); Q.stop(); } }, true);
+  }
+  // the offer as it stands: what it costs, what cannot work, what the country will probably say
+  function offer() {
+    const g = game(), h = g.human, q = g.players[who]; if (!c) return null;
+    const x = Math.round(c.x), y = Math.round(c.y), fair = g.leaseFair(q, g.leaseLand(q, x, y, c.r)), rent = Math.round(fair * bid), hard = g.leaseHard(h, q, x, y, c.r);
+    return { fair: fair, rent: rent, hard: hard, mind: hard ? '' : g.leaseMind(h, q, x, y, c.r, rent) };
+  }
+  function paint() {
+    if (!Q.on) return; const g = game(), q = g.players[who], o = offer();
+    let s = '<p>' + (o ? 'Pacht pro Minute' : 'Zeichne einen Kreis auf das Land von ' + esc(q.name) + ': drücken und ziehen.') + '<small>' + (o ? 'Du hast +' + fmt((g.human.income || 0) * 60) + ' pro Minute. Du kannst den Kreis nochmals zeichnen.' : 'Dort kannst du Hafen, Flugplatz, Silo, Flugabwehr und Radar bauen. Bewacht wird es von ' + esc(q.name) + ', nicht von dir.') + '</small></p>';
+    if (o) s += '<div>' + BID.map(function (b) { return '<button type="button" data-p="' + b + '" aria-pressed="' + (b === bid) + '">' + fmt(o.fair * b) + '</button>'; }).join('') + '</div><small class="' + (o.hard || o.mind ? 'no' : 'ok') + '">' + esc(o.hard || (o.mind ? 'Sagt wohl nein: ' + o.mind : q.type === G.PT.HUMAN ? q.name + ' entscheidet selbst' : 'Sagt wohl ja')) + '</small>';
+    s += '<div><button type="button" data-p="end">Abbrechen</button><button type="button" class="pgo" data-p="go"' + (!o || o.hard ? ' disabled' : '') + '>Anfragen</button></div>';
+    if (s !== shown) { shown = s; bar.innerHTML = s; }
+  }
+  Q.start = function (id) {
+    who = id; if (!lives()) return; make(); if (G.Krieg && G.Krieg.on) G.Krieg.tool(false);
+    Q.on = true; c = null; bid = 1; down = null; shown = ''; fingers.clear(); bar.hidden = false; document.body.classList.add('leasing'); paint();
+  };
+  Q.stop = function () { Q.on = false; c = null; down = null; if (bar) bar.hidden = true; document.body.classList.remove('leasing'); };
+  Q.hud = function () { if (Q.on) { if (lives()) paint(); else Q.stop(); } };
+  function ring(ctx, e, z, ox, oy, col, name) {
+    const x = e.x * z + ox, y = e.y * z + oy, r = e.r * z; if (r < 3) return;
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.globalAlpha = 0.13; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 0.6; ctx.lineWidth = 4; ctx.strokeStyle = '#10151d'; ctx.setLineDash([9, 6]); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
+    if (name && r > 34) { ctx.setLineDash([]); ctx.font = '600 12px Barlow Semi Condensed, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#10151d'; ctx.strokeText(name, x, y - r - 6); ctx.fillStyle = '#fff'; ctx.fillText(name, x, y - r - 6); }
+    ctx.restore();
+  }
+  // on the map: every base that concerns the player, and the circle being drawn
+  Q.draw = function (ctx, g, z, ox, oy) {
+    const h = g.human; for (const e of g.pacht || []) if (e.g === h.id || e.h === h.id) ring(ctx, e, z, ox, oy, g.players[e.g].css, e.g === h.id ? 'Dein Stützpunkt' : 'Stützpunkt von ' + g.players[e.g].name);
+    if (Q.on && c) ring(ctx, c, z, ox, oy, offer().hard ? '#ff7a66' : '#f4b740', '');
+  };
 })(globalThis.G = globalThis.G || {});
 
 // Mode «Markt» of the version «Rohstoffe» on the screen (doku/markt.md): the market bar at the top

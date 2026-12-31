@@ -55,6 +55,7 @@
     let s = '';
     if (h.dealAsk) for (const e of h.dealAsk) {
       const q = g.players[e.p]; if (!q || !q.alive || (e.good === 'elek') !== chips) continue;
+      if (e.pac) { s += '<div class="wbox"><div class="whd">' + G.ui.svg('port', 18) + esc(q.name) + ' will bei dir einen Stützpunkt pachten</div><small class="notes">Zahlt dir ' + fmt(e.rent) + ' pro Minute und darf dort bauen. Das Land und die Truppen bleiben deine.</small><div class="wbtns">' + btn('yes:' + e.id, 'Annehmen', false, '', 'go') + btn('no:' + e.id, 'Ablehnen') + '</div></div>'; continue; }
       s += '<div class="wbox"><div class="whd">' + pic(e.good, 18) + esc(q.name) + (e.want ? ' verlangt ' + G.goodName(e.good) + (e.free ? ', umsonst' : ' von dir') : e.sell ? ' will dir ' + G.goodName(e.good) + ' verkaufen' : chips ? ' will deine Chips kaufen' : ' will dein ' + G.goodName(e.good) + ' kaufen') + '</div>' + (e.want ? '<small class="notes">Sagst du ja, ist der Krieg vorbei.</small>' : e.more ? '<small class="notes">' + (e.sell ? 'Ein Fünftel billiger als der Weltmarkt.' : 'Bietet ein Viertel mehr als den Weltpreis.') + '</small>' : '') +
         '<div class="wbtns">' + btn('yes:' + e.id, 'Annehmen', false, '', 'go') + btn('no:' + e.id, 'Ablehnen') + '</div></div>';
     }

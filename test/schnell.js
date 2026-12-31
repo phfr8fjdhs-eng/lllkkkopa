@@ -24,6 +24,7 @@ const TESTS = [
   ['luft', ['test/luft.js'], false],
   ['flotte', ['test/flotte.js'], false],
   ['oel', ['test/oel.js'], false],
+  ['pacht', ['test/pacht.js'], false],
   ['graben', ['test/graben.js'], false],
   ['handel', ['test/handel.js'], false],
   ['schalter', ['test/schalter.js'], false],

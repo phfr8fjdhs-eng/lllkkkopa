@@ -341,3 +341,9 @@ Zahlen in `G.OEL` (`src/04q_oel.js`). Öl gibt es an wenigen Orten, dafür viel 
 
 ## Was man ganz ausbaut (31.12.2026)
 Zahlen in `G.WEGE` (`src/04p_wege.js`). Die letzte Stufe jeder Art ist viel stärker (Schiffe: 60 % mehr Rumpf und Schaden; Jets: fast doppelt so gut im Luftkampf; Bomber: 6 Stufen mehr pro Treffer). Hat man schon eine Art fertig, kostet die letzte Stufe jeder weiteren das Dreifache, dann das Fünffache.
+
+## Stützpunkte (31.12.2026)
+Zahlen in `G.PACHT` (`src/04r_pacht.js`). Ein Stützpunkt ist ein Kreis im Land eines Verbündeten, höchstens 20 % seines Landes (alle zusammen), nicht um seine Hauptstadt.
+- **Fairer Preis:** 5 % vom Einkommen des Gastgebers einer Minute, dazu 60 % davon mal der Anteil am Land. Mag er dich, geht es bis zur Hälfte billiger, mag er dich nicht, bis zur Hälfte teurer.
+- **Bauen:** Hafen, Flugplatz, Silo, Flugabwehr, Radar. Keine Stadt, keine Fabrik.
+- **Truppen:** nur die des Gastgebers. Wird sein Land erobert, fallen auch deine Gebäude dort.
