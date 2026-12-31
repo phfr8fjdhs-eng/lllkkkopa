@@ -134,7 +134,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Spielmodus «Langes Spiel»: Pakete, Regeln, Zahlen (`G.LANG`, `opts.lang`) | `langes-spiel.md` |
 | Plan Runde 15: drei Stadt-Typen (normal, Sand, Schnee) statt Stadt in den Kacheln (gebaut, Abweichungen in `aenderungen.md`; Recherche `recherche-runde15.md`) | `plan-stadt-typen.md` |
 | Forschung mit Punkten statt Unis (Entwurf, noch nicht gebaut) | `forschung-entwurf.md` |
-| Sachen für später (Links zu Discord, YouTube, Instagram, TikTok; Seite für Modding mit eigener Karte und Waffen; eroberte Städte kaputt; Züge; Flackern beim Zoomen; Nebel bei Schienen und Flügen; Phase 2: genauere Version auf Steam), noch nicht gebaut | `plan-zukunft.md` |
+| Sachen für später (Links zu Discord, YouTube, Instagram, TikTok; Seite für Modding mit eigener Karte und Waffen; eroberte Städte kaputt; Züge; Flackern beim Zoomen; Nebel bei Schienen und Flügen; Boss, der reden kann; Phase 2: genauere Version auf Steam), noch nicht gebaut | `plan-zukunft.md` |
 | Plan 3 aus dem Playtest: Spielregeln (Angriffe langsamer, Kessel, Land bringt kaum Truppen, Angriff auf Spieler erst nach Forschung), Stand pro Schritt | `plan-3-spielregeln.md` |
 | Plan 4: Wirtschaft und Gleichgewicht (Krieg kostet Gold, mehr Einkommen vom Land, Ruhe nach dem Ausbreiten, Atomwaffen ins Endspiel), Messung und Vergleich mit anderen Spielen; Entwurf, nicht gebaut | `plan-4-wirtschaft.md` |
 | Messung vom 25.12.2026: wer wie viel Land und Gold hat, mehr Bots, was die Partie kippt; Vorschläge, nichts gebaut (`test/land.js`) | `notizen-geld-land-bots.md` |

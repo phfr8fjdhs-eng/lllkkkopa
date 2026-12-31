@@ -1,6 +1,6 @@
 # Plan: Sachen für später (Stand 16.12.2026)
 
-Inhalt: Punkt 1 Links zu Discord, YouTube, Instagram, TikTok; Punkt 2 Seite für Modding; Punkt 3 eroberte Städte sehen kaputt aus; Punkt 4 Züge überarbeiten; Punkt 5 Flackern beim Zoomen; Punkt 6 Nebel bei Schienen, Flugplätzen und Flügen; Punkt 7 Spione finden Atomsilos, Atombomben über eine Kernfabrik; Phase 2 genauere Version auf Steam.
+Inhalt: Punkt 1 Links zu Discord, YouTube, Instagram, TikTok; Punkt 2 Seite für Modding; Punkt 3 eroberte Städte sehen kaputt aus; Punkt 4 Züge überarbeiten; Punkt 5 Flackern beim Zoomen; Punkt 6 Nebel bei Schienen, Flugplätzen und Flügen; Punkt 7 Spione finden Atomsilos, Atombomben über eine Kernfabrik; Punkt 8 Boss, der reden kann; Phase 2 genauere Version auf Steam.
 
 Sammlung von Wünschen von Blackout, die noch nicht gebaut sind. Neue Punkte kommen unten dazu. Ist ein Punkt gebaut, wird er hier abgehakt und in `doku/aenderungen.md` beschrieben.
 
@@ -135,6 +135,18 @@ Idee von Blackout (28.12.2026). Nur für das Spiel, wie es heute ist (Pixel-Vers
 - Eigenes Gebäude «Kernfabrik» oder das Silo ausbauen?
 - «Ab Minute 30» wäre eine Zeitsperre. Lenno hat am 26.12.2026 alle entfernt (`welt.md`, «Keine Zeitsperren»), das muss man absprechen.
 - Sieht man die Kernfabrik eines Gegners, damit man sie rechtzeitig bombardieren kann?
+
+## 8. Boss, der reden kann (nur Idee, noch nicht gebaut)
+Idee von Blackout (31.12.2026): Falls es im Spiel einmal einen Boss gibt, der reden kann, dieses Video als Vorbild nehmen.
+
+**Vorbild:** https://www.instagram.com/reel/Dep9XlXtCbg/ (22 Sekunden, Englisch, vom Synchronsprecher-Konto «Frankie Drummond-Lowery»). Eine Person spricht am Mikrofon einen Bösewicht, der zu «Optimus» redet (wohl Transformers).
+
+**Was gesagt wird** (automatisch abgeschrieben, falls das Video einmal weg ist):
+- «You cannot save yourself from me.» (Du kannst dich nicht vor mir retten.)
+- «I am as inevitable as destiny.» (Ich bin so unausweichlich wie das Schicksal.)
+- «Your minions may think they are wearing me down, Optimus, but with every attack, they are feeding me.» (Deine Diener glauben vielleicht, sie zermürben mich, aber mit jedem Angriff füttern sie mich.)
+
+**Wichtig:** Nur als Vorbild. Die Aufnahme und die Sätze nicht ins Spiel übernehmen, sie gehören anderen. Für das Spiel eigene Sätze und eine eigene Stimme, oder die Person im Video anfragen.
 
 ## Phase 2: genauere Version auf Steam (noch nicht gebaut, nach Phase 1)
 Wunsch von Blackout (15.12.2026): «Phase zwei: das Game ist komplett genauer und braucht mehr Speicher, das laden wir auf Steam rauf. Die Map wird genauer und wird schon vorher runtergeladen, und somit alles auch, und alles ist dort 100 Prozent flüssiger.»
