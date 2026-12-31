@@ -16,12 +16,13 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
     const s = document.createElement('style'); s.textContent = 'body>*:not(canvas):not(:has(canvas)){visibility:hidden!important}#nwBar,#hotbar,.modal{display:none!important}'; document.head.appendChild(s); for (const id of ['nwBar', 'lvBar', 'hud', 'hotbar', 'panel', 'top', 'weBar', 'bar']) { const e = document.getElementById(id); if (e) e.style.visibility = 'hidden'; }
     const T = globalThis.TB = { key: null, first: null }; for (const k in g) if (Array.isArray(g[k])) { const u = g[k].find((u) => u && u.edge && u.pi !== undefined); if (u) { T.key = k; T.first = u; } }
     if (mode.graben && g.eco) for (let i = 0; i < (mode.ticks || 240); i++) g.tick();
+    if (mode.kaputt) for (const q of g.players) if (q && q.gr) for (let i = 2; i < q.gr.length; i += 3) q.gr[i] = 0.3;
     if (mode.graben && !g.eco) {
       const l = [], put = (x, y) => l.push(g.trenchCell(y * g.W + x)); for (let x = 6; x <= 38; x += 4) put(x, 15); for (let y = 15; y <= 23; y += 4) put(38, y); put(30, 11); put(26, 7);
       g.human.gr = [].concat(...l.map((c, i) => [c, g.ticks - 9000, i === 3 || i === 4 ? 0.3 : 1]));
     }
     if (mode.angriff) { const q = g.players.find((q) => q && q !== g.human && q.alive); g.human.troops = 9e5; q.troops = 5e5; const W = g.W; for (let i = 0; i < g.owner.length; i++) { const x = i % W; if (x >= 40 && x < 52 && g.map.land[i] && !g.owner[i]) g.conquer(x < 44 ? g.human : q, i); } g.attack(g.human, q.id, 200000); g.attack(q, g.human.id, 120000); }
-  }, { ticks: +E.TICKS || 0, graben: what.some((o) => /^graben/.test(o)), angriff: what.includes('angriff') });
+  }, { ticks: +E.TICKS || 0, kaputt: !!E.KAPUTT, graben: what.some((o) => /^graben/.test(o)), angriff: what.includes('angriff') });
   await p.waitForTimeout(what.includes('angriff') ? 2500 : 600); console.log(await p.evaluate(() => { const g = G.debug.game; return 'eco ' + !!g.eco + ' gr ' + (g.human.gr || []).length + ' ticks ' + g.ticks; }));
   if (what[0] === 'lauf') {   // the real trains, 25 s: how evenly they run, how far apart the cars are, how far beside the line
     const r = await p.evaluate(async ([sec, z]) => {

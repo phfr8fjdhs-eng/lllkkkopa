@@ -209,17 +209,18 @@
     }
     ctx.restore(); ctx.setTransform(t);
   }
-  const DUGL = new Map(); let dugGame = null, dugAt = 0, dugKey = '';
+  const DUGL = new Map(), JOINT = new Map(); let dugGame = null, dugAt = 0, dugKey = '';
   // segs(p, hurt or full): called for every trench to be shown: fn(seg [x0, y0, x1, y1, ...], hurt)
   Z.trenches = function (ctx, g, z, ox, oy, dpr, now, each) {
     if (!BN.graben || !strip('graben', 16) || (BN.grabenK && !strip('grabenK', 16)) || !G.PixWorld) return false; const K = G.PixWorld.K(g), k0 = z * dpr / K;
-    if (g !== dugGame) { dugGame = g; DUG.clear(); DUGL.clear(); dugAt = -1e9; dugKey = ''; }
+    if (g !== dugGame) { dugGame = g; DUG.clear(); DUGL.clear(); JOINT.clear(); dugAt = -1e9; dugKey = ''; }
     if (now - dugAt > 300 || now < dugAt) {
       dugAt = now; const l = []; let key = '';
       each(function (s, hurt) {
         const id = s[0] + ',' + s[1] + ',' + s[2] + ',' + s[3] + (hurt ? 'h' : ''); let L = DUGL.get(id);
         if (!L) {
-          const dx = s[2] - s[0], dy = s[3] - s[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d * 0.75, ny = dx / d * 0.75, x = [], y = [], at = [], s0 = (Math.abs(dx) > 0.01 ? s[0] * Math.sign(dx) * d / Math.abs(dx) : s[1] * Math.sign(dy)) * K;
+          const dx = s[2] - s[0], dy = s[3] - s[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d * 0.75, ny = dx / d * 0.75, x = [], y = [], at = [], ka = s[0] + ',' + s[1], kb = s[2] + ',' + s[3], s0 = JOINT.has(ka) ? JOINT.get(ka) : JOINT.has(kb) ? JOINT.get(kb) - d * K : (Math.abs(dx) > 0.01 ? s[0] * Math.sign(dx) * d / Math.abs(dx) : s[1] * Math.sign(dy)) * K;
+          JOINT.set(ka, s0); JOINT.set(kb, s0 + d * K);   // (the pattern runs on from piece to piece, round every bend)
           const Q = [[0, 0], [0.25, 0], [0.35, 1], [0.65, 1], [0.75, 0], [1, 0]], X = (q) => (s[0] + dx * q[0] + nx * q[1]) * K, Y = (q) => (s[1] + dy * q[0] + ny * q[1]) * K, put = function (a, b) { const n = x.length; at.push(n ? at[n - 1] + Math.hypot(a - x[n - 1], b - y[n - 1]) * d * K / long : s0); x.push(a); y.push(b); };
           let long = 0; for (let i = 1; i < 6; i++) long += Math.hypot(X(Q[i]) - X(Q[i - 1]), Y(Q[i]) - Y(Q[i - 1])); put(X(Q[0]), Y(Q[0]));
           for (let i = 1; i < 5; i++) {   // round corners: the light turns with them
