@@ -215,7 +215,7 @@ void main() {
   vec2 fw = f + ((n1.gb - 0.5) * 9.0 + (n2.gb - 0.5) * 22.0) / uK;   // (edges between kinds of land run unevenly)
   vec4 t1 = at(uT1, fw), t2 = at(uT2, fw), t3 = at(uT3, f);
   float te = t2.g * 80.0 - 40.0 + (n2.r - 0.5) * 3.0, el = t2.b * t2.b * 8850.0, ro = t2.a, yard = smoothstep(0.30, 0.72, mk.g + ((n1.r - 0.5) * 0.9 + (n2.g - 0.5) * 0.5) * mk.g * (1.0 - mk.g) * 3.0);
-  vec2 rn = (t3.rg - 0.5) * 2.0; float fine = (n1.a - 0.5) * 0.5 + (n2.a - 0.5) * 0.9;
+  vec2 rn = (t3.rg - 0.5) * 2.0; float nah = smoothstep(0.015, 0.12, zA), fine = ((n1.a - 0.5) * 0.5 + (n2.a - 0.5) * 0.9) * mix(0.3, 1.0, nah);   // (from far away the same patches would stand in rows)
   // the ranges: worn valleys in two sizes, where the land is rough
   vec3 berg = vec3(0.0); float bh = 0.5, high = smoothstep(900.0, 3200.0, el);
   float rb = max(ro, high * 0.8); if (rb > 0.03 && land > 0.0) {
@@ -223,11 +223,11 @@ void main() {
     float p0 = 870.0; vec4 g0 = textureLod(uNor, vec3(R(2.1) * A / p0, 8), max(0.0, log2(uTx / p0 / zA)));
     berg.xy = (g0.rg - 0.5) * 2.0 * R(2.1) * 0.9 + (g1.rg - 0.5) * 2.0 * 0.85 + (g2.rg - 0.5) * 2.0 * R(0.7) * 0.5; bh = g0.b * 0.35 + g1.b * 0.42 + g2.b * 0.23; berg *= smoothstep(0.03, 0.55, rb) * (1.0 - yard) * (1.0 + 0.5 * high);
   }
-  vec3 N0 = normalize(vec3(rn * 1.25 + berg.xy, 1.0)); float slope = 1.0 - N0.z;
+  vec3 N0 = normalize(vec3(rn * mix(0.55, 1.25, smoothstep(7.0, -2.0, te + fine * 6.0)) + berg.xy * 1.15, 1.0)); float slope = 1.0 - N0.z;
   // the kinds of ground: 0 meadow, 1 steppe, 2 sand, 3 soil, 4 wood, 5 rock, 6 scree, 7 snow
   float w[8]; for (int i = 0; i < 8; i++) w[i] = 0.0;
   float dry = clamp(smoothstep(10.0, 24.0, te) * 0.66 + 0.02 + fine * 0.85 + (n3.r - 0.5) * 0.75 - t2.r, 0.0, 1.0), cold = smoothstep(3.0, -5.0, te + fine * 4.0);
-  float wood = smoothstep(0.30, 0.52, t1.r + fine * 0.42) * (1.0 - yard), sandy = smoothstep(0.3, 0.7, t1.g + fine * 0.5), snow = max(smoothstep(0.35, 0.65, t1.a + fine * 0.5), smoothstep(-3.0, -9.0, te + fine * 6.0 + (bh - 0.5) * 5.0)) * smoothstep(0.62, 0.36, slope + fine * 0.12) * (1.0 - 0.5 * yard);
+  float wood = smoothstep(0.30, 0.52, t1.r + fine * 0.42) * (1.0 - yard), sandy = smoothstep(0.3, 0.7, t1.g + fine * 0.5), snow = max(smoothstep(0.35 - 0.2 * (1.0 - nah), 0.65 + 0.2 * (1.0 - nah), t1.a + fine * 0.5), smoothstep(-3.0, -9.0, te + fine * 6.0 + (bh - 0.5) * 5.0)) * smoothstep(0.62, 0.36, slope + fine * 0.12) * (1.0 - 0.5 * yard);
   float rock = smoothstep(0.1, 0.26, slope + high * 0.1 + fine * 0.06) * smoothstep(0.05, 0.3, ro + high * 0.4) * (1.0 - yard), rocky = smoothstep(0.06, 0.3, ro + high * 0.45), scree = smoothstep(0.04, 0.13, slope + high * 0.06 + fine * 0.05) * smoothstep(0.1, 0.4, ro + high * 0.4) * (1.0 - rock) * (1.0 - yard) + yard * rocky * 0.7;
   // fields
   float row; vec2 pid; vec4 pc = vec4(0.0); float farm = 0.0, pfade = smoothstep(0.1, 0.35, zA);
@@ -262,7 +262,8 @@ void main() {
   c = mix(c, vec3(0.30, 0.25, 0.155) * (0.72 + 0.6 * n1.a), smoothstep(0.40, 0.52, edge_) * (1.0 - reed) * 0.75 * (1.0 - bed) * (1.0 - snow * 0.8)); c = mix(c, vec3(0.045, 0.085, 0.022) * (0.6 + 0.9 * n1.r), smoothstep(0.34, 0.5, edge_) * reed * 0.8 * (1.0 - bed)); c = mix(c, c * 0.62, smoothstep(0.52, 0.585, mk.r) * (1.0 - bed));
   float wet = smoothstep(1.7, 0.1, dA + n1.g * 0.6) * (1.0 - bed); c *= 1.0 - wet * 0.36;   // the wet edge of a beach
   // light
-  vec3 N = normalize(vec3(rn * 2.3 + berg.xy * 2.5 + nn * mix(0.95, 0.55, smoothstep(2.0, 0.2, zA)), 1.0)); float li = max(0.0, dot(N, L)) / L.z, schatten = 1.0 - 0.56 * smoothstep(0.12, 0.8, t3.a - (bh - 0.5) * 0.7 + (n1.a - 0.5) * 0.1) * land;
+  vec2 rs = rn * 2.3 / (1.0 + 1.1 * length(rn));   // (a whole side of a range never turns away from the sun for good: its ridges still catch light)
+  vec3 N = normalize(vec3(rs + berg.xy * 2.5 + nn * mix(0.95, 0.55, smoothstep(2.0, 0.2, zA)), 1.0)); float li = max(0.0, dot(N, L) * 0.9 + 0.07) / L.z, schatten = 1.0 - 0.44 * smoothstep(0.12, 0.8, t3.a - (bh - 0.5) * 0.7 + (n1.a - 0.5) * 0.1) * land;
   float hol = clamp(1.0 + (t3.b - 0.5) * 1.1 + (bh - 0.5) * 1.3 * smoothstep(0.03, 0.4, max(ro, high * 0.8)), 0.6, 1.45);
   if (bed > 0.0) { li = mix(li, 1.0 + (li - 1.0) * 0.35, bed); hol = mix(hol, 1.0, bed); }
   // the sky's light, stronger where a slope looks up to it; in the shadow of a mountain the light that comes back from the ground before it
@@ -314,7 +315,7 @@ void main() {
   if (kind != 7.0 && kind != 3.0 && r.x > 0.5 && uShade == 1) u.x = 1.0 - u.x;
   vT = (vec2(v, kind) + mix(vec2(0.02), vec2(0.98), u)) / 8.0;
   if (uShade == 1) { vec2 e = vec2(0.7071); float al = dot(q, e), ac = dot(q, vec2(-e.y, e.x)), l = tall * 0.95; q = e * (al * (1.0 + l * 0.75) + l * 0.42) + vec2(-e.y, e.x) * ac * 0.94; vC = vec4(0.0, 0.0, 0.0, 0.5 * uTree); }
-  else { float g = 0.86 + 0.42 * r3.x; vC = vec4(vec3(g) * (kind < 2.0 || kind == 6.0 ? vec3(1.0, 1.15, 0.80) : vec3(1.04, 1.12, 0.96)) * mix(vec3(0.84, 0.98, 1.0), vec3(1.22, 1.08, 0.78), r.y * 0.6 + n3.b * 0.4) * mix(vec3(1.0), vec3(1.08, 1.0, 0.86), n2.b) * (1.0 - 0.34 * smoothstep(0.12, 0.65, t3.a)), uTree); }
+  else { float g = 0.86 + 0.42 * r3.x; vC = vec4(vec3(g) * (kind < 2.0 || kind == 6.0 ? vec3(0.90, 1.06, 0.78) : vec3(0.98, 1.08, 0.94)) * mix(vec3(0.84, 0.98, 1.0), vec3(1.14, 1.05, 0.80), r.y * 0.6 + n3.b * 0.4) * mix(vec3(1.0), vec3(1.08, 1.0, 0.86), n2.b) * (1.0 - 0.34 * smoothstep(0.12, 0.65, t3.a)), uTree); }
   vec2 s = ((A + q * size) / uK - uO) * uZ / uSz; gl_Position = vec4(s * 2.0 - 1.0, 0.0, 1.0);
 }`;
   const FS_TREE = HEAD + 'uniform sampler2D uAt; uniform int uShade; in vec2 vT; flat in vec4 vC; out vec4 o;\nvoid main() { vec4 c = texture(uAt, vT, uShade == 1 ? 1.6 : -0.6); if (c.a < 0.01) discard; if (uShade == 1) o = vec4(0.035, 0.05, 0.085, smoothstep(0.0, 0.8, c.a) * vC.a); else o = vec4(c.rgb * vC.rgb, clamp(c.a * 1.15, 0.0, 1.0) * vC.a); }';
