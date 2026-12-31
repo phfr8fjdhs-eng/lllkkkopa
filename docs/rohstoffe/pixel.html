@@ -31992,7 +31992,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     const roofs = T === 2 ? [0xeef3f9, 0xe1e8f2, 0xf6f9fc, 0xc25a42, 0xd9e2ee] : [[K.roofR, K.roofO, K.roofR, K.roofB, K.roofO, K.roofS], [0xb5533a, 0x9c4a38, 0xc46a48, K.roofB, 0xa85a40, 0x7c4a3c], [K.roofS, 0x6b7487, 0x4c566c, K.roofB, 0x7d8596, K.roofR], [0xcf7a4a, 0xd98f5c, K.roofO, 0xb9694a, 0x8d7a5e, K.roofR]][tint4], clay = [0xe3bf90, 0xd9ac7a, 0xeedbb8, 0xe8cfa6], pick = (l) => l[Math.floor(r() * l.length)];
     // how far the town reaches in a direction: uneven, longer along its roads; the same shape at every size
     const p1 = rs() * TAU, p2 = rs() * TAU, p3 = rs() * TAU, el = 0.03 + rs() * 0.17, reach = (x, y) => { const a = Math.atan2(y, x); return (R - 6) * ((s < 7 ? 0.8 : 0.88) * (0.9 + 0.05 * mid) + el * Math.cos(a * 2) + 0.05 * Math.sin(a * 2 + p1) + 0.1 * Math.sin(a * 3 + p2) + 0.06 * Math.sin(a * 5 + p3)); };
-    if (o.rim && s < 2) return [[1, 0], [0, 1], [-1, 0], [0, -1]].map((q) => Math.min(R - 2, Math.round(reach(q[0] * ca + q[1] * sa, q[1] * ca - q[0] * sa))));
+    if (o.rim && o.rim !== 'fein' && s < 2) return [[1, 0], [0, 1], [-1, 0], [0, -1]].map((q) => Math.min(R - 2, Math.round(reach(q[0] * ca + q[1] * sa, q[1] * ca - q[0] * sa))));
     let homes = 0; const home = (x, y, w, h, an, z) => { homes++; if (T === 1) P.clay(x, y, w, h, an, pick(clay), r()); else { P.house(x, y, w, h, an, homes % 17 === 9 ? OWNER : pick(roofs), z || 3.6); if (homes % 11 === 3) M.smoke.push(pt(x, y)); } };
     const field = (x, y, w, h, an, k) => P.at(x, y, an, () => P.rect(-w / 2, -h / 2, w, h, (u, v) => (P.pa = Math.min(w / 2 - Math.abs(u), h / 2 - Math.abs(v)) < 1.5 ? 120 : 215, Math.floor(v + 80) % 3) ? near1([0xd9c35a, 0x9cb84c, 0xc2a262][k % 3], 0.35) : near1([0xc7ac48, 0x84a640, 0xab8a4d][k % 3], 0.35), 0, { occ: 1 }));
     // the house of worship: a church, a mosque
@@ -32003,6 +32003,11 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
 
     if (s < 2) {   // a hamlet, a village: a road that bends, a lane off it to one side, farms along them
       const sg = rs() < 0.5 ? -1 : 1, lt = (rs() - 0.5) * 26, hx = (rs() < 0.5 ? -1 : 1) * 14, bn = 3 + rs() * 5, bend = (t) => Math.sin(t * 0.045 + p1) * bn - Math.sin(p1) * bn, L = (R - 2) * (0.84 + 0.08 * mid), rd = { dash: false, col: near1(T === 1 ? 0xb99f74 : 0xb9a57f, 0.25), rim: -1 };
+      if (o.rim === 'fein') {   // (the Steam version: the ground of its farms along both roads, and the roads)
+        const w0 = (u, v) => [u * ca - v * sa, u * sa + v * ca], g1 = (t) => w0(t, bend(t)), g2 = (t) => w0(lt + bend(t) * 0.6, bend(lt) + sg * t), a = goes(g1, -L), b = goes(g1, L), c = s > 0 || rs() < 0.5 ? goes(g2, s ? L : L * 0.6) : 0, out2 = { q: [], s: [] };
+        for (const [f, x0, x1] of c > 12 ? [[g1, a, b], [g2, 0, c]] : [[g1, a, b]]) { const l = []; for (let i = 0; i <= 18; i++) l.push(...f(x0 + (x1 - x0) * i / 18)); out2.s.push(l); for (let i = 0; i < 34; i += 6) { const X = l[i + 6] - l[i], Y = l[i + 7] - l[i + 1], d = Math.hypot(X, Y) || 1, h = 17, nx = -Y / d * h, ny = X / d * h; out2.q.push([l[i] + nx, l[i + 1] + ny, l[i + 6] + nx, l[i + 7] + ny, l[i + 6] - nx, l[i + 7] - ny, l[i] - nx, l[i + 1] - ny]); } }
+        return out2;
+      }
       P.disc(0, 0, R, (dx, dy, d) => { const e = d / (reach(dx * ca + dy * sa, dy * ca - dx * sa) * 1.05 + 1) + (noise(dx * 0.09 + 60, dy * 0.09 + 60, 7) - 0.5) * 0.5; if (e > 0.98) return -1; if (land) return -1; P.pa = e < 0.3 ? 225 : Math.round(225 * (0.98 - e) / 0.68); return (e > 0.55 ? out : gr)[noise(dx * 0.07 + 40, dy * 0.07 + 40, 12) > 0.6 ? 1 : hash(dx, dy, 8) < 0.03 ? 2 : 0]; }, 0);
       const W0 = (u, v) => [u * ca - v * sa, u * sa + v * ca], f1 = (t) => W0(t, bend(t)), f2 = (t) => W0(lt + bend(t) * 0.6, bend(lt) + sg * t);
       const way = (f, a, b, w) => { const q = []; for (let i = 0; i <= 18; i++) q.push(...f(a + (b - a) * i / 18)); bridge(q, w); P.road(q, w, rd); };
@@ -32040,14 +32045,10 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     // where the last house stands to the east, south, west and north, near the middle's row and column: there the
     // tracks of the station begin (O.rim)
     const rim = [14, 14, 14, 14]; for (const b of B) { let X0 = 1e9, X1 = -1e9, Y0 = 1e9, Y1 = -1e9; for (const u of [b.x0, b.x, b.x1]) for (const v of [b.y0, b.y1]) { const q = F(u, v); X0 = Math.min(X0, q[0]); X1 = Math.max(X1, q[0]); Y0 = Math.min(Y0, q[1]); Y1 = Math.max(Y1, q[1]); } if (Y1 > -58 && Y0 < 34) { rim[0] = Math.max(rim[0], Math.ceil(X1) + 6); rim[2] = Math.max(rim[2], 6 - Math.floor(X0)); } if (X1 > -58 && X0 < 34) { rim[1] = Math.max(rim[1], Math.ceil(Y1) + 6); rim[3] = Math.max(rim[3], 6 - Math.floor(Y0)); } }
-    if (o.rim === 'fein') {   // (the Steam version: the houses in the way of the track itself, a strip of 14 to each side of the middle)
-      const f = [10, 10, 10, 10]; for (const b of B) for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) { const q = F(b.x0 + (b.x1 - b.x0) * i / 10, b.y0 + (b.y1 - b.y0) * j / 10), x = q[0], y = q[1]; if (y > -14 && y < 14) { f[0] = Math.max(f[0], x); f[2] = Math.max(f[2], -x); } if (x > -14 && x < 14) { f[1] = Math.max(f[1], y); f[3] = Math.max(f[3], -y); } }
-      return f;
-    }
-    if (o.rim) return rim;
+    if (o.rim && o.rim !== 'fein') return rim;
     const blockAt = (u, v) => B.some((b) => u > b.x0 - 5 && u < b.x1 + 5 && v > b.y0 - 5 && v < b.y1 + 5), along = (a, b, v) => { const q = [], n = Math.max(1, Math.ceil(Math.abs(b - a) / 9)); for (let i = 0; i <= n; i++) q.push(...F(a + (b - a) * i / n, v)); return q; };
     // the land frays round the blocks, from the town's green to its own colour
-    for (const b of B) P.at(...F(b.x, b.y), turn(b.x), () => { const hw = (b.x1 - b.x0) / 2 * (1 - kp * b.y), hh = (b.y1 - b.y0) / 2; P.rect(-hw - 19, -hh - 19, 2 * hw + 38, 2 * hh + 38, (u, v) => { const X = Math.floor(P.X(u, v)), Y = Math.floor(P.Y(u, v)), e = Math.max(Math.abs(u) - hw, Math.abs(v) - hh), f = e - noise(X * 0.11, Y * 0.11, 6) * 13; if (e > 4) { if (f > 6) return -1; P.pa = Math.round(165 * Math.min(1, (6 - f) / 12)); if (P.pa < 8) return -1; } else P.pa = 165; return (e > 6 ? out : gr)[noise(X * 0.05 + 40, Y * 0.05 + 40, 12) > 0.64 ? 1 : hash(X, Y, 8) < 0.02 ? 2 : 0]; }, 0, { under: true }); });
+    if (!o.rim) for (const b of B) P.at(...F(b.x, b.y), turn(b.x), () => { const hw = (b.x1 - b.x0) / 2 * (1 - kp * b.y), hh = (b.y1 - b.y0) / 2; P.rect(-hw - 19, -hh - 19, 2 * hw + 38, 2 * hh + 38, (u, v) => { const X = Math.floor(P.X(u, v)), Y = Math.floor(P.Y(u, v)), e = Math.max(Math.abs(u) - hw, Math.abs(v) - hh), f = e - noise(X * 0.11, Y * 0.11, 6) * 13; if (e > 4) { if (f > 6) return -1; P.pa = Math.round(165 * Math.min(1, (6 - f) / 12)); if (P.pa < 8) return -1; } else P.pa = 165; return (e > 6 ? out : gr)[noise(X * 0.05 + 40, Y * 0.05 + 40, 12) > 0.64 ? 1 : hash(X, Y, 8) < 0.02 ? 2 : 0]; }, 0, { under: true }); });
     // the two main streets run on into the land, over a river on a bridge, never into the sea; the others as far as
     // the blocks beside them, at the edge often none at all
     let ua = 0, ub = 0, va = 0, vb = 0; for (const b of B) { if (b.y0 - 8 < my.p && b.y1 + 8 > my.p) { ua = Math.min(ua, b.x0); ub = Math.max(ub, b.x1); } if (b.x0 - 8 < mx.p && b.x1 + 8 > mx.p) { va = Math.min(va, b.y0); vb = Math.max(vb, b.y1); } }
@@ -32062,6 +32063,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
         segs.push([q, v ? [...F(q.p, ya.p), ...F(q.p, yb.p)] : along(xa.p, xb.p, q.p), v, e0, e1]);
       }
     }
+    if (o.rim === 'fein') return { s: [WU, WV].concat(segs.map((q) => q[1])), q: B.map((b) => { const m = (b.x0 + b.x1) / 2, q = []; for (const [u, v] of [[b.x0, b.y0], [m, b.y0], [b.x1, b.y0], [b.x1, b.y1], [m, b.y1], [b.x0, b.y1]]) q.push(...F(u, v)); return q; }) };   // (the Steam version: its blocks and streets)
     bridge(WU, my.w); bridge(WV, mx.w);
     strip(WU, my.w + 2, rimC, { occ: 1 }); strip(WV, mx.w + 2, rimC, { occ: 1 }); for (const q of segs) strip(q[1], q[0].w + 2, rimC, { occ: 1 });
     strip(WU, my.w, main); strip(WV, mx.w, main); for (const q of segs) strip(q[1], q[0].w, q[0].w > 6 ? main : lane);
@@ -32469,7 +32471,7 @@ G.OBEN_FNS[1]();
     }
     if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
     if (u.fit && FITS[kind] && FITS[kind][u.fit]) fitted(ctx, g, u, AT && AT.aus ? [AT.aus[0][0], AT.aus[0][1], 0.8] : FITS[kind][u.fit], X, Y, a, U, dpr, now);
-    if (AT) { if (AT.radar) thing(ctx, 'bar', X(AT.radar[0][0], AT.radar[0][1]), Y(AT.radar[0][0], AT.radar[0][1]), now / 900 + u.id, 32, null, U * 0.55, dpr); if (AT.ciws && AT.ciws.length) closeGuns(ctx, g, u, AT.ciws, X, Y, a, U, dpr, zz, now); }
+    if (AT) { if (AT.radar) thing(ctx, G.Steam.unitLen('antenne') ? 'antenne' : 'bar', X(AT.radar[0][0], AT.radar[0][1]), Y(AT.radar[0][0], AT.radar[0][1]), now / 900 + u.id, 32, null, U * 0.55, dpr); if (AT.ciws && AT.ciws.length) closeGuns(ctx, g, u, AT.ciws, X, Y, a, U, dpr, zz, now); }
     else { if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
     if (CIWS[kind]) closeGuns(ctx, g, u, CIWS[kind], X, Y, a, U, dpr, zz, now); }
     if (U > 0.42 && kind !== 'war2') banner(ctx, p, X(-l * 0.46, 0), Y(-l * 0.46, 0), U * 0.8, dpr, now + u.id * 311);
@@ -32599,7 +32601,7 @@ G.OBEN_FNS[1]();
   const RIM = new Map();
   W.townRim = function (u) {
     const s = G.pixStage(u), ty = Math.max(0, G.pixCityType(u)), l = G.PixWorld.cityLand(u), sd = seedOf(u), m = midOf(u, s, G.PixArt.CLEV), k = (l ? l.id * 64 : -64 * sd - 64) + s * 4 + m; let r = RIM.get(k);
-    if (!r) { r = { organic: true, fein: G.Steam ? O.rim(s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l, fein: true }).map(function (v) { return v / O.SP; }) : null, rim: O.rim(s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l }).map(function (v) { return Math.ceil(v / O.SP) + 1; }), key: k }; if (RIM.size > 3000) RIM.clear(); RIM.set(k, r); }
+    if (!r) { r = { organic: true, fein: G.Steam ? O.rim(s, G.Steam.townOf(s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l, fein: true })) : null, rim: O.rim(s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l }).map(function (v) { return Math.ceil(v / O.SP) + 1; }), key: k }; if (RIM.size > 3000) RIM.clear(); RIM.set(k, r); }
     return r;
   };
   // u at (x, y); unit: CSS pixels per art pixel. The top of the picture, null while there is none yet
@@ -32655,11 +32657,11 @@ G.OBEN_FNS[1]();
   // a small flag on its pole, seen a little from the side: the cloth in five strips that wave; the country's own flag,
   // else the owner's colour
   function banner(ctx, p, x, y, U, dpr, now, up) {
-    if (!p) return; const h = Math.max(4.5, Math.min(G.Steam ? 19 : 13, 7.5 * U)), w = h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
+    if (!p) return; const h = Math.max(4.5, Math.min(G.Steam ? 16 : 13, (G.Steam ? 4.6 : 7.5) * U)), w = G.Steam ? Math.round(h * 1.45 * dpr / 2) * 2 / dpr : h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
     const low = up === undefined ? 0 : (1 - up) * h * 1.1;   // (being hauled down or up: src/06y_leben.js)
     ctx.globalAlpha = g0 * 0.3; ctx.strokeStyle = '#1c183e'; ctx.lineWidth = Math.max(px, h * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h * 0.9, y + h * 0.8); ctx.stroke(); ctx.globalAlpha = g0;
     ctx.strokeStyle = '#eef1f4'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, top); ctx.stroke();
-    const n = G.Steam ? Math.max(5, Math.round(w * dpr / 2)) : 5, sw = w / n, wav = 5 / n; if (G.Steam) ctx.imageSmoothingEnabled = true; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
+    if (G.Steam) x = Math.round(x * dpr) / dpr; const n = G.Steam ? Math.max(2, Math.round(w * dpr / 2)) : 5, sw = w / n, wav = 5 / n; if (G.Steam) ctx.imageSmoothingEnabled = true; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
     for (let i = 0; i < n; i++) { const j = i * wav, fold = now / 330 - j * 1.05, d = Math.sin(fold) * h * 0.028 * (j + 0.4) + low, a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h);
       if (G.Steam) { const q = Math.cos(fold) * Math.min(1, j / 1.5); ctx.save(); ctx.globalAlpha = g0 * Math.abs(q) * (q > 0 ? 0.26 : 0.34); ctx.fillStyle = q > 0 ? '#fff' : '#0b1020'; ctx.fillRect(a, top + d, sw, h); ctx.restore(); } }   // (the light on its folds)
   }
@@ -32673,7 +32675,7 @@ G.OBEN_FNS[1]();
     // an angle in the place's own frame as it is on the screen (mx, my: the picture turned over), and back
     const AN = function (a) { return mx < 0 ? Math.PI - a - D : my < 0 ? -a - D : a + D; }, IN = function (a) { return (mx < 0 ? Math.PI - a : my < 0 ? -a : a) - D; };
     const T = function (name, a, b, ang, n, arg, flat, k) { return thing(ctx, name, X(a, b), Y(a, b), AN(ang), n || 32, p, U * (k || 1), dpr, arg, flat); };
-    const dot = function (a, b, col, w) { ctx.fillStyle = col; const q = px * (w || 1); ctx.fillRect(Math.round((X(a, b) - q / 2) * dpr) / dpr, Math.round((Y(a, b) - q / 2) * dpr) / dpr, q, q); };
+    const dot = function (a, b, col, w) { const q = px * (w || 1); if (G.Steam && G.Steam.dot) { G.Steam.dot(ctx, X(a, b), Y(a, b), q, col, dpr); return; } ctx.fillStyle = col; ctx.fillRect(Math.round((X(a, b) - q / 2) * dpr) / dpr, Math.round((Y(a, b) - q / 2) * dpr) / dpr, q, q); };
     const smoke = function (a, b, r, k, ms, al) { for (let i = 0; i < 4; i++) { const t = (now / ms + i / 4 + id * 0.37 + a * 0.13) % 1; puff(ctx, X(a, b) + t * t * 26 * U, Y(a, b) - t * 13 * U, r * (0.5 + t * 1.5), al * Math.min(1, t * 6) * (1 - t), k, U, dpr); } };
     if (kind === 'airfield') { freighter(); planes(); } else if (kind === 'port' && M.berths) ships();
     const lf = e0.f > 2 ? 0 : G.Leben.at(U * dpr); if (lf <= 0) return;   // (far off: only what is there, nothing that moves; it fades in with the zoom)
@@ -32720,12 +32722,12 @@ G.OBEN_FNS[1]();
         const n = 14, r = Math.floor(now / 90) % n; for (let i = 0; i < n; i++) { const a = -M.hw + 6 + i * (2 * M.hw - 12) / (n - 1), on = busy ? i === r || i === r - 1 : (i + Math.floor(now / 900)) % 2 === 0; for (const b of [-R0.w / 2 - 1.5, R0.w / 2 + 1.5]) dot(a, b, on ? '#fff3b0' : '#c99b3c'); }
         if (M.s >= 2) { const l = M.apron[2] - M.apron[0] - 20, t = (now / 1000 * 9 + id * 31) % (2 * l), a = M.apron[0] + 10 + (t < l ? t : 2 * l - t); T(id % 2 ? 'fuel' : 'truck', a, M.apron[3] - 3, t < l ? 0 : Math.PI, 16); }
       }
-      if (M.tower) T('bar', M.tower[0], M.tower[1], now / 800 + id, 16);
+      if (M.tower) T(G.Steam && G.Steam.unitLen('antenne') ? 'antenne' : 'bar', M.tower[0], M.tower[1], now / 800 + id, 16);
     } else if (kind === 'port') {
       if (M.cranes) for (let i = 0; i < M.cranes.length; i++) { const q = M.cranes[i], t = (now / 7600 + i * 0.37 + id * 0.21) % 1, v = t < 0.1 ? 0 : t < 0.5 ? (t - 0.1) / 0.4 : t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4, b = q[1] - 10 + 30 * v * v * (3 - 2 * v); T('box', q[0], b, t < 0.55 ? 0.001 : 0, 16, undefined, false, t > 0.55 ? 0.55 : 1); }
       if (M.light) {   // the beam of the lighthouse
         const a = now / 2300 + id, gA = ctx.globalAlpha, lx = X(M.light[0], M.light[1]), ly = Y(M.light[0], M.light[1]); ctx.fillStyle = '#fff6c8';
-        for (const v of [0, Math.PI]) for (const [w, r, al] of [[0.16, 62, 0.13], [0.07, 74, 0.2]]) { ctx.globalAlpha = gA * al; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, r * U, a + v - w, a + v + w); ctx.closePath(); ctx.fill(); }
+        for (const v of [0, Math.PI]) for (const [w, r, al] of [[0.16, 62, 0.13], [0.07, 74, 0.2]]) { ctx.globalAlpha = gA * al; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, r * U, a + v - w, a + v + w); ctx.closePath(); if (G.Steam) { const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, r * U); lg.addColorStop(0, 'rgba(255,248,214,1)'); lg.addColorStop(0.35, 'rgba(255,246,200,.6)'); lg.addColorStop(1, 'rgba(255,246,200,0)'); ctx.fillStyle = lg; } ctx.fill(); }
         ctx.globalAlpha = gA; dot(M.light[0], M.light[1], '#fffbe0', 2);
       }
       heli(M.pads && M.pads[0]);
@@ -32739,7 +32741,7 @@ G.OBEN_FNS[1]();
         if (!(G.Steam && G.Steam.silo && G.Steam.silo(ctx, X(q[0], q[1]), Y(q[0], q[1]), M.r, open, ago < 1e9, U, p, dpr))) thing(ctx, 'silo', X(q[0], q[1]) + 7 * U, Y(q[0], q[1]), 0, 1, p, U * M.r / 13.5, dpr, ago < 1e9 ? 2 + Math.round(open * 8) / 8 : Math.round(open * 8) / 8);
         if (near && ago < 7) for (let k = 0; k < 6; k++) { const v = (now / 1700 + k / 6) % 1; puff(ctx, X(q[0], q[1]) + (rnd(k, 1) - 0.5) * 22 * v * U + v * 10 * U, Y(q[0], q[1]) + (rnd(k, 2) - 0.5) * 18 * v * U - v * 8 * U, 4 + v * 7, 0.7 * (1 - v) * (1 - ago / 7), 0, U, dpr); }
       }
-      if (M.tel) T('tel', M.tel[0], M.tel[1], 0, 1, Math.round(telUp * 10) / 10);
+      if (M.tel) T('tel', M.tel[0], M.tel[1], 0, G.Steam ? 32 : 1, Math.round(telUp * 10) / 10);
       if (near) { if (arm > 0 && (now / 400 | 0) % 2) for (const q of M.silos) dot(q[0], q[1] - M.r - 2, '#ff4a36', 2); if (M.pad) smoke(M.pad[0] - 3, M.pad[1], 3, 0, 4200, 0.5); if (M.road && M.s >= 2) { const q = M.road[0], l = q[2] - q[0], t = (now / 1000 * 10 + id * 17) % (2 * l); T('truck', q[0] + (t < l ? t : 2 * l - t), q[1] + (t < l ? 1.4 : -1.4), t < l ? 0 : Math.PI, 16); } }
     } else if (kind === 'defense') heli(M.pads && M.pads[0]);
     else if (kind === 'factory') {
@@ -32781,7 +32783,7 @@ G.OBEN_FNS[1]();
       for (let i = 0; i < room; i++) {
         const q = st[i], on = q[2] ? ib++ < b : ij++ < j, a = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? dt : -dt) * 1.5)); A[i] = a; if (a <= 0) continue;
         ctx.globalAlpha = gA * a;
-        if (q[2]) T('bomber', q[0], q[1], Math.PI / 2, 32, 'full', false, 34 / O.UNITS.bomber); else if (rec && ij === nj) T('recon', q[0], q[1], Math.PI / 2, 32, 'full', false, 18 / O.UNITS.recon); else T('jet', q[0], q[1], Math.PI / 2);
+        if (q[2]) T('bomber', q[0], q[1], Math.PI / 2, 32, 'full', false, 34 / O.UNITS.bomber); else if (rec && ij === nj) T('recon', q[0], q[1], Math.PI / 2, 32, 'full', false, (G.Steam ? 13.5 : 18) / O.UNITS.recon); else T('jet', q[0], q[1], Math.PI / 2);
       }
       ctx.globalAlpha = gA;
     }
@@ -32792,7 +32794,7 @@ G.OBEN_FNS[1]();
       for (let i = 0; i < st.length; i++) {
         const q = st[i]; let k = '', s = 1;
         if (q[2] && l > 0 && (l >= b || big < 2)) { l--; k = 'stealth' + mL; s = 34 / O.UNITS.bomber; } else if (q[2] && b > 0) { b--; k = 'bomber' + mB; s = 34 / O.UNITS.bomber; }
-        else if (v > 0 && !q[2]) { v--; k = 'recon'; s = 18 / O.UNITS.recon; } else if (f > 0) { f--; k = 'fighter' + mF; s = 17 / O.UNITS.fighter; }
+        else if (v > 0 && !q[2]) { v--; k = 'recon'; s = (G.Steam ? 13.5 : 18) / O.UNITS.recon; } else if (f > 0) { f--; k = 'fighter' + mF; s = 17 / O.UNITS.fighter; }
         const a = A[i] === undefined ? +!!k : Math.max(0, Math.min(1, A[i] + (k ? dt : -dt) * 1.5)); A[i] = a; if (a <= 0 || !k) continue;
         ctx.globalAlpha = gA * a; T(k, q[0], q[1], Math.PI / 2, 32, 'full', false, s);
       }
@@ -33483,7 +33485,7 @@ G.OBEN_FNS[1]();
   // how far a place reaches to the east, south, west and north, in tiles from the middle of its field
   function box(g, u, K) {
     const kd = G.PixDraw.kindOf(u), off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], ox = off[0] / K, oy = off[1] / K; let r;
-    if (kd === 'city') { const t = G.Rework.townRim(u); r = (G.Steam && t.fein) || t.rim; }
+    if (kd === 'city') r = G.Rework.townRim(u).rim;
     else { const O = G.Oben, q = O.SIZE[kd] && O.SIZE[kd][O.stage(u.level)], R = !q ? [6, 6, 6, 6] : typeof q === 'number' ? [q, q, q, q] : kd === 'port' ? null : [q[0], q[2], q[0], q[1]]; r = R ? R.map((v) => v / O.SP) : [0, 1, 2, 3].map(function (d) { const e = (d - 1 - G.Real.seaSide(g, u) + 8) % 4; return (e === 0 ? 6 : e === 2 ? q[1] : q[0]) / O.SP; }); }   // (a port: its quay is no way in, the yard behind it)
     return [ox + r[0] / K, oy + r[1] / K, -ox + r[2] / K, -oy + r[3] / K];
   }
@@ -33499,6 +33501,27 @@ G.OBEN_FNS[1]();
     }
     return last || Math.min(D, 0.5);
   }
+  // the Steam version: where it has left the last block of the town itself, a deck's width to both sides; null: no town
+  const inside = function (q, x, y) { let c = false; for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) if ((q[i + 1] > y) !== (q[j + 1] > y) && x < (q[j] - q[i]) * (y - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; return c; };
+  function leaves2(L, D, u, K, rev) {
+    if (kd(u) !== 'city') return null; const F = G.Rework.townRim(u).fein; if (!F) return null; const n = L.length, at = (i) => L[rev ? n - 1 - i : i], off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], SP = G.Oben.SP; let s = 0, last = 0, next = 0;
+    for (let i = 1; i < n && s < last + 200 / K; i++) {
+      const p = at(i - 1), q = at(i), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1e-9) continue; const cx = (q[0] - p[0]) / l, cy = (q[1] - p[1]) / l;
+      for (; next <= s + l; next += 0.4 / K) { const t = next - s, x = ((p[0] + cx * t - u.x) * K - off[0]) * SP, y = ((p[1] + cy * t - u.y) * K - off[1]) * SP; let hit = false; for (const d of [0, 6, -6, 13, -13]) if (!hit) for (const w of F.q) if (inside(w, x - cy * d, y + cx * d)) { hit = true; break; } if (hit) last = next; }
+      s += l;
+    }
+    return Math.min(D, last + 0.8 / K);
+  }
+  // the street from the deck over the track to the town's nearest street: art pixels, null without one. E: an end (end())
+  S.lane = function (E, u, K) {
+    const F = G.Rework.townRim(u).fein; if (!F || (!E.ux && !E.uy)) return null; const off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], X = (u.x + 0.5) * K + off[0], Y = (u.y + 0.5) * K + off[1], SP = G.Oben.SP; let b = null, bd = 1e9;
+    for (const l of F.s) for (let i = 0; i + 3 < l.length; i += 2) for (let k = 0; k <= 4; k++) {
+      const x = X + (l[i] + (l[i + 2] - l[i]) * k / 4) / SP - E.x, y = Y + (l[i + 1] + (l[i + 3] - l[i + 1]) * k / 4) / SP - E.y, t = x * E.ux + y * E.uy, d = Math.hypot(x, y) + (t > -2 ? 3 * (t + 2) : 0); if (d < bd) { bd = d; b = [x, y]; }
+    }
+    if (!b || bd > 60) return null; const d = Math.hypot(b[0], b[1]), h = Math.min(d * 0.55, 9), out = [];
+    const x0 = E.ux * 0.6, y0 = E.uy * 0.6, x1 = -E.ux * h, y1 = -E.uy * h; for (let i = 0; i <= 16; i++) { const t = i / 16, v = 1 - t; out.push(E.x + x0 * v * v + 2 * x1 * v * t + b[0] * t * t, E.y + y0 * v * v + 2 * y1 * v * t + b[1] * t * t); }
+    return out;
+  };
   // the part of a line from s0 to s1
   function part(L, s0, s1) {
     const o = []; let s = 0;
@@ -33519,7 +33542,7 @@ G.OBEN_FNS[1]();
     return out;
   }
   const length = (L) => { let s = 0; for (let i = 1; i < L.length; i++) s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return s; };
-  const kd = (u) => G.PixDraw.kindOf(u), rimKey = (u) => (kd(u) === 'city' ? G.Rework.townRim(u).key : 0) + '.' + u.level;
+  const kd = (u) => G.PixDraw.kindOf(u), rimKey = (u) => (kd(u) === 'city' ? G.Rework.townRim(u).key : 0) + '.' + u.level + (G.Steam && G.PixWorld.placeOf ? '.' + G.PixWorld.placeOf(u) : '');
   const GEO = new WeakMap();
   // the route as it is drawn, in the shape pixRailGeo (src/06_view.js) gives: points in tiles, ps the route's steps
   S.geo = function (e, g, now) {
@@ -33528,7 +33551,7 @@ G.OBEN_FNS[1]();
     const K = G.PixWorld.K(g), key = n + ':' + K + ':' + rimKey(e.a) + ':' + rimKey(e.b), until = now + 200 + (n * 37) % 100;
     if (o && o.key === key) { o.until = until; o.n0 = n; return o; }
     const C = corners(e.path, g.W); if (C.length < 2) C.push([C[0][0] + 0.01, C[0][1]]);
-    const L = S.round(C), D = length(L); let s0 = leaves(L, D, e.a, box(g, e.a, K), false), s1 = D - leaves(L, D, e.b, box(g, e.b, K), true);
+    const L = S.round(C), D = length(L); let s0 = G.Steam && leaves2(L, D, e.a, K, false), s1 = G.Steam && leaves2(L, D, e.b, K, true); if (typeof s0 !== 'number') s0 = leaves(L, D, e.a, box(g, e.a, K), false); s1 = D - (typeof s1 === 'number' ? s1 : leaves(L, D, e.b, box(g, e.b, K), true));
     const bare = s1 - s0 < 4 / K; if (bare) { const m = Math.max(0.02, Math.min(D - 0.02, (s0 + s1) / 2)); s0 = m - 0.02; s1 = m + 0.02; }   // (the two places touch: nothing between them)
     let Q = part(L, s0, s1); if (G.Steam && !bare) Q = short(Q, K); const xs = Q.map((p) => p[0]), ys = Q.map((p) => p[1]), A = [0]; for (let i = 1; i < Q.length; i++) A.push(A[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]) * K);
     const T = A[A.length - 1] || 1;
@@ -33577,12 +33600,13 @@ G.OBEN_FNS[1]();
       for (const [o, e] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, 'rgba(22,24,26,.5)', Math.max(2.2 * px, 2.6)); const p = e.a.owner; line(ctx, 'rgb(' + [p.r, p.g, p.b].map((v) => Math.round(v + (235 - v) * 0.45)).join(',') + ')', Math.max(1.1 * px, 1.1)); }
       return;
     }
-    if (G.Steam && G.Steam.tracks(ctx, g, list, now)) return;   // (the Steam version: src/06z_steam_front.js)
+    const st = G.Steam && G.Steam.tracks(ctx, g, list, now); if (st) return;   // (the Steam version: src/06z_steam_front.js)
     for (const [o] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, 'rgba(38,32,24,.16)', 4.6); line(ctx, 'rgba(70,62,50,.4)', 3.6); }
     for (const [o] of G2) { trace(ctx, o, 0, o.T, 0); line(ctx, '#8b8478', 2.9); ctx.setLineDash([0.35, 0.8, 0.5, 1.1]); line(ctx, '#9b9488', 2.9); ctx.setLineDash([]); }
     for (const [o, e] of G2) for (const b of S.bridges(o, g, e)) bridge(ctx, o, b[0], b[1]);
     for (const [o] of G2) { const m = Math.max(1, Math.round(o.T / 1.5)), q = o.T / m; trace(ctx, o, 0, o.T, 0); ctx.lineDashOffset = 0.3; ctx.setLineDash([0.6, q - 0.6]); line(ctx, '#54463a', 2.15); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
     for (const [o] of G2) for (const d of [-0.68, 0.68]) { trace(ctx, o, 0, o.T, d); line(ctx, 'rgba(30,26,24,.5)', 0.62); line(ctx, '#ccd2d5', Math.max(0.36, px * 0.7)); }
+    if (st === false) G.Steam.tracks(ctx, g, list, now, true);   // (what is ready of it, over the plain one)
   };
   // a bridge: its shadow on the water, the deck, girders with their posts; a long one on piers, with a truss
   function bridge(ctx, o, s0, s1) {
@@ -34102,7 +34126,7 @@ G.OBEN_FNS[1]();
   function airfield(ctx, g, u, M, H, t, id) {
     const A = M.apron, land = H.land, d = land === undefined ? 1e9 : (H.now - land) / 1000;
     if (M.tower) {   // the windsock: the wind turns slowly, the sock flutters
-      const x = M.tower[0] - 12, y = M.tower[1] + 9, w = 0.6 + Math.sin(t / 17 + id) * 0.5; H.dot(x, y, '#f4f3ec', 1.2); for (let i = 0; i < 4; i++) { const a = w + Math.sin(t * 5 - i) * 0.09 * i; H.dot(x + Math.cos(a) * (1.5 + i * 1.9), y + Math.sin(a) * (1.5 + i * 1.9), i % 2 ? '#ffffff' : '#ff6a35', 2.1 - i * 0.25); }
+      const x = M.tower[0] - 12, y = M.tower[1] + 9, w = 0.6 + Math.sin(t / 17 + id) * 0.5; H.dot(x, y, '#f4f3ec', 1.2); if (G.Steam && G.Steam.sock) G.Steam.sock(ctx, H.X(x, y), H.Y(x, y), w, t, H.U); else for (let i = 0; i < 4; i++) { const a = w + Math.sin(t * 5 - i) * 0.09 * i; H.dot(x + Math.cos(a) * (1.5 + i * 1.9), y + Math.sin(a) * (1.5 + i * 1.9), i % 2 ? '#ffffff' : '#ff6a35', 2.1 - i * 0.25); }
     }
     if (A) for (let i = 0; i < 3; i++) walk(H, [[A[0] + 14, A[3] - 8], [(A[0] + A[2]) / 2, A[1] + 12], [A[2] - 16, A[3] - 9], [(A[0] + A[2]) / 2 + 9, A[3] - 5]], t, id + i * 17, ['#ffd23a', '#5fd06a', '#ff5b45'][i]);
     if (d < 14 && M.run && A) {   // someone has just landed: the fire engine waits beside the runway
@@ -40746,7 +40770,7 @@ G.OBEN_FNS[1]();
       ctx.lineCap = 'butt';
       // its shadow runs along the ground below, so the height of the arc can be read
       const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog, hgt = arcShape(prog, low);
-      ctx.beginPath(); if (!(G.Steam && G.Steam.Fahrt && RL && G.Steam.Fahrt.shade(ctx, ty, u.owner, gx, gy, ex - sx, ey - sy, RL.rocketLen(ty, z * (g.S || 1)), hgt, 1, this.dpr))) ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
+      ctx.beginPath(); if (!(G.Steam && G.Steam.Fahrt && RL && G.Steam.Fahrt.shade(ctx, ty, u.owner, gx, gy, ex - sx, ey - sy, RL.rocketLen(ty, z * (g.S || 1)), hgt, 1, this.dpr, prog, x, y))) ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
       ctx.fillStyle = 'rgba(0,0,0,' + (0.3 - 0.16 * hgt).toFixed(3) + ')'; ctx.fill();
     }
     // pixel style (doku/stil.md, 06g_pixarms.js): each weapon its own picture in 8 drawn directions
