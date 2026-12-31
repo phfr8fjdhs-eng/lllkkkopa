@@ -39,7 +39,7 @@ def modell(e, name):
     me.update(); s = 0 if e.get('flug') else .75; r = max(math.hypot(x, y) + s * max(0, z) for x, y, z in V) + 1.5
     h = hashlib.md5(np.asarray(V, dtype=np.float32).round(3).tobytes()); h.update(str(F).encode()); h.update(str([x for x in sorted(map(str, k.mats))]).encode()); h.update(bytes(MI))
     for f in ('kern.py', 'formen.py'): h.update((D / f).read_bytes() if f == 'kern.py' else (D / f).read_text().split('# ---------------------------------------------------------------- frame')[0].encode())
-    e['anker'] = {**{a: P for a, P in (getattr(k, 'punkte', None) or {}).items()}, 'bug': [[round(max(x for x, y, z in V), 1), 0]], **({'schraube': e['schraube']} if e.get('schraube') else {})}
+    e['anker'] = {**{a: P for a, P in (getattr(k, 'punkte', None) or {}).items()}, 'bug': [[round(max(x for x, y, z in V), 1), 0]], **({'schraube': e['schraube']} if e.get('schraube') else {}), **e.get('punkte', {})}
     return k, me, r, h.hexdigest()
 def rendern(e, name, tmp, fein, spp, richtungen=None, neu=None):
     import bpy; from mathutils import Matrix

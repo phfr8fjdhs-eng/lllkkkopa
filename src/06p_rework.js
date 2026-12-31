@@ -180,9 +180,9 @@
   // The close-in guns (a Phalanx, a heavy machine gun): only shown, the hits are the game's. They turn to what comes
   // near, boats before all, and fire short bursts: rounds as bright dashes, a flicker at the muzzle, spray at the end
   const CIWS = { war0: [[16.6, 0], [-14.8, 0]], war1: [[-27, -5], [-27, 5]], war4: [[-3.6, 0], [14, 0]] }, NEAR = 26;
-  function closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now) {
+  function closeGuns(ctx, g, u, L, X, Y, a, U, dpr, zz, now) {
     const tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, dx = tg ? ((tg.vx === undefined ? tg.x : tg.vx) - u.vx) / g.S : 0, dy = tg ? ((tg.vy === undefined ? tg.y : tg.vy) - u.vy) / g.S : 0, d = Math.hypot(dx, dy), on = !!tg && d < NEAR && tg.type !== UT.CITY, S = state(u);
-    CIWS[kind].forEach(function (q, i) {
+    L.forEach(function (q, i) {
       const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
       thing(ctx, 'ciws', x, y, b, 32, null, U * 0.7, dpr);
       const t = (now + u.id * 517 + i * 2300) % 4600; if (!on || t > 900 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
@@ -208,12 +208,13 @@
     if (u.type !== UT.WARSHIP) return L;
     const S0 = state(u), up0 = d > (S0.up ? 0.33 : 0.37); if (up0 !== S0.up) { S0.up = up0; S0.upAt = now; }   // what moves on it fades in and out, it does not pop up
     const lf = up0 ? Math.min(1, (now - S0.upAt) / 300) : 1 - (now - S0.upAt) / 300; if (!(lf > 0)) return L; ctx.globalAlpha *= lf * R.dim;
-    const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = turretsOf(g, u, kind);
+    const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = turretsOf(g, u, kind), AT = G.Steam && G.Steam.unitAt(g.eco && u.cls < 4 ? O.model(kind, u.mk || 1) : kind);   // (AT, the Steam version: where on this model its radar, close-in guns and launchers stand)
     if (T) {
       // the turrets turn to the enemy, not through their own superstructure, and come back; the one that fires recoils
       const tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, dt = Math.min(0.1, Math.max(0, (now - S.turAt) / 1000)), ft = now - S.fired; S.turAt = now;
       for (let i = 0; i < T.length; i++) {
-        const t = T[i], off = S.tur[i] || 0; let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - a - t[1] : 0; want -= TAU * Math.round(want / TAU); if (Math.abs(want) > 2.5) want = 0;
+        const t = T[i], off = S.tur[i] || 0; if (AT && AT.aus && u.fit && t[0] < 0) continue;   // (its launcher stands there)
+        let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - a - t[1] : 0; want -= TAU * Math.round(want / TAU); if (Math.abs(want) > 2.5) want = 0;
         S.tur[i] = off + (want - off) * (1 - Math.exp(-dt * 2.4)); const b = a + t[1] + S.tur[i], rc = ft < 900 && (t[3] === 1 || i === S.gun) ? 2.6 * Math.exp(-ft / 260) : 0;
         thing(ctx, t[3] === 3 ? 'turret3' : 'turret1', X(t[0], 0) - Math.cos(b) * rc * U, Y(t[0], 0) - Math.sin(b) * rc * U, b, 32, p, U, dpr);
       }
@@ -224,9 +225,10 @@
       else if (o > 0) { ctx.fillStyle = '#0b0f16'; ctx.beginPath(); ctx.arc(X(q[0], q[1]), Y(q[0], q[1]), 1.7 * U, 0, TAU); ctx.fill(); ctx.fillStyle = '#aab4c2'; ctx.beginPath(); ctx.ellipse(X(q[0], q[1] * (1 + 1.5 * o)), Y(q[0], q[1] * (1 + 1.5 * o)), 1.7 * U, 1.7 * U * (1 - 0.6 * o), a, 0, TAU); ctx.fill(); }
     }
     if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
-    if (u.fit && FITS[kind] && FITS[kind][u.fit]) fitted(ctx, g, u, FITS[kind][u.fit], X, Y, a, U, dpr, now);
-    if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
-    if (kind === 'war0' || kind === 'war1' || kind === 'war4') closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now);
+    if (u.fit && FITS[kind] && FITS[kind][u.fit]) fitted(ctx, g, u, AT && AT.aus ? [AT.aus[0][0], AT.aus[0][1], 0.8] : FITS[kind][u.fit], X, Y, a, U, dpr, now);
+    if (AT) { if (AT.radar) thing(ctx, 'bar', X(AT.radar[0][0], AT.radar[0][1]), Y(AT.radar[0][0], AT.radar[0][1]), now / 900 + u.id, 32, null, U * 0.55, dpr); if (AT.ciws && AT.ciws.length) closeGuns(ctx, g, u, AT.ciws, X, Y, a, U, dpr, zz, now); }
+    else { if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
+    if (CIWS[kind]) closeGuns(ctx, g, u, CIWS[kind], X, Y, a, U, dpr, zz, now); }
     if (U > 0.42 && kind !== 'war2') banner(ctx, p, X(-l * 0.46, 0), Y(-l * 0.46, 0), U * 0.8, dpr, now + u.id * 311);
     ctx.imageSmoothingEnabled = true;
     return L;
