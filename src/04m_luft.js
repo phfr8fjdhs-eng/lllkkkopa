@@ -160,7 +160,7 @@
       if (!G.isField(f) || !f.air || f.still > this.ticks) continue;
       for (const k of [UT.STEALTH, UT.BOMBER]) {
         if (!(f.air[k] > 0)) continue; const mk = mkFor(this, f, k, bomb); if (!mk) continue;
-        const d = Math.hypot(f.x - x, f.y - y); if (d > this.modelReach(f, k, mk)) continue;
+        const d = Math.hypot(f.x - x, f.y - y); if (!this.flies(f, k, mk, x, y)) continue;
         const s = pick && f.id === pick ? -1 : d; if (s < bd) { bd = s; best = { f: f, type: k, mk: mk }; }
       }
     }
@@ -174,7 +174,7 @@
     const b = this.nukeField(p, type, tile, pick); if (!b || (c.silo && b.f.id !== pick)) return c;
     c.silo = b.f; c.by = b.type; c.byMk = b.mk; c.ok = false;
     const w = c.gift ? '' : this.matWhy(p, this.ecoBase(p, type), this.matOf(type));
-    c.why = this.ticks < this.immuneUntil ? 'Schonfrist läuft noch' : !this.oilOk(p, W_.oilSortie) ? 'Zu wenig Öl: Flugzeuge bleiben am Boden' : p.gold < c.cost ? 'Zu wenig Gold' : w;
+    c.why = this.ticks < this.immuneUntil ? 'Schonfrist läuft noch' : !this.oilOk(p, this.oilFlight(b.type, Math.hypot(b.f.x - tile % this.W, b.f.y - ((tile / this.W) | 0)))) ? 'Zu wenig Öl: Flugzeuge bleiben am Boden' : p.gold < c.cost ? 'Zu wenig Gold' : w;
     c.ok = !c.why; return c;
   };
   const build0 = Game.prototype.build;

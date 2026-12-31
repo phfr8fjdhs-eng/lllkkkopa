@@ -6,7 +6,7 @@
 // neben dem Spiel liegt; und wie lange ein Befehl braucht, bis das Schiff fährt.
 'use strict';
 const fs = require('fs'), path = require('path'), root = path.resolve(process.env.ROOT || path.join(__dirname, '..')), src = path.join(root, 'src');
-for (const f of ['00_util', '01_map', '02_path', '03_game', '03c_res', '03b_posture', '04_units', '04b_rail', '04c_lang', '04d_welt', '04e_stufen', '04f_waffen', '04g_front', '04h_handel', '04j_abwehr', '04k_vorrat', '04l_angriff', '04m_luft', '04n_bomben', '04o_flotte', '04p_wege', '04q_oel', '04r_pacht', '05_ai', '05c_weltai']) require(path.join(src, f + '.js'));
+for (const f of ['00_util', '01_map', '02_path', '03_game', '03c_res', '03b_posture', '04_units', '04b_rail', '04c_lang', '04d_welt', '04e_stufen', '04f_waffen', '04g_front', '04h_handel', '04j_abwehr', '04k_vorrat', '04l_angriff', '04m_luft', '04n_bomben', '04o_flotte', '04p_wege', '04q_oel', '04r_pacht', '04s_weite', '05_ai', '05c_weltai']) require(path.join(src, f + '.js'));
 globalThis.G.Rework = { on: true };
 (0, eval)(fs.readFileSync(path.join(src, '06q_flug.js'), 'utf8')); (0, eval)(fs.readFileSync(path.join(src, '06r_fahrt.js'), 'utf8'));
 const G = globalThis.G, UT = G.UT, F = G.Fahrt, FPS = 30, PRE = +(process.argv[2] || 1500);

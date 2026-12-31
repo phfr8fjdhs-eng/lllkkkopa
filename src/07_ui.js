@@ -164,11 +164,11 @@
     if (!game.eco || !from || type === UT.MIRV) return null;
     const W = game.W, h = game.human, f = function () { return game.passOdds(h, type, from.x, from.y, tile % W, (tile / W) | 0, n || 1, function (u) { return PIX && G.fogHides && G.fogHides(game, u); }); }, o = mk ? G.withModel(mk, f) : f();
     // what it does there: the building that is hit, before and after (src/04n_bomben.js)
-    const v = effOf(type, tile, mk), eff = v ? ' · ' + v : '';
-    if (!o.list.length && !o.front) return { warn: false, through: 1, text: 'Keine Flugabwehr im Weg' + eff };
+    const v = effOf(type, tile, mk), eff = v ? ' · ' + v : '', brief = v.replace(/^.*(Stufe \d+ →)/, '$1');
+    if (!o.list.length && !o.front) return { warn: false, through: 1, eff: brief, text: 'Keine Flugabwehr im Weg' + eff };
     let a = 0; for (const e of o.list) a += e.ammo;
     const k = Math.round(100 * o.through), dry = o.list.length > 0 && o.list.every(function (e) { return e.dry; });
-    return { warn: k < 50, through: o.through, text: (n > 1 ? 'Mindestens eines kommt durch: ' : 'Kommt durch: ') + k + ' %' + eff + (o.list.length ? ' · ' + o.list.length + (o.list.some(function (e) { return e.jet; }) ? ' Abwehr mit Jets' : o.list.length === 1 ? ' Flugabwehr' : ' Flugabwehren') + (dry ? ', leer geschossen' : ' (' + o.list.slice(0, 4).map(function (e) { return e.dry ? 'leer' : Math.round(100 * e.hit) + ' %'; }).join(', ') + (o.list.length > 4 ? ' …' : '') + ')') : '') + (o.front ? ' · Soldaten an der Front ' + Math.round(100 * o.front) + ' %' : '') };
+    return { warn: k < 50, through: o.through, eff: brief, text: (n > 1 ? 'Mindestens eines kommt durch: ' : 'Kommt durch: ') + k + ' %' + eff + (o.list.length ? ' · ' + o.list.length + (o.list.some(function (e) { return e.jet; }) ? ' Abwehr mit Jets' : o.list.length === 1 ? ' Flugabwehr' : ' Flugabwehren') + (dry ? ', leer geschossen' : ' (' + o.list.slice(0, 4).map(function (e) { return e.dry ? 'leer' : Math.round(100 * e.hit) + ' %'; }).join(', ') + (o.list.length > 4 ? ' …' : '') + ')') : '') + (o.front ? ' · Soldaten an der Front ' + Math.round(100 * o.front) + ' %' : '') };
   }
   // «Hafen Stufe 14 → 6»: what a hit at tile does to the building there
   function effOf(type, tile, mk) {
@@ -1881,7 +1881,7 @@
     if (game.eco && G.Menu) {   // «Rework»: a card with what makes sense there (src/07k_menu.js); an own building shows its own
       if (tile < 0) return; closeRadial(); if (!$('sheet').hidden) closeBuild();
       const sh = h.alive ? shipNear(sx, sy) : null; if (sh) { G.Menu.open(tile, sx, sy, sh); return; }
-      const o = h.alive && (game.owner[tile] === h.id || !game.map.land[tile]) ? ownAt(tile) : null; if (o) { openBuild(o.tile); return; }
+      const o = h.alive ? ownHere(tile) : null; if (o) { openBuild(o.tile); return; }
       const f = h.alive ? foeAt(tile) : null;
       G.Menu.open(f ? f.tile : tile, sx, sy, f && !game.friendly(f.owner, h) ? f : null); return;
     }
@@ -2459,6 +2459,12 @@
     for (const u of h.units) if (G.isStruct(u.type) && u.built && u.active && (kind === undefined || sameKind(u, kind))) { const d = Math.hypot(u.x - x, u.y - y); if (d < bd) { bd = d; best = u; } }
     return best;
   }
+  // an own building that a click at tile means: on own land, at the shore, and in a base in an ally's land (u.base; until the
+  // evening of 31.12.2026 a click there asked about the ally, so nothing could be upgraded)
+  function ownHere(tile) {
+    const u = game.owner[tile] === game.human.id || (game.eco && (!game.map.land[tile] || game.human.allies.has(game.owner[tile]))) ? ownAt(tile) : null;
+    return u && (game.owner[tile] === game.human.id || !game.map.land[tile] || u.base) ? u : null;
+  }
   function foeAt(tile) {
     const W = game.W, x = tile % W, y = (tile / W) | 0; let best = null, bd = Math.max(4, (finePointer() ? 20 : 28) / view.cam.z);
     for (const u of game.structAt.values()) if (u.built && u.owner !== game.human && !(G.fogHides && G.fogHides(game, u))) { const d = Math.hypot(u.x - x, u.y - y); if (d < bd) { bd = d; best = u; } }
@@ -2653,6 +2659,7 @@
     if (ghost && pinU) { pinU = null; if ($('hov')) $('hov').hidden = true; }
     ghostKey = '';
     if (view) view.ghost = null;
+    if (G.Schlag && game && game.eco) G.Schlag.show(ghost ? real(ghost.t).u : 0);
     document.body.classList.toggle('placing', !!ghost);
     if (game && game.phase === 'play') renderHotbar();
   }
@@ -2737,6 +2744,7 @@
       // an own submarine that can fire this weapon is a launcher as well (one tube)
       const sb = subAt(tile, real(t).u);
       if (sb) { siloSel = siloSel === sb.id ? 0 : sb.id; view.siloSel = siloSel; toast(siloSel ? 'U-Boot gewählt' : 'Wieder der nächste Abschussort'); ghostKey = ''; return; }
+      if (G.Schlag && G.Schlag.on && G.Schlag.takes(real(t).u)) { const f = foeAt(tile), s0 = view.screenOf(tile); setGhost(null); G.Menu.open(f ? f.tile : tile, s0.x, s0.y, f && !game.friendly(f.owner, h) ? f : null, real(t).u); return; }
       if (shiftHeld || (G.PlanView && G.PlanView.show && PIX)) {
         const pc = game.buildCheck(h, real(t).u, tile, real(t).cls, false, siloSel);
         if (!pc.silo) { toast(plain(t) + ': ' + (pc.why || 'Hier nicht möglich')); snd('deny'); return; }
@@ -3399,6 +3407,7 @@
   }
   function syncPlans() {
     if (view) view.plans = plans;
+    if (G.Schlag && game && game.eco) G.Schlag.show();
     const b = $('bGo');
     if (!b) return;
     const h = game && game.human, n = plans.length;
@@ -3742,11 +3751,12 @@
     // a single click only looked around and a double click attacked.
     if (mouse) {
       if (menu || game.phase !== 'play' || !h.alive) return;
-      { const u = game.owner[tile] === h.id || (game.eco && !game.map.land[tile]) ? ownAt(tile) : null; if (u) { openBuild(u.tile); return; } }
+      { const u = ownHere(tile); if (u) { openBuild(u.tile); return; } }
       if (game.owner[tile] === h.id) return;
       if (game.map.land[tile]) strikeAt(tile);
       return;
     }
+    if (game.eco && !menu && h.alive && game.owner[tile] !== h.id) { const u = ownHere(tile); if (u) { snd('tap'); openBuild(u.tile); return; } }
     const o = game.owner[tile], q = o ? game.players[o] : null;
     // an attack that is already running is fed with one tap, whoever it is against
     const running = !!q && h.out.some(function (at) { return at.active && at.tid === q.id; });
@@ -4007,6 +4017,7 @@
       if (k === 'escape') {
         if (view && view.reachKind >= 0) view.reachKind = -1;
         if (!$('modal').hidden && modalKind === 'settings') { settingsAct('setDone'); return; }
+        if (game && game.eco && G.Menu && G.Menu.up()) { G.Menu.close(); return; }
         if (!$('keysPanel').hidden) showKeys(false);
         else if (game && game.eco && rdrag && rdrag.started && !rdrag.box) { rdrag = null; rdragEnd = performance.now(); rdragDrew = true; view.plan = null; planInfo = null; planKey = ''; showCommit(); }
         else if (game && game.eco && plans.length) { plans.length = 0; syncPlans(); toast('Geplante Angriffe verworfen'); }
@@ -4602,6 +4613,7 @@
       nameShip: nameShip, groundName: groundName, clock: clock, plain: plain, fmtT: fmtT, openInfo: openInfo, strikeAt: strikeAt, passOf: passOf, goalName: goalName, get ratio() { return ratio; },
       infoAct: function (id, what) { infoId = id; onModalAct(what); },
       shipTools: function () { return BUILD.filter(function (b) { return real(b.t).u === UT.WARSHIP && offered(b.t); }).map(function (b) { const r = real(b.t), h = game.human; return { t: b.t, icon: b.icon, name: plain(b.t), note: b.note, cost: costOf(h, b.t), why: (function (w) { return /Forschung/.test(w || '') ? w : ''; })(game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why) }; }); },
+      passText: passText, get strikes() { return salvoList; }, strikesNew: function () { view.salvo = salvoList; syncPlans(); if (salvoList.length) salvoLate(); }, strikesGo: launchPlans,
       pickField: pickField, spur: spurToggle, closeSheet: closeBuild, fleetDoing: fleetDoing,
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }

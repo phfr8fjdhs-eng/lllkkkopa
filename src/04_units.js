@@ -253,7 +253,7 @@
     q[qt++] = tile; st[tile] = sid;
     while (qh < qt) {
       const t = q[qh++];
-      if (map.shore[t] === 1 && this.portWater(t) >= 0 && !this.structNear(t, this.R.structDist)) return t;
+      if (map.shore[t] === 1 && this.portWater(t) >= 0 && !(this.eco ? this.crowded(t, UT.PORT, this.R.structDist) : this.structNear(t, this.R.structDist))) return t;
       const x = t % W, y = (t - x) / W;
       for (let k = 0; k < 4; k++) {
         let n;
@@ -326,7 +326,7 @@
         const t = this.portSite(host || p, tile);
         if (t < 0) { res.why = 'Keine freie Küste in der Nähe'; return res; }
         res.tile = t;
-      } else if (this.structNear(tile, this.structGap(tile))) { res.why = 'Zu nah an einem anderen Gebäude'; return res; }
+      } else if (this.eco ? this.crowded(tile, type, this.structGap(tile)) : this.structNear(tile, this.structGap(tile))) { res.why = 'Zu nah an einem anderen Gebäude'; return res; }
       else if (type === UT.FACTORY && this.bahn && this.factoryNear(tile)) { res.why = 'Zu nah an einer anderen Fabrik'; return res; }
     } else if (type === UT.MINE) {
       res.why = this.lang ? this.mineWhy(p, tile, res) : 'Nicht möglich';
@@ -1036,7 +1036,8 @@
         if (d2 > r2) continue;
         if (ty !== UT.TRADE && !this.seaSight(u.x, u.y, v.x, v.y, C.land)) continue;   // a shot needs sight
         // a destroyer goes for troop boats first, a battleship for warships
-        const s = d2 + (C.sub ? (ty === UT.WARSHIP ? 0 : ty === UT.TRADE ? 1e7 : 2e7) : u.cls ? (ty === UT.WARSHIP ? 0 : 1e7) : (ty === UT.TRANSPORT ? 0 : ty === UT.WARSHIP ? 1e7 : 2e7));
+        let s = d2 + (C.sub ? (ty === UT.WARSHIP ? 0 : ty === UT.TRADE ? 1e7 : 2e7) : u.cls ? (ty === UT.WARSHIP ? 0 : 1e7) : (ty === UT.TRANSPORT ? 0 : ty === UT.WARSHIP ? 1e7 : 2e7));
+        if (this.eco && this.hitting(v, u)) s -= 1e9;   // who fires at it comes first (src/04o_flotte.js)
         if (s < bs) { bs = s; best = v; }
       }
       u.target = best;
@@ -1049,6 +1050,7 @@
     const heavy = this.rework && u.cls === 1 ? 2 : 1;
     if (tg && tg.type !== UT.TRADE && T >= u.shotAt && !(this.rework && tg.type === UT.WARSHIP && (tg.inc || 0) >= tg.hp)) {
       u.shotAt = T + C.rate * heavy;
+      if (this.eco && C.sub) this.shotCost(p, G.FLOTTE.torp);
       if (C.sub) u.shown = T + (this.eco ? this.subShow(u) : G.LANG.subShow);   // a torpedo gives the submarine away
       const s = this.newUnit(UT.SHELL, p, u.tile);
       s.target = tg; s.sx = u.x; s.sy = u.y; s.ship = u;          // `ship` only tells the picture where the gun is

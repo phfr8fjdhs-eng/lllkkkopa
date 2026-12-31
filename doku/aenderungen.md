@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 31.12.2026, Abend: Rückmeldung nach dem Spielen (Lenno)
+- **Schiffe:** Schlachtschiffe schiessen weniger weit (auf der Erde 70 statt 112 Felder). «Im Krieg automatisch angreifen» ist für Zerstörer und Schlachtschiff weg: Sie nehmen alles in Reichweite, zuerst den Angreifer. U-Boote tauchen nicht mehr unnötig auf, Torpedos und U-Boote kosten mehr.
+- **Flugzeuge nach Massstab:** Radius in km, B-21 noch etwa 5000 km. Ein zweiter eigener Flugplatz, auch in einem Stützpunkt, verlängert die Reichweite. Öl geht nach Strecke weg.
+- **Platz:** Silo, Flugplatz, Flugabwehr, Radar und Posten dürfen enger stehen.
+- **Schläge:** Normal (das nächste schiesst) oder Planen (du wählst, welches Silo, Schiff, U-Boot oder Flugzeug).
+- **Rechtsklick:** Karte neu als kurze Liste, verdeckt weniger, Esc schliesst sie.
+- **Behoben:** In Stützpunkten konnte man nicht ausbauen, weil der Klick das Land des Verbündeten meinte.
+- Dateien: `src/04s_weite.js`, `src/07n_schlag.js`, `src/07k_menu.js`, `src/04o_flotte.js`; Regeln in `doku/welt.md`, «Massstab, Schiffe im Krieg, Schläge planen».
+
 ## 31.12.2026, grosse Runde, Paket 7: Stützpunkte bei Verbündeten
 - **Anfragen:** Rechtsklick auf einen Verbündeten, «Stützpunkt anfragen». Man zeichnet einen Kreis auf sein Land und wählt eine von vier Pachten pro Minute; daneben steht, ob er wohl ja sagt. Nach ein paar Sekunden kommt die Antwort. Ein Mensch antwortet im Fenster «Handel».
 - **Bauen:** In der Fläche darf der Gast Hafen, Flugplatz, Silo, Flugabwehr und Radar bauen. Das Land und die Truppen bleiben beim Gastgeber, er baut dort selbst nichts.

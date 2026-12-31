@@ -53,7 +53,7 @@
     oilBase: 0.04, oilShip: 0.025, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.025, oilSortie: 2.5e6, oilStart: 15e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
-    ship: [60e6, 160e6, 240e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
+    ship: [60e6, 160e6, 320e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 20: 60e6, 21: 150e6, 22: 24e6 },   // (a missile is a salvo of ten or so)
     armsLate: { 13: 1e9, 14: 2.5e9, 15: 10e9 },   // in the last phase (game.late, src/04h_handel.js), as the newer models (G.STUFEN.mkLate)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6, 29: 90e6 }, tank: 20e6,   // (a tank is a company of them)
@@ -620,7 +620,7 @@
   const middle = function (at, W) { if (at.near >= 0) return at.near; for (const t of at.front) return t; return -1; };
   Game.prototype.fightersNear = function (p, tile) {
     const x = tile % this.W, y = (tile / this.W) | 0; let n = 0;
-    for (const u of p.units) if (u.air && u.air[UT.FIGHTER] > 0 && G.isField(u)) { const r = this.airRange(u); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) n += u.air[UT.FIGHTER] * (1 + 0.25 * (this.fieldMk(u, UT.FIGHTER) - 1)); }
+    for (const u of p.units) if (u.air && u.air[UT.FIGHTER] > 0 && G.isField(u)) { const r = this.jetRange(u); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= r * r) n += u.air[UT.FIGHTER] * (1 + 0.25 * (this.fieldMk(u, UT.FIGHTER) - 1)); }
     return n;
   };
   // What tanks, planes, the will to go on and the research make of an attack of a on t with `troops`, near tile m: factors on
@@ -763,8 +763,8 @@
     for (const u of p.units) {
       if (!G.isField(u)) continue;
       any = true;
-      const d = (u.x - tx) * (u.x - tx) + (u.y - ty) * (u.y - ty), r = this.planeReach(u, type);
-      if (d > r * r) { far = true; continue; }
+      const d = (u.x - tx) * (u.x - tx) + (u.y - ty) * (u.y - ty), mk = this.fieldMk(u, type);
+      if (!this.flies(u, type, mk, tx, ty)) { far = true; continue; }
       if (this.hangar(u)[type] > 0) { if (pick && u.id === pick) { best = u; bd = -1; } else if (d < bd) { bd = d; best = u; } }
       else if (d < rd && !this.deckWhy(u, type) && this.airCount(u) < this.airSlots(u)) { rd = d; room = u; }
     }
@@ -774,7 +774,7 @@
     if (!best && room) { best = room; res.buy = true; res.cost += this.ecoCost(p, type); }
     if (!best) { res.why = !any ? 'Dafür brauchst du einen Flugplatz' : far ? 'Kein Flugplatz in Reichweite' : 'Alle Flugzeuge sind unterwegs'; return; }
     if (this.ticks < this.immuneUntil) { res.why = 'Schonfrist läuft noch'; return; }
-    if (!this.oilOk(p, W_.oilSortie)) { res.why = 'Zu wenig Öl: Flugzeuge bleiben am Boden'; return; }
+    if (!this.oilOk(p, this.oilFlight(type, Math.hypot(best.x - tx, best.y - ty)))) { res.why = 'Zu wenig Öl: Flugzeuge bleiben am Boden'; return; }
     res.silo = best;
     if (p.type === PT.HUMAN && this.opts.infiniteGold) res.cost = 0;
     if (p.gold < res.cost) { res.why = 'Zu wenig Gold'; return; }
@@ -796,7 +796,7 @@
   // A sortie starts (launchPlane): the plane leaves its field, or is bought at that moment
   Game.prototype.ecoStart = function (p, type, field, u) {
     if (this.hangar(field)[type] > 0) this.takePlane(field, type, u.mk);
-    field.airOut = (field.airOut | 0) + 1; this.burnOil(p, W_.oilSortie);
+    field.airOut = (field.airOut | 0) + 1; this.burnOil(p, this.oilFlight(type, u.dist));
     if (this.bombIn) u.pay = this.bombIn;   // (an atom or hydrogen bomb, src/04m_luft.js)
   };
   // ---------- air defence ----------

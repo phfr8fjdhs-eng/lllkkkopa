@@ -76,7 +76,7 @@
       const l = g.planesAt(u, k), best = g.bestMk(h, k);
       for (let m = 5; m > 0; m--) if (l[m]) {
         const id = u.id + ':' + k + ':' + m, a = m < best ? g.refitAsk(h, u, k, m) : null;
-        rows += '<div class="hgRow">' + pic(k, m, h) + '<span><b class="nm">' + l[m] + ' × ' + nameOf(k, m) + '</b><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m))) + eyes(k, m) + chip('Öl', fmt(l[m] * g.keepOf(k, m)), 'pro Minute, heute ' + fmt(g.oilGold(h, l[m] * g.keepOf(k, m))) + ' Gold') + '</span></span><span class="wbtns">' + btn('aim:' + id, sv(k === UT.CAS ? 'sword' : 'target', 15) + DO[k], { cls: 'go', tip: TIP[k] }) + '</span>' +
+        rows += '<div class="hgRow">' + pic(k, m, h) + '<span><b class="nm">' + l[m] + ' × ' + nameOf(k, m) + '</b><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km. Um einen zweiten eigenen Flugplatz herum weiter, dort steigt ein Tankflugzeug auf') + eyes(k, m) + chip('Öl', fmt(l[m] * g.keepOf(k, m)), 'pro Minute, heute ' + fmt(g.oilGold(h, l[m] * g.keepOf(k, m))) + ' Gold') + '</span></span><span class="wbtns">' + btn('aim:' + id, sv(k === UT.CAS ? 'sword' : 'target', 15) + DO[k], { cls: 'go', tip: TIP[k] }) + '</span>' +
           '<span class="hgMore">' + (a ? btn('fit:' + u.id + ':' + k + ':' + m, 'Zu ' + nameOf(k, best).split(' ')[0] + ' machen <small>' + fmt(a.cost) + '</small>', { off: !rich && h.gold < a.cost }) : '') + btn('move:' + id + ':1', 'Verlegen', { tip: 'Einen auf einen anderen Flugplatz' }) + (l[m] > 1 ? btn('move:' + id + ':' + l[m], 'Alle verlegen') : '') + btn('drop:' + id, 'Verkaufen <small>' + fmt(g.planeWorth(k, m)) + '</small>') + '</span></div>';
       }
     }
@@ -103,7 +103,7 @@
       if (g.deckWhy(u, k)) continue; if (g.planeWhy(h, k)) { none += (none ? ', ' : '') + KIND[k]; continue; }
       for (let m = G.modelLine(k) ? g.bestMk(h, k) : 1; m > 0; m--) {
         const c = G.withModel(m, function () { return g.ecoCost(h, k); }), mt = G.withModel(m, function () { const o = g.matOf(k); return rich || !o || o === 'elek' ? '' : ' + ' + fmt(g.matNeed(h, g.ecoBase(h, k), o)) + ' ' + G.GOOD[o].name; });
-        s += '<button type="button" class="hgT" data-act="we:buy:' + u.id + ':' + k + ':' + m + '"' + (full || (!rich && h.gold < c) ? ' disabled' : '') + '>' + pic(k, m, h, 48) + '<span><b class="nm">' + nameOf(k, m) + '</b><em>' + fmt(c) + mt + '</em></span><small>' + GOOD[k][m - 1] + '</small><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m))) + eyes(k, m) + chip('Öl', fmt(g.keepOf(k, m)), 'pro Minute') + '</span></button>';
+        s += '<button type="button" class="hgT" data-act="we:buy:' + u.id + ':' + k + ':' + m + '"' + (full || (!rich && h.gold < c) ? ' disabled' : '') + '>' + pic(k, m, h, 48) + '<span><b class="nm">' + nameOf(k, m) + '</b><em>' + fmt(c) + mt + '</em></span><small>' + GOOD[k][m - 1] + '</small><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km. Um einen zweiten eigenen Flugplatz herum weiter, dort steigt ein Tankflugzeug auf') + eyes(k, m) + chip('Öl', fmt(g.keepOf(k, m)), 'pro Minute') + '</span></button>';
       }
     }
     return '<h4>Kaufen</h4><div class="hgShop">' + s + '</div>' + (u.type === UT.WARSHIP ? '<p class="hgNone">Bomber passen erst mit «Katapult» (Forschung «Trägerdeck») auf den Träger, die A-10 nie.</p>' : none ? '<p class="hgNone">Braucht noch Forschung: ' + none + '</p>' : '');
@@ -178,7 +178,7 @@
   let MK = { t: -1, id: 0, k: 0, l: [] };
   H.marks = function (g, h, f, k, m) {
     if (MK.id === f.id && MK.k === k && g.ticks >= MK.t && g.ticks - MK.t < 5) return MK.l;
-    const l = [], r = g.modelReach(f, k, m), r2 = r * r, foe = new Set(g.warsOf(h).map(function (q) { return q.id; })), see = function (u, sea) { if (u.active && u.owner && foe.has(u.owner.id) && (u.x - f.x) * (u.x - f.x) + (u.y - f.y) * (u.y - f.y) <= r2 && !(G.fogHides && G.fogHides(g, u)) && l.length < 160) l.push([u.x, u.y, sea]); };
+    const l = [], foe = new Set(g.warsOf(h).map(function (q) { return q.id; })), see = function (u, sea) { if (u.active && u.owner && foe.has(u.owner.id) && g.flies(f, k, m, u.x, u.y) && !(G.fogHides && G.fogHides(g, u)) && l.length < 160) l.push([u.x, u.y, sea]); };
     if (foe.size) { for (const u of g.structAt.values()) see(u, 0); if (k === UT.FIGHTER) for (const id of foe) for (const u of g.players[id].units) if ((u.type === UT.WARSHIP || u.type === UT.TRANSPORT || u.type === UT.TRADE) && g.subSeen(u, h)) see(u, 1); }
     MK = { t: g.ticks, id: f.id, k: k, l: l }; return l;
   };

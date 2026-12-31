@@ -174,13 +174,25 @@ Gilt vor älteren Zahlen weiter oben. Alle Weiten in Feldern mal S mal `reach`.
 | Schiff | sieht | Geschütze | aufs Land |
 | --- | --- | --- | --- |
 | Zerstörer | 190 | 91 | 180 |
-| Schlachtschiff | 150 | 224 | 252 |
+| Schlachtschiff | 150 | 140 (bis 31.12., Abend: 224) | 207 |
 | U-Boot | 170 | 60 (Torpedos) | |
 | Träger | 150 | | |
 
 - **U-Boot gehört:** 46 mal Modell (1, 0.6, 0.55, 0.5), still die Hälfte, mal Ohr des Zuhörers (Zerstörer 0.7, mit Sonar 1.3, U-Jäger 2.2, U-Boot 1). Nach einem Torpedo ist es wie bisher eine Weile sichtbar.
-- **Ziele** (`G.PREY`): von selbst Transporter, Kriegsschiffe und (ausser Schlachtschiff) Händler, die Küste nur auf Wunsch. Nationen beschiessen die Küste immer. U-Boote greifen Kriegsschiffe erst ab «Los Angeles» an.
+- **Ziele** (`G.PREY`): siehe «Schiffe im Krieg» unten. Nationen beschiessen die Küste immer. U-Boote greifen Kriegsschiffe erst ab «Los Angeles» an.
 - **Patrouille:** Radius 10 + 17 pro Punkt Radar. Treffer 0.45 + 0.06 pro Modell, mal (1 − 0.1 × Rest der Tarnung), der eigene Radar nimmt 0.4 Punkte pro Punkt weg. 5 bis 9 Raketen, jede kostet 1 Mio. Gegen Jets entscheidet `duelOdds`.
+
+### Massstab, Schiffe im Krieg, Schläge planen (31.12.2026, Abend, `src/04s_weite.js`, Zahlen `G.WEITE`, Szene 371)
+Gilt vor älteren Zahlen weiter oben. Auf der Erde ist 1 Feld etwa 7,2 km.
+- **Flugzeuge nach Massstab:** Jedes Modell hat einen Radius in km (`modelReach`), die Stufe des Flugplatzes macht ihn nicht mehr grösser, «Luftbetankung» gibt 1,5-mal. Bomber wie in echt (B-21: 5000 km, etwa 700 Felder; vorher bis 2050 Felder), Jets, F-117 und A-10 etwa 1,4-mal so weit wie in echt, weil sie sonst kaum über eine Grenze kommen.
+- **Tankflugzeug** (`tankers`, `flies`): Steht ein zweiter eigener Flugplatz im Radius (auch im Stützpunkt), reicht das Flugzeug auch 0,6 Radien rund um diesen. Es braucht keinen Knopf.
+- **Verlegen** geht doppelt so weit wie der Radius, weil es nur ein Weg ist.
+- **Öl nach Strecke** (`oilFlight`): wird beim Start still abgezogen, doppelt so weit kostet doppelt so viel.
+- **Platz** (`crowded`): Zwischen zwei Städten oder Fabriken bleibt der Abstand. Steht ein kleiner Bau dabei (Silo, Flugplatz, Flugabwehr, Radar, Posten), sind es 80 %, zwischen zwei kleinen 60 %.
+- **Schiffe im Krieg:** Zerstörer und Schlachtschiff schiessen auf alles in Reichweite, zuerst auf den, der sie angreift. Sie fahren nicht mehr von selbst auf Jagd, nur einem Angreifer nach. Die Schalter dafür gibt es nur noch beim U-Boot. Nationen spielen wie vorher.
+- **U-Boot:** greift Händler nur auf Wunsch an und schiesst nicht, wenn zwei feindliche Kriegsschiffe es erreichen könnten. Ein Torpedo kostet 3 Mio., ein U-Boot 320 Mio. (vorher 240).
+- **Schläge** (`src/07n_schlag.js`): «Normal» schiesst mit dem nächsten. «Planen» zeigt jedes Silo, Schiff, U-Boot und jeden Flugplatz, der hinreicht (`launchers`), mit der Chance; höchstens 12 Schläge, «Los» lässt alle zusammen einschlagen (Befehl `salvo`).
+- **Marschflugkörper** reichen 350 statt 420.
 
 ### Flugabwehr, Radar und Tarnung (31.12.2026, `src/04m_luft.js`, Zahlen `G.LUFT`, Szene 365)
 **Eine Regel:** Was in den Kreis einer Stellung oder eines Schiffs fliegt, bekommt genau einen Versuch. Die gezeigte Zahl ist der Würfel (`hitOdds`): Stärke der Stufe (0.35 + 0.35 · L / (L + 8), dazu 3 % pro Stufe Forschung) mal Art (Marschflugkörper 1, Bomber 1.2, Jet 0.8, Frontrakete 0.6, Atombombe 1.4) mal (1 − 0.1 × Tarnung). Durch kommt das Produkt aus (1 − Treffer) aller Stellungen auf dem Weg (`passOdds`).

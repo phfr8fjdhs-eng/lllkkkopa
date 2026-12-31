@@ -666,7 +666,7 @@
     const guard = own.length >= 4 ? own.find(function (u) { return !u.cls && u !== lead; }) : null, ids = [];
     if (guard) { if (guard.fol) guard.fol = 0; go(guard, near(home, guard), 40 * g.S + 10); }
     for (const u of own) if (u !== lead && u !== guard && u.fol !== lead.id) ids.push(u.id);
-    go(lead, t || near(home, lead), t && lead.cls === 3 ? g.airRange(lead) * 0.7 : 40 * g.S + 10);
+    go(lead, t || near(home, lead), t && lead.cls === 3 ? (g.eco ? g.jetRange(lead) : g.airRange(lead)) * 0.7 : 40 * g.S + 10);
     if (ids.length) g.followShip(p, ids, lead.id);
   };
 

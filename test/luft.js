@@ -2,7 +2,7 @@
 // (src/04m_luft.js, doku/welt.md «Flugabwehr, Radar und Tarnung»), Schaden der Atomwaffen nach Stufe.
 //   node test/luft.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, N = 12;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const L = { n: 9003, lang: true, show: true, map: G.NEUES.find((x) => x.n === 261).map, me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 1e10, build: [[UT.CITY, 60, 20, 6]] },
@@ -66,7 +66,7 @@ const r = g.samRange(s); ok(r > 10 && g.samRange({ level: 20, cls: 0, owner: o.f
   const o = start(5, 'Ltraeger1'), g = o.g, f = field(o, o.me, 150, 30, 3), c = ship(o, o.me, 150, 90, 3); g.hangar(c)[UT.FIGHTER] = 0;
   const R = g.modelReach(f, UT.FIGHTER, 1); ok(g.exec(o.me.id, { k: 'pmove', s: f.id, u: UT.FIGHTER, to: c.id, n: 1 }) === '', 'ein Jet zieht auf den Träger um'); g.moveWarship(o.me, 100 * g.W + 200, c.id); const x0 = c.x; let jump = 0, last = null, end = [0, 0]; run(g, 500, () => { const u = g.nukes.find((n) => n.type === UT.FIGHTER); if (u) { if (last) jump = Math.max(jump, Math.hypot(u.x - last[0], u.y - last[1]) / u.speed); end = last = [u.x, u.y]; } else last = null; });
   ok(Math.abs(c.x - x0) > 5 && c.air[UT.FIGHTER] === 1 && !c.airOut && Math.hypot(end[0] - c.x, end[1] - c.y) < 60, 'er landet auf dem fahrenden Träger'); ok(jump < 1.6, 'ohne Sprung (' + jump.toFixed(2) + ')');
-  g.airRange = () => 20; ok(/zu weit weg/.test(g.exec(o.me.id, { k: 'pmove', s: f.id, u: UT.FIGHTER, to: c.id, n: 1 })), 'zu weit weg geht es nicht, mit Grund'); delete g.airRange; void R;
+  g.modelReach = () => 10; ok(/zu weit weg/.test(g.exec(o.me.id, { k: 'pmove', s: f.id, u: UT.FIGHTER, to: c.id, n: 1 })), 'zu weit weg geht es nicht, mit Grund'); delete g.modelReach; void R;
   g.exec(o.me.id, { k: 'pmove', s: f.id, u: UT.FIGHTER, to: c.id, n: 1 }); run(g, 5); g.removeUnit(c); run(g, 500); ok(g.airCount(f) === 2 && f.air[UT.FIGHTER] === 2, 'ist der Träger gesunken, kehren sie um');
 }
 console.log(bad ? bad + ' Fehler' : 'alles gut'); process.exit(bad ? 1 : 0);

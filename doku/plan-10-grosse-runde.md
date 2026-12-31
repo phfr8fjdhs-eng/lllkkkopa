@@ -1,6 +1,6 @@
 # Plan 10: grosse Runde vom 31.12.2026 (nur «Rework»)
 
-Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw`, main (bis Szene 361) ist hineingeholt. Auf main seit 31.12.2026. Nächste freie Szene: **371**. Tokens sparen: ganze Partien und Videos erst am Schluss.
+Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw`, main (bis Szene 361) ist hineingeholt. Auf main seit 31.12.2026. Nächste freie Szene: **372**. Tokens sparen: ganze Partien und Videos erst am Schluss.
 
 ## Stand
 | Paket | Stand |
@@ -13,6 +13,7 @@ Auftrag von Lenno mit «go» (alles bauen). Branch `claude/project-thread-wn8gbw
 | Paket 5: Fenster (Szene 368) | **fertig.** `src/07l_hangar.js` |
 | Paket 6: Geld und Öl | fertig (31.12.2026): weniger und grössere Ölgebiete, mehr Verbrauch, Weltmarkt mit Ereignissen, Stellvertreterkriege, Neubau teurer als Ausbau, letzte Stufen (`src/04p_wege.js`, `src/04q_oel.js`, `test/oel.js`). Geprüft in ganzen Partien, siehe unten |
 | Paket 7: Stützpunkte | fertig (31.12.2026): Fläche zeichnen, Pacht bieten, dort bauen, aufgeben (`src/04r_pacht.js`, `src/07m_pacht.js`, `test/pacht.js`). Nationen fragen selbst noch nicht nach Stützpunkten |
+| Runde nach dem Spielen, 31.12., 18:57 (Szene 371) | gebaut auf Branch `claude/project-thread-n8qc5s`, noch nicht auf main. Schiffe, Massstab der Flugzeuge, Platz, Ausbau im Stützpunkt, Schläge planen, Rechtsklick-Karte. Einzelheiten in `aenderungen.md` |
 
 ### Schluss (31.12.2026)
 Auf Lennos Wort auf `main`. `schnell.js` (43 Teile), `neu.js`, `worker.js`, `echt.js`, `pixgleich.js` sind gut.

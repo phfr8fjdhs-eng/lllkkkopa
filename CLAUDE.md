@@ -67,6 +67,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `04p_wege.js` | 75 | «Rework»: Preise und letzte Stufen (`G.WEGE`): sechs Arten, die letzte Stufe viel stärker, jede weitere Art teurer `kindsDone`, `G.topOf`; hohe Gebäudestufen bringen mehr `G.bigLv`, Neubau teurer `newMul` |
 | `04q_oel.js` | 95 | «Rework»: Öl und Weltmarkt (`G.OEL`): Ereignisse `game.mkE`, Stellvertreterkriege `game.pxw`, `oilWars`, `proxyTick`, Hilfe mit Gold `helpNeed` (Knopf: `G.Handel.help`), Gier der Nationen in `05c_weltai.js` |
 | `04r_pacht.js` | 140 | «Rework»: Stützpunkte bei Verbündeten (`G.PACHT`, `game.pacht`, `p.pacAsk`): Preis `leaseFair`, Antwort `leaseMind`, Anfrage `leaseAsk`, Pacht `leaseTick`, was dort gebaut werden darf `baseHost` |
+| `04s_weite.js` | 130 | «Rework»: Massstab (`G.WEITE`): Radius der Flugzeuge in km `modelReach`, Tankflugzeug `tankers`, `flies`, Öl nach Strecke `oilFlight`, Platz zwischen Gebäuden `crowded`, wer ein Ziel erreicht `launchers` |
 | `05_ai.js` | 520 | Bots und Nationen: `AI.nukeTarget`; mit «Rework» Plan der Ausgaben (`G.AI_PLAN`, `plan`, `fleet`, `blows`) |
 | `05c_weltai.js` | 260 | «Rework»: wie Nationen mit der neuen Wirtschaft umgehen (`G.AI_WELT`): wen sie angreifen (`choose`, `giant`), Ausgaben `plan`, Schläge `blows`, Verträge `deals`, Antworten auf den Gegner `threat`, `needLine`, `fitOut`, Druck `press`, Blockade `fleet` |
 | `05b_sync.js` | 550 | Simulation im Worker: Änderungen pro Tick (`G.SyncOut`), Spiegel auf der Seite (`G.SyncIn`), Felder, die nicht hinüber gehen (`SKIP_GAME`, `SKIP_PLAYER`, `SKIP_ATTACK`), Karte kopieren (`G.mapPack`), Worker-Schleife (`G.simWorker`), Vergleich für Tests (`G.syncDump`) |
@@ -111,6 +112,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `07k_menu.js` | 160 | «Rework»: Karte beim Rechtsklick (`G.Menu`: `open`, `ally`, `foe`, `act`), ersetzt den Kreis |
 | `07l_hangar.js` | 280 | «Rework»: Fenster Flugplatz, Hangar, Hafen und «Flugzeuge an die Front» (`G.Hangar`: `field`, `page`, `shop`, `port`, `front`, was ein Flugzeug tut `flight`, Zielmarken `marks`, gemalt in `drawTasks` in `06_view.js`) |
 | `07m_pacht.js` | 95 | «Rework»: Stützpunkt auf dem Bildschirm (`G.Pacht`: Zeile im Rechtsklick `row`, Kreis zeichnen `start`, Ringe auf der Karte `draw`) |
+| `07n_schlag.js` | 100 | «Rework»: Schläge «Normal» oder «Planen» (`G.Schlag`: Liste der Werfer in der Karte `rows`, Leiste `#schlag`) |
 | `07d_markt.js` | 230 | nur Version «Rohstoffe», Modus «Markt» auf dem Bildschirm: `G.Markt` (Marktleiste `#mkBar`, Kurve `#mkPop`, Länderkarte in `#land`, Anlagen auf der Karte `draw`, Zeilen für «?» `helpHtml`); in `tools/build.py` unter `RES_PAGE` |
 | `template.html` | | Seitengerüst (HTML und CSS) |
 

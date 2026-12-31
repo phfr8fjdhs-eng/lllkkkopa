@@ -11,11 +11,10 @@
   const lives = function () { const g = game(); return !!(g && g.eco && g.phase === 'play' && g.human && g.human.alive && g.players[who] && g.human.allies.has(who)); };
   const mine = function (g, h, q) { return (g.pacht || []).filter(function (e) { return e.g === h.id && e.h === q.id; }); };
   // the row in the menu of an ally
-  Q.row = function (g, h, q, btn) {
-    const l = mine(g, h, q), a = (h.pacAsk || []).filter(function (e) { return e.q === q.id; }).pop(); let s = '';
-    for (const e of l) s += btn('order:' + G.Menu.cmd({ k: 'leasend', id: e.id }) + ':1', '<b>Aufgeben</b><small>' + fmt(e.rent) + '/min</small>', { tip: 'Der Stützpunkt endet, die Gebäude dort gehen an ' + q.name });
-    s += btn('pacht', '<b>' + (l.length ? 'Noch einen' : 'Stützpunkt anfragen') + '</b><small>Fläche zeichnen</small>', { off: !!a && !a.ans, tip: 'Du zeichnest eine Fläche und bietest Pacht. Dort kannst du bauen, bewacht wird sie von ' + q.name });
-    return '<div class="rmRow"><span class="rmIc">' + G.ui.svg('port', 20) + '</span><div><small>Stützpunkt' + (a && !a.ans ? ' <i>' + esc(q.name) + ' überlegt …</i>' : a && a.ans === 2 ? ' <i>' + esc(a.why) + '</i>' : '') + '</small><div class="rmSeg">' + s + '</div></div></div>';
+  Q.row = function (g, h, q) {
+    const l = mine(g, h, q), a = (h.pacAsk || []).filter(function (e) { return e.q === q.id; }).pop(), ln = G.Menu.line; let s = '';
+    for (const e of l) s += ln('order:' + G.Menu.cmd({ k: 'leasend', id: e.id }) + ':1', 'port', 'Stützpunkt aufgeben', '', fmt(e.rent) + '/min', { tip: 'Der Stützpunkt endet, die Gebäude dort gehen an ' + q.name });
+    return s + ln('pacht', 'port', l.length ? 'Noch einen Stützpunkt' : 'Stützpunkt anfragen', a && !a.ans ? esc(q.name) + ' überlegt …' : a && a.ans === 2 ? esc(a.why) : '', '', { off: !!a && !a.ans, tip: 'Du zeichnest eine Fläche und bietest Pacht. Dort kannst du bauen, bewacht wird sie von ' + q.name });
   };
   function make() {
     if (bar) return;

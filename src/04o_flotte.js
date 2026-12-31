@@ -2,7 +2,11 @@
 // hört sie, getrennt vom Angriff», «Ziele wählen für jedes Schiff», «Kampfjets komplett überarbeiten»).
 //   ships     three circles, each its own: how far the guns reach (gunR), how far it sees and goes out for an enemy (shipEye),
 //             how far a submarine is heard (heardR)
-//   u.prey    what a ship goes for by itself in war, bits G.PREY: troop boats, merchants, warships, the coast
+//   targets   a destroyer or battleship takes whatever comes into the reach of its guns and does not leave its post for it;
+//             who fires at it comes first, and only after him it sails (hitting). Nothing to switch (evening of 31.12.2026,
+//             Lenno: «das mit automatisch angreifen raus, die nehmen alles, aber Priorität, wenn angegriffen»)
+//   u.prey    a submarine has switches: what it goes for by itself in war, bits G.PREY. A torpedo gives it away, so it lies
+//             still near several warships (quiet) and leaves merchants alone unless told. Nations' ships hunt as before
 //   jets      on patrol they are an air defence that flies: whatever comes into the circle of their radar gets one try, the
 //             chance shown is the die (catchOdds, as src/04m_luft.js does it); against a fighter it is a dogfight
 //   back      an order calls planes home before they have dropped anything
@@ -11,8 +15,9 @@
   'use strict';
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within, A_ = G.WAFFEN;
   const F_ = G.FLOTTE = {
-    guns: [1.3, 1.6, 1, 1, 1, 1],                 // x the reach of the class (G.SHIP_CLASS): destroyer 91, battleship 224, torpedo 60
+    guns: [1.3, 1, 1, 1, 1, 1],                   // x the reach of the class (G.SHIP_CLASS): destroyer 91 (325 km on the Earth), battleship 140 (500 km), torpedo 60
     eye: [190, 150, 170, 150, 0, 0],              // how far it sees ships, tiles x S (radar ships: radarRange)
+    torp: 3e6,                                    // what a torpedo costs
     loud: 46, still: 0.5, model: [1, 0.6, 0.55, 0.5],   // how far a submarine under way is heard; lying still; by model
     ear: { none: 0.7, sonar: 1.3, hunt: 2.2, sub: 1 },  // who listens: any destroyer, with sonar, a hunter, a submarine
     jet: { hit: [0.45, 0.06], kind: { 17: 0.55, 23: 1, 24: 1, 26: 1, 29: 1.2 }, see: 0.4, shots: 4 }   // patrol: chance and per model; stealth points its radar takes away, per point; missiles on board
@@ -42,11 +47,24 @@
     const c = u.cls || 0, P = G.PREY; if (c > 2) return 0;
     return P.boat | P.trade | (c === 2 && !this.can(u, 'ubsonar') ? 0 : P.war) | (this.fitHas(u, 'land') ? P.coast : 0);
   };
-  Game.prototype.preyOn = function (u) { const P = G.PREY; return this.preyCan(u) & (u.prey === undefined ? (u.cls === 1 ? P.boat | P.war : P.boat | P.trade | P.war) | (u.owner.type === PT.HUMAN ? 0 : P.coast) : u.prey); };
+  Game.prototype.preyOn = function (u) {
+    const P = G.PREY, all = P.boat | P.trade | P.war; let on = u.prey;
+    if (u.owner.type !== PT.HUMAN) { if (on === undefined) on = (u.cls === 1 ? P.boat | P.war : all) | P.coast; }
+    else if (u.cls !== 2) on = all; else if (on === undefined) on = P.boat | P.war;
+    return this.preyCan(u) & on;
+  };
+  // does warship v fire at u?
+  Game.prototype.hitting = function (v, u) { return v.type === UT.WARSHIP && v.target === u; };
+  // A submarine of a person does not fire where two warships or more of the foe would have it in reach of their guns afterwards
+  Game.prototype.quiet = function (u, v) {
+    if (u.cls !== 2 || u.owner.type !== PT.HUMAN || u.shown > this.ticks || this.hitting(v, u)) return false; let n = 0;
+    for (const w of this.seaNear(u.x, u.y, F_.guns[0] * G.SHIP_CLASS[0].range * this.S * this.reach)) if (w.active && w.type === UT.WARSHIP && (!w.cls || w.cls === 2) && !w.docked && this.hostile(w.owner, u.owner) && (w.x - u.x) * (w.x - u.x) + (w.y - u.y) * (w.y - u.y) <= Math.pow(this.gunR(w), 2) && ++n > 1) return true;
+    return false;
+  };
   // does ship u go for ship v (at war, seen, not in port: looked at before)
   Game.prototype.wants = function (u, v, home) {
     const on = this.preyOn(u), P = G.PREY, map = this.map;
-    if (v.type === UT.WARSHIP) return !!(on & P.war);
+    if (v.type === UT.WARSHIP) return this.hitting(v, u) || (!!(on & P.war) && !this.quiet(u, v));
     if (v.type === UT.TRANSPORT) return !!(on & P.boat) && !v.retreat;
     if (v.type !== UT.TRADE || !(on & P.trade) || u.fol || v.captured || !v.path || !v.dstPort || this.friendly(v.dstPort.owner, u.owner) || map.wcomp[v.tile] !== map.wcomp[u.tile]) return false;
     return !!home();
@@ -56,10 +74,11 @@
     if (!this.eco) return prey0.call(this, u);
     if (!G.SHIP_CLASS[u.cls || 0].range || !this.inWar(u.owner)) return null;
     const p = u.owner, W = this.W, T = this.ticks, map = this.map, comp = map.wcomp[u.tile], g = this, px = u.patrol % W, py = (u.patrol / W) | 0, rr = Math.max(this.shipEye(u), this.gunR(u)); let best = null, bs = Infinity, port;
+    const calm = p.type === PT.HUMAN && u.cls !== 2;   // it only sails after who fires at it
     const home = function () { if (port === undefined) port = g.portNear(p, u.tile); return port; };
     for (const v of this.seaNear(px, py, rr)) {
       if (!v.active || v.owner === p || v.docked || v.safeUntil > T || map.wcomp[v.tile] !== comp || !this.hostile(v.owner, p)) continue;
-      const d = (v.x - px) * (v.x - px) + (v.y - py) * (v.y - py); if (d > rr * rr) continue;
+      const d = (v.x - px) * (v.x - px) + (v.y - py) * (v.y - py); if (d > rr * rr || (calm && !this.hitting(v, u))) continue;
       const s = d * (v.type === UT.TRANSPORT ? v.tid === p.id ? 0.1 : 0.5 : 1); if (s >= bs || !this.wants(u, v, home) || (v.type === UT.WARSHIP && v.cls === 2 && !this.subSeen(v, p))) continue;
       bs = s; best = v;
     }
@@ -132,8 +151,8 @@
     if (c.k === 'back') return this.callBack(p, c.s | 0, c.u | 0);
     if (c.k === 'prey') {   // l: ships, b: one bit, y: on or off
       const l = Array.isArray(c.l) ? c.l.slice(0, 60) : [], b = c.b & 15; let n = 0;
-      for (const u of p.units) if (u.type === UT.WARSHIP && l.indexOf(u.id) >= 0 && (this.preyCan(u) & b)) { u.prey = c.y ? this.preyOn(u) | b : this.preyOn(u) & ~b; u.target = null; n++; }
-      return n ? '' : 'Dafür hat dieses Schiff keine Waffen';
+      for (const u of p.units) if (u.type === UT.WARSHIP && u.cls === 2 && l.indexOf(u.id) >= 0 && (this.preyCan(u) & b)) { u.prey = c.y ? this.preyOn(u) | b : this.preyOn(u) & ~b; u.target = null; n++; }
+      return n ? '' : 'Das wählt man nur bei U-Booten';
     }
     return exec0.call(this, p, c, q);
   };

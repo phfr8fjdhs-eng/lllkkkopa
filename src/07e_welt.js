@@ -146,7 +146,7 @@
   // the material a thing needs, for the build bar (src/07_ui.js): { k: good, n: how much, ok: is it in the store }. A plane that
   // stands ready needs only the oil for its flight
   function matNow(g, h, type, cls, fly) {
-    if (fly) { const n = G.WELT.oilSortie; return { k: 'oel', n: n, ok: g.oilOk(h, n) }; }
+    if (fly) { const n = g.oilFlight(type, 0); return { k: 'oel', n: n, ok: g.oilOk(h, n) }; }
     const k = g.matOf(type, cls); if (!k || k === 'elek') return null; const n = needOf(g, h, type, cls); return { k: k, n: n, ok: !!h.st && h.st[k] >= n - 1 };
   }
   // beside a price: how much material goes in
@@ -164,7 +164,7 @@
         const cap = g.storeOfGood(h, k), have = st[k] || 0, make = fl[k] || 0, use = k === 'oel' ? g.oilNeed(h).all : fl['u' + k] || 0, net = make - use, P = g.mkP[k], cost = function (r) { return Math.min(r * cap, cap - have) * P * g.buyAt(h); };
         const up = g.supOf(h, k), nd = k === 'oel' ? g.oilNeed(h) : null, run = nd ? nd.all : 0;
         const cell = function (n, v, why) { return '<span class="' + (why || '') + '"><b>' + fmt(v) + '</b>' + n + '</span>'; };
-        s += '<div class="gNeed">' + (nd ? cell('Land', nd.base) + cell('Schiffe', nd.ship) + cell('Flugzeuge', nd.air) + (G.WELT.tanks ? cell('Panzer', nd.tank) : '') + cell('pro Flug', G.WELT.oilSortie, 'one') :
+        s += '<div class="gNeed">' + (nd ? cell('Land', nd.base) + cell('Schiffe', nd.ship) + cell('Flugzeuge', nd.air) + (G.WELT.tanks ? cell('Panzer', nd.tank) : '') + cell('Flug, je weiter desto mehr', g.oilFlight(G.UT.FIGHTER, 0), 'one') :
           MADE[k].filter(function (e) { return e[1] === 'tank' || !G.isPlane(e[1]) || !g.planeWhy(h, e[1]); }).map(function (e) { const n = needOf(g, h, e[1], e[2]); return cell(e[0], n, have >= n - 1 ? 'yes' : 'no'); }).join('')) + '</div>' +
           (nd ? '<small class="notes">Verbrauch pro Minute. Schiffe im Hafen brauchen fast nichts. Ohne Öl bleiben Schiffe liegen und Flugzeuge am Boden.</small>' : '<small class="notes">So viel ' + d.name + ' steckt in einem Stück. Grün: dein Lager reicht dafür.</small>') +
           '<div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div>' +
@@ -220,21 +220,21 @@
     for (const f of h.units) if (f !== c && G.isField(f) && f.type === UT.SILO) { const l = g.planesAt(f, UT.FIGHTER); for (let m = 5; m > 0; m--) if (l[m] && !g.moveWhy(f, c, UT.FIGHTER, m)) { const d = Math.hypot(f.x - c.x, f.y - c.y); if (d < bd) { bd = d; best = [f, m]; } break; } }
     return best;
   }
-  // what a ship goes for by itself in war: a switch for each (src/04o_flotte.js)
+  // what a submarine goes for by itself in war: a switch for each. Destroyers and battleships take everything in reach (src/04o_flotte.js)
   const PREY = [['boat', 'Transporter', 'boat'], ['war', 'Kriegsschiffe', 'warship'], ['trade', 'Handelsschiffe', 'gold'], ['coast', 'Küste', 'cruise']];
   function preyRow(g, u, act, B) {
-    const can = g.preyCan(u), on = g.preyOn(u); if (!can) return '';
+    const can = g.preyCan(u), on = g.preyOn(u); if (!can) return ''; if (u.cls !== 2) return B ? '<p class="rmNo">Schiesst auf alles in Reichweite, zuerst auf den, der es angreift</p>' : '<p class="notes">Schiesst im Krieg auf alles in Reichweite, zuerst auf den, der es angreift</p>';
     return '<div class="shP"><small>Greift im Krieg von selbst an</small>' + PREY.filter(function (e) { return can & G.PREY[e[0]]; }).map(function (e) {
-      const b = G.PREY[e[0]], y = on & b, t = G.ui.svg(e[2], 15) + e[1], tip = e[0] === 'coast' ? 'Beschiesst Gebäude in Reichweite, jeder Schuss kostet ' + fmt(G.WAFFEN.land.cost) : '';
+      const b = G.PREY[e[0]], y = on & b, t = G.ui.svg(e[2], 15) + e[1], tip = e[0] === 'trade' ? 'Dafür muss es auftauchen, dann sieht man es' : e[0] === 'coast' ? 'Beschiesst Gebäude in Reichweite, jeder Schuss kostet ' + fmt(G.WAFFEN.land.cost) : '';
       return B ? B(act + b + ':' + (y ? 0 : 1), t, { cls: y ? 'on' : 'off', tip: tip }) : '<button type="button" class="' + (y ? 'on' : 'off') + '" aria-pressed="' + !!y + '" title="' + tip + '" data-act="' + act + b + ':' + (y ? 0 : 1) + '">' + t + '</button>';
     }).join('') + '</div>';
   }
   // the card of a right click on an own ship (src/07k_menu.js)
-  function shipMenu(g, h, u, B) {
-    const cls = u.cls || 0, a = g.refitAsk(h, u), near = g.nearYard(h, u), hp = Math.round(100 * u.hp / g.shipFull(u)), f = function (n) { return Math.round(n); };
-    let s = '<small class="rmNo">' + hp + ' % · ' + esc(G.ui.fleetDoing(u)) + '</small><div class="rmNum"><span>sieht <b>' + f(g.shipEye(u)) + '</b></span>' + (G.SHIP_CLASS[cls].range ? '<span>' + (cls === 2 ? 'Torpedos' : 'schiesst') + ' <b>' + f(g.gunR(u)) + '</b></span>' : '') + (g.fitHas(u, 'land') ? '<span>aufs Land <b>' + f(g.landR(u)) + '</b></span>' : '') + (cls === 2 ? '<span>gehört ab <b>' + f(g.heardR(u)) + '</b></span>' : '') + '</div>' + preyRow(g, u, 'prey:', B);
-    s += '<div class="rmFoot">' + (u.toFit !== undefined ? '<small class="rmNo">Fährt zum Umrüsten in den Hafen</small>' : a ? B('refit', G.refitName(a) + ' · ' + fmt(a.cost) + (near ? '' : ' · fährt dafür heim'), { off: !g.opts.infiniteGold && h.gold < a.cost, cls: 'go' }) : '') + (cls === 3 ? B('eco:hangar', 'Flugzeuge') : '') + B('home', 'In den Hafen') + B('sel', 'Auswählen') + '</div>';
-    return s;
+  function shipMenu(g, h, u, B, L) {
+    const cls = u.cls || 0, a = g.refitAsk(h, u), near = g.nearYard(h, u), f = function (n) { return Math.round(n); };
+    let s = '<div class="rmNum"><span>sieht <b>' + f(g.shipEye(u)) + '</b></span>' + (G.SHIP_CLASS[cls].range ? '<span>' + (cls === 2 ? 'Torpedos' : 'schiesst') + ' <b>' + f(g.gunR(u)) + '</b></span>' : '') + (g.fitHas(u, 'land') ? '<span>aufs Land <b>' + f(g.landR(u)) + '</b></span>' : '') + (cls === 2 ? '<span>gehört ab <b>' + f(g.heardR(u)) + '</b></span>' : '') + '</div>' + preyRow(g, u, 'prey:', B);
+    if (u.toFit !== undefined) s += '<p class="rmNo">Fährt zum Umrüsten in den Hafen</p>'; else if (a) s += L('refit', 'up', G.refitName(a), near ? '' : 'fährt dafür heim', fmt(a.cost), { off: !g.opts.infiniteGold && h.gold < a.cost });
+    return s + (cls === 3 ? L('eco:hangar', 'jet', 'Flugzeuge') : '') + L('sel', 'target', 'Auswählen', 'dann Ziel anklicken') + L('home', 'port', 'In den Hafen');
   }
   function ship(g, view) {
     let el = $('weShip'); const h = g.human, id = g.eco && h && h.alive && g.phase === 'play' && view.shipSel >= 0 ? view.shipSel : -1; let u = null;

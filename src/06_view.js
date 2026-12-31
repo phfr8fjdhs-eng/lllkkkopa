@@ -2002,7 +2002,11 @@
     // «Rework», the hangar: how far the chosen plane flies, and where planes can go
     const isPl = g.eco && gh && G.isPlane(gh.type), fp = g.eco ? this.fieldPick : null;
     if (isPl || fp) {
-      const ty2 = fp ? fp.u : gh.type, ring = (u, m, col) => { ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.modelReach(u, ty2, m) * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); };
+      const ty2 = fp ? fp.u : gh.type, ring = (u, m, col) => {
+        const r = g.modelReach(u, ty2, m), one = (v, k) => { ctx.beginPath(); ctx.arc((v.x + 0.5) * z + ox, (v.y + 0.5) * z + oy, k * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); };
+        if (fp) { one(u, r * G.WEITE.ferry); return; }
+        one(u, r); if (gh.silo === u) for (const v of g.tankers(u, r)) one(v, r * G.WEITE.tank);   // round another own field a tanker lets it fly on (src/04s_weite.js)
+      };
       ctx.setLineDash([9, 6]);
       for (const u of h.units) if (G.isField(u)) {
         const here = u.air && u.air[ty2] > 0;
@@ -2093,7 +2097,7 @@
         }
       }
       // the room this building keeps free around itself
-      ctx.beginPath(); ctx.arc(x, y, R.structDist * z, 0, 6.2832);
+      ctx.beginPath(); ctx.arc(x, y, R.structDist * (g.eco && (t === UT.DEFENSE || (t > 3 && t < 5) || t === UT.SILO || t === UT.SAM) ? G.WEITE.room[2] : 1) * z, 0, 6.2832);
       ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = bad ? 'rgba(255,120,110,.7)' : 'rgba(255,255,255,.55)'; ctx.stroke(); ctx.setLineDash([]);
     }
     // a dark rim first, so the marker stands out on any colour of land

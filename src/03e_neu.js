@@ -232,6 +232,24 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 371, date: '31.12.2026', title: 'Rework: Schläge planen, du wählst, wer schiesst', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Rechtsklick auf ein Gebäude von Varnholm: Bei «Normal» schiesst das nächste. Bei «Planen» siehst du jedes Silo, Schiff, U-Boot und jeden Flugplatz, der hinreicht, wählst selbst, und mit «Los» schlägt alles zusammen ein. Flugzeuge fliegen jetzt nach Massstab: ein B-21 5000 km, ein F-4 950 km, und weiter, wenn unterwegs ein eigener Flugplatz steht. Zerstörer und Schlachtschiffe jagen nicht mehr von selbst, sie wehren sich zuerst gegen den, der sie angreift. Silos und Flugabwehr brauchen weniger Platz.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 150, 150), rect(200, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 175, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 60, 60, 14], [UT.FACTORY, 40, 100, 8], [UT.SILO, 110, 60, 5], [UT.SILO, 122, 100, 3], [3.5, 96, 84, 8], [3.5, 136, 40, 3], [UT.PORT, 148, 76, 6]] },
+      foes: [{ name: 'Varnholm', x: 250, y: 80, box: [175, 0, 300, 180], troops: 300000, gold: 60000000, build: [[UT.CITY, 260, 60, 14], [UT.FACTORY, 235, 90, 20], [UT.SAM, 246, 74, 3], [UT.PORT, 204, 60, 8]] }],
+      allow: ALL, quest: none, cam: [168, 78, 4.4],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me; for (const q of [p, Q.foe[0]]) q.st = { oel: 9e7, stahl: 5e7, elek: 5e7 }; g.declareWar(p, Q.foe[0]);
+        const a = p.units.filter(G.isField); if (a[0]) { g.putPlane(a[0], UT.BOMBER, 2); g.putPlane(a[0], UT.STEALTH, 3); } if (a[1]) for (let i = 0; i < 4; i++) g.putPlane(a[1], UT.FIGHTER, 3);
+        for (const e of [[174, 60, 1], [176, 90, 0], [172, 120, 2]]) { const u = Q.ship(p, e[0], e[1], e[2]); u.mk = 4; u.hp = g.shipFull(u); }
+      }]],
+      loop: [6, 45, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], t = f.units.find(function (u) { return u.type === UT.FACTORY && u.built; }); if (!t) { g.levelPlace(f, UT.FACTORY, 235, 90, 20); return; }
+        const by = new Set(), l = g.launchers(p, t.tile).filter(function (e) { if (by.has(e.s.id) || G.isNuclear(e.u) || e.u === UT.SRBM) return false; by.add(e.s.id); return true; });
+        if (l.length) g.exec(p.id, { k: 'salvo', list: l.slice(0, 6).map(function (e) { return { u: e.u, t: t.tile, s: e.s.id }; }) });
+      }]
+    },
+    {
       n: 370, date: '31.12.2026', title: 'Rework: Stützpunkte bei Verbündeten', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Rechtsklick auf einen Verbündeten, «Stützpunkt anfragen»: Zeichne einen Kreis auf sein Land und biete eine Pacht pro Minute. Es steht dabei, ob er wohl ja sagt. In der Fläche kannst du dann Hafen, Flugplatz, Silo, Flugabwehr und Radar bauen. Das Land bleibt seins: Dort stehen nur seine Truppen, keine von dir. Endet das Bündnis oder kannst du nicht zahlen, gehen die Gebäude an ihn.',
       map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 120, 150), rect(170, 8, 292, 150)] },
@@ -278,7 +296,7 @@
     },
     {
       n: 367, date: '31.12.2026', title: 'Rework: Jets und Schiffe neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Ein Jet-Paar auf Patrouille ist eine Flugabwehr, die fliegt: Was in den Kreis seines Radars kommt, wird beschossen, gegen feindliche Jets gibt es einen Luftkampf. Schiffe und Küste greifen Jets von weit weg an und drehen um, und jedes Flugzeug kannst du umkehren lassen (anklicken). Mit «Katapult» passen auch B-2 und B-21 auf den Träger. Ein Zerstörer sieht jetzt viel weiter, als er schiesst, und fährt im Krieg von selbst los. Klick mit rechts auf ein Schiff: Da wählst du, worauf es geht, und rüstest es um. Ein U-Boot hört man nur nah, liegt es still, noch näher.',
+      text: 'Ein Jet-Paar auf Patrouille ist eine Flugabwehr, die fliegt: Was in den Kreis seines Radars kommt, wird beschossen, gegen feindliche Jets gibt es einen Luftkampf. Schiffe und Küste greifen Jets von weit weg an und drehen um, und jedes Flugzeug kannst du umkehren lassen (anklicken). Mit «Katapult» passen auch B-2 und B-21 auf den Träger. Ein Zerstörer sieht jetzt viel weiter, als er schiesst, und wehrt sich zuerst gegen den, der ihn angreift. Klick mit rechts auf ein Schiff: Da wählst du, worauf es geht, und rüstest es um. Ein U-Boot hört man nur nah, liegt es still, noch näher.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 150, 26, 8], [UT.CITY, 110, 24, 10], [UT.PORT, 120, 43, 8], [UT.FACTORY, 180, 30, 12]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 150, 174, 8], [UT.CITY, 200, 176, 8], [UT.PORT, 170, 157, 8], [UT.FACTORY, 110, 164, 15]] }],
