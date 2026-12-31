@@ -172,12 +172,19 @@ void main(){
   }
 
   // ---------------------------------------------------------------- the ships of this frame, before their hulls are drawn
+  // White water along the hull while a submarine comes up or goes down.
+  function froth(u, L0, d) {
+    const a = u.va || 0, c = Math.cos(a), s = Math.sin(a), P = FX.P, K = FX.K, q0 = Math.sin(Math.PI * d); FX.at(u.vx, u.vy, L0, 0);
+    for (let n = FX.rate(34 * q0); n > 0; n--) { const q = FX.rr(-0.48, 0.46), o = (FX.rnd() < 0.5 ? -1 : 1) * FX.rr(0.02, 0.07) * L0, x = c * q * L0 - s * o, y = s * q * L0 + c * o, v = FX.rr(0.04, 0.12) * L0 * Math.sign(o); P(0, K.FOAM, 0, FX.rr(1.2, 2.6), x, y, -s * v, c * v, 1, L0 * 0.03, L0 * FX.rr(0.07, 0.13), 0, 0, 0, 0.55 * q0, 0.88, 0.95, 0.97, 0); }
+  }
   const DIVE = new WeakMap(); F.draws = false;
   F.water = function (ctx, view, g, list, z, ox, oy, zz, now) {
     F.draws = false; if (!list.length || !F.on()) return; const t0 = performance.now(); F.draws = true; begin();
     for (let i = 0; i < list.length; i++) {
       const u = list[i], kind = R.kind(u), L = R.len(kind, zz), L0 = R.len(kind, 100) / 100 * (g.S || 1), w = step(g, u, L0, now); let k = G.Fahrt.fade(u, now); if (L < 9) continue;
-      if (kind === 'war2') { const run = !!(u.path && u.pi < u.path.length - 1), up = u.shown > g.ticks || u.repair || !run ? 1 : 0; let d = DIVE.get(u); if (d === undefined) d = up; d += (up - d) * 0.03; DIVE.set(u, d); k *= 0.1 + 0.8 * d; }
+      if (kind === 'war2') { const run = !!(u.path && u.pi < u.path.length - 1), up = u.shown > g.ticks || u.repair || !run ? 1 : 0; let d = DIVE.get(u); if (d === undefined) d = up; d += (up - d) * 0.03; DIVE.set(u, d); k *= 0.1 + 0.8 * d;
+        if (FX && FX.on && FX.P && d > 0.04 && d < 0.96) {   // coming up or going down: water washes off the hull along its sides
+          froth(u, L0, d); } }
       if (k > 0.02) { wash(g, u, w, L, L0, k, z, ox, oy, now, view.dpr); above(g, u, w, L, L0, k, z); }
     }
     F.stats.js += (performance.now() - t0 - F.stats.js) * 0.1; flush(ctx, view, now); F.stats.all += (performance.now() - t0 - F.stats.all) * 0.1;   // (js: working out; all: with the handing over to the graphics card)
