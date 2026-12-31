@@ -240,7 +240,7 @@ void main() {
   vec3 col[8]; vec2 nr[8]; float hh[8], mx = 0.0;
   for (int i = 0; i < 8; i++) { col[i] = vec3(0.0); nr[i] = vec2(0.0); hh[i] = 0.0; if (w[i] < 0.02) continue; float per = i == 4 ? 104.0 : i == 5 ? 88.0 : i == 6 ? 52.0 : i == 2 ? 70.0 : 58.0; vec4 m = mat(i, A, per, nr[i]); col[i] = m.rgb * m.rgb; hh[i] = w[i] + m.a * 0.45 * min(1.0, w[i] * 4.0); mx = max(mx, hh[i]); }
   vec3 c = vec3(0.0); vec2 nn = vec2(0.0); float ws = 0.0;
-  for (int i = 0; i < 8; i++) { if (w[i] < 0.02) continue; float v = max(0.0, hh[i] - mx + 0.22); vec3 q = col[i];
+  for (int i = 0; i < 8; i++) { if (w[i] < 0.02) continue; float v = max(0.0, hh[i] - mx + mix(0.7, 0.22, nah)); vec3 q = col[i];
     if (i == 0) q *= mix(vec3(1.0), mix(vec3(0.70, 0.98, 0.62), vec3(1.18, 1.14, 0.80), n2.b), 0.85) * mix(vec3(1.0), vec3(0.86, 0.82, 0.8), cold) * mix(vec3(1.0), vec3(0.6, 0.78, 0.62), smoothstep(0.2, 0.6, t2.r));
     if (i == 1) q *= mix(vec3(0.98, 1.0, 0.92), vec3(1.12, 1.02, 0.9), n3.g) * mix(1.0, 0.8, cold);
     if (i == 2) q = mix(q * mix(vec3(0.95, 0.9, 0.86), vec3(1.1, 1.0, 0.92), n3.b) * mix(vec3(1.0), vec3(1.08, 0.93, 0.8), smoothstep(0.45, 0.62, n3.g) * sandy), q * vec3(0.98, 1.02, 1.06), shore);
