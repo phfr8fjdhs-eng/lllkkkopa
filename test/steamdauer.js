@@ -23,8 +23,9 @@ const path = require('path'), fs = require('fs'), E = process.env, MIN = +(proce
   const rows = [], end = Date.now() + MIN * 60000; let k = 0;
   while (Date.now() < end) {
     await p.evaluate(() => {   // the player attacks whoever lies next to it, so that there is a front
-      const g = G.debug.game, h = g.human, W = g.W, near = (ok) => { for (const b of h.border) for (const n of [b - 1, b + 1, b - W, b + W]) if (n >= 0 && n < g.N && g.map.land[n] && g.owner[n] !== h.id && ok(g.owner[n])) return n; return -1; }; if (!h || !h.alive || h.out.filter((a) => a.active).length > 2) return;
-      const f = near((o) => !o), t = near((o) => o && !g.friendly(h, g.players[o]) && !h.out.some((a) => a.active && a.tid === o)); if (f >= 0) G.debug.act({ k: 'strike', t: f, r: 0.35 }); if (t >= 0) G.debug.act({ k: 'strike', t: t, r: 0.3 });
+      for (const b of document.querySelectorAll('button')) if (b.textContent === 'Zuschauen' && b.offsetParent) b.click();
+      const g = G.debug.game, h = g.human, W = g.W, near = (ok) => { for (const b of h.border) for (const n of [b - 1, b + 1, b - W, b + W]) if (n >= 0 && n < g.N && g.map.land[n] && g.owner[n] !== h.id && ok(g.owner[n])) return n; return -1; }; if (!h || !h.alive || h.out.filter((a) => a.active).length > 2 || h.troops < g.maxTroops(h) * 0.35) return;
+      const f = near((o) => !o), t = near((o) => o && !g.friendly(h, g.players[o]) && g.players[o].troops * 2 < h.troops && !h.out.some((a) => a.active && a.tid === o)); if (f >= 0) G.debug.act({ k: 'strike', t: f, r: 0.25 }); if (t >= 0) G.debug.act({ k: 'strike', t: t, r: 0.4 });
     });
     await p.evaluate((k) => { const g = G.debug.game, v = G.debug.view, UT = G.UT, L = g.nukes.filter((u) => u.active), sam = g.units.filter((u) => u.type === UT.SAMM), at = g.attacks.filter((a) => a.active && a.tid).sort((a, b) => (b.a === g.human) - (a.a === g.human)), sh = g.units.filter((u) => u.type === UT.WARSHIP), l = sam.length ? sam : [L, at, sh][k % 3].length ? [L, at, sh][k % 3] : at.length ? at : sh, q = l[k % Math.max(1, l.length)]; if (!q) return; v.fly = null;
       if (q.front) { for (const t of q.front.keys ? q.front.keys() : q.front) { v.cam.x = t % g.W; v.cam.y = t / g.W | 0; break; } } else { v.cam.x = q.x; v.cam.y = q.y; } v.cam.z = [3, 12, 1.5, 24][(k >> 1) % 4]; v.clampCam(); }, k);

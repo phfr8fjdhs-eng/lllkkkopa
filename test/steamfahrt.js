@@ -38,7 +38,7 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
       streu: [128, 84, () => { S.still = true; [0, 1, 2].forEach((i) => shoot(UT.CLUSTER, 78, 80 + i * 4, 126 + i * 5, 80 + i * 4, { prog: 0.8 - i * 0.03, speed: 0.12 })); }, fly],
       schwer: [128, 84, () => { S.still = true; shoot(UT.HYDRO, 118, 88, 178, 80, { speed: 0.25, sub: 1 }); shoot(UT.MIRV, 126, 88, 190, 86, { speed: 0.25 }); shoot(UT.SRBM, 134, 88, 180, 84, { speed: 0.25 }); }, fly],
       bomber: [128, 82, () => { S.still = true; [UT.BOMBER, UT.STEALTH, UT.BOMBER].forEach((t, i) => shoot(t, 116, 78 + i * 4, 136, 78 + i * 4, { leg: 0, speed: 0.45, mk: 1 + i, load: [null, UT.ATOM, UT.HYDRO][i], home: 0 })); }, fly],
-      kueste: [111, 66, () => { [0, 1, 3].forEach((c, i) => go(ship(h, 116, 50 + i * 9, c), 116, 76 + i * 6)); }],
+      kueste: [104, 49, () => { [0, 1, 3].forEach((c, i) => go(ship(h, 94 - i * 3, 50 + i * 2, c), 130, 50 + i * 2)); }],
       abwehr: [112, 38, () => {   // interceptors as the game fires them, three batteries against everything that flies
         const T = [UT.SAM, UT.SAM2 || UT.SAM], put = (t, x, y, l) => { try { g.levelPlace(h, t, x, y, l); } catch (e) { /* no room */ } }; put(T[0], 104, 36, 5); put(T[1], 112, 40, 8); put(T[1], 118, 34, 3); S.still = true;
         [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.BOMBER, UT.FIGHTER, UT.CLUSTER, UT.STEALTH].forEach((t, i) => shoot(t, 70 + i * 3, 10 + i * 5, 112, 38, { owner: foe, prog: 0.45, leg: 0, job: t === UT.FIGHTER ? 'cap' : undefined, mk: 1 }));
@@ -49,6 +49,7 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
     };
   });
   await p.evaluate(() => {   // an angle or a place that is no number: say where it comes from
+    G.View.prototype.drawImpact = G.View.prototype.drawGreen = G.View.prototype.drawIncoming = function () {};   // (circles of danger and defence cover the weapons)
     const V = G.View.prototype, fin = Number.isFinite, I = V.drawInterceptor, D = V.drawSamRocket; let n = 0;
     V.drawInterceptor = function (c, g, u, x, y, z, ox, oy, al) { const t = u.target, s = u.src, m = G.Rework.samMouth ? G.Rework.samMouth(g, s, u) : s, h = G.View.liftAt(t, u.ap); if (![m.x, m.y, h, u.px, u.py, u.ax, u.ay].every(fin) && n++ < 6) console.error('NAN ' + [s.type, t.type, m.x, m.y, h, u.px, u.py, u.ax, u.ay, u.ap, t.dist, t.speed].map(String).join(' ')); return I.apply(this, arguments); };
     V.drawSamRocket = function (c, t) { if (!fin(t.ha) && n++ < 6) console.error('NAN ha'); return D.apply(this, arguments); };
