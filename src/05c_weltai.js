@@ -147,8 +147,8 @@
         let bd = 4 * r * r, b = null; for (const q of foes) for (const v of q.units) if (G.isField(v) && v.active) { const d = (v.x - f.x) * (v.x - f.x) + (v.y - f.y) * (v.y - f.y); if (d < bd) { bd = d; b = v; } }
         if (b) { const k = Math.min(0.5, 0.85 * r / Math.max(1, Math.sqrt(bd))); x = Math.round(f.x + (b.x - f.x) * k); y = Math.round(f.y + (b.y - f.y) * k); }
       }
-      // stealth planes against it and no satellite: a jet with its radar over the town nearest to the field, now and then
-      if (x < 0 && !g.jagd && !p.sat && g.oilOk(p, W_.oilSortie * 4) && g.ticks > (f.eyeT || 0) && foes.some(function (q) { return q.units.some(function (v) { return v.air && v.air[UT.STEALTH] > 0; }); })) {
+      // a foe with planes: a pair over the town nearest to the field, now and then (src/04o_flotte.js: they shoot at what comes)
+      if (x < 0 && !g.jagd && g.oilOk(p, W_.oilSortie * 4) && g.ticks > (f.eyeT || 0) && foes.some(function (q) { return q.units.some(function (v) { return v.air && (v.air[UT.STEALTH] > 0 || v.air[UT.BOMBER] > 0 || v.air[UT.FIGHTER] > 3); }); })) {
         let bd = r * r, b = null; for (const u of p.units) if (u.type === UT.CITY && u.built) { const d = (u.x - f.x) * (u.x - f.x) + (u.y - f.y) * (u.y - f.y); if (d < bd) { bd = d; b = u; } }
         if (b) { f.eyeT = g.ticks + 1800; x = Math.round(b.x); y = Math.round(b.y); }
       }

@@ -232,6 +232,27 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 367, date: '31.12.2026', title: 'Rework: Jets und Schiffe neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Ein Jet-Paar auf Patrouille ist eine Flugabwehr, die fliegt: Was in den Kreis seines Radars kommt, wird beschossen, gegen feindliche Jets gibt es einen Luftkampf. Schiffe und Küste greifen Jets von weit weg an und drehen um, und jedes Flugzeug kannst du umkehren lassen (anklicken). Mit «Katapult» passen auch B-2 und B-21 auf den Träger. Ein Zerstörer sieht jetzt viel weiter, als er schiesst, und fährt im Krieg von selbst los. Klick mit rechts auf ein Schiff: Da wählst du, worauf es geht, und rüstest es um. Ein U-Boot hört man nur nah, liegt es still, noch näher.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 150, 26, 8], [UT.CITY, 110, 24, 10], [UT.PORT, 120, 43, 8], [UT.FACTORY, 180, 30, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 150, 174, 8], [UT.CITY, 200, 176, 8], [UT.PORT, 170, 157, 8], [UT.FACTORY, 110, 164, 15]] }],
+      allow: ALL, quest: none, cam: [150, 92, 5.2],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; } for (const k of ['Ljaeger2', 'Ljaeger3', 'Ltarnb1', 'Ltarnb2', 'Ltraeger1', 'Ldeck1', 'Luboot1']) g.techDone(p, k); for (const k of ['Ljaeger2', 'Lbomber1']) g.techDone(f, k); g.declareWar(f, p);
+        const cv = Q.ship(p, 118, 74, 3); g.hangar(cv)[UT.STEALTH] = 1; cv.amk = { [UT.STEALTH]: 2 }; Q.ship(p, 176, 82, 0); Q.ship(p, 200, 92, 2);
+      }]],
+      loop: [3, 15, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(function (u) { return G.isField(u) && u.type === UT.SILO; }), E = f.units.find(G.isField), cv = p.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === 3; }), at = function (x, y) { return y * g.W + x; }; if (!F || !E) return;
+        for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const u of q.units) if (u.type === UT.WARSHIP) u.hp = Math.max(u.hp, g.shipFull(u) * 0.8); else if (u.type === UT.FACTORY || u.type === UT.CITY) { u.level = Math.max(u.level, 15); u.repLv = 0; } }
+        if (!(F.post >= 0)) { g.hangar(F)[UT.FIGHTER] = 4; F.amk = { [UT.FIGHTER]: 3 }; g.setPost(p, F, at(150, 72)); }
+        if (!f.units.some(function (u) { return u.type === UT.WARSHIP; })) Q.ship(f, 184, 114, 0);
+        const h = g.hangar(E), house = p.units.find(function (u) { return u.type === UT.FACTORY; });
+        if (k % 2) { h[UT.FIGHTER] = 4; E.amk = { [UT.FIGHTER]: 2, [UT.BOMBER]: 1 }; if (house) for (let i = 0; i < 2; i++) g.raid(f, E, house, i); } else { h[UT.BOMBER] = 2; E.amk = { [UT.BOMBER]: 1 }; for (let i = 0; i < 2; i++) { const u = g.launchPlane(f, UT.BOMBER, E, at(150, 26), 0); if (u) u.delay = i * 14; } }
+        if (cv && k % 3 === 1 && g.hangar(cv)[UT.STEALTH] > 0) g.exec(p.id, { k: 'build', u: UT.STEALTH, t: at(110, 164), s: cv.id });
+      }]
+    },
+    {
       n: 366, date: '31.12.2026', title: 'Rework: Bomben zerstören, und du siehst es vorher', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Jede Waffe nimmt eine feste Zahl Stufen: ein Marschflugkörper 4 bis 13, ein Jet 3 bis 12, ein Bomber 8 bis 20, ein Tarnbomber 10 bis 25. Zielst du, steht da «Fabrik Stufe 20 → 5» und wie sicher es durchkommt. Atombombe, Wasserstoffbombe und MIRV löschen alles in ihrem Kreis aus, auch Städte. Gegen Truppen gibt es eine einzige Waffe: die Frontrakete aus dem Silo, in vier Stufen. Klick mit rechts auf ein feindliches Gebäude: Da stehen alle Waffen, die es erreichen.',
       map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },

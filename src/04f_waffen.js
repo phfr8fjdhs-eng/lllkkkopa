@@ -24,16 +24,16 @@
     // on-board flak: every n ticks one shot, chance to hit, reach (tiles x S)
     flak: { luft: [12, 0.6, 75], aegis: [8, 0.65, 105], cv: [14, 0.55, 60] }, self: 0.2, verbR: 40, verb: 1.25,
     // fighters' missiles: reach by level of «Fernangriff» (tiles x S), share of the levels of a building, damage to a ship
-    agmR: [0, 60, 85, 115], asmR: [60, 75, 100, 130], asm: 270, asmK: [1, 1.4, 1.9, 2.5], shot: 1e6, pair: 2,   // shot: a fighter's missiles a sortie (29.12.2026, Lenno: «gekauft, dann viel billiger im Einsatz»: 1 instead of 3 Mio)
+    agmR: [40, 70, 100, 135], asmR: [90, 110, 140, 180], asm: 380, asmK: [1, 1.4, 1.9, 2.5], shot: 1e6, pair: 2,   // shot: a fighter's missiles a sortie (29.12.2026, Lenno: «gekauft, dann viel billiger im Einsatz»: 1 instead of 3 Mio)
     // Every plane has a value for its radar and one for its stealth, 0 to 10, by model (28.12.2026, Lenno: «gib jedem einen
     // Radarwert … jedem einen Tarnwert, das gibt eine Nähe»). Stealth: air defence sees it at 10 % less of its reach per
     // point. Radar: in the air it finds enemy planes within eyeR x radar (tiles x S), stealth takes off half as much there.
     // Who is found, or seen by a satellite with a radar, keeps only half of its stealth against that realm's air defence (src/04m_luft.js)
     eye: { 23: [[1, 0], [2, 0], [4, 3], [4, 4]], 24: [[2, 7], [5, 8], [7, 9]], 25: [[7, 4]], 26: [[2, 1], [4, 2], [6, 1], [8, 7], [10, 9]], 29: [[1, 3]] },
-    eyeR: 12, awacs: 3,
+    eyeR: 17, awacs: 3,
     autoR: 45, autoT: 260,          // flak against fighters; ships struck by themselves
     duel: 1.6, home: 1.15,                                         // every model beats the one before 1.6 to 1; who defends is a little better
-    land: { r: 90, t: 260, aimT: 150, cost: 4e6 },     // ships against the coast: destroyer, battleship
+    land: { r: 180, t: 260, aimT: 150, cost: 4e6 },     // ships against the coast: destroyer, battleship
     // the gun: price, reach, ticks between bursts, chance to hit
     radar: { ship: 150, lead: 1.15, sea: 1.8 },                     // radar ship: how far it sees (tiles x S); air defence in a radar's circle reaches so much farther; stations see so much farther over water
     gun: { price: [25e6, 5e6], r: 30, lv: 2, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 150000, back: 0.8, best: 0.5 },   // (best: against the newest cruise missiles)
@@ -55,7 +55,7 @@
     // small stealth jet with two bombs, the Spirit a bomber for the deepest targets
     deep: [0.7, 0.75, 1, 0.7, 0.9],
     far: { 23: [1.5, 2.3, 1.9, 2.1], 24: [1.3, 2.5, 2.2] }, bombs: { 23: [1, 1.15, 1.3, 1.45], 24: [0.6, 1.15, 1.3] },
-    cap: { every: 350, stay: 220, once: 600, see: 24, sup: 44 },              // over a place (f.post): ticks between two pairs, over the place, how far they see, how far they help the front
+    cap: { every: 350, stay: 220, once: 900, see: 24, sup: 44 },              // over a place (f.post): ticks between two pairs, over the place, how far they see, how far they help the front
     air: [0.3, 0.12, 0.12],                                        // a pair over an attack: trenches hold less, the attack is faster; over the own land: the attacker is slower
     kill: 9                                                        // ticks a ship's missile needs to what it shoots down
   };
@@ -246,7 +246,7 @@
   };
   // A ship with land attack missiles: now and then one at an enemy building in reach, what is dangerous first
   const RANK = function (v) { return v.type === UT.SILO || v.type === UT.SAM ? 0 : v.type === UT.PORT || v.type === UT.DEFENSE ? 1 : 2; };
-  Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.3 : 1); };
+  Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.4 : 1); };
   // The order: ships l fire at the enemy building near tile
   Game.prototype.fireAt = function (p, l, tile) {
     const tg = tile >= 0 && tile < this.N ? this.structNear(tile, 4) : null; if (!tg || !tg.built || tg.owner === p || this.friendly(tg.owner, p)) return 'Tippe auf ein feindliches Gebäude';
@@ -263,7 +263,7 @@
       const t = this.structAt.get(u.aim); if (!t || !t.active || !t.built || t.owner === p || !this.atWar(p, t.owner)) { u.aim = 0; if (p === this.human) this.say('Ziel ausgeschaltet, das Schiff wartet auf ein neues', 'good'); return; }
       if (Math.hypot(t.x - u.x, t.y - u.y) > r) return;
       best = t;
-    } else if (p.type === PT.HUMAN) return;   // (a person says himself what is shot at)
+    } else if (!(this.preyOn(u) & G.PREY.coast)) return;   // (src/04o_flotte.js)
     if (p.gold < A_.land.cost) return;
     if (!best) for (const q of this.warsOf(p)) for (const v of q.units) {
       if (v.type > UT.CLOAK || !v.built) continue;
@@ -283,7 +283,7 @@
   Game.prototype.missile = function (p, x, y, tg, share, dmg, from) {
     const m = this.newUnit(UT.CRUISE, p, from.tile);
     m.x = m.sx = x; m.y = m.sy = y; m.dx = tg.x; m.dy = tg.y; m.dst = tg.tile; m.dist = Math.max(1, Math.hypot(tg.x - x, tg.y - y));
-    m.prog = 0; m.speed = Math.min(this.R.nukeSpeed * 1.5, m.dist / (from.type !== UT.FIGHTER ? A_.fly : dmg ? A_.drop[1] : this.lineLv(p, 'agm') ? A_.drop[this.lineLv(p, 'agm') - 1] : 6)); m.tid = tg.owner.id; m.sam = false; m.delay = 0; m.tgt = tg; m.agm = share; m.dmg = dmg;
+    m.prog = 0; m.speed = Math.min(this.R.nukeSpeed * 1.5, m.dist / (from.type !== UT.FIGHTER ? A_.fly : dmg ? A_.drop[1] : A_.drop[Math.max(0, this.lineLv(p, 'agm') - 1)])); m.tid = tg.owner.id; m.sam = false; m.delay = 0; m.tgt = tg; m.agm = share; m.dmg = dmg;
     // how it flies and hits (src/06q_flug.js, F.shot): 1 skims the sea, 2 a bomb that glides (before «Fernangriff»), 3 a missile with an engine, 4 up out of a ship and low over land
     m.by = from.id; m.w = dmg ? 1 : from.type === UT.WARSHIP ? 4 : this.lineLv(p, 'agm') ? 3 : 2; if (dmg) { m.kl = this.lineLv(p, 'asm'); if (m.kl > 1) m.low = 1; }
     if (!dmg && this.lineLv(p, 'agm') > 2 && from.type === UT.FIGHTER) m.low = 1;
@@ -363,7 +363,7 @@
   // One fighter leaves field to strike tg; i: its place in the formation
   Game.prototype.raid = function (p, field, tg, i) {
     const S = this.S, ship = isShip(tg), mk = this.fieldMk(field, UT.FIGHTER);
-    const al = this.lineLv(p, 'agm'), r = (ship ? this.asmR(p) : al ? A_.agmR[al] : G.LUFT.glide) * S * this.reach, least = this.planeV(mk) * (ship || al ? A_.drop[ship ? 1 : al - 1] : 6);
+    const al = this.lineLv(p, 'agm'), r = (ship ? this.asmR(p) : A_.agmR[al]) * S * this.reach, least = this.planeV(mk) * A_.drop[ship ? 1 : Math.max(0, al - 1)];
     const d = Math.max(1, Math.hypot(tg.x - field.x, tg.y - field.y)), k = Math.max(0.02, (d - Math.max(r, least)) / d), nx = -(tg.y - field.y) / d, ny = (tg.x - field.x) / d, o = i * 2.2 * S;
     const u = this.newPlane(p, UT.FIGHTER, field, within(Math.round(field.x + (tg.x - field.x) * k + nx * o), 0, this.W - 1), within(Math.round(field.y + (tg.y - field.y) * k + ny * o), 0, this.H - 1));
     u.job = ship ? 'sea' : 'land'; u.tgt = tg; u.tid = tg.owner.id; u.delay = i * 6; u.mk = mk;
@@ -485,7 +485,7 @@
       if (!(f.air[UT.FIGHTER] > 0)) { f.post = -1; return; }
       f.capN = 1; f.capAt = T + 20;
     }
-    const n = Math.min((this.jagd ? 2 : 1) - up, f.air[UT.FIGHTER] | 0); if (n <= 0) { f.capAt = T + 40; return; }
+    const n = Math.min(2 - up, f.air[UT.FIGHTER] | 0); if (n <= 0) { f.capAt = T + 40; return; }
     for (let i = 0; i < n; i++) {
       const q = (this.jagd ? i - 0.5 : 0) * 5 * this.S, u = this.newPlane(p, UT.FIGHTER, f, within(Math.round(x + nx * q), 0, this.W - 1), within(Math.round(y + ny * q), 0, this.H - 1));
       u.job = 'cap'; u.tid = o && o !== p ? o.id : 0; u.delay = i * 8; u.loit = 0; this.takePlane(f, UT.FIGHTER, u.mk); f.airOut = (f.airOut | 0) + 1; this.addUnit(u);

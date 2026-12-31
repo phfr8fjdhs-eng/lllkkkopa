@@ -708,9 +708,7 @@
   Game.prototype.fieldBy = function (p, id) { for (const u of p.units) if (u.id === id && G.isField(u)) return u; return null; };
   // (mk: the model, any that is researched; 0: the newest)
   Game.prototype.buyPlane = function (p, id, type, mk) { const g = this; return mk ? G.withModel(mk, function () { return g.buyNow(p, id, type); }) : this.buyNow(p, id, type); };
-  // What stands on a carrier: jets. The heavy ones need a long runway
-  G.onDeck = function (type) { return type === UT.FIGHTER; };
-  Game.prototype.deckWhy = function (u, type) { return u.type === UT.WARSHIP && !G.onDeck(type) ? 'Zu gross für einen Träger' : ''; };
+  // (what fits on a carrier: G.onDeck, deckWhy in src/04o_flotte.js)
   Game.prototype.buyNow = function (p, id, type) {
     const u = this.fieldBy(p, id), why = this.planeWhy(p, type);
     if (!u) return 'Kein eigener Flugplatz';

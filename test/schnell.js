@@ -22,6 +22,7 @@ const TESTS = [
   ['welt', ['test/welt.js'], false],
   ['waffen', ['test/waffen.js'], false],
   ['luft', ['test/luft.js'], false],
+  ['flotte', ['test/flotte.js'], false],
   ['graben', ['test/graben.js'], false],
   ['handel', ['test/handel.js'], false],
   ['schalter', ['test/schalter.js'], false],

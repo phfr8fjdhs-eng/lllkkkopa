@@ -53,7 +53,7 @@
     ['atom', 'Raketen', 'Atomwaffen', 'atom', 4, 0, 1.3, [['Atombombe', 'Atombomben bauen', ['atom']], ['Schneller scharf', 'Atomwaffen sind 40 % schneller scharf', ['atomA']], ['Wasserstoffbombe', 'Wasserstoffbomben bauen', ['hydro']], ['MIRV', 'Viele Sprengköpfe auf einmal', ['mirv']]]],
     ['flak', 'Raketen', 'Flugabwehr', 'sam', 1, 0, 1, [['Schneller Aufbau', 'Flugabwehr in der halben Zeit gebaut', ['abw1']], ['Doppelwerfer', '25 % mehr Raketen im Magazin', ['abw2']], ['Schnelle Raketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['samS']], ['Weitreichend', 'Schützt einen 1.3-mal so grossen Umkreis', ['abw3b']], ['Iron Dome', 'Lädt 30 % schneller nach, nochmals 25 % mehr Raketen', ['abw4', 'abw3a']]]],
     ['abm', 'Raketen', 'Raketenabwehr', 'abm', 3, 0, 1.2, [['Patriot', 'Reicht 1.25-mal so weit', ['abmR']], ['THAAD', 'Fängt auch Wasserstoffbomben ab', ['abm4']], ['Arrow', 'Fängt einzelne MIRV-Sprengköpfe ab', ['abm5']]]],
-    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 0, 0.8, [['Radar', 'Radar bauen: sieht weit, übers Meer fast doppelt, und die Flugabwehr darin reicht 15 % weiter und trifft Tarnflugzeuge besser. Meldet auch, wenn ein Nachbar Truppen gegen dich sammelt', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Du siehst jeden Raketenstart auf der Welt. Dein Radar sieht auch Tarnflugzeuge: die Abwehr trifft sie wieder', ['auf5', 'auf3'], 2]]],
+    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 2, 0.8, [['Radar', 'Radar bauen: sieht weit, übers Meer fast doppelt, und die Flugabwehr darin reicht 15 % weiter und trifft Tarnflugzeuge besser. Meldet auch, wenn ein Nachbar Truppen gegen dich sammelt', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Du siehst jeden Raketenstart auf der Welt. Dein Radar sieht auch Tarnflugzeuge: die Abwehr trifft sie wieder', ['auf5', 'auf3'], 2]]],
     // ---------- plan 8: the side branches ----------
     ['raff', 'Wirtschaft', 'Öl', 'gold', 2, 0, 0.7, [['Raffinerie', 'Fabriken in Ölgebieten bringen 25 % mehr'], ['Fracking', 'Nochmals 25 % mehr Öl']], { n: ['Lstoff1'] }],
     ['huette', 'Wirtschaft', 'Stahl', 'gold', 2, 0, 0.7, [['Hochofen', 'Fabriken in Stahlgebieten bringen 25 % mehr'], ['Elektrostahl', 'Nochmals 25 % mehr Stahl']], { n: ['Lindu1'] }],
@@ -64,7 +64,7 @@
     ['agm', 'Luft', 'Fernangriff', 'cruise', 2, 0, 1, [['SLAM-ER', 'Jäger schiessen Marschflugkörper auf Gebäude und kehren um: Ziel an Land anklicken'], ['JASSM', 'Schiessen aus 1.6-mal so grosser Entfernung, eine Stufe mehr'], ['JASSM-ER', 'Aus mehr als doppelter Entfernung, nochmals eine Stufe mehr']], { buy: 'Jäger am Flugplatz oder Träger' }],
     ['erdk', 'Luft', 'Erdkampf', 'bomber', 2, 0, 1.6, [['A-10 Warthog', 'A-10 kaufen: kreist über der Front, trifft Truppen und Panzer', ['erdk1']]], { buy: 'Flugplatz' }],
     ['asm', 'Luft', 'Seezielraketen', 'recon', 2, 0, 0.9, [['Exocet', 'Jets treffen Schiffe 40 % härter und aus 1.25-mal so grosser Entfernung'], ['Harpoon', 'Fliegt dicht über dem Wasser: die Bordabwehr trifft sie kaum. Fast doppelt so viel Schaden'], ['LRASM', 'Aus doppelter Entfernung, 2.5-mal so viel Schaden: auch für Träger gefährlich']], { buy: 'Jets am Flugplatz oder Träger' }],
-    ['awacs', 'Luft', 'Fliegendes Radar', 'radar', 3, 0, 0.9, [['AWACS', 'Alle deine Flugzeuge haben 3 Punkte mehr Radar: Jets auf Patrouille finden Tarnflugzeuge früher']], { n: ['Lradar1'] }],
+    ['awacs', 'Luft', 'Fliegendes Radar', 'radar', 3, 0, 0.9, [['AWACS', 'Alle deine Flugzeuge haben 3 Punkte mehr Radar: Jets auf Patrouille sehen und schiessen weiter']], { n: ['Lradar3'] }],
     ['tarnj', 'Luft', 'Tarnjäger', 'stealth', 4, 0, 1.2, [['Tarnkappe', 'Jäger ab der F-22 werden kaum gesehen']], { n: ['Ljaeger4'] }],
     ['aegis', 'See', 'Flugabwehr zur See', 'sam', 2, 0, 1, [['Flak-Zerstörer', 'Der Flugabwehr-Zerstörer: holt Flugzeuge und Raketen herunter und hat Maschinengewehre'], ['Aegis', 'Flugabwehr auf Schiffen reicht 40 % weiter und lädt schneller']], { n: ['Lzerst2'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['ujagd', 'See', 'U-Jagd', 'sub', 2, 0, 0.8, [['U-Jäger', 'Jeder normale Zerstörer jagt U-Boote: findet sie doppelt so weit, trifft doppelt']], { n: ['Lzerst2'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
@@ -72,7 +72,7 @@
     ['ubk', 'See', 'Raketen-U-Boot', 'cruise', 3, 0, 1, [['Tomahawk-U-Boot', 'Neue U-Boote tragen Marschflugkörper. Alte rüstest du im Hafen nach']], { n: ['Luboot2', 'Lcruise1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['ubatom', 'See', 'Atom-U-Boot', 'atom', 4, 0, 1.2, [['Trident', 'Neue U-Boote tragen Atomraketen und kosten mehr. Alte rüstest du im Hafen nach']], { n: ['Lubk1', 'Latom1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['torp', 'See', 'Torpedos', 'sub', 3, 0, 0.9, [['Schwere Torpedos', 'U-Boote machen 30 % mehr Schaden'], ['Leisefahrt', 'Nach einem Schuss nur halb so lange zu sehen']], { n: ['Luboot2'] }],
-    ['deck', 'See', 'Trägerdeck', 'carrier', 4, 0, 1.1, [['Katapult', 'Zwei Plätze mehr auf jedem Träger'], ['Doppeldeck', 'Nochmals zwei Plätze']], { n: ['Ltraeger1'] }],
+    ['deck', 'See', 'Trägerdeck', 'carrier', 3, 0, 1.1, [['Katapult', 'Bomber und Tarnbomber (B-2, B-21) passen auf den Träger, dazu zwei Plätze mehr'], ['Doppeldeck', 'Nochmals zwei Plätze']], { n: ['Ltraeger1'] }],
     ['verb', 'See', 'Trägerverband', 'warship', 4, 0, 1, [['Schutzschirm', 'Schiffe im Verband fangen 25 % mehr Raketen ab, der Träger hat eigene Flugabwehr']], { n: ['Ltraeger1', 'Laegis1'] }],
     ['laser', 'See', 'Bordlaser', 'warship', 5, 0, 1.2, [['Laser', 'Zerstörer mit Laser: schiesst Flugzeuge und Raketen ohne Pause ab']], { n: ['Laegis2'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['kanone', 'Raketen', 'Flugabwehrkanone', 'sam', 2, 0, 1, [['Skyranger', 'Kanone gegen nahe Ziele bauen: schnell aufgestellt, wieder einzusammeln', ['kanone']], ['Skynex', 'Reicht 30 % weiter'], ['Airburst', 'Trifft 30 % öfter'], ['Iron Beam', 'Schiesst mit Laser: kostet nichts, trifft fast immer, holt auch Hyperschall', [], 1.6]], { buy: 'Bauleiste: Gebäude' }],
@@ -103,6 +103,10 @@
   G.ecoNeeds = function (t) { return t.needs; };
   // what p has to research for a step of the old tree (the game asks for those), as text
   G.needName = function (g, id) { const t = g.eco && OLD[id] ? TECH[OLD[id]] : TECH[id]; return t.line ? t.name + ' (' + LINE[t.line].name + ' Stufe ' + t.lv + ')' : t.name; };
+  // what every realm owns from the start: the steps of a line before `free`, by their own and their old name
+  const FREE = {}; for (const l of G.LINES) for (let i = 0; i < l.free; i++) { FREE['L' + l.id + (i + 1)] = 1; for (const k of L_.find(function (e) { return e[0] === l.id; })[7][i][2] || []) FREE[k] = 1; }
+  const has0 = Game.prototype.has;
+  Game.prototype.has = function (p, id) { return has0.call(this, p, id) || (!!this.eco && FREE[id] === 1 && !!p && p.type !== PT.BOT); };
   // the level of a line p has
   Game.prototype.lineLv = function (p, id) {
     const l = LINE[id]; if (!l) return 0; let n = l.free;
@@ -124,6 +128,7 @@
   Game.prototype.techCost = function (id) { const t = this.eco ? TECH[OLD[id] || id] : null; return t && t.line ? Math.round(S_.time[t.tier - 1] * t.w) : cost0.call(this, id); };
   Game.prototype.techDone = function (p, id) {
     const t = TECH[id];
+    if (this.eco && !t && FREE[id]) return;   // it has it anyway
     if (!this.eco || !t || !t.line) return done0.call(this, p, id);
     const tech = p.tech || (p.tech = {});
     tech[id] = 1; for (const k of t.gives) tech[k] = 1;

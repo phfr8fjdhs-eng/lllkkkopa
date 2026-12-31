@@ -5,11 +5,12 @@
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 // 03c_res.js and 03f_markt.js: the scenes of the mode «Markt» (version «Rohstoffe»)
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  367: (g, s) => { for (const u of g.nukes) { if (u.job === 'cap' && u.used) s.f = 1; if (u.dogE) s.d = 1; if (u.type === UT.STEALTH && u.owner === g.human) s.c = 1; } for (const u of g.human.units) if (u.type === UT.WARSHIP && !u.cls && u.leg === 'prey') s.s = 1; return !!(s.f && s.d && s.c && s.s); },
   366: (g, s) => { const f = g.lv.foes[0], v = f.units.find((u) => u.type === UT.FACTORY && u.x === 196); if (v && v.level === 5) s.b = 1; for (const x of g.fx) { if (x.streu) s.t = 1; if (x.k === 'boom' && x.t === UT.ATOM) s.a = !f.units.some((u) => u.x === 205 || u.x === 214); } return !!(s.b && s.t && s.a); },
   365: (g, s) => { for (const n of g.nukes) if (n.tried) s.n = Math.max(s.n | 0, n.tried.length); for (const u of g.human.units) if (u.type === UT.SAM && u.cls !== 2 && g.isDry(u)) s.d = 1; for (const x of g.fx) { if (x.k === 'tracer' && x.sam === 2) s.h = 1; if (x.miss) s.m = 1; } return s.n === 3 && !!(s.d && s.h && s.m); },
   364: (g) => { const h = g.human, q = g.players.find((p) => p && p.name === 'Selvia'); return h.allies.has(q.id) && g.atWar(h, g.players.find((p) => p && p.name === 'Varnholm')); },

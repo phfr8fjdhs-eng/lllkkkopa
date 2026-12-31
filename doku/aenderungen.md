@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Jets, Schiffe, U-Boote (31.12.2026, nur «Rework», Szene 367)
+- **Patrouille** (`src/04o_flotte.js`): ein Paar statt ein Jet, 1½ Minuten. Was in den Kreis des Radars kommt (`radarOf`, F-4 9 Felder bis F-47 36 auf der Szenenkarte), bekommt pro Jet einen Versuch (`catchOdds`, gezeigt = gewürfelt, zählt in `passOdds`). Gegen Jets fliegen sie hin und es gibt einen Luftkampf (`duel`, `merge`). Messung in `test/flotte.js`: F-15 gegen B-47 gezeigt 57, in echt 63 %, gegen F-117 31 und 43, gegen F-4 76 und 70 (je 40 Versuche). Abfangjäger, die von selbst starten, bleiben aus.
+- **Angriff der Jets:** Schiffe aus 90 bis 180 statt 60 bis 130 Feldern, 380 statt 270 Schaden. Gebäude von Anfang an aus 40 Feldern, mit «Fernangriff» bis 135.
+- **Umkehren** (Befehl `back`): ein Flugzeug (anklicken) oder alle eines Flugplatzes.
+- **Träger:** «Katapult» ist eine Stufe früher und lässt Bomber und Tarnbomber aufs Deck. Die A-10 bleibt an Land.
+- **Kreise der Schiffe** getrennt: sieht (`shipEye`), Geschütze (`gunR`), Land (`landR`, doppelt so weit), beim U-Boot «wird gehört» (`heardR`, still die Hälfte, neuere Modelle leiser). Ein Zerstörer hört ein U-Boot auch ohne Sonar, nur näher.
+- **Ziele** (`u.prey`, Befehl `prey`): Transporter, Kriegsschiffe, Handelsschiffe, Küste. Im Krieg fährt ein Schiff auf seinem Posten auf alles los, was es sieht und angreifen darf. Die Küste beschiesst es nur, wenn man es einschaltet (jeder Schuss kostet).
+- **Rechtsklick auf ein Schiff:** Zahlen, Ziele, Umrüsten, in den Hafen.
+- U-Boot und Träger 1.55 statt 1.3-mal so schnell. Radar, «Grosser Schirm» und Radarschiff ohne Forschung (`FREE` in `04e_stufen.js`).
+
 ## Flugabwehr und Bomben neu (31.12.2026, nur «Rework», Szenen 365 und 366)
 - **Eine Regel für jede Abwehr** (`src/04m_luft.js`): Jede Stellung und jedes Schiff hat genau einen Versuch pro Flugkörper (`n.tried`). Gezeigt wird die Zahl, die auch gewürfelt wird (`hitOdds`). Durch kommt das Produkt aus (1 − Treffer), geprüft in `test/luft.js`: gezeigt 52, 27, 14 %, in echt 50, 26, 9 % (96 Schüsse).
 - **Kleinere Kreise** (60 bis 105 statt 90 bis 150 Felder), dafür schützen mehrere nebeneinander stark. Weg sind «führt n zugleich», «lädt neben anderen langsamer», eigene Kreise pro Flugzeug (`ecoSeen` ist immer 1).

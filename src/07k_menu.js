@@ -88,9 +88,13 @@
       case 'attack': U.strikeAt(t); break;
       case 'boat': U.strikeAt(t, { sea: 1, say: 'Boot läuft aus' }); break;
       case 'ship': o({ k: 'ship', t: t, say: 'Kriegsschiff nimmt Kurs' }); break;
+      case 'prey': o({ k: 'prey', l: [at.u.id], b: +a[1], y: +a[2] }); return;
+      case 'refit': o({ k: 'refit', s: at.u.id, u: 0, say: g.nearYard(h, at.u) ? 'Wird umgerüstet' : 'Fährt in den Hafen und rüstet um' }); break;
+      case 'home': o({ k: 'dock', s: at.u.id, t: -1, say: 'Läuft in den Hafen ein' }); break;
+      case 'sel': U.view.shipSel = at.u.id; G.Welt.ship(g, U.view); break;
       case 'tech': M.close(); U.showTech(); return;
       case 'dig': M.close(); G.Krieg.tool(true); return;
-      case 'eco': M.close(); G.Welt.open('fin'); return;
+      case 'eco': M.close(); G.Welt.open(a[1] || 'fin'); return;
       case 'trade': M.close(); G.Handel.pick(q.id); G.Welt.open('handel'); return;
       case 'info': M.close(); U.openInfo((q || h).id); return;
       case 'do': M.close(); U.infoAct(q.id, a[1]); return;
@@ -110,6 +114,7 @@
       '.rmRow{display:grid;grid-template-columns:24px 1fr;gap:9px;margin-top:11px}.rmIc{padding-top:21px}.rmIc svg{fill:var(--accent)}.rmRow small{font-size:12.5px;color:var(--muted)}.rmRow i{font-style:normal;color:#ffb08a}.rmSeg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:3px}.rmSeg button{display:grid;gap:2px;justify-items:center;text-align:center;align-content:center}.rmSeg button b{font-size:15px}.rmSeg button small{font:600 12.5px var(--display);color:var(--accent)}' +
       '.rmGo{display:flex;gap:6px;margin-top:10px}.rmGo button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px}.rmGo button span{display:grid;text-align:left}.rmGo button b{font-size:17px}.rmGo button small{font:600 13px var(--display);color:inherit;opacity:.8}#rmenu .rmGo button.go{background:var(--accent);border-color:var(--accent);color:#1b1405}#rmenu .rmGo button.go:hover{filter:brightness(1.08)}' +
       '.rmFoot{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px;padding-top:9px;border-top:1px solid var(--line)}.rmFoot button{flex:1 1 auto;font-size:14px!important;min-height:32px!important}#rmenu .danger{color:#ff9a80}.rmNo{display:block;margin:9px 0 0;color:var(--muted)}' +
+      '.rmNum{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;color:var(--muted)}.rmNum b{color:var(--ink)}#rmenu button.go{background:var(--accent);border-color:var(--accent);color:#1b1405}' +
       '.rmArm{display:grid;gap:5px;margin-top:9px}.rmArm button{display:grid;grid-template-columns:24px 1fr auto;gap:2px 9px;align-items:center;text-align:left}.rmArm button svg{grid-row:1/3;fill:var(--accent)}.rmArm button b{font-size:16px}.rmArm button small{grid-column:2;font:500 12.5px var(--body);color:var(--muted)}.rmArm button em{font:700 16px var(--display);font-style:normal}.rmArm button u{text-decoration:none;font:600 13px var(--display);color:var(--accent);text-align:right}.rmArm .ok{color:#7fd6a0}.rmArm .mid{color:#ffd666}.rmArm .no{color:#ff9a80}';
     document.head.appendChild(st);
     e = document.createElement('div'); e.id = 'rmenu'; e.className = 'panel'; e.hidden = true; $('radial').parentNode.appendChild(e);

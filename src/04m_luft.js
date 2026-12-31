@@ -26,7 +26,7 @@
     gun: { kind: { 17: 1.1, 22: 0.4, 26: 0.7, 29: 1.2 }, k: [1, 1, 1.3, 1.6] },   // the gun: only what flies low, by its research
     mk: 0.04, know: 0.03, low: 0.75, hyper: 0.45,         // less per model, more per level of research; x against low and hypersonic missiles
     front: { r: 22, odds: 0.25 },                         // planes over a front: how near own soldiers stand (tiles x S), the chance
-    glide: 15                                             // jets without «Fernangriff»: bombs that glide (reach tiles x S)
+                                                // jets without «Fernangriff»: bombs that glide (reach tiles x S)
   };
   // ---------- the magazine ----------
   Game.prototype.magMax = function (u) {
@@ -52,7 +52,7 @@
   };
   // the stealth points of a plane (st: what it has) left for launcher u of realm by; without a launcher: as if a radar stood there
   Game.prototype.stealthLeft = function (st, by, u, found) {
-    const k = by && (u ? u.rad : by.type !== PT.BOT) ? 1 + this.lineLv(by, 'radar') : 0;
+    const k = by && (u ? u.rad : by.type !== PT.BOT) ? this.lineLv(by, 'radar') : 0;
     return Math.max(0, st - k) * (found ? L_.lit : 1);
   };
   const seen0 = Game.prototype.ecoSeen;

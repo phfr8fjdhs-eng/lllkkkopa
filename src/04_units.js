@@ -333,7 +333,7 @@
       if (!res.why) res.ok = p.gold >= res.cost || !!(res.why = 'Zu wenig Gold');
       return res;
     } else if (type === UT.WARSHIP) {
-      const need = this.eco && cls === 5 ? 'auf2' : this.eco && cls === 4 ? 'Laegis1' : G.SHIP_TECH[cls];
+      const need = this.eco && cls === 5 ? 'auf1' : this.eco && cls === 4 ? 'Laegis1' : G.SHIP_TECH[cls];
       if (cls >= 2 && (!this.lang || (p.type === PT.HUMAN && !this.has(p, need)))) { res.why = this.lang ? 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[G.SHIP_TECH[cls]].name) : 'Nicht möglich'; return res; }
       const w = map.land[tile] ? this.waterNear(tile, 8) : (map.wsize[map.wcomp[tile]] >= 150 ? tile : -1);
       let best = null, bd = Infinity, any = false;
@@ -938,6 +938,8 @@
       else u.path = null;   // sailed past the join before the route was ready: ask again from here
     }, urgent, u.type === UT.WARSHIP, u.type === UT.WARSHIP);
   };
+  // how far its guns reach («Rework»: src/04o_flotte.js)
+  Game.prototype.gunR = function (u) { return G.SHIP_CLASS[u.cls || 0].range * this.S * this.reach * (this.lang && u.cls === 1 && this.has(u.owner, 'bs3') ? 1.3 : 1); };
   Game.prototype.tickWarship = function (u) {
     const T = this.ticks, R = this.R, p = u.owner, W = this.W, map = this.map;
     // Repairs, as in OpenFront: a damaged ship mends slowly while a home port is within reach,
@@ -1007,7 +1009,7 @@
     // only counts while it is inside the patrol area, so the ship is not lured away from its post.
     if ((T + u.id) % 5 === 0 && C.range) {
       let best = null, bs = Infinity, home;
-      const rr = C.range * this.S * this.reach * (this.lang && u.cls === 1 ? this.eco ? this.mkMul(u, 'reach') : this.has(p, 'bs3') ? 1.3 : 1 : 1), r2 = rr * rr, p2 = R.warPatrol * R.warPatrol, pcx = u.patrol % W, pcy = (u.patrol / W) | 0;
+      const rr = this.gunR(u), r2 = rr * rr, p2 = R.warPatrol * R.warPatrol, pcx = u.patrol % W, pcy = (u.patrol / W) | 0;
       // only the ships near this one (a grid of the sea, see seaNear), in the order of
       // this.units as before, so every device still picks the same target
       for (const v of this.seaNear(u.x, u.y, rr)) {
@@ -1016,7 +1018,9 @@
         if (v.safeUntil > T || v.docked) continue;   // just changed hands, or under repair at the quay
         if (!this.hostile(v.owner, p)) continue;   // «Langes Spiel»: only at war (src/04c_lang.js)
         if (ty === UT.WARSHIP && v.cls === 2 && !this.subSeen(v, p)) continue;   // «Langes Spiel»: a submarine nobody has found
-        if (C.sub && ty !== UT.TRADE && !(this.eco ? this.can(u, 'ubsonar') : this.has(p, 'ubsonar'))) continue;   // a submarine takes only merchants until U-Boot-Sonar (28.11.2026)
+        if (this.eco) { if (ty !== UT.WARSHIP && ty !== UT.TRANSPORT && ty !== UT.TRADE || !this.wants(u, v, () => home === undefined ? home = this.portNear(p, u.tile) : home) || (ty === UT.TRADE && (v.x - pcx) * (v.x - pcx) + (v.y - pcy) * (v.y - pcy) > p2)) continue; }   // src/04o_flotte.js
+        else {
+        if (C.sub && ty !== UT.TRADE && !this.has(p, 'ubsonar')) continue;   // a submarine takes only merchants until U-Boot-Sonar (28.11.2026)
         if (C.sub && ty === UT.TRANSPORT) continue;
         if (ty === UT.TRANSPORT) { const q = v.tid ? this.players[v.tid] : null; if (!q || (q !== p && !this.friendly(p, q))) continue; }
         if (ty === UT.TRADE) {
@@ -1026,6 +1030,7 @@
           if (home === undefined) home = this.portNear(p, u.tile);   // a submarine takes them too, into its own port
           if (!home) continue;
           if ((v.x - pcx) * (v.x - pcx) + (v.y - pcy) * (v.y - pcy) > p2) continue;
+        }
         }
         const dx = v.x - u.x, dy = v.y - u.y, d2 = dx * dx + dy * dy;
         if (d2 > r2) continue;

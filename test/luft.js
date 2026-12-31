@@ -2,7 +2,7 @@
 // (src/04m_luft.js, doku/welt.md «Flugabwehr, Radar und Tarnung»), Schaden der Atomwaffen nach Stufe.
 //   node test/luft.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, N = 12;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const L = { n: 9003, lang: true, show: true, map: G.NEUES.find((x) => x.n === 261).map, me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 1e10, build: [[UT.CITY, 60, 20, 6]] },
@@ -45,7 +45,7 @@ const r = g.samRange(s); ok(r > 10 && g.samRange({ level: 20, cls: 0, owner: o.f
   const h = wave(UT.CRUISE, 6, 1, 5, 0, 'Lcruise5', '', false, 2), i = wave(UT.CRUISE, 6, 1, 5, 0, '', '', false, 2); ok(h.thr > i.thr, 'Hyperschall kommt öfter durch: ' + pct(h.thr) + ' gegen ' + pct(i.thr));
 }
 { // ---------- stealth, radar, the front
-  const o = start(2, '', 'Lradar1'), g = o.g, s = sam(o, o.foe, 150, 165, 5), h = (t, m, r) => { s.rad = r ? 1 : 0; return g.hitOdds(s, t, o.me, { mk: m }); };
+  const o = start(2, '', ''), g = o.g, s = sam(o, o.foe, 150, 165, 5), h = (t, m, r) => { s.rad = r ? 1 : 0; return g.hitOdds(s, t, o.me, { mk: m }); };
   const e = [[UT.BOMBER, 1], [UT.STEALTH, 1], [UT.STEALTH, 2], [UT.STEALTH, 3]].map((q) => [h(q[0], q[1], 0), h(q[0], q[1], 1)]); console.log('       ohne und mit Radar: ' + e.map((q) => q.map(pct).join('/')).join(', ') + ' (B-47, F-117, B-2, B-21)');
   ok(e[2][0] < 0.15 && e[0][0] > 0.4, 'ein B-2 kommt tief im Land meist durch, ein B-47 nicht'); ok(e[2][1] > e[2][0] * 1.7, 'ein Radar daneben hilft gegen Tarnung');
   const cas = g.passOdds(o.me, UT.STEALTH, 150, 45, 150, 160, 1); ok(cas.front === 0, 'keine Front, keine Soldaten'); for (let x = 140; x < 160; x++) g.conquer(o.me, 156 * g.W + x); g.passOdds(o.me, UT.STEALTH, 150, 45, 150, 165, 1); ok(g.frontOdds(o.me, UT.STEALTH, 160 * g.W + 150) === G.LUFT.front.odds, 'an der Front schiessen Soldaten auch auf den B-2');

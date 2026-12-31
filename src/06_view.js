@@ -101,7 +101,7 @@
   let FOG = null, FOG_CW = 0;
   // own warships lift the fog SHIP_SEE tiles (x S) around them; behind them it stays open SHIP_WAKE ticks
   // (5 minutes; 30 s for a few hours on 16.12.2026, «nein schon so 5 min»)
-  const SHIP_WAKE = 3000, SHIP_SEE = 40;
+  const SHIP_WAKE = 3000, SHIP_SEE = 40;   // («Rework»: each class sees as far as it goes out for an enemy, Game.shipEye)
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
@@ -220,7 +220,7 @@
     by.fill(0);
     for (const u of h.units) {
       if (!u.active || u.type !== UT.WARSHIP) continue;
-      const r = Math.max(1, SHIP_SEE * g.S / CS), cx = u.x / CS, cy = u.y / CS;
+      const r = Math.max(1, (g.eco ? g.shipEye(u) : SHIP_SEE * g.S) / CS), cx = u.x / CS, cy = u.y / CS;
       for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
         for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
           if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) { grid[y * CW + x] = 1; by[y * CW + x] = 1; trail.set(y * CW + x, g.ticks + SHIP_WAKE); }
@@ -6029,6 +6029,8 @@
   // «Rework» (src/04f_waffen.js): what was ordered: the place a field's fighters circle over; how far a picked ship with
   // land missiles reaches and what it fires at
   View.prototype.drawTasks = function (ctx, g, h, sel, pick, z, ox, oy) {
+    // a jet is aimed: the circle its radar will cover there, what flies into it is shot at (src/04o_flotte.js)
+    const gh = this.ghost; if (gh && gh.watch > 0) { ctx.beginPath(); ctx.arc((gh.tile % g.W + 0.5) * z + ox, (((gh.tile / g.W) | 0) + 0.5) * z + oy, gh.watch * z, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(150,215,255,0.8)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.1)'; ctx.fill(); }
     if (!g.jagd) for (const u of g.nukes) if (u.active && u.job === 'cap' && u.owner === h && !u.leg && !(u.delay > 0)) {   // a jet on patrol: how far its radar sees
       const r = g.radarOf(h, u.type, u.mk) * z, x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(150,215,255,0.7)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.07)'; ctx.fill();
@@ -6044,8 +6046,12 @@
       if (u.post >= 0 && G.isField(u)) {
         const x = u.post % g.W, y = (u.post / g.W) | 0, r = G.WAFFEN.cap.sup * g.S * g.reach; if (Math.abs((x + 0.5) * z + ox - this.cw / 2) > this.cw || Math.abs((y + 0.5) * z + oy - this.ch / 2) > this.ch) continue;
         ctx.beginPath(); ctx.arc((x + 0.5) * z + ox, (y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.setLineDash([3, 7]); ctx.lineWidth = 1.6; ctx.strokeStyle = g.inWar(h) ? 'rgba(150,215,255,0.65)' : 'rgba(150,215,255,0.3)'; ctx.stroke();
-      } else if (u.type === UT.WARSHIP && g.fitHas(u, 'land') && (u.id === sel || pick.has(u.id))) {
-        ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.landR(u) * z, 0, 6.2832); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,170,96,0.8)'; ctx.stroke();
+      } else if (u.type === UT.WARSHIP && (u.id === sel || pick.has(u.id))) {   // its circles: sees, guns, missiles on land, is heard
+        const X = (u.x + 0.5) * z + ox, Y = (u.y + 0.5) * z + oy, T = [], ring = function (r, col, d, name) { r *= z; if (r < 8) return; ctx.beginPath(); ctx.arc(X, Y, r, 0, 6.2832); ctx.setLineDash(d); ctx.lineWidth = 1.8; ctx.strokeStyle = col; ctx.stroke(); T.push([r, col, name]); };
+        ring(g.shipEye(u), 'rgba(150,215,255,0.65)', [3, 7], 'sieht'); if (G.SHIP_CLASS[u.cls || 0].range) ring(g.gunR(u), 'rgba(255,110,90,0.9)', [], u.cls === 2 ? 'Torpedos' : 'Geschütze');
+        if (g.fitHas(u, 'land')) ring(g.landR(u), 'rgba(255,170,96,0.8)', [6, 6], 'Landraketen'); if (u.cls === 2) ring(g.heardR(u), 'rgba(255,226,120,0.9)', [2, 5], 'wird gehört');
+        ctx.font = '600 12px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.setLineDash([]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(9,15,22,.75)';
+        T.forEach(function (e, i) { const a = -1.57 + (i - (T.length - 1) / 2) * 0.42, tx = X + Math.cos(a) * e[0], ty = Y + Math.sin(a) * e[0]; ctx.strokeText(e[2], tx, ty); ctx.fillStyle = e[1]; ctx.fillText(e[2], tx, ty); });
         const t = u.aim && g.structAt.get(u.aim); if (t && t.active) dash(u.x, u.y, t.x, t.y, 'rgba(255,120,90,0.9)');
       }
     }

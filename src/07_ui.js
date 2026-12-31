@@ -168,7 +168,7 @@
     if (!o.list.length && !o.front) return { warn: false, through: 1, text: 'Keine Flugabwehr im Weg' + eff };
     let a = 0; for (const e of o.list) a += e.ammo;
     const k = Math.round(100 * o.through), dry = o.list.length > 0 && o.list.every(function (e) { return e.dry; });
-    return { warn: k < 50, through: o.through, text: (n > 1 ? 'Mindestens eines kommt durch: ' : 'Kommt durch: ') + k + ' %' + eff + (o.list.length ? ' · ' + o.list.length + (o.list.length === 1 ? ' Flugabwehr' : ' Flugabwehren') + (dry ? ', leer geschossen' : ' (' + o.list.slice(0, 4).map(function (e) { return e.dry ? 'leer' : Math.round(100 * e.hit) + ' %'; }).join(', ') + (o.list.length > 4 ? ' …' : '') + ')') : '') + (o.front ? ' · Soldaten an der Front ' + Math.round(100 * o.front) + ' %' : '') };
+    return { warn: k < 50, through: o.through, text: (n > 1 ? 'Mindestens eines kommt durch: ' : 'Kommt durch: ') + k + ' %' + eff + (o.list.length ? ' · ' + o.list.length + (o.list.some(function (e) { return e.jet; }) ? ' Abwehr mit Jets' : o.list.length === 1 ? ' Flugabwehr' : ' Flugabwehren') + (dry ? ', leer geschossen' : ' (' + o.list.slice(0, 4).map(function (e) { return e.dry ? 'leer' : Math.round(100 * e.hit) + ' %'; }).join(', ') + (o.list.length > 4 ? ' …' : '') + ')') : '') + (o.front ? ' · Soldaten an der Front ' + Math.round(100 * o.front) + ' %' : '') };
   }
   // «Hafen Stufe 14 → 6»: what a hit at tile does to the building there
   function effOf(type, tile, mk) {
@@ -2394,11 +2394,11 @@
     return 'auf offener See';
   }
   function fleetDoing(u) {
-    if (G.isPlane(u.type)) return u.job === 'cap' && !u.leg ? 'sichert den Luftraum' : u.job === 'cas' && !u.leg ? 'greift Truppen und Panzer an der Front an' : u.job && !u.leg ? 'greift an' : u.type === UT.FIGHTER && u.leg === 0 ? 'fängt ab' : u.leg === 1 ? 'fliegt zurück' : 'fliegt zum Ziel';
+    if (G.isPlane(u.type)) return u.job === 'cap' && !u.leg ? (u.loit > 0 ? 'auf Patrouille, noch ' + game.jetShots(u) + ' Raketen' : 'fliegt zu seinem Platz') : u.job === 'cas' && !u.leg ? 'greift Truppen und Panzer an der Front an' : u.job && !u.leg ? 'greift an' : u.type === UT.FIGHTER && u.leg === 0 ? 'fängt ab' : u.leg === 1 ? 'fliegt zurück' : 'fliegt zum Ziel';
     if (u.docked) return 'liegt im Hafen (Reparatur)';
     if (game.eco && u.type === UT.WARSHIP && game.dry(u.owner)) return 'liegt fest: kein Öl';
     if (u.target && u.target.active) return u.cls === 3 ? 'startet Flugzeuge' : 'kämpft gegen ' + G.SHIP_CLASS[u.target.cls || 0].name.replace('Zerstörer', 'ein Schiff') + ' von ' + u.target.owner.name;
-    if (u.hunt) return 'jagt ein Handelsschiff';
+    if (u.hunt) return 'jagt ein Handelsschiff'; if (game.eco && u.leg === 'prey' && u.path && u.pi < u.path.length - 1) return 'fährt auf einen Gegner los';
     if (u.leg === 'dock') return 'fährt zum Hafen';
     if (u.aim) { const t = game.structAt.get(u.aim); if (t && t.active) return (Math.hypot(t.x - u.x, t.y - u.y) > game.landR(u) ? 'zu weit für: ' : 'beschiesst: ') + goalName(t); }
     if (u.fol) { const L = game.human.units.find(function (v) { return v.id === u.fol; }); if (L) return 'folgt: ' + nameShip(L); }
@@ -2687,8 +2687,8 @@
     // for a bomb: the silo it would start from (or, while all are reloading, any silo), so the flight path can be shown
     const silo = ghost.t >= UT.ATOM ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
     if (game.eco && ghost.t === UT.FIGHTER) {   // fighters: a target, or a place to circle over (src/04f_waffen.js)
-      const g0 = c.raid, does = g0 ? 'Angriff: ' + goalName(g0) : c.post ? (game.jagd ? 'Hier kreisen: Luftunterstützung' : 'Patrouille: eine Minute mit Radar') : 'Jäger', who = c.silo ? planeSays(c, UT.FIGHTER) + ' · ' : '';
-      view.ghost = { type: ghost.t, icon: icon, tile: g0 ? g0.tile : tile, ok: c.ok, silo: silo, text: c.ok || c.why === 'Zu wenig Gold' ? who + does + (c.cost ? ' · ' + G.fmt(c.cost) : '') : does + ' · ' + (c.why || 'Hier nicht möglich'), earn: passLine(c, UT.FIGHTER, tile) };
+      const g0 = c.raid, does = g0 ? 'Angriff: ' + goalName(g0) : c.post ? (game.jagd ? 'Hier kreisen: Luftunterstützung' : 'Patrouille: schiesst auf alles, was in den Kreis fliegt') : 'Jäger', who = c.silo ? planeSays(c, UT.FIGHTER) + ' · ' : '';
+      view.ghost = { type: ghost.t, icon: icon, tile: g0 ? g0.tile : tile, ok: c.ok, silo: silo, watch: !g0 && c.post ? game.radarOf(h, UT.FIGHTER, withMk(function () { return c.silo && !c.buy ? game.fieldMk(c.silo, UT.FIGHTER) : game.bestMk(h, UT.FIGHTER); })) : 0, text: c.ok || c.why === 'Zu wenig Gold' ? who + does + (c.cost ? ' · ' + G.fmt(c.cost) : '') : does + ' · ' + (c.why || 'Hier nicht möglich'), earn: passLine(c, UT.FIGHTER, tile) };
       return;
     }
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
@@ -3009,7 +3009,7 @@
       kind = (game.eco && G.modelLine(UT.WARSHIP, u.cls || 0) ? G.modelName(G.modelLine(UT.WARSHIP, u.cls || 0), u.mk) + ', ' : '') + C.name; icon = ['warship', 'battleship', 'sub', 'carrier', 'abm', 'radar'][u.cls || 0];
       hp = Math.max(0, Math.min(100, Math.round(100 * u.hp / (game.lang ? game.shipFull(u) : C.hp))));
       rows.push(['Auftrag', fleetDoing(u)]);
-      if (C.dmg) rows.push(['Feuerkraft', fmt(C.dmg) + ' · Reichweite ' + Math.round(C.range)]);
+      if (C.dmg) rows.push(['Feuerkraft', fmt(C.dmg) + ' · Reichweite ' + Math.round(game.eco ? game.gunR(u) : C.range)]); if (game.eco && mine) rows.push(['Sieht', Math.round(game.shipEye(u)) + ' Felder weit' + (u.cls === 2 ? ', wird gehört ab ' + Math.round(game.heardR(u)) : '')]);
       rows.push(['Tempo', (Math.round((game.lang ? game.shipSpeed(u) : C.speed) * 100) / 100).toLocaleString('de-CH') + '×']);
     } else if (ty === UT.TRADE) {
       kind = game.hafen && G.HAFEN.ships[u.kind || 0] ? G.HAFEN.ships[u.kind || 0].name : 'Handelsschiff'; icon = 'boat';
@@ -3025,7 +3025,7 @@
       rows.push(['An Bord', G.fmtTroops(u.troops) + ' Truppen']);
       if (u.tid && game.players[u.tid]) rows.push(['Ziel', (u.retreat ? 'kehrt um, ' : '') + 'Angriff auf ' + dst(game.players[u.tid])]);
     } else {
-      kind = plain(ty); icon = ty === UT.BOMBER && u.cls ? 'heavy' : ['bomber', 'stealth', 'recon', 'recon'][ty - UT.BOMBER] || 'bomber';
+      kind = game.eco && G.modelLine(ty) ? G.modelName(G.modelLine(ty), u.mk) : plain(ty); icon = ty === UT.BOMBER && u.cls ? 'heavy' : ['bomber', 'stealth', 'recon', 'recon'][ty - UT.BOMBER] || 'bomber';
       if (ty === UT.STEALTH) hp = Math.max(0, Math.round(100 * u.hp / G.LANG.stealthHp));
       rows.push(['Auftrag', fleetDoing(u)]);
       if (u.tid && game.players[u.tid] && u.leg !== 1) rows.push(['Ziel', dst(game.players[u.tid])]);
@@ -3039,6 +3039,7 @@
       const c = game.buildCheck(h, UT.FIGHTER, Math.round(u.y) * game.W + Math.round(u.x)), hit = c.raid === u;
       s += '<div class="wbtns"><button type="button" class="wb" data-act="strike:' + u.id + '"' + (c.ok && hit ? '' : ' disabled') + '>' + svg('jet', 16) + 'Jäger schicken' + (c.ok && hit && c.cost ? ' <small>' + fmt(c.cost) + '</small>' : '') + '</button></div>' + (c.ok && hit ? '' : '<small class="notes">' + esc(c.why || 'Ein anderes Ziel ist näher') + '</small>');
     }
+    if (pinned && game.eco && mine && G.isPlane(ty) && ty !== UT.CARGO && !u.leg && !u.dogE) s += '<div class="wbtns"><button type="button" class="wb" data-act="back:' + u.id + '">' + svg('jet', 16) + 'Umkehren</button></div>';
     put(el, s);
     el.hidden = false;
     el.classList.toggle('pin', pinned);
@@ -3047,7 +3048,7 @@
   }
   function hovAct(e) {
     const b = e.target.closest && e.target.closest('button[data-act]'); if (!b || b.disabled || !pinU || !game) return;
-    e.stopPropagation(); const u = pinU; if (b.dataset.act !== 'strike:' + u.id) return;
+    e.stopPropagation(); const u = pinU; if (b.dataset.act === 'back:' + u.id) { act({ k: 'back', u: u.id, say: 'Kehrt um' }); return; } if (b.dataset.act !== 'strike:' + u.id) return;
     act({ k: 'build', u: UT.FIGHTER, t: Math.round(u.y) * game.W + Math.round(u.x), say: 'Jäger greifen an: ' + goalName(u) });
   }
   // the pinned plane still flies and the player may still see it (fog, as in hovShip)

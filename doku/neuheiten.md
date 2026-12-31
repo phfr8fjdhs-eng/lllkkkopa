@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 367 | 31.12. | Rework: Jets und Schiffe neu | Ein Jet-Paar bewacht die Meerenge gegen Bomber und Jets, ein Zerstörer fährt von selbst los, ein B-2 startet vom Träger |
 | 366 | 31.12. | Rework: Bomben zerstören, und du siehst es vorher | Bomber auf eine Fabrik, Frontraketen auf einen Angriff, eine Atombombe löscht zwei Gebäude aus |
 | 365 | 31.12. | Rework: Flugabwehr wie in echt | Links wachen drei Stellungen mit Radar, rechts eine: Marschflugkörper, Bomber, ein B-2, dann zwölf auf einmal |
 | 364 | 31.12. | Rework: Rechtsklick zeigt nur, was dort geht | Selvia ist verbündet, Varnholm im Krieg mit dir: Karte beim Rechtsklick, Ausbauen, Leertaste |

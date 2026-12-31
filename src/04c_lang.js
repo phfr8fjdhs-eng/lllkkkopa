@@ -1531,7 +1531,7 @@
     const c = u.cls || 0, p = u.owner;
     return G.SHIP_CLASS[c].hp * G.LANG.shipHp * ((c === 1 && this.has(p, 'bs2')) || (c === 0 && this.has(p, 'zPanz')) ? 1.3 : 1) * (c === 3 ? G.LANG.carrierHp * (this.has(p, 'tPanz') ? 1.4 : 1) : 1);
   };
-  Game.prototype.shipSpeed = function (u) { const c = u.cls || 0, p = u.owner; return G.SHIP_CLASS[c].speed * (this.eco && (c === 2 || c === 3) ? 1.3 : 1) * ((c === 0 && this.has(p, 'mar2')) || (c === 1 && this.has(p, 'bsS')) || (c === 2 && this.has(p, 'ubS')) ? 1.25 : 1); };
+  Game.prototype.shipSpeed = function (u) { const c = u.cls || 0, p = u.owner; return G.SHIP_CLASS[c].speed * (this.eco && (c === 2 || c === 3) ? 1.55 : 1) * ((c === 0 && this.has(p, 'mar2')) || (c === 1 && this.has(p, 'bsS')) || (c === 2 && this.has(p, 'ubS')) ? 1.25 : 1); };
   Game.prototype.langShip = function (u) {
     u.hp = this.shipFull(u);
     if (u.cls === 3) { u.ready = []; for (let i = 0; i < G.LANG.carrierSlots; i++) u.ready.push(0); }
@@ -1616,7 +1616,7 @@
     if ((T + u.id) % 20 === 0 || out) {
       const v = (T + u.id) % 20 === 0 ? this.preyOf(u) : null;
       if (v) {
-        const dx = u.x - v.x, dy = u.y - v.y, d = Math.sqrt(dx * dx + dy * dy) || 1, k = v.type === UT.TRADE ? 0 : Math.min(1, 0.75 * G.SHIP_CLASS[u.cls || 0].range * S * this.reach / d);
+        const dx = u.x - v.x, dy = u.y - v.y, d = Math.sqrt(dx * dx + dy * dy) || 1, k = v.type === UT.TRADE ? 0 : Math.min(1, 0.75 * this.gunR(u) / d);
         const t = seaAt(this, v.x + dx * k, v.y + dy * k, this.map.wcomp[u.tile], 2); this.sail(u, t >= 0 ? t : v.tile, false, 'prey'); return;
       }
       if (u.leg === 'prey' && (T + u.id) % 20 !== 0) return;   // on its way to one: looked at every two seconds

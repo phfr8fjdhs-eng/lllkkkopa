@@ -169,6 +169,19 @@ Lenno nahm die Abfangjäger testweise raus. Zurückholen: `G.JAGD = true` (`src/
 - **U-Boote:** Wer einen Marschflugkörper oder eine Atomrakete abschiesst, wird dadurch nicht mehr gesehen (nur nach einem Torpedo). Von dort, wo sie schiessen, reichen sie etwa zehnmal so weit wie die Rakete eines Jets. Preis 200 statt 150 Mio, Öl auf See nur 30 % (`oilSub`).
 - **Gemessen** (`test/waffen.js`): Tarnbomber gegen eine Flugabwehr kommt zu 100 % durch, mit Satellit und Radar zu 0 %, mit einem F-47 auf Patrouille zu 0 %.
 
+### Jets und Schiffe (31.12.2026, `src/04o_flotte.js`, Zahlen `G.FLOTTE`, Szene 367)
+Gilt vor älteren Zahlen weiter oben. Alle Weiten in Feldern mal S mal `reach`.
+| Schiff | sieht | Geschütze | aufs Land |
+| --- | --- | --- | --- |
+| Zerstörer | 190 | 91 | 180 |
+| Schlachtschiff | 150 | 224 | 252 |
+| U-Boot | 170 | 60 (Torpedos) | |
+| Träger | 150 | | |
+
+- **U-Boot gehört:** 46 mal Modell (1, 0.6, 0.55, 0.5), still die Hälfte, mal Ohr des Zuhörers (Zerstörer 0.7, mit Sonar 1.3, U-Jäger 2.2, U-Boot 1). Nach einem Torpedo ist es wie bisher eine Weile sichtbar.
+- **Ziele** (`G.PREY`): von selbst Transporter, Kriegsschiffe und (ausser Schlachtschiff) Händler, die Küste nur auf Wunsch. Nationen beschiessen die Küste immer. U-Boote greifen Kriegsschiffe erst ab «Los Angeles» an.
+- **Patrouille:** Radius 10 + 17 pro Punkt Radar. Treffer 0.45 + 0.06 pro Modell, mal (1 − 0.1 × Rest der Tarnung), der eigene Radar nimmt 0.4 Punkte pro Punkt weg. 5 bis 9 Raketen, jede kostet 1 Mio. Gegen Jets entscheidet `duelOdds`.
+
 ### Flugabwehr, Radar und Tarnung (31.12.2026, `src/04m_luft.js`, Zahlen `G.LUFT`, Szene 365)
 **Eine Regel:** Was in den Kreis einer Stellung oder eines Schiffs fliegt, bekommt genau einen Versuch. Die gezeigte Zahl ist der Würfel (`hitOdds`): Stärke der Stufe (0.35 + 0.35 · L / (L + 8), dazu 3 % pro Stufe Forschung) mal Art (Marschflugkörper 1, Bomber 1.2, Jet 0.8, Frontrakete 0.6, Atombombe 1.4) mal (1 − 0.1 × Tarnung). Durch kommt das Produkt aus (1 − Treffer) aller Stellungen auf dem Weg (`passOdds`).
 - **Kreis:** 60 + 45 · L / (L + 10) Felder (mal S), Raketenabwehr 1.5-mal. Mit Radar 15 % weiter, auf Bergen bis 25 %.

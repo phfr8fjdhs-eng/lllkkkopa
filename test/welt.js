@@ -2,7 +2,7 @@
 // defence, planes that are owned, home guard, tanks, giving up, research for gold; and that off nothing of it runs.
 //   node test/welt.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, PT = G.PT, W = G.WELT;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const near = (a, b, e) => Math.abs(a - b) <= (e || 0.02) * Math.max(1, Math.abs(b));
@@ -90,7 +90,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
 { // ---------- research: lines of levels
   const { g, me } = start(); g.langEarly = 1e6; me.gold = 1e9; me.tech = {}; g.lv = null;
   ok(G.TECH_ECO.length > 90 && G.TECH_ECO.every((t) => t.needs.every((n) => G.TECH_BY[n] && (G.TECH_BY[n].line === t.line || G.LINE[t.line].n.includes(n)))), G.LINES.length + ' Linien mit ' + G.TECH_ECO.length + ' Stufen, jede braucht die davor, ein Ast sein Stück vom Baum');
-  const all = G.allLines({}), pic = G.LINES.every((l) => !G.ICON || G.ICON[l.icon]); ok(pic && ['rak1', 'luft4', 'tarnb', 'ub1', 'traeger', 'atom', 'hydro', 'mirv', 'rak4', 'auf1', 'werft'].every((k) => all[k]), 'jede Waffe lässt sich freischalten');
+  const all = G.allLines({}), pic = G.LINES.every((l) => !G.ICON || G.ICON[l.icon]); ok(pic && ['rak1', 'luft4', 'tarnb', 'ub1', 'traeger', 'atom', 'hydro', 'mirv', 'rak4', 'werft'].every((k) => all[k]), 'jede Waffe lässt sich freischalten');
   ok(g.techWhy(me, 'Ljaeger3') !== '' && g.techWhy(me, 'Ljaeger2') === '' && g.techWhy(me, 'rak1') === '' && g.techWhy(me, 'constructor') !== '', 'Stufe um Stufe');
   ok(g.lineLv(me, 'jaeger') === 1 && g.lineLv(me, 'bomber') === 0, 'der erste Jäger ist von Anfang an da, der Bomber nicht');
   { const c = me.units.find((u) => u.type === UT.CITY); c.uni = 1; me.lab = []; g.research(me, 'rak1', -1); g.enqueue(me, 'luft4'); ok(me.lab.length === 1 && me.lab[0].id === 'Lcruise1' && me.queue.indexOf('luft4') < 0, 'alte Namen führen zur Linie, nicht daran vorbei'); c.uni = 0; me.lab = []; me.queue = []; }
