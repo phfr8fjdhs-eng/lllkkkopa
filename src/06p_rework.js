@@ -430,7 +430,7 @@
     // an angle in the place's own frame as it is on the screen (mx, my: the picture turned over), and back
     const AN = function (a) { return mx < 0 ? Math.PI - a - D : my < 0 ? -a - D : a + D; }, IN = function (a) { return (mx < 0 ? Math.PI - a : my < 0 ? -a : a) - D; };
     const T = function (name, a, b, ang, n, arg, flat, k) { return thing(ctx, name, X(a, b), Y(a, b), AN(ang), n || 32, p, U * (k || 1), dpr, arg, flat); };
-    const dot = function (a, b, col, w) { ctx.fillStyle = col; const q = px * (w || 1); ctx.fillRect(Math.round((X(a, b) - q / 2) * dpr) / dpr, Math.round((Y(a, b) - q / 2) * dpr) / dpr, q, q); };
+    const dot = function (a, b, col, w) { const q = px * (w || 1); if (G.Steam && G.Steam.dot) { G.Steam.dot(ctx, X(a, b), Y(a, b), q, col, dpr); return; } ctx.fillStyle = col; ctx.fillRect(Math.round((X(a, b) - q / 2) * dpr) / dpr, Math.round((Y(a, b) - q / 2) * dpr) / dpr, q, q); };
     const smoke = function (a, b, r, k, ms, al) { for (let i = 0; i < 4; i++) { const t = (now / ms + i / 4 + id * 0.37 + a * 0.13) % 1; puff(ctx, X(a, b) + t * t * 26 * U, Y(a, b) - t * 13 * U, r * (0.5 + t * 1.5), al * Math.min(1, t * 6) * (1 - t), k, U, dpr); } };
     if (kind === 'airfield') { freighter(); planes(); } else if (kind === 'port' && M.berths) ships();
     const lf = e0.f > 2 ? 0 : G.Leben.at(U * dpr); if (lf <= 0) return;   // (far off: only what is there, nothing that moves; it fades in with the zoom)
@@ -482,7 +482,7 @@
       if (M.cranes) for (let i = 0; i < M.cranes.length; i++) { const q = M.cranes[i], t = (now / 7600 + i * 0.37 + id * 0.21) % 1, v = t < 0.1 ? 0 : t < 0.5 ? (t - 0.1) / 0.4 : t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4, b = q[1] - 10 + 30 * v * v * (3 - 2 * v); T('box', q[0], b, t < 0.55 ? 0.001 : 0, 16, undefined, false, t > 0.55 ? 0.55 : 1); }
       if (M.light) {   // the beam of the lighthouse
         const a = now / 2300 + id, gA = ctx.globalAlpha, lx = X(M.light[0], M.light[1]), ly = Y(M.light[0], M.light[1]); ctx.fillStyle = '#fff6c8';
-        for (const v of [0, Math.PI]) for (const [w, r, al] of [[0.16, 62, 0.13], [0.07, 74, 0.2]]) { ctx.globalAlpha = gA * al; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, r * U, a + v - w, a + v + w); ctx.closePath(); ctx.fill(); }
+        for (const v of [0, Math.PI]) for (const [w, r, al] of [[0.16, 62, 0.13], [0.07, 74, 0.2]]) { ctx.globalAlpha = gA * al; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, r * U, a + v - w, a + v + w); ctx.closePath(); if (G.Steam) { const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, r * U); lg.addColorStop(0, 'rgba(255,248,214,1)'); lg.addColorStop(0.35, 'rgba(255,246,200,.6)'); lg.addColorStop(1, 'rgba(255,246,200,0)'); ctx.fillStyle = lg; } ctx.fill(); }
         ctx.globalAlpha = gA; dot(M.light[0], M.light[1], '#fffbe0', 2);
       }
       heli(M.pads && M.pads[0]);
@@ -496,7 +496,7 @@
         if (!(G.Steam && G.Steam.silo && G.Steam.silo(ctx, X(q[0], q[1]), Y(q[0], q[1]), M.r, open, ago < 1e9, U, p, dpr))) thing(ctx, 'silo', X(q[0], q[1]) + 7 * U, Y(q[0], q[1]), 0, 1, p, U * M.r / 13.5, dpr, ago < 1e9 ? 2 + Math.round(open * 8) / 8 : Math.round(open * 8) / 8);
         if (near && ago < 7) for (let k = 0; k < 6; k++) { const v = (now / 1700 + k / 6) % 1; puff(ctx, X(q[0], q[1]) + (rnd(k, 1) - 0.5) * 22 * v * U + v * 10 * U, Y(q[0], q[1]) + (rnd(k, 2) - 0.5) * 18 * v * U - v * 8 * U, 4 + v * 7, 0.7 * (1 - v) * (1 - ago / 7), 0, U, dpr); }
       }
-      if (M.tel) T('tel', M.tel[0], M.tel[1], 0, 1, Math.round(telUp * 10) / 10);
+      if (M.tel) T('tel', M.tel[0], M.tel[1], 0, G.Steam ? 32 : 1, Math.round(telUp * 10) / 10);
       if (near) { if (arm > 0 && (now / 400 | 0) % 2) for (const q of M.silos) dot(q[0], q[1] - M.r - 2, '#ff4a36', 2); if (M.pad) smoke(M.pad[0] - 3, M.pad[1], 3, 0, 4200, 0.5); if (M.road && M.s >= 2) { const q = M.road[0], l = q[2] - q[0], t = (now / 1000 * 10 + id * 17) % (2 * l); T('truck', q[0] + (t < l ? t : 2 * l - t), q[1] + (t < l ? 1.4 : -1.4), t < l ? 0 : Math.PI, 16); } }
     } else if (kind === 'defense') heli(M.pads && M.pads[0]);
     else if (kind === 'factory') {
@@ -538,7 +538,7 @@
       for (let i = 0; i < room; i++) {
         const q = st[i], on = q[2] ? ib++ < b : ij++ < j, a = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? dt : -dt) * 1.5)); A[i] = a; if (a <= 0) continue;
         ctx.globalAlpha = gA * a;
-        if (q[2]) T('bomber', q[0], q[1], Math.PI / 2, 32, 'full', false, 34 / O.UNITS.bomber); else if (rec && ij === nj) T('recon', q[0], q[1], Math.PI / 2, 32, 'full', false, 18 / O.UNITS.recon); else T('jet', q[0], q[1], Math.PI / 2);
+        if (q[2]) T('bomber', q[0], q[1], Math.PI / 2, 32, 'full', false, 34 / O.UNITS.bomber); else if (rec && ij === nj) T('recon', q[0], q[1], Math.PI / 2, 32, 'full', false, (G.Steam ? 13.5 : 18) / O.UNITS.recon); else T('jet', q[0], q[1], Math.PI / 2);
       }
       ctx.globalAlpha = gA;
     }
@@ -549,7 +549,7 @@
       for (let i = 0; i < st.length; i++) {
         const q = st[i]; let k = '', s = 1;
         if (q[2] && l > 0 && (l >= b || big < 2)) { l--; k = 'stealth' + mL; s = 34 / O.UNITS.bomber; } else if (q[2] && b > 0) { b--; k = 'bomber' + mB; s = 34 / O.UNITS.bomber; }
-        else if (v > 0 && !q[2]) { v--; k = 'recon'; s = 18 / O.UNITS.recon; } else if (f > 0) { f--; k = 'fighter' + mF; s = 17 / O.UNITS.fighter; }
+        else if (v > 0 && !q[2]) { v--; k = 'recon'; s = (G.Steam ? 13.5 : 18) / O.UNITS.recon; } else if (f > 0) { f--; k = 'fighter' + mF; s = 17 / O.UNITS.fighter; }
         const a = A[i] === undefined ? +!!k : Math.max(0, Math.min(1, A[i] + (k ? dt : -dt) * 1.5)); A[i] = a; if (a <= 0 || !k) continue;
         ctx.globalAlpha = gA * a; T(k, q[0], q[1], Math.PI / 2, 32, 'full', false, s);
       }

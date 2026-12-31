@@ -82,6 +82,20 @@
   };
   // an atom or hydrogen bomb let go by a bomber, l the length of a common one
   Z.big = function (ctx, x, y, c, s, l, dark, type) { const n = type === G.UT.HYDRO ? 'bombeh' : 'bombea'; return has(n) && Z.draw(ctx, n, x, y, Math.atan2(s, c), l * (n === 'bombeh' ? 1.5 : 1.2) / E[n].l, null, (Z.Fahrt && Z.Fahrt.dpr) || 1, { shadow: dark }); };
+  // a lamp, a man on the deck: a small round body with its shadow, q its width on the screen
+  Z.dot = function (ctx, x, y, q, col, dpr) {
+    const r = q * 0.56; ctx.beginPath(); if (r * dpr > 0.9) { ctx.fillStyle = 'rgba(12,18,30,.38)'; ctx.arc(x + r * 0.7, y + r * 0.8, r, 0, TAU); ctx.fill(); ctx.beginPath(); }
+    ctx.fillStyle = col; ctx.arc(x, y, r, 0, TAU); ctx.fill(); if (r * dpr > 1.5) { ctx.beginPath(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.arc(x - r * 0.28, y - r * 0.3, r * 0.42, 0, TAU); ctx.fill(); }
+  };
+  // a windsock on its mast at (x, y), w where the wind blows to, t seconds
+  Z.sock = function (ctx, x, y, w, t, U) {
+    const at = function (i) { const a = w + Math.sin(t * 5 - i) * 0.07 * i; return [x + Math.cos(a) * (1 + i * 1.75) * U, y + Math.sin(a) * (1 + i * 1.75) * U, a]; };
+    for (const sh of [1, 0]) for (let i = 0; i < 5; i++) {
+      const p = at(i), q = at(i + 1), o = sh ? 2.4 * U : 0, r0 = (1.65 - i * 0.19) * U, r1 = (1.65 - (i + 1) * 0.19) * U, c = -Math.sin(p[2]), s = Math.cos(p[2]), d = -Math.sin(q[2]), e = Math.cos(q[2]);
+      ctx.beginPath(); ctx.moveTo(p[0] + c * r0 + o, p[1] + s * r0 + o); ctx.lineTo(q[0] + d * r1 + o, q[1] + e * r1 + o); ctx.lineTo(q[0] - d * r1 + o, q[1] - e * r1 + o); ctx.lineTo(p[0] - c * r0 + o, p[1] - s * r0 + o); ctx.closePath();
+      if (sh) ctx.fillStyle = 'rgba(12,18,30,.32)'; else { const g = ctx.createLinearGradient(p[0] - r0 * 0.7, p[1] - r0 * 0.7, p[0] + r0 * 0.7, p[1] + r0 * 0.7), k = i % 2; g.addColorStop(0, k ? '#ffffff' : '#ff8a4c'); g.addColorStop(1, k ? '#a9aeb4' : '#a8380f'); ctx.fillStyle = g; } ctx.fill();
+    }
+  };
   // a puff of steam (0), smoke (1, 2) or fire (3), r its radius on the screen: soft, lit from the upper left
   const PUFF = [], TONE = [[[255, 255, 255], [176, 188, 202]], [[206, 206, 208], [118, 118, 126]], [[122, 118, 124], [46, 44, 50]], [[255, 236, 170], [220, 90, 34]]];
   Z.puff = function (ctx, x, y, r, k) {
