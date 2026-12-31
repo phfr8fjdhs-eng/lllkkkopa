@@ -23,6 +23,25 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
     if (mode.angriff) { const q = g.players.find((q) => q && q !== g.human && q.alive); g.human.troops = 9e5; q.troops = 5e5; const W = g.W; for (let i = 0; i < g.owner.length; i++) { const x = i % W; if (x >= 40 && x < 52 && g.map.land[i] && !g.owner[i]) g.conquer(x < 44 ? g.human : q, i); } g.attack(g.human, q.id, 200000); g.attack(q, g.human.id, 120000); }
   }, { ticks: +E.TICKS || 0, graben: what.some((o) => /^graben/.test(o)), angriff: what.includes('angriff') });
   await p.waitForTimeout(what.includes('angriff') ? 2500 : 600); console.log(await p.evaluate(() => { const g = G.debug.game; return 'eco ' + !!g.eco + ' gr ' + (g.human.gr || []).length + ' ticks ' + g.ticks; }));
+  if (what[0] === 'lauf') {   // the real trains, 25 s: how evenly they run, how far apart the cars are, how far beside the line
+    const r = await p.evaluate(async ([sec, z]) => {
+      const g = G.debug.game, v = G.debug.view, S = G.Steam, old = S.train, K = G.PixWorld.K(g), C = G.Schiene.CARS, T = new Map(), out = { bilder: 0, zuege: 0, wagen: 0, sprung: [], luecke: [], neben: [] }; let now = 0;
+      v.fly = null; v.cam.x = 24; v.cam.y = 16; v.cam.z = z * K / v.dpr; v.clampCam();
+      S.train = function (ctx, P) {
+        const id = S.trainId, was = T.get(id) || T.set(id, { t: 0, c: [] }).get(id), same = now - was.t < 200 && was.n !== now, c = [];
+        for (let k = 0; k < C.length; k++) {
+          const q = P[k]; if (!q.on) { c.push(null); continue; } c.push([q.px * K, q.py * K, q.a]); out.wagen++;
+          if (k && P[k - 1].on) { const d = Math.hypot(q.px - P[k - 1].px, q.py - P[k - 1].py) * K, w = (C[k] + C[k - 1]) / 2 + G.Schiene.GAP; if (Math.abs(d - w) > 0.45) out.luecke.push([id, k, +(d - w).toFixed(2)]); }
+          let m = 1e9; for (const e of g.rails) { const o = G.Schiene.geo(e, g, now); for (let i = 1; i < o.xs.length; i++) { const x = o.xs[i - 1], y = o.ys[i - 1], X = o.xs[i] - x, Y = o.ys[i] - y, l = X * X + Y * Y, t = l ? ((q.px - x) * X + (q.py - y) * Y) / l : 0, u = i === 1 ? Math.min(1, t) : i === o.xs.length - 1 ? Math.max(0, t) : Math.max(0, Math.min(1, t)); m = Math.min(m, Math.hypot(q.px - x - X * u, q.py - y - Y * u) * K); } } if (m > 0.35) out.neben.push([id, k, +m.toFixed(2)]);
+          const b = same && was.c[k]; if (b) { const d = Math.hypot(c[k][0] - b[0], c[k][1] - b[1]), t = now - was.t, da = Math.abs(Math.atan2(Math.sin(q.a - b[2]), Math.cos(q.a - b[2]))); if (d / t > 0.06 || da > 0.25) out.sprung.push([id, k, +(d / t * 1000).toFixed(1), +da.toFixed(2), Math.round(t)]); }
+        }
+        if (was.n !== now) { was.t = now; was.n = now; was.c = c; } return old.apply(this, arguments);
+      };
+      const t0 = performance.now(); await new Promise((ok) => { const f = () => { now = performance.now(); v.draw(0, now); out.bilder++; if (now - t0 < sec * 1000) requestAnimationFrame(f); else ok(); }; f(); });
+      out.zuege = T.size; S.train = old; for (const k of ['sprung', 'luecke', 'neben']) { const l = out[k]; out[k + 'N'] = l.length; out[k] = l.slice(0, 12); } return out;
+    }, [+(E.SEK || 25), zooms[0]]);
+    console.log(JSON.stringify(r)); await b.close(); return;
+  }
   await p.evaluate(() => { G.debug.game.tick = function () {}; }); fs.mkdirSync(dir, { recursive: true });
   for (const o of what) for (const z of zooms) {
     const q = await p.evaluate(([o, z]) => {
