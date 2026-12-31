@@ -43,7 +43,7 @@ def modell(e, name):
     return k, me, r, h.hexdigest()
 def rendern(e, name, tmp, fein, spp, richtungen=None, neu=None):
     import bpy; from mathutils import Matrix
-    k, me, r, h = modell(e, name); n = e.get('n', 32); dirs = richtungen or [i / n * math.tau for i in range(n)]; key = f'{h}/{fein}/{spp}/{n}/' + hashlib.md5(json.dumps(e['anker'], sort_keys=True).encode()).hexdigest()[:6]
+    k, me, r, h = modell(e, name); n = e.get('n', 32); dirs = richtungen or [i / n * math.tau for i in range(n)]; key = f's2{h}/{fein}/{spp}/{n}/' + hashlib.md5(json.dumps(e['anker'], sort_keys=True).encode()).hexdigest()[:6]
     if neu and not neu(key): return None, r, key
     cell = math.ceil(2 * r); sp = min(SPALTEN, len(dirs)); zl = math.ceil(len(dirs) / sp); k.w, k.h = cell * sp, cell * zl
     if richtungen and len(dirs) == 1:      # a look at one: only as large as needed
@@ -52,8 +52,8 @@ def rendern(e, name, tmp, fein, spp, richtungen=None, neu=None):
     for i, a in enumerate(dirs):
         o = bpy.data.objects.new('e', me); k.col.objects.link(o); x, y = (i % sp + .5) * cell, (i // sp + .5) * cell; o.matrix_world = Matrix.Translation((x, -y, 0)) @ Matrix.Rotation(-a, 4, 'Z')
     k.bild(tmp, fein, spp, int(os.environ.get('THREADS', 2))); return cell, r, key
-def schatten(A):                       # the shadow on the water or the ground: not black, a deep blue, and softer
-    q = (A[..., 3] < 245) & (A[..., :3].max(-1) < 26); A[q, 3] = (A[q, 3] * .62).astype(np.uint8); A[q, :3] = (10, 18, 30)
+def schatten(A):                       # the shadow on the water or the ground: not black, a deep blue, and softer; its last faint veil goes, else it ends in a straight edge
+    q = (A[..., 3] < 245) & (A[..., :3].max(-1) < 26); A[q, 3] = np.clip((A[q, 3] * .62 - 9) * 1.06, 0, 255).astype(np.uint8); A[q, :3] = (10, 18, 30)
 def packen(name, e, tmp, out, cell, fein):
     from PIL import Image
     A = np.asarray(Image.open(tmp + '.png')).copy(); own = os.path.exists(tmp + '.own.png'); B = np.asarray(Image.open(tmp + '.own.png')).copy() if own else None
