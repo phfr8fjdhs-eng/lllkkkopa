@@ -17,7 +17,7 @@
     mag: [[5, 2, 60], [2, 1, 20], null, [8, 2, 40]],      // by class: rockets at level 0, per level, at most
     fill: [900, 1500, 0, 450],                            // ticks to fill an empty one
     dry: 1 / 3, hurt: 0.4,                                // empty: back at this share; what a hit on it costs of the magazine
-    r: [60, 45, 10], abm: 1.5, wide: 1.3, wideAbm: 1.25,  // the circle: r0 + r1 x L / (L + r2); missile defence x; with research x
+    r: [50, 37, 10], over: [1.3, 0.6], abm: 1.5, wide: 1.3, wideAbm: 1.25,  // the circle: r0 + r1 x L / (L + r2); missile defence x; with research x
     str: [0.35, 0.35, 8],                                 // strength of a level: s0 + s1 x L / (L + s2)
     blind: 7.5,                                           // stealth left from which a plane is not shown on the map
     lit: 0.5,                                             // found by a plane's radar or a satellite: its stealth counts half
@@ -60,13 +60,20 @@
   const share0 = Game.prototype.seenShare;
   Game.prototype.seenShare = function (sr, type, p, by, n, u) { return this.eco ? sr : share0.call(this, sr, type, p, by, n, u); };
   const mkOf = function (g, type, p, n) { return n ? n.mk || 1 : p && G.modelLine(type) ? g.bestMk(p, type) : 1; };
+  // How near the straight way from (sx, sy) to (dx, dy) passes launcher u, as a share of its circle r: 0 right over it, 1 at the edge
+  Game.prototype.nearOf = function (u, r, sx, sy, dx, dy) {
+    const vx = dx - sx, vy = dy - sy, L = vx * vx + vy * vy, q = L > 0 ? within(((u.x - sx) * vx + (u.y - sy) * vy) / L, 0, 1) : 0;
+    return within(Math.hypot(sx + vx * q - u.x, sy + vy * q - u.y) / Math.max(1, r), 0, 1);
+  };
   // The chance of launcher u to bring down what flies (n: the thing itself, or none: the best of p). The die rolled is this one
-  Game.prototype.hitOdds = function (u, type, p, n) {
+  // (1.1.2027) near: how near its way passes (nearOf): right over the launcher it is hit more often, at the edge less
+  Game.prototype.hitOdds = function (u, type, p, n, near) {
     const by = u.owner, gun = u.cls === 3, k = (gun ? L_.gun.kind : L_.kind)[type]; if (!k) return 0;
     const kn = gun ? this.lineLv(by, 'kanone') : 0, mk = mkOf(this, type, p, n), e = G.planeEye(type, mk), hyper = (type === UT.CRUISE || type === UT.SRBM) && p && this.has(p, 'hyper');
     let c = (L_.str[0] + L_.str[1] * u.level / (u.level + L_.str[2]) + (gun ? 0 : L_.know * this.lineLv(by, u.cls === 1 ? 'abm' : 'flak'))) * k * (gun ? L_.gun.k[Math.min(3, Math.max(0, kn - 1))] : 1);
     if (e) c *= (1 - L_.mk * (mk - 1)) * (1 - 0.1 * this.stealthLeft(e[1], by, u, this.located(by, n)));
     if (hyper && kn < 4) c *= L_.hyper;
+    if (near !== undefined) c *= L_.over[0] + (L_.over[1] - L_.over[0]) * near;
     return within(c * (n && n.low && !gun ? L_.low : 1), 0.03, 0.95);
   };
   // Planes over a front: soldiers of q near it fire with what they carry. p flies to tile; 0: no front there
@@ -108,7 +115,7 @@
       if (bxN[i] === n && (x + sr < bx[j] || x - sr > bx[j + 1] || y + sr < bx[j + 2] || y - sr > bx[j + 3])) continue;
       if (!mayHit(this, u, n)) continue;
       if (gun) { if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > sr * sr) continue; } else if (!this.samSolve(u, n, sr)) continue;
-      const hit = this.rng.next() < this.hitOdds(u, n.type, n.owner, n);
+      const hit = this.rng.next() < this.hitOdds(u, n.type, n.owner, n, this.nearOf(u, sr, n.sx, n.sy, n.dx, n.dy));
       (n.tried || (n.tried = [])).push(u.id); this.useAmmo(u, 1);
       if (gun) {
         const beam = this.lineLv(u.owner, 'kanone') > 3; if (!beam) this.shotCost(u.owner, G.WAFFEN.gun.shot);
@@ -146,7 +153,7 @@
       if (G.isPlane(type) ? !this.hostile(p, u.owner) && this.friendly(p, u.owner) : this.friendly(p, u.owner)) continue;
       const r = this.samRange(u); let q = L > 0 ? ((u.x - sx) * vx + (u.y - sy) * vy) / L : 0; q = within(q, 0, 1);
       const ex = sx + vx * q - u.x, ey = sy + vy * q - u.y; if (ex * ex + ey * ey > r * r) continue;
-      const h = this.hitOdds(u, type, p); if (!(h > 0)) continue;
+      const h = this.hitOdds(u, type, p, undefined, Math.sqrt(ex * ex + ey * ey) / r); if (!(h > 0)) continue;
       const dry = this.isDry(u); list.push({ u: u, hit: h, ammo: dry ? 0 : Math.floor(this.ammo(u)), dry: dry });
     }
     const front = this.frontOdds(p, type, Math.round(dy) * this.W + Math.round(dx)); let none = 1;
@@ -159,7 +166,7 @@
     for (const u of this.structAt.values()) {
       if (u.type !== UT.SAM || u.cls === 2 || !u.built || !(u.owner === o || this.friendly(u.owner, o)) || !this.samCan(u, type) || this.isDry(u)) continue;
       const r = this.samRange(u); if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) > r * r) continue;
-      one *= 1 - this.hitOdds(u, type, p, mk ? { mk: mk } : undefined); k++;
+      one *= 1 - this.hitOdds(u, type, p, mk ? { mk: mk } : undefined, Math.hypot(u.x - x, u.y - y) / r); k++;
     }
     return { stop: 1 - one, n: k };
   };
@@ -197,7 +204,6 @@
       if (c.ok && c.by) {
         const g = this; if (c.gift) p.gifts[type]--; else { this.ecoTake(p, type); this.spend(p, 'arms', c.cost); }
         this.bombIn = type; const u = G.withModel(c.byMk, function () { return g.launchPlane(p, c.by, c.silo, tile, 0); }); this.bombIn = 0;
-        if (u && u.tid) { const q = this.players[u.tid]; if (q === this.human && q !== p) this.say('Bomber von ' + p.name + ' mit ' + G.UNAME[type].replace('\u00AD', '') + ' im Anflug!', 'bad'); }
         return u;
       }
     }

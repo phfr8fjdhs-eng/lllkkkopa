@@ -1,7 +1,7 @@
 // «Rework», Paket 6 (31.12.2026): Öl, Weltmarkt, Stellvertreterkriege (src/04q_oel.js), Preise und letzte Stufen
 // (src/04p_wege.js). Aufruf: node test/oel.js
 const path = require('path');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(__dirname, '..', 'src', f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(__dirname, '..', 'src', f));
 const G = globalThis.G, UT = G.UT; let bad = 0; const ok = (c, t) => { console.log((c ? 'ok     ' : 'FEHLER ') + t); if (!c) bad++; }, pct = (v) => Math.round(v * 100) + ' %';
 const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(); } };
 const F = (n, x, y, b) => ({ name: n, x, y, box: b, troops: 200000, gold: 1e9, build: [[UT.CITY, x, y, 6]] });

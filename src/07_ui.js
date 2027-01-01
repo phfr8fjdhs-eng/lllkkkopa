@@ -2654,7 +2654,7 @@
   // the bomber that carries an atom, hydrogen bomb (src/04m_luft.js)
   function planeName(c) { return G.modelName(G.modelLine(c.by), c.byMk || game.fieldMk(c.silo, c.by)); }
   function setGhost(t) {
-    ghost = t === null ? null : { t: t };
+    ghost = t === null ? null : { t: t }; if (goals.length) { goals = []; goalFrom = 0; if (view) view.goals = null; }
     if (fieldPick) { fieldPick = null; view.fieldPick = null; } if (ghostMk) { ghostMk = 0; siloSel = 0; if (view) { view.siloSel = 0; view.siloMk = 0; } }   // (what the hangar chose ends with it)
     if (ghost && pinU) { pinU = null; if ($('hov')) $('hov').hidden = true; }
     ghostKey = '';
@@ -2692,7 +2692,7 @@
         text: top ? 'Höchste Stufe erreicht' : 'Ausbauen auf Stufe ' + (up.level + 1) + ' · ' + G.fmt(cost), earn: top ? '' : earnText(up.type, up.cls || 0, up.tile, up) };   // too little gold: same text, shown in red
       return;
     }
-    const c = withMk(function () { return game.buildCheck(h, real(ghost.t).u, jetTile(ghost.t, tile), real(ghost.t).cls, false, siloSel); });
+    const c = withMk(function () { return game.buildCheck(h, real(ghost.t).u, jetTile(ghost.t, tile), real(ghost.t).cls, false, goalFrom || siloSel); });
     // for a bomb: the silo it would start from (or, while all are reloading, any silo), so the flight path can be shown
     const silo = ghost.t >= UT.ATOM ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
     if (game.eco && ghost.t === UT.FIGHTER) {   // fighters: a target, or a place to circle over (src/04f_waffen.js)
@@ -2729,6 +2729,31 @@
     for (let i = 0; i < salvoList.length; i++) { const l = r.plan ? r.plan[i].late : 0; salvoList[i].late = l; if (l > 0) { n++; most = Math.max(most, l); } }
     return n ? n + ' Ziel' + (n === 1 ? '' : 'e') + ' bis ' + Math.ceil(most / 10) + ' s später (derselbe Abschussort lädt nach)' : '';
   }
+  // «Rework» (1.1.2027, src/04t_bomber.js): a bomber in hand: every click adds a goal, a second click on one of them, «Los» or
+  // Enter sends it over all of them in one flight; the last one it can take sends it as well
+  let goals = [], goalFrom = 0;
+  const manyGoals = function () { return !!ghost && !!game.eco && ghost.t === UT.BOMBER && !(G.Schlag && G.Schlag.on); };
+  const goalMk = function () { const f = game.fieldBy(game.human, goalFrom || siloSel); return ghostMk || (f && game.hangar(f)[UT.BOMBER] > 0 ? game.fieldMk(f, UT.BOMBER) : game.bestMk(game.human, UT.BOMBER)); };
+  function goalsShow() { if (view) view.goals = goals.length ? { from: goalFrom, list: goals } : null; ghostKey = ''; if (G.Schlag) G.Schlag.show(); }
+  function goalInfo() {
+    if (!goals.length) return null; const f = game.fieldBy(game.human, goalFrom), mk = goalMk();
+    return { n: goals.length, max: game.goalMax(UT.BOMBER, mk), through: f ? G.withModel(mk, function () { return game.passWay(game.human, UT.BOMBER, f, game.goalWay(f, goals).list, function (v) { return G.fogHides && G.fogHides(game, v); }); }) : 1, lv: Math.round(game.bombLv(game.human, UT.BOMBER, mk) * G.goalShare(goals.length)) };
+  }
+  function goalClick(tile) {
+    const h = game.human, v = foeAt(tile); if (v) tile = v.tile;
+    const near = Math.max(1.5, 12 / view.cam.z), x = tile % game.W, y = (tile / game.W) | 0;
+    if (goals.some(function (t) { return Math.hypot(t % game.W - x, ((t / game.W) | 0) - y) <= near; })) { goalsGo(); return; }
+    const c = withMk(function () { return game.buildCheck(h, UT.BOMBER, tile, 0, false, goalFrom || siloSel); });
+    let why = c.ok ? '' : c.why || 'Hier nicht möglich'; if (!why && goals.length) why = game.goalsWhy(h, c.silo, goalMk(), goals.concat(tile));
+    if (why) { toast('Bomber: ' + why); snd('deny'); return; }
+    if (!goals.length) goalFrom = c.silo.id; goals.push(tile); snd('tap');
+    if (goals.length >= game.goalMax(UT.BOMBER, goalMk())) goalsGo(); else goalsShow();
+  }
+  function goalsGo() {
+    if (!goals.length) return; const c = withMk(function () { return game.buildCheck(game.human, UT.BOMBER, goals[0], 0, false, goalFrom); });
+    act({ k: 'build', u: UT.BOMBER, t: goals[0], l: goals.length > 1 ? goals.slice(1) : undefined, s: goalFrom, m: ghostMk || undefined, say: (c.silo ? planeSays(c, UT.BOMBER).replace('kaufen und losschicken', 'gekauft und unterwegs') : 'Bomber fliegt los') + (goals.length > 1 ? ': ' + goals.length + ' Ziele' : '') });
+    setGhost(null);
+  }
   let nukeAt = 0;   // when the last nuclear weapon was placed
   function placeGhost(tile) {
     const h = game.human, t = ghost.t, up = ghostUpgrade(tile);
@@ -2757,6 +2782,7 @@
       }
     }
     // «Rework» (31.12.2026, «I can still place only one atom bomb»): it stays in hand while another tube is free, and a double click is one shot
+    if (manyGoals()) { goalClick(tile); return; }
     const nuke = !!game.eco && G.isNuclear(real(t).u); if (nuke && performance.now() - nukeAt < 350) return;
     tile = jetTile(t, tile);
     const c = withMk(function () { return game.buildCheck(h, real(t).u, tile, real(t).cls, false, siloSel); });
@@ -2860,7 +2886,7 @@
     const verdict = est.reach >= 1 && est.left >= troops * 0.25 ? 0 : est.reach >= 0.9 ? 1 : 2;
     const verdictText = ['reicht bis zum Ziel', 'knapp', (est.stalled ? 'Schwung reicht etwa ' : 'reicht etwa ') + Math.max(5, Math.round(est.reach * 20) * 5) + ' % des Wegs'][verdict];
     const more = game.eco ? (est.reach >= 1 ? 'etwa ' + guessTime(est.secs) + ' · Verluste etwa ' + fmtT(Math.max(0, troops - est.left)) + ' · ' : '') : '';
-    view.plan = { path: r.path, width: width, tid: a.tid, troops: troops, col: ['rgb(99,211,145)', 'rgb(244,183,64)', 'rgb(255,107,94)'][verdict], label: THRUST_NAME[mode] + ' · ' + fmtT(troops) + (more ? ' · ' + more.slice(0, -3) : est.mom > 0 && !game.eco ? ' · Schwung ' + Math.round(est.mom * 100) + ' %' : '') + ' · ' + verdictText };
+    view.plan = { path: r.path, width: width, tid: a.tid, troops: troops, col: ['rgb(99,211,145)', 'rgb(244,183,64)', 'rgb(255,107,94)'][verdict], label: THRUST_NAME[mode] + ' · ' + fmtT(troops) + (r.cut ? ' · weiter geht ein Keil nicht' : '') + (more ? ' · ' + more.slice(0, -3) : est.mom > 0 && !game.eco ? ' · Schwung ' + Math.round(est.mom * 100) + ' %' : '') + ' · ' + verdictText };
     planInfo = { mode: mode, verdict: verdict, text: more + verdictText, ci: null, path: r.path, tid: a.tid, width: width };
     showCommit();
   }
@@ -4078,6 +4104,8 @@
       if (e.repeat || game.phase !== 'play' || !game.human.alive) return;
       if (aim) { if (k === 'enter' && !$('aimGo').disabled) fireAim(); return; }
       if (game.lang && k === 'r') { setGroup(barGroup + (e.shiftKey ? -1 : 1), true); return; }
+      if (goals.length && k === 'enter') { goalsGo(); return; }
+      if (goals.length && k === 'backspace') { goals.pop(); if (!goals.length) goalFrom = 0; goalsShow(); return; }
       if (game.lang && k === 'enter' && (salvoList.length || plans.length)) { launchPlans(); return; }
       if (game.lang && k === 'backspace' && salvoList.length) { salvoList.pop(); view.salvo = salvoList; syncPlans(); if (salvoList.length) salvoLate(); toast('Letztes Ziel entfernt'); return; }
       if (k === 'enter' && game.pfeile) { launchPlans(); return; }
@@ -4620,6 +4648,7 @@
       nameShip: nameShip, groundName: groundName, clock: clock, plain: plain, fmtT: fmtT, openInfo: openInfo, strikeAt: strikeAt, passOf: passOf, goalName: goalName, get ratio() { return ratio; },
       infoAct: function (id, what) { infoId = id; onModalAct(what); },
       shipTools: function () { return BUILD.filter(function (b) { return real(b.t).u === UT.WARSHIP && offered(b.t); }).map(function (b) { const r = real(b.t), h = game.human; return { t: b.t, icon: b.icon, name: plain(b.t), note: b.note, cost: costOf(h, b.t), why: (function (w) { return /Forschung/.test(w || '') ? w : ''; })(game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why) }; }); },
+      get goals() { return game && game.eco && view ? goalInfo() : null; }, get manyGoals() { return game && manyGoals() ? game.goalMax(UT.BOMBER, goalMk()) : 0; }, goalsGo: goalsGo, goalDrop: function (i) { goals.splice(i, 1); if (!goals.length) goalFrom = 0; goalsShow(); },
       passText: passText, get strikes() { return salvoList; }, strikesNew: function () { view.salvo = salvoList; syncPlans(); if (salvoList.length) salvoLate(); }, strikesGo: launchPlans,
       pickField: pickField, spur: spurToggle, closeSheet: closeBuild, fleetDoing: fleetDoing,
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,

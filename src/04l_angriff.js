@@ -13,6 +13,7 @@
   G.ANGRIFF = {
     pace: [4.2, 3, 1.1],               // time per tile at 1:1, 2:1 and from 4:1 on (troops in the attack against his whole army)
     head: [0.75, 1.15, 1.7], few: 0.05,    // pace of a wedge's head at so many of his troops (few), a fifth, all
+    far: 60,                           // a wedge goes at most so deep (tiles x S), a goal farther off is cut short
     hold: 0.85,                        // how much of a trench's, post's or town's brake the head feels (power)
     deep: 0.8, least: 14, most: 110, all: 60000,   // a piece: depth by its length, at least, at most (tiles x S); tiles at most
     wait: 80,                          // «Stücke 4×4»: a taken cell is paid off over at most so many ticks (a wedge: G.LANG.cellWait)
@@ -24,6 +25,14 @@
     small: 0.35                        // an exclave: land that hangs together and is less than that share of the realm
   };
   const A_ = G.ANGRIFF;
+  // (1.1.2027, Lenno: «Keile nur für kurze Ziele») the way ends where the wedge has gone as far as it may
+  const route0 = Game.prototype.thrustRoute;
+  Game.prototype.thrustRoute = function (p, tid, goal, width, start) {
+    const r = route0.call(this, p, tid, goal, width, start); if (!r || !this.eco) return r;
+    const W = this.W, most = A_.far * this.S * this.reach; let d = 0;
+    for (let i = 1; i < r.path.length; i++) { const a = r.path[i - 1], b = r.path[i], x = a % W, y = b % W; d += Math.hypot(y - x, (b - y - a + x) / W); if (d > most) { const c = route0.call(this, p, tid, r.path[i], width, start); if (c) { c.cut = 1; return c; } break; } }
+    return r;
+  };
   // the brake on every tile at q times his army
   G.paceAt = function (q) { const p = A_.pace; return q >= 4 ? p[2] : q >= 2 ? p[1] + (p[2] - p[1]) * (q - 2) / 2 : q > 1 ? p[0] + (p[1] - p[0]) * (q - 1) : p[0]; };
   // the pace of a wedge's head, over open land

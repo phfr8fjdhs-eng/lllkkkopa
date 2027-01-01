@@ -2455,6 +2455,7 @@
           if (!chk.ok) return chk.why || 'Nicht möglich';
           return g.build(p, c.u, c.t, cls, !!c.fresh, pick) ? '' : 'Nicht möglich';
         };
+        if (this.eco && c.l) { this.goalAsk = this.goalList(c.t, c.l); const r1 = c.m > 0 && G.isPlane(c.u) ? G.withModel(c.m, go) : go(); this.goalAsk = null; return r1; }   // a bomber over several goals (src/04t_bomber.js)
         return this.eco && c.m > 0 && G.isPlane(c.u) ? G.withModel(c.m, go) : go();   // «Rework»: the model chosen in the hangar
       }
       case 'prep': return this.lang ? this.setPrep(p, c.t) : 'Nicht möglich';

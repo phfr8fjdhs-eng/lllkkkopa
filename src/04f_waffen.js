@@ -22,7 +22,7 @@
     // ships: the air defence destroyer costs so much of a normal one; what cruise and atomic missiles add to the price of a submarine
     aaShip: 1.3, subCru: 0.25, subAtom: 0.75,
     // on-board flak: every n ticks one shot, chance to hit, reach (tiles x S)
-    flak: { luft: [12, 0.6, 75], aegis: [8, 0.65, 105], cv: [14, 0.55, 60] }, self: 0.2, verbR: 40, verb: 1.25,
+    flak: { luft: [12, 0.6, 62], aegis: [8, 0.65, 86], cv: [14, 0.55, 50] }, self: 0.2, verbR: 40, verb: 1.25,
     // fighters' missiles: reach by level of «Fernangriff» (tiles x S), share of the levels of a building, damage to a ship
     agmR: [40, 70, 100, 135], asmR: [90, 110, 140, 180], asm: 380, asmK: [1, 1.4, 1.9, 2.5], shot: 1e6, pair: 2,   // shot: a fighter's missiles a sortie (29.12.2026, Lenno: «gekauft, dann viel billiger im Einsatz»: 1 instead of 3 Mio)
     // Every plane has a value for its radar and one for its stealth, 0 to 10, by model (28.12.2026, Lenno: «gib jedem einen
@@ -36,11 +36,11 @@
     land: { r: 180, t: 260, aimT: 150, cost: 4e6 },     // ships against the coast: destroyer, battleship
     // the gun: price, reach, ticks between bursts, chance to hit
     radar: { ship: 150, lead: 1.15, sea: 1.8 },                     // radar ship: how far it sees (tiles x S); air defence in a radar's circle reaches so much farther; stations see so much farther over water
-    gun: { price: [25e6, 5e6], r: 30, lv: 2, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 150000, back: 0.8, best: 0.5 },   // (best: against the newest cruise missiles)
+    gun: { price: [25e6, 5e6], r: 26, lv: 1.6, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 150000, back: 0.8, best: 0.5 },   // (best: against the newest cruise missiles)
     // 27.12.2026 (Lenno: «everything that is shot down costs, always»): what a ship's shot costs, by what it fires
     seaShot: { sm: 2.5e6, ram: 1e6, gun: 150000 },
     high: [0.12, 0.25],                                            // air defence and radar on hills, on mountains: so much farther than in the plain
-    cas: { stay: 450, every: 40, load: 0.12, tank: 0.2, dig: 0.04, tough: 0.55 },   // A-10: ticks over the place and between two runs; what a run takes: troops (x a cluster bomb), tanks, trench; how well a hit brings it down
+    cas: { wide: 1.4, more: 1.15, stay: 450, every: 40, load: 0.12, tank: 0.2, dig: 0.04, tough: 0.55 },   // A-10: ticks over the place and between two runs; what a run takes: troops (x a cluster bomb), tanks, trench; how well a hit brings it down
     // the fighters as they are in reality (26.12.2026, Lenno: «different ranges, look what there is»): how far they fly from
     // their field: G.WEITE in src/04s_weite.js) and how well they turn in a dogfight, by model: F-4, F-16, F-15E, F-22, F-47
     jet: { turn: [0.9, 1.15, 0.95, 1.1, 1] },
@@ -366,7 +366,6 @@
     u.job = ship ? 'sea' : 'land'; u.tgt = tg; u.tid = tg.owner.id; u.delay = i * 6; u.mk = mk;
     this.takePlane(field, UT.FIGHTER, mk); field.airOut = (field.airOut | 0) + 1; this.burnOil(p, this.oilFlight(UT.FIGHTER, d));
     this.addUnit(u); this.declareWar(p, tg.owner);
-    if (tg.owner === this.human && !i) this.say('Jäger von ' + p.name + ' im Anflug auf ' + (ship ? tg.type === UT.TRANSPORT ? 'dein Truppenboot' : tg.type === UT.TRADE ? 'dein Handelsschiff' : 'dein Schiff' : 'deine Gebäude'), 'bad');
     return u;
   };
   const strength = function (g, u, q) { return Math.pow(A_.duel, (u.mk || 1) - 1) * (1 + 0.25 * g.lineLv(u.owner, 'aam')) * jet(u, 'turn') * (g.isStealth(u) && !g.located(q, u) ? 1.5 : 1); };
@@ -506,7 +505,8 @@
   // An order sends a pair to a place at the front. They circle there, and every few seconds one flies at the troops below:
   // enemy attacks whose front runs there and troops at home lose men (clusterFall), realms with tanks lose tanks, trenches
   // crumble, the own attack breaks through better (casOver). Slow and low: the gun brings them down first of all
-  Game.prototype.casR = function () { return this.cluR(); };
+  // (1.1.2027: the A-10C works a wider circle)
+  Game.prototype.casR = function (p) { return this.cluR() * (p && this.lineLv(p, 'erdk') > 1 ? A_.cas.wide : 1); };
   const check1 = Game.prototype.ecoPlaneCheck, launch1 = Game.prototype.launchPlane, plane1 = Game.prototype.tickPlane;
   Game.prototype.ecoPlaneCheck = function (p, type, tile, pick, res) {
     check1.call(this, p, type, tile, pick, res);
@@ -522,7 +522,6 @@
       u = this.newPlane(p, type, field, x, y);   // both to the same place, one behind the other
       u.job = 'cas'; u.delay = i * 14; u.loit = 0; u.tid = o && o !== p ? o.id : 0; this.ecoStart(p, type, field, u); this.addUnit(u);
     }
-    if (o && o === this.human && o !== p) this.say('A-10 von ' + p.name + ' im Anflug auf deine Front', 'bad');
     return u;
   };
   Game.prototype.tickPlane = function (u) {
@@ -536,8 +535,8 @@
   };
   // one run of the gun of u at what is below
   Game.prototype.casFire = function (u) {
-    const p = u.owner, x = u.dx, y = u.dy, r = this.casR(), K = A_.cas; let tanks = 0;
-    const n = this.clusterFall(p, x, y, K.load, true, K.dig);
+    const p = u.owner, x = u.dx, y = u.dy, two = this.lineLv(p, 'erdk') > 1, r = this.casR(p), K = A_.cas; let tanks = 0;
+    const n = this.clusterFall(p, x, y, K.load * (two ? K.more : 1), true, K.dig, two ? K.wide : 1);
     for (const q of this.players) {   // tanks: those that go along with an attack here, or stand behind the front
       if (!q || !q.alive || q === p || !(q.tank > 0) || !this.atWar(p, q)) continue;
       let here = this.owner[Math.round(y) * this.W + Math.round(x)] === q.id;
@@ -555,7 +554,7 @@
   // how much A-10s of p help an attack of his at (x, y), 0 to 1 (a pair is all that helps)
   Game.prototype.casOver = function (p, x, y) {
     if (!p.cnt[UT.CAS]) return 0;
-    const r = this.casR() * 1.6; let n = 0;
+    const r = this.casR(p) * 1.6; let n = 0;
     for (const u of this.nukes) if (u.type === UT.CAS && u.owner === p && u.loit > 0 && !u.leg && (u.dx - x) * (u.dx - x) + (u.dy - y) * (u.dy - y) <= r * r) n++;
     return Math.min(1, n / 2);
   };

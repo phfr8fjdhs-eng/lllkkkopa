@@ -238,6 +238,24 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 376, date: '1.1.2027', title: 'Rework: Bomber mit mehreren Zielen, Radar zeigt Flugzeuge', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Ein Bomber fliegt über mehrere Ziele und wirft an jedem ab, ohne anzuhalten: Ziele anklicken, dann «Los». Der B-21 hat ein Ziel, zwei schwere Bomben, und es ist weg. Fremde Flugzeuge siehst du erst, wenn Radar, Flugabwehr, Schiff oder Jet sie findet. Flugabwehr deckt weniger ab und trifft am besten, was genau darüber fliegt. Statt Kratern bleibt ein flacher Fleck, der nach 20 Sekunden weg ist.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 150, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 50, 60, 14], [3.5, 96, 84, 10], [4.7, 120, 60, 5]] },
+      foes: [{ name: 'Varnholm', x: 250, y: 80, box: [150, 0, 300, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 270, 60, 20], [UT.FACTORY, 196, 70, 30], [UT.PORT, 292, 110, 8], [UT.FACTORY, 212, 96, 30], [UT.FACTORY, 190, 116, 30], [UT.SAM, 260, 40, 4], [3.5, 264, 130, 10]] }],
+      allow: ALL, quest: none, cam: [190, 90, 5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const k of ['Lbomber1', 'Lbomber2', 'Ltarnb1', 'Ltarnb2', 'Ltarnb3']) { g.techDone(p, k); g.techDone(f, k); } g.declareWar(p, f);
+      }]],
+      loop: [3, 22, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], fp = p.units.find(function (u) { return G.isField(u); }), ff = f.units.find(function (u) { return G.isField(u); }), at = [[196, 70], [212, 96], [190, 116]];
+        for (const q of [p, f]) { q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; q.gold = 9e9; }
+        for (const a of at) { const u = g.structAt.get(a[1] * g.W + a[0]); if (!u) g.levelPlace(f, UT.FACTORY, a[0], a[1], 30); else u.level = 30; }
+        if (fp) { g.hangar(fp)[UT.BOMBER] = 2; g.hangar(fp)[UT.STEALTH] = 1; g.exec(p.id, k % 3 === 2 ? { k: 'build', u: UT.STEALTH, t: at[1][1] * g.W + at[1][0], s: fp.id } : { k: 'build', u: UT.BOMBER, t: at[0][1] * g.W + at[0][0], l: [at[1][1] * g.W + at[1][0], at[2][1] * g.W + at[2][0]], s: fp.id }); }
+        if (ff && k % 2) { g.hangar(ff)[UT.BOMBER] = 1; g.exec(f.id, { k: 'build', u: UT.BOMBER, t: 60 * g.W + 50, s: ff.id }); }
+      }]
+    },
+    {
       n: 375, date: '1.1.2027', title: 'Rework: Starts, Landungen und Treffer neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Zoom nah heran. Raketen steigen sauber aus Silo, U-Boot und Flugabwehr und treffen genau dort, wo du das Ziel siehst. Der Laser brennt kurz auf dem Ziel, dann erst stürzt es ab. Jets kehren auf den fahrenden Träger zurück, ohne zu springen. Kleine Bomben hinterlassen keinen Krater mehr, nur einen Russfleck. Ein Gebäude, das alle Stufen verliert, ist weg.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(200, 8, 292, 172)] },

@@ -52,10 +52,10 @@
   function make() {
     const st = document.createElement('style');
     st.textContent = '#schlag{position:absolute;left:448px;bottom:122px;z-index:29;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px;max-width:min(620px,calc(100% - 460px));font:600 14px var(--body);--display:"Barlow Condensed","Arial Narrow",sans-serif}#schlag[hidden]{display:none}#schlag button{border:0;background:rgba(255,255,255,.07);color:var(--ink);font:600 14.5px var(--display);padding:8px 11px;cursor:pointer}#schlag button:hover{background:rgba(255,255,255,.14)}' +
-      '#schlag .slSw{display:flex;background:rgba(0,0,0,.28)}#schlag .slSw button{background:none;color:var(--muted)}#schlag .slSw button.on{background:var(--accent)!important;color:#1b1405!important}#schlag small{color:var(--muted);font:500 13px var(--body)}#schlag .slHit{padding:8px 8px}#schlag .slHit::after{content:" ×";color:var(--muted)}@media (max-width:1000px){#schlag{left:8px;right:8px;bottom:auto;top:104px;max-width:none}}';
+      '#schlag .plGo{background:var(--accent)!important;color:#1b1405!important}#schlag .slSw{display:flex;background:rgba(0,0,0,.28)}#schlag .slSw button{background:none;color:var(--muted)}#schlag .slSw button.on{background:var(--accent)!important;color:#1b1405!important}#schlag small{color:var(--muted);font:500 13px var(--body)}#schlag .slHit{padding:8px 8px}#schlag .slHit::after{content:" ×";color:var(--muted)}@media (max-width:1000px){#schlag{left:8px;right:8px;bottom:auto;top:104px;max-width:none}}';
     document.head.appendChild(st);
     bar = document.createElement('div'); bar.id = 'schlag'; bar.className = 'panel'; bar.hidden = true; $('radial').parentNode.appendChild(bar);
-    bar.addEventListener('click', function (e) { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s.split(':'); if (a[0] === 'mode') S.set(a[1] === '1'); else S.act(a, -1); });
+    bar.addEventListener('click', function (e) { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s.split(':'); if (a[0] === 'mode') S.set(a[1] === '1'); else if (a[0] === 'goals') G.ui.goalsGo(); else S.act(a, -1); });
   }
   // u: the weapon in hand (0: none); without it only what is planned has changed
   S.show = function (u) {
@@ -66,7 +66,9 @@
     if (!bar) make();
     const name = function (e) { const t = g.structNear(e.t, 4), s = g.human.units.find(function (v) { return v.id === e.s; }); return (s ? s.type === UT.WARSHIP ? 'Schiff' : s.cls ? 'Flugplatz' : 'Silo' : '?') + ' → ' + (t ? t.type === UT.SILO && t.cls ? 'Flugplatz' : G.ui.plain(t.type) : 'Ziel'); };
     let s = '<span class="slSw"><button type="button" data-s="mode:0" class="' + (S.on ? '' : 'on') + '">Normal</button><button type="button" data-s="mode:1" class="' + (S.on ? 'on' : '') + '">Planen</button></span>';
-    if (!l.length) s += '<small>' + (S.on ? 'Ziel anklicken, dann wählst du, was schiesst' : 'Klick feuert, das nächste schiesst') + '</small>';
+    const many = S.on ? 0 : G.ui.manyGoals, go = many ? G.ui.goals : null;   // a bomber over several goals (src/04t_bomber.js)
+    if (many) s += '<small>' + (go ? '<b>' + go.n + '/' + go.max + '</b> Ziele · je −' + go.lv + ' Stufen · ' + Math.round(100 * go.through) + ' % kommt durch' : 'Bis ' + many + ' Ziele anklicken') + '</small>' + (go ? '<button type="button" class="plGo" data-s="goals:go">Los</button>' : '');
+    else if (!l.length) s += '<small>' + (S.on ? 'Ziel anklicken, dann wählst du, was schiesst' : 'Klick feuert, das nächste schiesst') + '</small>';
     else s += l.map(function (e, i) { return '<button type="button" class="slHit" title="Entfernen" data-s="pl:drop:' + i + '">' + (i + 1) + ' ' + name(e) + '</button>'; }).join('') ;
     if (s !== drawn) { drawn = s; bar.innerHTML = s; } bar.hidden = false;
   };

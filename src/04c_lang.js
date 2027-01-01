@@ -1318,7 +1318,7 @@
     this.langLaunch(p, u);
     const q = this.players[u.tid];
     if (type !== UT.RECON) this.declareWar(p, q);   // a recon flight is no attack, like a spy
-    if (q && q !== p && type === UT.BOMBER && q === this.human) this.say('Bomber von ' + p.name + ' im Anflug', 'bad');
+    if (!this.eco && q && q !== p && type === UT.BOMBER && q === this.human) this.say('Bomber von ' + p.name + ' im Anflug', 'bad');
     return u;
   };
   // A plane: out to the target, do its job there, back home; it lands and is gone.
@@ -1346,12 +1346,12 @@
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
     if (this.eco) {   // «Rework»: a fixed number of levels, in full for the building aimed at (src/04n_bomben.js)
-      const n = this.bombLv(u.owner, u.type, u.mk); this.heavyHit = true; const d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
-      for (const v of hit) this.structHitBy(v, u.owner, n * (v === main ? 1 : G.BOMBEN.side) / Math.max(1, v.level));
+      const n = this.bombLv(u.owner, u.type, u.mk) * (u.split || 1); this.heavyHit = true; const d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
+      for (const v of hit) this.structHitBy(v, u.owner, (v === main ? this.bombOn(v, n, u.type, u.mk) : n * G.BOMBEN.side) / Math.max(1, v.level));
       this.heavyHit = false;
     } else for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     if (this.eco) this.cutRails(cx, cy, r * 0.7);
-    this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
+    this.fx.push(this.eco && u.type === UT.STEALTH ? { k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true, fat: u.mk < 2 ? 1 : 2 } : { k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
     if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');
   };
   Game.prototype.planeHome = function (u) {

@@ -27,9 +27,11 @@
     if (type === UT.BOMBER || type === UT.STEALTH) return at(N_.lv[type], (mk || 1) - 1);
     return G.isNuclear(type) || type === UT.WARHEAD ? 1e6 : 0;
   };
+  // (1.1.2027) the B-21 destroys the building it aims at, whatever its level; a city is too large for that
+  Game.prototype.bombOn = function (v, n, type, mk) { return type === UT.STEALTH && mk > 2 && v.type !== UT.CITY ? 1000 : n; };
   // What is left of building v after one hit: its level then, 0: gone (a level 1 building is out of use for a while)
   Game.prototype.levelAfter = function (p, type, mk, v, ship) {
-    const n = this.bombLv(p, type, mk, ship); if (n >= 1e6) return 0; if (!n) return v.level;
+    const n = this.bombOn(v, this.bombLv(p, type, mk, ship), type, mk); if (n >= 1e6) return 0; if (!n) return v.level;
     const lost = v.level <= 1 ? 1 : Math.max(1, Math.round(n * (v.shelter ? this.shelterF(v.owner) : 1)));
     return v.type === UT.CITY && v.level > 1 ? Math.max(1, v.level - lost) : Math.max(0, v.level - lost);
   };

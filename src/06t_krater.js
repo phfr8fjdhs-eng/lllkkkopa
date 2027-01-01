@@ -1,16 +1,15 @@
 // Pixel version, «Rework»: craters and poisoned land (31.12.2026, Lenno: «where an atom bomb lands the area should be
 // poisoned and there should be a crater; the other rockets a small crater that goes away again»).
-//   crater     that of a nuclear weapon stays for a quarter of an hour. Bombs, cruise and front missiles leave no pit but a flat
-//              mark of soot where they went off in the open, which fades (1.1.2027, Lenno: their craters «looked odd»); on a
-//              building nothing but its ruin. Under the buildings, so a new town simply stands on it.
+//   mark       a flat dark stain where something went off in the open, for twenty seconds (a nuclear weapon five minutes). No
+//              pits (1.1.2027, Lenno: craters «do not fit in»); on a building nothing but its ruin. One picture for all.
 //   poison     the fallout of the game (game.fallout) in the circle of a nuclear weapon: ash and yellow-green ground, field
-//              by field, until somebody takes the land. Fumes drift over it when near, a sign marks it from afar.
+//              by field, until somebody takes the land. A sign marks it from afar.
 // Only looks: remembered on the page from the effect `boom`, nothing here changes the game. Times in ticks: a pause holds.
 (function (G) {
   'use strict';
-  const H = G.Krater = {}, UT = G.UT, TAU = Math.PI * 2, LIST = [], MAX = 70, within = G.within;
-  const SMALL = [450, 150], BIG = [9000, 600];   // ticks: how long, and how long it fades at the end
-  let of = null, FUME = null;
+  const H = G.Krater = {}, UT = G.UT, TAU = Math.PI * 2, LIST = [], MAX = 30, within = G.within;
+  const SMALL = [200, 100], BIG = [3000, 600];   // ticks: how long, and how long it fades at the end
+  let of = null;
   H.list = LIST;
   const hash = function (x, y, s) { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
   const noise = function (x, y, s) {
@@ -28,51 +27,26 @@
     // (a hit on a building: that lies in ruins)
     if (!nu) for (const u of g.structAt.values()) if (Math.abs(u.x - f.x) < 1.5 * S && Math.abs(u.y - f.y) < 1.5 * S) { on = true; break; }
     if (on) return;
-    const many = nu ? 1 : f.streu ? 6 : f.bombs && f.t === undefined ? 5 : 1, r0 = nu ? G.blastR(g.R, f.t)[0] * 0.85 : within(f.r * 0.35, 0.8 * S, 1.3 * S);
-    for (let i = 0; i < many; i++) {
-      const r = many > 1 ? S * (0.45 + 0.35 * hash(i, 4, seed)) : r0, w = (i + 0.7 * hash(i, 1, seed)) / many * TAU, d = many === 1 ? 0 : Math.max(S, f.r * 0.75) * Math.sqrt(hash(i, 2, seed)), x = f.x + Math.cos(w) * d, y = f.y + Math.sin(w) * d, tx = Math.round(x), ty = Math.round(y);
-      if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H || !g.map.land[ty * g.W + tx]) { if (!nu) continue; }
-      for (let j = LIST.length - 1; j >= 0; j--) { const o = LIST[j]; if (!o.nu && (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < r * r * (nu ? 1 : 0.4)) LIST.splice(j, 1); }   // the new one lies over it
-      LIST.push({ x: x, y: y, r: r, R: nu ? f.r : 0, nu: nu, t: g.ticks + (nu ? 8 : 1), seed: seed + i, cv: null, fo: null, foN: -1, foT: 0, any: true });
-    }
+    const r = nu ? G.blastR(g.R, f.t)[0] * 0.85 : within(f.r * 0.35, 0.8 * S, 1.3 * S), t = Math.round(f.y) * g.W + Math.round(f.x); if (!nu && !g.map.land[t]) return;
+    for (let j = LIST.length - 1; j >= 0; j--) { const o = LIST[j]; if (!o.nu && (o.x - f.x) * (o.x - f.x) + (o.y - f.y) * (o.y - f.y) < r * r) LIST.splice(j, 1); }   // the new one lies over it
+    LIST.push({ x: f.x, y: f.y, r: r, R: nu ? f.r : 0, nu: nu, t: g.ticks + (nu ? 8 : 1), seed: seed, fo: null, foN: -1, foT: 0, any: true });
     while (LIST.length > MAX) { let j = LIST.findIndex(function (o) { return !o.nu; }); LIST.splice(Math.max(0, j), 1); }
   };
 
-  // the crater itself: a bowl with a thrown-up rim, lit from the upper left, rays of earth around it; k art pixels per field
-  function paint(g, o, k) {
-    const n = Math.max(4, Math.round(o.r * k)), m = Math.ceil(n * 1.5), w = 2 * m + 1, h = new Float32Array(w * w), cv = document.createElement('canvas'); cv.width = cv.height = w;
-    const c = cv.getContext('2d'), img = c.createImageData(w, w), D = img.data, s = o.seed, q = new Float32Array(w * w);
+  // The mark of every blast: one of three flat dark stains, painted once for the whole game and only drawn larger or smaller
+  // (1.1.2027, Lenno: «these craters do not fit in, it need not be much, and it must not lag»): no pit, no rim, no picture of its own
+  const MARK = [];
+  const mark = function (i) {
+    if (MARK[i]) return MARK[i]; const w = 48, m = w / 2, cv = MARK[i] = document.createElement('canvas'), c = (cv.width = cv.height = w, cv.getContext('2d')), img = c.createImageData(w, w), D = img.data;
     for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
-      const dx = x - m, dy = y - m, a = Math.atan2(dy, dx), e = 1 + 0.26 * (noise(Math.cos(a) * 1.7 + 9, Math.sin(a) * 1.7 + 9, s) - 0.5) + 0.12 * (noise(Math.cos(a) * 5 + 9, Math.sin(a) * 5 + 9, s + 1) - 0.5), d = Math.sqrt(dx * dx + dy * dy) / n / e;
-      q[y * w + x] = d; const b = d / 0.72;
-      h[y * w + x] = (b < 1 ? -(1 - b * b) * (o.nu ? 0.5 + 0.5 * Math.min(1, b * 1.6) : 1) * 0.55 : 0) + 0.34 * Math.exp(-Math.pow((d - 0.8) / 0.13, 2)) + 0.07 * noise(x * 0.35, y * 0.35, s + 2);
+      const dx = (x + 0.5 - m) / m, dy = (y + 0.5 - m) / m, a = Math.atan2(dy, dx), d = Math.sqrt(dx * dx + dy * dy) * (1.3 - 0.5 * noise(Math.cos(a) * 1.6 + 9, Math.sin(a) * 1.6 + 9, i * 13 + 2));
+      if (d >= 1) continue; const q = 1 - d, j = 4 * (y * w + x); D[j] = 46; D[j + 1] = 40; D[j + 2] = 34; D[j + 3] = 255 * 0.42 * q * q * (3 - 2 * q);
     }
-    const FLOOR = o.nu ? [44, 40, 38] : [66, 50, 38], WALL = o.nu ? [88, 76, 62] : [104, 80, 58], EARTH = o.nu ? [112, 98, 78] : [132, 106, 78], up = n * 0.55;
-    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x, d = q[i]; if (d > 1.48) continue;
-      const tx = Math.round(o.x + (x - m) / k), ty = Math.round(o.y + (y - m) / k); if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H || !g.map.land[ty * g.W + tx]) continue;
-      const gx = h[y * w + Math.min(w - 1, x + 1)] - h[y * w + Math.max(0, x - 1)], gy = h[Math.min(w - 1, y + 1) * w + x] - h[Math.max(0, y - 1) * w + x];
-      const lit = Math.round(within((gx + gy) * up * 0.55, -1, 1) * 3) / 3;   // (three steps to each side, as the land)
-      const A = d < 0.4 ? FLOOR : d < 0.72 ? WALL : EARTH, f = lit > 0 ? 1 + 0.32 * lit : 1 + 0.42 * lit, a = Math.atan2(y - m, x - m);
-      const ray = noise(Math.cos(a) * 6 + 20, Math.sin(a) * 6 + 20, s + 3), out = within((1.48 - d) / 0.55, 0, 1), al = d < 0.93 ? 1 : out * (0.25 + 0.75 * ray) > 0.34 + 0.3 * hash(x, y, s) ? 0.75 * out + 0.1 : 0;
-      if (!al) continue;
-      const g0 = 0.94 + 0.12 * hash(x, y, s + 4); for (let j = 0; j < 3; j++) D[i * 4 + j] = within(A[j] * f * g0, 0, 255); D[i * 4 + 3] = 255 * al;
-    }
-    c.putImageData(img, 0, 0); o.m = m; o.k = k; return cv;
-  }
-  // soot of a small blast: dark in the middle, torn at its edge, flat; the ground shows through
-  function soot(g, o, k) {
-    const m = Math.max(4, Math.ceil(o.r * k * 1.5)), w = 2 * m + 1, cv = document.createElement('canvas'), c = (cv.width = cv.height = w, cv.getContext('2d')), img = c.createImageData(w, w), D = img.data, s = o.seed;
-    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
-      const dx = x - m, dy = y - m, a = Math.atan2(dy, dx), d = Math.sqrt(dx * dx + dy * dy) / m, e = d * (1.35 - 0.7 * noise(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, s)) + 0.25 * (noise(x * 0.22, y * 0.22, s + 1) - 0.5); if (e >= 0.95) continue;
-      const tx = Math.round(o.x + dx / k), ty = Math.round(o.y + dy / k); if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H || !g.map.land[ty * g.W + tx]) continue;
-      const q = Math.ceil((1 - Math.max(0, e) / 0.95) * 4) / 4, i = 4 * (y * w + x); D[i] = 40; D[i + 1] = 33; D[i + 2] = 28; D[i + 3] = 255 * 0.5 * q;
-    }
-    c.putImageData(img, 0, 0); o.m = m; o.k = k; return cv;
-  }
+    c.putImageData(img, 0, 0); return cv;
+  };
   // the poisoned fields in its circle; o.any: is there still one
   function poison(g, o, k0) {
-    const k = Math.max(0.5, Math.min(k0, 150 / o.R)), R = o.R + 1, w = Math.ceil(2 * R * k), cv = o.fo || document.createElement('canvas'); cv.width = cv.height = w;
+    const k = Math.max(0.5, Math.min(k0, 48 / o.R)), R = o.R + 1, w = Math.ceil(2 * R * k), cv = o.fo || document.createElement('canvas'); cv.width = cv.height = w;
     const c = cv.getContext('2d'), img = c.createImageData(w, w), D = img.data, W = g.W, fo = g.fallout, s = o.seed; let any = 0;
     // (the outer ring is hit field by field at random: the share of poisoned fields around each one gives one closed area)
     const bx = Math.floor(o.x - R) - 1, by = Math.floor(o.y - R) - 1, bn = Math.ceil(2 * R) + 4, B = new Float32Array(bn * bn);
@@ -88,10 +62,6 @@
     }
     c.putImageData(img, 0, 0); o.any = any > 0; o.fk = k; o.fr = R; return cv;
   }
-  const fume = function () {
-    if (FUME) return FUME; const c = (FUME = document.createElement('canvas')).getContext('2d'); FUME.width = FUME.height = 64;
-    const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(190,214,70,.8)'); q.addColorStop(0.5, 'rgba(160,190,60,.32)'); q.addColorStop(1, 'rgba(140,170,50,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); return FUME;
-  };
   // the sign for radiation, r its radius
   H.sign = function (ctx, x, y, r) {
     ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = '#f2c51d'; ctx.fill(); ctx.lineWidth = Math.max(1, r * 0.16); ctx.strokeStyle = '#1b1a17'; ctx.stroke(); ctx.fillStyle = '#1b1a17';
@@ -107,21 +77,15 @@
       const x = (o.x + 0.5) * z + ox, y = (o.y + 0.5) * z + oy, rr = Math.max(o.R, o.r * 1.5) * z; if (x < -rr || y < -rr || x > cw + rr || y > ch + rr || rr < 1.5) continue;
       const al = within(t / 6, 0, 1) * within((L[0] - t) / L[1], 0, 1); ctx.imageSmoothingEnabled = false;
       if (o.nu && o.any) {
-        if (!o.fo || (made < 1 && o.foN !== g.falloutCount && now - o.foT > 1500)) { o.fo = poison(g, o, k0); o.foN = g.falloutCount; o.foT = now; made++; }
+        if (!o.fo || (made < 1 && o.foN !== g.falloutCount && now - o.foT > 5000)) { o.fo = poison(g, o, k0); o.foN = g.falloutCount; o.foT = now; made++; }
         if (o.any) { ctx.globalAlpha = within(t / 10, 0, 1); ctx.drawImage(o.fo, x - (o.fr + 0.5) * z, y - (o.fr + 0.5) * z, o.fo.width / o.fk * z, o.fo.height / o.fk * z); }
       }
       if (al > 0) {
-        if (!o.cv) { if (made > 2) continue; o.cv = (o.nu ? paint : soot)(g, o, Math.min(k0, 130 / o.r)); made++; }
-        const w = o.cv.width / o.k * z; ctx.globalAlpha = al; ctx.imageSmoothingEnabled = o.k * 0.9 > z; ctx.drawImage(o.cv, x - w / 2, y - w / 2, w, w);
-        if (o.nu && t < 500 && G.Real) { G.Real.soften(); ctx.imageSmoothingEnabled = true; G.Real.soft(ctx, 'glow', x, y, o.r * z * 0.7, 0.6 * (1 - t / 500) * (0.85 + 0.15 * Math.sin(now / 300))); }
+        const w = o.r * (o.nu ? 2.6 : 3) * z; ctx.globalAlpha = al; ctx.imageSmoothingEnabled = true; ctx.drawImage(mark(o.seed % 3), x - w / 2, y - w / 2, w, w);
       }
       if (o.nu && o.any) {
         ctx.imageSmoothingEnabled = true;
-        if (near) for (let j = 0; j < 9; j++) {   // fumes: they rise from a field, drift to the upper right and thin out
-          const v = (now / 9000 + hash(j, 3, o.seed)) % 1, c = Math.floor(now / 9000 + hash(j, 3, o.seed)), w = hash(j, c, o.seed) * TAU, d = o.R * 0.85 * Math.sqrt(hash(c, j, o.seed)), px = o.x + Math.cos(w) * d, py = o.y + Math.sin(w) * d, tx = Math.round(px), ty = Math.round(py);
-          if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H || !g.fallout[ty * g.W + tx]) continue;
-          const q = o.R * z * (0.1 + 0.16 * v); ctx.globalAlpha = 0.6 * Math.sin(Math.PI * v); ctx.drawImage(fume(), (px + 0.5) * z + ox + v * o.R * z * 0.18 - q, (py + 0.5) * z + oy - v * o.R * z * 0.14 - q, 2 * q, 2 * q);
-        } else if (o.R * z > 5 && t > 60) { ctx.globalAlpha = 0.95; H.sign(ctx, x, y, within(o.R * z * 0.3, 5, 11)); }
+        if (!near && o.R * z > 5 && t > 60) { ctx.globalAlpha = 0.95; H.sign(ctx, x, y, within(o.R * z * 0.3, 5, 11)); }
       }
     }
     ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;

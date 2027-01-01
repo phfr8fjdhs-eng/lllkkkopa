@@ -1,7 +1,7 @@
 // «Rework», plan 8: every weapon against what answers it (src/04f_waffen.js, doku/welt.md, «Waffen und Antworten»).
 //   node test/waffen.js [zahl]     (number of tries for each pair)
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, N = +process.argv[2] || 12;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const L = { n: 9003, lang: true, show: true, map: G.NEUES.find((x) => x.n === 261).map, me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 1e10, build: [[UT.CITY, 60, 20, 6]] },
@@ -117,13 +117,13 @@ const pct = (v) => Math.round(v * 100) + ' %';
   { const o = start(7, '', ''), a = brain(o); o.g.attack(o.foe, o.me.id, 20000, -1); o.foe.income = 1; for (let i = 0; i < 12 && !o.foe.kw; i++) { a.pressT = 0; a.warK = 1; a.press(); } ok(o.foe.kw === 1, 'ein teurer Krieg bringt die Kriegswirtschaft'); }
 }
 { // ---------- A-10 (28.12.2026): sent to a place, hits troops and tanks there, short of oil it stays, the gun brings it down
-  const go = (seed, guns) => { const o = start(seed, 'Lerdk1', 'Lkanone1'), g = o.g, f = field(o, o.me, 150, 30, 0); g.hangar(f)[UT.CAS] = 2; o.foe.tank = 20; const x = 150, y = 160; if (guns) for (const u of [146, 154]) sam(o, o.foe, u, 163, 1, 3);
+  const go = (seed, guns) => { const o = start(seed, 'Lerdk1', 'Lkanone1'), g = o.g, f = field(o, o.me, 150, 30, 0); g.hangar(f)[UT.CAS] = 2; o.foe.tank = 20; const x = 150, y = 160; if (guns) for (const u of [147, 153]) sam(o, o.foe, u, 161, 1, 3);
     const gold = o.me.gold, oil = o.me.st.oel, e = g.exec(o.me.id, { k: 'build', u: UT.CAS, t: y * g.W + x }); if (e) throw new Error(e); const paid = gold - o.me.gold, burnt = oil - o.me.st.oel; let top = 0, tk = 20;
     run(g, 2000, () => { top = Math.max(top, o.me.casN || 0); tk = Math.min(tk, o.foe.tank); }); return { paid: paid, burnt: burnt, hit: top, tank: 20 - tk, left: g.hangar(f)[UT.CAS] | 0 }; };
   const a = go(21), n = [1, 2, 3, 4, 5, 6].map((k) => go(30 + k, true)), lost = n.reduce((s0, r) => s0 + 2 - r.left, 0);
   console.log('       zwei A-10: ' + Math.round(a.hit) + ' Truppen, ' + a.tank.toFixed(1) + ' Panzer; gegen zwei Kanonen ' + lost + ' von 12 verloren');
-  ok(a.paid <= 0 && a.burnt > 0, 'ein Einsatz kostet kein Gold, nur Öl (' + G.fmt(a.burnt) + ')'); ok(a.hit > 0 && a.tank > 1 && a.left === 2, 'sie treffen Truppen und Panzer und kommen zurück'); ok(lost >= 6, 'Kanonen schiessen sie ab');
-  ok(!G.TECH_BY.Lerdk2, 'eine Forschung ohne Stufen');
+  ok(a.paid <= 0 && a.burnt > 0, 'ein Einsatz kostet kein Gold, nur Öl (' + G.fmt(a.burnt) + ')'); ok(a.hit > 0 && a.tank > 1 && a.left === 2, 'sie treffen Truppen und Panzer und kommen zurück'); ok(lost >= 4, 'Kanonen schiessen sie ab');
+  { const o = start(5, 'Lerdk1'), g = o.g, r1 = g.casR(o.me); g.techDone(o.me, 'Lerdk2'); ok(g.casR(o.me) > r1 * 1.3, 'der A-10C trifft einen grösseren Kreis'); }
 }
 { // ---------- the hangar and what war costs (27.12.2026): every model for sale, upkeep, shots, heights
   const o = start(12, 'Ljaeger2 Ljaeger3 Lbomber1 Lkanone1', ''), g = o.g, p = o.me, f = field(o, p, 150, 30, 0), c = ship(o, p, 150, 100, 3); p.gold = 1e9; g.hangar(c);

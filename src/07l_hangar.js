@@ -14,7 +14,7 @@
   const esc = function (s) { return G.ui.esc(s); }, sv = function (n, s) { return G.ui.svg(n, s || 16); };
   const btn = function (act, text, o) { o = o || {}; return '<button type="button" class="wb ' + (o.cls || '') + '" data-act="we:' + act + '"' + (o.off ? ' disabled' : '') + (o.tip ? ' title="' + esc(o.tip) + '"' : '') + '>' + text + '</button>'; };
   const pic = function (k, m, h, w) { const l = G.modelLine(k) || (k === UT.CAS ? 'cas' : ''); return l && G.Rework && G.Rework.on && G.Rework.pic ? G.Rework.pic(l, m, h, w || 52) : ''; };
-  const nameOf = function (k, m) { const l = G.modelLine(k); return l ? G.modelName(l, m) : k === UT.CAS ? 'A-10' : KIND[k]; };
+  const nameOf = function (k, m) { const l = G.modelLine(k), g = G.ui && G.ui.game; return l ? G.modelName(l, m) : k === UT.CAS ? g && g.human && g.lineLv(g.human, 'erdk') > 1 ? 'A-10C' : 'A-10' : KIND[k]; };
   const chip = function (name, v, tip) { return '<span' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + name + ' <b>' + v + '</b></span>'; };
   let moving = null, shop = 0, styled = false;   // moving: [field, kind, model, how many], shop: the field whose shop is open
 
@@ -52,7 +52,7 @@
     if (u.tgt && u.tgt.owner) return ['strike', 'greift an: ' + G.ui.goalName(u.tgt), left];
     if (u.job) return ['strike', 'greift an', left];
     const t = Math.round(u.dy) * g.W + Math.round(u.dx), s = g.structNear(t, 3), q = g.owner[t] ? g.players[g.owner[t]] : null;
-    if (s && s.owner !== u.owner) return ['strike', 'bombardiert: ' + G.ui.goalName(s), left];
+    if (s && s.owner !== u.owner) return ['strike', 'bombardiert: ' + G.ui.goalName(s) + (u.goals ? ', danach noch ' + u.goals.length : ''), left];
     return ['strike', q && q !== u.owner ? 'bombardiert Truppen von ' + q.name : 'fliegt zum Ziel', left];
   };
   // everything in the air, the same kind on the same errand as one row

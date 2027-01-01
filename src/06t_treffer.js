@@ -6,7 +6,7 @@
 // asks for a change in the simulation. Drawn under the blast itself (View.drawFx in 06_view.js).
 (function (G) {
   'use strict';
-  const H = G.Treffer = {}, UT = G.UT, TAU = Math.PI * 2, LIST = [], MAX = 26;
+  const H = G.Treffer = {}, UT = G.UT, TAU = Math.PI * 2, LIST = [], MAX = 10;
   const within = G.within, rnd = function (a, b) { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   let SNAP = [], of = null, at = -1e9;
   H.list = LIST;   // (test/treffer.js)
@@ -42,15 +42,16 @@
   const burn = function (a, b, r, t0, t1, i) {
     const t = C.t, f = within((t - t0) / 0.5, 0, 1) * within((t1 - t) / 2.2, 0, 1); if (f <= 0) return;
     const x = X(a), y = Y(b), q = 1.6 * r * C.R;
-    for (let j = 0; j < 4; j++) { const v = (t * 0.42 + j / 4 + rnd(i, j)) % 1; soft('dark' + (i + j) % 3, x + v * q * 2.6, y - v * q * 2.2, q * (0.5 + 1.3 * v), 0.72 * f * Math.min(1, v * 6) * (1 - v)); }
+    const J = LIST.length > 3 ? 2 : 4; for (let j = 0; j < J; j++) { const v = (t * 0.42 + j / J + rnd(i, j)) % 1; soft('dark' + (i + j) % 3, x + v * q * 2.6, y - v * q * 2.2, q * (0.5 + 1.3 * v), 0.72 * f * Math.min(1, v * 6) * (1 - v)); }
     const w = 0.75 + 0.25 * Math.sin(t * 17 + i * 5) * Math.sin(t * 11 + i); soft('glow', x, y, q * 1.8 * w, 0.4 * f); soft('fire' + i % 3, x, y, q * 0.75 * w, 0.95 * f); soft('fire' + (i + 1) % 3, x + q * 0.25 * Math.sin(t * 9 + i), y - q * 0.2, q * 0.45, 0.8 * f);
   };
-  const scorch = function (a, b, r, i) { const f = within(C.t / 0.4, 0, 1) * within((C.T - C.t) / 3, 0, 1); soft('dark' + i % 3, X(a), Y(b), r * C.R, 0.62 * f); soft('dark' + (i + 1) % 3, X(a), Y(b), r * C.R * 0.6, 0.5 * f); };
+  const scorch = function (a, b, r, i) { const f = within(C.t / 0.4, 0, 1) * within((C.T - C.t) / 3, 0, 1); soft('dark' + i % 3, X(a), Y(b), r * C.R, 0.4 * f); };
   // a cloud rolling out over the ground
-  const dust = function (a, b, r, t0, d, n, name) { const k = (C.t - t0) / d; if (k <= 0 || k >= 1) return; const e = 1 - (1 - k) * (1 - k); for (let i = 0; i < n; i++) { const w = (i + rnd(C.seed, i)) / n * TAU, q = r * C.R * e * (0.75 + 0.4 * rnd(i, C.seed)); soft((name || 'dust') + i % 3, X(a) + Math.cos(w) * q, Y(b) + Math.sin(w) * q, r * C.R * (0.3 + 0.35 * e), 0.6 * Math.min(1, k * 6) * (1 - k)); } };
+  const dust = function (a, b, r, t0, d, n, name) { const k = (C.t - t0) / d; if (k <= 0 || k >= 1) return; n = Math.min(n, LIST.length > 3 ? 3 : 6); const e = 1 - (1 - k) * (1 - k); for (let i = 0; i < n; i++) { const w = (i + rnd(C.seed, i)) / n * TAU, q = r * C.R * e * (0.75 + 0.4 * rnd(i, C.seed)); soft((name || 'dust') + i % 3, X(a) + Math.cos(w) * q, Y(b) + Math.sin(w) * q, r * C.R * (0.3 + 0.35 * e), 0.6 * Math.min(1, k * 6) * (1 - k)); } };
   const wave = function (a, b, r, t0, d) { const k = (C.t - t0) / d; if (k <= 0 || k >= 1) return; const c = C.ctx, q = r * C.R * (1 - (1 - k) * (1 - k)); c.globalAlpha = 0.5 * (1 - k); c.strokeStyle = '#fff4dc'; c.lineWidth = Math.max(1, C.R * 0.05 * (1 - k)); c.beginPath(); c.arc(X(a), Y(b), q, 0, TAU); c.stroke(); };
   // pieces thrown up: they turn, their shadows run away from them as they rise, and they stay where they fall
   const throwOut = function (a, b, n, cols, t0, reach, sz, long) {
+    n = Math.min(n, LIST.length > 3 ? 3 : 7);   // (1.1.2027: never much at once)
     const t = C.t - t0; if (t <= 0) return; const c = C.ctx, fade = within((C.T - C.t) / 2.5, 0, 1);
     for (let i = 0; i < n; i++) {
       const w = rnd(C.seed + 3, i) * TAU, D = (0.7 + rnd(C.seed, i + 9) * 0.6) * (0.8 + reach * 0.5), k = Math.min(1, t / D), d = reach * C.R * (0.3 + 0.7 * rnd(i, C.seed + 5)) * k, h = 4 * k * (1 - k) * C.R * reach * (0.25 + 0.3 * rnd(i, 7)), s = Math.max(1.2, sz * C.R * (0.6 + 0.7 * rnd(i, 4))) * (1 + h / C.R * 0.5), x = X(a) + Math.cos(w) * d, y = Y(b) + Math.sin(w) * d, o = w + (k < 1 ? t * (4 + 7 * rnd(i, 2)) : 3 * rnd(i, 1)), l = s * (long || 1.5);
@@ -113,7 +114,7 @@
     if (!LIST.length) return;
     const O = G.Oben, zz = z * (g.S || 1); G.Real.soften(); ctx.imageSmoothingEnabled = true; C.ctx = ctx; C.dpr = dpr;
     for (let i = LIST.length - 1; i >= 0; i--) {
-      const o = LIST[i], t = (now - o.at) / 1000, T = o.gone ? 12 : 11;
+      const o = LIST[i], t = (now - o.at) / 1000, T = 6;
       if (t >= T || of !== g) { LIST.splice(i, 1); continue; }
       C.x = (o.x + 0.5) * z + ox + o.ox * unit; C.y = (o.y + 0.5) * z + oy + o.oy * unit; C.t = t; C.T = T; C.seed = o.seed;
       if (o.R === undefined) { const st = o.kind === 'city' ? 0 : O.stage(o.lv), q = o.kind === 'city' ? G.PixMap.cityR(G.PixArt.cstage(o.lv)) * O.SP : [].concat((O.SIZE[o.kind] || O.SIZE.site)[Math.min(st, (O.SIZE[o.kind] || O.SIZE.site).length - 1)])[0]; o.R = q / O.SP; }

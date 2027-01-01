@@ -4,13 +4,21 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 1.1.2027: Bomber, Flugabwehr, Radar (Plan 11, Paket 3, nur «Rework», Szene 376)
+- **Bomber:** mehrere Ziele in einem Flug (3, 5, 4 oder 6 je nach Modell), sie werfen im Vorbeiflug ab. Je mehr Ziele, desto weniger pro Ziel.
+- **B-21:** ein Ziel, zwei schwere Bomben, das Gebäude ist weg (Städte verlieren 25 Stufen). Keine Streubomben-Explosion mehr.
+- **Flugabwehr:** Kreise kleiner. Mitten darüber trifft sie mit 130 %, am Rand mit 60 % ihrer Chance.
+- **Radar:** Fremde Flugzeuge sieht man erst, wenn etwas sie findet. Tarnflugzeuge viel später. Ein Radarschiff findet man erst aus der Nähe.
+- **Flugzeuge:** B-2 und Nachbarn im richtigen Grössenverhältnis (der B-2 war zu gross). **A-10C:** zweite Stufe mit grösserem Kreis. **Keile:** höchstens 60 Felder lang.
+- **Krater:** ganz weg, auch bei Gleisen und Atomwaffen. Es bleibt ein flacher dunkler Fleck (20 s, Atomwaffe 5 Minuten), ein Bild für alle. Rauch, Feuer und Trümmer danach kürzer und weniger; bei vielen Einschlägen zugleich zeichnet jeder weitere nur die Hälfte.
+
 ## 1.1.2027: Ruckeln, Starts, Landungen und Treffer (Plan 11, Pakete 1 und 2, nur «Rework», Szene 375)
 - **Ruckeln:** Flugabwehr, Schienen und das Zeichnen rechnen viel weniger. Ursachen und Zahlen in `doku/plan-11-runde.md`.
 - **Treffer:** Was etwas abschiesst, trifft dort und dann, wo man das Ziel sieht (`src/06z_abschuss.js`). Keine Abwehrrakete verschwindet mehr. Test: `test/trefferort.js`.
 - **Jets:** Auf dem Heimweg zu einem fahrenden Träger springen sie nicht mehr.
 - **U-Boot:** Es taucht zum Schiessen auf, die Rakete kommt aus der richtigen Luke, der Schatten stimmt.
 - **Silo:** Die Atomrakete steigt sauber aus dem Loch, der Rauch kommt erst, wenn sie draussen ist, und sie sieht neu aus.
-- **Kleine Bomben:** kein Krater mehr, nur ein Russfleck. Die Explosionen sind unverändert.
+- **Kleine Bomben:** kein Krater mehr, nur ein flacher Fleck. Die Explosionen sind unverändert.
 - **Behoben:** Ein Gebäude, das alle Stufen verlor, kam nach einer Minute voll zurück. Jetzt ist es weg (Städte behalten eine Stufe).
 
 ## 31.12.2026, Abend: Rückmeldung nach dem Spielen (Lenno, Szene 374)

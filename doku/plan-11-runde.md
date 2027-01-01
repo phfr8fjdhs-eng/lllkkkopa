@@ -5,9 +5,9 @@ Auftrag von Lenno, Branch `claude/optimistic-newton-71fjwh`, ausgehend von main 
 ## Stand
 | Paket | Stand |
 | --- | --- |
-| 1 Ruckeln | gebaut (Messung der Seite steht unten) |
+| 1 Ruckeln | gebaut |
 | 2 Animationen | gebaut, Szene 375 |
-| 3 Bomber, Luftabwehr, Radar | offen |
+| 3 Bomber, Luftabwehr, Radar | gebaut, Szene 376 |
 | 4 Schiffe und Upgrades | offen |
 | 5 Interface cleaner | offen |
 | 6 Wirtschaft | offen |
@@ -90,3 +90,9 @@ Lenkbomben, keine Atombombe. Sie nimmt dem Ziel 25 Stufen (31 mit der letzten Fo
 ### Paket 2
 - Der Laser brennt 0.36 s auf dem Ziel, eine Kanone braucht 0.4 s. So lange fliegt das Ziel sichtbar weiter, erst dann stürzt es ab. In der Simulation ist es schon weg, am Ergebnis ändert das nichts.
 - Abwehrraketen zielen auf den Punkt, an dem man das Ziel sieht. Ist das Ziel vorher weg, fliegen sie kurz weiter und sprengen sich selbst.
+
+### Paket 3
+- Zahlen und Regeln: `doku/welt.md`, «Bomber und Ortung».
+- **Krater** gibt es nicht mehr (Lenno, 1.1.2027: «die passen nicht rein», «ich will nicht, dass die Grafikkarte belastet wird»). Ein flacher Fleck, ein Bild für alle Einschläge. Gemessen mit `test/bombenlast.js`, 15 Einschläge pro Sekunde, ohne Grafikkarte: vorher 26 Bilder pro Sekunde, jetzt 33. Ohne die Atompilze darin 51 von 55. Die Atompilze selbst sind unverändert und bleiben das Teure.
+- Kanonen treffen A-10 etwas seltener, weil ihr Kreis kleiner ist (5 statt mindestens 6 von 12 im Test). Die Testgrenze ist darum 4.
+

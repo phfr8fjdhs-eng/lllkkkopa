@@ -65,7 +65,7 @@
   Game.prototype.bombHit = function (u) {
     if (this.eco && u.type === UT.BOMBER) {
       const K = B_.carpet, r = this.cluR() * K.gap, d = Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy)), kx = (u.dx - u.sx) / d * r, ky = (u.dy - u.sy) / d * r; let sum = 0;
-      for (let i = 0; i < K.n; i++) { const o = i - (K.n - 1) / 2; sum += this.clusterFall(u.owner, Math.round(u.dx + kx * o), Math.round(u.dy + ky * o), K.load * this.bombLoad(u), true); }
+      for (let i = 0; i < K.n; i++) { const o = i - (K.n - 1) / 2; sum += this.clusterFall(u.owner, Math.round(u.dx + kx * o), Math.round(u.dy + ky * o), K.load * this.bombLoad(u) * (u.split || 1), true); }
       if (u.owner === this.human && sum > 1000) this.say('Bombenteppich: ' + G.fmtTroops(sum) + ' Truppen getroffen', 'good');
     }
     if (this.eco) this.supplyHit(u.owner, u.dx, u.dy, this.R.clusterOut);

@@ -274,7 +274,7 @@
   function parked(ctx, g, f, x, y, a, zz, dpr, now) {
     const h = f && f.hold; if (!h) return; if (now - h.seen < 120) return;
     const q = now - h.seen; if (q > 2600) { f.hold = null; return; }
-    const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * R.DECK; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
+    const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz, h.u.mk) * R.DECK; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
   }
   // on a carrier (1.1.2027): it frees the landing deck for the next one: rolls over to the lift before the island and goes down
   // with it. Several at once: f.roll
@@ -285,7 +285,7 @@
       const e = L0[i], q = (now - e.seen - 500) / 2600; if (q >= 1.35 || q < -1) { L0.splice(i, 1); continue; }
       const t0 = G.within(q, 0, 1), t = t0 * t0 * (3 - 2 * t0), m = 1 - t, x = (m * m * RX[0] + 2 * m * t * RX[1] + t * t * RX[2]) * RK, y = (m * m * RY[0] + 2 * m * t * RY[1] + t * t * RY[2]) * RK;
       const d = Math.atan2(m * (RY[1] - RY[0]) + t * (RY[2] - RY[1]), m * (RX[1] - RX[0]) + t * (RX[2] - RX[1])), w = Math.min(1, t * 6), down = G.within((q - 1) / 0.35, 0, 1), al = ctx.globalAlpha;
-      ctx.globalAlpha = al * (1 - down); R.planeAt(ctx, e.u, X(x, y), Y(x, y), R.planeLen(e.u.type, zz) * R.DECK * (1 - 0.12 * down), a - 0.176 * (1 - w) + d * w, dpr); ctx.globalAlpha = al;
+      ctx.globalAlpha = al * (1 - down); R.planeAt(ctx, e.u, X(x, y), Y(x, y), R.planeLen(e.u.type, zz, e.u.mk) * R.DECK * (1 - 0.12 * down), a - 0.176 * (1 - w) + d * w, dpr); ctx.globalAlpha = al;
     }
   }
   W.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {

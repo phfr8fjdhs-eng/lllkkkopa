@@ -121,6 +121,8 @@
     if (u.type === UT.SILO && g.ticks - (u.firedAt || -1e9) < 600) return false;   // a silo that fired gives itself away for a minute
     if (u.tid === h.id && u.type === UT.TRANSPORT) return false;                    // a boat bound for you
     if (g.spying(h, u.owner)) return false;
+    if (g.eco && G.isPlane(u.type) && u.type !== UT.CARGO) return !g.planeSeen(h, u);
+    if (g.eco && u.type === UT.WARSHIP && u.cls === 5 && !g.subSeen(u, h)) return true;   // a radar ship is found only from near
     // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military
     // things (posts, silos, airfields, flak, radar, ships, planes) stay hidden
     // (15.12.2026, plan 2, step 3, pixel version only: «no bombing deep into the land on purpose»: they
@@ -133,9 +135,7 @@
   function fogBomb(g, u) {
     const h = g.human;
     if (!g.lang || !h || u.owner === h || g.friendly(u.owner, h)) return false;
-    // a stealth bomber shows only inside an own radar with the research «Tarnung erkennen»
-    if (g.eco && G.isPlane(u.type) && g.located(h, u)) return false;   // on the radar of an own plane, or the satellite's
-    if (g.eco && G.isPlane(u.type)) { const e = G.planeEye(u.type, u.mk); if (e && g.stealthLeft(e[1], h, null) >= G.LUFT.blind) return g.owner[Math.round(u.y) * g.W + Math.round(u.x)] !== h.id; }   // no radar of the player shows it: only seen over the own land (src/04m_luft.js)
+    if (g.eco && G.isPlane(u.type)) return !g.planeSeen(h, u);   // found by radar, air defence, ship, jet or satellite (src/04t_bomber.js)
     if (!g.eco && u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM || g.eco ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
     if (!FOG) return false;
     if (fogSeen(g, Math.round(u.y) * g.W + Math.round(u.x))) return false;
@@ -2032,6 +2032,15 @@
     if (this.siloSel) {
       const s = h.units.find((u) => u.id === this.siloSel);
       if (s) { ctx.beginPath(); ctx.arc((s.x + 0.5) * z + ox, (s.y + 0.5) * z + oy, Math.max(12, z * 3), 0, 6.2832); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    }
+    // «Rework»: a bomber over several goals: its way, and a number at each (src/04t_bomber.js)
+    const go = g.eco ? this.goals : null, gf = go && g.fieldBy(h, go.from);
+    if (gf) {
+      const way = g.goalWay(gf, go.list).list, X = (t) => (t % W + 0.5) * z + ox, Y = (t) => (((t / W) | 0) + 0.5) * z + oy;
+      ctx.beginPath(); ctx.moveTo((gf.x + 0.5) * z + ox, (gf.y + 0.5) * z + oy); for (const t of way) ctx.lineTo(X(t), Y(t));
+      ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.stroke(); ctx.setLineDash([9, 7]); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd36e'; ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '800 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      way.forEach((t, i) => { ctx.beginPath(); ctx.arc(X(t), Y(t), 11, 0, 6.2832); ctx.fillStyle = '#ffd36e'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1b1405'; ctx.stroke(); ctx.fillStyle = '#1b1405'; ctx.fillText(String(i + 1), X(t), Y(t) + 0.5); });
     }
     if (!list || !list.length) return;
     ctx.font = '800 13px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -6094,7 +6103,7 @@
     }
     let at = null; if (h.cnt[UT.CAS]) for (const u of g.nukes) if (u.active && u.type === UT.CAS && u.owner === h && !u.leg && !(u.delay > 0)) {   // A-10s: what they cover (a pair: one circle)
       if (at && at.dx === u.dx && at.dy === u.dy && !at.leg) continue; at = u;
-      const r = g.casR() * z, x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
+      const r = g.casR(u.owner) * z, x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.setLineDash(u.loit > 0 ? [] : [5, 6]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,196,92,.75)'; ctx.stroke();
     }
     const dash = function (x0, y0, x1, y1, col) { ctx.beginPath(); ctx.moveTo((x0 + 0.5) * z + ox, (y0 + 0.5) * z + oy); ctx.lineTo((x1 + 0.5) * z + ox, (y1 + 0.5) * z + oy); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke(); };
@@ -6384,10 +6393,10 @@
     if (f.k === 'boom') {
       if (f.w > 1) RL.strike(ctx, f.w, x, y, within(f.r * z * 0.9, 4, 80) * dim, ms / 1000, seed, 0);
       else if (f.t === UT.ATOM || f.t === UT.HYDRO || f.t === UT.WARHEAD) { const T = f.t === UT.HYDRO ? 6.5 : f.t === UT.ATOM ? 5 : 2.6; RL.nuke(ctx, x, y, f.r * z * (f.t === UT.WARHEAD ? 0.8 : 1), ms / 1000 * (f.t === UT.WARHEAD ? 1.6 : 1), T * (f.t === UT.WARHEAD ? 1.6 : 1), f.t === UT.HYDRO, this.cw, this.ch); }
-      else if (f.t === UT.CLUSTER && !f.bombs && RL.stick(f.x, f.y, now)) return true;   // (a bomber's: its row of bombs shows it)
+      else if (f.t === UT.CLUSTER && !f.bombs && ((g.eco && !f.streu) || RL.stick(f.x, f.y, now))) return true;   // (a bomber's: its row of bombs shows it)
       else if (g.eco && (f.t === UT.CRUISE || f.t === UT.SRBM)) RL.impact(ctx, f.t, !!f.bombs, x, y, f.r * z * (f.bombs ? 1.1 : 0.75) * dim, ms / 1000, seed);
       else if (f.bombs) {   // a bomber's stick: a neat row along its flight, one after the other
-        if (!f.row) f.row = RL.stick(f.x, f.y, now) || { h: 0, v: 0, L: 0, n: 7, lag: 0 };
+        if (!f.row) f.row = RL.stick(f.x, f.y, now) || { h: 0, v: 0, L: 0, n: f.fat || (g.eco ? 4 : 7), lag: 0, fat: f.fat ? 1 : 0 };
         RL.bombs(ctx, x, y, f.row, z, ms / 1000, f.r * z, dim, seed, zz);
       } else if (f.t === UT.CLUSTER) {
         const n = 9, R0 = f.r * z;
@@ -6494,6 +6503,7 @@
     }
   };
   View.prototype.drawFx = function (ctx, g, z, ox, oy, now) {
+    if (RL) G.Real.now = now;
     const cw = this.cw, ch = this.ch;
     while (g.fx.length) {
       const f = g.fx.shift();

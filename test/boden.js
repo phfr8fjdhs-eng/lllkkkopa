@@ -3,7 +3,7 @@
 // a ship sails home to change its outfit.
 //   node test/boden.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, S = G.NEUES.find((x) => x.n === 303); let bad = 0;
 const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 function make(o) {
@@ -34,7 +34,7 @@ const mid = (g, at) => { let x = 0, y = 0, n = 0; for (const t of at.front) { x 
   const a = run(false), b = run(true); ok(a.dep >= 0 && a.own, 'jeder grosse Angriff wird von einer Stadt oder einem Gleis versorgt'); ok(b.lost < a.lost * 0.93 && b.lost > a.lost * 0.6, 'getroffen: er nimmt in 30 s ' + b.lost + ' statt ' + a.lost + ' Felder');
 }
 { // the bomber's carpet
-  const { g, me, foe } = make(), f = field(g, me, 100, 80, 0); me.tech = { luft4: 1 }; g.hangar(f)[UT.BOMBER] = 1; const at = g.attack(foe, me.id, 400000, -1, 80 * g.W + 90, 2, 80 * g.W + 151); for (let i = 0; i < 40; i++) g.tick(); const m = mid(g, at); let said = ''; const say0 = g.say; g.say = function (t) { if (/teppich/.test(t)) said = t; return say0.apply(g, arguments); };
+  const { g, me, foe } = make(), f = field(g, me, 125, 80, 0); me.tech = { luft4: 1 }; g.hangar(f)[UT.BOMBER] = 1; const at = g.attack(foe, me.id, 400000, -1, 80 * g.W + 90, 2, 80 * g.W + 151); for (let i = 0; i < 15; i++) g.tick(); const m = mid(g, at); let said = ''; const say0 = g.say; g.say = function (t) { if (/teppich/.test(t)) said = t; return say0.apply(g, arguments); };
   g.launchPlane(me, UT.BOMBER, f, m[1] * g.W + m[0], 0); for (let i = 0; i < 400 && !said; i++) g.tick(); ok(!!said, said || 'kein Bombenteppich');
 }
 { // a counter-attack takes half of a wedge at most

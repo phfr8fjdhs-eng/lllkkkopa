@@ -3,7 +3,7 @@
 // just its land and comes home, an exclave goes as a whole, and the preview says about what then happens.
 //   node test/angriff.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, S = G.NEUES.find((x) => x.n === 303);
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 function make(o) {
@@ -57,6 +57,9 @@ ok(f4.secs < 110 && f2.secs > 110 && f2.secs < 260 && f1.secs > 300, 'ein ganzes
 ok(k2.secs < k5.secs * 0.75, 'ein Keil mit mehr Truppen ist schneller'); ok(kg.secs > k5.secs * 1.2 && kg.at.reached, 'ein Graben hält ihn auf, aber nicht für immer');
 ok(p1.won > 0.97 && p1.out < p1.lane.size * 0.05, 'ein Stück Front nimmt genau sein Land (' + p1.out + ' Felder daneben)'); ok(!p1.at.active && p1.at.troops > 0, 'danach kommen die Truppen heim');
 for (const [n, r] of [['ganze Front 2:1', f2], ['ganze Front 4:1', f4], ['Keil', k5], ['Keil 2:1', k2], ['Stück Front', p1], ['Stück Front 2:1', p2]]) ok(near(r, 0.35), 'Vorschau stimmt etwa: ' + n);
+{ // a wedge goes only for near goals: cut short where it may not go on
+  const { g, me, foe } = make({}), W = g.W, go = () => { const r = g.thrustRoute(me, foe.id, 80 * W + 220, g.thrustWidth(2), 80 * W + 147); return [r.path.length, r.cut | 0]; }, c = go(), k = G.ANGRIFF.far; G.ANGRIFF.far = 1e9; const l = go(); G.ANGRIFF.far = k; ok(c[1] === 1 && !l[1] && c[0] < l[0] * 0.8, 'ein Keil geht höchstens ' + k + ' Felder (mal Massstab) tief: ' + c[0] + ' statt ' + l[0]);
+}
 { // an exclave goes as a whole; an own one without a city is not weakened; nonsense orders
   const { g, me, foe } = make({ zellen: 1 }); for (let y = 40; y < 60; y++) for (let x = 100; x < 124; x++) g.conquer(foe, y * W + x);
   const p = g.pieceOf(me, foe.id, 50 * W + 98, 50 * W + 99); ok(p && p.whole && p.lane.size >= 480 && p.lane.size < 700, 'eine Exklave geht als Ganzes (' + (p && p.lane.size) + ' Felder)');

@@ -53,6 +53,8 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 | `welt.js` | «Rework», Wirtschaft und Krieg (`doku/welt.md`): Preise, Güter, Verträge, Heimatabwehr, Panzer, Kapitulation, Flugzeuge, Flugabwehr, Ausrüstung; 10 s. Dazu `det.js welt` (Gleichlauf) und `fuzz.js welt` (unsinnige Befehle) |
 | `nationen.js` | «Rework»: geben Nationen ihr Gold klug aus (viele Arten statt viele gleiche, Ausbau, kein Horten, Träger, Flotte zusammen, im Frieden keine Schläge), 2 s |
 | `luft.js` | «Rework»: Flugabwehr mit Munition (leer, nachladen, überlasten), Radar gegen Tarnung, Atom- und Streubomben unter Flugzeugen, Schaden nach Stufe, Jets auf Träger; 10 s |
+| `bomber.js` | «Rework»: Bomber mit mehreren Zielen, B-21, Abwehr mitten darüber und am Rand, wer ein Flugzeug sieht, Radarschiff; 2 s |
+| `bombenlast.js` | Browser: Bilder pro Sekunde ohne und mit 15 Einschlägen pro Sekunde, zum Vergleich zweier Stände; 30 s |
 | `waffen.js [zahl]` | «Rework»: jede Waffe gegen ihre Antwort, Luftkampf, Ausrüstung, Aufgaben der Jäger (nichts startet ohne Befehl, kreisen, höchstens zwei zur Abwehr), Schiffe auf Gebäude, Antworten der Nationen, Posten anderer Reiche richtig gemalt |
 | `verband.js` | «Langes Spiel»: Abfangjäger gegen Bomber (nur im Umkreis, nur mit Forschung, wieder nach Hause), Schiffe folgen einem Schiff (Abstand, neuer Führer, kein Kreis, Führer weg, unsinnige Befehle) |
 | `schiffe.js` | «Langes Spiel», wie Schiffe fahren: kein Hin und Her auf Posten, Träger und U-Boot liegen still, Abstand im Verband, acht Schiffe an einem Ziel nebeneinander, gezeigt nie seitwärts |

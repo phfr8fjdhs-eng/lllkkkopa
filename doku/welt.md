@@ -194,9 +194,19 @@ Gilt vor älteren Zahlen weiter oben. Auf der Erde ist 1 Feld etwa 7,2 km.
 - **Schläge** (`src/07n_schlag.js`): «Normal» schiesst mit dem nächsten. «Planen» zeigt jedes Silo, Schiff, U-Boot und jeden Flugplatz, der hinreicht (`launchers`), mit der Chance; höchstens 12 Schläge, «Los» lässt alle zusammen einschlagen (Befehl `salvo`).
 - **Marschflugkörper** reichen 350 statt 420.
 
+### Bomber und Ortung (1.1.2027, `src/04t_bomber.js`, Zahlen `G.BOMBER`, Szene 376)
+- **Ziele:** B-47 3, B-52 5, B-1B 4, Tu-160 6. Bei n Zielen bekommt jedes (1 + 0.3 · (n − 1)) / n der Wirkung. Der Weg geht immer zum nächsten Ziel, seine ganze Länge zählt für Reichweite und Öl.
+- **Tarnbomber:** ein Ziel. Die B-21 zerstört jedes Gebäude, einer Stadt nimmt sie 25 Stufen.
+- **Ortung:** Ein fremdes Flugzeug sieht man erst, wenn Radar, Flugabwehr, Schiff (0.6 seiner Sicht), eigener Jet oder Satellit es findet, dazu in den letzten 3 Sekunden vor dem Abwurf über eigenem Land. Jeder Punkt Tarnung kürzt den Abstand um 10 %. Was niemand findet, wird weder gezeichnet noch gemeldet.
+- **Radarschiff:** Kriegsschiffe finden es erst ab 55 Feldern (mal S), Gebäude an der Küste ab 30.
+- **Mitten darüber oder am Rand:** Die Trefferchance der Flugabwehr geht von mal 1.3 (genau darüber) bis mal 0.6 (Rand des Kreises).
+- **A-10C:** zweite Stufe der Linie, der Kreis ist 1.4-mal so gross.
+- **Keil:** höchstens 60 Felder (mal S), ein weiteres Ziel wird dort gekürzt.
+- **Vergleich mit der Wirklichkeit:** Die Radien der Bomber stimmen mit den echten überein, die der Jets sind bewusst 1.4-mal so gross, sonst kämen sie kaum über eine Grenze. Im Bild war der B-2 breiter als ein B-52, jetzt stimmen die Verhältnisse.
+
 ### Flugabwehr, Radar und Tarnung (31.12.2026, `src/04m_luft.js`, Zahlen `G.LUFT`, Szene 365)
 **Eine Regel:** Was in den Kreis einer Stellung oder eines Schiffs fliegt, bekommt genau einen Versuch. Die gezeigte Zahl ist der Würfel (`hitOdds`): Stärke der Stufe (0.35 + 0.35 · L / (L + 8), dazu 3 % pro Stufe Forschung) mal Art (Marschflugkörper 1, Bomber 1.2, Jet 0.8, Frontrakete 0.6, Atombombe 1.4) mal (1 − 0.1 × Tarnung). Durch kommt das Produkt aus (1 − Treffer) aller Stellungen auf dem Weg (`passOdds`).
-- **Kreis:** 60 + 45 · L / (L + 10) Felder (mal S), Raketenabwehr 1.5-mal. Mit Radar 15 % weiter, auf Bergen bis 25 %.
+- **Kreis:** 50 + 37 · L / (L + 10) Felder (mal S), Raketenabwehr 1.5-mal (seit 1.1.2027 kleiner, vorher 60 + 45). Mit Radar 15 % weiter, auf Bergen bis 25 %.
 - **Tarnung:** Radar daneben 1 Punkt weniger, jede Stufe «Aufklärung» nochmals 1. Von einem Flugzeug oder Satelliten geortet zählt sie halb.
 - **Front:** Bomber über Land, neben dem feindliche Truppen stehen, treffen Soldaten zu 25 %, Tarnung zählt nicht (`frontOdds`).
 - **Kanone:** nur Marschflugkörper, Jets, A-10 und Frontraketen.

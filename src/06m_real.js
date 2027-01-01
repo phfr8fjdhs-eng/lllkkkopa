@@ -477,13 +477,17 @@
   // ---------------------------------------------------------------- planes
   const PL = { len: {}, min: {}, art: {} };
   for (const [t, k, l, m] of [[UT.FIGHTER, 'fighter', 1.5, 10], [UT.BOMBER, 'bomber', 3.3, 17], [UT.STEALTH, 'stealth', 2, 11], [UT.RECON, 'recon', 1.5, 10], [UT.CARGO, 'cargo', 3.5, 15], [UT.CAS, 'cas', 1.7, 12]]) { PL.art[t] = k; PL.len[t] = l; PL.min[t] = m; }
+  // «Rework» (1.1.2027, Lenno: «one plane looks huge, compare with reality»): each model at its true size beside the others, by
+  // wing span: B-52 56 m, Tu-160 54, B-2 52, B-1B and B-21 about 43, B-47 35, F-117 13 (20 long)
+  PL.by = {}; PL.by[UT.BOMBER] = [0.72, 1, 0.9, 1]; PL.by[UT.STEALTH] = [0.75, 0.86, 0.82];
+  const sizeOf = function (type, mk) { const l = PL.by[type]; return l && mk && G.PIX_STYLE.rework ? l[Math.min(l.length, mk) - 1] : 1; };
   // the picture of a plane: with «Rework» each model has its own (u.mk, src/04e_stufen.js; the shapes in src/06n_oben.js)
   const look = function (type, mk) { const k = PL.art[type] || 'fighter', m = k + (mk || 1); return mk && R.skin && G.Oben && G.Oben.UNITS[m] ? m : k; };
   // u at (x, y) as fl says (G.Flug.plane); z: pixels per field
   R.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     soften();
     const kind = PL.art[u.type] || 'fighter', a = fl.a, up = fl.up, h = Math.min(up, fl.dn), left = fl.left / (g.S || 1);
-    const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * ((fl.deck ? R.DECK : R.LOW) + (R.HIGH - (fl.deck ? R.DECK : R.LOW)) * h), near = L > 24;
+    const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * sizeOf(u.type, u.mk) * ((fl.deck ? R.DECK : R.LOW) + (R.HIGH - (fl.deck ? R.DECK : R.LOW)) * h), near = L > 24;
     const ca = Math.cos(a), sa = Math.sin(a);
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = 0.3; show(ctx, look(u.type, u.mk), u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
@@ -502,7 +506,7 @@
     if (fl.dog) dogfight(ctx, fl, x, y, L, z, zz, dpr, now);
     ctx.globalAlpha = 1; show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs (below)
-    if ((kind === 'bomber' || kind === 'stealth' && G.PIX_STYLE.rework) && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now, n: kind === 'bomber' ? BN : u.pay ? 1 : u.mk > 1 ? 4 : 2, lag: u.pay ? 0 : LAG }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
+    if ((kind === 'bomber' || kind === 'stealth' && G.PIX_STYLE.rework) && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now, n: kind === 'bomber' ? u.split ? 4 : BN : u.pay || u.mk < 2 ? 1 : 2, fat: kind === 'stealth' && G.PIX_STYLE.rework && !u.pay ? 1 : 0,  lag: u.pay ? 0 : LAG }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
     if (fl.shot) R.homing(ctx, u.owner, (fl.shot.x0 - fl.x) * z + x, (fl.shot.y0 - fl.y) * z + y, (fl.shot.x - fl.x) * z + x, (fl.shot.y - fl.y) * z + y, fl.shot.k, fl.shot.h, zz, dpr, now);
     // position lights
     if (near && ((now / 110) | 0) % 9 === 0) { ctx.globalAlpha = 0.9; disc(ctx, x - ca * L * 0.46, y - sa * L * 0.46, Math.max(0.8, L * 0.018), '#fff'); }
@@ -544,25 +548,27 @@
   const DROP = new Map(), BN = 7, BF = 1.25, BD = 0.13, LAG = 0.25;
   R.stick = function (x, y, now) { const o = DROP.get(x + ',' + y); return o && now - o.at < 4000 ? o : null; };
   R.bombs = function (ctx, x, y, o, z, t, R0, al, seed, zz) {
-    const c = Math.cos(o.h), s = Math.sin(o.h), sp = R0 * 0.27, L = o.L, now = G.PIX_STYLE.rework, n = now ? o.n : BN, F = now ? 1.8 : BF;   // («Rework», 27.12.2026: let go earlier, larger, and they fall back behind the plane, so that one sees them come out of it)
+    const c = Math.cos(o.h), s = Math.sin(o.h), sp = R0 * (o.fat ? 0.34 : 0.27), L = o.L, now = G.PIX_STYLE.rework, n = now ? o.n : BN, F = now ? 1.8 : BF;   // («Rework», 27.12.2026: let go earlier, larger, and they fall back behind the plane, so that one sees them come out of it)
     for (let i = 0; i < n; i++) {
       const hit = i * BD + (now ? o.lag : 0), sd = (i % 2 ? 1 : -1) * R0 * 0.05, l = (i - (n - 1) / 2) * sp, X = x + c * l - s * sd, Y = y + s * l + c * sd, q = (t - hit + F) / F;
+      // a stealth bomber's one or two heavy bombs: each goes off like a good cruise missile, larger (1.1.2027)
+      if (q >= 1 && o.fat) { R.impact(ctx, UT.CRUISE, false, X, Y, R0 * 0.55 * al, t - hit, seed + i); continue; }
       if (q >= 1) { const k = (t - hit) / 1.35; if (k < 1) blast(ctx, X, Y, within(R0 * 0.2, 2.4, 30) * al, k, seed + i, zz > 6 ? 5 : 0, false); continue; }
       if (q <= 0 || !L) continue;
-      const pl = o.v * z * (hit - F), e = now ? q * (1.35 - 0.35 * q) : q * (1 - 0.15 * q * (1 - q)), bx = x + c * pl, by = y + s * pl, px = bx + (X - bx) * e, py = by + (Y - by) * e, h = 1 - q * q, b = Math.max(now ? 4 : 3, L * (now ? n < 7 ? 0.3 : 0.2 : 0.13)) * (0.72 + 0.28 * h), a = al * Math.min(1, q * 8);
-      ctx.globalAlpha = 0.3 * a; bomb(ctx, px + L * 0.34 * h + 1, py + L * 0.48 * h + 1, c, s, b * 0.9, true); ctx.globalAlpha = a; bomb(ctx, px, py, c, s, b, false);
+      const pl = o.v * z * (hit - F), e = now ? q * (1.35 - 0.35 * q) : q * (1 - 0.15 * q * (1 - q)), bx = x + c * pl, by = y + s * pl, px = bx + (X - bx) * e, py = by + (Y - by) * e, h = 1 - q * q, b = Math.max(now ? 4 : 3, L * (o.fat ? 0.42 : now ? n < 7 ? 0.3 : 0.2 : 0.13)) * (0.72 + 0.28 * h), a = al * Math.min(1, q * 8);
+      ctx.globalAlpha = 0.3 * a; bomb(ctx, px + L * 0.34 * h + 1, py + L * 0.48 * h + 1, c, s, b * 0.9, true, o.fat); ctx.globalAlpha = a; bomb(ctx, px, py, c, s, b, false, o.fat);
     }
     ctx.globalAlpha = 1;
   };
-  function bomb(ctx, x, y, c, s, l, dark) {
-    const w = l * 0.17, P = function (u, v) { ctx.lineTo(x + c * u * l - s * v * w, y + s * u * l + c * v * w); };
+  function bomb(ctx, x, y, c, s, l, dark, fat) {
+    const w = l * (fat ? 0.2 : 0.17), P = function (u, v) { ctx.lineTo(x + c * u * l - s * v * w, y + s * u * l + c * v * w); };
     ctx.fillStyle = dark ? '#10141c' : '#3d4636'; ctx.beginPath(); P(0.5, 0); P(0.3, 1); P(-0.15, 1); P(-0.36, 0.4); P(-0.5, 1.5); P(-0.5, -1.5); P(-0.36, -0.4); P(-0.15, -1); P(0.3, -1); ctx.closePath(); ctx.fill();
     if (dark || l < 5) return; ctx.fillStyle = '#7d8a68'; ctx.beginPath(); P(0.4, -0.3); P(0.28, -0.8); P(-0.15, -0.8); P(-0.15, -0.2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e2b93b'; ctx.beginPath(); P(0.26, 1); P(0.18, 1); P(0.18, -1); P(0.26, -1); ctx.closePath(); ctx.fill();
   }
   // for one that has just landed: its length, and only its picture
   // 27.12.2026 (Lenno: «they get big and small far too fast»): a plane high up is only a quarter larger than on the ground
   R.LOW = 0.72; R.HIGH = 0.92; R.DECK = 0.3;   // (DECK: on a carrier, true to its size there; it grows as it climbs)
-  R.planeLen = function (type, zz) { return Math.max(PL.min[type] || 10, (PL.len[type] || 3) * zz); };
+  R.planeLen = function (type, zz, mk) { return Math.max(PL.min[type] || 10, (PL.len[type] || 3) * zz) * sizeOf(type, mk); };
   R.planeAt = function (ctx, u, x, y, L, a, dpr) { show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr); };
   // A plane shot down (26.12.2026): hit, it burns, rolls over to one side and goes down in a bend, smaller and slower
   // the lower it is, a black trail behind it, and breaks up on the ground. o: { x, y, a, L } as last shown, p its owner,
@@ -570,7 +576,7 @@
   const FALL = 2.3, HIT = 0.08;   // (HIT: the rockets' way to it, until then it flies on)
   R.wreck = function (ctx, type, p, o, t, z, ox, oy, zz, dpr, seed) {
     soften(); ctx.imageSmoothingEnabled = true;
-    const kind = look(type, o.mk), L = R.planeLen(type, zz) * R.HIGH, side = rnd(seed, 3) < 0.5 ? -1 : 1, v = o.v * 0.85;
+    const kind = look(type, o.mk), L = R.planeLen(type, zz, o.mk) * R.HIGH, side = rnd(seed, 3) < 0.5 ? -1 : 1, v = o.v * 0.85;
     if (t < HIT) { const x = (o.x + Math.cos(o.a) * o.v * t + 0.5) * z + ox, y = (o.y + Math.sin(o.a) * o.v * t + 0.5) * z + oy; ctx.globalAlpha = 0.3; show(ctx, kind, p, x + L * 0.34, y + L * 0.48, L * 0.88, o.a, dpr, 2); ctx.globalAlpha = 1; show(ctx, kind, p, x, y, L, o.a, dpr); return; }
     t -= HIT; o = { x: o.x + Math.cos(o.a) * o.v * HIT, y: o.y + Math.sin(o.a) * o.v * HIT, a: o.a };
     const way = function (q) { const u = q * FALL, f = u - u * u / (2 * FALL) * 0.75, b = side * 0.9 * q * q; return { x: (o.x + Math.cos(o.a + b * 0.5) * v * f + 0.5) * z + ox, y: (o.y + Math.sin(o.a + b * 0.5) * v * f + 0.5) * z + oy, a: o.a + b + side * 1.1 * q * q * q }; };
@@ -868,16 +874,18 @@
   };
   // ---------------------------------------------------------------- blasts
   // k 0..1; r: how far the fire reaches (screen pixels); o: { smoke, sparks, sea, seed }
+  // (1.1.2027, Lenno: «it must not lag because of this») more than four blasts in one picture: the further ones with half the parts
+  let bsN = 0, bsT = -1; const BUSY = function () { return bsT === R.now ? ++bsN > 4 : (bsT = R.now, bsN = 1, false); };
   function blast(ctx, x, y, r, k, seed, sparks, sea) {
     soften(); ctx.imageSmoothingEnabled = true;
     if (r < 3.2) { const f = 1 - k; if (k < 0.35) soft(ctx, 'glow', x, y, r * 1.8, 0.9 * (1 - k / 0.35)); soft(ctx, 'grey0', x, y - r * k, r * (0.8 + k), 0.45 * f); ctx.globalAlpha = 1; return; }
-    const e = 1 - Math.pow(1 - k, 2.4), S = 6;
+    const many = G.PIX_STYLE.rework && BUSY(), e = 1 - Math.pow(1 - k, 2.4), S = many ? 3 : 6, FI = many ? 2 : 5; if (many) sparks = 0;
     for (let i = 0; i < S; i++) {   // smoke, rising and drifting off
       const t = within((k - 0.06 - i * 0.02) / 0.9, 0, 1); if (t <= 0) continue; const a = rnd(seed, i) * TAU, d = r * 0.55 * Math.sqrt(t);
       soft(ctx, (i % 3 ? 'dark' : 'grey') + i % 3, x + Math.cos(a) * d + r * 0.35 * t, y + Math.sin(a) * d * 0.7 - r * 0.95 * t, r * (0.38 + 0.62 * t), 0.72 * Math.min(1, t * 6) * Math.pow(1 - t, 1.3));
     }
     if (sea && k < 0.7) soft(ctx, 'foam', x, y, r * (0.7 + 1.5 * e), 0.6 * (1 - k / 0.7));
-    if (k < 0.5) { const q = k / 0.5; for (let i = 0; i < 5; i++) { const a = rnd(seed, i + 20) * TAU, d = r * 0.42 * e; soft(ctx, 'fire' + i % 3, x + Math.cos(a) * d, y + Math.sin(a) * d - r * 0.25 * q, r * (0.3 + 0.32 * e), 0.95 * (1 - q)); } soft(ctx, 'glow', x, y, r * 1.5, 0.75 * (1 - q)); }
+    if (k < 0.5) { const q = k / 0.5; for (let i = 0; i < FI; i++) { const a = rnd(seed, i + 20) * TAU, d = r * 0.42 * e; soft(ctx, 'fire' + i % 3, x + Math.cos(a) * d, y + Math.sin(a) * d - r * 0.25 * q, r * (0.3 + 0.32 * e), 0.95 * (1 - q)); } soft(ctx, 'glow', x, y, r * 1.5, 0.75 * (1 - q)); }
     if (k < 0.1) soft(ctx, 'flash', x, y, r * 1.1, 1 - k / 0.1);
     if (sparks && k < 0.55) {
       const q = k / 0.55, qe = 1 - (1 - q) * (1 - q); ctx.globalAlpha = 0.9 * (1 - q); ctx.lineWidth = Math.max(0.8, r * 0.035); ctx.strokeStyle = '#ffcf87'; ctx.beginPath();
