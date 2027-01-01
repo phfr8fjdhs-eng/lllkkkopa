@@ -2140,6 +2140,8 @@ void main() {
     return true;
   };
   // the Steam version draws its own landscape (src/06z_steam_boden.js): only what the buildings, roads and rails ask for
+  // from now on this game (the Steam version asks for its tracks before the first frame is drawn)
+  PW.take = function (g) { if (GAME !== g) { PW.clear(); GAME = g; } };
   PW.rest = function (g) { if (GAME !== g) { PW.clear(); GAME = g; } FRAME++; OVN = 0; if (LIVE.f) liveFree(); PW.lastDrawn = []; };
   // Draws the landscape, the tint and the borders for the camera (z CSS pixels per tile, ox, oy
   // the screen position of tile 0).

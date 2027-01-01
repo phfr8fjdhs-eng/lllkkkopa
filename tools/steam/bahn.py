@@ -224,6 +224,14 @@ def trichterf(k):                      # an old one: shallow, washed out, grass 
     f = lambda a: 1 + .13 * math.sin(2 * a + w[0]) + .07 * math.sin(3 * a + w[1]) + .05 * math.sin(7 * a + w[2]); v = [(q * 6.4 * f(a) * math.cos(a), q * 6.4 * f(a) * math.sin(a), z * (1 + .3 * math.sin(3 * a + w[3])) + R.uniform(-.05, .05)) for q, z in L for a in [TAU * i / n for i in range(n)]]
     k.mesh('trichterf', v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(L) - 1) for i in range(n)], k.mat('boden', 0x6b6340, rough=1, var=.3, scale=.5, dirt=0x46512a, dirtk=.75, bump=.5, bscale=2.2), smooth=True)
 def strassenbaum(k): baum(k, 0, 0, 3.4, z=2.2, seed=11); baum(k, .8, -.6, 2.3, z=3.6, seed=5); k.rohr([(0, 0, 0), (0, 0, 3)], .3, k.mat('stamm', 0x5a452f, rough=.9)); k.box(-1.5, -1.5, 3, 3, 0, .25, k.mat('beet', 0x4f4029, rough=1), .1)
+def parkbank(k):
+    h, m = k.mat('bank', 0x8a5d36, rough=.8, var=.15), k.mat('fuss', 0x3a4046, rough=.5, metal=.4)
+    for y in (-.55, -.15, .25): k.box(-1.5, y, 3, .32, .8, .95, h, .04)
+    k.box(-1.5, .62, 3, .16, 1, 2, h, .04); [k.box(x, -.5, .2, 1.1, 0, .8, m, 0) for x in (-1.3, 1.1)]
+def haltestelle(k):                    # a shelter of glass and steel, its sign, people waiting
+    st = k.mat('stahl', 0x707a82, rough=.45, metal=.6); k.box(-3.2, -.7, 6.4, 2.2, 3.2, 3.5, k.mat('dach', 0x2f6fa8, rough=.3, metal=.3, var=.05), .12); k.box(-2.9, -.4, 5.8, 1.6, 3.5, 3.6, k.mat('dachh', 0x9fc3d8, rough=.2, metal=.3), .05); [k.box(x, 1.2, .2, .2, 0, 3.2, st, 0) for x in (-3, 0, 2.8)]
+    k.rohr([(4.1, -.6, 0), (4.1, -.6, 4)], .12, st); k.dreh(4.1, -.6, [(.6, 3.9), (.6, 4.15)], k.mat('schild', 0xe8b92c, rough=.4), 16)
+    for x, c in ((-1.9, 0x2f3b52), (-.4, 0x7a2f2f), (1.6, 0xc9b99a)): k.box(x, -1.5, .6, .6, 0, 1.7, k.mat('mensch%x' % c, c, rough=.9), .15)
 def parkt(c): return lambda k: auto(k, 0, 0, 0, c, 0)
 def graben_bau(kaputt):
     def bau(k, R):
@@ -639,7 +647,7 @@ def uebergang(k):                      # a level crossing, x along the track: pl
         for i in range(7): k.box(min(s * (-7.4 + i * 1.9), s * (-5.5 + i * 1.9)), s * 9 - .24, 1.9, .48, 3, 3.5, w if i % 2 else r, 0)
         k.rohr([(s * -7.4, s * 10.6, 0), (s * -7.4, s * 10.6, 5.4)], .18, d); k.box(s * -7.4 - .3, s * 10.6 - 1, .6, 2, 5, 5.7, d, .08); [k.dreh(s * -7.4, s * 10.6 + q, [(.3, 5.7), (.3, 5.8)], k.mat('rot', 0xff5a30, emit=3), 10) for q in (-.6, .6)]
 ALLES = dict(gasse=gasse, gleis=gleis, bruecke=bruecke, brueckeG=brueckeG, kopf=kopf, graben=graben, grabenK=grabenK)
-ZUEGE = dict(lok1=lok1, lok2=lok2, w0=wagen(0), w1=wagen(1), w2=wagen(2), w3=wagen(3), tank=tank, erz=erz(True), erz0=erz(False), panzer1=panzer(1), panzer2=panzer(2), person=person, nest=nest, unterstand=unterstand, trichter=trichter, trichterf=trichterf, strassenbaum=strassenbaum, wagenr=parkt(0xa8352a), wagenw=parkt(0xe4e6e7), uebergang=uebergang,
+ZUEGE = dict(lok1=lok1, lok2=lok2, w0=wagen(0), w1=wagen(1), w2=wagen(2), w3=wagen(3), tank=tank, erz=erz(True), erz0=erz(False), panzer1=panzer(1), panzer2=panzer(2), person=person, nest=nest, unterstand=unterstand, trichter=trichter, trichterf=trichterf, strassenbaum=strassenbaum, bank=parkbank, haltestelle=haltestelle, wagenr=parkt(0xa8352a), wagenw=parkt(0xe4e6e7), uebergang=uebergang,
     lok3=lok3(22.4), lok3b=lok3(20.4), wa=wagen2, wb=wagen3, gas=gas, rakete=rakete, kuehl=kuehl, holz=holz, silo=silo, autos=autos)
 for _n, _b in ZUEGE.items(): ALLES[_n] = (lambda n, b: lambda: zug(n, b))(_n, _b)
 for _n in ('gueter', 'guek', 'kurz', 'halt', 'bahnhof1', 'bahnhof2', 'bahnhof3'): ALLES[_n] = (lambda n: lambda: station(n))(_n)

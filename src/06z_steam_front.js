@@ -149,27 +149,28 @@
   const SEEDS = [3, 8, 21, 34];
   Z.townOf = function (s, o) { const n = Z.nameOf('city', s, o); if (!n) return o; const q = n.split('#'); return { type: +q[0].split('/')[2], seed: SEEDS[+q[1]], R: o.R, fein: true }; };
   // the streets from the decks into the towns, and the level crossings where a country road goes over a track
-  // the square before a station: paved, slabs of an art pixel, darker in the joints; a soft edge
+  // values on a fine raster over a box of art pixels (four to one), read in between
+  function field(x0, y0, x1, y1, f) { const w = Math.ceil((x1 - x0) * 4) + 2, h = Math.ceil((y1 - y0) * 4) + 2, d = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[y * w + x] = f(x0 + x / 4, y0 + y / 4); return { x: x0, y: y0, w: w, h: h, d: d }; }
+  function look(F, X, Y) { const x = (X - F.x) * 4, y = (Y - F.y) * 4, a = Math.floor(x), b = Math.floor(y); if (a < 0 || b < 0 || a >= F.w - 1 || b >= F.h - 1) return NaN; const u = x - a, v = y - b, i = b * F.w + a, d = F.d; return (d[i] * (1 - u) + d[i + 1] * u) * (1 - v) + (d[i + F.w] * (1 - u) + d[i + F.w + 1] * u) * v; }
+  const isIn = function (q, X, Y) { let c = false; for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) if ((q[i + 1] > Y) !== (q[j + 1] > Y) && X < (q[j] - q[i]) * (Y - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; return c; };
+  const toLine = function (q, X, Y, ring) { let m = 1e9; for (let i = ring ? 0 : 2; i < q.length; i += 2) { const j = (i + q.length - 2) % q.length, dx = q[i] - q[j], dy = q[i + 1] - q[j + 1], l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((X - q[j]) * dx + (Y - q[j + 1]) * dy) / l)), ex = X - q[j] - dx * t, ey = Y - q[j + 1] - dy * t; m = Math.min(m, ex * ex + ey * ey); } return Math.sqrt(m); };
+  const boxOf = function (q) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < q.length; i += 2) { a = Math.min(a, q[i]); c = Math.max(c, q[i]); b = Math.min(b, q[i + 1]); d = Math.max(d, q[i + 1]); } return [a, b, c, d]; };
+  // the square before a station: a paved rim along the streets; what is left inside is lawn behind a kerb, with two paths across
+  const RIM = 2.1, PATH = 0.5;
   function pave(A, L, x0, y0, N, r) {
-    const P = L.poly, n = P.length, px = A.px; let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (let i = 0; i < n; i += 2) { ax = Math.min(ax, P[i]); bx = Math.max(bx, P[i]); ay = Math.min(ay, P[i + 1]); by = Math.max(by, P[i + 1]); }
-    const xa = Math.max(0, Math.floor((ax - x0) * r)), xb = Math.min(N - 1, Math.ceil((bx - x0) * r)), yb = Math.min(N - 1, Math.ceil((by - y0) * r));
-    for (let y = Math.max(0, Math.floor((ay - y0) * r)); y <= yb; y++) for (let x = xa; x <= xb; x++) {
-      let cov = 0; for (let k = 0; k < 4; k++) { const X = x0 + (x + 0.25 + (k & 1) * 0.5) / r, Y = y0 + (y + 0.25 + (k >> 1) * 0.5) / r; let c = false; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if ((P[i + 1] > Y) !== (P[j + 1] > Y) && X < (P[j] - P[i]) * (Y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c; if (c) cov++; }
-      if (!cov) continue; const X = x0 + x / r, Y = y0 + y / r, u = X * L.cs + Y * L.sn, v = Y * L.cs - X * L.sn, iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv, h = Math.imul(iu * 374761 + iv * 668265, 1274126177) >>> 24, g = Math.imul((x + x0 * r) * 7919 + (y + y0 * r) * 104729, 2654435761) >>> 27;
-      const joint = r >= 4 && (fu < 0.07 || fv < 0.07) ? 0.8 : 1, k = (0.9 + h / 255 * 0.12 + g / 31 * 0.05) * joint, q = (y * N + x) * 4; px[q] = 163 * k; px[q + 1] = 158 * k; px[q + 2] = 147 * k; px[q + 3] = Math.max(px[q + 3], cov * 63.75); A.used = true;
+    const px = A.px, F = L.far, xa = Math.max(0, Math.floor((F.x - x0) * r)), xb = Math.min(N - 1, Math.ceil((F.x + F.w / 4 - x0) * r)), yb = Math.min(N - 1, Math.ceil((F.y + F.h / 4 - y0) * r)), e = 0.7 / r;
+    for (let y = Math.max(0, Math.floor((F.y - y0) * r)); y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      const X = x0 + (x + 0.5) / r, Y = y0 + (y + 0.5) / r, far = look(F, X, Y), cov = far * r + 0.5; if (!(cov > 0)) continue;
+      const u = X * L.cs + Y * L.sn, v = Y * L.cs - X * L.sn, iu = Math.floor(u * 1.6), iv = Math.floor(v * 1.6), fu = u * 1.6 - iu, fv = v * 1.6 - iv, h = (Math.imul(iu * 374761 + iv * 668265, 1274126177) >>> 24) / 255, g = (Math.imul((x + x0 * r) * 7919 + (y + y0 * r) * 104729, 2654435761) >>> 27) / 31, way = Math.min(Math.abs(u - L.uc), Math.abs(v - L.vc)) - PATH, in_ = Math.min(far - RIM, way), q = (y * N + x) * 4;
+      let R, B, C; if (in_ > 0.13 + e) { const n = 0.5 + 0.25 * Math.sin(u * 1.3 + Math.sin(v * 0.9) * 2) + 0.25 * Math.sin(v * 1.9 + u * 0.6), k = (0.86 + 0.14 * n + 0.16 * g) * (in_ < 0.4 ? 0.82 + 0.45 * (in_ - 0.13) : 1); R = 88 * k; B = 116 * k; C = 46 * k; }
+      else if (in_ > 0) { R = 196; B = 192; C = 180; } else { const k = (0.9 + h * 0.13 + g * 0.05) * (r >= 8 && (fu < 0.09 || fv < 0.09) ? 0.84 : 1), p = far > RIM - 0.1 ? 1.06 : 1; R = 168 * k * p; B = 162 * k * p; C = 150 * k * p; }
+      px[q] = R; px[q + 1] = B; px[q + 2] = C; px[q + 3] = Math.min(255, cov * 255); A.used = true;
     }
   }
   // it lies over the grass round the town's picture, but not over its blocks and streets: those stay free, soft at the edge
   function cut(A, T, x0, y0, N, r) {
-    if (!A.used) return; const C = N / r, S = [], Q = T.blocks.filter(function (q) { let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (let i = 0; i < q.length; i += 2) { ax = Math.min(ax, q[i]); bx = Math.max(bx, q[i]); ay = Math.min(ay, q[i + 1]); by = Math.max(by, q[i + 1]); } return ax < x0 + C && bx > x0 && ay < y0 + C && by > y0; });
-    for (const l of T.ways) for (let i = 0; i + 3 < l.length; i += 2) if (Math.max(l[i], l[i + 2]) > x0 - 2 && Math.min(l[i], l[i + 2]) < x0 + C + 2 && Math.max(l[i + 1], l[i + 3]) > y0 - 2 && Math.min(l[i + 1], l[i + 3]) < y0 + C + 2) S.push(l[i], l[i + 1], l[i + 2] - l[i], l[i + 3] - l[i + 1]);
-    if (!S.length && !Q.length) return; const px = A.px;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const o = (y * N + x) * 4 + 3; if (!px[o]) continue; const X = x0 + (x + 0.5) / r, Y = y0 + (y + 0.5) / r; let m = 1e9, c = false;
-      for (let i = 0; i < S.length; i += 4) { const dx = S[i + 2], dy = S[i + 3], l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((X - S[i]) * dx + (Y - S[i + 1]) * dy) / l)), ex = X - S[i] - dx * t, ey = Y - S[i + 1] - dy * t, d = ex * ex + ey * ey; if (d < m) m = d; }
-      const f = Math.max(0, Math.min(1, (Math.sqrt(m) - 0.85) / 0.35)); if (f < 1) { px[o] *= f; if (f <= 0) continue; }
-      for (const q of Q) { for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) if ((q[i + 1] > Y) !== (q[j + 1] > Y) && X < (q[j] - q[i]) * (Y - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; if (c) break; } if (c) px[o] = 0;
-    }
+    if (!A.used) return; const px = A.px, F = T.free, xa = Math.max(0, Math.floor((F.x - x0) * r)), xb = Math.min(N - 1, Math.ceil((F.x + F.w / 4 - x0) * r)), yb = Math.min(N - 1, Math.ceil((F.y + F.h / 4 - y0) * r));
+    for (let y = Math.max(0, Math.floor((F.y - y0) * r)); y <= yb; y++) for (let x = xa; x <= xb; x++) { const o = (y * N + x) * 4 + 3; if (px[o]) { const f = look(F, x0 + (x + 0.5) / r, y0 + (y + 0.5) / r); if (f < 1) px[o] *= f; } }
   }
   const LANES = new Cells(48, 14, function (list, x0, y0, N, r) { const g = strip('gasse', r); if (!g) return null; const B = sheet(N * N), A = sheet(N * N); for (const L of list) if (L.poly) pave(B, L, x0, y0, N, r); else lay(A, g, L, x0, y0, N, r, { cap: true }); for (const L of list) if (L.town) { cut(B, L.town, x0, y0, N, r); cut(A, L.town, x0, y0, N, r); } return [B, A]; }), WAYS = new WeakMap(), CROSS = [], LSEEN = []; let laneGame = null, crossKey = '';
   const PROPS = [];
@@ -181,12 +182,20 @@
     if (T.l.length > 1) {
       const a = T.l[0], b = T.l[1], P = a.slice(), n = b.length; for (let i = n - 2; i >= 0; i -= 2) P.push(b[i], b[i + 1]);
       const S = line(P.concat(P.slice(0, 2))); S.poly = P; const dx = a[a.length - 2] - a[a.length - 4], dy = a[a.length - 1] - a[a.length - 3], l = Math.hypot(dx, dy) || 1; S.cs = dx / l; S.sn = dy / l; S.key = 'p' + ++lineN; w.push(S);
-      let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (let i = 0; i < P.length; i += 2) { ax = Math.min(ax, P[i]); bx = Math.max(bx, P[i]); ay = Math.min(ay, P[i + 1]); by = Math.max(by, P[i + 1]); }
-      for (let y = ay; y < by; y += 2.6) for (let x = ax; x < bx; x += 2.6) {
-        const X = x + rnd() * 2, Y = y + rnd() * 2, t = (X - E.x) * E.ux + (Y - E.y) * E.uy, turn = Math.floor(rnd() * 32); let c = false, far = 1e9; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { if ((P[i + 1] > Y) !== (P[j + 1] > Y) && X < (P[j] - P[i]) * (Y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c; far = Math.min(far, Math.hypot(P[i] - X, P[i + 1] - Y)); }
-        if (c && rnd() > 0.3 && far > 2.3 && t < -1.3 && !T.block(X, Y)) props.push('strassenbaum', X, Y, turn, 0.85 + 0.35 * rnd());
+      const [ax, ay, bx, by] = boxOf(P); S.far = field(ax - 0.5, ay - 0.5, bx + 0.5, by + 0.5, function (X, Y) { const d = toLine(P, X, Y, true); return isIn(P, X, Y) ? d : -d; });
+      // its middle: the spot farthest from every edge that is free; the paths cross there
+      let best = -1, mx = E.x, my = E.y; for (let y = ay; y < by; y += 0.7) for (let x = ax; x < bx; x += 0.7) { const f = Math.min(look(S.far, x, y), 6); if (f > best && !T.block(x, y)) { best = f; mx = x; my = y; } }
+      S.uc = mx * S.cs + my * S.sn; S.vc = my * S.cs - mx * S.sn; const turn0 = Math.round(Math.atan2(S.sn, S.cs) / TAU * 32) + 32, ok = function (X, Y, d) { return look(S.far, X, Y) > d && !T.block(X, Y) && T.ways.every(function (w) { return toLine(w, X, Y) > 1.6; }); };
+      for (let b = -20; b < 20; b++) for (let a = -20; a < 20; a++) {   // trees in rows beside the paths, benches between them; on the rim only trees in their beds
+        const u = S.uc + (a + 0.5) * 2.5, v = S.vc + (b + 0.5) * 2.5, X = u * S.cs - v * S.sn, Y = u * S.sn + v * S.cs; if (ok(X, Y, best > RIM + 0.8 ? RIM + 0.7 : 1.9)) props.push('strassenbaum', X + rnd() * 0.3, Y + rnd() * 0.3, Math.floor(rnd() * 32), 0.8 + 0.4 * rnd());
+        const U = u + 1.25, V = S.vc + (b === 0 ? -0.72 : 0.72), x = U * S.cs - V * S.sn, y = U * S.sn + V * S.cs; if ((b === 0 || b === -1) && Math.abs(U - S.uc) > 1 && ok(x, y, RIM)) props.push('bank', x, y, (turn0 + (b === 0 ? 0 : 16)) % 32, 1);
+        const q = u + 1.1, w = v + 1.3, X2 = q * S.cs - w * S.sn, Y2 = q * S.sn + w * S.cs; if (rnd() < 0.5 && Math.abs(q - S.uc) > 1 && Math.abs(w - S.vc) > 1 && ok(X2, Y2, RIM + 0.5)) props.push('strassenbaum', X2, Y2, Math.floor(rnd() * 32), 0.4 + 0.15 * rnd());
       }
+      // along the streets inside: cars side by side on the paved rim, and the bus stop
+      for (const q of T.l) { let last = 0, bus = false; for (let i = 4; i < q.length - 6; i += 2) { const dx = q[i + 2] - q[i], dy = q[i + 3] - q[i + 1], l = Math.hypot(dx, dy); if (l < 0.05) continue; const in_ = look(S.far, q[i] - dy / l * 0.5, q[i + 1] + dx / l * 0.5) > 0.2 ? 1 : -1, t = ((Math.round(Math.atan2(dy, dx) / TAU * 32) % 32) + 32) % 32;
+        for (let f = last > 0 ? last : 0; f < l; f += 0.66) { last = f + 0.66 - l; const X = q[i] + dx * f / l - dy / l * 1.92 * in_, Y = q[i + 1] + dy * f / l + dx / l * 1.92 * in_; if (!bus && q === T.l[0] && ok(X, Y, 1)) { bus = true; f += 2.2; last = f + 0.66 - l; props.push('haltestelle', X + dx / l * 0.9, Y + dy / l * 0.9, (t + (in_ > 0 ? 0 : 16)) % 32, 1); continue; } if (rnd() < 0.68 && best > 2.4 && ok(X, Y, 1)) props.push(rnd() < 0.5 ? 'wagenr' : 'wagenw', X, Y, (t + 8 + (rnd() < 0.4 ? 16 : 0)) % 32, 1); } } }
     }
+    const [fa, fb, fc, fd] = boxOf([].concat.apply([], T.l)); T.free = field(fa - 2.5, fb - 2.5, fc + 2.5, fd + 2.5, function (X, Y) { if (T.block(X, Y)) return 0; let m = 1e9; for (const w of T.ways) m = Math.min(m, toLine(w, X, Y)); return clamp((m - 0.85) / 0.35, 0, 1); });
     for (const q of T.l) for (let i = 6; i < q.length - 8; i += 4) { const dx = q[i + 2] - q[i], dy = q[i + 3] - q[i + 1], l = Math.hypot(dx, dy); if (rnd() < 0.45 || l < 0.05) continue; const s = rnd() < 0.5 ? 1 : -1, X = q[i] - dy / l * 0.62 * s, Y = q[i + 1] + dx / l * 0.62 * s; if (props.length > 4 && Math.hypot(props[props.length - 4] - X, props[props.length - 3] - Y) < 1.5) continue; props.push(rnd() < 0.5 ? 'wagenr' : 'wagenw', X, Y, ((Math.round(Math.atan2(dy, dx) / TAU * 32) + (s < 0 ? 16 : 0)) % 32 + 32) % 32, 1); }
     for (const q of T.l) w.push(line(q)); w[w.length - 1].props = props; w[w.length - 1].town = T;
   }
