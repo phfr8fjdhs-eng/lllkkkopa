@@ -213,7 +213,7 @@ html.steam body.pix #rmenu .rmArm button:has(.st3) { grid-template-columns: 54px
 html.steam body.pix #rmenu .rmFoot { border-top-color: rgba(196, 208, 214, .14); } html.steam body.pix #rmenu .rmFoot button { font-size: 15px !important; min-height: 35px !important; } html.steam body.pix #rmenu .rmFoot .danger { color: var(--stRot); }
 
 /* the research tree */
-html.steam body.pix .bmF .mpic.st3 { width: 100%; height: 100%; } html.steam body.pix .model .bmF { width: 56px; height: 56px; }
+html.steam body.pix .bmF .mpic.st3 { width: 100%; height: 100%; } html.steam body.pix .bmN:has(.st3) { grid-template-columns: 54px minmax(0, 1fr); gap: 10px; } html.steam body.pix .bmN:has(.st3) .bmF { width: 54px; height: 54px; }
 html.steam body.pix #modal:has(.bmPage) { background: #0b0e10; } html.steam body.pix #modalCard:has(> .bmPage) { padding: 0; width: 100%; border: 0; background: var(--stKorn), radial-gradient(110% 80% at 30% 0, #263038, #0e1214 75%); }
 html.steam body.pix .bmTop { height: 68px; background: linear-gradient(180deg, #2b3338, #1a2023); border-bottom: 1px solid #050708; box-shadow: 0 1px 0 rgba(196, 208, 214, .12), 0 6px 20px rgba(0, 0, 0, .4); z-index: 1; } html.steam body.pix .bmH { font: 700 30px var(--display); color: #fff; }
 html.steam body.pix .bmTabs button { font: 600 18px var(--display); color: #b4bec2; } html.steam body.pix .bmTabs button:hover { color: #fff; } html.steam body.pix .bmGold b { font: 700 25px var(--display); }
@@ -288,3 +288,4 @@ html.steam body.pix #modal[data-ende=niederlage]::before { opacity: .16; } html.
 html.steam body.pix #modal[data-ende] p { font-size: 19px; color: #dbe0df; } html.steam body.pix #modal[data-ende] .facts { margin-top: 20px; } html.steam body.pix #modal[data-ende] .facts b { font-size: 34px; } html.steam body.pix #modal[data-ende] .facts small { font-size: 14px; }
 html.steam body.pix #modal[data-ende] .btn { max-width: 420px; margin-inline: auto; }
 @media (prefers-reduced-motion: reduce) { html.steam *, html.steam *::before, html.steam *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (max-width: 1800px) { html.steam body.pix .bmN:has(.st3) { grid-template-columns: 44px minmax(0, 1fr); gap: 7px; padding-right: 4px; } html.steam body.pix .bmN:has(.st3) .bmF { width: 44px; height: 44px; } html.steam body.pix .bmN .bmT b { font-size: 15px; letter-spacing: -.01em; } html.steam body.pix .bmN .bmT small { font-size: 13px; line-height: 1.15; } }

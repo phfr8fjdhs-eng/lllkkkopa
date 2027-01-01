@@ -34,7 +34,7 @@
   }
   // the picture of a step: a model has its own, the others the sign of their branch
   const face = function (l, i, h, w) {
-    const mk = i + 1, p = G.isModel(l.id) && G.Rework && G.Rework.on && G.Rework.pic ? G.Rework.pic(l.id, mk, h, w) : '';
+    const mk = i + 1, p = G.isModel(l.id) && G.Rework && G.Rework.on && G.Rework.pic ? G.Rework.pic(l.id, mk, h, w) : G.Steam && G.Steam.linePic ? G.Steam.linePic(l.id, mk, h, w) : '';
     return p || svg(l.icon, Math.round(w * 0.56));
   };
   // ---------- the page ----------

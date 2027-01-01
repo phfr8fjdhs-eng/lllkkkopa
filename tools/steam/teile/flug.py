@@ -147,9 +147,9 @@ def cargo(k):                      # C-17
     leib(k, [(-44, 1.4, Z + 2.4, 1), (-34, 3.4, Z + 1.4, 2.8), (-20, 5.4, Z, 4.8), (30, 5.6, Z, 5), (38, 5, Z - .2, 4.6), (43, 3.2, Z - .6, 3), (45.4, .8, Z - 1, .8)], m, 30); leib(k, [(-12, 3.4, Z + 4, 1.4), (4, 4.4, Z + 4, 2), (14, 3, Z + 4, 1.4), (18, .6, Z + 3.6, .5)], m, 22); fluegel(k, [(2.4, 13.4, -7, Z + 5, 1.4), (18, 5, -9, Z + 4.4, .9), (44, -9, -15, Z + 3.4, .3)], m); fluegel(k, [(.4, -36, -45, Z + 12, .6), (15, -43, -47, Z + 11.6, .18)], m); finne(k, 0, [(-28, Z + 4), (-37, Z + 12), (-45, Z + 12), (-43, Z + 3)], m, 0, .9); [finne(k, s * 44, [(-10, Z + 3.4), (-13, Z + 6.4), (-15.6, Z + 6.4), (-15, Z + 3.4)], m, s * .3) for s in (-1, 1)]
     g = haut(k, 0x69737c); triebwerk(k, 17.6, 15, 11, 2.35, Z + 1, g, (9, 15, Z + 4)); triebwerk(k, 11.6, 27, 11, 2.35, Z + .8, g, (2, 27, Z + 3.6)); bug(k, 38.8, 4.7, Z, 4)
     klappen(k, [[(-5, 6), (-6.4, 18), (-10.4, 30)], [(-11, 31), (-13.6, 43)], [(-43.4, 1), (-46.4, 14)], [(-22, 0), (-22, 5)]], .16, 0x5b6368); band(k, [(-6.2, 38), (-9.4, 44.4), (-15.4, 44.4), (-13, 38)]); marke(k, [(-26, -6), (-20, -6), (-20, 6), (-26, 6)], eigen(k)); marke(k, [(-46, -15), (-43, -15), (-43.4, 15), (-46.6, 15)], eigen(k)); lichter(k, -12, 43.4, Z + 3.8)
-def heli(k, blatt=False):          # a helicopter without its rotor (that turns by itself), 17 long as the painter's
+def heli(k, blatt=False, c=0x5a6542, t=0x3e482d):          # a helicopter without its rotor (that turns by itself), 17 long as the painter's
     def f():
-        m = haut(k, 0x5a6542, tarn=((0x3e482d, .12, .45, 8),)); leib(k, [(-20, .4, 5, .5), (-19, .7, 5, .8), (-9, 1, 4.6, 1.1), (-4, 2.2, 3.6, 2.2), (2, 2.8, 3.2, 2.6), (7, 2.6, 3, 2.4), (10.4, 1.6, 2.6, 1.6), (12, .3, 2.2, .4)], m, 22); leib(k, [(-6, .8, 6, .8), (-1, 1.7, 6, 1.2), (4, 1.3, 6, 1)], m, 14); zyl(k, 0, 0, .5, 6, 8, dunkel(k)); g = glas(k)
+        m = haut(k, c, tarn=((t, .12, .45, 8),)); leib(k, [(-20, .4, 5, .5), (-19, .7, 5, .8), (-9, 1, 4.6, 1.1), (-4, 2.2, 3.6, 2.2), (2, 2.8, 3.2, 2.6), (7, 2.6, 3, 2.4), (10.4, 1.6, 2.6, 1.6), (12, .3, 2.2, .4)], m, 22); leib(k, [(-6, .8, 6, .8), (-1, 1.7, 6, 1.2), (4, 1.3, 6, 1)], m, 14); zyl(k, 0, 0, .5, 6, 8, dunkel(k)); g = glas(k)
         [marke(k, [(10.6, s * .25), (10, s * 1.7), (6.8, s * 2.2), (7.4, s * .25)], g, .6) for s in (-1, 1)]; fluegel(k, [(.4, -17, -19.4, 5, .25), (4, -17.4, -19, 5, .15)], m); finne(k, 0, [(-17, 5), (-19.4, 9), (-21, 9), (-20, 5)], m); [k.rohr([(-4, s * 3, .4), (6, s * 3, .4), (7.4, s * 3, 1)], .22, dunkel(k)) for s in (-1, 1)]; [stab(k, (x, s * 3, .4), (x, s * 1.6, 2.4), .16, dunkel(k)) for s in (-1, 1) for x in (-2, 4)]
         [leib(k, [(-4.4, .5, 6.2, .5), (-4, .7, 6.2, .7), (1, .8, 6.2, .8)], dunkel(k, 0x33383c), 12, s * 1.5) for s in (-1, 1)]; [waag(k, -1, 4, s * 4, 2.6, .55, dunkel(k, 0x3a4030), 10) for s in (-1, 1)]; [kasten(k, 1.4, s * 3.2, 1.2, 2, 2.9, 3.1, m) for s in (-1, 1)]; marke(k, [(-13, -2), (-9.6, -2), (-9.6, 2), (-13, 2)], eigen(k), .3); k.rohr([(-19.4, -.8, 5.6), (-19.4, -1, 5.6)], 1.9, dunkel(k, 0x2b2e30)) if False else stab(k, (-21.2, -.7, 4.4), (-17.8, -.7, 6.6), .14, dunkel(k))
     mass(k, 17 / 32, f)
@@ -176,7 +176,8 @@ EINHEITEN = {}
 def dazu(name, fn, l, **o): EINHEITEN[name] = dict(fn=fn, l=l, flug=True, **o)
 for n, f, l in (('fighter', fighter, 45), ('fighter1', fighter1, 45), ('fighter2', fighter2, 45), ('fighter3', fighter3, 45), ('fighter4', fighter4, 45), ('fighter5', fighter5, 45), ('bomber', bomber3, 96), ('bomber1', bomber1, 96), ('bomber2', bomber2, 96), ('bomber3', bomber3, 96), ('bomber4', bomber4, 96), ('stealth', stealth2, 55), ('stealth1', stealth1, 55), ('stealth2', stealth2, 55), ('stealth3', stealth3, 55), ('recon', recon, 46), ('cargo', cargo, 91), ('cas', cas, 48)): dazu(n, f, l, bild=24)
 EINHEITEN['bomber']['wie'], EINHEITEN['stealth']['wie'] = 'bomber3', 'stealth2'     # (the same picture)
-EINHEITEN['heli'] = dict(fn=heli, l=26); dazu('rotor', rotor, 26, n=16)
+EINHEITEN['heli'] = dict(fn=lambda k: heli(k, c=0xa3ad92, t=0x7c8870), l=26)   # (lighter than a parked one: it must stand out from grass and sea)
+dazu('rotor', rotor, 26, n=16)
 
 # ---------------------------------------------------------------- parked, as parts of places (x, y, direction, length, colour)
 def _da(l0, fn, z0=0):

@@ -117,11 +117,11 @@
   Z.stream = function (ctx, x, y, b, L, al, U, now) {
     const g0 = ctx.globalAlpha, m0 = ctx.globalCompositeOperation, c = Math.cos(b), s = Math.sin(b), q = Math.max(1, U * 0.62), m = Math.max(5, Math.min(16, Math.round(L / (15 * U)))), a0 = 7 * U, tail = Math.min(L * 0.3, 15 * U); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.globalAlpha = g0 * al;
     for (let k = 0; k < m; k++) {
-      const t = now / 520 + k / m, n = Math.floor(t), f = t - n, r1 = a0 + f * (L - a0), r0 = Math.max(a0, r1 - tail), w = (nz(k, n) - 0.5) * 0.045 + Math.sin(now / 90) * 0.006, dx = c - s * w, dy = s + c * w, X0 = x + dx * r0, Y0 = y + dy * r0, X1 = x + dx * r1, Y1 = y + dy * r1; if (r1 - r0 < 0.5) continue;
+      const t = now / 520 + k / m, n = Math.floor(t), f = t - n, r1 = a0 + f * (L - a0), r0 = Math.max(a0, r1 - tail), w = (nz(k, n) - 0.5) * 0.028 + Math.sin(now / 90) * 0.006, dx = c - s * w, dy = s + c * w, X0 = x + dx * r0, Y0 = y + dy * r0, X1 = x + dx * r1, Y1 = y + dy * r1; if (r1 - r0 < 0.5) continue;
       for (const v of [[5.2, '255,110,30', 0.16], [2.5, '255,170,70', 0.42], [1, '255,246,214', 1]]) { const g = ctx.createLinearGradient(X0, Y0, X1, Y1); g.addColorStop(0, 'rgba(' + v[1] + ',0)'); g.addColorStop(1, 'rgba(' + v[1] + ',' + v[2] + ')'); ctx.strokeStyle = g; ctx.lineWidth = v[0] * q; ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke(); }
       glow(ctx, X1, Y1, 4.5 * q, 0.7, '255,176,80');
     }
-    const fl = nz(Math.floor(now / 34), 5), mx = x + c * a0, my = y + s * a0; glow(ctx, mx, my, (9 + 7 * fl) * U, 0.55 + 0.45 * fl, '255,150,50'); ctx.strokeStyle = 'rgba(255,236,180,' + (0.5 + 0.5 * fl) + ')'; ctx.lineWidth = 1.6 * U; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + c * (4 + 6 * fl) * U, my + s * (4 + 6 * fl) * U); ctx.stroke();
+    const fl = nz(Math.floor(now / 34), 5), mx = x + c * a0, my = y + s * a0; glow(ctx, mx, my, (9 + 7 * fl) * U, 0.55 + 0.45 * fl, '255,150,50'); for (let k = -1; k < 2; k++) { const w = b + k * 0.42, l = (k ? 4 : 8) * (0.6 + 0.7 * fl) * U, ex = mx + Math.cos(w) * l, ey = my + Math.sin(w) * l, g = ctx.createLinearGradient(mx, my, ex, ey); g.addColorStop(0, 'rgba(255,240,200,.95)'); g.addColorStop(1, 'rgba(255,140,40,0)'); ctx.strokeStyle = g; ctx.lineWidth = (k ? 1 : 1.7) * U; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(ex, ey); ctx.stroke(); }
     for (let k = 0; k < 4; k++) { const t = now / 210 + k / 4, n = Math.floor(t), f = t - n, hx = x + c * L + (nz(n, k) - 0.5) * 9 * U, hy = y + s * L + (nz(n, k + 9) - 0.5) * 9 * U; glow(ctx, hx, hy, (2 + 4 * f) * U, (1 - f) * 0.9, '255,160,60'); }
     ctx.globalCompositeOperation = m0; ctx.globalAlpha = g0; ctx.lineCap = 'butt';
   };
@@ -131,13 +131,14 @@
   Z.rotor = function (ctx, x, y, v, D, now, blades) {
     const g0 = ctx.globalAlpha, a = now / 46; if (v <= 0) { blades(0.4); return; } if (v < 1) { ctx.globalAlpha = g0 * (1 - v * 0.8); blades(0.4 + v * v * now / 60); }
     for (let i = 0; i < 4; i++) { ctx.globalAlpha = g0 * v * (0.26 - i * 0.055); blades(a - i * 0.13); }
-    if (!DISC[0]) { const c = DISC[0] = canvas(128, 128), q = c.getContext('2d'), g = q.createRadialGradient(64, 64, 6, 64, 64, 63); g.addColorStop(0, 'rgba(28,32,38,.10)'); g.addColorStop(0.7, 'rgba(28,32,38,.24)'); g.addColorStop(0.93, 'rgba(30,34,40,.34)'); g.addColorStop(1, 'rgba(30,34,40,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128); const h = q.createConicGradient(0, 64, 64); for (let k = 0; k <= 8; k++) h.addColorStop(k / 8, 'rgba(226,234,242,' + (k % 4 === 2 ? 0.34 : 0) + ')'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = h; q.fillRect(0, 0, 128, 128); }
+    if (!DISC[0]) { const c = DISC[0] = canvas(128, 128), q = c.getContext('2d'), g = q.createRadialGradient(64, 64, 6, 64, 64, 63); g.addColorStop(0, 'rgba(28,32,38,.10)'); g.addColorStop(0.7, 'rgba(28,32,38,.24)'); g.addColorStop(0.93, 'rgba(30,34,40,.34)'); g.addColorStop(1, 'rgba(30,34,40,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128); const h = q.createConicGradient(0, 64, 64); for (let k = 0; k <= 8; k++) h.addColorStop(k / 8, 'rgba(226,234,242,' + (k % 4 === 2 ? 0.55 : 0) + ')'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = h; q.fillRect(0, 0, 128, 128); }
     ctx.globalAlpha = g0 * v * 0.9; ctx.save(); ctx.translate(x, y); ctx.rotate(-0.8 + Math.sin(now / 300) * 0.12); ctx.drawImage(DISC[0], -D / 2, -D / 2, D, D); ctx.restore(); ctx.globalAlpha = g0;
   };
   // the dust its wind drives outwards over the ground, al its strength, in front of which it then is drawn
+  let DUST = null;
   Z.dust = function (ctx, x, y, D, al, now) {
-    if (al <= 0.02) return; const g0 = ctx.globalAlpha;
-    for (let k = 0; k < 22; k++) { const t = now / 1150 + k / 22 * 3, n = Math.floor(t), f = t - n, a = k * 2.399 + nz(k, n) * 0.9, r = D * (0.3 + 0.62 * f * (2 - f)); ctx.globalAlpha = g0 * al * 0.34 * Math.sin(Math.PI * Math.min(1, f * 1.02)) ; Z.puff(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, D * (0.09 + 0.15 * f), 1); }
+    if (al <= 0.02) return; if (!DUST) { DUST = canvas(64, 64); const c = DUST.getContext('2d'); for (let i = 0; i < 12; i++) { const a = i * 2.4, r = i ? 6 + i % 4 * 3 : 0, X = 32 + Math.cos(a) * r, Y = 32 + Math.sin(a) * r, q = i ? 15 : 24, g = c.createRadialGradient(X, Y, 0, X, Y, q); g.addColorStop(0, 'rgba(' + (Math.cos(a) + Math.sin(a) < 0 ? '226,214,188' : '178,164,138') + ',.42)'); g.addColorStop(1, 'rgba(200,186,158,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); } } const g0 = ctx.globalAlpha;
+    for (let k = 0; k < 36; k++) { const t = now / 1150 + k / 36 * 5, n = Math.floor(t), f = t - n, a = k * 2.399 + nz(k, n) * 0.9, r = D * (0.3 + 0.62 * f * (2 - f)); ctx.globalAlpha = g0 * al * 0.55 * Math.sin(Math.PI * f); ctx.drawImage(DUST, x + Math.cos(a) * r - D * (0.16 + 0.2 * f), y + Math.sin(a) * r - D * (0.16 + 0.2 * f), D * (0.32 + 0.4 * f), D * (0.32 + 0.4 * f)); }
     ctx.globalAlpha = g0;
   };
   // a puff of steam (0), smoke (1, 2) or fire (3), r its radius on the screen: soft, lit from the upper left
@@ -162,4 +163,7 @@
     const U = G.UT, n = t === U.WARSHIP ? O.model('war' + (c || 0), mk || 1) : t === U.FIGHTER ? 'fighter' + (mk || 1) : t === U.BOMBER ? 'bomber' + (mk || 1) : t === U.STEALTH ? 'stealth' + (mk || 1) : t === U.CAS ? 'cas' : t === U.ATOM ? 'waffe-atom' : t === U.HYDRO ? 'waffe-wasserstoff' : t === U.CRUISE ? 'waffe-marsch' : t === U.SRBM ? 'waffe-srbm' : t === U.MIRV ? 'waffe-mirv' : '';
     return n ? Z.unitPic(n, p, w) : '';
   };
+  // ... of a line of research that is about a weapon or a plane (src/07f_baum.js), step by step
+  const LINE = { erdk: ['cas'], aam: ['waffe-luft'], agm: ['waffe-marsch'], asm: ['waffe-schiffs'], torp: ['waffe-torpedo'], ubk: ['waffe-marsch'], ubatom: ['waffe-slbm'], seel: ['waffe-schiffs'], awacs: ['recon'], aegis: ['waffe-sam1'], cruise: ['waffe-marsch'], srbm: ['waffe-srbm'], atom: ['waffe-atom', 'waffe-atom', 'waffe-wasserstoff', 'waffe-mirv'], flak: ['waffe-sam0'], abm: ['waffe-sam2'] };
+  Z.linePic = function (id, mk, p, w) { const l = LINE[id]; return l ? Z.unitPic(l[Math.min(mk, l.length) - 1], p, w) : ''; };
 })();
