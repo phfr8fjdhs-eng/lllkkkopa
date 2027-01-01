@@ -219,6 +219,12 @@ def trichter(k):                       # the hole of a shell: thrown up earth ar
     P = []
     for _ in range(190): a, q = R.random() * TAU, 5 + abs(R.gauss(0, 4)); P.append((q * math.cos(a), q * math.sin(a), max(.1, 2 - abs(q - 6) * .5), R.uniform(.15, .5))) if q < 14.5 else None
     steine(k, P, rand_mat(k, 'brocken', [0x5f4e32, 0x7a6644, 0x4b3d27, 0x867350, 0x716349]), R)
+def trichterf(k):                      # an old one: shallow, washed out, grass has come back over its rim
+    n, L = 40, [(0, .12), (.3, .14), (.55, .3), (.8, .75), (1, 1.05), (1.2, .8), (1.45, .35), (1.75, .02)]; R = random.Random(4); w = [R.random() * TAU for _ in range(4)]
+    f = lambda a: 1 + .13 * math.sin(2 * a + w[0]) + .07 * math.sin(3 * a + w[1]) + .05 * math.sin(7 * a + w[2]); v = [(q * 6.4 * f(a) * math.cos(a), q * 6.4 * f(a) * math.sin(a), z * (1 + .3 * math.sin(3 * a + w[3])) + R.uniform(-.05, .05)) for q, z in L for a in [TAU * i / n for i in range(n)]]
+    k.mesh('trichterf', v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(L) - 1) for i in range(n)], k.mat('boden', 0x6b6340, rough=1, var=.3, scale=.5, dirt=0x46512a, dirtk=.75, bump=.5, bscale=2.2), smooth=True)
+def strassenbaum(k): baum(k, 0, 0, 3.4, z=2.2, seed=11); baum(k, .8, -.6, 2.3, z=3.6, seed=5); k.rohr([(0, 0, 0), (0, 0, 3)], .3, k.mat('stamm', 0x5a452f, rough=.9)); k.box(-1.5, -1.5, 3, 3, 0, .25, k.mat('beet', 0x4f4029, rough=1), .1)
+def parkt(c): return lambda k: auto(k, 0, 0, 0, c, 0)
 def graben_bau(kaputt):
     def bau(k, R):
         import numpy as np, bpy
@@ -431,7 +437,7 @@ def zug(name, bau, zelle=32):
     k = Kern(zelle * 8, zelle * 4, boden=False); k.M = Matrix(((1, 0, 0, 0), (0, -1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
     for i in range(32): k.bei((i % 8 + .5) * zelle, (i // 8 + .5) * zelle, TAU * i / 32, lambda: bau(k))
     teile = [o for o in k.col.objects]; studio(k, k.w, k.h); licht(k); a, own = knips(k, True)
-    if name == 'trichter':             # its thrown up earth thins out into the grass, the bowl lies in the dark
+    if name.startswith('trichter'):    # its thrown up earth thins out into the grass, the bowl lies in the dark
         n = zelle * FEIN; y, x = (np.mgrid[0:n, 0:n] + .5) / FEIN - zelle / 2; d = np.tile(np.hypot(x, y), (4, 8)); g = np.random.RandomState(3).rand(*d.shape); a[..., 3] *= np.clip((11.4 - d) / 5 + (g - .5) * .22, 0, 1); a[..., :3] *= (1 - .8 * np.clip((5.2 - d) / 4.2, 0, 1) ** 1.3)[..., None]
     size = sichern(a, name); hat = bool(own is not None and own.max() > .02)
     if hat: sichern(np.dstack([a[..., :3], np.clip(own, 0, 1) * 255]), name + '.own', 88)
@@ -440,7 +446,7 @@ def zug(name, bau, zelle=32):
     b, _ = knips(k); n = zelle * FEIN
     for r in range(4):                 # shadows fall right and down only: what lies left or above is the neighbour's
         for q in range(8): c = (slice(r * n, r * n + n), slice(q * n, q * n + n)); m = a[c][..., 3] > 120; b[c][:max(0, np.where(m.any(1))[0][0] - 3), :, 3] = 0; b[c][:, :max(0, np.where(m.any(0))[0][0] - 3), 3] = 0
-    if name == 'trichter': b[..., 3] *= .55 * np.clip((10.5 - d) / 6, 0, 1)   # (it lies in the ground: no edge of its own)
+    if name.startswith('trichter'): b[..., 3] *= .55 * np.clip((10.5 - d) / 6, 0, 1)   # (it lies in the ground: no edge of its own)
     sichern(np.dstack([b[..., :3] * 0 + 10, b[..., 3] * .8]), name + '.sch', 80)
     return dict(w=size[0], h=size[1], c=zelle * FEIN, k=16, own=hat)
 
@@ -504,10 +510,9 @@ def einschnitt(k, art, innen):         # innen: what lies in the ground; else wh
         k.rohr([(T - 5, -B0 - 3.4, 0), (T - 5, -B0 - 3.4, 8)], .25, stahl); k.box(T - 5.7, -B0 - 4.1, 1.4, 1.4, 7.4, 9.6, k.mat('signal', 0x15181b, rough=.5), .2); k.dreh(T - 5, -B0 - 3.4, [(.45, 9.6), (.45, 9.75)], k.mat('gruen', 0x35ff7a, emit=5), 12)
     # the street over the track: pavement, asphalt, a parapet with its railing over the mouth
     e0, e1 = -W, W + PB; z0 = -1.6 if innen else .1
-    k.box(-1, e0, P + 1, e1 - e0, z0, .6, geh, .3); k.box(.7, e0 + 1, P - 3.2, e1 - e0 - 2, z0 + .1, .68, teer, .6)
+    k.box(-1, e0, P + 1, e1 - e0, z0, .6, geh, .3); k.box(.7, e0, P - 3.2, e1 - e0, z0 + .1, .68, teer, .05)
     y = e0 + 2
     while y < e1 - 3: (k.box(.7 + (P - 3.2) / 2 - .14, y, .28, 1.9, .62, .73, weiss, 0) if abs(y + 1) > 4.6 else None); y += 3.8
-    k.box(-1.05, -3.6, 2.2, 7.2, z0 + .1, .69, teer, 0)
     for i in range(6): k.box(1.1 + i * 1, -6.6, .55, 2, .62, .74, weiss, 0)
     k.box(P - .6, -A - .6, 1.4, 2 * A + 1.2, -2.6, 1.5, beton, .12); k.box(P - .8, -A - .9, 1.8, 2 * A + 1.8, 1.4, 2, hell, .15)
     n = max(4, round(2 * A / 3)); m = k.mat('gelaender', 0xe0b62c, rough=.5, metal=.2, dirtk=.25)
@@ -633,7 +638,7 @@ def uebergang(k):                      # a level crossing, x along the track: pl
         for i in range(7): k.box(min(s * (-7.4 + i * 1.9), s * (-5.5 + i * 1.9)), s * 9 - .24, 1.9, .48, 3, 3.5, w if i % 2 else r, 0)
         k.rohr([(s * -7.4, s * 10.6, 0), (s * -7.4, s * 10.6, 5.4)], .18, d); k.box(s * -7.4 - .3, s * 10.6 - 1, .6, 2, 5, 5.7, d, .08); [k.dreh(s * -7.4, s * 10.6 + q, [(.3, 5.7), (.3, 5.8)], k.mat('rot', 0xff5a30, emit=3), 10) for q in (-.6, .6)]
 ALLES = dict(gasse=gasse, gleis=gleis, bruecke=bruecke, brueckeG=brueckeG, kopf=kopf, graben=graben, grabenK=grabenK)
-ZUEGE = dict(lok1=lok1, lok2=lok2, w0=wagen(0), w1=wagen(1), w2=wagen(2), w3=wagen(3), tank=tank, erz=erz(True), erz0=erz(False), panzer1=panzer(1), panzer2=panzer(2), person=person, nest=nest, unterstand=unterstand, trichter=trichter, uebergang=uebergang,
+ZUEGE = dict(lok1=lok1, lok2=lok2, w0=wagen(0), w1=wagen(1), w2=wagen(2), w3=wagen(3), tank=tank, erz=erz(True), erz0=erz(False), panzer1=panzer(1), panzer2=panzer(2), person=person, nest=nest, unterstand=unterstand, trichter=trichter, trichterf=trichterf, strassenbaum=strassenbaum, wagenr=parkt(0xa8352a), wagenw=parkt(0xe4e6e7), uebergang=uebergang,
     lok3=lok3(22.4), lok3b=lok3(20.4), wa=wagen2, wb=wagen3, gas=gas, rakete=rakete, kuehl=kuehl, holz=holz, silo=silo, autos=autos)
 for _n, _b in ZUEGE.items(): ALLES[_n] = (lambda n, b: lambda: zug(n, b))(_n, _b)
 for _n in ('gueter', 'guek', 'kurz', 'halt', 'bahnhof1', 'bahnhof2', 'bahnhof3'): ALLES[_n] = (lambda n: lambda: station(n))(_n)
