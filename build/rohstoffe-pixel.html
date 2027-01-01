@@ -33064,6 +33064,7 @@ G.OBEN_FNS[1]();
   // one that moves: exactly where it is, and turned by what its direction leaves (a picture stands for 7.5°; without
   // this a ship on a bend went round in jerks and trembled between the pixels)
   function blitTo(ctx, e, x, y, U, dpr, a, sq) {   // (sq: shortened along its axis, a rocket still standing on its tail)
+    if (G.Steam && e.step && !(sq < 1) && G.Steam.soft(ctx, e, x, y, U, dpr, a)) return;
     const c = Math.cos(a - (e.a || 0)) * dpr, s = Math.sin(a - (e.a || 0)) * dpr, w = e.w * U, h = e.h * U;
     ctx.imageSmoothingEnabled = true; ctx.setTransform(c, s, -s, c, x * dpr, y * dpr); if (sq < 1) { const q = e.a || 0; ctx.rotate(q); ctx.scale(sq, 1); ctx.rotate(-q); } ctx.drawImage(e.cv, e.ox === undefined ? -w / 2 : e.ox * U, e.oy === undefined ? -h / 2 : e.oy * U, w, h); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -33139,6 +33140,7 @@ G.OBEN_FNS[1]();
     return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a, ox: e.ox, oy: e.oy });
   }
   const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1, cas: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
+  const SEA = /^(war[0134]|war5|trade|tank\d|boat)/;
   let OIL = false;   // the merchant that is just being drawn has oil aboard: a tanker
   let GAME = null, MK = 0;   // the model of the warship that is just being drawn (u.mk), 0: the common picture
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
@@ -33146,6 +33148,7 @@ G.OBEN_FNS[1]();
     if (sh === 1) return true;   // on the water: in the picture
     const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeOf(U * dpr), undefined, !!FLY[kind], U * dpr);
     if (!e) return false;
+    if (!sh && e.steam && G.Steam.rim && SEA.test(kind)) { const r = G.Steam.rim(e), g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * (0.5 + 0.1 * Math.sin(perf.now() / 900 + x * 0.01)); blitTo(ctx, r, x, y, U, dpr, a, R.sq); ctx.globalAlpha = g0; }
     blitTo(ctx, sh ? shadeOf(e) : e, x, y, U, dpr, a, e.steam ? R.sq : 1);
     return true;
   }
@@ -33190,6 +33193,7 @@ G.OBEN_FNS[1]();
       const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
       thing(ctx, 'ciws', x, y, b, 32, null, U * 0.7, dpr);
       const t = (now + u.id * 517 + i * 2300) % 4600; if (!on || t > 900 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
+      if (G.Steam && G.Steam.stream) { G.Steam.stream(ctx, x, y, b, d * zz, Math.min(1, t / 120, (900 - t) / 250), U, now); return; }
       const L = d * zz, c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = 'rgba(255,226,160,' + (0.9 * Math.min(1, t / 120, (900 - t) / 250)).toFixed(3) + ')'; ctx.beginPath();
       const m = Math.max(4, Math.min(9, Math.round(L / (26 * U)))); for (let k = 0; k < m; k++) { const f = (now / 620 + k / m) % 1, r0 = f * L, r1 = Math.min(L, r0 + 5 * U), w = (rnd(k, Math.floor(now / 620 + k / m)) - 0.5) * 0.03; ctx.moveTo(x + (c - s * w) * r0, y + (s + c * w) * r0); ctx.lineTo(x + (c - s * w) * r1, y + (s + c * w) * r1); } ctx.stroke(); ctx.lineCap = 'butt';
       if (Math.floor(now / 90) & 1) puff(ctx, x + c * 6 * U, y + s * 6 * U, 2, 0.9, 3, U, dpr);
@@ -33201,7 +33205,8 @@ G.OBEN_FNS[1]();
   function fitted(ctx, g, u, q, X, Y, a, U, dpr, now) {
     const S = state(u), turns = u.fit === 'luft' || u.fit === 'laser', rest = a + Math.PI + Math.sin(now / 3100 + u.id) * 0.5, b = turns ? S.fa = turnTo(S.fa === undefined ? rest : S.fa, now - (S.fs || -1e9) < 1600 ? S.fw : rest, 0.14) : a;
     thing(ctx, 'fit' + u.fit, X(q[0], q[1]), Y(q[0], q[1]), b, 32, u.owner, U * q[2], dpr);
-    if (u.fit === 'jagd') thing(ctx, 'rotor', X(q[0], q[1]), Y(q[0], q[1]), u.target ? now / 38 : 0.4, 12, null, U * q[2] * 0.85, dpr, undefined, true);
+    if (u.fit === 'jagd' && G.Steam && G.Steam.rotor) G.Steam.rotor(ctx, X(q[0], q[1]), Y(q[0], q[1]), u.target ? 1 : 0, 21 * q[2] * 0.85 * U, now, function (r) { thing(ctx, 'rotor', X(q[0], q[1]), Y(q[0], q[1]), r, 12, null, U * q[2] * 0.85, dpr, undefined, true); });
+    else if (u.fit === 'jagd') thing(ctx, 'rotor', X(q[0], q[1]), Y(q[0], q[1]), u.target ? now / 38 : 0.4, 12, null, U * q[2] * 0.85, dpr, undefined, true);
   }
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
   const turretsOf = function (g, u, kind) { return g && g.eco && u.cls < 4 && O.TURRETS[O.model(kind, u.mk)] || O.TURRETS[kind]; };
@@ -33355,13 +33360,13 @@ G.OBEN_FNS[1]();
   W.ruinLv = function (g, u) { return u.hitT !== undefined && W.ruin(g, u) ? state(u).hitLv || u.hitL : u.level; };
   function want(g, u, kind, U, dpr, ty, wet) {
     const lv = sizeFor(U * dpr), p = u.owner;
-    const L = kind === 'city' ? G.PixArt.CLEV : O.LEVELS, sd = seedOf(u), l = G.PixWorld.cityLand(u); if (!l) return null;
+    const L = kind === 'city' ? G.PixArt.CLEV : O.LEVELS, sd = seedOf(u), l = G.PixWorld.cityLand(u), soft = function () { return G.Steam && G.Steam.place(u.built ? kind : 'site', !u.built ? 1 : kind === 'city' ? G.pixStage(u) : O.stage(u.level), { type: -1, seed: sd, dir: 0, land: l }, p, lv) || null; }; if (!l) return soft();   // (soft: the Steam version, small and blurred until its ground is known)
     const S = state(u), hurt = W.ruin(g, u), was = hurt ? { level: S.hitLv || u.hitL } : u;   // (hurt: the building as it was, in ruins)
     if (!u.built && !hurt) { const q = Math.min(3, Math.floor(4 * (g.ticks - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart))); return place('site', Math.max(0, q), { type: l.type, seed: sd, land: l }, 'g' + l.id, p, lv); }
     const rk = hurt ? '.r' + hurt : '';
     if (kind === 'city') { const s = hurt ? (S.pre === undefined ? G.PixArt.cstage(u.hitL) : S.pre) : G.pixStage(u), m = midOf(was, s, L); if (!hurt) S.pre = s; return place('city', s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l, ruin: hurt }, 'g' + l.id + '.' + m + rk, p, lv); }
     const s = O.stage(was.level), t = Math.max(0, ty | 0), m = midOf(was, s, L);   // (the trees of the land it stands in)
-    if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return null; return place('port', s, { dir: d, reach: r, type: t, seed: sd, mid: m, land: l, wet: wet ? { R: wet.R, m: wet.m } : null, ruin: hurt }, 'g' + l.id + '.' + m + '.' + r + rk, p, lv); }
+    if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return soft(); return place('port', s, { dir: d, reach: r, type: t, seed: sd, mid: m, land: l, wet: wet ? { R: wet.R, m: wet.m } : null, ruin: hurt }, 'g' + l.id + '.' + m + '.' + r + rk, p, lv); }
     const mk = kind === 'factory' && g.eco ? G.Leben.look(g, u) : undefined;   // (its shape follows what it makes)
     return place(kind, s, { type: t, seed: sd, mid: m, land: l, made: mk, ruin: hurt }, 'g' + l.id + '.' + m + (mk ? '.' + mk : '') + rk, p, lv);
   }
@@ -33377,7 +33382,8 @@ G.OBEN_FNS[1]();
     const U = unit / O.SP, S = state(u); let e = want(g, u, kind, U, dpr, ty, wet);
     const hurt = W.ruin(g, u), kd = hurt ? 'ruin' : u.built ? kind : 'site';
     if (e) { S.last = e; S.by = u.owner; S.kd = kd; } else if (S.last && S.by === u.owner && KEEP.size && alive(S.last)) { e = S.last; e.seen = FRAME; } else return null;
-    blit(ctx, e, x, y, U, dpr);
+    if (G.Steam && e.tiny) { S.tiny = e; S.sharp = 0; }   // (the Steam version: first small and soft, then the sharp one comes up through it)
+    const up = G.Steam && S.tiny && !e.tiny ? Math.min(1, (now - (S.sharp || (S.sharp = now))) / 380) : 1; if (up < 1) { const g0 = ctx.globalAlpha; blit(ctx, S.tiny, x, y, U, dpr); ctx.globalAlpha = g0 * up * up * (3 - 2 * up); blit(ctx, e, x, y, U, dpr); ctx.globalAlpha = g0; } else { S.tiny = e.tiny ? e : null; blit(ctx, e, x, y, U, dpr); }
     if (e.meta && !hurt && S.kd === kd && (e.f <= 2 || kind === 'airfield' || kind === 'port')) { const g0 = ctx.globalAlpha; moving(ctx, g, u, kd, e.meta, x, y, U, dpr, now, S, e); ctx.globalAlpha = g0; }
     ctx.imageSmoothingEnabled = false;
     const q = kind === 'city' ? G.PixMap.cityR(st) * O.SP : e.h / 2 - 14; W.h = 2 * q * U;
@@ -33583,6 +33589,7 @@ G.OBEN_FNS[1]();
       if (!q) return;
       const t = (now / 1000 + id * 5.1) % 34, h = t < 6 ? 0 : t < 9 ? (t - 6) / 3 : t < 19 ? 1 : t < 22 ? 1 - (t - 19) / 3 : 0, e = h * h * (3 - 2 * h), on = t > 3 && t < 25, a = 0.7 + Math.sin(t * 0.35) * 0.9 * e, gA = ctx.globalAlpha, ax = q[0] + Math.sin(t * 0.6) * 5 * e, ay = q[1] - 4 * e;
       if (e > 0) { const sh = sprite('heli', dirOf(AN(a), 32), 32, p, Math.min(1, sizeFor(U * dpr)), undefined, false); if (sh) { ctx.globalAlpha = gA * 0.34; blit(ctx, shadeOf(sh), X(ax, ay) + 11 * e * U, Y(ax, ay) + 14 * e * U, U, dpr); ctx.globalAlpha = gA; } }
+      if (G.Steam && G.Steam.rotor) { const k = 1 + 0.12 * e, v = Math.max(0, Math.min(1, (t - 3) / 2.6, (25 - t) / 2.6)), D = 21 * k * U; G.Steam.dust(ctx, X(ax, ay), Y(ax, ay), D, v * v * (1 - 0.75 * e), now); T('heli', ax, ay, a, 32, undefined, false, k); G.Steam.rotor(ctx, X(ax, ay), Y(ax, ay), v, D, now, function (r) { T('rotor', ax, ay, r, 12, undefined, true, k); }); return; }
       T('heli', ax, ay, a, 32, undefined, false, 1 + 0.12 * e); T('rotor', ax, ay, on ? now / 38 : 0.4, 12, undefined, true);
     }
     // cars on a street, both ways, on the right
@@ -33797,7 +33804,7 @@ G.OBEN_FNS[1]();
       const off = X < 0 || Y < 0 || X > cw || Y > ch, out = off || Y < 110 || Y > ch - 150; if (off && ex !== ex) continue; const at = out && ex === ex, lx0 = at ? ex : X, ly = at ? ey : Y;   // a target outside the picture or under the bars: the words stand where the line leaves it
       const r = Math.max(8, Math.min(15, z * 1.4)); if (!off) { ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); for (let i = 0; i < 4; i++) { const a = Math.cos(i * TAU / 4), b = Math.sin(i * TAU / 4); ctx.moveTo(X + a * r * 0.55, Y + b * r * 0.55); ctx.lineTo(X + a * r * 1.45, Y + b * r * 1.45); }
       ctx.lineWidth = 4.5; ctx.strokeStyle = DARK; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); }
-      const sec = Math.max(1, Math.ceil(e.first / 10)), name = u.job === 'cap' ? 'Patrouille' : G.modelName(G.modelLine(u.type), u.mk) || 'Drohne', txt = (e.n > 1 ? e.n + ' × ' : '') + name + ' · ' + sec + ' s';
+      const sec = Math.max(1, Math.ceil(e.first / 10)), name = u.job === 'cap' ? 'Patrouille' : G.modelName(G.modelLine(u.type), u.mk) || (G.Steam && u.type === G.UT.CAS ? 'A-10' : 'Drohne'), txt = (e.n > 1 ? e.n + ' × ' : '') + name + ' · ' + sec + ' s';
       const w = ctx.measureText(txt).width + 12, lx = lx0 + r * 1.6 + 4 + w > cw ? lx0 - r * 1.6 - 4 - w : lx0 + r * 1.6 + 4; ctx.fillStyle = e.own ? 'rgba(13,20,27,.88)' : 'rgba(150,26,18,.92)'; ctx.beginPath(); ctx.roundRect(lx, ly - 10, w, 20, 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, lx + 6, ly + 0.5);
     }
     ctx.restore();
@@ -34287,15 +34294,26 @@ G.OBEN_FNS[1]();
     }
     return Math.min(D, last + 0.8 / K);
   }
-  // the street from the deck over the track to the town's nearest street: art pixels, null without one. E: an end (end())
-  S.lane = function (E, u, K) {
-    const F = G.Rework.townRim(u).fein; if (!F || (!E.ux && !E.uy)) return null; const off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], X = (u.x + 0.5) * K + off[0], Y = (u.y + 0.5) * K + off[1], SP = G.Oben.SP; let b = null, bd = 1e9;
-    for (const l of F.s) for (let i = 0; i + 3 < l.length; i += 2) for (let k = 0; k <= 4; k++) {
-      const x = X + (l[i] + (l[i + 2] - l[i]) * k / 4) / SP - E.x, y = Y + (l[i + 1] + (l[i + 3] - l[i + 1]) * k / 4) / SP - E.y, t = x * E.ux + y * E.uy, d = Math.hypot(x, y) + (t > -2 ? 3 * (t + 2) : 0); if (d < bd) { bd = d; b = [x, y]; }
+  // the streets from both ends of the deck over the track (half as long as h0 and h1 to its two sides, art pixels) into the
+  // town's nearest streets, as lines of art pixels; and how to tell a block of the town, its streets and blocks: { l: [line, line], block(x, y), ways, blocks }. E: an end (end())
+  S.lanes = function (E, u, K, h0, h1) {
+    const F = G.Rework.townRim(u).fein; if (!F || (!E.ux && !E.uy)) return null; const off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], X = (u.x + 0.5) * K + off[0], Y = (u.y + 0.5) * K + off[1], SP = G.Oben.SP, out = [];
+    const block = function (x, y) { const a = (x - X) * SP, b = (y - Y) * SP; for (const q of F.q) if (inside(q, a, b)) return true; return false; }, sx = Math.abs(E.uy), sy = Math.abs(E.ux);
+    for (const [sd, h] of [[-1, h0], [1, h1]]) {
+      const nx = sx * sd, ny = sy * sd, px = E.x + E.ux * 0.96 + nx * h, py = E.y + E.uy * 0.96 + ny * h, C = [];
+      for (const l of F.s) for (let i = 0; i + 3 < l.length; i += 2) for (let k = 0; k < 4; k++) {
+        const x = X + (l[i] + (l[i + 2] - l[i]) * k / 4) / SP, y = Y + (l[i + 1] + (l[i + 3] - l[i + 1]) * k / 4) / SP, dx = x - px, dy = y - py, t = dx * E.ux + dy * E.uy, n = dx * nx + dy * ny, d = Math.hypot(dx, dy); if (d < 45) C.push([d + (t > -1 ? 3 * (t + 1) : 0) + (n < 0 ? -2.5 * n : 0), x, y]);
+      }
+      C.sort((a, b) => a[0] - b[0]); let best = null, bd = 1e9;
+      for (let c = 0, seen = 0; c < C.length && seen < 14; c += Math.max(1, Math.floor(C.length / 90)), seen++) {
+        const q = C[c], d = Math.hypot(q[1] - px, q[2] - py), h1 = Math.min(d * 0.6, 7), cx = px + nx * h1, cy = py + ny * h1, l = []; let w = q[0]; if (w >= bd) break;
+        for (let i = 0; i <= 18; i++) { const t = i / 18, v = 1 - t, x = (px - nx * 0.6) * v * v + 2 * cx * v * t + q[1] * t * t, y = (py - ny * 0.6) * v * v + 2 * cy * v * t + q[2] * t * t; l.push(x, y); if (i < 16 && block(x, y)) w += 1.5; }
+        if (w < bd) { bd = w; best = l; }
+      }
+      if (best) out.push(best);
     }
-    if (!b || bd > 60) return null; const d = Math.hypot(b[0], b[1]), h = Math.min(d * 0.55, 9), out = [];
-    const x0 = E.ux * 0.6, y0 = E.uy * 0.6, x1 = -E.ux * h, y1 = -E.uy * h; for (let i = 0; i <= 16; i++) { const t = i / 16, v = 1 - t; out.push(E.x + x0 * v * v + 2 * x1 * v * t + b[0] * t * t, E.y + y0 * v * v + 2 * y1 * v * t + b[1] * t * t); }
-    return out;
+    const ways = F.s.map((l) => l.map((v, i) => (i & 1 ? Y : X) + v / SP)), blocks = F.q.map((l) => l.map((v, i) => (i & 1 ? Y : X) + v / SP));
+    return out.length ? { l: out, block: block, ways: ways, blocks: blocks } : null;
   };
   // the part of a line from s0 to s1
   function part(L, s0, s1) {
@@ -34783,7 +34801,7 @@ G.OBEN_FNS[1]();
       if (q.on) seen.push([x, y, k]);
       if (!s.foe) continue;   // (free land: nobody to point at)
       ctx.save(); ctx.translate(x, y); ctx.rotate(q.a); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      if (G.Steam) { G.Steam.dpr = dpr; G.Steam.arrow(ctx, s.inc ? '240,44,30' : own(p), r * 1.5, q.k, go); ctx.restore(); continue; }
+      if (G.Steam) { if (G.Steam.FX && G.Steam.FX.on && q.k > 0.8 && now - (q.burnt || 0) > 2600) { q.burnt = now; const S = G.Steam.FX, w = within(26 / z, 1.2, 9); for (let i = 0; i < 2; i++) { const o = S.rr(-1, 1) * w, v = S.rr(-0.25, 0.2) * w; S.scar(q.x + Math.cos(q.a) * v - Math.sin(q.a) * o, q.y + Math.sin(q.a) * v + Math.cos(q.a) * o, w * S.rr(0.28, 0.55), 26, 0.5, 1); } } G.Steam.dpr = dpr; G.Steam.arrow(ctx, s.inc ? '240,44,30' : own(p), r * 1.5, q.k, go); ctx.restore(); continue; }
       for (let i = 0; i < 2; i++) {
         const f = (go + i * 0.5) % 1, X = (f - 0.5) * 3.6 * r, al = q.k * Math.min(1, 1.5 * Math.sin(Math.PI * f)); if (al < 0.03) continue;
         ctx.globalAlpha = al; ctx.beginPath(); chevron(ctx, X, 0, r); ctx.lineWidth = r * 0.95; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.stroke();
@@ -37127,6 +37145,7 @@ G.OBEN_FNS[1]();
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (G.Anlagen && PIXV && (g.res || g.markt) && z >= G.RES.ZOOM) G.Anlagen.draw(ctx, g, z, ox, oy, this.cw, this.ch, this.dpr, now);   // 25.12.2026: the plants as pictures (src/06w_anlagen.js)
     this.drawStructures(ctx, g, z, ox, oy);
+    if (G.Steam && PW_U) G.Steam.squares(ctx, g, z, ox, oy, this.dpr);   // (the squares before the stations, src/06z_steam_front.js)
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (PIXP && G.PlanView && G.PlanView.show && g.eco) G.PlanView.land(ctx, g, z, ox, oy, now);
@@ -39705,7 +39724,7 @@ G.OBEN_FNS[1]();
     const L = PIXLIST; L.length = 0;
     for (const u of g.structAt.values()) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
-      if (x < -m || y < -30 || x > cw + m || y > ch + m || hid(g, u)) continue;
+      if (x < -m || y < (G.Steam ? -m : -30) || x > cw + m || y > ch + m || hid(g, u)) continue;
       L.push(u);
     }
     L.sort(byY);
@@ -39721,7 +39740,7 @@ G.OBEN_FNS[1]();
         const real = !!RL && PW_U > 0 && RL.has(kind);   // 25.12.2026: «Rework», every building from above (src/06p_rework.js)
         const pic = real ? null : PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR, ty, wet), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = real ? 0 : PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
-        if (real && (ty >= 0 || !town)) { const t1 = RL.building(ctx, g, u, kind, G.pixStage(u), x, y, PW_U, dpr, NOW, ty, wet); ctx.imageSmoothingEnabled = false; if (t1 !== null) { w = 1; PD.lastTop = t1; PD.lastH = RL.h; } }
+        if (real && (ty >= 0 || !town || G.Steam)) { const t1 = RL.building(ctx, g, u, kind, G.pixStage(u), x, y, PW_U, dpr, NOW, ty, wet); ctx.imageSmoothingEnabled = false; if (t1 !== null) { w = 1; PD.lastTop = t1; PD.lastH = RL.h; } }
         const own0 = w > 0 && !real;   // its own picture, not picture A instead
         // (16.12.2026, the flicker) not built yet (a budget per frame): the same town with or without its cars
         // if that one is there, else the sign it had from afar, never for a moment a hamlet or a dot
@@ -42307,6 +42326,7 @@ G.OBEN_FNS[1]();
       if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = G.Steam ? G.Steam.nameWidth(ctx, label, fs) : ctx.measureText(label).width; }
       // 27.12.2026: the flag stands before the name, as high as its letters; name and flag together are in the middle
       const fl = RL && G.Flaggen && G.Flaggen.has(p.flag) ? Math.round(fs * 0.78) : 0, fw = fl ? fl * 1.5 + 2 * Math.max(1, fl / 11) + fs * 0.26 : 0;
+      if (G.Steam && RL && PW_U && G.Steam.nameFree) { G.Steam.nameFree(g, p, (p.nmW + fw) / 2, fs, x, y, z, ox, oy, PW_U, dtn); x += p.nmOx * z; y += p.nmOy * z; }   // (off the buildings, src/06z_steam_einheiten.js)
       const hw = (p.nmW + fw) / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x - hw < boxes[k + 2] && x + hw > boxes[k] && top < boxes[k + 3] && bot > boxes[k + 1]) { hit = true; break; }
@@ -42318,6 +42338,7 @@ G.OBEN_FNS[1]();
         if (p.nvA <= 0) continue;
         na = p.nvA * p.nvA * (3 - 2 * p.nvA);
       }
+      if (G.Steam && RL && PW_U && p.nmDim > 0) na *= 1 - 0.72 * p.nmDim;
       const a0n = ctx.globalAlpha;
       const person = p.type === PT.HUMAN;
       ctx.lineWidth = PF ? fs / 5 : Math.max(2, fs / 5.5);
@@ -43754,6 +43775,12 @@ G.OBEN_FNS[1]();
     for (const t of GROUPS[gi].ts) { const b = BUILD.find(function (x) { return x.t === t; }); if (b && offered(t)) out.push({ b: b, key: GKEY[out.length] || '' }); }
     return out;
   }
+  // (the Steam version: a small lock on what needs research first; asked again every two seconds)
+  const LOCKS = new Map();
+  function locked(h, t) {
+    const T = performance.now(), o = LOCKS.get(t); if (o && T - o[0] < 2000) return o[1]; const r = real(t); let w = ''; try { w = game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why || ''; } catch (e) { /* no answer, no lock */ }
+    const v = /Forschung/.test(w); LOCKS.set(t, [T, v]); return v;
+  }
   function barItems() {
     if (!game.lang) return BUILD.filter(function (b) { return offered(b.t); }).map(function (b) { return { b: b, key: b.key }; });
     return groupItems(barGroup);
@@ -44945,9 +44972,9 @@ G.OBEN_FNS[1]();
       const b = it.b, cost = costOf(h, b.t);
       const have = ownBadge(h, b.t), air = game.eco && G.isPlane(real(b.t).u) ? planeBar(h, real(b.t).u) : null;
       const mat = game.eco && G.Welt && !rich ? G.Welt.mat(game, h, real(b.t).u, real(b.t).cls, G.isPlane(real(b.t).u) && standing(h, real(b.t).u)) : null;
-      return { mat: mat, b: b, air: air, key: it.key, cost: cost || !mat ? fmt(cost) : '', poor: !rich && h.gold < cost, have: have, on: !!ghost && ghost.t === b.t };
+      return { mat: mat, b: b, air: air, key: it.key, cost: cost || !mat ? fmt(cost) : '', poor: !rich && h.gold < cost, lock: G.Steam ? locked(h, b.t) : false, have: have, on: !!ghost && ghost.t === b.t };
     });
-    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.air ? c.air[0] : '') + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : '') + (c.mat ? c.mat.k[0] + +c.mat.ok + fmt(c.mat.n) : ''); }).join('|');
+    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.air ? c.air[0] : '') + (c.poor ? '!' : '') + (c.lock ? 'L' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : '') + (c.mat ? c.mat.k[0] + +c.mat.ok + fmt(c.mat.n) : ''); }).join('|');
     if (sig === hotSig) return;
     hotSig = sig;
     // «Langes Spiel»: four tabs on top (key R goes to the next), the group's items below
@@ -44955,8 +44982,8 @@ G.OBEN_FNS[1]();
     // flat signs (svg(icon)), never the 3D pixel models, which did not read as signs. New flat pixel
     // icons may replace them here and in the menu, pictures of the models may not.
     const items = cells.map(function (c) {
-      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + (c.air ? esc(c.air[1]) : plain(c.b.t) + ': ' + esc(noteOf(c.b))) + (c.mat ? '. Braucht ' + fmt(c.mat.n) + ' ' + G.GOOD[c.mat.k].name + (c.mat.ok ? '' : h.autoB ? ', wird dazugekauft' : ': nicht genug im Lager') : '') + '">' +
-        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(c.air ? c.air[0] : short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + (c.cost ? '<span>' + c.cost + '</span>' : '') + (c.mat ? '<em class="mat ' + (c.mat.ok ? 'ok' : 'no') + '"><i>' + G.Welt.icon(c.mat.k, 11) + '</i>' + fmt(c.mat.n) + '</em>' : '') + '</button>';
+      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + (c.lock ? ' zu' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + (c.air ? esc(c.air[1]) : plain(c.b.t) + ': ' + esc(noteOf(c.b))) + (c.mat ? '. Braucht ' + fmt(c.mat.n) + ' ' + G.GOOD[c.mat.k].name + (c.mat.ok ? '' : h.autoB ? ', wird dazugekauft' : ': nicht genug im Lager') : '') + '">' +
+        '<kbd>' + c.key.toUpperCase() + '</kbd>' + (c.lock ? '<svg class="lk" viewBox="0 0 12 14" aria-label="Braucht Forschung"><path d="M2.6 6V4.2a3.4 3.4 0 0 1 6.8 0V6h1.1v7.4h-9V6zm1.8 0h3.2V4.2a1.6 1.6 0 0 0-3.2 0z"/></svg>' : '') + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(c.air ? c.air[0] : short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + (c.cost ? '<span>' + c.cost + '</span>' : '') + (c.mat ? '<em class="mat ' + (c.mat.ok ? 'ok' : 'no') + '"><i>' + G.Welt.icon(c.mat.k, 11) + '</i>' + fmt(c.mat.n) + '</em>' : '') + '</button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air
@@ -48283,7 +48310,7 @@ G.OBEN_FNS[1]();
       },
       nameShip: nameShip, groundName: groundName, clock: clock, plain: plain, fmtT: fmtT, openInfo: openInfo, strikeAt: strikeAt, passOf: passOf, goalName: goalName, get ratio() { return ratio; },
       infoAct: function (id, what) { infoId = id; onModalAct(what); },
-      shipTools: function () { return BUILD.filter(function (b) { return real(b.t).u === UT.WARSHIP && offered(b.t); }).map(function (b) { const r = real(b.t), h = game.human; return { t: b.t, icon: b.icon, name: plain(b.t), note: b.note, cost: costOf(h, b.t), why: (function (w) { return /Forschung/.test(w || '') ? w : ''; })(game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why) }; }); },
+      shipTools: function () { return BUILD.filter(function (b) { return real(b.t).u === UT.WARSHIP && offered(b.t); }).map(function (b) { const r = real(b.t), h = game.human; return { t: b.t, u: r.u, cls: r.cls, icon: b.icon, name: plain(b.t), note: b.note, cost: costOf(h, b.t), why: (function (w) { return /Forschung/.test(w || '') ? w : ''; })(game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why) }; }); },
       pickField: pickField, spur: spurToggle, closeSheet: closeBuild, fleetDoing: fleetDoing,
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
@@ -49139,7 +49166,7 @@ G.OBEN_FNS[1]();
   }
   // the picture of a step: a model has its own, the others the sign of their branch
   const face = function (l, i, h, w) {
-    const mk = i + 1, p = G.isModel(l.id) && G.Rework && G.Rework.on && G.Rework.pic ? G.Rework.pic(l.id, mk, h, w) : '';
+    const mk = i + 1, p = G.isModel(l.id) && G.Rework && G.Rework.on && G.Rework.pic ? G.Rework.pic(l.id, mk, h, w) : G.Steam && G.Steam.linePic ? G.Steam.linePic(l.id, mk, h, w) : '';
     return p || svg(l.icon, Math.round(w * 0.56));
   };
   // ---------- the page ----------
@@ -49985,7 +50012,7 @@ G.OBEN_FNS[1]();
       const poor = c.why === 'Zu wenig Gold', plane = G.isPlane(t), mk = plane ? c.buy || !c.silo ? g.bestMk(h, t) : g.fieldMk(c.silo, t) : 0, ln = plane && G.modelLine(t);
       if (!c.ok && !poor) { if (!near) near = U.plain(t) + ': ' + c.why; continue; }
       const ps = U.passOf(c, t, tile), name = ln ? G.modelName(ln, mk) : U.plain(t), n = t === UT.FIGHTER && c.pair > 1 ? c.pair + ' × ' : '';
-      l.push(btn('order:' + M.cmd({ k: 'build', u: t, t: tile, say: name + ' gestartet' }), U.svg(t === UT.FIGHTER ? 'jet' : t === UT.BOMBER ? 'bomber' : t === UT.STEALTH ? 'stealth' : t === UT.ATOM ? 'atom' : t === UT.HYDRO ? 'hydro' : 'cruise', 22) + '<b>' + n + name + (c.buy ? ' kaufen' : '') + '</b><em>' + (c.cost ? fmt(c.cost) : 'gratis') + '</em><small class="' + (!ps ? '' : ps.through >= 0.6 ? 'ok' : ps.through >= 0.3 ? 'mid' : 'no') + '">' + (ps ? ps.text : 'schiesst aus der Ferne und kehrt um') + '</small>', { off: !c.ok, tip: c.why || '' }));
+      l.push(btn('order:' + M.cmd({ k: 'build', u: t, t: tile, say: name + ' gestartet' }), ((G.Steam && G.Steam.orderPic(t, mk, 0, h, 46)) || U.svg(t === UT.FIGHTER ? 'jet' : t === UT.BOMBER ? 'bomber' : t === UT.STEALTH ? 'stealth' : t === UT.ATOM ? 'atom' : t === UT.HYDRO ? 'hydro' : 'cruise', 22)) + '<b>' + n + name + (c.buy ? ' kaufen' : '') + '</b><em>' + (c.cost ? fmt(c.cost) : 'gratis') + '</em><small class="' + (!ps ? '' : ps.through >= 0.6 ? 'ok' : ps.through >= 0.3 ? 'mid' : 'no') + '">' + (ps ? ps.text : 'schiesst aus der Ferne und kehrt um') + '</small>', { off: !c.ok, tip: c.why || '' }));
     }
     return l.length ? '<div class="rmArm">' + l.join('') + '</div>' : '<small class="rmNo">' + (near ? U.esc(near) : 'Noch keine Waffe erforscht, die dort hinreicht.') + '</small>';
   };
@@ -50202,7 +50229,7 @@ G.OBEN_FNS[1]();
     }
     s += '<div class="wbox"><div class="hgTop"><div class="whd">' + sv('warship', 18) + 'Schiffe hier</div>' + btn('open:armee', 'Ganze Flotte') + '</div><div class="hgCh">' + chip('Schiffe', all.length) + chip('freie Liegeplätze', free, 'Jede Hafenstufe hat ' + G.WELT.berth) + '</div>' + (l || '<p class="hgNone">Kein Schiff im Hafen. Hier werden sie repariert und umgerüstet: Schiff anklicken, «In den Hafen».</p>') + '</div>';
     s += '<div class="wbox"><div class="whd">' + sv('port', 18) + 'Neues Schiff <small>antippen, dann den Platz auf dem Meer wählen</small></div><div class="hgShop">' + G.ui.shipTools().map(function (t) {
-      return '<button type="button" class="hgT" data-act="we:ship0:' + t.t + '"' + (t.why || (!rich && h.gold < t.cost) || free < 1 ? ' disabled' : '') + '>' + sv(t.icon, 34) + '<span><b class="nm">' + t.name + '</b><em>' + fmt(t.cost) + '</em></span><small>' + (t.why || (free < 1 ? 'Kein Liegeplatz frei: Hafen ausbauen' : t.note)) + '</small></button>'; }).join('') + '</div></div>';
+      return '<button type="button" class="hgT" data-act="we:ship0:' + t.t + '"' + (t.why || (!rich && h.gold < t.cost) || free < 1 ? ' disabled' : '') + '>' + ((G.Steam && G.Steam.orderPic(t.u, g.bestMk ? g.bestMk(h, t.u, t.cls) : 1, t.cls, h, 64)) || sv(t.icon, 34)) + '<span><b class="nm">' + t.name + '</b><em>' + fmt(t.cost) + '</em></span><small>' + (t.why || (free < 1 ? 'Kein Liegeplatz frei: Hafen ausbauen' : t.note)) + '</small></button>'; }).join('') + '</div></div>';
     return s;
   };
 
