@@ -76,6 +76,9 @@
       '.lbSteps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;}.lbStep{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;min-height:34px;padding:3px 7px;border-radius:8px;border:1px solid var(--line);color:var(--muted);font:600 12.5px/1.1 var(--display)}.lbStep i{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.1);font:700 11px/18px var(--display);text-align:center}.lbStep b{font-weight:600}' +
       '.lbStep.ok{background:rgba(53,196,106,.18);border-color:rgba(53,196,106,.5);color:var(--ink)}.lbStep.ok i{background:#35c46a;color:#06230f}.lbStep.can{border-color:var(--accent);color:var(--ink)}.lbStep.run{border-color:#58b4ff;color:var(--ink)}.lbStep u{position:absolute;left:0;bottom:0;height:4px;background:#58b4ff}' +
       '.lbHead{grid-row:1/3}.lbGo{grid-column:3;grid-row:1/3;min-width:150px;display:grid}.lbGo .wb{justify-content:center}.lbWhat{font-size:13.5px;color:var(--muted)}.lbWhat b{color:var(--ink)}.lbWait{color:var(--muted);text-align:center}#weCard .wb.go{background:var(--accent);color:#1b1405;border-color:transparent}#weCard .wb.go small{color:#5b430c}#weCard .wb.go:disabled{opacity:.45}#weCard .wb.run{border-color:#58b4ff}' +
+      '#weCard .gFour{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 6px}#weCard .gFour span{padding:6px 10px;border:1px solid var(--line);border-radius:9px;line-height:1.25}#weCard .gFour small{display:block;color:var(--muted);font-size:12px}#weCard .gFour b{font:700 18px var(--display)}#weCard .gFour .pos b,#weCard .gFour .good b{color:#6fdc9c}#weCard .gFour .neg b{color:#f2b36b}#weCard .gFour .bad{border-color:#ff7a6b;background:rgba(255,90,70,.12)}#weCard .gFour .bad b{color:#ff9a8c}' +
+      '#weCard .gLn{display:flex;flex-wrap:wrap;gap:2px 16px;margin:5px 0;font-size:13px;color:var(--muted)}#weCard .gOns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#weCard .gOn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--accent);border-radius:99px;background:rgba(244,183,64,.1);color:var(--ink);font:600 13px var(--body)}#weCard .gOn small{color:var(--muted);font-weight:500}#weCard .gPr{white-space:nowrap}' +
+      '#weCard .gOt{margin-top:8px;border-top:1px solid var(--line);padding-top:5px}#weCard .gOt>*{display:grid;grid-template-columns:1.5fr .6fr .6fr 1.5fr;gap:8px;width:100%;align-items:center;text-align:left;font-size:13px;padding:4px 6px}#weCard .gOt button{border:0;border-radius:7px;background:none;color:var(--ink);cursor:pointer}#weCard .gOt button:hover{background:rgba(255,255,255,.06)}#weCard .gOt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#weCard .gOt .gOh{color:var(--muted);font-size:12px}#weCard .gOt i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}' +
       '#weCard .gNeed{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 5px}#weCard .gNeed span{flex:1 1 84px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:12.5px;line-height:1.3}#weCard .gNeed b{display:block;font:700 16px var(--display);color:var(--ink)}#weCard .gNeed .yes b{color:#63d391}#weCard .gNeed .no b{color:#ff8a80}#weCard .gNeed .one{border-style:dashed}#weCard .gAuto{display:flex;align-items:center;gap:8px;margin:8px 0;font:600 14px var(--display);cursor:pointer}#weCard .gAuto small{color:var(--muted)}#weBar .well b{color:#63d391}' +
       '@media(max-width:640px){.lbLine{grid-template-columns:1fr}.lbStep{justify-content:center}.lbSteps b{display:none}.lbHead,.lbGo{grid-row:auto;grid-column:auto}.lbGroups button{padding:0 9px;font-size:13.5px}}' +
       '@media(max-width:640px){body.pix:has(#weBar:not([hidden])) #lb{top:calc((46px + 56px*var(--uiT,1))/var(--uiL,1))}#weBar button{padding:0 4px 0 3px;font-size:12.5px}#weBar small,#weBar .wx{display:none}}';
@@ -134,9 +137,6 @@
     return '<svg viewBox="0 0 120 30" width="120" height="30" aria-hidden="true"><path d="M0 ' + (28 - 26 * (1 - lo) / (hi - lo)).toFixed(1) + 'H120" stroke="var(--line)" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="' +
       list.map(function (v, i) { return (i * 120 / (list.length - 1)).toFixed(1) + ',' + (28 - 26 * (v - lo) / (hi - lo)).toFixed(1); }).join(' ') + '"/></svg>';
   }
-  const FROM = { oel: 'Fabrik in einem Öl-Gebiet', stahl: 'Fabrik in einem Stahl-Gebiet', lux: 'Fabrik in einem Gold-Gebiet' };
-  // what is made with it, as examples for the page: [name, type, class]
-  const MADE = { stahl: G.WELT.tanks ? [['Panzer', 'tank']] : [] };
   const needOf = function (g, h, type, cls) { return g.matNeed(h, type === 'tank' ? G.WELT.tank * G.mkCost(g.bestMk(h, 'tank'), 'tank', 0, g.late()) : g.ecoBase(h, type, cls), 'stahl'); };
   // the material a thing needs, for the build bar (src/07_ui.js): { k: good, n: how much, ok: is it in the store }. A plane that
   // stands ready needs only the oil for its flight
@@ -146,28 +146,57 @@
   }
   // beside a price: how much material goes in
   const plusMat = function (g, h, base, k) { return g.opts.infiniteGold || !k || k === 'elek' ? '' : ' + ' + fmt(g.matNeed(h, base, k)) + ' ' + G.GOOD[k].name; };
+  // ---------- goods (1.1.2027, plan 11: «Man sieht klar: was ich habe, was ich verbrauche, was fehlt und woher andere es beziehen») ----------
+  const N = function (k, v) { return G.goodT(k, v); }, flagOf = function (q) { return q.flag ? G.flagOf(q.flag) + ' ' : ''; };
+  const useOf = function (g, q, k) { return k === 'oel' ? g.oilNeed(q).all : (q.fl && q.fl['u' + k]) || 0; };
+  // the world price, 1 = usual, and its curve
+  const priceOf = function (g, k) { return g.mkP[k] / G.WELT.level[k]; };
+  const priceHtml = function (g, k) { const P = priceOf(g, k); return '<span class="gPr">Weltpreis <b class="' + (P > 1.1 ? 'neg' : P < 0.9 ? 'pos' : '') + '">' + Math.round(100 * P) + ' %</b></span>' + curve(g.mkH[k].map(function (v) { return v / G.WELT.level[k]; })); };
+  // where q gets k from: itself, its contracts, the world market
+  const fromOf = function (g, q, k) {
+    const l = [], use = useOf(g, q, k), make = (q.fl && q.fl[k]) || 0; let n = make;
+    for (const d of g.deals) if (d.b === q.id && d.good === k && d.way) { const a = g.players[d.a]; l.push((q === g.human ? '' : flagOf(a)) + esc(a === g.human ? 'dir' : a.name)); n += d.rate || 0; }
+    if (make > 1e5 && l.length < 3) l.unshift('selbst'); if (n < use * 0.95 && use > 1e5) l.push('Weltmarkt');
+    return l;
+  };
+  // what is on its way to h, with the time left
+  const eta = function (g, u) { const sp = g.hafen ? G.HAFEN.ships[u.kind || 0].speed : 1, v = g.paceTrade * sp; return u.path && v > 0 ? Math.max(1, Math.round((u.path.length - 1 - (u.pi || 0)) / v / 10)) : 0; };
+  function onWay(g, h, k) {
+    let s = ''; const T = g.ticks;
+    for (const o of h.ord || []) if (o.k === k) s += '<span class="gOn">' + sv('port') + N(k, o.n) + '<small>' + (o.by === 'land' ? 'über Land ' + clk((G.LIEFER.land - (T - o.at)) / 10) : 'wird geladen') + '</small></span>';
+    for (const u of g.sent(h)) if (u.good === k) s += '<button type="button" class="gOn" data-act="we:ship:' + u.id + '" title="Auf der Karte zeigen">' + sv('port') + N(k, u.load) + '<small>' + esc(u.owner.name) + ' ' + clk(eta(g, u)) + '</small></button>';
+    return s ? '<div class="gOns">' + s + '</div>' : '';
+  }
+  // the largest users and makers in the world, and where each gets it from
+  function others(g, h, k) {
+    const l = []; for (const q of g.players) if (q && q.alive && q !== h && q.type !== G.PT.BOT && q.st) { const m = (q.fl && q.fl[k]) || 0, u = useOf(g, q, k); if (m + u > 1e5) l.push([q, m, u]); }
+    l.sort(function (a, b) { return b[1] + b[2] - a[1] - a[2] || a[0].id - b[0].id; }); if (!l.length) return '';
+    return '<div class="gOt"><div class="gOh"><span>Andere Länder</span><span>macht</span><span>braucht</span><span>woher</span></div>' + l.slice(0, 5).map(function (e) {
+      return '<button type="button" data-act="we:land:' + e[0].id + '"><span><i style="background:' + e[0].css + '"></i>' + flagOf(e[0]) + esc(e[0].name) + '</span><span class="pos">' + N(k, e[1]) + '</span><span class="neg">' + N(k, e[2]) + '</span><span>' + (fromOf(g, e[0], k).slice(0, 3).join(', ') || '–') + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function goodBox(g, h, k, more) {
+    const st = h.st || {}, fl = h.fl || {}, rich = g.opts.infiniteGold, cap = g.storeOfGood(h, k), have = st[k] || 0, make = fl[k] || 0, use = useOf(g, h, k), P = g.mkP[k], R = g.coming(h, k);
+    let got = 0; for (const d of g.deals) if (d.good === k) got += d.b === h.id ? d.rate || 0 : d.a === h.id ? -(d.rate || 0) : 0;
+    const net = make + got - use, miss = Math.max(0, -net), cell = function (n, v, c) { return '<span class="' + (c || '') + '"><small>' + n + '</small><b>' + v + '</b></span>'; };
+    const part = function (r) { return k === 'elek' ? r * G.WELT.chip * 50 : r * cap; }, room = cap - have - R, cost = function (r) { return Math.min(part(r), Math.max(0, room)) * P * g.buyAt(h); };
+    const src = fromOf(g, h, k), nd = k === 'oel' ? g.oilNeed(h) : null;
+    let s = '<div class="gFour">' + cell('Habe', N(k, have)) + cell('Mache /min', N(k, make), 'pos') + cell('Brauche /min', N(k, use), 'neg') + cell(miss > 1e4 ? 'Fehlt /min' : 'Übrig /min', N(k, Math.abs(net)), miss > 1e4 ? 'bad' : 'good') + '</div>' +
+      '<div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div><div class="gLn"><span>' + (nd && g.supOf(h, k) < 0 ? '<b class="neg">Leer: Schiffe und Flugzeuge stehen, Gebäude bringen die Hälfte</b>' : miss > 1e4 ? 'Reicht ' + clk(have / miss * 60) : 'Lager ' + Math.round(100 * have / cap) + ' %') + '</span>' +
+      (nd ? '<span>Land ' + fmt(nd.base) + ' · Schiffe ' + fmt(nd.ship) + ' · Flugzeuge ' + fmt(nd.air) + '</span>' : '') + (src.length ? '<span>Von: ' + src.join(', ') + '</span>' : '') + '</div>' + onWay(g, h, k) +
+      '<div class="gMk">' + priceHtml(g, k) + '<span class="wbtns">' + [0.1, 0.5].map(function (r) { const c = cost(r), n = k === 'elek' ? Math.round(r * 50) : r; return btn('mkt:' + k + ':' + n, '+' + N(k, part(r)) + ' <small>' + (rich ? 0 : '−' + fmt(c)) + '</small>', room < cap * 0.01 || (!rich && h.gold < c * 0.2), 'Auf dem Weltmarkt kaufen, kommt mit dem Schiff'); }).join('') +
+      btn('mkt:' + k + ':' + (k === 'elek' ? -5 : -0.5), 'Verkaufen <small>+' + fmt(Math.min(k === 'elek' ? 5 * G.WELT.chip : 0.5 * cap, have) * P * g.sellAt(h)) + '</small>', have < cap * 0.005) + (k === 'elek' ? '' : btn('ask2:' + k, 'Vertrag')) + '</span></div>';
+    return s + (more === false ? '' : others(g, h, k));
+  }
   function gut(g, h) {
-    const st = h.st || {}, fl = h.fl || {}, by = {}, rich = g.opts.infiniteGold;
-    for (const u of h.units) if (u.type === UT.FACTORY && u.built) { const k = g.goodOf(u) || 'ware', e = by[k] || (by[k] = [0, 0]); e[0]++; e[1] += u.level; }
+    const by = {}; for (const u of h.units) if (u.type === UT.FACTORY && u.built) { const k = g.goodOf(u) || 'ware', e = by[k] || (by[k] = [0, 0]); e[0]++; e[1] += u.level; }
     const free = {}; for (const x of g.map.sites) if (g.owner[x.t] === h.id && !(g.siteLv[x.id] > 0)) free[x.good] = (free[x.good] | 0) + 1;
-    let s = '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen</label>';
-    for (const k of ['oel', 'stahl', 'lux', 'ware']) {
-      const d = G.GOOD[k], stock = STOCK.indexOf(k) >= 0, n = by[k], x = '<small class="notes">' + (n ? n[0] + (n[0] === 1 ? ' Fabrik' : ' Fabriken') + ' mit ' + n[1] + ' Stufen' : k === 'ware' ? 'Keine Fabrik' : FROM[k]) + (free[k] ? ' · ' + free[k] + (free[k] === 1 ? ' freies Gebiet' : ' freie Gebiete') : '') + '</small>';
-      s += '<div class="wbox"><div class="whd"><span class="gi">' + icon(k, 20) + '</span>' + d.name + '</div>';
-      if (stock) {
-        const cap = g.storeOfGood(h, k), have = st[k] || 0, make = fl[k] || 0, use = k === 'oel' ? g.oilNeed(h).all : fl['u' + k] || 0, net = make - use, P = g.mkP[k], cost = function (r) { return Math.min(r * cap, cap - have) * P * g.buyAt(h); };
-        const up = g.supOf(h, k), nd = k === 'oel' ? g.oilNeed(h) : null, run = nd ? nd.all : 0;
-        const cell = function (n, v, why) { return '<span class="' + (why || '') + '"><b>' + fmt(v) + '</b>' + n + '</span>'; };
-        s += '<div class="gNeed">' + (nd ? cell('Land', nd.base) + cell('Schiffe', nd.ship) + cell('Flugzeuge', nd.air) + (G.WELT.tanks ? cell('Panzer', nd.tank) : '') + cell('pro Flug ab', g.oilFlight(G.UT.FIGHTER, 0), 'one') :
-          MADE[k].filter(function (e) { return e[1] === 'tank' || !G.isPlane(e[1]) || !g.planeWhy(h, e[1]); }).map(function (e) { const n = needOf(g, h, e[1], e[2]); return cell(e[0], n, have >= n - 1 ? 'yes' : 'no'); }).join('')) + '</div>' +
-          '<div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div>' +
-          '<div class="wr"><span>Lager ' + fmt(have) + ' von ' + fmt(cap) + '</span><b class="' + (net < 0 ? 'neg' : 'pos') + '">' + mio(net) + '<small> pro min</small></b><small>' + (nd && up < 0 ? '<b class="neg">Leer: Schiffe und Flugzeuge stehen still</b>' : nd && run > make ? 'reicht ' + clk(have / Math.max(1, run - make) * 60) : have > cap * 0.98 && make > 0 ? 'voll, Rest wird verkauft' : '+' + fmt(make) + ' / −' + fmt(use)) + '</small></div>' +
-          '<div class="gMk"><span>Weltpreis <b class="' + (P > 1.1 ? 'neg' : P < 0.9 ? 'pos' : '') + '">' + Math.round(100 * P) + ' %</b></span>' + curve(g.mkH[k]) + '<span class="wbtns">' +
-          [0.1, 0.5].map(function (r) { const c = cost(r); return btn('mkt:' + k + ':' + r, (r < 0.2 ? 'Kaufen' : 'Viel kaufen') + ' <small>' + fmt(rich ? 0 : c) + '</small>', cap - have < cap * 0.01 || (!rich && h.gold < c * 0.2), Math.round(100 * r) + ' % des Lagers'); }).join('') + btn('mkt:' + k + ':-0.5', 'Verkaufen <small>+' + fmt(Math.min(0.5 * cap, have) * P * g.sellAt(h)) + '</small>', have < cap * 0.01) + '</span></div>';
-      }
-      s += x + (free[k] ? '<div class="wbtns">' + btn('see:' + k, 'Freies Gebiet') + '</div>' : '') + '</div>';
+    let s = '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen</label>', gold = '';
+    for (const k of ['oel', 'stahl', 'lux', 'ware']) {   // (chips have their own page)
+      const n = by[k], f = free[k] ? btn('see:' + k, free[k] + (free[k] === 1 ? ' freies Gebiet' : ' freie Gebiete')) : '', hd = '<div class="whd"><span class="gi">' + icon(k, 20) + '</span>' + G.GOOD[k].name + '<small>' + (n ? n[0] + (n[0] === 1 ? ' Fabrik' : ' Fabriken') + ' · Stufe ' + n[1] : 'keine Fabrik') + '</small>' + (f ? '<span class="wbtns">' + f + '</span>' : '') + '</div>';
+      if (STOCK.indexOf(k) >= 0) s += '<div class="wbox">' + hd + goodBox(g, h, k) + '</div>'; else gold += '<div class="wbox">' + hd + '</div>';
     }
-    return s;
+    return s + gold;
   }
   const PLN = {}; PLN[UT.FIGHTER] = ['recon', 'Holt Flugzeuge herunter, trifft Ziele nahe der Küste und Grenze']; PLN[UT.BOMBER] = ['bomber', 'Bomben auch tief im Land, braucht freien Himmel']; PLN[UT.STEALTH] = ['stealth', 'Die Flugabwehr sieht ihn erst spät']; PLN[UT.CAS] = ['bomber', 'Zwei kreisen 45 Sekunden über der Stelle: treffen Truppen, Panzer und Gräben'];
   const NAME = {}; NAME[UT.FIGHTER] = 'Jäger'; NAME[UT.BOMBER] = 'Bomber'; NAME[UT.STEALTH] = 'Tarnflugzeug'; NAME[UT.CAS] = 'A-10 Warthog';
@@ -312,12 +341,15 @@
     if (a[1] === 'who') $('modalCard').scrollTop = 0;
     if (G.Handel.act(a, order)) { refresh(true); return; }
     if (G.Hangar.act(a, order, function (now) { if (now) refresh(true); else soon(); })) return;
-    if (a[1] === 'mkt') { order({ k: 'mkt', g: a[2], r: +a[3], say: G.goodName(a[2]) + (+a[3] > 0 ? ' gekauft' : ' verkauft') }); soon(); return; }
+    if (a[1] === 'mkt') { order({ k: 'mkt', g: a[2], r: +a[3], say: G.goodName(a[2]) + (+a[3] > 0 ? ' bestellt' : ' verkauft') }); soon(); return; }
     switch (a[1]) {
       case 'dig': G.ui.closeModal(); G.Krieg.tool(true); return;
       case 'line': order({ k: 'grl', q: +a[2], say: 'Die Grenze wird gesichert' }); break;
       case 'page': page = a[2]; G.Hangar.reset(); refresh(true); $('modalCard').scrollTop = 0; return;
       case 'see': { const s = g.map.sites.find(function (x) { return x.good === a[2] && g.owner[x.t] === g.human.id && !(g.siteLv[x.id] > 0); }); if (s) { G.ui.closeModal(); G.ui.view.flyTo(s.x, s.y, Math.max(G.ui.view.cam.z, 3)); } return; }
+      case 'land': page = 'land'; G.Handel.act(['we', 'who', a[2]], order); refresh(true); $('modalCard').scrollTop = 0; return;
+      case 'ask2': if (a[2] !== 'elek') { G.Handel.act(['we', 'good', a[2]], order); page = 'handel'; $('modalCard').scrollTop = 0; } refresh(true); return;
+      case 'ship': { const u = g.units.find(function (v) { return v.id === +a[2]; }); if (u) { G.ui.closeModal(); G.ui.view.flyTo(u.x, u.y, Math.max(G.ui.view.cam.z, 3)); } return; }
       case 'yes': case 'no': order({ k: 'dealans', id: +a[2], y: a[1] === 'yes' ? 1 : 0 }); break;
       case 'end': order({ k: 'dealend', id: +a[2] }); break;
       case 'tank': order({ k: 'tank', n: +a[2] }); break;
@@ -336,7 +368,24 @@
   // Far out a small dot in the colour of the good, nearer a badge with its sign and stars, the ring of the area while a
   // factory is placed (or with the badge under the mouse). Under the names, over the land.
   const stars = function (ctx, x, y, n) { for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(x + (i - (n - 1) / 2) * 6, y, 2, 0, 6.2832); ctx.fillStyle = '#ffd75e'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(12,21,32,.8)'; ctx.stroke(); } };
+  // ---------- deliveries on the map (1.1.2027): the way still ahead of every merchant that brings something to me, or that an
+  // enemy waits for. A few thin lines, the sign of the good on the ship
+  function routes(ctx, g, z, ox, oy, v) {
+    const h = g.human, W = g.W, cw = v.cw, ch = v.ch; if (!h || z < 0.5) return; let n = 0;
+    for (const u of g.units) {
+      if (u.type !== UT.TRADE || !u.active || !(u.load > 0) || !u.path) continue;
+      const q = u.tid ? g.players[u.tid] : null, mine = u.captured ? u.owner === h : q === h || u.owner === h, foe = !mine && !u.captured && q && g.atWar(h, q);
+      if ((!mine && !foe) || (foe && G.fogHides && g.lang && G.fogHides(g, u)) || ++n > 14) continue;
+      const p = u.path, e = p.length - 1, a = u.pi || 0, st = Math.max(1, Math.ceil((e - a) / 60)), X = (u.x + 0.5) * z + ox, Y = (u.y + 0.5) * z + oy;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(X, Y);
+      for (let i = a + st; i < e; i += st) ctx.lineTo((p[i] % W + 0.5) * z + ox, (((p[i] / W) | 0) + 0.5) * z + oy);
+      ctx.lineTo((p[e] % W + 0.5) * z + ox, (((p[e] / W) | 0) + 0.5) * z + oy);
+      ctx.setLineDash([7, 6]); ctx.lineWidth = 2; ctx.globalAlpha = 0.75; ctx.strokeStyle = foe ? '#ff6b57' : '#f4d58a'; ctx.stroke(); ctx.restore();
+      if (X > -20 && Y > -20 && X < cw + 20 && Y < ch + 20) { ctx.globalAlpha = 1; cargo(ctx, u.good, X, Y - 15); }
+    }
+  }
   function draw(ctx, g, z, ox, oy, v) {
+    if (g.eco && g.phase === 'play') routes(ctx, g, z, ox, oy, v);
     const L = g.map.sites, h = g.human, cw = v.cw, ch = v.ch; if (!g.eco || !L || g.phase !== 'play') return;
     const gh = v.ghost && v.ghost.type === UT.FACTORY ? v.ghost : null;
     const rings = !!gh;
@@ -413,5 +462,5 @@
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';
     return '';
   }
-  G.Welt = { mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
+  G.Welt = { good: goodBox, price: priceOf, mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
 })(globalThis.G = globalThis.G || {});

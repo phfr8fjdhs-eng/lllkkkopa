@@ -10,7 +10,7 @@ Auftrag von Lenno, Branch `claude/optimistic-newton-71fjwh`, ausgehend von main 
 | 3 Bomber, Luftabwehr, Radar | gebaut, Szene 376 |
 | 4 Schiffe und Upgrades | gebaut, Szene 377 |
 | 5 Interface cleaner | gebaut, Szene 378. Der Flugplatz bleibt in der Bauleiste bei den Flugzeugen: bei den Gebäuden sind alle neun Tasten belegt |
-| 6 Wirtschaft | offen |
+| 6 Wirtschaft | gebaut, Szene 379. Regeln und Zahlen in `welt.md`, «Lieferungen» |
 | Schluss: alle Tests, wenige ganze Partien, Bilder, Datei | offen |
 
 ## Auftrag
@@ -96,3 +96,10 @@ Lenkbomben, keine Atombombe. Sie nimmt dem Ziel 25 Stufen (31 mit der letzten Fo
 - **Krater** gibt es nicht mehr (Lenno, 1.1.2027: «die passen nicht rein», «ich will nicht, dass die Grafikkarte belastet wird»). Ein flacher Fleck, ein Bild für alle Einschläge. Gemessen mit `test/bombenlast.js`, 15 Einschläge pro Sekunde, ohne Grafikkarte: vorher 26 Bilder pro Sekunde, jetzt 33. Ohne die Atompilze darin 51 von 55. Die Atompilze selbst sind unverändert und bleiben das Teure.
 - Kanonen treffen A-10 etwas seltener, weil ihr Kreis kleiner ist (5 statt mindestens 6 von 12 im Test). Die Testgrenze ist darum 4.
 
+
+### Paket 6
+- «Öl und Stahl viel billiger»: üblicher Preis die Hälfte. Damit ein Ölfeld trotzdem lohnt, bringt es 2,2-mal so viel.
+- «Davon macht man selber etwas, dazu etwas Gold»: Jede Fabrik ohne Gebiet macht neben ihren Gütern 15 % Stahl. Schiffe kosten wieder Stahl, im Lager liegen am Anfang 30 Mio.
+- Eine Lieferung braucht auf der Erde im Mittel 23 s, neun von zehn sind in 79 s da (93 Nationen, Minute 4).
+- Was zwei andere Länder untereinander handeln, geht weiter ohne Schiff hinüber (wie seit dem 28.12.2026), ausser ein Mensch ist im Krieg mit einem davon. Sonst führen Hunderte Schiffe, die niemand braucht.
+- Öl reicht jetzt auch in den Krieg an Land: Ohne Öl dauern Angriffe 30 % länger.

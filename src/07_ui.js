@@ -559,7 +559,7 @@
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
         check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) +
-        (PIX ? check('fMat', 'Chips', cfg.mat) + check('fSupply', 'Versorgung der Front', cfg.supply) : '') + '</div></div>';   // 29.12.2026 (Lenno): both off at first
+        (PIX ? check('fMat', 'Chips', cfg.chip !== false) + check('fSupply', 'Versorgung der Front', cfg.supply) : '') + '</div></div>';   // (1.1.2027: chips are on at first)
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -674,7 +674,7 @@
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
-      if ($('fMat')) { cfg.mat = $('fMat').checked; cfg.supply = $('fSupply').checked; }
+      if ($('fMat')) { cfg.chip = $('fMat').checked; cfg.supply = $('fSupply').checked; }
       cfg.bots = +$('fBots').value;
       if ($('fFog')) cfg.fog = $('fFog').checked;   // (no box any more since 27.12.2026, the fog is always on)   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
@@ -757,7 +757,7 @@
       this.disabled = true;
       mp.begin({
         seed: (Math.random() * 2e9) | 0, map: cfg.map, mapSeed: (Math.random() * 2e9) | 0,
-        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, lang: isLang(), zellen: !!cfg.zellen && isLang(), rework: PIX && !!cfg.rework, mat: !!cfg.mat, supply: !!cfg.supply, res: RES, markt: isMarkt(), pixel: PIX, fog: !PIX || cfg.fog !== false, opts: playOpts(cfg)
+        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, lang: isLang(), zellen: !!cfg.zellen && isLang(), rework: PIX && !!cfg.rework, mat: cfg.chip !== false, supply: !!cfg.supply, res: RES, markt: isMarkt(), pixel: PIX, fog: !PIX || cfg.fog !== false, opts: playOpts(cfg)
       });
     });
   }
@@ -912,7 +912,7 @@
       ladeSet(1, 0); lade.t0 = performance.now();   // (the 5 s count from here: the map itself is not the workers')
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), rework: PIX && !!cfg.rework, mat: !!cfg.mat, supply: !!cfg.supply, pixel: PIX, fog: !PIX || cfg.fog !== false
+        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), rework: PIX && !!cfg.rework, mat: cfg.chip !== false, supply: !!cfg.supply, pixel: PIX, fog: !PIX || cfg.fog !== false
       }, { name: cfg.name, color: COLORS[cfg.color], flag: PIX ? cfg.flag : '' });
     }).catch(function (e) {
       ladeClose(); toast(e.message);

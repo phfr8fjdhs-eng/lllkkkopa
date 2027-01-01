@@ -238,6 +238,23 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 379, date: '1.1.2027', title: 'Rework: Öl, Stahl und Chips, Lieferungen mit dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Was du auf dem Weltmarkt kaufst, bringt ein Schiff: gestrichelte Linie, hell für dich, rot für den Gegner. Rote kannst du kapern, deine können sie dir nehmen. Unter «Güter» steht, was du hast, machst, brauchst und was fehlt, und woher andere es haben. Öl und Stahl gibt es an weniger Orten, dafür billig. Schiffe brauchen Stahl. Ohne Öl bringen Gebäude die Hälfte, und Angriffe dauern länger.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 110, 172), rect(200, 8, 292, 84), rect(200, 104, 292, 172)] }, sites: [[250, 40, 'oel', 3], [60, 130, 'eisen', 3]],
+      me: { x: 60, y: 80, box: [0, 0, 150, 180], troops: 400000, gold: 900000000, build: [[UT.CITY, 50, 60, 10], [UT.FACTORY, 60, 126, 8], [UT.PORT, 108, 70, 6]] },
+      foes: [{ name: 'Selvia', x: 250, y: 40, box: [150, 0, 300, 94], troops: 300000, gold: 300000000, build: [[UT.CITY, 270, 30, 8], [UT.FACTORY, 246, 44, 15], [UT.PORT, 202, 50, 8]] }, { name: 'Varnholm', x: 250, y: 140, box: [150, 94, 300, 180], troops: 300000, gold: 900000000, build: [[UT.CITY, 260, 140, 12], [UT.PORT, 202, 136, 6]] }],
+      allow: ALL, quest: none, cam: [155, 90, 4.5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, s = Q.foe[0], f = Q.foe[1]; for (const q of [p, s, f]) { q.war = {}; if (q.embargo) q.embargo.clear(); if (q.rel) q.rel.clear(); }
+        p.autoB = 0; p.st = { oel: 2e6, stahl: 3e7, elek: 2e7 }; f.st = { oel: 1e6, stahl: 1e7, elek: 1e7 }; s.st = { oel: 9e7, stahl: 1e7, elek: 1e7 };
+        g.declareWar(p, f); Q.ship(p, 150, 110, 0); Q.ship(p, 128, 96, 1);
+      }]],
+      loop: [3, 20, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[1]; p.gold = Math.max(p.gold, 5e8); f.gold = 9e8; Q.foe[0].st.oel = 9e7;
+        if (!g.coming(p, 'oel')) g.exec(p.id, { k: 'mkt', g: 'oel', r: 0.3 }); if (!g.coming(f, 'oel')) g.orderGood(f, 'oel', 2e7);
+      }]
+    },
+    {
       n: 378, date: '1.1.2027', title: 'Rework: Fenster ohne Romane', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Alle Fenster sind gleich gross und zeigen nur noch Zahlen und Knöpfe. Oben geht es zur Wirtschaft. Ein Klick auf deine Truppen unten links zeigt Volk und Krieg zusammen. Neu ist die Seite «Länder»: Frieden, Bündnis, Spion, Sanktionen, Handeln, Schicken und Druck an einem Ort. Was ein Knopf genau tut, steht beim Darüberfahren.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
@@ -632,7 +649,7 @@
     },
     {
       n: 345, date: '29.12.2026', title: 'Rework: Zerstörer in zwei Versionen, U-Boote haben alles an Bord', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Den Zerstörer gibt es nur noch als «Normal» und als «Luftabwehr». Der normale hat Geschütze und, sobald erforscht, auch U-Jagd und Landziel-Raketen. Beim U-Boot wählst du nichts mehr: Es hat an Bord, was du erforscht hast, Torpedos, Marschflugkörper und Atomraketen. Forschen musst du weiterhin. Schiffe und ihre Ausrüstung kosten vorerst nur Gold, keinen Stahl. Klick ein Schiff an: Rechts steht, was es an Bord hat.',
+      text: 'Den Zerstörer gibt es nur noch als «Normal» und als «Luftabwehr». Der normale hat Geschütze und, sobald erforscht, auch U-Jagd und Landziel-Raketen. Beim U-Boot wählst du nichts mehr: Es hat an Bord, was du erforscht hast, Torpedos, Marschflugkörper und Atomraketen. Forschen musst du weiterhin. Klick ein Schiff an: Rechts steht, was es an Bord hat.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.PORT, 150, 45, 8], [UT.CITY, 110, 24, 10]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, flag: 'jp', build: [[UT.CITY, 120, 170, 10], [UT.PORT, 170, 157, 6]] }],

@@ -12,7 +12,7 @@
   //   greed       nations with too little oil pick wars against neighbours that have some (src/05c_weltai.js)
   const Math = G.M, Game = G.Game, PT = G.PT, fmt = G.fmt;
   const O_ = G.OEL = {
-    dry: 0.7,                        // what a country without oil still earns from its buildings
+    dry: 0.5, slow: 1.3,             // without oil: what its buildings still earn, how much longer its attacks take (1.1.2027; 0.7 and 1 before)
     every: 3600, run: 2400, from: 8, // news: ticks between two at least, how long one lasts, from which age of the world (G.WELT.era)
     war: 1.9, news: [['oel', 1.7, 'Die Öl-Länder fördern weniger: Öl ist knapp'], ['oel', 0.6, 'Neue Ölfelder gefunden: Öl ist billig'], ['stahl', 1.6, 'Überall wird gebaut: Stahl ist knapp'], ['stahl', 0.65, 'Zu viel Stahl auf dem Markt: Stahl ist billig']],
     pxMax: 3, pxEvery: 600, pxGold: 0.08,   // proxy wars at a time, ticks between two payments, share of a minute's income each time

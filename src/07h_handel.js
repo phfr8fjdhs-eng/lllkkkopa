@@ -103,10 +103,10 @@
   }
   // What there is of a good, and the two buttons of the world market
   function stock(g, h, k, now) {
-    const f = h.fl || {}, have = h.st ? h.st[k] : 0, cap = g.storeOfGood(h, k), use = k === 'oel' ? g.oilNeed(h).all : f['u' + k] || 0, net = (f[k] || 0) - use, P = g.mkP[k], rich = g.opts.infiniteGold;
+    const f = h.fl || {}, have = h.st ? h.st[k] : 0, cap = g.storeOfGood(h, k), use = k === 'oel' ? g.oilNeed(h).all : f['u' + k] || 0, net = (f[k] || 0) - use, P = g.mkP[k], rel = G.Welt.price(g, k), rich = g.opts.infiniteGold;
     const no = have < cap * 0.12 && net < 0, yes = have > cap * 0.6 || (net > 0 && have > cap * 0.25), c = Math.min(0.1 * cap, cap - have) * P * g.buyAt(h), v = Math.min(0.5 * cap, have) * P * g.sellAt(h);
-    return '<div class="hdR"><div class="t">' + pic(k, 18) + G.GOOD[k].name + '<em class="' + (no ? 'no' : yes ? 'yes' : '') + '">' + (no ? 'fehlt' : yes ? 'übrig' : 'reicht') + '</em></div><div class="v">' + N(k, have) + '<small class="' + (net < 0 ? 'neg' : 'pos') + '">' + (net < 0 ? '−' : '+') + N(k, Math.abs(net)) + '/min</small></div><div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div><div class="p">Weltpreis <b class="' + (P > 1.1 ? 'neg' : P < 0.9 ? 'pos' : '') + '">' + Math.round(100 * P) + ' %</b> · Platz ' + N(k, cap) + '</div>' + (now ? '<div class="wbtns">' +
-      btn('mkt:' + k + ':0.1', 'Kaufen <small>' + fmt(rich ? 0 : c) + '</small>', cap - have < cap * 0.01 || (!rich && h.gold < c * 0.2), 'Sofort vom Weltmarkt: ein Zehntel des Lagers') + btn('mkt:' + k + ':-0.5', 'Verkaufen <small>+' + fmt(v) + '</small>', have < cap * 0.01, 'Sofort auf dem Weltmarkt') + '</div>' : '') + '</div>';
+    return '<div class="hdR"><div class="t">' + pic(k, 18) + G.GOOD[k].name + '<em class="' + (no ? 'no' : yes ? 'yes' : '') + '">' + (no ? 'fehlt' : yes ? 'übrig' : 'reicht') + '</em></div><div class="v">' + N(k, have) + '<small class="' + (net < 0 ? 'neg' : 'pos') + '">' + (net < 0 ? '−' : '+') + N(k, Math.abs(net)) + '/min</small></div><div class="wbar"><i style="width:' + Math.min(100, 100 * have / cap).toFixed(0) + '%"></i></div><div class="p">Weltpreis <b class="' + (rel > 1.1 ? 'neg' : rel < 0.9 ? 'pos' : '') + '">' + Math.round(100 * rel) + ' %</b> · Platz ' + N(k, cap) + '</div>' + (now ? '<div class="wbtns">' +
+      btn('mkt:' + k + ':0.1', 'Kaufen <small>' + fmt(rich ? 0 : c) + '</small>', cap - have < cap * 0.01 || (!rich && h.gold < c * 0.2), 'Vom Weltmarkt: ein Zehntel des Lagers, kommt mit dem Schiff') + btn('mkt:' + k + ':-0.5', 'Verkaufen <small>+' + fmt(v) + '</small>', have < cap * 0.01, 'Sofort auf dem Weltmarkt') + '</div>' : '') + '</div>';
   }
   // the world: what moves the prices, and the wars over oil one can take part in with gold (src/04q_oel.js)
   function world(g, h) {
@@ -168,8 +168,7 @@
   const PLACE = ['schwacher Ort', 'Stahl nah', 'Gold nah', 'Stahl und Gold nah'];
   D.chips = function (g, h) {
     css(); const C = G.WELT.chip, have = h.st ? h.st.elek : 0, rich = g.opts.infiniteGold, P = g.mkP.elek, S = G.STUFEN, one = C * P;
-    let s = inbox(g, h, true) + '<div class="hdRes">' + stock(g, h, 'elek', false) + '<div class="hdR"><div class="t">' + G.ui.svg('gold', 18) + 'Weltmarkt</div><div class="p">1 Chip: −' + fmt(one * g.buyAt(h)) + ' / +' + fmt(one * g.sellAt(h)) + '</div><div class="wbtns">' +
-      [1, 10].map(function (n) { return btn('mkt:elek:' + n, '+' + n + ' <small>' + fmt(rich ? 0 : n * one * g.buyAt(h)) + '</small>', !rich && h.gold < n * one * g.buyAt(h) * 0.2); }).join('') + btn('mkt:elek:-10', '−10', have < C) + '</div></div></div>';
+    let s = inbox(g, h, true) + '<div class="wbox">' + G.Welt.good(g, h, 'elek') + '</div>';
     s += '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen</label><h3>Verbrauch pro Stück</h3><div class="gNeed">' +
       USE.filter(function (e) { return g.matOf(e[1], e[2]) === 'elek' && (!G.isPlane(e[1]) || !g.planeWhy(h, e[1])); }).map(function (e) { const n = g.matNeed(h, g.ecoBase(h, e[1], e[2]), 'elek'); return '<span class="' + (have >= n - 1 ? 'yes' : 'no') + '"><b>' + Math.round(n / C) + '</b>' + e[0] + '</span>'; }).join('') + '</div>';
     s += running(g, h, true) + '<h3>Anfrage</h3><div class="hdAsk">' + [[0, 'Chips kaufen'], [1, 'Chips verkaufen']].map(function (e) { return btn('sellm:' + e[0], e[1]).replace('<button', '<button aria-pressed="' + (sell === !!e[0]) + '"'); }).join('') + '</div>' + partners(g, h, 'elek', sell);

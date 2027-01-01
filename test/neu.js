@@ -5,11 +5,12 @@
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 // 03c_res.js and 03f_markt.js: the scenes of the mode «Markt» (version «Rohstoffe»)
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04u_liefern.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  379: (g) => { const p = g.human; return g.units.some((u) => u.ord && u.load > 0) || (!!p.st && p.st.oel > 5e6) || !!(p.ord && p.ord.length); },
   378: (g) => { const p = g.human, f = g.lv.foes; return p.allies.has(f[0].id) && g.atWar(p, f[2]) && g.deals.some((d) => d.b === p.id && d.good === 'stahl' && d.way); },
   377: (g, s) => { const u = g.human.units.find((e) => e.type === UT.WARSHIP && e.cls === 2); if (u && u.jag) s.j = 1; if (u && u.target) s.t = 1; return !!(s.j && s.t); },
   376: (g, s) => { for (const u of g.nukes) if (u.active && u.owner === g.human) { if (u.type === UT.BOMBER && u.goals) s.b = u.goals.length === 1 ? 2 : s.b || 1; if (u.type === UT.STEALTH) s.t = 1; } return s.b === 2 && !!s.t; },
@@ -41,7 +42,7 @@ const SEEN = {
   347: (g) => G.WELT.gain === 3 && G.WAFFEN.shot === 1e6 && g.opts.mat === false && g.opts.supply === false && g.matOf(UT.SAM) === '' && g.ecoWarCost(1e5, g.players.find((p) => p && p.name === 'Varnholm'), g.human) >= 1e5 * G.WELT.warMin / 1000,
   346: (g) => Math.round(g.portRange(1)) === 910 && Math.round(g.portRange(7)) === 3640,   // (29.12.2026: twice as far, G.HANDEL.portMul)
   345: (g) => { const l = g.human.units.filter((u) => u.type === UT.WARSHIP), d = l.find((u) => !u.cls && !u.fit), a = l.find((u) => !u.cls && u.fit === 'luft'), b = l.find((u) => u.cls === 2);
-    return !!(d && a && b) && g.fitHas(d, 'jagd') && g.fitHas(d, 'land') && !g.fitHas(a, 'land') && g.fitHas(b, 'cru') && G.matOf(UT.WARSHIP) === ''; },
+    return !!(d && a && b) && g.fitHas(d, 'jagd') && g.fitHas(d, 'land') && !g.fitHas(a, 'land') && g.fitHas(b, 'cru'); },
   344: (g, s) => { for (const u of g.units) if (u.type === UT.CARGO && u.load > 0 && u.good === 'oel' && u.tid === g.human.id) s.f = u.load; if (s.f) s.st = Math.max(s.st || 0, g.human.st.oel); return !!s.f && g.deals.length > 0 && g.deals[0].way === 'luft' && s.st > 1e5; },
   343: (g, s) => { for (const u of g.nukes || []) { if (u.w === 1) s.sea = 1; if (u.w === 3) s.land = 1; if (u.job === 'cap' && u.loit > 0) s.cap = 1; if (u.lit) s.lit = 1; if (u.type === UT.FIGHTER && (u.dogE || u.auto)) s.bad = 1; } return !!(s.sea && s.land && s.cap && s.lit && !s.bad); },
   342: (g, s) => { for (const f of g.fx) if (f.k === 'pop') s.c = 1; for (const u of g.nukes) if (u.type === UT.STEALTH) s.p = 1; return !!(s.p && s.c); },

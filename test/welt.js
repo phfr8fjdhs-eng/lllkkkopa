@@ -2,7 +2,7 @@
 // defence, planes that are owned, home guard, tanks, giving up, research for gold; and that off nothing of it runs.
 //   node test/welt.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04u_liefern.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, PT = G.PT, W = G.WELT;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const near = (a, b, e) => Math.abs(a - b) <= (e || 0.02) * Math.max(1, Math.abs(b));
@@ -28,7 +28,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   const fac = me.units.find((u) => u.type === UT.FACTORY); ok(g.upCost(me, fac, 0) === g.upCost(me, city, 0), 'Stadt, Fabrik und Hafen kosten gleich viel pro Stufe');
   ok(g.cost(me, UT.ATOM) > g.cost(me, UT.CRUISE) * 10, 'eine Atombombe ist viel teurer als ein Marschflugkörper');
   me.gold = 1e9; me.st = { oel: 0, stahl: 0, elek: 0 }; const dear = g.ecoCost(me, UT.SAM, 0), ship0 = g.ecoCost(me, UT.WARSHIP, 1); me.st.elek = 1e9; me.st.stahl = 1e9; ok(g.ecoCost(me, UT.SAM, 0) < dear * 0.75, 'mit eigener Technik kostet eine Flugabwehr ' + G.fmt(g.ecoCost(me, UT.SAM, 0)) + ' statt ' + G.fmt(dear));
-  ok(g.ecoCost(me, UT.WARSHIP, 1) === ship0, 'ein Schlachtschiff kostet nur Gold, mit und ohne Stahl ' + G.fmt(ship0));   // (29.12.2026)
+ok(g.matOf(UT.WARSHIP, 1) === 'stahl' && g.matNeed(me, 1e8, 'stahl') > 1e7, 'ein Schiff besteht zu einem Teil aus Stahl (1.1.2027): ' + G.fmt(g.matNeed(me, g.ecoBase(me, UT.WARSHIP, 1), 'stahl')));
   { me.st.elek = 0; const o0 = g.opts.mat; g.opts.mat = false; const free = g.ecoCost(me, UT.SAM, 0); me.st.elek = 1e9; ok(free === g.ecoCost(me, UT.SAM, 0) && free <= dear && !g.matWhy(me, 1e9, g.matOf(UT.SAM)), 'ohne die Option «Technik als Material» braucht eine Flugabwehr keine Technik: ' + G.fmt(free)); g.opts.mat = o0; }   // (29.12.2026)
 }
 { // ---------- areas and goods
@@ -39,7 +39,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(near(fac.make, plain * (W.siteMul + W.siteRich), 0.05), 'im Gebiet bringt die Fabrik ' + (fac.make / plain).toFixed(2) + '-mal so viel');
   mk('oel'); me.st = { oel: 0, stahl: 0, elek: 0 }; run(g, 900); ok(me.st.oel > 1e4, 'eine Ölfabrik füllt das Lager: ' + G.fmt(me.st.oel));
   // the market: great demand, the price rises
-  for (let i = 0; i < 40; i++) { g.mkD.stahl += 3e7; run(g, 50); } ok(g.mkP.stahl > 1.4, 'viel Nachfrage: Stahl kostet ' + g.mkP.stahl + '-mal so viel');
+  for (let i = 0; i < 40; i++) { g.mkD.stahl += 3e7; run(g, 50); } ok(g.mkP.stahl > 1.4 * G.WELT.level.stahl, 'viel Nachfrage: Stahl kostet ' + g.mkP.stahl + '-mal so viel');
   // contract
   me.fl = { oel: 3e6, stahl: 0, elek: 3e6, uoel: 0, ustahl: 0, uelek: 0 }; me.st = { oel: 5e6, stahl: 0, elek: 5e6 }; foe.gold = 1e8; foe.st = { oel: 0, stahl: 0, elek: 0 }; foe.type = PT.NATION;
   if (foe.rel) foe.rel.clear(); foe.embargo.clear(); me.embargo.clear(); me.war = {}; foe.war = {}; ok(/Verbindung|Hafen/.test(g.makeDeal(me, foe, 'oel', true)), 'ohne Verbindung kein Vertrag: ' + g.dealWhy(me, foe, 'oel', true));
@@ -120,7 +120,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(g.prodNet(me, 'elek', 4, '', 3) > w * 1.15 && g.prodNet(me, 'elek', 4, '', 0) < w, 'verknüpft mit Stahlwerk und Goldmine lohnt sie sich: ' + G.fmt(g.prodNet(me, 'elek', 4, '', 3)) + ', sonst ' + G.fmt(g.prodNet(me, 'elek', 4, '', 0)) + ', Güter ' + G.fmt(w));
   { const at = [[f.x + 14, f.y, 'oel', 'stahl'], [f.x, f.y + 14, 'gold', 'lux']]; g.map.sites = at.map((e, i) => ({ id: i, t: e[1] * g.W + e[0], x: e[0], y: e[1], raw: e[2], good: e[3], rich: 1, r: 6, land: '' })); me.gold = 1e9;
     for (const e of at) g.levelPlace(me, UT.FACTORY, e[0], e[1], 1); g.levelPlace(me, UT.CITY, f.x + 10, f.y + 10, 1); g.railDirty = true; run(g, 200); ok(f.lk === 3, 'an der gleichen Bahnlinie: verknüpft (' + f.lk + ')'); }
-  { const c = g.storeOfGood(me, 'oel'), g0 = me.gold; ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: 0.5 }) === '' && me.st.oel > c * 0.4 && me.gold < g0, 'Öl sofort gekauft: ' + G.fmt(me.st.oel) + ' für ' + G.fmt(g0 - me.gold)); const g1 = me.gold; ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: -1 }) === '' && me.st.oel < 1 && me.gold > g1 && me.gold < g0, 'und wieder verkauft, mit Verlust'); }
+  { const c = g.storeOfGood(me, 'oel'), g0 = me.gold; ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: 0.5 }) === '' && g.coming(me, 'oel') > c * 0.4 && me.gold < g0, 'Öl bestellt: ' + G.fmt(g.coming(me, 'oel')) + ' für ' + G.fmt(g0 - me.gold)); me.st.oel = 0; me.ord[0].by = 'land'; for (let i = 0; i < 200 && me.ord.length; i++) g.tick(); ok(me.st.oel > c * 0.3, 'angekommen: ' + G.fmt(me.st.oel)); const g1 = me.gold; ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: -1 }) === '' && me.st.oel < 1 && me.gold > g1 && me.gold < g0, 'und wieder verkauft, mit Verlust'); }
   f.level = 6; g.exec(me.id, { k: 'prod', s: f.id, o: 'spar' }); const p1 = g.prodPlan(me, 'elek', 6, f.opt, 1).need, p0 = g.prodPlan(me, 'elek', 6, '', 1).need; ok(p1 < p0 * 0.6, 'sparsam braucht weniger Material');
   me.tank = 0; ok(g.exec(me.id, { k: 'prod', s: f.id, g: 'panzer' }) !== '', 'ein Panzerwerk gibt es nicht mehr');
 }
@@ -135,14 +135,14 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(n(UT.SAM, 3) >= 1 && n(UT.SAM, 3) <= 4 && n(UT.FIGHTER) < 6 && n(UT.ATOM) > 20 && n(UT.MIRV) < 300, 'Chips: Kanone ' + n(UT.SAM, 3) + ', Flugabwehr ' + n(UT.SAM, 0) + ', erster Jet ' + n(UT.FIGHTER) + ', Atombombe ' + n(UT.ATOM) + ', MIRV ' + n(UT.MIRV));
   const f = me.units.find((u) => u.type === UT.FACTORY); f.level = 5; const p0 = g.prodPlan(me, 'elek', 5, '', 1, 0).out / G.WELT.chip, p3 = g.prodPlan(me, 'elek', 5, '', 1, 3).out / G.WELT.chip;
   ok(p0 < 5 && p3 > p0 * 3 && p3 < 20, 'eine Fabrik auf Stufe 5 macht ' + p0.toFixed(1) + ' Chips pro Minute, am besten Ort ' + p3.toFixed(1));
-  me.gold = 1e9; const s0 = me.st.elek; g.exec(me.id, { k: 'mkt', g: 'elek', r: 5 }); ok(Math.abs(me.st.elek - s0 - 5 * G.WELT.chip) < 1, 'fünf Chips vom Weltmarkt');
+  me.gold = 1e9; g.exec(me.id, { k: 'mkt', g: 'elek', r: 5 }); ok(Math.abs(g.coming(me, 'elek') - 5 * G.WELT.chip) < 1, 'fünf Chips vom Weltmarkt');
   g.opts.mat = false; ok(g.matOf(UT.FIGHTER) === '' && g.exec(me.id, { k: 'prod', s: f.id, g: 'elek' }) !== '' && g.exec(me.id, { k: 'mkt', g: 'elek', r: 5 }) !== '' && g.techWhy(me, 'Lchip1') !== '', 'Schalter aus: keine Chips, nirgends');
 }
 { // ---------- oil keeps things running, steel and Technik are material (28.12.2026, src/04k_vorrat.js)
   const { g, me } = start(); me.autoB = 0; me.gold = 1e10; me.st = { oel: 0, stahl: 0, elek: 0 }; run(g, 20);
-  const n0 = g.oilNeed(me).all; ok(n0 > 0 && n0 < (me.income || 0) * 60 * 0.05, 'ohne Militär nur ein kleiner Grundbedarf: ' + G.fmt(n0) + ' pro Minute');
+  const n0 = g.oilNeed(me).all; ok(n0 > 0 && n0 < (me.income || 0) * 60 * 0.08, 'ohne Militär nur ein kleiner Grundbedarf: ' + G.fmt(n0) + ' pro Minute');
   const w = me.units.filter((u) => u.type === UT.WARSHIP).length; me.tank = 10; ok(g.oilNeed(me).all > n0 + 1e5, 'mit 10 Panzern ' + G.fmt(g.oilNeed(me).all) + ' (' + w + ' Schiffe)');
-  me.st.oel = 0; run(g, 20); ok(g.dry(me) && !g.oilOk(me, 1), 'leer: nichts fährt, nichts fliegt'); ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: 0.5 }) === '', 'Öl gekauft'); run(g, 60); ok(!g.dry(me) && g.oilOk(me, 1.5e6), 'danach geht es weiter');
+  me.st.oel = 0; run(g, 20); ok(g.dry(me) && !g.oilOk(me, 1), 'leer: nichts fährt, nichts fliegt'); ok(g.exec(me.id, { k: 'mkt', g: 'oel', r: 0.5 }) === '', 'Öl bestellt'); me.ord[0].by = 'land'; run(g, 260); ok(!g.dry(me) && g.oilOk(me, 1.5e6), 'danach geht es weiter');
   G.WELT.tanks = true; me.st.stahl = 0; me.tank = 0; ok(/Es fehlen .*Stahl/.test(g.buyTanks(me, 1)), 'ohne Stahl kein Panzer: ' + g.buyTanks(me, 1)); me.st.stahl = 5e7; const s0 = me.st.stahl, t0 = me.tank; ok(g.buyTanks(me, 1) === '' && me.tank === t0 + 1 && me.st.stahl < s0, 'mit Stahl schon, er ist weg: ' + G.fmt(s0 - me.st.stahl));
   me.st.stahl = 0; g.exec(me.id, { k: 'mkt', g: 'auto', r: 1 }); ok(g.buyTanks(me, 1) === '', 'mit dem Haken kauft es den Stahl dazu'); G.WELT.tanks = false;
   ok(g.storeOfGood(me, 'stahl') > 4e7, 'Platz im Lager: ' + G.fmt(g.storeOfGood(me, 'stahl')));

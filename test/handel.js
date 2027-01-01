@@ -2,7 +2,7 @@
 // asking for contracts, pressure and demands, what a war costs at home, repair by a click, cut tracks, the end of a match.
 //   node test/handel.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04u_liefern.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, H = G.HANDEL;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const L = { n: 9004, lang: true, show: true, map: G.NEUES.find((x) => x.n === 302).map, sites: G.NEUES.find((x) => x.n === 302).sites, events: [], quest: () => null, allow: [],
@@ -58,6 +58,17 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
   for (let i = 0; i < 1500 && a.st.oel < 1e5; i++) { b.st.oel = 5e7; g.tick(); if (g.units.some((u) => u.active && u.type === UT.TRADE && u.good === 'oel')) sea++; else if (!sea && a.st.oel > 1e5) early = 1; }
   ok(sea > 5 && !early && a.st.oel >= 1e5, 'Öl fährt mit dem Schiff und liegt erst nach der Ankunft im Lager (' + sea / 10 + ' s unterwegs)');
   a.st.oel = 0; for (let i = 0; i < 600 && !g.units.some((u) => u.active && u.good === 'oel'); i++) { b.st.oel = 5e7; g.tick(); } const u = g.units.find((v) => v.active && v.good === 'oel'); g.deals.length = 0; a.autoB = 0; for (const v of g.units.slice()) if (v.good === 'oel') g.removeUnit(v); a.st.oel = 0; for (let i = 0; i < 100; i++) g.tick(); ok(u && a.st.oel < 1e5, 'ist das Schiff weg, ist auch das Öl weg');
+}
+{ // ---------- the world market delivers by ship, and it can be taken (1.1.2027, src/04u_liefern.js)
+  const o = start(), g = o.g, a = o.me, b = o.foe; a.st = { oel: 0, stahl: 0, elek: 0 }; a.gold = 1e9; const g0 = a.gold;
+  ok(g.exec(a.id, { k: 'mkt', g: 'oel', r: 0.3 }) === '' && a.st.oel < 1 && a.gold < g0, 'bestellt und bezahlt, noch nichts da'); let u = null, n = 0;
+  while (n++ < 400 && !u) { g.tick(); u = g.sent(a).find((v) => v.ord) || null; } ok(u && u.owner === b, 'ein Frachter von ' + (u ? u.owner.name : '-') + ' fährt los nach ' + n / 10 + ' s'); const load = u.load;
+  n = 0; while (u.active && n++ < 3000) { a.st.oel = 0; g.tick(); } ok(a.st.oel > load * 0.9, 'angekommen nach ' + n / 10 + ' s: ' + G.fmt(a.st.oel));
+  // the same for the enemy: with warships about his oil comes by sea too, taken it is gone and the market is shut for a while
+  const c = start(), h = c.g, p = c.me, q = c.foe; q.type = G.PT.NATION; h.declareWar(p, q); const d = ship(c, p, 150, 100, 0); q.st = { oel: 9e6, stahl: 0, elek: 0 }; q.gold = 1e9;
+  ok(h.watched(q), 'ein Gegner mit Schiffen lauert'); h.orderGood(q, 'oel', 8e6); ok(h.coming(q, 'oel') === 8e6, 'der Gegner hat bestellt');
+  const t = h.newUnit(UT.TRADE, q, d.tile); t.path = Int32Array.from([d.tile, d.tile]); t.pi = 0; t.home = d.tile; t.dstPort = q.units.find((v) => v.type === UT.PORT); t.gold = 0; t.kind = 0; t.hits = 1; t.good = 'oel'; t.load = 5e6; t.ord = 1; t.tid = q.id; h.addUnit(t);
+  h.captureTrade(d, t); ok(q.cutT > h.ticks && !h.autoBuys(q), 'gekapert: der Gegner bekommt eine Weile nichts vom Weltmarkt'); run(h, G.LIEFER.cut + 20); ok(h.autoBuys(q) || q.cutT > h.ticks, 'danach wieder');
 }
 { // ---------- the sea lanes: destroyers lie in wait where his merchants pass
   const o = start(), g = o.g, a = o.me, b = o.foe, port = b.units.find((u) => u.type === UT.PORT);

@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 1.1.2027: Öl, Stahl, Chips und Lieferungen (Plan 11, Paket 6, nur «Rework», Szene 379)
+- **Weltmarkt liefert mit dem Schiff** (`src/04u_liefern.js`): Gekauftes ist bezahlt und fährt vom nächsten Land mit Hafen zu dir. Gestrichelte Linie auf der Karte: hell für dich, rot für den Gegner. Ohne Hafen kommt es nach 15 Sekunden über Land. Wer gekapert wird, verliert die Ladung; eine Nation bekommt danach 90 Sekunden nichts vom Weltmarkt.
+- **Öl:** ohne Öl bringen Gebäude die Hälfte (vorher 70 %), Angriffe dauern 30 % länger. Auf der Erde 33 statt 76 Orte.
+- **Stahl:** Schiffe bestehen wieder zu 20 % aus Stahl. Jede Fabrik ohne Gebiet macht nebenbei etwas Stahl. 54 statt 87 Orte.
+- **Preise:** Öl und Stahl kosten auf dem Weltmarkt die Hälfte, ein Gebiet bringt dafür 2,2- und 1,8-mal so viel. Chips 130 %, und sie sind auf der Startseite jetzt an.
+- **Güter:** pro Gut vier Zahlen (habe, mache, brauche, fehlt), was unterwegs ist, und die fünf grössten Länder mit ihrer Quelle.
+
 ## 1.1.2027: Fenster aufgeräumt (Plan 11, Paket 5, nur «Rework», Szene 378)
 - **Text:** Erklärende Sätze sind aus allen Fenstern, Gebäudekarten, Bauleiste und Hinweisen weg. Wo ein Wort nicht reicht, steht der Rest beim Darüberfahren.
 - **Zwei Fenster, gleich gross:** Wirtschaft (Finanzen, Güter, Chips, Handel, Länder) über die Leiste oben, Armee (Volk und Krieg, Flotte, Hangar) über die Truppen unten links. Jets und Verträge sind aus der oberen Leiste weg; fragt jemand etwas, blinkt dort ein «!».

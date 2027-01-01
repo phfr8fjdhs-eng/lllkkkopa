@@ -78,7 +78,7 @@ Lenno: «man sollte überhaupt Öl brauchen, damit man unterhalten kann, man hat
 
 | Wofür | Wie viel |
 | --- | --- |
-| Land (Grundbedarf) | 2 % des Einkommens |
+| Land (Grundbedarf) | 6 % des Einkommens |
 | Schiff auf See | 1,5 % seines Grundpreises (Zerstörer 1,5 Mio, Träger 22,5 Mio) |
 | Schiff im Hafen | 0,3 % |
 | Flugzeug | 1,5 % des Preises seines Modells, auch am Boden (`oilAir`) |
@@ -87,12 +87,12 @@ Lenno: «man sollte überhaupt Öl brauchen, damit man unterhalten kann, man hat
 
 Leer (`dry`): Schiffe liegen still, Flugzeuge bleiben am Boden, Panzer bleiben zurück. Es geht weiter, wenn wieder Öl für 15 Sekunden da ist. Truppenboote, Handelsschiffe und normale Angriffe brauchen kein Öl. Eine Minute vorher kommt eine Warnung. Jeder fängt mit 5 Mio Öl an.
 
-**Stahl und Technik:** 35 % des Grundpreises von Panzern sind Stahl (Schiffe und ihre Ausrüstung seit dem 29.12.2026 vorerst nur Gold, `G.matOf`), von Flugzeugen, Raketen, Flugabwehr, Silo und Flugplatz Technik (`matNeed`). Es muss im Lager liegen (`matWhy`), sonst kann ein Mensch nicht bauen. Städte, Fabriken, Häfen und Posten brauchen nur Gold.
+**Stahl und Technik:** 20 % des Grundpreises von Schiffen und Panzern sind Stahl (`G.matOf`; Schiffe wieder seit dem 1.1.2027, ihre Ausrüstung kostet nur Gold), von Flugzeugen, Raketen, Flugabwehr, Silo und Flugplatz Technik (`matNeed`). Es muss im Lager liegen (`matWhy`), sonst kann ein Mensch nicht bauen. Städte, Fabriken, Häfen und Posten brauchen nur Gold.
 
 - Mit dem Haken «Was fehlt, von selbst kaufen» (`p.autoB`) wird Fehlendes zum Weltpreis dazugekauft. Nationen machen das immer. In Szenen ist er an, ausser mit `hand: true`.
 - Zu sehen: unter dem Goldpreis in der Bauleiste das Material, rot wenn es nicht reicht; unter «Güter» der Verbrauch nach Land, Schiffen, Flugzeugen und Panzern, wie lange das Öl reicht, und wie viel Stahl und Technik in einem Stück steckt.
 - **Einsätze** kosten kein Gold. Der Hangar zeigt, wie viel Öl ein Flugzeug pro Minute braucht und was das zum heutigen Weltpreis kostet (`keepOf`, `oilGold`). Sperren, Sanktionen und hohe Ölpreise treffen darum jede Luftwaffe.
-- **Gebiete auf der Erde:** 97 Gold, 76 Öl, 87 Stahl. Ein Gebiet bringt etwas mehr als eine normale Fabrik (`siteMul` 1,1), nicht ein Vielfaches.
+- **Gebiete auf der Erde:** 101 Gold, 33 Öl, 54 Stahl (1.1.2027). Ein Gebiet bringt etwas mehr als eine normale Fabrik (`siteMul` 1,1), nicht ein Vielfaches.
 - **Ohne Öl und Stahl** (`OHNE=0|1 test/land.js`, jedes zweite Land bekommt aus solchen Gebieten nichts): Vorher hatten diese Länder nach 24 Minuten 24 bis 35 % weniger Einkommen, weil die andern rund 30 % ihres Geldes mit Öl- und Stahlverträgen machten. Jetzt sind es nach 20 bis 40 Minuten 10 bis 22 %, nach 80 Minuten leben von beiden Gruppen gleich viele. Der gespielte Spieler (`OHNE=ich`, Startwerte 7, 8, 9) kam mit und ohne gleich weit; wo er früh unterging, dann in beiden Fällen. Dazu kosten Verträge 80 statt 100 % des Weltpreises, und die Städte der Welt brauchen weniger Öl und Stahl (`civil`), damit der Preis im Frieden nahe bei 1 bleibt und eine Sperre ihn spürbar hebt.
 - `p.vorr` (1 viel, 0 etwas, −1 fehlt) ist nur Anzeige. `p.sup` gehört den Jägern in der Luft (`04f_waffen.js`).
 
@@ -359,8 +359,15 @@ Siehe `aenderungen.md` (Eintrag vom 26.12.2026), mit `node --max-old-space-size=
 - **Versorgung treffen:** Wer Gleis, Stadt oder Fabrik hinter dem Angriff trifft, schwächt ihn 40 Sekunden lang. Die Linie auf der Karte zeigt, woran er hängt.
 - **Städte** halten etwas weniger als vorher (`tLoss`, `tTime` in `G.FRONT`).
 
+## Lieferungen (1.1.2027, `src/04u_liefern.js`, Zahlen `G.LIEFER`, Szene 379)
+- Kauft ein Mensch auf dem Weltmarkt (`mkt`), liegt die Ware nicht sofort im Lager: `p.ord`, dann ein Handelsschiff (`u.ord`, `u.tid` der Käufer) vom nächsten Hafen eines Landes, mit dem kein Krieg und kein Handelsstopp ist. Wer das Gut macht, zählt als doppelt so nah. Ohne Hafen oder ohne Weg: 15 Sekunden über Land.
+- Mit dem Haken «von selbst kaufen» kommt Öl für eine Minute per Schiff, sobald weniger als eine halbe Minute da ist. Was dann noch fehlt, und Stahl und Chips beim Bauen, wird sofort gekauft.
+- Nationen kaufen sofort. Ist ein Mensch mit Kriegsschiffen ihr Gegner (`watched`), kommt ihr Öl ebenfalls per Schiff. Wird eines gekapert, bekommen sie 90 Sekunden nichts vom Weltmarkt (`q.cutT`).
+- Ein Schiff, dessen Weg zugeht (Krieg, Hafen weg), wird neu geschickt. Ein versenktes oder gekapertes ist verloren.
+- Üblicher Preis (`G.WELT.level`): Öl 0,5, Stahl 0,5, Chips 1,3. Gebiete bringen dafür mehr (`yield`). Auf der Seite ist 100 % der übliche Preis.
+
 ## Öl und Weltmarkt (31.12.2026)
-Zahlen in `G.OEL` (`src/04q_oel.js`). Öl gibt es an wenigen Orten, dafür viel davon. Wer keines mehr hat, dessen Schiffe und Flugzeuge stehen still und dessen Gebäude bringen 30 % weniger.
+Zahlen in `G.OEL` (`src/04q_oel.js`). Öl gibt es an wenigen Orten, dafür viel davon. Wer keines mehr hat, dessen Schiffe und Flugzeuge stehen still und dessen Gebäude bringen die Hälfte, seine Angriffe dauern 30 % länger (`G.OEL.dry`, `slow`).
 - **Ereignisse** (`game.mkE`): ab dem Alter 8 der Weltwirtschaft, frühestens alle 6 Minuten, sie wirken 4 Minuten auf den Preis von Öl oder Stahl.
 - **Stellvertreterkriege** (`game.pxw`): höchstens drei auf einmal, jede Minute schickt jeder Helfer 8 % seines Einkommens einer Minute.
 - **Hilfe des Spielers:** Gold im Wert von 1,2 Minuten Einkommen des Landes, dann liefert es sein Öl zum halben Weltpreis. Es braucht eine Verbindung (Grenze, Hafen, Bahn oder Flugplatz).

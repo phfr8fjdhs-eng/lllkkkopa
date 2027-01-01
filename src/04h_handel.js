@@ -158,14 +158,19 @@
     const sea = (u) => (this.hafen ? this.portRange(u.level, this.shipTop(u.level)) : 1e9) * s;
     for (const u of A) for (const v of B) { if (wc[u.water] !== wc[v.water]) continue; const q = Math.hypot(u.x - v.x, u.y - v.y); if (q < bd && q <= Math.max(sea(u), sea(v))) { bd = q; x = u; y = v; } }
     if (!x) return false;
+    const u = this.freight(a, x, y, d.good, Math.round(d.load)); if (!u) return false;
+    u.deal = d.id; u.tid = b.id; u.pr = this.dealPay(d); d.load = 0; return true;
+  };
+  // a merchant of a from port x to port y with that load, or null while its course is being worked out
+  Game.prototype.freight = function (a, x, y, good, load) {
     const key = x.water * this.N + y.water, path = this.pathCache.get(key);
     if (!path) {
-      if (path === null) return false;
-      this.pathCache.set(key, null); this.requestPath(x.water, y.water, (l) => { if (l) this.pathCache.set(key, l); else this.pathCache.delete(key); }, false, true); return false;
+      if (path === null) return null;
+      this.pathCache.set(key, null); this.requestPath(x.water, y.water, (l) => { if (l) this.pathCache.set(key, l); else this.pathCache.delete(key); }, false, true); return null;
     }
-    const u = this.newUnit(UT.TRADE, a, x.water); u.path = path; u.pi = 0; u.home = x.tile; u.dstPort = y; u.captured = false; u.gold = 0;
-    u.kind = this.hafen ? this.shipFor(bd / s, this.shipTop(x.level)) : 0; u.hits = this.hafen ? G.HAFEN.ships[u.kind].hits : 1;
-    u.good = d.good; u.load = Math.round(d.load); u.deal = d.id; u.tid = b.id; u.pr = this.dealPay(d); d.load = 0; this.addUnit(u); return true;
+    const s = this.S * (this.reach || 1), u = this.newUnit(UT.TRADE, a, x.water); u.path = path; u.pi = 0; u.home = x.tile; u.dstPort = y; u.captured = false; u.gold = 0;
+    u.kind = this.hafen ? this.shipFor(Math.hypot(x.x - y.x, x.y - y.y) / s, this.shipTop(x.level)) : 0; u.hits = this.hafen ? G.HAFEN.ships[u.kind].hits : 1;
+    u.good = good; u.load = load; this.addUnit(u); return u;
   };
   // a load has arrived at `to`, from a (null: taken); what has no room goes back or is sold
   Game.prototype.unload = function (u, to, a) {
@@ -183,7 +188,7 @@
     if (!u.load) { if (end && STOCK.indexOf(u.good) >= 0) this.ecoGoods(u.owner, u.good, u.gold * H_.loot); trade0.call(this, u); return; }
     if (end) { this.unload(u, u.captured ? u.owner : d.owner, u.captured ? null : u.owner); this.removeUnit(u); return; }
     const a = u.owner; trade0.call(this, u);
-    if (!u.active && !u.captured && a.alive && a.st) a.st[u.good] += u.load;   // (the trade is over: it turns back)
+    if (!u.active && !u.captured && !u.ord && a.alive && a.st) a.st[u.good] += u.load;   // (the trade is over: it turns back)
   };
   Game.prototype.captureTrade = function (w, ts) {
     if (this.eco) { const o = ts.owner, by = w.owner, l = o.lane || (o.lane = {}); l[by.id] = Math.min(20, (l[by.id] || 0) + (ts.load ? 2 : 1)); }

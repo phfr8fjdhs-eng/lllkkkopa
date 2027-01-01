@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 379 | 1.1. | Rework: Öl, Stahl und Chips, Lieferungen mit dem Schiff | Ein Frachter bringt dir Öl aus Selvia, einer bringt Varnholm Öl (rot, zum Kapern); oben auf Öl klicken |
 | 378 | 1.1. | Rework: Fenster ohne Romane | Ein Verbündeter, der Stahl liefert, und zwei Gegner im Krieg: oben auf Öl klicken, dann «Länder»; unten links auf die Truppen klicken |
 | 377 | 1.1. | Rework: Schiffe mit eigenem Menü, Ausbauen mit Karte | Vier eigene Schiffe in der Meerenge, zwei feindliche Zerstörer; das U-Boot verfolgt einen davon. Schiffe anklicken, Flugabwehr ausbauen |
 | 376 | 1.1. | Rework: Bomber mit mehreren Zielen, Radar zeigt Flugzeuge | Bomber fliegen über drei Fabriken, dazwischen ein B-21 auf eine; ab und zu kommt ein fremder Bomber. Selbst: Bomber wählen, Ziele anklicken, «Los» |
