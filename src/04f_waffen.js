@@ -247,6 +247,8 @@
   // A ship with land attack missiles: now and then one at an enemy building in reach, what is dangerous first
   const RANK = function (v) { return v.type === UT.SILO || v.type === UT.SAM ? 0 : v.type === UT.PORT || v.type === UT.DEFENSE ? 1 : 2; };
   Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.15 : 1) * this.shipUp(u, 'land'); };
+  // what such a shot costs: a newer ship fires more at once and takes more levels (G.BOMBEN.shipMk)
+  Game.prototype.landCost = function (u) { return Math.round(A_.land.cost * (1 + G.BOMBEN.shipMk * ((u.mk || 1) - 1))); };
   // The order: ships l fire at the enemy building near tile
   Game.prototype.fireAt = function (p, l, tile) {
     const tg = tile >= 0 && tile < this.N ? this.structNear(tile, 4) : null; if (!tg || !tg.built || tg.owner === p || this.friendly(tg.owner, p)) return 'Tippe auf ein feindliches Gebäude';
@@ -264,7 +266,7 @@
       if (Math.hypot(t.x - u.x, t.y - u.y) > r) return;
       best = t;
     } else if (!(this.preyOn(u) & G.PREY.coast)) return;   // (src/04o_flotte.js)
-    if (p.gold < A_.land.cost) return;
+    if (p.gold < this.landCost(u)) return;
     if (!best) for (const q of this.warsOf(p)) for (const v of q.units) {
       if (v.type > UT.CLOAK || !v.built) continue;
       const d = Math.hypot(v.x - u.x, v.y - u.y); if (d > r) continue;
@@ -272,9 +274,9 @@
     }
     if (!best) { u.landAt = this.ticks + 60; return; }
     u.landAt = this.ticks + (u.aim ? A_.land.aimT : A_.land.t);
-    this.spend(p, 'arms', A_.land.cost);
+    this.spend(p, 'arms', this.landCost(u));
     if (u.aimOne) { u.aim = 0; u.aimOne = 0; }   // (a planned strike: one shot)
-    this.missile(p, u.x, u.y, best, this.bombLv(p, UT.CRUISE, 1, u.cls | 0), 0, u);
+    this.missile(p, u.x, u.y, best, this.bombLv(p, UT.CRUISE, u.mk, u.cls | 0), 0, u);
     this.fx.push({ k: 'launch', x: u.x, y: u.y, mine: p === this.human });
   };
 

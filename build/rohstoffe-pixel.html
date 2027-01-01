@@ -6631,6 +6631,20 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 395, date: '2.1.2027', title: 'Rework: Neue Schiffe sind ihr Geld wert', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Bisher waren zwei alte Schiffe fast immer besser als ein neues. Jetzt kostet jede Stufe 1,6-mal so viel wie die davor und hat je rund 1,65-mal so viel Rumpf und Schaden. Hier fahren 3 Bismarck (780 Mio) gegen 5 Dreadnoughts (800 Mio): Gleich viel Geld, und die Bismarcks gewinnen. Neuere Schiffe treffen auch die Küste härter, der Nimitz trägt 7 Flugzeuge und der Ford 12, B-1B und B-2 sind billiger, und die Landziel-Raketen kommen viel früher.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 20, 6]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 180, 6]] }],
+      allow: ALL, quest: none, cam: [150, 100, 4.6],
+      events: [[1, function (Q) { Q.g.declareWar(Q.foe[0], Q.me); }]],
+      loop: [3, 50, function (Q) {
+        const g = Q.g, put = function (p, n, mk, y) { for (let i = 0; i < n; i++) { const u = Q.ship(p, 150 + (i - (n - 1) / 2) * 7, y, 1); u.mk = mk; u.hp = g.shipFull(u); } };
+        for (const p of [Q.me, Q.foe[0]]) { p.gold = 5e9; p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; for (const u of p.units.slice()) if (u.type === UT.WARSHIP) g.removeUnit(u); }
+        put(Q.me, 3, 2, 88); put(Q.foe[0], 5, 1, 112);
+      }]
+    },
+    {
       n: 394, date: '2.1.2027', title: 'Rework: Jede Forschung einfach erklärt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Drück in der Forschung auf ein Kästchen: Rechts steht unter «Info», was es ist, ob es von selbst wirkt oder ob du danach noch etwas kaufen musst, ob du immer wieder zahlst und wann es sich lohnt. Bei der Wirtschaft siehst du dazu, wie viel Gold es dir pro Minute bringt und nach wie vielen Minuten es bezahlt ist. Das grüne Schild «lohnt sich jetzt» zeigt die Forschung, die sich am schnellsten bezahlt macht.',
       map: PLAIN,
@@ -13947,7 +13961,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     tanks: false,                     // 30.12.2026 (Blackout): no tanks any more, not to buy, not from factories, not for nations
     berth: 3,                        // warships per port level
     // ---------- air ----------
-    slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
+    slots: 2, cvSlots: [4, 7, 10],     // planes per airfield level, on a carrier by its model (the last one 2 more: G.WEGE)
     airR: 429,   // (30.12.2026, Blackout: all planes reach 30 % further, was 330)
     speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56, 29: 0.36 }, up: 30,   // reach, pace, ticks before a fighter is up
     civil: { oel: 300000, stahl: 250000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
@@ -14597,7 +14611,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const AIR = [UT.FIGHTER, UT.CAS, UT.BOMBER, UT.STEALTH];
   G.AIR_KINDS = AIR;
   Game.prototype.hangar = function (u) { return u.air || (u.air = { 23: 0, 24: 0, 25: 0, 26: 0, 29: 0 }); };
-  Game.prototype.airSlots = function (u) { return u.type === UT.WARSHIP ? W_.cvSlots + (u.mk || 1) - 1 : W_.slots * u.level; };
+  Game.prototype.airSlots = function (u) { return u.type === UT.WARSHIP ? W_.cvSlots[within((u.mk || 1) - 1, 0, 2)] : W_.slots * u.level; };
   Game.prototype.airCount = function (u) { const a = this.hangar(u); let n = u.airOut | 0; for (const k of AIR) n += a[k]; return n; };
   Game.prototype.planeWhy = function (p, type) {
     if (AIR.indexOf(type) < 0) return 'Nicht möglich';
@@ -14798,9 +14812,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // the three lines every income hangs on (30.12.2026, the great investments are gone, what they gave is here now): what
     // each level adds, times the one before
     grow: [0.25, 0.4, 0.6, 0.8, 1.1],
-    room: 0.06, rail: 0.08, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
+    rail: [0.08, 0.16, 0.36, 0.65, 1.1],            // what the trains bring more with so many levels (1.1.2027: the last three were 0.24, 0.32, 0.4 and never paid)
+    room: 0.06, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
-    hp: 0.2, dmg: 0.15, speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
+    // a ship (1.1.2027, doku/analyse-geld.md): hull and damage of a model over the one before, each. Its price goes up 1.6-fold a
+    // model, so for the same gold the newer one is as good or a little better; before, two old ones beat a new one every time
+    ship: 1.65,
+    speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
     // Chips from a factory (30.12.2026: few, and not everywhere alike): the steel and gold it takes of its work, what comes
     // out: anywhere, with steel or gold at hand, with both (on its line, or an own area of each within `near` tiles x S).
     // Larger factories and richer economies make more, but less and less (lvUp; the root of what research gives)
@@ -14815,7 +14833,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Plan 8 (26.12.2026): the lines are the branches of one big tree now, five areas, each a screen of its own (src/07f_baum.js).
   const L_ = [
     ['indu', 'Wirtschaft', 'Industrie', 'factory', 1, 0, 1.5, [['Dampf', 'Fabriken bringen 25 % mehr'], ['Fliessband', 'Fabriken bringen nochmals 40 % mehr'], ['Rüstungswerke', 'Fabriken nochmals 60 % mehr, Waffen brauchen 25 % weniger Material', ['indu']], ['Roboter', 'Fabriken bringen nochmals 80 % mehr'], ['Künstliche Intelligenz', 'Fabriken bringen nochmals 110 % mehr']]],
-    ['bahn', 'Wirtschaft', 'Eisenbahn', 'net', 1, 0, 0.8, [['Stahlschienen', 'Züge bringen 8 % mehr'], ['Diesellok', 'Züge 8 % mehr, Truppen fahren auf Schienen schneller', ['heer2']], ['Güterzentrum', 'Züge bringen nochmals 8 % mehr'], ['Elektrolok', 'Züge bringen nochmals 8 % mehr'], ['Hochleistungsnetz', 'Züge bringen nochmals 8 % mehr']]],
+    ['bahn', 'Wirtschaft', 'Eisenbahn', 'net', 1, 0, 0.8, [['Stahlschienen', 'Züge bringen 8 % mehr'], ['Diesellok', 'Züge 8 % mehr, Truppen fahren auf Schienen schneller', ['heer2']], ['Güterzentrum', 'Züge bringen nochmals 17 % mehr'], ['Elektrolok', 'Züge bringen nochmals 21 % mehr'], ['Hochleistungsnetz', 'Züge bringen nochmals 27 % mehr']]],
     ['handel', 'Wirtschaft', 'Handel', 'port', 1, 0, 1.5, [['Handelsflotte', 'Häfen und Frachtflüge bringen 25 % mehr'], ['Container', 'Häfen und Frachtflüge nochmals 40 % mehr'], ['Freihandel', 'Häfen und Frachtflüge nochmals 60 % mehr'], ['Megafrachter', 'Häfen und Frachtflüge nochmals 80 % mehr'], ['Weltkonzern', 'Häfen und Frachtflüge nochmals 110 % mehr']]],
     ['stadt', 'Wirtschaft', 'Städte', 'city', 1, 0, 1.5, [['Strassennetz', 'Städte: 25 % mehr Steuern, 6 % mehr Platz für Truppen'], ['Infrastruktur', 'Nochmals 40 % mehr Steuern, 6 % mehr Platz, Städte versorgen im doppelten Umkreis', ['infra']], ['Hochhäuser', 'Nochmals 60 % mehr Steuern, 6 % mehr Platz'], ['Metropole', 'Nochmals 80 % mehr Steuern, 6 % mehr Platz'], ['Megacity', 'Nochmals 110 % mehr Steuern, 6 % mehr Platz']]],
     ['stoff', 'Wirtschaft', 'Rohstoffe', 'gold', 1, 0, 0.7, [['Grosse Lager', 'Doppelt so viel Platz in allen Lagern', ['lager']], ['Tiefbohrung', 'Fabriken in Gebieten bringen 8 % mehr'], ['Sparsame Motoren', 'Schiffe brauchen 25 % weniger Öl', ['sprit']], ['Recycling', 'Fabriken brauchen 25 % weniger Material'], ['Tiefseebergbau', 'Fabriken in Gebieten bringen nochmals 15 % mehr']]],
@@ -14830,12 +14848,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ['zerst', 'See', 'Zerstörer', 'warship', 1, 1, 1, [['Fletcher', 'Der Zerstörer vom Start'], ['Forrest Sherman', 'Mit Sonar: findet U-Boote. Stärker und schneller'], ['Spruance', 'Nochmals stärker und schneller'], ['Arleigh Burke', 'Nochmals stärker und schneller'], ['Zumwalt', 'Der beste Zerstörer der Welt']], { late: 2 }],
     ['schlacht', 'See', 'Schlachtschiff', 'battleship', 1, 1, 1.1, [['Dreadnought', 'Das Schlachtschiff vom Start'], ['Bismarck', 'Mehr Panzer, härtere Granaten, schiesst weiter'], ['Yamato', 'Nochmals mehr Panzer, Kraft und Reichweite'], ['Iowa', 'Nochmals mehr Panzer, Kraft und Reichweite'], ['Arsenalschiff', 'Das stärkste Schiff der Welt']]],
     ['uboot', 'See', 'U-Boot', 'sub', 2, 0, 1, [['Typ VII', 'U-Boote bauen: unsichtbar, kapern Handelsschiffe', ['ub1']], ['Nautilus', 'Leiser: Sonar findet es erst ganz nah'], ['Los Angeles', 'Greift auch Kriegsschiffe an'], ['Ohio', 'Hält mehr aus, noch leiser und schneller']]],
-    ['traeger', 'See', 'Flugzeugträger', 'carrier', 3, 0, 1.3, [['Midway', 'Flugzeugträger bauen: ein Flugplatz auf See', ['traeger']], ['Nimitz', 'Hält mehr aus, Platz für ein Flugzeug mehr'], ['Gerald Ford', 'Hält nochmals mehr aus, nochmals ein Platz mehr']]],
+    ['traeger', 'See', 'Flugzeugträger', 'carrier', 3, 0, 1.3, [['Midway', 'Flugzeugträger bauen: ein Flugplatz auf See', ['traeger']], ['Nimitz', 'Hält mehr aus, Platz für 3 Flugzeuge mehr'], ['Gerald Ford', 'Hält nochmals mehr aus, nochmals 5 Plätze mehr']]],
     ['werft', 'See', 'Werften', 'port', 1, 0, 0.8, [['Trockendock', 'Kriegsschiffe kosten 15 % weniger', ['werft']], ['Landungsboote', 'Boote landen mit 1.25-mal so vielen Truppen', ['marinf']], ['Serienbau', 'Schiffe umrüsten kostet nur die Hälfte']]],
     ['cruise', 'Raketen', 'Marschflugkörper', 'cruise', 1, 0, 1, [['Tomahawk', 'Marschflugkörper abfeuern: ein Gebäude verliert 4 Stufen', ['rak1']], ['Tomahawk II', 'Fliegt 1.25-mal so weit, nimmt 6 Stufen', ['cruR']], ['Storm Shadow', 'Nimmt 8 Stufen, fliegt schneller', ['rakA1', 'cruS']], ['Taurus', 'Nimmt 10 Stufen', ['rakA2']], ['Hyperschall', 'Nimmt 13 Stufen und ist kaum abzufangen', ['hyper']]]],
     ['srbm', 'Raketen', 'Frontrakete', 'srbm', 1, 0, 0.8, [['HIMARS', 'Frontrakete aus dem Silo: trifft Truppen an der Front, Gebäude bleiben', ['rak4']], ['ATACMS', 'Fliegt 25 % weiter, trifft 15 % mehr Truppen in grösserem Umkreis'], ['Iskander', 'Fliegt nochmals 25 % weiter, trifft nochmals mehr'], ['Oreschnik', 'Doppelte Reichweite vom Anfang, trifft bis 60 % eines Angriffs']]],
-    ['atom', 'Raketen', 'Atomwaffen', 'atom', 4, 0, 1.3, [['Atombombe', 'Atombomben bauen', ['atom']], ['Schneller scharf', 'Atomwaffen sind 40 % schneller scharf', ['atomA']], ['Wasserstoffbombe', 'Wasserstoffbomben bauen', ['hydro']], ['MIRV', 'Viele Sprengköpfe auf einmal', ['mirv']]]],
-    ['flak', 'Raketen', 'Flugabwehr', 'sam', 1, 0, 1, [['Schneller Aufbau', 'Flugabwehr in der halben Zeit gebaut', ['abw1']], ['Doppelwerfer', '25 % mehr Raketen im Magazin', ['abw2']], ['Schnelle Raketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['samS']], ['Weitreichend', 'Schützt einen 1.2-mal so grossen Umkreis', ['abw3b']], ['Iron Dome', 'Lädt 30 % schneller nach, nochmals 25 % mehr Raketen', ['abw4', 'abw3a']]]],
+    ['atom', 'Raketen', 'Atomwaffen', 'atom', 4, 0, 1.3, [['Atombombe', 'Atombomben bauen', ['atom']], ['Schneller scharf', 'Atomwaffen sind 40 % schneller scharf', ['atomA'], 0.25], ['Wasserstoffbombe', 'Wasserstoffbomben bauen', ['hydro']], ['MIRV', 'Viele Sprengköpfe auf einmal', ['mirv']]]],
+    ['flak', 'Raketen', 'Flugabwehr', 'sam', 1, 0, 1, [['Schneller Aufbau', 'Flugabwehr in der halben Zeit gebaut', ['abw1']], ['Doppelwerfer', '25 % mehr Raketen im Magazin', ['abw2']], ['Schnelle Raketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['samS']], ['Weitreichend', 'Schützt einen 1.2-mal so grossen Umkreis', ['abw3b']], ['Iron Dome', 'Lädt 30 % schneller nach, nochmals 25 % mehr Raketen', ['abw4', 'abw3a'], 0.4]]],
     ['abm', 'Raketen', 'Raketenabwehr', 'abm', 3, 0, 1.2, [['Patriot', 'Reicht 1.25-mal so weit', ['abmR']], ['THAAD', 'Fängt auch Wasserstoffbomben ab', ['abm4']], ['Arrow', 'Fängt einzelne MIRV-Sprengköpfe ab', ['abm5']]]],
     ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 2, 0.8, [['Radar', 'Radar bauen: sieht weit, übers Meer fast doppelt, und die Flugabwehr darin reicht 15 % weiter und trifft Tarnflugzeuge besser. Meldet auch, wenn ein Nachbar Truppen gegen dich sammelt', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Du siehst jeden Raketenstart auf der Welt. Dein Radar sieht auch Tarnflugzeuge: die Abwehr trifft sie wieder', ['auf5', 'auf3'], 2]]],
     // ---------- plan 8: the side branches ----------
@@ -14852,7 +14870,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ['tarnj', 'Luft', 'Tarnjäger', 'stealth', 4, 0, 1.2, [['Tarnkappe', 'Jäger ab der F-22 werden kaum gesehen']], { n: ['Ljaeger4'] }],
     ['aegis', 'See', 'Flugabwehr zur See', 'sam', 2, 0, 1, [['Flak-Zerstörer', 'Der Flugabwehr-Zerstörer: holt Flugzeuge und Raketen herunter und hat Maschinengewehre'], ['Aegis', 'Flugabwehr auf Schiffen reicht 40 % weiter und lädt schneller']], { n: ['Lzerst2'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['ujagd', 'See', 'U-Jagd', 'sub', 2, 0, 0.8, [['U-Jäger', 'Jeder normale Zerstörer jagt U-Boote: findet sie doppelt so weit, trifft doppelt']], { n: ['Lzerst2'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
-    ['seel', 'See', 'Angriff aufs Land', 'cruise', 3, 0, 1, [['Landziel-Raketen', 'Normale Zerstörer und Schlachtschiffe beschiessen Gebäude an der Küste: 4 und 6 Stufen'], ['Zielerkennung', 'Reichen 40 % weiter, nehmen 6 und 10 Stufen']], { n: ['Lcruise1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
+    ['seel', 'See', 'Angriff aufs Land', 'cruise', 2, 0, 1, [['Landziel-Raketen', 'Normale Zerstörer und Schlachtschiffe beschiessen Gebäude an der Küste: ab 4 und 6 Stufen, neuere Schiffe bis doppelt so viel'], ['Zielerkennung', 'Reichen 40 % weiter, nehmen ab 6 und 10 Stufen']], { n: ['Lcruise1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['ubk', 'See', 'Raketen-U-Boot', 'cruise', 3, 0, 1, [['Tomahawk-U-Boot', 'Neue U-Boote tragen Marschflugkörper. Alte rüstest du im Hafen nach']], { n: ['Luboot2', 'Lcruise1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['ubatom', 'See', 'Atom-U-Boot', 'atom', 4, 0, 1.2, [['Trident', 'Neue U-Boote tragen Atomraketen und kosten mehr. Alte rüstest du im Hafen nach']], { n: ['Lubk1', 'Latom1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['torp', 'See', 'Torpedos', 'sub', 3, 0, 0.9, [['Schwere Torpedos', 'U-Boote machen 30 % mehr Schaden'], ['Leisefahrt', 'Nach einem Schuss nur halb so lange zu sehen']], { n: ['Luboot2'] }],
@@ -14932,7 +14950,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- what the passive lines give ----------
   Game.prototype.growOf = function (p, id) { let m = 1; for (let i = this.lineLv(p, id); i-- > 0;) m *= 1 + S_.grow[i]; return m; };
   Game.prototype.fabMul = function (p) { return this.growOf(p, 'indu'); };
-  Game.prototype.railMul = function (p) { return 1 + S_.rail * this.lineLv(p, 'bahn'); };
+  Game.prototype.railMul = function (p) { const n = this.lineLv(p, 'bahn'); return 1 + (n ? S_.rail[n - 1] : 0); };
   Game.prototype.siteMul = function (p) { const n = this.lineLv(p, 'stoff'); return 1 + (n > 1 ? 0.08 : 0) + (n > 4 ? 0.15 : 0); };
   Game.prototype.seaMul = function (p) { return this.growOf(p, 'handel'); };
   Game.prototype.ecoMul = function (p) { return this.growOf(p, 'stadt'); };           // taxes of the cities
@@ -14948,13 +14966,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // What a model costs in millions, as in reality (doku/welt.md, «Preise»): F-4 20, F-16 38, F-15 60, F-22 140, F-47 300;
   // B-52 120, B-1B 425; Arleigh Burke 2200, Ford 13 000. A ship by its class.
   S_.mk = {
-    23: [40, 120, 425, 500], 24: [120, 720, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
-    ship: [[60, 120, 270, 650, 1300], [160, 320, 700, 1500, 3200], [240, 600, 1400, 2600], [1100, 3500, 7500]]
+    23: [40, 120, 200, 500], 24: [120, 350, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
+    ship: [[60, 95, 155, 250, 500], [160, 260, 410, 650, 1300], [240, 385, 615, 1230], [1100, 2000, 3500]]
   };
   // In the last phase of a match (game.late, 30.12.2026) the large things are cheaper, so that it can escalate
   S_.mkLate = {
-    23: [40, 90, 180, 250], 24: [120, 300, 400], 26: [20, 35, 55, 90, 150], tank: [20, 28, 40, 60, 90],
-    ship: [[60, 120, 240, 480, 840], [160, 300, 600, 1100, 1800], [240, 400, 700, 1100], [1000, 2000, 3500]]
+    23: [40, 90, 150, 250], 24: [120, 260, 400], 26: [20, 35, 55, 90, 150], tank: [20, 28, 40, 60, 90],
+    ship: [[60, 90, 135, 205, 370], [160, 240, 360, 540, 970], [240, 360, 540, 970], [1000, 1700, 2700]]
   };
   // times the first model as it costs early on; late: in the last phase
   G.mkCost = function (mk, type, cls, late) { const of = function (m) { return type === UT.WARSHIP ? m.ship[cls || 0] : m[type]; }, l = of(S_.mk); return l ? of(late ? S_.mkLate : S_.mk)[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
@@ -15007,9 +15025,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // can unit u do that: by its model with the new economy, else by the research of its owner
   Game.prototype.can = function (u, id) { return this.eco ? (u.mk || 1) >= ABLE[id] : this.has(u.owner, id); };
   const full0 = Game.prototype.shipFull, pace0 = Game.prototype.shipSpeed;
-  Game.prototype.shipFull = function (u) { return full0.call(this, u) * (this.eco ? 1 + S_.hp * ((u.mk || 1) - 1) : 1); };
+  Game.prototype.shipFull = function (u) { return full0.call(this, u) * (this.eco ? Math.pow(S_.ship, (u.mk || 1) - 1) : 1); };
   Game.prototype.shipSpeed = function (u) { return pace0.call(this, u) * (this.eco ? 1 + S_.speed * ((u.mk || 1) - 1) : 1); };
-  Game.prototype.mkMul = function (u, k) { return this.eco ? 1 + S_[k] * ((u.mk || 1) - 1) : 1; };
+  Game.prototype.mkMul = function (u, k) { return !this.eco ? 1 : k === 'dmg' ? Math.pow(S_.ship, (u.mk || 1) - 1) : 1 + S_[k] * ((u.mk || 1) - 1); };
   Game.prototype.modelBase = function (type, cls) { return type === 'tank' ? W_.tank : type === UT.WARSHIP ? W_.ship[cls || 0] : W_.plane[type]; };
   // Refit: what it costs to bring all of one kind on a field (or a ship, or all tanks) to the newest model: {n, from, to, cost}
   // (planes: all that are older; only those of one model with `only`)
@@ -15438,6 +15456,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // A ship with land attack missiles: now and then one at an enemy building in reach, what is dangerous first
   const RANK = function (v) { return v.type === UT.SILO || v.type === UT.SAM ? 0 : v.type === UT.PORT || v.type === UT.DEFENSE ? 1 : 2; };
   Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.15 : 1) * this.shipUp(u, 'land'); };
+  // what such a shot costs: a newer ship fires more at once and takes more levels (G.BOMBEN.shipMk)
+  Game.prototype.landCost = function (u) { return Math.round(A_.land.cost * (1 + G.BOMBEN.shipMk * ((u.mk || 1) - 1))); };
   // The order: ships l fire at the enemy building near tile
   Game.prototype.fireAt = function (p, l, tile) {
     const tg = tile >= 0 && tile < this.N ? this.structNear(tile, 4) : null; if (!tg || !tg.built || tg.owner === p || this.friendly(tg.owner, p)) return 'Tippe auf ein feindliches Gebäude';
@@ -15455,7 +15475,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (Math.hypot(t.x - u.x, t.y - u.y) > r) return;
       best = t;
     } else if (!(this.preyOn(u) & G.PREY.coast)) return;   // (src/04o_flotte.js)
-    if (p.gold < A_.land.cost) return;
+    if (p.gold < this.landCost(u)) return;
     if (!best) for (const q of this.warsOf(p)) for (const v of q.units) {
       if (v.type > UT.CLOAK || !v.built) continue;
       const d = Math.hypot(v.x - u.x, v.y - u.y); if (d > r) continue;
@@ -15463,9 +15483,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     if (!best) { u.landAt = this.ticks + 60; return; }
     u.landAt = this.ticks + (u.aim ? A_.land.aimT : A_.land.t);
-    this.spend(p, 'arms', A_.land.cost);
+    this.spend(p, 'arms', this.landCost(u));
     if (u.aimOne) { u.aim = 0; u.aimOne = 0; }   // (a planned strike: one shot)
-    this.missile(p, u.x, u.y, best, this.bombLv(p, UT.CRUISE, 1, u.cls | 0), 0, u);
+    this.missile(p, u.x, u.y, best, this.bombLv(p, UT.CRUISE, u.mk, u.cls | 0), 0, u);
     this.fx.push({ k: 'launch', x: u.x, y: u.y, mine: p === this.human });
   };
 
@@ -17353,9 +17373,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   silo       fewer tubes than levels, but they load faster, and a larger silo throws farther
   const Math = G.M, Game = G.Game, UT = G.UT, within = G.within;
   const N_ = G.BOMBEN = {
-    // levels off a building: cruise missile by its line, a jet by its weapon («Fernangriff»), whatever jet it is (2.1.2027,
+    // levels off a building: cruise missile by its line, a jet by its weapon («Fernangriff»), a newer jet a little more (jetMk; until 2.1.2027 whatever jet it was,
     // Lenno), ships; bombers by their model (the steps of their research). Nobody destroys at one blow (Lenno, evening)
     lv: { 17: [4, 6, 8, 10, 13], 23: [8, 11, 15, 20], 24: [10, 18, 25] }, agm: [3, 5, 8, 12], ship: [4, 6], seel: 1.6,
+    shipMk: 0.25, jetMk: 0.1,                                     // each newer model of a ship (against the coast) and of a jet takes so much more
     side: 0.5,                                                    // a bomber: of it what lies beside the goal
     // the front missile by its step: radius (x a cluster bomb), strength, reach (OpenFront fields of the Earth)
     front: { r: [1.15, 1.3, 1.45, 1.7], load: [2.6, 3, 3.5, 4.2], reach: [190, 240, 300, 380], cap: [0.4, 0.45, 0.5, 0.6] },
@@ -17365,9 +17386,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const at = function (l, i) { return l[within(i, 0, l.length - 1)]; };
   // Levels weapon `type` of p takes off a building; mk: the model of a plane, ship: the class of the ship that fires
   Game.prototype.bombLv = function (p, type, mk, ship) {
-    if (ship !== undefined) return Math.round(N_.ship[ship ? 1 : 0] * (this.lineLv(p, 'seel') > 1 ? N_.seel : 1));
+    if (ship !== undefined) return Math.round(N_.ship[ship ? 1 : 0] * (this.lineLv(p, 'seel') > 1 ? N_.seel : 1) * (1 + N_.shipMk * ((mk || 1) - 1)));
     if (type === UT.CRUISE) return at(N_.lv[17], this.lineLv(p, 'cruise') - 1);
-    if (type === UT.FIGHTER) return at(N_.agm, this.lineLv(p, 'agm'));
+    if (type === UT.FIGHTER) return Math.round(at(N_.agm, this.lineLv(p, 'agm')) * (1 + N_.jetMk * ((mk || 1) - 1)));
     if (type === UT.BOMBER || type === UT.STEALTH) return at(N_.lv[type], (mk || 1) - 1);
     return G.isNuclear(type) || type === UT.WARHEAD ? 1e6 : 0;
   };
@@ -17623,7 +17644,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       { id: 'land', name: 'Bodentruppen', top: ['Langriff5', 'Lwehr5'] }, { id: 'fab', name: 'Fabriken und Handel', top: ['Lindu5', 'Lstadt5', 'Lhandel5'] }
     ],
     // what the last model has on top: hull and damage of a ship, fighting of a jet, levels of a bomb, losses in the attack, of the attacker
-    power: { hull: 1.6, dmg: 1.6, quiet: 0.6, slots: 2, duel: 1.8, bombLv: 6, loss: 0.8, wall: 1.25 },
+    power: { hull: 1.3, dmg: 1.3, quiet: 0.6, slots: 2, duel: 1.8, bombLv: 6, loss: 0.8, wall: 1.25 },
     lv: 0.0125, lvMax: 0.5,          // each level of a building brings so much more than the one before, at most
     fresh: 0.15, free: 4, freshMax: 4   // a new city, factory or port: dearer with each one beyond `free`, at most so many times
   };
@@ -19042,6 +19063,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
     arms: [0.1, 0.25, 0.4], war: 0.45, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
+    sea: 0.08, seaN: 2, seaWant: 2.5,   // a realm with a port saves so much more for arms until it has so many destroyers, and wants them so much more (1.1.2027: first the sea, then the land)
     kw: 0.3,                           // war economy: when the war costs so much of the income
     block: 600,                        // ticks between two looks at the enemy's ports
     gift: 0.08,                        // what it sends a realm that holds out against the giant
@@ -19236,7 +19258,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (this.lean === undefined) { this.lean = r.int(0, P_.lean.length); this.skip = {}; this.armsG = 0; this.planT = T; }
     const inc = (p.income || 0) * 60, min = this.age(), war = this.atWar(), lean = P_.lean[this.lean];
     const share = war ? P_.war : min < 8 ? P_.arms[0] : P_.arms[0] + (P_.arms[1] - P_.arms[0]) * within((min - 8) / 12, 0, 1) + (P_.arms[2] - P_.arms[1]) * within((min - 20) / 25, 0, 1);
-    this.armsG = Math.min(Math.max(p.gold, 0) * 0.9, this.armsG + inc * share * (T - this.planT) / 600); this.planT = T;
+    const navy = p.cnt[UT.PORT] > 0 && !war && p.cnt[UT.WARSHIP] < P_.seaN ? P_.sea : 0;
+    this.armsG = Math.min(Math.max(p.gold, 0) * 0.9, this.armsG + inc * (share + navy) * (T - this.planT) / 600); this.planT = T;
     const by = { city: [], fab: [], port: [], silo: [], field: [], flak: [], abm: [], radar: [], gun: [] }, sea = [], ships = [0, 0, 0, 0, 0, 0];
     let planes = [0, 0, 0, 0], room = null, afloat = 0;
     for (const u of p.units) {
@@ -19280,7 +19303,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const opt = [], nc = by.city.length;
     const add = function (k, n, cost, go) {
       if (self.skip[k] > T) return;
-      opt.push({ k: k, cost: cost, go: go, s: P_.want[k] * (lean[k] || 1) / (n + 1) / Math.pow(Math.max(0.1, cost / W_.big), 0.28) });
+      opt.push({ k: k, cost: cost, go: go, s: P_.want[k] * (k === 'dest' && ships[0] < P_.seaN ? P_.seaWant : 1) * (lean[k] || 1) / (n + 1) / Math.pow(Math.max(0.1, cost / W_.big), 0.28) });
     };
     const grow = function (k, l, max, type, cls, place) {
       const n = lv(l), u = low(l), fresh = l.length < max && (!u || n >= l.length * 2);
@@ -50152,7 +50175,7 @@ G.OBEN_FNS[1]();
       const on = g.preyOn(u), can = g.preyCan(u), P = G.PREY, w = (can & (P.war | P.boat)), c = g.subCan(h, UT.CRUISE, u), a = g.subCan(h, UT.ATOM, u), n = u.ready ? u.ready.filter(function (t) { return t <= g.ticks; }).length : 0;
       s += T('prey:' + P.trade + ':' + (on & P.trade ? 0 : 1), ic('gold'), 'Kapern', 'Handelsschiffe', { on: on & P.trade, tip: 'Taucht dafür auf' }) + T('preys:' + w + ':' + (on & w ? 0 : 1), ic('sub'), 'Torpedo', can & P.war ? 'Kriegsschiffe' : 'Transporter', { on: on & w }) +
         T('fly:' + UT.CRUISE + ':0', ic('cruise'), 'Raketen', c ? n + ' bereit' : 'nicht an Bord', { off: !c || !n }) + (a ? T('fly:' + UT.ATOM + ':0', ic('atom'), 'Atom', n + ' bereit', { off: !n }) : '');
-      if (can & P.coast) s += T('prey:' + P.coast + ':' + (on & P.coast ? 0 : 1), ic('target'), 'Küste', 'von selbst', { on: on & P.coast, tip: 'Jeder Schuss kostet ' + fmt(G.WAFFEN.land.cost) });
+      if (can & P.coast) s += T('prey:' + P.coast + ':' + (on & P.coast ? 0 : 1), ic('target'), 'Küste', 'von selbst', { on: on & P.coast, tip: 'Jeder Schuss kostet ' + fmt(g.landCost(u)) });
     }
     if (s) s = '<div class="shKs">' + s + '</div>';
     const l = shipGoals(g, h, u); if (l.length) s += '<div class="shGs">' + l.map(function (e) { const v = e[0], on = u.jag && u.jag[1] === v.id; return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="jag:' + v.owner.id + ':' + v.id + '">' + sv(v.type === UT.TRADE ? 'gold' : v.type === UT.TRANSPORT ? 'boat' : v.cls === 2 ? 'sub' : 'warship') + '<b>' + (v.type === UT.TRADE ? 'Handelsschiff' : v.type === UT.TRANSPORT ? 'Transporter' : G.modelLine(UT.WARSHIP, v.cls || 0) ? G.modelName(G.modelLine(UT.WARSHIP, v.cls || 0), v.mk || 1) : G.shipName(v)) + '</b><small>' + esc(v.owner.name) + ' · ' + Math.round(e[1] / g.perKm() / 10) * 10 + ' km</small></button>'; }).join('') + '</div>';
@@ -50366,7 +50389,7 @@ G.OBEN_FNS[1]();
   const AREAS = [
     { id: 'Land', name: 'Land', icon: 'troops', col: '#8fbf5a', rows: [['angriff'], ['wehr'], ['artil'], ['schutz']] },
     { id: 'Luft', name: 'Luft', icon: 'recon', col: '#5ab4f0', rows: [['jaeger'], ['agm', 'asm'], ['bomber'], ['erdk', 'tarnb'], ['platz'], ['awacs']] },
-    { id: 'See', name: 'See', icon: 'warship', col: '#4fc3b8', rows: [['zerst'], ['aegis'], ['ujagd', 'seel'], ['schlacht'], ['uboot'], ['torp'], ['ubk', 'ubatom'], ['traeger'], ['deck'], ['werft', 'verb']] },
+    { id: 'See', name: 'See', icon: 'warship', col: '#4fc3b8', rows: [['zerst'], ['aegis'], ['ujagd'], ['seel'], ['schlacht'], ['uboot'], ['torp'], ['ubk', 'ubatom'], ['traeger'], ['deck'], ['werft', 'verb']] },
     { id: 'Raketen', name: 'Raketen und Abwehr', icon: 'cruise', col: '#ef7d57', rows: [['cruise'], ['srbm'], ['atom'], ['flak'], ['kanone'], ['abm'], ['radar']] },
     { id: 'Wirtschaft', name: 'Wirtschaft', icon: 'factory', col: '#e6b84a', rows: [['indu'], ['huette'], ['stoff'], ['raff'], ['stadt'], ['repar'], ['bahn'], ['handel']] }
   ];
@@ -51660,7 +51683,7 @@ G.OBEN_FNS[1]();
     if (w && kinds.indexOf(w) >= 0 && S.asked !== tile) kind = w; S.asked = tile;
     if (kinds.indexOf(kind) < 0) kind = kinds[0];
     let s = kinds.length > 1 ? '<div class="rmKinds">' + kinds.map(function (u) { return btn('pl:kind:' + u, G.ui.svg(G.Menu.icon(u), 17) + NAME[u], { cls: u === kind ? 'on' : '', tip: u === UT.WARSHIP ? 'Landraketen von Schiffen' : G.UNAME[u].replace('\u00AD', '') }); }).join('') + '</div>' : '';
-    const l = all.filter(function (e) { return e.u === kind; }), cost = kind === UT.WARSHIP ? G.WAFFEN.land.cost : G.isPlane(kind) ? 0 : g.cost(h, kind), rich = g.opts.infiniteGold;
+    const l = all.filter(function (e) { return e.u === kind; }), cost = kind === UT.WARSHIP ? g.landCost(l[0].s) : G.isPlane(kind) ? 0 : g.cost(h, kind), rich = g.opts.infiniteGold;
     s += '<p class="rmNo">Wer schiesst? ' + (cost && !rich ? 'Je ' + G.fmt(cost) : '') + '</p>';
     for (const e of l.slice(0, MOST)) {
       const n = taken(e), out = e.by && n * (e.by === UT.FIGHTER ? 2 : 1) >= e.n, ship = e.u === UT.WARSHIP, ps = kind === UT.MIRV ? null : G.ui.passText(ship || kind === UT.FIGHTER ? UT.CRUISE : e.by || e.u, e.s, tile, 1, e.by && kind !== UT.FIGHTER ? e.mk : 0);
@@ -51725,7 +51748,7 @@ G.OBEN_FNS[1]();
     const U = G.ui, g = U.game, h = g.human; sum = 0;
     for (const e of U.strikes) {
       e.why = g.salvoPlan(h, [e]).why;
-      if (e.u === UT.WARSHIP) { sum += G.WAFFEN.land.cost; continue; }
+      if (e.u === UT.WARSHIP) { const u = h.units.find(function (v) { return v.id === e.s; }); sum += u ? g.landCost(u) : 0; continue; }
       const c = g.asked(e, function () { return g.buildCheck(h, e.u, e.t, e.c, false, e.s); }); sum += c.cost || 0; if (!e.why && !c.ok && c.why !== 'Zu wenig Gold') e.why = c.why;
     }
     for (let i = U.marches.length - 1; i >= 0; i--) { const e = U.marches[i], a = g.actionsAt(h, e.t); if (g.owner[e.t] === h.id || (e.sea ? !a.boat : !a.canAttack && !a.boat)) { U.marches.splice(i, 1); U.toast('Aus dem Plan genommen: dort geht kein Angriff mehr'); } }
@@ -52086,7 +52109,7 @@ G.OBEN_FNS[1]();
     } else if (c >= 0) {
       const u = thing(p, UT.WARSHIP, c, 1, k), K = G.SHIP_CLASS[c]; u.path = [0, 0, 0]; u.pi = 0;
       if (K.range) add(c === 2 ? 'Torpedo' : 'Geschütz', g.gunR(u), 'km'); add('Sicht', g.shipEye(u), 'km'); if (c === 2) add('Hörbar ab', g.heardR(u), 'km', 1);
-      if (K.dmg) add('Schaden', K.dmg * g.mkMul(u, 'dmg')); if (c === 3) add('Flugzeuge', g.airSlots(u)); add('Leben', g.shipFull(u)); add('Tempo', g.shipSpeed(u) / g.shipSpeed(thing(p, UT.WARSHIP, 0, 1, 1)), 'pct'); add('Preis', price(g, l, k), 'gold', 1);
+      if (K.dmg) add('Schaden', K.dmg * g.mkMul(u, 'dmg')); if (c < 2 && g.lineLv(p, 'seel')) add('Stufen an der Küste', g.bombLv(p, 0, k, c), 'st'); if (c === 3) add('Flugzeuge', g.airSlots(u)); add('Leben', g.shipFull(u)); add('Tempo', g.shipSpeed(u) / g.shipSpeed(thing(p, UT.WARSHIP, 0, 1, 1)), 'pct'); add('Preis', price(g, l, k), 'gold', 1);
     } else if (id === 'cruise') { add('Reichweite', g.weaponReach(UT.CRUISE, p), 'km'); add('Stufen pro Treffer', g.bombLv(p, UT.CRUISE), 'st'); add('Eine Salve', g.ecoCost(p, UT.CRUISE), 'gold', 1); add('Abgefangen', g.hitOdds(thing({ tech: {}, type: h.type, units: [], allies: new Set() }, UT.SAM, 0, 8, 1, home(h)), UT.CRUISE, p), 'pct', 1); }
     else if (id === 'srbm') { const F = G.BOMBEN.front; add('Reichweite', g.weaponReach(UT.SRBM, p), 'km'); add('Umkreis', g.frontR(p), 'km'); add('Trifft höchstens', F.cap[k - 1], 'pct'); }
     else if (id === 'atom') { const ty = k > 2 ? UT.HYDRO : UT.ATOM, b = G.blastR(g.R, ty); add('Alles weg im Umkreis', b[0], 'km'); add('Schaden bis', b[1], 'km'); }
@@ -52094,14 +52117,14 @@ G.OBEN_FNS[1]();
     else if (id === 'kanone') { const u = thing(p, UT.SAM, 3, 5, 1, home(h)); add('Umkreis', g.samRange(u), 'km'); add('Trifft Marschflugkörper', g.hitOdds(u, UT.CRUISE, null), 'pct'); add('Trifft Jets und A-10', g.hitOdds(u, UT.CAS, null), 'pct'); add('Ein Schuss', k > 3 ? 0 : W.gun.shot, 'gold', 1); }
     else if (id === 'abm') { const o = spot(h, UT.SAM, 1), u = thing(p, UT.SAM, 1, o ? o.level : 5, 1, o || home(h)); add('Umkreis', g.samRange(u), 'km'); add('Trifft Atombombe', g.hitOdds(u, UT.ATOM, null), 'pct'); add('Trifft Wasserstoffbombe', k > 1 ? g.hitOdds(u, UT.HYDRO, null) : 0, 'pct'); add('Magazin', g.magMax(u)); }
     else if (id === 'radar') { const o = spot(h, UT.SAM, 2); add('Sicht', g.radarRange(thing(p, UT.SAM, 2, o ? o.level : 5, 1, o || home(h))), 'km'); add('Flugabwehr reicht', W.radar.lead, 'x'); add('Nimmt Tarnflugzeugen', k, 'pt'); }
-    else if (id === 'agm') { add('Schiesst aus', k ? W.agmR[k] * S : 0, 'km'); add('Stufen pro Treffer', k ? g.bombLv(p, UT.FIGHTER, 1) : 0, 'st'); add('Ein Schuss', W.agmShot[k], 'gold', 1); }
+    else if (id === 'agm') { add('Schiesst aus', k ? W.agmR[k] * S : 0, 'km'); add('Stufen pro Treffer', k ? g.bombLv(p, UT.FIGHTER, g.bestMk(h, UT.FIGHTER)) : 0, 'st'); add('Ein Schuss', W.agmShot[k], 'gold', 1); }
     else if (id === 'asm') { add('Schiesst aus', g.asmR(p) * S, 'km'); add('Schaden an Schiffen', W.asm * W.asmK[k]); }
     else if (id === 'erdk') { add('Umkreis', g.casR(p), 'km'); add('Radius', g.modelReach(thing(p, UT.SILO, 1, 5, 1), UT.CAS, 1), 'km'); add('Über der Front', W.cas.stay / 10, 's'); }
     else if (id === 'platz') { const b = g.bestMk(h, UT.FIGHTER), f = thing(p, UT.SILO, 1, 5, 1, home(h)); add(G.modelName('jaeger', b).split(' ')[0] + ' fliegt', g.modelReach(f, UT.FIGHTER, b), 'km'); add('B-52 fliegt', g.modelReach(f, UT.BOMBER, 2), 'km'); }
     else if (id === 'awacs') { const b = g.bestMk(h, UT.FIGHTER), e = Math.min(10, G.planeEye(UT.FIGHTER, b)[0] + W.awacs * k); add('Radar der Jets', e, 'ten'); add('Patrouille sieht', W.eyeR * e * S, 'km'); }
     else if (id === 'aegis') { if (k) { const u = thing(p, UT.WARSHIP, 0, 1, g.bestMk(h, UT.WARSHIP, 0)), F = k > 1 ? W.flak.aegis : W.flak.luft; u.fit = 'luft'; add('Umkreis', g.flakOf(u), 'km'); add('Trifft', F[1], 'pct'); } else { add('Umkreis', g.flakOf(thing(p, UT.WARSHIP, 0, 1, 1)), 'km'); add('Trifft', W.self, 'pct'); } }
     else if (id === 'ujagd') { const u = thing(p, UT.WARSHIP, 2, 1, 2); u.path = [0, 0, 0]; u.pi = 0; add('Hört ein U-Boot', g.heardR(u, k ? G.FLOTTE.ear.hunt : G.FLOTTE.ear.sonar), 'km'); add('Schaden an U-Booten', k ? 2 : 1, 'x'); }
-    else if (id === 'seel') { const u = thing(p, UT.WARSHIP, 0, 1, g.bestMk(h, UT.WARSHIP, 0)); add('Reichweite', k ? g.landR(u) : 0, 'km'); add('Zerstörer', k ? g.bombLv(p, 0, 0, 0) : 0, 'st'); add('Schlachtschiff', k ? g.bombLv(p, 0, 0, 1) : 0, 'st'); }
+    else if (id === 'seel') { const u = thing(p, UT.WARSHIP, 0, 1, g.bestMk(h, UT.WARSHIP, 0)); add('Reichweite', k ? g.landR(u) : 0, 'km'); add('Zerstörer', k ? g.bombLv(p, 0, g.bestMk(h, UT.WARSHIP, 0), 0) : 0, 'st'); add('Schlachtschiff', k ? g.bombLv(p, 0, g.bestMk(h, UT.WARSHIP, 1), 1) : 0, 'st'); }
     else if (id === 'deck') add('Flugzeuge pro Träger', g.airSlots(thing(p, UT.WARSHIP, 3, 1, Math.max(1, g.bestMk(h, UT.WARSHIP, 3)))));
     else if (id === 'aam') add('Jäger treffen aus', g.aamR(p, g.bestMk(h, UT.FIGHTER)), 'km');
     else if (id === 'werft') { add('Kriegsschiffe kosten', k ? 0.85 : 1, 'pct', 1); add('Truppen pro Boot', k > 1 ? 1.25 : 1, 'x'); add('Umrüsten kostet', k > 2 ? 0.5 : 1, 'pct', 1); }
@@ -52197,7 +52220,7 @@ G.OBEN_FNS[1]();
     wehr: { k: 'self', o: ['Ein Graben ist eine Linie, die du an deine Grenze zeichnest. Feinde kommen dort schlechter durch.', 'Wer dich angreift, verliert mehr Soldaten.', 'Dein Reich hält länger durch, und Angreifer verlieren mehr.', 'Feinde, die schon durchgebrochen sind, kommen langsamer voran.', 'Gräben halten mehr aus, und Bomben schaden ihnen nur halb.'], d: 'Gräben zeichnest du selber mit dem Knopf «Graben». Der Rest wirkt von selbst.', c: ONCE, w: 'Wenn ein starker Nachbar an deiner Grenze steht.' },
     artil: { k: 'self', o: ['In deinen Gräben stehen Kanonen. Angreifer verlieren dort mehr Soldaten.', 'Dein Angriff schiesst mit Kanonen auf feindliche Gräben, sie halten weniger aus.', 'Feindliche Gräben halten nur noch halb so viel aus.'], c: ONCE, w: ['Wenn du Gräben gezeichnet hast.', 'Wenn dein Gegner Gräben hat.', 'Wenn dein Gegner viele Gräben hat.'] },
     schutz: { k: ['neu', 'up', 'self'], o: ['Schutzräume unter einer Stadt: Bomben richten dort nur halb so viel Schaden an.', 'Die Schutzräume werden tiefer und halten noch mehr aus.', 'Kommt eine Rakete, bringen sich die Menschen von selbst in Sicherheit.'], d: ['Klicke auf eine Stadt und baue dort Schutzräume ein. Jede Stadt einzeln.', 'Nichts. Es gilt für jede Stadt, die schon Schutzräume hat.', ''], c: ['Die Forschung zahlst du einmal, dazu die Schutzräume einmal pro Stadt.', ONCE, ONCE], w: 'Wenn dein Gegner Bomber oder Raketen hat.' },
-    jaeger: { k: 'model', o: 'Ein Jet kämpft gegen andere Flugzeuge, schiesst auf Schiffe und bewacht ein Gebiet. Ein neueres Modell gewinnt Luftkämpfe öfter.', w: 'Wenn du den Himmel willst: zuerst die Jets des Gegners, dann kommen deine Bomber durch. Gegen Gebäude trifft ein alter Jet gleich hart wie ein neuer.' },
+    jaeger: { k: 'model', o: 'Ein Jet kämpft gegen andere Flugzeuge, schiesst auf Schiffe und bewacht ein Gebiet. Ein neueres Modell gewinnt Luftkämpfe öfter.', w: 'Wenn du den Himmel willst: zuerst die Jets des Gegners, dann kommen deine Bomber durch. Gegen Gebäude trifft ein neuer Jet nur wenig härter als ein alter.' },
     bomber: { k: 'model', o: 'Ein Bomber fliegt über mehrere Ziele und nimmt den Gebäuden dort Stufen weg. Bei null ist das Gebäude zerstört.', w: 'Gegen Ziele mit wenig Flugabwehr. Steht dort viel Abwehr, schalte sie zuerst aus.' },
     tarnb: { k: 'model', o: 'Ein Tarnflugzeug wird von der Flugabwehr selten getroffen. Es zerstört ein einzelnes, gut bewachtes Ziel.', w: 'Gegen Ziele mit starker Flugabwehr, und um genau diese Abwehr auszuschalten.' },
     platz: { k: 'self', o: 'Deine Flugzeuge tanken in der Luft und fliegen darum viel weiter.', c: 'Die Forschung zahlst du einmal. Weite Flüge brauchen mehr Öl.', w: 'Wenn dein Ziel knapp zu weit weg ist.' },
@@ -52251,7 +52274,7 @@ G.OBEN_FNS[1]();
   // the yield with k steps of its line
   const mul = function (line, k) {
     const S = G.STUFEN; let m = 1;
-    if (line === 'bahn') return 1 + S.rail * k; if (line === 'raff' || line === 'huette' || line === 'chip') return 1 + 0.25 * k;
+    if (line === 'bahn') return 1 + (k ? S.rail[k - 1] : 0); if (line === 'raff' || line === 'huette' || line === 'chip') return 1 + 0.25 * k;
     if (line === 'stoff') return 1 + (k > 1 ? 0.08 : 0) + (k > 4 ? 0.15 : 0);
     for (let i = 0; i < k; i++) m *= 1 + S.grow[i]; return m;
   };

@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Was ist sein Geld wert? Acht Punkte (nur «Rework», Szene 395)
+Aus der Analyse (`analyse-geld.md`). Leitidee: zuerst Meer und Luft, dann das Land.
+- **Schiffe:** jede Stufe × 1,6 im Preis (bisher rund × 2), Rumpf und Schaden je × 1,65 (`G.STUFEN.ship`), die letzte nochmals × 1,3 (bisher 1,6) für doppelten Preis. Bei gleichem Geld gewinnt die neuere, gegen ein Drittel mehr Geld verliert sie (`test/preise.js`). Bismarck 260, Iowa 650 Mio, Arsenalschiff 1,3 Mrd, Zumwalt 500 Mio; U-Boote ebenso.
+- **Küste:** jede neuere Stufe eines Schiffs nimmt ein Viertel der Grundstufen mehr (`shipMk`), der Schuss kostet entsprechend mehr (`landCost`).
+- **Träger:** 4, 7, 12 Flugzeuge (bisher 4, 5, 8), 1,1, 2, 3,5 Mrd.
+- **Flugzeuge:** B-1B 200 (425), B-2 350 (720) Mio; ein neuerer Jet nimmt etwas mehr Gebäudestufen (`jetMk`).
+- **Forschung:** «Schneller scharf» ein Viertel, «Iron Dome» 40 % des alten Preises. Züge bringen mit den Stufen 8, 16, 36, 65, 110 % mehr (bisher je 8).
+- **Landziel-Raketen** eine Stufe früher: rund 40 statt 352 Mio.
+- **Nationen** mit Hafen sparen für die ersten zwei Zerstörer (`sea`, `seaN`, `seaWant`). Zwei Partien auf der Erde, Minute 10: 131 und 144 Zerstörer statt 57 und 57, Einkommen der mittleren Nation 248 und 245 statt 268 und 256 Mio pro Minute.
+
 ## 2.1.2027: Jede Forschung einfach erklärt (nur «Rework», Szene 394)
 - Wunsch: «Bei jeder Forschung, wenn man draufdrückt, steht noch Info, für jeden erklärt», «Flak-Zerstörer: ist das eine Aufrüstung?», «du zahlst immer wieder rein». Rechts steht jetzt ein Info mit fünf Fragen, oben ein Schild mit der Art (`src/07r_info.js`).
 - Wirtschaft: Gewinn pro Minute für genau dieses Reich, Zeit bis bezahlt, Schild «lohnt sich jetzt».

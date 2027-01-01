@@ -18,7 +18,7 @@
       { id: 'land', name: 'Bodentruppen', top: ['Langriff5', 'Lwehr5'] }, { id: 'fab', name: 'Fabriken und Handel', top: ['Lindu5', 'Lstadt5', 'Lhandel5'] }
     ],
     // what the last model has on top: hull and damage of a ship, fighting of a jet, levels of a bomb, losses in the attack, of the attacker
-    power: { hull: 1.6, dmg: 1.6, quiet: 0.6, slots: 2, duel: 1.8, bombLv: 6, loss: 0.8, wall: 1.25 },
+    power: { hull: 1.3, dmg: 1.3, quiet: 0.6, slots: 2, duel: 1.8, bombLv: 6, loss: 0.8, wall: 1.25 },
     lv: 0.0125, lvMax: 0.5,          // each level of a building brings so much more than the one before, at most
     fresh: 0.15, free: 4, freshMax: 4   // a new city, factory or port: dearer with each one beyond `free`, at most so many times
   };

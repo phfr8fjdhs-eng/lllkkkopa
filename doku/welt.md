@@ -45,8 +45,8 @@ Was die zwanzig Projekte brachten, steckt jetzt in den Forschungslinien der Wirt
 | Im Spiel | Preis | In echt |
 | --- | --- | --- |
 | Jäger, fünf Modelle | 20, 38, 60, 140, 300 Mio | F-16 29 bis 38, F-15 56 bis 62, F-22 156 Mio [1] |
-| Bomber | 40, 120, 425, 500 Mio | B-52 120, B-1B 425 Mio [1] |
-| Tarnbomber | 120, 720, 800 Mio | B-21 rund 797 Mio, B-2 mit Entwicklung 2,3 Mrd [1] |
+| Bomber | 40, 120, 200, 500 Mio | B-52 120, B-1B 425 Mio [1] |
+| Tarnbomber | 120, 350, 800 Mio | B-21 rund 797 Mio, B-2 mit Entwicklung 2,3 Mrd [1] |
 | A-10 | 20 Mio | 19,7 Mio [1] |
 | Zerstörer | 100 Mio bis 4,5 Mrd | ein Schiff der US-Marine im Schnitt 2,5 bis 3 Mrd [4] |
 | Flugabwehr | 60 Mio, jede eigene Stufe im Land 10 Mio mehr (seit 2.1.2027, vorher 40 und 10) | Iron Dome 50 bis 100, NASAMS 250 bis 350 Mio [3] |
@@ -126,7 +126,7 @@ Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tr
 - **Preis** pro Stufe nach Zeitabschnitt: 0,25 / 1 / 4 / 12 / 35 Mio (`S_.gold`), mal das Gewicht der Linie. 8 % billiger pro Reich, das sie schon hat, höchstens 60 %.
 - **Modelle:** Panzer, Jäger, Bomber, Tarnbomber und die vier Schiffsarten haben Namen (F-4, F-16, F-15, F-22, F-47). Die Forschung schaltet ein Modell nur frei. Neu Gekauftes ist gleich das neuste Modell und kostet 35 % mehr pro Stufe.
 - **Umrüsten** (`refit`): Alte Flugzeuge am Flugplatz, Schiffe in der Nähe eines eigenen Hafens, Panzer in der Fabrik oder unter «Armee». Preis: der Unterschied mal 1,1. Auf einem Flugplatz stehen verschiedene Modelle nebeneinander.
-- **Was ein Modell bringt**, pro Stufe: Schiffe 20 % mehr Rumpf, 15 % mehr Schaden, 6 % schneller, Schlachtschiffe 8 % weiter. Jäger 12 % weitere Raketen, Bomber 15 % härter, Panzer 12 % stärker. Dazu kommt Neues an festen Stufen (`ABLE`): Sonar, Flugabwehr an Bord, Raketen-U-Boot, Störsender.
+- **Was ein Modell bringt**, pro Stufe: Schiffe je 1,65-mal so viel Rumpf und Schaden wie die Stufe davor (2.1.2027), 6 % schneller, Schlachtschiffe 8 % weiter. Jäger 12 % weitere Raketen, Bomber 15 % härter, Panzer 12 % stärker. Dazu kommt Neues an festen Stufen (`ABLE`): Sonar, Flugabwehr an Bord, Raketen-U-Boot, Störsender.
 
 ## Der Baum auf dem ganzen Bildschirm (`src/07f_baum.js`, Plan 8, Schritt 1)
 `G.Baum`: fünf Bereiche (Land, Luft, See, Raketen und Abwehr, Wirtschaft), Spalten sind Zeit (links früh, rechts spät). Eine Linie steht in einer Zeile, eine Verbindung zeigt, was sie voraussetzt (`n`). Zwei Wege pro Bereich (`or`): Wer einen beginnt, kann den anderen nicht mehr. Rechts steht zum gewählten Kästchen: was es tut, Preis, wogegen es hilft (`vs`) und wo man es kauft (`buy`). «Dein Gegner» vergleicht mit einem Land, mit dem man im Krieg ist, und zeigt Kästchen, die dagegen helfen. Immer gleich: erforschen, dann mit Gold und Rohstoffen kaufen, dann einsetzen.

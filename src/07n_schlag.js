@@ -31,7 +31,7 @@
     if (w && kinds.indexOf(w) >= 0 && S.asked !== tile) kind = w; S.asked = tile;
     if (kinds.indexOf(kind) < 0) kind = kinds[0];
     let s = kinds.length > 1 ? '<div class="rmKinds">' + kinds.map(function (u) { return btn('pl:kind:' + u, G.ui.svg(G.Menu.icon(u), 17) + NAME[u], { cls: u === kind ? 'on' : '', tip: u === UT.WARSHIP ? 'Landraketen von Schiffen' : G.UNAME[u].replace('\u00AD', '') }); }).join('') + '</div>' : '';
-    const l = all.filter(function (e) { return e.u === kind; }), cost = kind === UT.WARSHIP ? G.WAFFEN.land.cost : G.isPlane(kind) ? 0 : g.cost(h, kind), rich = g.opts.infiniteGold;
+    const l = all.filter(function (e) { return e.u === kind; }), cost = kind === UT.WARSHIP ? g.landCost(l[0].s) : G.isPlane(kind) ? 0 : g.cost(h, kind), rich = g.opts.infiniteGold;
     s += '<p class="rmNo">Wer schiesst? ' + (cost && !rich ? 'Je ' + G.fmt(cost) : '') + '</p>';
     for (const e of l.slice(0, MOST)) {
       const n = taken(e), out = e.by && n * (e.by === UT.FIGHTER ? 2 : 1) >= e.n, ship = e.u === UT.WARSHIP, ps = kind === UT.MIRV ? null : G.ui.passText(ship || kind === UT.FIGHTER ? UT.CRUISE : e.by || e.u, e.s, tile, 1, e.by && kind !== UT.FIGHTER ? e.mk : 0);
@@ -96,7 +96,7 @@
     const U = G.ui, g = U.game, h = g.human; sum = 0;
     for (const e of U.strikes) {
       e.why = g.salvoPlan(h, [e]).why;
-      if (e.u === UT.WARSHIP) { sum += G.WAFFEN.land.cost; continue; }
+      if (e.u === UT.WARSHIP) { const u = h.units.find(function (v) { return v.id === e.s; }); sum += u ? g.landCost(u) : 0; continue; }
       const c = g.asked(e, function () { return g.buildCheck(h, e.u, e.t, e.c, false, e.s); }); sum += c.cost || 0; if (!e.why && !c.ok && c.why !== 'Zu wenig Gold') e.why = c.why;
     }
     for (let i = U.marches.length - 1; i >= 0; i--) { const e = U.marches[i], a = g.actionsAt(h, e.t); if (g.owner[e.t] === h.id || (e.sea ? !a.boat : !a.canAttack && !a.boat)) { U.marches.splice(i, 1); U.toast('Aus dem Plan genommen: dort geht kein Angriff mehr'); } }

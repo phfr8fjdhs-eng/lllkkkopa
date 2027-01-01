@@ -35,7 +35,7 @@
     wehr: { k: 'self', o: ['Ein Graben ist eine Linie, die du an deine Grenze zeichnest. Feinde kommen dort schlechter durch.', 'Wer dich angreift, verliert mehr Soldaten.', 'Dein Reich hält länger durch, und Angreifer verlieren mehr.', 'Feinde, die schon durchgebrochen sind, kommen langsamer voran.', 'Gräben halten mehr aus, und Bomben schaden ihnen nur halb.'], d: 'Gräben zeichnest du selber mit dem Knopf «Graben». Der Rest wirkt von selbst.', c: ONCE, w: 'Wenn ein starker Nachbar an deiner Grenze steht.' },
     artil: { k: 'self', o: ['In deinen Gräben stehen Kanonen. Angreifer verlieren dort mehr Soldaten.', 'Dein Angriff schiesst mit Kanonen auf feindliche Gräben, sie halten weniger aus.', 'Feindliche Gräben halten nur noch halb so viel aus.'], c: ONCE, w: ['Wenn du Gräben gezeichnet hast.', 'Wenn dein Gegner Gräben hat.', 'Wenn dein Gegner viele Gräben hat.'] },
     schutz: { k: ['neu', 'up', 'self'], o: ['Schutzräume unter einer Stadt: Bomben richten dort nur halb so viel Schaden an.', 'Die Schutzräume werden tiefer und halten noch mehr aus.', 'Kommt eine Rakete, bringen sich die Menschen von selbst in Sicherheit.'], d: ['Klicke auf eine Stadt und baue dort Schutzräume ein. Jede Stadt einzeln.', 'Nichts. Es gilt für jede Stadt, die schon Schutzräume hat.', ''], c: ['Die Forschung zahlst du einmal, dazu die Schutzräume einmal pro Stadt.', ONCE, ONCE], w: 'Wenn dein Gegner Bomber oder Raketen hat.' },
-    jaeger: { k: 'model', o: 'Ein Jet kämpft gegen andere Flugzeuge, schiesst auf Schiffe und bewacht ein Gebiet. Ein neueres Modell gewinnt Luftkämpfe öfter.', w: 'Wenn du den Himmel willst: zuerst die Jets des Gegners, dann kommen deine Bomber durch. Gegen Gebäude trifft ein alter Jet gleich hart wie ein neuer.' },
+    jaeger: { k: 'model', o: 'Ein Jet kämpft gegen andere Flugzeuge, schiesst auf Schiffe und bewacht ein Gebiet. Ein neueres Modell gewinnt Luftkämpfe öfter.', w: 'Wenn du den Himmel willst: zuerst die Jets des Gegners, dann kommen deine Bomber durch. Gegen Gebäude trifft ein neuer Jet nur wenig härter als ein alter.' },
     bomber: { k: 'model', o: 'Ein Bomber fliegt über mehrere Ziele und nimmt den Gebäuden dort Stufen weg. Bei null ist das Gebäude zerstört.', w: 'Gegen Ziele mit wenig Flugabwehr. Steht dort viel Abwehr, schalte sie zuerst aus.' },
     tarnb: { k: 'model', o: 'Ein Tarnflugzeug wird von der Flugabwehr selten getroffen. Es zerstört ein einzelnes, gut bewachtes Ziel.', w: 'Gegen Ziele mit starker Flugabwehr, und um genau diese Abwehr auszuschalten.' },
     platz: { k: 'self', o: 'Deine Flugzeuge tanken in der Luft und fliegen darum viel weiter.', c: 'Die Forschung zahlst du einmal. Weite Flüge brauchen mehr Öl.', w: 'Wenn dein Ziel knapp zu weit weg ist.' },
@@ -89,7 +89,7 @@
   // the yield with k steps of its line
   const mul = function (line, k) {
     const S = G.STUFEN; let m = 1;
-    if (line === 'bahn') return 1 + S.rail * k; if (line === 'raff' || line === 'huette' || line === 'chip') return 1 + 0.25 * k;
+    if (line === 'bahn') return 1 + (k ? S.rail[k - 1] : 0); if (line === 'raff' || line === 'huette' || line === 'chip') return 1 + 0.25 * k;
     if (line === 'stoff') return 1 + (k > 1 ? 0.08 : 0) + (k > 4 ? 0.15 : 0);
     for (let i = 0; i < k; i++) m *= 1 + S.grow[i]; return m;
   };

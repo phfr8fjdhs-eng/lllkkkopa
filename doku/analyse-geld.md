@@ -1,5 +1,5 @@
 # Analyse: Was ist sein Geld wert? (2.1.2027, nur «Rework»)
-Auftrag: für alle Waffen und die ganze Wirtschaft klären, was Sinn macht. **Nichts davon ist gebaut.**
+Auftrag: für alle Waffen und die ganze Wirtschaft klären, was Sinn macht. **Stand:** Die Zahlen hier sind die vor der Änderung. Gebaut ist, was in `aenderungen.md` unter «Acht Punkte» steht.
 
 **Leitidee (Wunsch):** zuerst das Meer oder die Luft holen, den Gegner mit Schiffen, Jets, Bombern und Raketen schwächen, erst dann das Land nehmen. Erste Zerstörer sollen früh bezahlbar sein.
 

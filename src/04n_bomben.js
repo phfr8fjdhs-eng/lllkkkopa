@@ -10,9 +10,10 @@
   //   silo       fewer tubes than levels, but they load faster, and a larger silo throws farther
   const Math = G.M, Game = G.Game, UT = G.UT, within = G.within;
   const N_ = G.BOMBEN = {
-    // levels off a building: cruise missile by its line, a jet by its weapon («Fernangriff»), whatever jet it is (2.1.2027,
+    // levels off a building: cruise missile by its line, a jet by its weapon («Fernangriff»), a newer jet a little more (jetMk; until 2.1.2027 whatever jet it was,
     // Lenno), ships; bombers by their model (the steps of their research). Nobody destroys at one blow (Lenno, evening)
     lv: { 17: [4, 6, 8, 10, 13], 23: [8, 11, 15, 20], 24: [10, 18, 25] }, agm: [3, 5, 8, 12], ship: [4, 6], seel: 1.6,
+    shipMk: 0.25, jetMk: 0.1,                                     // each newer model of a ship (against the coast) and of a jet takes so much more
     side: 0.5,                                                    // a bomber: of it what lies beside the goal
     // the front missile by its step: radius (x a cluster bomb), strength, reach (OpenFront fields of the Earth)
     front: { r: [1.15, 1.3, 1.45, 1.7], load: [2.6, 3, 3.5, 4.2], reach: [190, 240, 300, 380], cap: [0.4, 0.45, 0.5, 0.6] },
@@ -22,9 +23,9 @@
   const at = function (l, i) { return l[within(i, 0, l.length - 1)]; };
   // Levels weapon `type` of p takes off a building; mk: the model of a plane, ship: the class of the ship that fires
   Game.prototype.bombLv = function (p, type, mk, ship) {
-    if (ship !== undefined) return Math.round(N_.ship[ship ? 1 : 0] * (this.lineLv(p, 'seel') > 1 ? N_.seel : 1));
+    if (ship !== undefined) return Math.round(N_.ship[ship ? 1 : 0] * (this.lineLv(p, 'seel') > 1 ? N_.seel : 1) * (1 + N_.shipMk * ((mk || 1) - 1)));
     if (type === UT.CRUISE) return at(N_.lv[17], this.lineLv(p, 'cruise') - 1);
-    if (type === UT.FIGHTER) return at(N_.agm, this.lineLv(p, 'agm'));
+    if (type === UT.FIGHTER) return Math.round(at(N_.agm, this.lineLv(p, 'agm')) * (1 + N_.jetMk * ((mk || 1) - 1)));
     if (type === UT.BOMBER || type === UT.STEALTH) return at(N_.lv[type], (mk || 1) - 1);
     return G.isNuclear(type) || type === UT.WARHEAD ? 1e6 : 0;
   };
