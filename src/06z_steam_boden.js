@@ -328,14 +328,37 @@ void main() { float L = length(vC.zw), px = 0.75 * uK / uZ; vec2 e = vC.zw / L, 
 void main() { float R = length(vC.zw), px = 0.8 * uK / uZ; vec2 e = vC.zw / R, q = vA - vC.xy, p = vec2(dot(q, e), dot(q, vec2(-e.y, e.x))), f = vA / uK;
   vec4 n1 = texture(uNo, vA / 61.0), n2 = texture(uNo, vA / 17.0), t1 = at(uT1, f), t2 = at(uT2, f), mk = texture(uMask, (f - uO) * uZ * uMk.xy + uMk.zw); float d = length(q) / R + (n1.r - 0.5) * 0.34; if (d > 1.5) discard;
   float ice = max(smoothstep(0.35, 0.65, t1.a), smoothstep(-3.0, -8.0, t2.g * 80.0 - 40.0)), sand = smoothstep(0.3, 0.7, t1.g), land = smoothstep(0.1, 0.6, (texture(uC, f / uWH).r - 0.5) * 5.0) * (1.0 - smoothstep(0.25, 0.45, mk.r)) * (1.0 - smoothstep(0.4, 0.5, mk.b) * step(0.5, mk.r));
-  vec2 g = p / vec2(8.6, 6.2); float row = floor(g.y); g.x += h1(vec2(row, vC.x)) * 0.9; vec2 c = floor(g), l = fract(g) * vec2(8.6, 6.2), b = min(l, vec2(8.6, 6.2) - l); float h = h1(c + vC.xy * 0.01), k = h1(c + 7.7), m = length((p + (vec2(4.3, 3.1) - l)) / R);
-  float lane = step(mod(row, 3.0), 0.5), is = smoothstep(0.0, 0.04, smoothstep(1.34, 0.92, m + (h1(c + 3.1) - 0.5) * 0.5) - 0.45 - 0.3 * max(ice, sand)) * (1.0 - step(0.84, k)), in_ = smoothstep(0.62 - px, 0.62 + px, min(b.x, b.y - lane * 0.5));
-  vec3 gr = vec3(0.40, 0.49, 0.20), er = vec3(0.47, 0.37, 0.26), w = h < 0.3 ? gr * 1.08 : h < 0.55 ? mix(er, vec3(0.33, 0.46, 0.18), smoothstep(-0.25, 0.25, sin(l.y * 6.2832 / 1.05)) * 0.8) : h < 0.72 ? mix(gr * 0.96, vec3(0.20, 0.32, 0.10), smoothstep(0.85, 0.45, length(fract(l / 2.1) * 2.1 - 1.05))) : h < 0.86 ? vec3(0.50, 0.52, 0.26) : er * 1.1;
-  w = mix(w, vec3(0.70, 0.60, 0.42) * (h < 0.55 && h > 0.3 ? 0.88 : 1.0), sand * 0.75); w = mix(w, vec3(0.84, 0.87, 0.91) - 0.07 * step(0.3, h) * smoothstep(-0.2, 0.2, sin(l.y * 6.0)), ice * 0.92); w *= 0.88 + 0.24 * n2.b;
-  float he = (1.0 - in_) * step(0.35, fract(h * 7.0)); vec3 hc = mix(mix(vec3(0.19, 0.29, 0.10), vec3(0.45, 0.43, 0.25), sand), vec3(0.62, 0.66, 0.66), ice) * (0.8 + 0.4 * n2.r);   // (hedge or fence)
-  float way = lane * smoothstep(0.55 + px, 0.55 - px, l.y) ; vec3 wc = mix(mix(vec3(0.57, 0.495, 0.37), vec3(0.70, 0.59, 0.43), sand), vec3(0.72, 0.73, 0.75), ice);
-  vec3 c_ = mix(w, hc, he); float a = is * mix(0.72, 0.9, he) * smoothstep(1.45, 1.1, d); float tr = smoothstep(1.32, 0.85, d) * (0.30 + 0.35 * (n2.g - 0.5)); vec3 tc = mix(mix(vec3(0.45, 0.42, 0.25), vec3(0.70, 0.60, 0.44), sand), vec3(0.78, 0.80, 0.83), ice); c_ = mix(tc, c_, a / max(a + tr * (1.0 - a), 0.001)); a = a + tr * (1.0 - a);
-  float wa = way * smoothstep(1.32, 1.05, d + (n2.g - 0.5) * 0.3) * 0.8; c_ = mix(c_, wc, wa / max(wa + a * (1.0 - wa), 0.001)); a = wa + a * (1.0 - wa); o = vec4(c_, a * land * uFade); }`;
+  float a = smoothstep(1.32, 0.85, d) * (0.30 + 0.35 * (n2.g - 0.5)); vec3 c = mix(mix(vec3(0.45, 0.42, 0.25), vec3(0.70, 0.60, 0.44), sand), vec3(0.78, 0.80, 0.83), ice); o = vec4(c, a * land * uFade); }`;
+  // one garden: whole or not at all. aC: middle, turn, kind + 8 * wide + seed (below 1). Kinds: 0 orchard, 1 beds, 2 shed and lawn,
+  // 3 paddock, 4 rows of berries. It stands beside the fields, never in them or across their edges
+  const VS_BEET = HEAD + SHARE + `layout(location = 0) in vec2 aP; layout(location = 1) in vec4 aC; uniform vec2 uSz; out vec2 vL; out vec2 vA; flat out vec4 vC; flat out vec4 vD; flat out vec2 vI;
+void main() { float co = floor(aC.w), seed = fract(aC.w), kd = mod(co, 8.0), wd = floor(co / 8.0); vec2 hs = vec2(wd > 0.5 ? 5.9 : 3.8, 2.9) * (0.92 + 0.16 * seed), e = vec2(cos(aC.z), sin(aC.z)), n = vec2(-e.y, e.x); vL = aP * (hs + 1.8); vA = aC.xy + e * vL.x + n * vL.y; vC = vec4(hs, kd, seed); vD = vec4(e, aC.xy);
+  float on = 0.0;
+  for (int i = 0; i < 9; i++) { vec2 q = (vec2(float(i % 3), float(i / 3)) - 1.0) * (hs + 0.9), P = aC.xy + e * q.x + n * q.y, id, Ac; float w_, ed; parcels(P, w_, id, ed, Ac); float pl = ploughed(Ac, id); if (pl > 0.02) on = 1.0; }
+  vec4 t1 = textureLod(uT1, aC.xy / uK / uQ / uWh, 0.0), t2 = textureLod(uT2, aC.xy / uK / uQ / uWh, 0.0); vI = vec2(max(smoothstep(0.35, 0.65, t1.a), smoothstep(-3.0, -8.0, t2.g * 80.0 - 40.0)), smoothstep(0.3, 0.7, t1.g));
+  bool ok = on < 0.5 && fract(seed * 7.3) > max(vI.x, vI.y) * 0.5; gl_Position = ok ? vec4((vA / uK - uO) * uZ / uSz * 2.0 - 1.0, 0.0, 1.0) : vec4(2.0, 2.0, 0.0, 1.0); }`;
+  const FS_BEET = HEAD + `uniform sampler2D uNo; uniform float uZ, uK, uFade; in vec2 vL; in vec2 vA; flat in vec4 vC; flat in vec4 vD; flat in vec2 vI; out vec4 o;
+float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+// crowns in a row: .x how much crown, .y its light
+vec2 kronen(vec2 l, vec2 st, float r, vec2 sun, float seed) { vec2 c = floor(l / st), f = (fract(l / st) - 0.5) * st + (vec2(h1(c + seed * 31.0), h1(c + seed * 57.0)) - 0.5) * 0.35; float R = r * (0.8 + 0.4 * h1(c + seed * 13.0)), d = length(f); return vec2(smoothstep(R + 0.12, R - 0.12, d), 0.5 - 0.5 * dot(f, sun) / R); }
+void main() { vec2 hs = vC.xy, l = vL, e = vD.xy, sh = vec2(dot(vec2(0.62, 0.78), e), dot(vec2(0.62, 0.78), vec2(-e.y, e.x))); float px = 0.7 * uK / uZ, kd = vC.z, sd = vC.w, ice = vI.x, sand = vI.y;   // (sh: where shadows fall)
+  vec4 n1 = texture(uNo, vA / 23.0), n2 = texture(uNo, vA / 7.3), n3 = texture(uNo, vA / 61.0 + 0.4); vec4 gn = texture(uNo, vA / 2.7); vec2 w = (n1.rg - 0.5) * 0.5, lw = l + w; vec2 q = abs(lw) - hs; float d = max(q.x, q.y) - 0.15 * (n2.r - 0.5);   // (its edges wander)
+  vec3 gr = mix(mix(vec3(0.415, 0.45, 0.20), vec3(0.66, 0.58, 0.38), sand), vec3(0.83, 0.86, 0.90), ice), er = mix(mix(vec3(0.455, 0.365, 0.265), vec3(0.64, 0.53, 0.37), sand), vec3(0.74, 0.76, 0.80), ice), cr = mix(mix(vec3(0.215, 0.285, 0.105), vec3(0.40, 0.42, 0.21), sand), vec3(0.56, 0.62, 0.60), ice), c = gr;
+  vec2 in2 = hs - 0.95; float inn = smoothstep(px, -px, max(abs(l.x) - in2.x, abs(l.y) - in2.y));
+  if (kd < 0.5) { vec2 st = vec2(1.9, 1.75), a = kronen(l, st, 0.72, sh, sd), b = kronen(l - sh * 0.5, st, 0.72, sh, sd); c = mix(c, c * 0.56, b.x * inn); c = mix(c, cr * (0.72 + 0.85 * a.y), a.x * inn); }
+  else if (kd < 1.5) { vec2 g = vec2(l.x / (in2.x * 0.667) + 1.5, l.y / 0.85); float be = smoothstep(0.03, 0.10, min(fract(g.x), 1.0 - fract(g.x))), rw = abs(fract(g.y) - 0.5) * 2.0, k = h1(vec2(floor(g.x), floor(g.y * 0.5)) + sd * 91.0); vec3 pf = k < 0.35 ? cr * 1.25 : k < 0.6 ? cr * vec3(1.5, 1.35, 1.1) : k < 0.8 ? mix(cr, vec3(0.50, 0.26, 0.32), 0.45 * (1.0 - ice)) : er * 0.9; c = mix(c, er, inn); c = mix(c, pf * (0.82 + 0.5 * n2.g), smoothstep(0.72, 0.42, rw + (n2.r - 0.5) * 0.7) * be * inn); }
+  else if (kd < 2.5) { c *= 1.05; vec2 m = vec2((sd > 0.5 ? 1.0 : -1.0) * (in2.x - 1.35), -in2.y + 1.15), b = vec2(1.15, 0.85), u = l - m; vec2 s1 = abs(u - sh * 0.55) - b; c = mix(c, c * 0.5, smoothstep(0.2, -0.2, max(s1.x, s1.y))); vec2 kr = kronen(l, vec2(2.6), 0.85, sh, sd + 0.3); float kx = kr.x * step(0.55, h1(floor(l / 2.6) + sd * 31.3)) * step(1.9, length(u)) * inn; c = mix(c, cr * (0.75 + 0.8 * kr.y), kx);
+    vec2 s2 = abs(u) - b; float rf = smoothstep(px, -px, max(s2.x, s2.y)); vec3 dc = mix(sd > 0.3 ? vec3(0.60, 0.33, 0.25) : vec3(0.47, 0.44, 0.42), vec3(0.88, 0.90, 0.94), ice); c = mix(c, dc * (u.y * sh.y < 0.0 ? 1.18 : 0.82) * (0.92 + 0.16 * n2.b), rf); }
+  else if (kd < 3.5) { c = mix(c, er * 1.08, smoothstep(0.50, 0.72, n1.b * 0.6 + n3.g * 0.4 + 0.12) * 0.7); vec2 t = (l - vec2(in2.x * 0.45, -in2.y * 0.35)) ; float tr = max(abs(t.x) - 0.75, abs(t.y) - 0.28); c = mix(c, vec3(0.36, 0.33, 0.30), smoothstep(px, -px, tr)); for (int i = 0; i < 3; i++) { float k = float(i); vec2 m = (vec2(h1(vec2(k, sd * 77.0)), h1(vec2(k + 5.0, sd * 77.0))) - 0.5) * in2 * 1.5, z = l - m; float an = h1(vec2(k, sd * 9.0)) * 6.28; z = mat2(cos(an), sin(an), -sin(an), cos(an)) * z; c = mix(c, c * 0.6, smoothstep(0.1, -0.1, length((z - 0.16) / vec2(1.6, 1.0)) - 0.34)); c = mix(c, fract(sd * 5.0 + k * 0.37) > 0.5 ? vec3(0.86, 0.83, 0.78) : vec3(0.42, 0.28, 0.20), smoothstep(0.06, -0.06, length(z / vec2(1.7, 1.0)) - 0.3)); } }
+  else { float rw = abs(fract(l.y / 1.3) - 0.5) * 2.0, b = abs(fract((l.y - sh.y * 0.35) / 1.3) - 0.5) * 2.0; c = mix(c, c * 0.62, smoothstep(0.7, 0.3, b) * inn); c = mix(c, cr * (0.9 + 0.7 * (n2.b - 0.3)), smoothstep(0.62, 0.4, rw + (n2.g - 0.5) * 0.5) * inn); }
+  c *= (0.86 + 0.4 * n1.a) * (0.84 + 0.44 * mix(gn.r, n2.b, 0.35));
+  // the hedge (round a paddock a fence): bushes of uneven size, soft, a gate in one side, its shadow
+  float gate = smoothstep(0.55, 0.85, length(l - vec2((fract(sd * 3.7) - 0.5) * hs.x, sd > 0.5 ? hs.y : -hs.y)) ), wi = (kd > 2.5 && kd < 3.5 ? 0.13 : 0.34 + 0.34 * n2.r + 0.16 * (n1.b - 0.5)), he = smoothstep(wi + 0.16 + px, wi - 0.10, abs(d + 0.35)) * gate; vec2 q2 = abs(lw - sh * 0.42) - hs; float ds = max(q2.x, q2.y), hs_ = smoothstep(wi + 0.4, wi - 0.2, abs(ds + 0.35)) * gate;
+  float side = step(q.y, q.x), s1 = (side > 0.5 ? l.y : l.x * 1.03) / 0.95 + sd * 7.0 + 40.0, ci = floor(s1), cs = h1(vec2(ci, side * 3.0 + (side > 0.5 ? sign(l.x) : sign(l.y)) + sd * 50.0)); vec2 cv = vec2((fract(s1) - 0.5) * 0.95, d + 0.35 + (cs - 0.5) * 0.35), ax = side > 0.5 ? vec2(cv.y * sign(l.x), cv.x) : vec2(cv.x, cv.y * sign(l.y)); float cR = 0.42 + 0.3 * cs, li = 0.5 - 0.5 * dot(ax, sh) / cR;
+  if (!(kd > 2.5 && kd < 3.5)) he = max(he * 0.75, smoothstep(cR + 0.1 + px, cR - 0.14, length(cv) + (gn.g - 0.5) * 0.25) * step(0.1, cs) * gate);   // (bush beside bush)
+  vec3 hc = kd > 2.5 && kd < 3.5 ? mix(vec3(0.50, 0.42, 0.32), vec3(0.70), ice) : cr * (0.55 + 0.95 * clamp(li, 0.0, 1.0)) * (0.7 + 0.6 * gn.b) * (0.85 + 0.35 * cs);
+  float body = smoothstep(0.1 + px, -0.1 - px, d), al = body * 0.94; c = mix(c, c * 0.6, hs_ * 0.75 * body); al = max(al, hs_ * 0.35 * (1.0 - body)); if (body < 0.5) c = mix(vec3(0.16, 0.18, 0.08), c, body * 2.0); c = mix(c, hc, he); al = max(al, he * 0.95);
+  o = vec4(c, al * uFade); }`;
   // ---- trees, bushes, stones: one cell of a grid each, everything else from its number
   const VS_TREE = HEAD + SHARE + `
 uniform ivec4 uGr; uniform vec2 uSz; uniform float uSp, uTree; uniform int uKind, uShade; uniform sampler2D uMask; uniform vec4 uMk;
@@ -553,7 +576,7 @@ void main() {
       const inf = gl.getExtension('WEBGL_debug_renderer_info'); SOFT = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(inf ? String(gl.getParameter(inf.UNMASKED_RENDERER_WEBGL)) : ''); B.soft = SOFT;
       const m = /[?&]guete=(\w+)/.exec(LOC); let v = m && m[1]; if (!v) try { v = localStorage.getItem('steam.guete'); } catch (e) { /* no storage */ }
       v = NAMES[v] || v; if (LEVELS[v]) { LV = v; AUTO = false; } else if (SOFT) LV = 'medium';
-      P = { ground: prog(VS, FS_GROUND), strip: prog(VS_STRIP, FS_STRIP), yard: prog(VS_YARD.replace('out float r;', 'out float r; flat out vec2 vX;'), FS_YARD), tree: prog(VS_TREE, FS_TREE), road: prog(VS_ROAD, FS_ROAD), steg: prog(VS_STEG, FS_STEG), gart: prog(VS_GART, FS_GART), r0: prog(VS, FS_REALM(false)), r1: prog(VS, FS_REALM(true)), wx: prog(VS, FS_WAYX), wy: prog(VS, FS_WAYY), out: prog(VS, FS_OUT) };
+      P = { ground: prog(VS, FS_GROUND), strip: prog(VS_STRIP, FS_STRIP), yard: prog(VS_YARD.replace('out float r;', 'out float r; flat out vec2 vX;'), FS_YARD), tree: prog(VS_TREE, FS_TREE), road: prog(VS_ROAD, FS_ROAD), steg: prog(VS_STEG, FS_STEG), gart: prog(VS_GART, FS_GART), beet: prog(VS_BEET, FS_BEET), r0: prog(VS, FS_REALM(false)), r1: prog(VS, FS_REALM(true)), wx: prog(VS, FS_WAYX), wy: prog(VS, FS_WAYY), out: prog(VS, FS_OUT) };
       X.vao = gl.createVertexArray(); X.yb = gl.createBuffer(); X.yv = gl.createVertexArray(); gl.bindVertexArray(X.yv); gl.bindBuffer(gl.ARRAY_BUFFER, X.yb);
       for (const [i, n, o] of [[0, 4, 0], [1, 2, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 24, o); gl.vertexAttribDivisor(i, 1); }
       gl.bindVertexArray(null); noises(); materials();
@@ -651,14 +674,48 @@ void main() {
       if (kd === 'port' && u.built && G.Real && G.Real.seaSide) {   // the basin before the quay is water, as deep as the harbour's picture is laid out (06o_orte.js)
         const sz = O.SIZE.port[O.stage ? O.stage(u.level) : 0]; if (!sz) continue; const D = [[0, 1], [-1, 0], [0, -1], [1, 0]][G.Real.seaSide(g, u) || 0], q = 1 / (O.SP * K), hw = (sz[0] - 4) * q, b0 = 2 * q, b1 = (function () { let t = 1; while (t < 8 && g.map.land[(u.y + D[1] * t) * W + u.x + D[0] * t]) t++; return Math.max(sz[2] - 4, Math.min(170, (t + 0.6) * K * O.SP)) * q; })(); if (b1 > b0 + 2 * hw) bas.push(x + D[0] * (b0 + hw), y + D[1] * (b0 + hw), x + D[0] * (b1 - hw), y + D[1] * (b1 - hw), hw, 0.02 * K); else { const m = (b1 - b0) / 2, E = [Math.abs(D[1]), Math.abs(D[0])], l = Math.max(0, hw - m); bas.push(x + D[0] * (b0 + m) - E[0] * l, y + D[1] * (b0 + m) - E[1] * l, x + D[0] * (b0 + m) + E[0] * l, y + D[1] * (b0 + m) + E[1] * l, m, 0.02 * K); }
       } }
+    const r0 = o.length;
     for (const e of g.rails || []) {   // along the track as it is drawn (its curves, src/06s_schiene.js), not along the fields of its path
       let q = null; try { q = G.pixRailGeo && e.path ? G.pixRailGeo(e, g) : null; } catch (x) { /* not yet */ } if (!q || !q.xs || q.bare) continue;
       const X = q.xs, Y = q.ys, m = q.scale || 1; for (let i = 1; i < X.length; i++) o.push(X[i - 1] * m + 0.5, Y[i - 1] * m + 0.5, X[i] * m + 0.5, Y[i] * m + 0.5, 1.7 / K, 1.3 / K);
     }
+    const r1 = o.length;
     let kt = MAP ? 1 : 0; for (const u of g.structAt.values()) { const kd = G.PixDraw.kindOf(u); if (kd) kt = (Math.imul(kt, 31) + u.id * 5 + (u.built ? kd === 'city' ? G.pixStage(u) : O && O.SIZE[kd] ? O.stage(u.level) : 0 : 77)) | 0; }   // (the roads only when towns change, and not more often than every four seconds)
     ROAD.late = false; if (ROAD.g !== g || ROAD.k !== kt) { if (ROAD.g === g && now() - ROAD.at < 4000) ROAD.late = true; else { const t0 = now(); if (MAP && MAP.map === g.map) bend(g, K); streets(g, K); ROAD.g = g; ROAD.k = kt; ROAD.at = now(); B.stats.roads = [ROAD.l.length, +(ROAD.at - t0).toFixed(1)]; } }
     for (const P of ROAD.l) for (let i = 1; i < P.length; i++) o.push(P[i - 1][0] / K, P[i - 1][1] / K, P[i][0] / K, P[i][1] / K, -1.2 / K, 4.0 / K);   // (no trees on them)
+    if (MAP) { plots(g, K, o.slice(r0, r1)); for (const q of BEET.l) { const c = Math.cos(q[2]), d = Math.sin(q[2]), l = q[3] & 8 ? 3.4 : 1.2; o.push((q[0] - c * l) / K, (q[1] - d * l) / K, (q[0] + c * l) / K, (q[1] + d * l) / K, -3.0 / K, 1.6 / K); } }
     YARD.n = o.length / 6; YARD.b = bas.length / 6; for (const v of bas) o.push(v); YARD.d = new Float32Array(o); YARD.up = true; return true;
+  }
+  // The gardens round the towns: plots in rows along the main street, only where the whole plot is free: outside the picture (its
+  // outline is read from the small preview), off roads, tracks, stations, water and other buildings. Fields: VS_BEET
+  const BEET = { d: new Float32Array(0), l: [], n: 0, k: '' }, FORM = new Map();
+  function outline(t) {   // the picture's cover, 64 x 64
+    let f = FORM.get(t.n); if (f) return f; const e = Z.klein && Z.klein(t.n, t.b); if (!e || !e.cv) return null;
+    try { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(e.cv, 0, 0, 64, 64); const p = x.getImageData(0, 0, 64, 64).data; f = new Uint8Array(4096); for (let i = 0; i < 4096; i++) f[i] = p[i * 4 + 3] > 150 ? 1 : 0; } catch (x) { f = new Uint8Array(4096).fill(1); } FORM.set(t.n, f); return f;
+  }
+  function plots(g, K, rails) {
+    const towns = ROAD.towns || []; let have = 0; for (const t of towns) if (outline(t)) have++; const key = ROAD.n + '/' + rails.length + '/' + have + '/' + K; if (BEET.k === key && BEET.g === g) return; BEET.k = key; BEET.g = g; if (have < towns.length) ROAD.late = true;
+    const seg = new Map(), C = 40, l = [], d = [], stand = standing(g, K), W = g.W, land = g.map.land, q = 1 / G.Oben.SP; let th = 0;
+    const put = function (a, b, c, e, r) { for (let y = Math.floor((Math.min(b, e) - r) / C); y <= Math.floor((Math.max(b, e) + r) / C); y++) for (let x = Math.floor((Math.min(a, c) - r) / C); x <= Math.floor((Math.max(a, c) + r) / C); x++) { const k = y * 65536 + x, v = seg.get(k); if (v) v.push([a, b, c, e, r]); else seg.set(k, [[a, b, c, e, r]]); } };
+    for (let i = 0; i < rails.length; i += 6) put(rails[i] * K, rails[i + 1] * K, rails[i + 2] * K, rails[i + 3] * K, 4.5); for (const P of ROAD.l) for (let i = 1; i < P.length; i++) put(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], 2.6); for (const E of ROAD.bays || []) put(E.x, E.y, E.x, E.y, 15);
+    const shut = function (x, y, t, f) {
+      for (const s of seg.get(Math.floor(y / C) * 65536 + Math.floor(x / C)) || []) { const ax = s[2] - s[0], ay = s[3] - s[1], k = Math.max(0, Math.min(1, ((x - s[0]) * ax + (y - s[1]) * ay) / (ax * ax + ay * ay || 1))); if (Math.hypot(x - s[0] - ax * k, y - s[1] - ay * k) < s[4]) return true; }
+      const i = Math.floor((x - t.x) / (t.b.w * q) * 64 + 32), j = Math.floor((y - t.y) / (t.b.h * q) * 64 + 32); if (i >= 0 && j >= 0 && i < 64 && j < 64 && f[j * 64 + i]) return true;
+      const X = Math.floor(x / K), Y = Math.floor(y / K); return X < 0 || Y < 0 || X >= W || Y >= g.H || !land[Y * W + X] || B.river(g, x, y) === true;
+    };
+    for (const t of towns) {
+      const f = outline(t); if (!f) continue; const R = t.b.w * q * 0.5, c = Math.cos(t.a), s = Math.sin(t.a), near = stand.filter(function (o) { return o.u !== t.u && Math.hypot(o.x - t.x, o.y - t.y) < o.r + R * 1.6; }); let sd = (t.u.id * 7919) % 100003; const rnd = function () { sd = (sd * 16807 + 11) % 2147483647; return sd / 2147483647; }; for (let i = 0; i < 4; i++) rnd();
+      for (let v = -R * 1.35; v < R * 1.35; v += 7.4) for (let u = -R * 1.35 + rnd() * 5; u < R * 1.35;) {
+        const wide = rnd() < 0.3 ? 1 : 0, w = wide ? 5.9 : 3.8, r1 = rnd(), r2 = rnd(), jy = (rnd() - 0.5) * 1.1, a = t.a + (rnd() - 0.5) * 0.07, U = u + w, x = t.x + c * U - s * (v + jy), y = t.y + s * U + c * (v + jy), D = Math.hypot(U, v); u += w * 2 + 1.1 + rnd() * 1.4;
+        if (r1 > 0.9 || Math.sin(x * 0.083 + t.u.id) + Math.sin(y * 0.071 + t.u.id * 2.3) < -0.95 || near.some(function (o) { return Math.hypot(o.x - x, o.y - y) < o.r + w + 2; })) continue; let ok = true;
+        for (let i = -2; i <= 2 && ok; i++) for (let j = -2; j <= 2; j++) { const m = i / 2 * (w + 1.5), n = j / 2 * 4.4; if (shut(x + c * m - s * n, y + s * m + c * n, t, f)) { ok = false; break; } }
+        if (ok) { ok = false; for (let i = 0; i < 16 && !ok; i++) { const m = Math.cos(i * 0.3927) * (w + 11), n = Math.sin(i * 0.3927) * 14, X = Math.floor((x + c * m - s * n - t.x) / (t.b.w * q) * 64 + 32), Y = Math.floor((y + s * m + c * n - t.y) / (t.b.h * q) * 64 + 32); ok = X >= 0 && Y >= 0 && X < 64 && Y < 64 && f[Y * 64 + X] > 0; } }   // (by the town, not out in the land)
+        if (!ok || l.some(function (o) { return Math.abs(o[0] - x) < 14 && Math.abs(o[1] - y) < 14 && o[4] !== t && Math.hypot(o[0] - x, o[1] - y) < 9 + w / 2; })) continue;
+        const kd = wide ? (r2 < 0.5 ? 3 : r2 < 0.8 ? 0 : 4) : r2 < 0.24 ? 0 : r2 < 0.56 ? 1 : r2 < 0.82 ? 2 : 4, code = kd + 8 * wide + 0.02 + 0.96 * rnd(); l.push([x, y, a, kd + 8 * wide, t]); th++;
+        for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]]) d.push(i, j, x, y, a, code);
+      }
+    }
+    BEET.l = l; BEET.d = new Float32Array(d); BEET.n++; B.stats.beete = th;
   }
   // the main streets of a town (its picture's meta) go on as country roads: to another town's street, or they wind on and lose themselves
   const ROAD = { st: new Float32Array(0), d: new Float32Array(0), ix: new Uint32Array(0), l: [], g: null };
@@ -695,13 +752,13 @@ void main() {
     if (!V && MAP.V === V0) return; MAP.V = V || V0; RIV = null; PW.riverVer++; gl.bindBuffer(gl.ARRAY_BUFFER, MAP.vb); gl.bufferData(gl.ARRAY_BUFFER, MAP.V, gl.STATIC_DRAW);
   }
   function streets(g, K) {
-    const W = g.W, H = g.H, land = g.map.land, out = [], B_ = Z.paket.bilder, ends = [];
+    const W = g.W, H = g.H, land = g.map.land, out = [], B_ = Z.paket.bilder, ends = [], towns = [];
     const goals = [], ga = [], stand = standing(g, K); for (const c of stand) if (c.b && c.u.type !== G.UT.PORT) goals.push(c);
     for (const c of stand) if (c.u.type === G.UT.PORT && c.u.built) goals.push(c);
     for (const u of g.structAt.values()) {
       if (!u.built || G.PixDraw.kindOf(u) !== 'city') continue; const n = Z.nameOf('city', G.pixStage(u), { seed: (u.x * 7919 + u.y * 104729) % 9973, type: Math.max(0, G.pixCityType(u)) }), M = n && B_[n].meta; if (!M) continue;
       let off = null; try { off = PW.placeOf(u); } catch (e) { /* on its field */ } const X = (u.x + 0.5) * K + (off ? off[0] : 0), Y = (u.y + 0.5) * K + (off ? off[1] : 0), q = 1 / G.Oben.SP;
-      { const w = M.main && M.main.way, R = B_[n].w * q * 0.5 * 0.84; let ex = w ? w[w.length - 2] - w[0] : 1, ey = w ? w[w.length - 1] - w[1] : 0.3; const l = Math.hypot(ex, ey) || 1; ex *= R / l; ey *= R / l; const Q = R * 1.75; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]]) ga.push(X + i * Q, Y + j * Q, X, Y, ex, ey); }
+      { const w = M.main && M.main.way, R = B_[n].w * q * 0.5 * 0.84; let ex = w ? w[w.length - 2] - w[0] : 1, ey = w ? w[w.length - 1] - w[1] : 0.3; const l = Math.hypot(ex, ey) || 1; ex *= R / l; ey *= R / l; const Q = R * 1.75; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]]) ga.push(X + i * Q, Y + j * Q, X, Y, ex, ey); towns.push({ n: n, b: B_[n], x: X, y: Y, a: Math.atan2(ey, ex), u: u }); }
       if (!M.main) continue;
       for (const w of [M.main.way, M.cars && M.cars[1] && M.cars[1].way]) if (w && w.length > 7) for (const e of [0, 1]) { const i = e ? w.length - 2 : 0, j = e ? i - 4 : i + 4, dx = w[i] - w[j], dy = w[i + 1] - w[j + 1], l = Math.hypot(dx, dy) || 1; ends.push({ x: X + w[i] * q, y: Y + w[i + 1] * q, dx: dx / l, dy: dy / l, u: u, s: (u.id * 7 + ends.length * 13) % 97, to: null }); }
     }
@@ -740,7 +797,7 @@ void main() {
       const m = P.length; if (m < 3) continue; for (let i = 0; i < m; i++) P[i][2] = Math.min(1, (m - 1 - i) / Math.max(2, (m - 1) * 0.7)); out.push(P);
     }
     const st = []; for (const P of out) for (const [a, b] of cross(P) || []) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.5) continue; const h = l / 2 + 2.6, ex = (b[0] - a[0]) / l, ey = (b[1] - a[1]) / l, cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]]) { const u = i * (h + 4), v = j * 7; st.push(cx + ex * u - ey * v, cy + ey * u + ex * v, cx, cy, ex * h, ey * h); } }
-    ROAD.st = new Float32Array(st); ROAD.ga = new Float32Array(ga); let nv = 0, ni = 0; for (const P of out) { P.unshift([P[0][0] - (P[1][0] - P[0][0]), P[0][1] - (P[1][1] - P[0][1]), 1]); nv += P.length * 2; ni += (P.length - 1) * 6; }
+    ROAD.st = new Float32Array(st); ROAD.ga = new Float32Array(ga); ROAD.towns = towns; ROAD.bays = bays; let nv = 0, ni = 0; for (const P of out) { P.unshift([P[0][0] - (P[1][0] - P[0][0]), P[0][1] - (P[1][1] - P[0][1]), 1]); nv += P.length * 2; ni += (P.length - 1) * 6; }
     const d = new Float32Array(nv * 6), ix = new Uint32Array(ni); let v = 0, i = 0; for (const P of out) for (let k = 0; k < P.length; k++) { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = v / 6; for (const sd of [-1, 1]) { d[v] = P[k][0] / K; d[v + 1] = P[k][1] / K; d[v + 2] = -(b[1] - a[1]) / l; d[v + 3] = (b[0] - a[0]) / l; d[v + 4] = sd; d[v + 5] = P[k][2]; v += 6; } if (k) { ix[i++] = o - 2; ix[i++] = o - 1; ix[i++] = o; ix[i++] = o; ix[i++] = o - 1; ix[i++] = o + 1; } }
     ROAD.d = d; ROAD.ix = ix; ROAD.l = out; ROAD.up = true; ROAD.n = (ROAD.n | 0) + 1; B.roads = ROAD;
   }
@@ -761,11 +818,11 @@ void main() {
     let p = P.ground; gl.useProgram(p.p); share(p, C, z); bind(p, [['uC', MAP.c], ['uT1', MAP.t1], ['uT2', MAP.t2], ['uT3', MAP.t3], ['uNo', X.no], ['uMask', X.mk.t], ['uMat', X.mat, gl.TEXTURE_2D_ARRAY], ['uNor', X.nor, gl.TEXTURE_2D_ARRAY]]);
     gl.uniform4f(p.u.uMk, mk[0], mk[1], mk[2], mk[3]); gl.uniform1f(p.u.uTree, tr); gl.uniform1i(p.u.uOct, Q.oct); gl.uniform1f(p.u.uTx, X.tn); gl.drawArrays(gl.TRIANGLES, 0, 3);
     const rf = Math.max(0, Math.min(1, (C.z / C.K - 0.45) / 0.9));
-    const quads = function (name, d, pr, q, al) { const k = name + 'V', b = name + 'B';
+    const quads = function (name, d, pr, q, al, ver) { const N = ver === undefined ? ROAD.n : ver; const k = name + 'V', b = name + 'B';
       if (!X[k]) { X[k] = gl.createVertexArray(); X[b] = gl.createBuffer(); gl.bindVertexArray(X[k]); gl.bindBuffer(gl.ARRAY_BUFFER, X[b]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 8); }
-      gl.bindVertexArray(X[k]); if (X[name + 'N'] !== ROAD.n) { X[name + 'N'] = ROAD.n; gl.bindBuffer(gl.ARRAY_BUFFER, X[b]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); }
+      gl.bindVertexArray(X[k]); if (X[name + 'N'] !== N) { X[name + 'N'] = N; gl.bindBuffer(gl.ARRAY_BUFFER, X[b]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); }
       p = pr; gl.useProgram(p.p); share(p, C, z); bind(p, q); gl.uniform2f(p.u.uSz, w, h); gl.uniform1f(p.u.uFade, rf); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, al); gl.drawArrays(gl.TRIANGLES, 0, d.length / 6); };
-    if (ROAD.ga && ROAD.ga.length && rf > 0) { const u = P.gart; gl.useProgram(u.p); gl.uniform4f(u.u.uMk, mk[0], mk[1], mk[2], mk[3]); quads('gart', ROAD.ga, u, [['uNo', X.no], ['uC', MAP.c], ['uT1', MAP.t1], ['uT2', MAP.t2], ['uMask', X.mk.t]], gl.ONE); gl.disable(gl.BLEND); }
+    if (ROAD.ga && ROAD.ga.length && rf > 0) { const u = P.gart; gl.useProgram(u.p); gl.uniform4f(u.u.uMk, mk[0], mk[1], mk[2], mk[3]); quads('gart', ROAD.ga, u, [['uNo', X.no], ['uC', MAP.c], ['uT1', MAP.t1], ['uT2', MAP.t2], ['uMask', X.mk.t]], gl.ONE); if (BEET.d.length) quads('beet', BEET.d, P.beet, [['uNo', X.no], ['uT1', MAP.t1], ['uT2', MAP.t2]], gl.ONE, BEET.n); gl.disable(gl.BLEND); }
     if (ROAD.ix.length && rf > 0) {
       if (!X.wegV) { X.wegV = gl.createVertexArray(); X.wegB = gl.createBuffer(); X.wegI = gl.createBuffer(); gl.bindVertexArray(X.wegV); gl.bindBuffer(gl.ARRAY_BUFFER, X.wegB); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, X.wegI); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 8); }
       gl.bindVertexArray(X.wegV); if (ROAD.up) { gl.bindBuffer(gl.ARRAY_BUFFER, X.wegB); gl.bufferData(gl.ARRAY_BUFFER, ROAD.d, gl.STATIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ROAD.ix, gl.STATIC_DRAW); ROAD.up = false; }

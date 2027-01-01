@@ -25,7 +25,7 @@
 
 ## Runde «Bildregie» (1.1.2027)
 - **Landstrassen** (`streets`): Strasse zu Strasse, sonst zu Fabrik, Flugplatz oder Hafen, sonst in eine andere Strasse; was nichts findet, verwächst langsam. Mehrere Bögen werden probiert (`way`). Farbe nach Klima: Sand hell, Schnee graubraun mit weissem Rand.
-- **Gärten** (`FS_GART`): Beete, Wiesen, Hecken, Wege und festgetretener Boden um jede Stadt, zur Hauptstrasse gedreht, in Wüste und Schnee eigene Farben.
+- **Gärten**: `FS_GART` malt nur den festgetretenen Boden um die Stadt. Die Gärten (`plots`, `VS_BEET`, `FS_BEET`) sind einzelne, ganze Stücke mit Inhalt: Obstgarten, Beete, Schuppen, Weide, Beeren. Ein Stück steht nur, wo alles frei ist: neben dem Stadtbild (Umriss aus der kleinen Vorschau, `outline`), nicht auf Strasse, Gleis, Wasser, Gebäude oder Feld.
 - **Parzellen** (`parcels`): gerade Streifen, gepflügt der langen Seite nach, ganz oder gar nicht (`ploughed`); Bäume nur am Rand.
 - **Hafen**: Maske `a` ab 0.4 ist ein Ufer unter den Lagerhäusern, damit dort keine Bäume im Wasser stehen.
 - **Flüsse** (`bend`): ein Fluss, der unter Stadt oder Anlage durchliefe, wird um den Rand gelegt (`MAP.V0` ist der echte Lauf). Nur Anzeige, das Spiel kennt den alten Lauf. Mündungen und Häfen bleiben.
