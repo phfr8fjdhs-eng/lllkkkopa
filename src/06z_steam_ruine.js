@@ -10,7 +10,7 @@
   const noise = function (x, y, s) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j, s) * (1 - a) + hash(i + 1, j, s) * a) * (1 - b) + (hash(i, j + 1, s) * (1 - a) + hash(i + 1, j + 1, s) * a) * b; };
   const RUB = [[134, 126, 114], [110, 102, 92], [90, 83, 75], [122, 105, 87], [112, 80, 64], [76, 71, 66]];
   // how much has fallen in, by grade; how far the soot reaches
-  const FALL = [0.27, 0.35, 0.44], SOOT = [0.45, 0.62, 0.8], CELL = 8.5;
+  const FALL = [0.27, 0.34, 0.4], SOOT = [0.45, 0.62, 0.8], CELL = 8.5;
   const dirOf = function (M) { const w = M && M.main && M.main.way; return w && w.length > 3 ? Math.atan2(w[w.length - 1] - w[1], w[w.length - 2] - w[0]) : M && M.rot || 0; };
   // w, h: size in picture pixels; k: points of the canvas per picture pixel. What lies over the picture
   function over(w, h, k, grade, seed, rot, town) {
@@ -20,7 +20,7 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const px = x / q - w / 2, py = y / q - h / 2, a = ca * px + sa * py + (noise(px * 0.45, py * 0.45, seed + 5) - 0.5) * 3.4, b = -sa * px + ca * py + (noise(px * 0.45 + 40, py * 0.45, seed + 6) - 0.5) * 3.4, i = Math.floor(a / CELL), j = Math.floor(b / CELL);
       const big = noise(i * 0.42 + 9, j * 0.42 + 9, seed + 1), d = Math.hypot(px - cx, py - cy) / R;
-      F[y * W + x] = 0.62 * big + 0.38 * hash(i, j, seed + 2) + 0.2 * (1 - Math.min(1.6, d)) + (noise(px * 0.9, py * 0.9, seed + 3) - 0.5) * 0.1 - lim;
+      F[y * W + x] = 0.62 * big + 0.38 * hash(i, j, seed + 2) + 0.2 * (1 - Math.min(1.6, d)) + (noise(px * 0.9, py * 0.9, seed + 3) - 0.5) * 0.1 - lim - (town ? 3 * Math.max(0, d - 0.82) : 0);   // (not out among the trees round a town)
     }
     const s1 = Math.max(1, Math.round(1.1 * q)), s2 = Math.max(1, Math.round(2.6 * q)), f = function (x, y) { return F[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))]; };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -32,9 +32,9 @@
         const e = noise(px * 0.16 + 70, py * 0.16 + 70, seed + 21); if (e > 0.6 && v < 0.09) { const n = within((e - 0.6) * 5, 0, 1) * (1 - v / 0.09) * (0.2 + 0.6 * t); r += 255 * n; g += 104 * n; b += 22 * n; }
       } else {
         const edge = f(x + s1, y + s1) > 0 ? 1 : f(x - s1, y - s1) > 0 ? 2 : f(x + s1, y - s1) > 0 || f(x - s1, y + s1) > 0 ? 3 : 0, br = noise(px * 0.55, py * 0.55, seed + 15);
-        if (edge && br > 0.3) { const l = (edge === 2 ? 168 : edge === 1 ? 104 : 134) * (0.8 + 0.4 * noise(px * 3, py * 3, seed + 16)); r = l; g = l * 0.95; b = l * 0.88; al = 0.92; }   // walls that still stand, seen from above
+        if (edge && br > 0.38) { const l = (edge === 2 ? 142 : edge === 1 ? 92 : 116) * (0.8 + 0.4 * noise(px * 3, py * 3, seed + 16)); r = l; g = l * 0.95; b = l * 0.88; al = 0.92; }   // walls that still stand, seen from above
         else { const n = 0.6 * noise(px * 0.07 + 20, py * 0.07 + 20, seed + 17) + 0.4 * noise(px * 0.3, py * 0.3, seed + 18); al = within(within((v + 0.34) / 0.34, 0, 1) * 0.55 + (n - 0.42) * 1.5, 0, 1) * SOOT[grade - 1]; r = 24; g = 21; b = 19;
-          if (hash(Math.floor(px * 0.75), Math.floor(py * 0.75), seed + 19) > 0.992 - 0.005 * grade) { const m = 96 + 70 * hash(x >> 1, y >> 1, seed + 20); r = m; g = m * 0.94; b = m * 0.86; al = 0.9; } }   // pieces thrown about
+          if (v > -0.3 && hash(Math.floor(px * 0.75), Math.floor(py * 0.75), seed + 19) > 0.992 - 0.005 * grade) { const m = 96 + 70 * hash(x >> 1, y >> 1, seed + 20); r = m; g = m * 0.94; b = m * 0.86; al = 0.9; } }   // pieces thrown about
       }
       D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = 255 * al;
     }

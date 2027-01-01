@@ -104,7 +104,7 @@ float lodOf(float per,float px){ return max(0.,log2(per*512./max(px,1.))); }
 void main(){
  int kd=int(vA.x+.5); float seed=vA.y,heat=vA.z,al=vA.w,k=vC.x,t=vC.y,rot=vC.z,px=vC.w,life=vL.y; vec3 col=vB.xyz; float r=length(vU);
   if(kd==0||kd==13){                                                       // a billow of fire and smoke
-  if(r>=1.) discard; float s=sin(rot),c=cos(rot); mat2 m=mat2(c,s,-s,c); float NS=(.2+.09*fract(seed*3.17))*(kd==13?2.1:1.),e=max(.05,1.5/px),L=lodOf(NS,px)-.3;
+  if(r>=1.) discard; float s=sin(rot),c=cos(rot); mat2 m=mat2(c,s,-s,c); float NS=(.2+.09*fract(seed*3.17))*(kd==13?2.1:1.),e=max(.05,1.5/px),L=lodOf(NS,px)+(kd==13?.75:-.3);
   vec2 q=m*vU*NS*(1.-.12*k)+vec2(seed*.371,seed*.713); vec4 n=textureLod(uN,q,L); if(kd==13) n.g=textureLod(uN,q*.45+.3,L).g;
   float hx=textureLod(uN,q+m*vec2(e,0.)*NS,L).r,hy=textureLod(uN,q+m*vec2(0.,e)*NS,L).r;
   bool dust=heat<0.; if(kd==13){ float wb=textureLod(uN,vU*.16+seed*.27+k*.05,2.).g*.6+textureLod(uN,vU*.42+seed*.61,2.).g*.4; r=min(.999,r*(.62+.85*wb)+smoothstep(.8,1.,r)*.4); } float dm=sqrt(max(0.,1.-r*r)); vec2 gr=vec2(hx-n.r,hy-n.r)/e*(dust?.2:.5)+(-vU/max(dm,.45))*(dust?.35:.62); vec3 no=normalize(vec3(-gr,1.15)); float li=dot(no,LI)*.5+.5; li*=li;

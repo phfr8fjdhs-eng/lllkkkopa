@@ -5793,6 +5793,7 @@
       const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
       if (x + r < -40 || y + r < -40 || x - r > this.cw + 40 || y - r > this.ch + 40) continue;
       if (RL && GREEN.has(u) && GREEN.get(u).seen === now) continue;   // it is being shot down: green (drawGreen)
+      if (G.Steam && G.Steam.twice && G.Steam.twice(g, u, now)) continue;
       const mine = u.owner === h, friend = !mine && g.friendly(u.owner, h);
       telegraph(ctx, x, y, b[0] * z, r, mine ? REL.self : friend ? REL.ally : REL.enemy, now);
       if (nuke) { G.Krater.aim(ctx, x, y, b[0] * z, mine ? REL.self : friend ? REL.ally : REL.enemy, (Math.max(0, (1 - Math.min(1, u.prog + alpha * u.speed / u.dist)) * u.dist / u.speed) + (u.delay || 0)) / 10, G.UNAME[u.type].replace('\u00AD', '')); continue; }

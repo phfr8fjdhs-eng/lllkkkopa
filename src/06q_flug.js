@@ -46,6 +46,7 @@
   function ground(g, f, land, dx) {
     const S = g.S || 1;
     if (f.type === UT.WARSHIP) {
+      if (G.Steam && f.vx === undefined) return { x: f.x, y: f.y, h: f.va || 0, run: S };   // (a carrier not drawn yet: without a place the whole picture failed)
       const e = 6 * S / 144, k = 144 / 130, a = f.va || 0, c = Math.cos(a), s = Math.sin(a), q = land ? [-14 * k, -9.8 * k, -0.176, 32 * k] : [15 * k, -4.6 * k, 0.068, 47 * k];
       return { x: f.vx + (c * q[0] - s * q[1]) * e, y: f.vy + (s * q[0] + c * q[1]) * e, h: a + q[2], run: q[3] * e };
     }
