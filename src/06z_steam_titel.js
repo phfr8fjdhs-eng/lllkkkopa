@@ -85,12 +85,11 @@
     const goes = card.querySelector('.goes'), join = !!$('fJoin'), sub = function (id) { const s = $(id) && $(id).querySelector('small'); return s ? s.innerHTML : ''; };
     const box = el('div', 'stStart'), head = el('header', 'stHead', logo()), nav = el('nav', 'stNav'), plan = el('section', 'stPlan'), text = card.querySelector('h1 + p'), credit = card.querySelector('.credit');
     card.querySelector('h1').classList.add('stHide'); if (text) { text.className = 'stText'; head.appendChild(text); }
-    nav.setAttribute('aria-label', 'Hauptmenü');
+    nav.setAttribute('aria-label', 'Hauptmenü'); if ($('fNews') && !join) { const b = el('button', '', 'Was ist neu'); b.type = 'button'; b.id = 'stNews'; b.addEventListener('click', function () { lastFocus = 'stNews'; $('fNews').click(); }); box.appendChild(b); }
     if (join) view = 'plan';
     else {
       nav.appendChild(navBtn('stNeu', 'Neues Spiel', plain(sub('fStart'))));
       if ($('fCamp')) nav.appendChild(navBtn('stCamp', 'Levels', sub('fCamp'))); nav.appendChild(navBtn('stHost', 'Mit Freunden', 'Raum öffnen und Link teilen'));
-      if ($('fNews')) nav.appendChild(navBtn('stNews', 'Änderungen', sub('fNews')));
     }
     nav.appendChild(navBtn('stHelp', 'So wird gespielt')); nav.appendChild(navBtn('stSet', 'Einstellungen')); if (app && app.ende) nav.appendChild(navBtn('stEnde', 'Spiel verlassen'));
     // the form: map on the left, the commander and the rules on the right, the way to go at the bottom

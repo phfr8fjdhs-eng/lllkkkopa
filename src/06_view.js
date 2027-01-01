@@ -4202,7 +4202,7 @@
         const real = !!RL && PW_U > 0 && RL.has(kind);   // 25.12.2026: «Rework», every building from above (src/06p_rework.js)
         const pic = real ? null : PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR, ty, wet), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = real ? 0 : PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
-        if (real && (ty >= 0 || !town)) { const t1 = RL.building(ctx, g, u, kind, G.pixStage(u), x, y, PW_U, dpr, NOW, ty, wet); ctx.imageSmoothingEnabled = false; if (t1 !== null) { w = 1; PD.lastTop = t1; PD.lastH = RL.h; } }
+        if (real && (ty >= 0 || !town || G.Steam)) { const t1 = RL.building(ctx, g, u, kind, G.pixStage(u), x, y, PW_U, dpr, NOW, ty, wet); ctx.imageSmoothingEnabled = false; if (t1 !== null) { w = 1; PD.lastTop = t1; PD.lastH = RL.h; } }
         const own0 = w > 0 && !real;   // its own picture, not picture A instead
         // (16.12.2026, the flicker) not built yet (a budget per frame): the same town with or without its cars
         // if that one is there, else the sign it had from afar, never for a moment a hamlet or a dot
@@ -6788,6 +6788,7 @@
       if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = G.Steam ? G.Steam.nameWidth(ctx, label, fs) : ctx.measureText(label).width; }
       // 27.12.2026: the flag stands before the name, as high as its letters; name and flag together are in the middle
       const fl = RL && G.Flaggen && G.Flaggen.has(p.flag) ? Math.round(fs * 0.78) : 0, fw = fl ? fl * 1.5 + 2 * Math.max(1, fl / 11) + fs * 0.26 : 0;
+      if (G.Steam && RL && PW_U && G.Steam.nameFree) { G.Steam.nameFree(g, p, (p.nmW + fw) / 2, fs, x, y, z, ox, oy, PW_U, dtn); x += p.nmOx * z; y += p.nmOy * z; }   // (off the buildings, src/06z_steam_einheiten.js)
       const hw = (p.nmW + fw) / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x - hw < boxes[k + 2] && x + hw > boxes[k] && top < boxes[k + 3] && bot > boxes[k + 1]) { hit = true; break; }
@@ -6799,6 +6800,7 @@
         if (p.nvA <= 0) continue;
         na = p.nvA * p.nvA * (3 - 2 * p.nvA);
       }
+      if (G.Steam && RL && PW_U && p.nmDim > 0) na *= 1 - 0.72 * p.nmDim;
       const a0n = ctx.globalAlpha;
       const person = p.type === PT.HUMAN;
       ctx.lineWidth = PF ? fs / 5 : Math.max(2, fs / 5.5);

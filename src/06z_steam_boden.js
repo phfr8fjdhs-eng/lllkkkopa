@@ -206,15 +206,15 @@ mat2 R(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 float zA;
 // material l at art position A: octaves four times larger each, the two whose points are about as large as the screen's
 vec4 mat(int l, vec2 A, float per, out vec2 nn) {
-  float e = max(0.0, log2(uTx / per / zA) * 0.5 - 0.35), i = floor(e), t = smoothstep(0.25, 0.75, e - i), lod = log2(uTx / per / zA);
+  bool weich = l < 2 || l == 3 || l == 4; float e = max(0.0, log2(uTx / per / zA) * 0.5 - (weich ? 0.85 : 0.35)), i = floor(e), t = smoothstep(0.25, 0.75, e - i), lod = log2(uTx / per / zA);
   vec2 u0 = R(i * 1.3) * A / (per * exp2(2.0 * i)) + i * 0.37, u1 = R(i * 1.3 + 1.3) * A / (per * exp2(2.0 * i + 2.0)) + i * 0.37 + 0.37;
-  float soft = l == 1 || l == 2 ? 2.4 : l == 0 ? 2.0 * smoothstep(1.2, 0.35, zA) : 0.0, l0 = lod - 2.0 * i + soft * min(i, 1.3);   // (stones and tufts of a larger octave would be giants: blurred)
+  float soft = weich ? 3.2 : l == 2 ? 2.4 : 0.0, l0 = lod - 2.0 * i + soft * min(i, 1.3);   // (stones and tufts of a larger octave would be giants: blurred)
   vec4 a; vec2 n;
   if (l < 3 && uOct > 1) {   // meadow, steppe, sand: pieces from two places of the picture, so that nothing repeats
     float v = textureLod(uNo, A / (per * exp2(2.0 * i) * 5.3), 0.0).b * 9.0, k = floor(v), q = fract(v); vec2 oa = sin(vec2(3.0, 7.0) * k) * 7.3, ob = sin(vec2(3.0, 7.0) * (k + 1.0)) * 7.3; vec4 a1 = textureLod(uMat, vec3(u0 + oa, l), l0), a2 = textureLod(uMat, vec3(u0 + ob, l), l0); q = smoothstep(0.25, 0.75, q + 0.5 * (a2.a - a1.a));
     a = mix(a1, a2, q); n = (mix(textureLod(uNor, vec3(u0 + oa, l), l0).rg, textureLod(uNor, vec3(u0 + ob, l), l0).rg, q) - 0.5) * 2.0 * R(i * 1.3);
   } else { a = textureLod(uMat, vec3(u0, l), l0); n = (textureLod(uNor, vec3(u0, l), l0).rg - 0.5) * 2.0 * R(i * 1.3); }
-  if (uOct > 1 || t > 0.5) { vec4 b = textureLod(uMat, vec3(u1, l), max(0.0, lod - 2.0 * i - 2.0 + soft)); vec2 m = (textureLod(uNor, vec3(u1, l), max(0.0, lod - 2.0 * i - 2.0)).rg - 0.5) * 2.0 * R(i * 1.3 + 1.3); float k = max(t, 0.28); a = mix(a, b, k); n = mix(n, m, k); }
+  if (uOct > 1 || t > 0.5) { vec4 b = textureLod(uMat, vec3(u1, l), max(0.0, lod - 2.0 * i - 2.0 + soft)); vec2 m = (textureLod(uNor, vec3(u1, l), max(0.0, lod - 2.0 * i - 2.0 + (weich ? soft : 0.0))).rg - 0.5) * 2.0 * R(i * 1.3 + 1.3); float k = max(t, 0.28); a = mix(a, b, k); n = mix(n, m, k); }
   nn = n; return a;
 }
 // a field pattern: parcels in blocks, each with its own crop and rows. rgb: tint, a: hedge or track between them
@@ -305,6 +305,16 @@ void main() {
   const FS_ROAD = HEAD + `uniform sampler2D uNo; uniform float uZ, uK, uFade; in vec3 v; in vec2 vA; out vec4 o;
 void main() { vec4 n = texture(uNo, vA / 23.0), m = texture(uNo, vA / 97.0 + 0.2); float s = abs(v.x + (n.r - 0.5) * 0.5), near = smoothstep(2.0, 6.0, uZ / uK), rut = smoothstep(0.30, 0.0, abs(s - 0.33)), mid = smoothstep(0.2, 0.05, s) * near * smoothstep(0.35, 0.6, m.g);
   float a = smoothstep(0.86, 0.46, s) * v.y * smoothstep(0.16, 0.42, v.y + (m.r - 0.5) * 0.5) * uFade; vec3 c = mix(vec3(0.50, 0.425, 0.31), vec3(0.655, 0.57, 0.43), mix(0.55, rut, near * 0.8)) * (0.86 + 0.28 * n.b); c = mix(c, vec3(0.36, 0.41, 0.20), mid * 0.7); o = vec4(c, a * 0.82); }`;
+  // ---- a stone bridge where a country road goes over a river: aC its middle, aD half its length along it (art pixels)
+  const VS_STEG = HEAD + 'layout(location = 0) in vec2 aP; layout(location = 1) in vec4 aC; uniform vec2 uO, uSz; uniform float uZ, uK; out vec2 vA; flat out vec4 vC;\nvoid main() { vA = aP; vC = aC; gl_Position = vec4((aP / uK - uO) * uZ / uSz * 2.0 - 1.0, 0.0, 1.0); }';
+  const FS_STEG = HEAD + `uniform sampler2D uNo; uniform float uZ, uK, uFade; in vec2 vA; flat in vec4 vC; out vec4 o;
+void main() { float L = length(vC.zw), px = 0.75 * uK / uZ; vec2 e = vC.zw / L, q = vA - vC.xy, s = q - vec2(1.3, 1.5); vec2 p = vec2(dot(q, e), dot(q, vec2(-e.y, e.x))), t = vec2(dot(s, e), dot(s, vec2(-e.y, e.x)));
+  float end = smoothstep(L - 1.3 - px, L - 1.3 + px, abs(p.x)), hw = 2.35 + 0.35 * end, deck = smoothstep(px, -px, abs(p.y) - hw) * smoothstep(px, -px, abs(p.x) - L);
+  float sh = smoothstep(0.9, -0.7, abs(t.y) - 2.1) * smoothstep(0.6, -1.4, abs(t.x) - L + 1.5) * 0.68;
+  vec4 n = texture(uNo, vA / 19.0), m = texture(uNo, vA / 6.0 + 0.3); float wall = smoothstep(hw - 0.62 - px, hw - 0.62 + px, abs(p.y)), lit = dot(vec2(-e.y, e.x) * sign(p.y), vec2(-0.707));
+  vec3 c = mix(vec3(0.53, 0.485, 0.41), vec3(0.62, 0.565, 0.465), smoothstep(0.55, 0.15, abs(abs(p.y) - 0.75))) * (0.86 + 0.28 * n.b); c *= 1.0 - 0.34 * smoothstep(1.0, 0.0, hw - 0.62 - abs(p.y)) * step(0.0, lit);   // (the wall towards the sun throws its shade on the road)
+  float fuge = smoothstep(0.10 + px, 0.10, abs(fract(p.x / 1.15) - 0.5) * 1.15) * smoothstep(3.0, 6.0, uZ / uK); vec3 w = mix(vec3(0.70, 0.68, 0.62), vec3(0.78, 0.755, 0.69), end) * (0.86 + 0.26 * m.r) * (1.0 + 0.09 * lit) * (1.0 - 0.22 * fuge); w *= 1.0 - 0.3 * smoothstep(px * 2.0, 0.0, hw - abs(p.y));
+  c = mix(c, w, wall); float a = deck + sh * (1.0 - deck); o = vec4(mix(vec3(0.05, 0.13, 0.14), c, deck / max(a, 0.001)), a * uFade); }`;
   // ---- trees, bushes, stones: one cell of a grid each, everything else from its number
   const VS_TREE = HEAD + SHARE + `
 uniform ivec4 uGr; uniform vec2 uSz; uniform float uSp, uTree; uniform int uKind, uShade; uniform sampler2D uMask; uniform vec4 uMk;
@@ -515,7 +525,7 @@ void main() {
       const inf = gl.getExtension('WEBGL_debug_renderer_info'); SOFT = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(inf ? String(gl.getParameter(inf.UNMASKED_RENDERER_WEBGL)) : ''); B.soft = SOFT;
       const m = /[?&]guete=(\w+)/.exec(LOC); let v = m && m[1]; if (!v) try { v = localStorage.getItem('steam.guete'); } catch (e) { /* no storage */ }
       v = NAMES[v] || v; if (LEVELS[v]) { LV = v; AUTO = false; } else if (SOFT) LV = 'medium';
-      P = { ground: prog(VS, FS_GROUND), strip: prog(VS_STRIP, FS_STRIP), yard: prog(VS_YARD.replace('out float r;', 'out float r; flat out vec2 vX;'), FS_YARD), tree: prog(VS_TREE, FS_TREE), road: prog(VS_ROAD, FS_ROAD), r0: prog(VS, FS_REALM(false)), r1: prog(VS, FS_REALM(true)), wx: prog(VS, FS_WAYX), wy: prog(VS, FS_WAYY), out: prog(VS, FS_OUT) };
+      P = { ground: prog(VS, FS_GROUND), strip: prog(VS_STRIP, FS_STRIP), yard: prog(VS_YARD.replace('out float r;', 'out float r; flat out vec2 vX;'), FS_YARD), tree: prog(VS_TREE, FS_TREE), road: prog(VS_ROAD, FS_ROAD), steg: prog(VS_STEG, FS_STEG), r0: prog(VS, FS_REALM(false)), r1: prog(VS, FS_REALM(true)), wx: prog(VS, FS_WAYX), wy: prog(VS, FS_WAYY), out: prog(VS, FS_OUT) };
       X.vao = gl.createVertexArray(); X.yb = gl.createBuffer(); X.yv = gl.createVertexArray(); gl.bindVertexArray(X.yv); gl.bindBuffer(gl.ARRAY_BUFFER, X.yb);
       for (const [i, n, o] of [[0, 4, 0], [1, 2, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 24, o); gl.vertexAttribDivisor(i, 1); }
       gl.bindVertexArray(null); noises(); materials();
@@ -622,7 +632,7 @@ void main() {
     YARD.n = o.length / 6; YARD.b = bas.length / 6; for (const v of bas) o.push(v); YARD.d = new Float32Array(o); YARD.up = true; return true;
   }
   // the main streets of a town (its picture's meta) go on as country roads: to another town's street, or they wind on and lose themselves
-  const ROAD = { d: new Float32Array(0), ix: new Uint32Array(0), l: [], g: null };
+  const ROAD = { st: new Float32Array(0), d: new Float32Array(0), ix: new Uint32Array(0), l: [], g: null };
   function streets(g, K) {
     const W = g.W, H = g.H, land = g.map.land, out = [], B_ = Z.paket.bilder, ends = [];
     for (const u of g.structAt.values()) {
@@ -632,14 +642,16 @@ void main() {
     }
     const wet = function (x, y) { for (const [a, b] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) { const X = Math.floor((x + a) / K), Y = Math.floor((y + b) / K); if (X < 0 || Y < 0 || X >= W || Y >= H || !land[Y * W + X]) return true; } return false; }, stop = function (x, y) { return wet(x, y) || B.river(g, x, y) === true; };
     const curve = function (a, b) { const l = Math.hypot(b.x - a.x, b.y - a.y), h = l * 0.42, P = [], n = Math.max(6, Math.ceil(l / 5)); for (let i = 0; i <= n; i++) { const t = i / n, v = 1 - t, c0 = v * v * v, c1 = 3 * v * v * t, c2 = 3 * v * t * t, c3 = t * t * t, wob = Math.sin(t * Math.PI) * Math.sin(t * l / 38 + a.s) * 5; P.push([a.x * c0 + (a.x + a.dx * h) * c1 + (b.x + b.dx * h) * c2 + b.x * c3 + a.dy * wob, a.y * c0 + (a.y + a.dy * h) * c1 + (b.y + b.dy * h) * c2 + b.y * c3 - a.dx * wob, 1]); } return P; };
+    // where a way crosses rivers: [in, out] points; null: too wide for a small bridge, or the way runs along in the water
+    const cross = function (P) { const l = []; let a = null; for (let i = 1; i < P.length; i++) { const p = P[i - 1], q = P[i], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.6); for (let k = 0; k < n; k++) { const x = p[0] + (q[0] - p[0]) * k / n, y = p[1] + (q[1] - p[1]) * k / n, w = B.river(g, x, y) === true; if (w && !a) a = [x, y]; else if (!w && a) { if (Math.hypot(x - a[0], y - a[1]) > 19) return null; l.push([a, [x, y]]); a = null; } } } return a ? null : l; }, overs = function (P) { const l = cross(P); return !!l && l.length < 4; };
     const grid = new Map(), C = 340, key = function (x, y) { return Math.floor(x / C) + Math.floor(y / C) * 4096; }; for (const e of ends) { const k = key(e.x, e.y), l = grid.get(k); if (l) l.push(e); else grid.set(k, [e]); }
     for (const a of ends) {
       if (a.to) continue; let best = null, bd = C;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const b of grid.get(key(a.x + i * C, a.y + j * C)) || []) { if (b.u === a.u || b.to) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d < bd && (dx * a.dx + dy * a.dy) > 0.25 * d && (dx * b.dx + dy * b.dy) < -0.25 * d) { bd = d; best = b; } }
-      if (best) { const P = curve(a, best); if (!P.some(function (q) { return stop(q[0], q[1]); })) { a.to = best; best.to = a; out.push(P); } }
+      if (best) { const P = curve(a, best); if (!P.some(function (q) { return wet(q[0], q[1]); }) && overs(P)) { a.to = best; best.to = a; out.push(P); } }
     }
     for (const a of ends) {   // alone: it winds on and grows over
-      if (a.to) continue; const n = 16 + a.s % 17, P = []; let an = Math.atan2(a.dy, a.dx), x = a.x, y = a.y; for (let i = 0; i <= n; i++) { P.push([x, y, 1]); an += 0.13 * Math.sin(i * 0.55 + a.s) + 0.05 * Math.sin(i * 0.21 + a.s * 3); x += Math.cos(an) * 6; y += Math.sin(an) * 6; if (stop(x, y)) break; }
+      if (a.to) continue; const n = 16 + a.s % 17, P = []; let an = Math.atan2(a.dy, a.dx), x = a.x, y = a.y; for (let i = 0; i <= n; i++) { P.push([x, y, 1]); an += 0.13 * Math.sin(i * 0.55 + a.s) + 0.05 * Math.sin(i * 0.21 + a.s * 3); x += Math.cos(an) * 6; y += Math.sin(an) * 6; if (stop(x, y) || stop(x - Math.cos(an) * 2, y - Math.sin(an) * 2) || stop(x - Math.cos(an) * 4, y - Math.sin(an) * 4)) break; }
       const m = P.length; if (m < 4) continue; for (let i = 0; i < m; i++) P[i][2] = Math.min(1, (m - 1 - i) / Math.min(9, m - 1)); out.push(P);
     }
     // no road through the cutting of a railway: it ends before it, grown over
@@ -648,7 +660,8 @@ void main() {
       const P = out[m], i = P.findIndex(function (q) { return bays.some(function (E) { const x = q[0] - E.x, y = q[1] - E.y, t = x * E.ux + y * E.uy; return t > -6 && t < Math.min(14, E.T / 2) && Math.abs(x * E.uy + y * E.ux) < 8; }); });
       if (i < 0) continue; if (i < 5) { out.splice(m, 1); continue; } P.length = i; for (let j = 0; j < i; j++) P[j][2] = Math.min(P[j][2], (i - 1 - j) / Math.min(7, i - 1));
     }
-    let nv = 0, ni = 0; for (const P of out) { P.unshift([P[0][0] - (P[1][0] - P[0][0]), P[0][1] - (P[1][1] - P[0][1]), 1]); nv += P.length * 2; ni += (P.length - 1) * 6; }
+    const st = []; for (const P of out) for (const [a, b] of cross(P) || []) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.5) continue; const h = l / 2 + 2.6, ex = (b[0] - a[0]) / l, ey = (b[1] - a[1]) / l, cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]]) { const u = i * (h + 4), v = j * 7; st.push(cx + ex * u - ey * v, cy + ey * u + ex * v, cx, cy, ex * h, ey * h); } }
+    ROAD.st = new Float32Array(st); let nv = 0, ni = 0; for (const P of out) { P.unshift([P[0][0] - (P[1][0] - P[0][0]), P[0][1] - (P[1][1] - P[0][1]), 1]); nv += P.length * 2; ni += (P.length - 1) * 6; }
     const d = new Float32Array(nv * 6), ix = new Uint32Array(ni); let v = 0, i = 0; for (const P of out) for (let k = 0; k < P.length; k++) { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = v / 6; for (const sd of [-1, 1]) { d[v] = P[k][0] / K; d[v + 1] = P[k][1] / K; d[v + 2] = -(b[1] - a[1]) / l; d[v + 3] = (b[0] - a[0]) / l; d[v + 4] = sd; d[v + 5] = P[k][2]; v += 6; } if (k) { ix[i++] = o - 2; ix[i++] = o - 1; ix[i++] = o; ix[i++] = o; ix[i++] = o - 1; ix[i++] = o + 1; } }
     ROAD.d = d; ROAD.ix = ix; ROAD.l = out; ROAD.up = true; ROAD.n = (ROAD.n | 0) + 1; B.roads = ROAD;
   }
@@ -672,7 +685,13 @@ void main() {
     if (ROAD.ix.length && rf > 0) {
       if (!X.wegV) { X.wegV = gl.createVertexArray(); X.wegB = gl.createBuffer(); X.wegI = gl.createBuffer(); gl.bindVertexArray(X.wegV); gl.bindBuffer(gl.ARRAY_BUFFER, X.wegB); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, X.wegI); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 8); }
       gl.bindVertexArray(X.wegV); if (ROAD.up) { gl.bindBuffer(gl.ARRAY_BUFFER, X.wegB); gl.bufferData(gl.ARRAY_BUFFER, ROAD.d, gl.STATIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ROAD.ix, gl.STATIC_DRAW); ROAD.up = false; }
-      p = P.road; gl.useProgram(p.p); bind(p, [['uNo', X.no]]); gl.uniform2f(p.u.uO, C.fx, C.fy); gl.uniform2f(p.u.uSz, w, h); gl.uniform1f(p.u.uZ, z); gl.uniform1f(p.u.uK, C.K); gl.uniform1f(p.u.uFade, rf); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.drawElements(gl.TRIANGLES, ROAD.ix.length, gl.UNSIGNED_INT, 0); gl.disable(gl.BLEND); gl.bindVertexArray(X.vao);
+      p = P.road; gl.useProgram(p.p); bind(p, [['uNo', X.no]]); gl.uniform2f(p.u.uO, C.fx, C.fy); gl.uniform2f(p.u.uSz, w, h); gl.uniform1f(p.u.uZ, z); gl.uniform1f(p.u.uK, C.K); gl.uniform1f(p.u.uFade, rf); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.drawElements(gl.TRIANGLES, ROAD.ix.length, gl.UNSIGNED_INT, 0);
+      if (ROAD.st.length) {   // (the water's part of the picture goes where the bridge stands)
+        if (!X.stegV) { X.stegV = gl.createVertexArray(); X.stegB = gl.createBuffer(); gl.bindVertexArray(X.stegV); gl.bindBuffer(gl.ARRAY_BUFFER, X.stegB); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 8); }
+        gl.bindVertexArray(X.stegV); if (X.stegN !== ROAD.n) { X.stegN = ROAD.n; gl.bindBuffer(gl.ARRAY_BUFFER, X.stegB); gl.bufferData(gl.ARRAY_BUFFER, ROAD.st, gl.STATIC_DRAW); }
+        p = P.steg; gl.useProgram(p.p); bind(p, [['uNo', X.no]]); gl.uniform2f(p.u.uO, C.fx, C.fy); gl.uniform2f(p.u.uSz, w, h); gl.uniform1f(p.u.uZ, z); gl.uniform1f(p.u.uK, C.K); gl.uniform1f(p.u.uFade, rf); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, ROAD.st.length / 6);
+      }
+      gl.disable(gl.BLEND); gl.bindVertexArray(X.vao);
     }
     if (tr > 0) {
       p = P.tree; gl.useProgram(p.p); share(p, C, z); bind(p, [['uC', MAP.c], ['uT1', MAP.t1], ['uT2', MAP.t2], ['uT3', MAP.t3], ['uNo', X.no], ['uMask', X.mk.t], ['uAt', X.at]]); gl.uniform4f(p.u.uMk, mk[0], mk[1], mk[2], mk[3]); gl.uniform2f(p.u.uSz, w, h);
