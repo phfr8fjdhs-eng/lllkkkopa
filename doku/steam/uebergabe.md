@@ -40,10 +40,17 @@ Zuerst dieses Blatt lesen, dann `stand.md` (Aufbau und Arbeitsregeln). Branch: `
    - Zwei Länder können fast gleiche Farben haben (kommt aus dem Spiel, nicht aus der Grafik).
    - Das Atom-U-Boot hat kein eigenes Modell; Fähnchen an Schiffen sind kleine Pixelbilder.
    - Fabriken und Militärgebäude in Wüste und Schnee werden nur umgefärbt, sie haben keine eigenen Modelle.
+   - Pfeil und Schild eines Keils (Szene 363) sind nicht angeschaut; Pfeile wirken über hellem Gras noch etwas aufgesetzt.
+   - Der Absturz mit dem noch nie gezeichneten Träger (`ground` in `src/06q_flug.js`) ist nur hinter `G.Steam` behoben, in der Browser-Version steht er noch.
    - Nur auf Probebildern oder gar nicht gesehen: Torpedo unterwegs, Bombe beim Fallen, Leuchtspur der Nahkanonen im Gefecht, Ton.
    - Dauerlauf: In 14 Spielminuten stieg der Speicher von 341 auf 382 MB, während viel mehr Einheiten dazukamen. Ein kleines Leck ist nicht ganz ausgeschlossen (`test/steamdauer.js`).
 
-@TEST@
+## Was geprüft ist (1.1.2027, mit `main` bis Szene 373)
+- `node test/schnell.js`: alles gut, auch der Zeit-Test.
+- `node test/pixgleich.js` gegen `main`: fünf Szenen der normalen und der Rohstoff-Version und die Szenen 163 und 184 der Pixel-Version mit «Rework» gleich (höchstens 0,12 % bewegte Pixel).
+- Ein strenger Prüfer hat nur Bilder beurteilt und 27 Mängel notiert; fast alle sind behoben, der Rest steht oben bei den kleinen Mängeln.
+- Alles nur mit Software-Grafik, nie auf einem echten PC.
+
 ## Arbeiten mit Agenten
 - Bewährt: ein Agent pro Bereich in eigenem Worktree, oft committen, einer führt zusammen. Zusammen mehr als sechs Agenten brauchten das 5-Stunden-Limit in etwa einer Stunde auf; vier sind besser.
 - Rendern und Browser-Tests immer über `tools/steam/schwer.sh`, sonst blockieren sie sich gegenseitig.
