@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  377: (g, s) => { const u = g.human.units.find((e) => e.type === UT.WARSHIP && e.cls === 2); if (u && u.jag) s.j = 1; if (u && u.target) s.t = 1; return !!(s.j && s.t); },
   376: (g, s) => { for (const u of g.nukes) if (u.active && u.owner === g.human) { if (u.type === UT.BOMBER && u.goals) s.b = u.goals.length === 1 ? 2 : s.b || 1; if (u.type === UT.STEALTH) s.t = 1; } return s.b === 2 && !!s.t; },
   375: (g, s) => { for (const u of g.nukes) if (u.active) { if (u.type === UT.CRUISE) s.c = 1; if (G.isPlane(u.type)) s.p = 1; if (u.type === UT.ATOM) s.a = 1; } return !!(s.c && s.p && s.a); },
   374: (g, s) => { for (const u of g.nukes) if (u.active && u.owner === g.human) { if (u.type === UT.CRUISE) s.c = 1; if (G.isPlane(u.type)) s.p = 1; } const f = g.lv.foes[0].units.find((u) => u.type === UT.FACTORY); if (f && f.level < 20) s.h = 1; return !!(s.c && s.p && s.h); },

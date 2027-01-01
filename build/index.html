@@ -4681,7 +4681,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -5955,6 +5955,23 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
+    {
+      n: 377, date: '1.1.2027', title: 'Rework: Schiffe mit eigenem Menü, Ausbauen mit Karte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Klick auf ein Schiff. Träger: alle Flugzeuge, die starten können. U-Boot: kapern, Torpedo, Raketen. Feindliche Schiffe in der Nähe stehen als Ziele darunter. Höhere Stufen sehen, hören und schiessen weiter, die goldenen Striche zeigen die Stufe. Beim Ausbauen siehst du Karte und Zahlen vorher und nachher.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(220, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 160, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 50, 60, 14], [UT.SAM, 90, 90, 4], [UT.PORT, 118, 60, 8]] },
+      foes: [{ name: 'Varnholm', x: 260, y: 80, box: [160, 0, 300, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 260, 60, 20], [UT.FACTORY, 236, 84, 30], [UT.PORT, 222, 60, 8]] }],
+      allow: ALL, quest: none, cam: [160, 90, 5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; for (const k of ['Lzerst1', 'Lzerst2', 'Lzerst3', 'Lzerst4', 'Luboot1', 'Luboot2', 'Luboot3', 'Ltraeger1', 'Ltraeger2', 'Ljaeger2', 'Lcruise1', 'Lubk1']) if (G.TECH_BY[k]) g.techDone(p, k);
+        g.declareWar(p, f); [[130, 60, 0, 1], [136, 84, 0, 4], [150, 108, 2, 3], [134, 130, 3, 1]].forEach(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); if (!u) return; u.mk = e[3]; if (e[2] === 2) { u.wp = 1; u.ready = [0, 0]; } u.hp = g.shipFull(u); if (e[2] === 3) { g.hangar(u)[UT.FIGHTER] = 3; u.amk = { [UT.FIGHTER]: 2 }; } });
+        Q.ship(f, 206, 104, 0); Q.ship(f, 210, 70, 0);
+      }]],
+      loop: [6, 30, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; q.gold = 9e9; }
+        let v = f.units.find(function (u) { return u.type === UT.WARSHIP; }); if (!v) v = Q.ship(f, 206, 104, 0); const u = p.units.find(function (e) { return e.type === UT.WARSHIP && e.cls === 2; }); if (u && v) g.exec(p.id, { k: 'jag', s: u.id, q: f.id, u: v.id });
+      }]
+    },
     {
       n: 376, date: '1.1.2027', title: 'Rework: Bomber mit mehreren Zielen, Radar zeigt Flugzeuge', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Ein Bomber fliegt über mehrere Ziele und wirft an jedem ab, ohne anzuhalten: Ziele anklicken, dann «Los». Der B-21 hat ein Ziel, zwei schwere Bomben, und es ist weg. Fremde Flugzeuge siehst du erst, wenn Radar, Flugabwehr, Schiff oder Jet sie findet. Flugabwehr deckt weniger ab und trifft am besten, was genau darüber fliegt. Statt Kratern bleibt ein flacher Fleck, der nach 20 Sekunden weg ist.',
@@ -25959,9 +25976,13 @@ void main() {
     fillBuild(buildTile);
   }
   function openBuild(tile) {
+    if (G.Vorher) G.Vorher.n = 1;
     fillBuild(tile); if (buildTile < 0) return;
     $('sheet').scrollTop = 0; $('sheet').hidden = false; sheetAt = performance.now(); snd('open');
   }
+  const upSum = function (h, u, n) { let s = 0; for (let i = 0; i < n; i++) s += game.upCost(h, u, i); return s; };
+  // «Rework»: the card shows what the button under the pointer would bring (src/07o_vorher.js)
+  function upLook(e) { const b = e.target.closest ? e.target.closest('[data-up]') : null, n = b ? +b.dataset.up : 1; if (!game || !game.eco || !G.Vorher || n === G.Vorher.n) return; G.Vorher.n = n; if (buildTile >= 0 && !$('sheet').hidden) fillBuild(buildTile); }
   function fillBuild(tile) {
     const h = game.human;
     buildTile = tile; sheetDrawn = performance.now();
@@ -26009,9 +26030,9 @@ void main() {
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : near.cls === 3 ? GUN : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
         '<div class="sinfo"><b>' + (game.eco && near.type === UT.SILO && near.cls === 1 ? 'Flugplatz' : vt === GUN ? 'Flugabwehrkanone' : G.UNAME[near.type]) + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
-        '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
+        (game.eco && G.Vorher && !max ? (near.still > game.ticks ? goldLine(near) : '') + '</div></div>' + G.Vorher.html(game, h, near, Math.min(G.Vorher.n, room), G.Vorher.n > 1 ? upSum(h, near, Math.min(G.Vorher.n, room)) : one) : '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
         goldLine(near) +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + (game.eco && G.Welt ? (near.type === UT.PORT || G.isField(near) ? btns + G.Welt.card(game, h, near) : G.Welt.card(game, h, near) + btns) + '' : levelTable(h, near) + btns) + '</div>';
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>') + (game.eco && G.Welt ? (near.type === UT.PORT || G.isField(near) ? btns + G.Welt.card(game, h, near) : G.Welt.card(game, h, near) + btns) + '' : levelTable(h, near) + btns) + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && fromField(b.t), nuke = b.t >= UT.ATOM && !plane;
@@ -26406,7 +26427,7 @@ void main() {
     if (u.docked) return 'liegt im Hafen (Reparatur)';
     if (game.eco && u.type === UT.WARSHIP && game.dry(u.owner)) return 'liegt fest: kein Öl';
     if (u.target && u.target.active) return u.cls === 3 ? 'startet Flugzeuge' : 'kämpft gegen ' + G.SHIP_CLASS[u.target.cls || 0].name.replace('Zerstörer', 'ein Schiff') + ' von ' + u.target.owner.name;
-    if (u.hunt) return 'jagt ein Handelsschiff'; if (game.eco && u.leg === 'prey' && u.path && u.pi < u.path.length - 1) return 'fährt auf einen Gegner los';
+    if (u.jag) return 'verfolgt ein Schiff'; if (u.hunt) return 'jagt ein Handelsschiff'; if (game.eco && u.leg === 'prey' && u.path && u.pi < u.path.length - 1) return 'fährt auf einen Gegner los';
     if (u.leg === 'dock') return 'fährt zum Hafen';
     if (u.aim) { const t = game.structAt.get(u.aim); if (t && t.active) return (Math.hypot(t.x - u.x, t.y - u.y) > game.landR(u) ? 'zu weit für: ' : 'beschiesst: ') + goalName(t); }
     if (u.fol) { const L = game.human.units.find(function (v) { return v.id === u.fol; }); if (L) return 'folgt: ' + nameShip(L); }
@@ -27734,7 +27755,7 @@ void main() {
     if (hit) {
       view.shipSel = view.shipSel === hit.id ? -1 : hit.id;
       if (game.eco && G.Welt) G.Welt.ship(game, view);
-      if (view.shipSel >= 0) toast(nameShip(hit) + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.eco && game.fitHas(hit, 'land') ? 'ein feindliches Gebäude: es schiesst darauf, ' : '') + (game.rework ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
+      if (view.shipSel >= 0 && !game.eco) toast(nameShip(hit) + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.eco && game.fitHas(hit, 'land') ? 'ein feindliches Gebäude: es schiesst darauf, ' : '') + (game.rework ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
       snd('tap');
       return true;
     }
@@ -28151,7 +28172,7 @@ void main() {
     $('rE').addEventListener('click', function () { radialAct('E'); });
     $('rS').addEventListener('click', function () { radialAct('S'); });
     $('rW').addEventListener('click', function () { radialAct('W'); });
-    $('sheetBody').addEventListener('click', onBuild);
+    $('sheetBody').addEventListener('click', onBuild); $('sheetBody').addEventListener('pointerover', function (e) { if (e.pointerType === 'mouse') upLook(e); });
     $('modalCard').addEventListener('pointerdown', function (e) {
       techPress = true;
       // 16.12.2026: with the mouse the cards of the research tree can be dragged sideways where the

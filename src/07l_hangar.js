@@ -210,4 +210,5 @@
     return false;
   };
   H.reset = function () { moving = null; };
+  H.shopAt = function (id) { shop = id; };   // the shop of this field or carrier is open (src/07e_welt.js)
 })(globalThis.G = globalThis.G || {});

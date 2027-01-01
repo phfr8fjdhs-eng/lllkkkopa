@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 377 | 1.1. | Rework: Schiffe mit eigenem Menü, Ausbauen mit Karte | Vier eigene Schiffe in der Meerenge, zwei feindliche Zerstörer; das U-Boot verfolgt einen davon. Schiffe anklicken, Flugabwehr ausbauen |
 | 376 | 1.1. | Rework: Bomber mit mehreren Zielen, Radar zeigt Flugzeuge | Bomber fliegen über drei Fabriken, dazwischen ein B-21 auf eine; ab und zu kommt ein fremder Bomber. Selbst: Bomber wählen, Ziele anklicken, «Los» |
 | 375 | 1.1. | Rework: Starts, Landungen und Treffer neu | Meerenge: Silo (Atombombe), U-Boot, fahrender Träger mit Jets, Laserkanone; der Gegner schickt Marschflugkörper. Nah heranzoomen |
 | 374 | 31.12. | Rework: Schläge planen, du wählst, wer schiesst | Varnholm liegt jenseits der Meerenge. Zwei Silos, zwei Flugplätze und drei Schiffe des Spielers schlagen zusammen auf die Fabrik ein. Geprüft: Marschflugkörper und Flugzeuge sind unterwegs, die Fabrik verliert Stufen |

@@ -238,6 +238,23 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 377, date: '1.1.2027', title: 'Rework: Schiffe mit eigenem Menü, Ausbauen mit Karte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Klick auf ein Schiff. Träger: alle Flugzeuge, die starten können. U-Boot: kapern, Torpedo, Raketen. Feindliche Schiffe in der Nähe stehen als Ziele darunter. Höhere Stufen sehen, hören und schiessen weiter, die goldenen Striche zeigen die Stufe. Beim Ausbauen siehst du Karte und Zahlen vorher und nachher.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(220, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 160, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 50, 60, 14], [UT.SAM, 90, 90, 4], [UT.PORT, 118, 60, 8]] },
+      foes: [{ name: 'Varnholm', x: 260, y: 80, box: [160, 0, 300, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 260, 60, 20], [UT.FACTORY, 236, 84, 30], [UT.PORT, 222, 60, 8]] }],
+      allow: ALL, quest: none, cam: [160, 90, 5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; for (const k of ['Lzerst1', 'Lzerst2', 'Lzerst3', 'Lzerst4', 'Luboot1', 'Luboot2', 'Luboot3', 'Ltraeger1', 'Ltraeger2', 'Ljaeger2', 'Lcruise1', 'Lubk1']) if (G.TECH_BY[k]) g.techDone(p, k);
+        g.declareWar(p, f); [[130, 60, 0, 1], [136, 84, 0, 4], [150, 108, 2, 3], [134, 130, 3, 1]].forEach(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); if (!u) return; u.mk = e[3]; if (e[2] === 2) { u.wp = 1; u.ready = [0, 0]; } u.hp = g.shipFull(u); if (e[2] === 3) { g.hangar(u)[UT.FIGHTER] = 3; u.amk = { [UT.FIGHTER]: 2 }; } });
+        Q.ship(f, 206, 104, 0); Q.ship(f, 210, 70, 0);
+      }]],
+      loop: [6, 30, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; q.gold = 9e9; }
+        let v = f.units.find(function (u) { return u.type === UT.WARSHIP; }); if (!v) v = Q.ship(f, 206, 104, 0); const u = p.units.find(function (e) { return e.type === UT.WARSHIP && e.cls === 2; }); if (u && v) g.exec(p.id, { k: 'jag', s: u.id, q: f.id, u: v.id });
+      }]
+    },
+    {
       n: 376, date: '1.1.2027', title: 'Rework: Bomber mit mehreren Zielen, Radar zeigt Flugzeuge', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Ein Bomber fliegt über mehrere Ziele und wirft an jedem ab, ohne anzuhalten: Ziele anklicken, dann «Los». Der B-21 hat ein Ziel, zwei schwere Bomben, und es ist weg. Fremde Flugzeuge siehst du erst, wenn Radar, Flugabwehr, Schiff oder Jet sie findet. Flugabwehr deckt weniger ab und trifft am besten, was genau darüber fliegt. Statt Kratern bleibt ein flacher Fleck, der nach 20 Sekunden weg ist.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 172)] },

@@ -51,8 +51,7 @@
   const mode = function () { const S = G.Schlag; return S ? '<div class="rmMode">' + btn('mode:0', 'Normal', { cls: S.on ? '' : 'on', tip: 'Ein Klick feuert, das nächste schiesst' }) + btn('mode:1', 'Planen', { cls: S.on ? 'on' : '', tip: 'Du wählst, welches Silo, Schiff oder Flugzeug schiesst, alle schlagen zusammen ein' }) + '</div>' : ''; };
   function html(g) {
     const h = g.human, U = G.ui, q = at.q, a = g.actionsAt(h, at.tile), T = g.ticks; let head = '', body = '', foot = '';
-    if (at.u && at.u.owner === h && at.u.type === UT.WARSHIP) { head = '<b>' + U.nameShip(at.u) + '</b><small>' + Math.round(100 * at.u.hp / g.shipFull(at.u)) + ' % · ' + U.esc(U.fleetDoing(at.u)) + '</small>'; body = G.Welt.shipMenu ? G.Welt.shipMenu(g, h, at.u, btn, line) : ''; }
-    else if (q && q !== h) {
+    if (q && q !== h) {
       const al = h.allies.get(q.id), war = g.atWar(h, q), bot = q.type === PT.BOT, sea = at.u && at.u.type >= UT.WARSHIP;
       head = '<b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + U.esc(q.name) + '</b><small class="' + (al ? 'ok' : war ? 'no' : '') + '">' + (al ? 'Verbündet, noch ' + U.clock((al.end - T) / 10) : war ? 'Im Krieg' : bot ? 'Stamm' : 'Neutral') + ' · ' + G.troopsSeen(g, q) + ' Truppen</small>';
       if (al) body = ally(g, h, q);
@@ -86,6 +85,7 @@
   };
   M.open = function (tile, sx, sy, u, w) {
     const g = G.ui.game, h = g.human, e = box(); if (tile < 0) return;
+    if (u && u.owner === h && u.type === UT.WARSHIP) { M.close(); G.ui.view.shipSel = u.id; G.Welt.ship(g, G.ui.view); G.ui.snd('open'); return; }   // (an own ship has one menu, left and right click: src/07e_welt.js)
     const o = u ? u.owner : g.owner[tile] ? g.players[g.owner[tile]] : null;
     at = { tile: tile, x: sx, y: sy, u: u || null, q: o, w: w || 0 }; sub = ''; drawn = ''; openAt = performance.now();
     if (!h.alive) { if (o) G.ui.openInfo(o.id); at = null; return; }
@@ -115,10 +115,6 @@
       case 'attack': U.strikeAt(t); break;
       case 'boat': U.strikeAt(t, { sea: 1, say: 'Boot läuft aus' }); break;
       case 'ship': o({ k: 'ship', t: t, say: 'Kriegsschiff nimmt Kurs' }); break;
-      case 'prey': o({ k: 'prey', l: [at.u.id], b: +a[1], y: +a[2] }); return;
-      case 'refit': o({ k: 'refit', s: at.u.id, u: 0, say: g.nearYard(h, at.u) ? 'Wird umgerüstet' : 'Fährt in den Hafen und rüstet um' }); break;
-      case 'home': o({ k: 'dock', s: at.u.id, t: -1, say: 'Läuft in den Hafen ein' }); break;
-      case 'sel': U.view.shipSel = at.u.id; G.Welt.ship(g, U.view); break;
       case 'tech': M.close(); U.showTech(); return;
       case 'dig': M.close(); G.Krieg.tool(true); return;
       case 'eco': M.close(); G.Welt.open(a[1] || 'fin'); return;

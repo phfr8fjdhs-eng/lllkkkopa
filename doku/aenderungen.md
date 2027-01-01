@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 1.1.2027: Schiffe und Ausbauen (Plan 11, Paket 4, nur «Rework», Szene 377)
+- **Schiffsmenü:** Links- und Rechtsklick öffnen dasselbe Menü. Träger: jedes Flugzeug an Bord als Knopf, dazu kaufen, herholen, zurückrufen. U-Boot: Kapern, Torpedo, Raketen. Darunter die feindlichen Schiffe in der Nähe, ein Klick verfolgt eines (Befehl `jag`).
+- **Stufen:** Jede Stufe schiesst 8 % weiter, sieht 12 % weiter, hört U-Boote 10 % weiter und wehrt 10 % weiter ab. Goldene Striche unter dem Schiff zeigen die Stufe, die Grösse bleibt.
+- **Ausbauen:** Statt Text eine kleine Karte mit dem Kreis vorher und nachher und Balken für jede Zahl. Fährt die Maus über «+5 Stufen», zeigt sie diesen Ausbau. Bei Gebäuden, die Gold bringen, steht, wann sie sich bezahlt haben.
+
 ## 1.1.2027: Bomber, Flugabwehr, Radar (Plan 11, Paket 3, nur «Rework», Szene 376)
 - **Bomber:** mehrere Ziele in einem Flug (3, 5, 4 oder 6 je nach Modell), sie werfen im Vorbeiflug ab. Je mehr Ziele, desto weniger pro Ziel.
 - **B-21:** ein Ziel, zwei schwere Bomben, das Gebäude ist weg (Städte verlieren 25 Stufen). Keine Streubomben-Explosion mehr.

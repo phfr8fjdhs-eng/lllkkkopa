@@ -4682,7 +4682,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -6600,6 +6600,23 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
+    {
+      n: 377, date: '1.1.2027', title: 'Rework: Schiffe mit eigenem Menü, Ausbauen mit Karte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Klick auf ein Schiff. Träger: alle Flugzeuge, die starten können. U-Boot: kapern, Torpedo, Raketen. Feindliche Schiffe in der Nähe stehen als Ziele darunter. Höhere Stufen sehen, hören und schiessen weiter, die goldenen Striche zeigen die Stufe. Beim Ausbauen siehst du Karte und Zahlen vorher und nachher.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(220, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 160, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 50, 60, 14], [UT.SAM, 90, 90, 4], [UT.PORT, 118, 60, 8]] },
+      foes: [{ name: 'Varnholm', x: 260, y: 80, box: [160, 0, 300, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 260, 60, 20], [UT.FACTORY, 236, 84, 30], [UT.PORT, 222, 60, 8]] }],
+      allow: ALL, quest: none, cam: [160, 90, 5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; for (const k of ['Lzerst1', 'Lzerst2', 'Lzerst3', 'Lzerst4', 'Luboot1', 'Luboot2', 'Luboot3', 'Ltraeger1', 'Ltraeger2', 'Ljaeger2', 'Lcruise1', 'Lubk1']) if (G.TECH_BY[k]) g.techDone(p, k);
+        g.declareWar(p, f); [[130, 60, 0, 1], [136, 84, 0, 4], [150, 108, 2, 3], [134, 130, 3, 1]].forEach(function (e) { const u = Q.ship(p, e[0], e[1], e[2]); if (!u) return; u.mk = e[3]; if (e[2] === 2) { u.wp = 1; u.ready = [0, 0]; } u.hp = g.shipFull(u); if (e[2] === 3) { g.hangar(u)[UT.FIGHTER] = 3; u.amk = { [UT.FIGHTER]: 2 }; } });
+        Q.ship(f, 206, 104, 0); Q.ship(f, 210, 70, 0);
+      }]],
+      loop: [6, 30, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; q.gold = 9e9; }
+        let v = f.units.find(function (u) { return u.type === UT.WARSHIP; }); if (!v) v = Q.ship(f, 206, 104, 0); const u = p.units.find(function (e) { return e.type === UT.WARSHIP && e.cls === 2; }); if (u && v) g.exec(p.id, { k: 'jag', s: u.id, q: f.id, u: v.id });
+      }]
+    },
     {
       n: 376, date: '1.1.2027', title: 'Rework: Bomber mit mehreren Zielen, Radar zeigt Flugzeuge', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Ein Bomber fliegt über mehrere Ziele und wirft an jedem ab, ohne anzuhalten: Ziele anklicken, dann «Los». Der B-21 hat ein Ziel, zwei schwere Bomben, und es ist weg. Fremde Flugzeuge siehst du erst, wenn Radar, Flugabwehr, Schiff oder Jet sie findet. Flugabwehr deckt weniger ab und trifft am besten, was genau darüber fliegt. Statt Kratern bleibt ein flacher Fleck, der nach 20 Sekunden weg ist.',
@@ -15093,7 +15110,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (cv && !this.lineLv(p, 'verb')) return;
     const F = f === 'luft' ? this.lineLv(p, 'aegis') > 1 ? A_.flak.aegis : A_.flak.luft : cv ? A_.flak.cv : null;
     if (F ? u.flakAt > this.ticks : (this.ticks + u.id) % 3) return;
-    const r = (F ? F[2] : 22) * this.S * this.reach, r2 = r * r;
+    const r = this.flakOf(u), r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.owner === p || !(n.type === UT.CRUISE || n.type === UT.BOMBER || n.type === UT.CAS || G.lowFly(n.type) || (n.type === UT.FIGHTER && n.job && !n.leg))) continue;
       const d2 = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (n.doomT || d2 > r2) continue;
@@ -15112,6 +15129,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       return;
     }
   };
+  // how far its flak reaches, 0: none worth a circle
+  Game.prototype.flakOf = function (u) { const p = u.owner, F = u.cls === 4 ? null : u.fit === 'luft' ? this.lineLv(p, 'aegis') > 1 ? A_.flak.aegis : A_.flak.luft : u.cls === 3 && this.lineLv(p, 'verb') ? A_.flak.cv : null; return (F ? F[2] : 22) * this.S * this.reach * this.shipUp(u, 'flak'); };
   // Does u sail with a carrier under «Schutzschirm»?
   Game.prototype.guarded = function (u) {
     if (!this.lineLv(u.owner, 'verb')) return false;
@@ -15121,7 +15140,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // A ship with land attack missiles: now and then one at an enemy building in reach, what is dangerous first
   const RANK = function (v) { return v.type === UT.SILO || v.type === UT.SAM ? 0 : v.type === UT.PORT || v.type === UT.DEFENSE ? 1 : 2; };
-  Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.15 : 1); };
+  Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.15 : 1) * this.shipUp(u, 'land'); };
   // The order: ships l fire at the enemy building near tile
   Game.prototype.fireAt = function (p, l, tile) {
     const tg = tile >= 0 && tile < this.N ? this.structNear(tile, 4) : null; if (!tg || !tg.built || tg.owner === p || this.friendly(tg.owner, p)) return 'Tippe auf ein feindliches Gebäude';
@@ -16949,6 +16968,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const F_ = G.FLOTTE = {
     guns: [1.3, 1, 1, 1, 1, 1],                   // x the reach of the class (G.SHIP_CLASS): destroyer 91 (325 km on the Earth), battleship 140 (500 km), torpedo 60
     eye: [190, 150, 170, 150, 0, 0],              // how far it sees ships, tiles x S (radar ships: radarRange)
+    // (1.1.2027) each model over the first: guns and torpedoes, sight, ear, flak and missiles against the land reach so much farther
+    grow: { gun: 0.08, eye: 0.12, ear: 0.1, flak: 0.1, land: 0.08 },
     torp: 3e6,                                    // what a torpedo costs
     loud: 46, still: 0.5, model: [1, 0.6, 0.55, 0.5],   // how far a submarine under way is heard; lying still; by model
     ear: { none: 0.7, sonar: 1.3, hunt: 2.2, sub: 1 },  // who listens: any destroyer, with sonar, a hunter, a submarine
@@ -16956,9 +16977,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   G.PREY = { boat: 1, trade: 2, war: 4, coast: 8 };
   // ---------- ships: how far ----------
+  Game.prototype.shipUp = function (u, k) { return this.eco && u.cls < 4 ? 1 + F_.grow[k] * ((u.mk || 1) - 1) : 1; };
   const gun0 = Game.prototype.gunR;
-  Game.prototype.gunR = function (u) { const c = u.cls || 0; return this.eco ? G.SHIP_CLASS[c].range * F_.guns[c] * this.S * this.reach * (c === 1 ? this.mkMul(u, 'reach') : 1) : gun0.call(this, u); };
-  Game.prototype.shipEye = function (u) { return u.cls === 5 ? this.radarRange(u) : F_.eye[u.cls || 0] * this.S * this.reach; };
+  Game.prototype.gunR = function (u) { const c = u.cls || 0; return this.eco ? G.SHIP_CLASS[c].range * F_.guns[c] * this.S * this.reach * (c === 1 ? this.mkMul(u, 'reach') : this.shipUp(u, 'gun')) : gun0.call(this, u); };
+  Game.prototype.shipEye = function (u) { return u.cls === 5 ? this.radarRange(u) : F_.eye[u.cls || 0] * this.S * this.reach * this.shipUp(u, 'eye'); };
   // how far submarine v is heard by an ordinary destroyer with sonar; k: by another listener (F_.ear)
   Game.prototype.heardR = function (v, k) { return F_.loud * F_.model[within((v.mk || 1) - 1, 0, 3)] * (v.path && v.pi < v.path.length - 1 ? 1 : F_.still) * (k || F_.ear.sonar) * this.S * this.reach; };
   const seen0 = Game.prototype.subSeen;
@@ -16968,7 +16990,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const r = this.heardR(v, 1), E = F_.ear;
     for (const w of p.units) {
       if (w.type !== UT.WARSHIP || (w.cls && w.cls !== 2)) continue;
-      const k = r * (w.cls ? E.sub : this.fitHas(w, 'jagd') ? E.hunt : this.can(w, 'sonar') ? E.sonar : E.none);
+      const k = r * (w.cls ? E.sub : this.fitHas(w, 'jagd') ? E.hunt : this.can(w, 'sonar') ? E.sonar : E.none) * this.shipUp(w, 'ear');
       if ((w.x - v.x) * (w.x - v.x) + (w.y - v.y) * (w.y - v.y) <= k * k) return true;
     }
     return false;
@@ -16995,15 +17017,34 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // does ship u go for ship v (at war, seen, not in port: looked at before)
   Game.prototype.wants = function (u, v, home) {
+    if (u.jag && u.jag[1] === v.id) return v.type !== UT.TRADE || (!v.captured && !!v.path && !!home());
     const on = this.preyOn(u), P = G.PREY, map = this.map;
     if (v.type === UT.WARSHIP) return this.hitting(v, u) || (!!(on & P.war) && !this.quiet(u, v));
     if (v.type === UT.TRANSPORT) return !!(on & P.boat) && !v.retreat;
     if (v.type !== UT.TRADE || !(on & P.trade) || u.fol || v.captured || !v.path || !v.dstPort || this.friendly(v.dstPort.owner, u.owner) || map.wcomp[v.tile] !== map.wcomp[u.tile]) return false;
     return !!home();
   };
+  // An order to go for one ship (u.jag: [owner, id]): it follows it as long as it is known where that one is, its post with it
+  const SHIPS = function (v) { return v.type === UT.WARSHIP || v.type === UT.TRANSPORT || v.type === UT.TRADE; };
+  const jagged = function (g, u) {
+    const q = g.players[u.jag[0]]; let v = null; if (q) for (const e of q.units) if (e.id === u.jag[1]) { v = e; break; }
+    if (!v || !v.active || !SHIPS(v) || v.docked || v.captured || !g.hostile(q, u.owner) || g.map.wcomp[v.tile] !== g.map.wcomp[u.tile] || (v.cls === 2 && v.type === UT.WARSHIP && !g.subSeen(v, u.owner))) { u.jag = null; return null; }
+    u.patrol = v.tile; return v;
+  };
+  Game.prototype.jagShip = function (p, s, q, id) {
+    let u = null, v = null; for (const e of p.units) if (e.id === s && e.type === UT.WARSHIP && e.active && G.SHIP_CLASS[e.cls || 0].range) u = e;
+    if (u && q && q !== p) for (const e of q.units) if (e.id === id && SHIPS(e) && e.active) v = e;
+    if (!v || (v.type === UT.TRADE && u.cls === 1)) return 'Nicht möglich'; if (this.friendly(p, q)) return 'Verbündet'; if (!this.mayWar(p, q)) return this.lockWhy(p);
+    if (this.map.wcomp[v.tile] !== this.map.wcomp[u.tile]) return 'Kein Seeweg dorthin';
+    if (v.type === UT.TRADE && !this.portNear(p, u.tile)) return 'Du brauchst einen Hafen an diesem Meer';
+    this.declareWar(p, q); u.jag = [q.id, v.id]; u.fol = 0; u.storing = null; u.leg = 'patrol'; u.path = null; u.pi = 0; u.patrol = v.tile; return '';
+  };
+  const move0 = Game.prototype.moveWarship;
+  Game.prototype.moveWarship = function (p, tile, id) { if (this.eco && id >= 0) for (const u of p.units) if (u.id === id && u.jag) u.jag = null; return move0.call(this, p, tile, id); };
   const prey0 = Game.prototype.preyOf;
   Game.prototype.preyOf = function (u) {
     if (!this.eco) return prey0.call(this, u);
+    if (u.jag) { const v = jagged(this, u); if (v) return v; }
     if (!G.SHIP_CLASS[u.cls || 0].range || !this.inWar(u.owner)) return null;
     const p = u.owner, W = this.W, T = this.ticks, map = this.map, comp = map.wcomp[u.tile], g = this, px = u.patrol % W, py = (u.patrol / W) | 0, rr = Math.max(this.shipEye(u), this.gunR(u)); let best = null, bs = Infinity, port;
     const calm = p.type === PT.HUMAN && u.cls !== 2;   // it only sails after who fires at it
@@ -17081,6 +17122,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const exec0 = Game.prototype.ecoExec;
   Game.prototype.ecoExec = function (p, c, q) {
     if (c.k === 'back') return this.callBack(p, c.s | 0, c.u | 0);
+    if (c.k === 'jag') return this.jagShip(p, c.s | 0, this.players[c.q | 0], c.u | 0);
     if (c.k === 'prey') {   // l: ships, b: one bit, y: on or off
       const l = Array.isArray(c.l) ? c.l.slice(0, 60) : [], b = c.b & 15; let n = 0;
       for (const u of p.units) if (u.type === UT.WARSHIP && u.cls === 2 && l.indexOf(u.id) >= 0 && (this.preyCan(u) & b)) { u.prey = c.y ? this.preyOn(u) | b : this.preyOn(u) & ~b; u.target = null; n++; }
@@ -33529,7 +33571,10 @@ G.OBEN_FNS[1]();
   }
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
   const turretsOf = function (g, u, kind) { return g && g.eco && u.cls < 4 && O.TURRETS[O.model(kind, u.mk)] || O.TURRETS[kind]; };
-  W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
+  W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) { const L = shipAt(ctx, g, u, x, y, a, zz, dpr, now); if (g.eco && u.type === UT.WARSHIP && u.mk > 1 && u.cls < 4) rank(ctx, x, y + (L * 0.5 + 5) * dpr, u.mk, dpr); return L; };
+  // (1.1.2027, Lenno: «one should see the level on the ship») the model as small gold bars under it: two rectangles each
+  function rank(ctx, x, y, n, dpr) { const w = 3 * dpr, h = 2.5 * dpr, st = 4.5 * dpr, x0 = Math.round(x - (n * st - 1.5 * dpr) / 2), y0 = Math.round(y); ctx.fillStyle = 'rgba(12,21,32,.75)'; ctx.fillRect(x0 - dpr, y0 - dpr, n * st + 0.5 * dpr, h + 2 * dpr); ctx.fillStyle = '#ffd257'; for (let i = 0; i < n; i++) ctx.fillRect(x0 + i * st, y0, w, h); }
+  const shipAt = function (ctx, g, u, x, y, a, zz, dpr, now) {
     GAME = g; const far = farOf(zz), al0 = ctx.globalAlpha;
     if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
     MK = g.eco && u.type === UT.WARSHIP && u.cls < 4 ? u.mk || 1 : 0; OIL = u.type === UT.TRADE && u.good === 'oel'; const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u); MK = 0; OIL = false; const l = O.UNITS[kind], U = L / l, d = U * dpr;
@@ -46014,9 +46059,13 @@ G.OBEN_FNS[1]();
     fillBuild(buildTile);
   }
   function openBuild(tile) {
+    if (G.Vorher) G.Vorher.n = 1;
     fillBuild(tile); if (buildTile < 0) return;
     $('sheet').scrollTop = 0; $('sheet').hidden = false; sheetAt = performance.now(); snd('open');
   }
+  const upSum = function (h, u, n) { let s = 0; for (let i = 0; i < n; i++) s += game.upCost(h, u, i); return s; };
+  // «Rework»: the card shows what the button under the pointer would bring (src/07o_vorher.js)
+  function upLook(e) { const b = e.target.closest ? e.target.closest('[data-up]') : null, n = b ? +b.dataset.up : 1; if (!game || !game.eco || !G.Vorher || n === G.Vorher.n) return; G.Vorher.n = n; if (buildTile >= 0 && !$('sheet').hidden) fillBuild(buildTile); }
   function fillBuild(tile) {
     const h = game.human;
     buildTile = tile; sheetDrawn = performance.now();
@@ -46064,9 +46113,9 @@ G.OBEN_FNS[1]();
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : near.cls === 3 ? GUN : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
         '<div class="sinfo"><b>' + (game.eco && near.type === UT.SILO && near.cls === 1 ? 'Flugplatz' : vt === GUN ? 'Flugabwehrkanone' : G.UNAME[near.type]) + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
-        '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
+        (game.eco && G.Vorher && !max ? (near.still > game.ticks ? goldLine(near) : '') + '</div></div>' + G.Vorher.html(game, h, near, Math.min(G.Vorher.n, room), G.Vorher.n > 1 ? upSum(h, near, Math.min(G.Vorher.n, room)) : one) : '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
         goldLine(near) +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + (game.eco && G.Welt ? (near.type === UT.PORT || G.isField(near) ? btns + G.Welt.card(game, h, near) : G.Welt.card(game, h, near) + btns) + '' : levelTable(h, near) + btns) + '</div>';
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>') + (game.eco && G.Welt ? (near.type === UT.PORT || G.isField(near) ? btns + G.Welt.card(game, h, near) : G.Welt.card(game, h, near) + btns) + '' : levelTable(h, near) + btns) + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && fromField(b.t), nuke = b.t >= UT.ATOM && !plane;
@@ -46461,7 +46510,7 @@ G.OBEN_FNS[1]();
     if (u.docked) return 'liegt im Hafen (Reparatur)';
     if (game.eco && u.type === UT.WARSHIP && game.dry(u.owner)) return 'liegt fest: kein Öl';
     if (u.target && u.target.active) return u.cls === 3 ? 'startet Flugzeuge' : 'kämpft gegen ' + G.SHIP_CLASS[u.target.cls || 0].name.replace('Zerstörer', 'ein Schiff') + ' von ' + u.target.owner.name;
-    if (u.hunt) return 'jagt ein Handelsschiff'; if (game.eco && u.leg === 'prey' && u.path && u.pi < u.path.length - 1) return 'fährt auf einen Gegner los';
+    if (u.jag) return 'verfolgt ein Schiff'; if (u.hunt) return 'jagt ein Handelsschiff'; if (game.eco && u.leg === 'prey' && u.path && u.pi < u.path.length - 1) return 'fährt auf einen Gegner los';
     if (u.leg === 'dock') return 'fährt zum Hafen';
     if (u.aim) { const t = game.structAt.get(u.aim); if (t && t.active) return (Math.hypot(t.x - u.x, t.y - u.y) > game.landR(u) ? 'zu weit für: ' : 'beschiesst: ') + goalName(t); }
     if (u.fol) { const L = game.human.units.find(function (v) { return v.id === u.fol; }); if (L) return 'folgt: ' + nameShip(L); }
@@ -47789,7 +47838,7 @@ G.OBEN_FNS[1]();
     if (hit) {
       view.shipSel = view.shipSel === hit.id ? -1 : hit.id;
       if (game.eco && G.Welt) G.Welt.ship(game, view);
-      if (view.shipSel >= 0) toast(nameShip(hit) + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.eco && game.fitHas(hit, 'land') ? 'ein feindliches Gebäude: es schiesst darauf, ' : '') + (game.rework ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
+      if (view.shipSel >= 0 && !game.eco) toast(nameShip(hit) + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.eco && game.fitHas(hit, 'land') ? 'ein feindliches Gebäude: es schiesst darauf, ' : '') + (game.rework ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
       snd('tap');
       return true;
     }
@@ -48206,7 +48255,7 @@ G.OBEN_FNS[1]();
     $('rE').addEventListener('click', function () { radialAct('E'); });
     $('rS').addEventListener('click', function () { radialAct('S'); });
     $('rW').addEventListener('click', function () { radialAct('W'); });
-    $('sheetBody').addEventListener('click', onBuild);
+    $('sheetBody').addEventListener('click', onBuild); $('sheetBody').addEventListener('pointerover', function (e) { if (e.pointerType === 'mouse') upLook(e); });
     $('modalCard').addEventListener('pointerdown', function (e) {
       techPress = true;
       // 16.12.2026: with the mouse the cards of the research tree can be dragged sideways where the
@@ -49156,11 +49205,14 @@ G.OBEN_FNS[1]();
       '#weBar button:hover{background:rgba(255,255,255,.08)}#weBar svg{flex:none}#weBar .gi{display:flex;padding:2px;border-radius:50%;background:#f6f1e4}#weBar small{color:var(--muted);font:600 11.5px var(--display)}#weBar .low b{color:var(--bad)}' +
       '#weBar .lv{position:absolute;left:28px;right:8px;bottom:2px;height:3px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}#weBar .lv i{display:block;height:100%;background:var(--accent)}#weBar .low .lv i{background:#ff7a5c}' +
       '#weBar .ask{background:rgba(244,183,64,.25)}' +
-      '#weShip{position:absolute;right:8px;top:var(--peekTop,104px);z-index:4;width:min(94vw,300px);padding:10px;max-height:calc(100% - var(--peekTop,104px) - 70px);overflow:auto}#weShip[hidden]{display:none}body.shipOn #peek{display:none}' +
+      '#weShip{position:absolute;right:8px;top:var(--peekTop,104px);z-index:4;width:min(94vw,330px);padding:10px;max-height:calc(100% - var(--peekTop,104px) - 70px);overflow:auto}#weShip[hidden]{display:none}body.shipOn #peek{display:none}' +
       '#weShip .shHd{display:flex;align-items:center;gap:9px;padding-right:26px}#weShip .shHd b{display:block;font:700 17px var(--display)}#weShip small{color:var(--muted);font:500 12.5px var(--body,inherit)}#weShip .tx{position:absolute;right:4px;top:6px;width:30px;height:30px;border:0;background:none;color:var(--muted);cursor:pointer}' +
       '#weShip .mpic{flex:none;image-rendering:pixelated;border-radius:50%;background:radial-gradient(circle,rgba(150,186,214,.62) 30%,rgba(150,186,214,0) 70%)}#weShip .shT{margin:9px 0 5px;font:700 14px var(--display)}#weShip .shT small{display:block}#weShip .shGo{display:flex;gap:6px;align-items:center;margin:8px 0 0;padding:6px 8px;background:rgba(244,183,64,.16);font-size:13px}' +
       '#weShip .shF{display:flex;align-items:center;gap:9px;width:100%;margin-top:4px;padding:6px 9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);text-align:left;cursor:pointer}#weShip .shF span{flex:1}#weShip .shF b{display:block;font:700 14.5px var(--display)}#weShip .shF i{font:700 13px var(--display);color:var(--accent)}#weShip .shF:disabled{cursor:default;opacity:.55}#weShip .shF.on{opacity:1;border-color:var(--accent);background:rgba(244,183,64,.14)}#weShip .shF:hover:not(:disabled){background:rgba(255,255,255,.1)}' +
-      '#weShip .shB{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.shP{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.shP small{flex:1 0 100%;font-size:12.5px;color:var(--muted)}.shP button{display:flex;align-items:center;gap:5px;min-height:32px;padding:4px 9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font:600 13.5px var(--display);cursor:pointer}.shP button svg{fill:currentColor}#rmenu .shP button.on,.shP button.on{color:#1b1405;background:var(--accent);border-color:var(--accent)}#rmenu .shP button.off,.shP button.off{color:var(--muted)}#weShip .shB button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:600 13.5px var(--display);cursor:pointer}#weShip .shB button:disabled{opacity:.5}' +
+      '.shKs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}.shK{display:grid;justify-items:center;gap:1px;min-height:74px;padding:6px 3px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer}.shK b{font:700 14px var(--display)}.shK svg{fill:currentColor}.shK.on{border-color:var(--accent);background:rgba(244,183,64,.2)}.shK:disabled{opacity:.45;cursor:default}' +
+      '.shN{display:flex;gap:6px;margin-top:8px}.shN span{flex:1;padding:4px 6px;background:rgba(255,255,255,.05);font:500 12px var(--display);color:var(--muted)}.shN b{display:block;font:700 15px var(--display);color:var(--ink)}.shPip{display:flex;gap:3px;margin:3px 0}.shPip i{width:12px;height:5px;background:rgba(255,255,255,.16)}.shPip i.on{background:#ffd257}' +
+      '.shGs{display:grid;gap:4px;margin-top:8px}.shGs button{display:flex;align-items:center;gap:7px;min-height:32px;padding:4px 8px;border:1px solid var(--line);background:rgba(226,84,74,.1);color:var(--ink);text-align:left;cursor:pointer}.shGs b{flex:1;font:700 14px var(--display)}.shGs button.on{border-color:#ff8a78;background:rgba(226,84,74,.32)}.shU{margin-top:8px;border-top:1px solid var(--line)}' +
+      '#weShip .shB .go{display:block;background:var(--accent);color:var(--accent-ink)}#weShip .shB .go small{display:block;color:inherit;opacity:.8}#weShip .shB .go:disabled{opacity:.45}#weShip .shB{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.shP{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.shP small{flex:1 0 100%;font-size:12.5px;color:var(--muted)}.shP button{display:flex;align-items:center;gap:5px;min-height:32px;padding:4px 9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font:600 13.5px var(--display);cursor:pointer}.shP button svg{fill:currentColor}#rmenu .shP button.on,.shP button.on{color:#1b1405;background:var(--accent);border-color:var(--accent)}#rmenu .shP button.off,.shP button.off{color:var(--muted)}#weShip .shB button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:600 13.5px var(--display);cursor:pointer}#weShip .shB button:disabled{opacity:.5}' +
       '#modalCard:has(>#weCard){width:min(700px,calc(100vw - 24px));max-width:none}#weCard{position:relative}#weCard .wtabs{display:flex;gap:4px;margin:0 34px 12px 0;flex-wrap:wrap}#weCard .wtabs button{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);font:600 14px var(--display);cursor:pointer}' +
       '#weCard .wtabs button[aria-pressed=true]{background:var(--accent);color:#1b1405;border-color:transparent}#weCard .wtabs svg{fill:currentColor}' +
       '#weCard .big{font:700 30px var(--display);color:var(--accent);margin:4px 0 8px}#weCard .big small{font-size:14px;color:var(--muted)}' +
@@ -49324,8 +49376,6 @@ G.OBEN_FNS[1]();
     if (!n) return '';
     return '<div class="wbox"><div class="whd">' + sv('warship') + (port ? 'Schiffe in diesem Hafen' : 'Schiffe umrüsten') + ' <small>' + n + (n === 1 ? ' Schiff geht' : ' Schiffe gehen') + ' besser</small></div>' + l + (more ? '<small class="notes">und ' + more + ' weitere</small>' : '') + (n > 1 && !port ? '<div class="wbtns">' + btn('fitall', 'Alle umrüsten <small>' + fmt(sum) + '</small>', !g.opts.infiniteGold && h.gold < sum) + '</div>' : '') + '</div>';
   }
-  // The panel of a selected warship: what it is, what is on board, and what a visit to the port would bring
-  const BOARD = { luft: 'Flugabwehr-Raketen', jagd: 'U-Jagd', land: 'Landziel-Raketen', cru: 'Marschflugkörper', atom: 'Atomraketen' };
   let shipOn = 0;
   // the nearest field that has a jet for carrier c and is in reach: [field, model]
   function loadFrom(g, h, c) {
@@ -49333,21 +49383,32 @@ G.OBEN_FNS[1]();
     for (const f of h.units) if (f !== c && G.isField(f) && f.type === UT.SILO) { const l = g.planesAt(f, UT.FIGHTER); for (let m = 5; m > 0; m--) if (l[m] && !g.moveWhy(f, c, UT.FIGHTER, m)) { const d = Math.hypot(f.x - c.x, f.y - c.y); if (d < bd) { bd = d; best = [f, m]; } break; } }
     return best;
   }
-  // what a submarine goes for by itself in war: a switch for each. Destroyers and battleships take everything in reach (src/04o_flotte.js)
-  const PREY = [['boat', 'Transporter', 'boat'], ['war', 'Kriegsschiffe', 'warship'], ['trade', 'Handelsschiffe', 'gold'], ['coast', 'Küste', 'cruise']];
-  function preyRow(g, u, act, B) {
-    const can = g.preyCan(u), on = g.preyOn(u); if (!can) return ''; if (u.cls !== 2) return B ? '<p class="rmNo">Schiesst auf alles in Reichweite, zuerst auf den, der es angreift</p>' : '<p class="notes">Schiesst im Krieg auf alles in Reichweite, zuerst auf den, der es angreift</p>';
-    return '<div class="shP"><small>Greift im Krieg von selbst an</small>' + PREY.filter(function (e) { return can & G.PREY[e[0]]; }).map(function (e) {
-      const b = G.PREY[e[0]], y = on & b, t = G.ui.svg(e[2], 15) + e[1], tip = e[0] === 'trade' ? 'Dafür muss es auftauchen, dann sieht man es' : e[0] === 'coast' ? 'Beschiesst Gebäude in Reichweite, jeder Schuss kostet ' + fmt(G.WAFFEN.land.cost) : '';
-      return B ? B(act + b + ':' + (y ? 0 : 1), t, { cls: y ? 'on' : 'off', tip: tip }) : '<button type="button" class="' + (y ? 'on' : 'off') + '" aria-pressed="' + !!y + '" title="' + tip + '" data-act="' + act + b + ':' + (y ? 0 : 1) + '">' + t + '</button>';
-    }).join('') + '</div>';
+  // the enemy ships near ship u that it may go for, the nearest first: [ship, distance]
+  function shipGoals(g, h, u) {
+    const r = Math.max(g.shipEye(u), g.gunR(u)) * 1.5, l = []; if (!G.SHIP_CLASS[u.cls || 0].range) return l;
+    for (const q of g.warsOf(h)) for (const v of q.units) {
+      if (!v.active || v.docked || !(v.type === UT.WARSHIP || v.type === UT.TRANSPORT || (v.type === UT.TRADE && u.cls !== 1 && !v.captured)) || g.map.wcomp[v.tile] !== g.map.wcomp[u.tile]) continue;
+      const d = Math.hypot(v.x - u.x, v.y - u.y); if (d > r || (v.cls === 2 && v.type === UT.WARSHIP && !g.subSeen(v, h)) || (G.fogHides && G.fogHides(g, v))) continue; l.push([v, d]);
+    }
+    return l.sort(function (a, b) { return a[1] - b[1]; }).slice(0, 4);
   }
-  // the card of a right click on an own ship (src/07k_menu.js)
-  function shipMenu(g, h, u, B, L) {
-    const cls = u.cls || 0, a = g.refitAsk(h, u), near = g.nearYard(h, u), f = function (n) { return Math.round(n); };
-    let s = '<div class="rmNum"><span>sieht <b>' + f(g.shipEye(u)) + '</b></span>' + (G.SHIP_CLASS[cls].range ? '<span>' + (cls === 2 ? 'Torpedos' : 'schiesst') + ' <b>' + f(g.gunR(u)) + '</b></span>' : '') + (g.fitHas(u, 'land') ? '<span>aufs Land <b>' + f(g.landR(u)) + '</b></span>' : '') + (cls === 2 ? '<span>gehört ab <b>' + f(g.heardR(u)) + '</b></span>' : '') + '</div>' + preyRow(g, u, 'prey:', B);
-    if (u.toFit !== undefined) s += '<p class="rmNo">Fährt zum Umrüsten in den Hafen</p>'; else if (a) s += L('refit', 'up', G.refitName(a), near ? '' : 'fährt dafür heim', fmt(a.cost), { off: !g.opts.infiniteGold && h.gold < a.cost });
-    return s + (cls === 3 ? L('eco:hangar', 'jet', 'Flugzeuge') : '') + L('sel', 'target', 'Auswählen', 'dann Ziel anklicken') + L('home', 'port', 'In den Hafen');
+  // A ship's own menu (1.1.2027, plan 11 package 4): a carrier: every plane that can start; a submarine: boarding, torpedoes,
+  // missiles; whatever fires: the enemy ships near it. The orders are handled in ship() below
+  function deeds(g, h, u) {
+    const cls = u.cls || 0, T = function (act, pic, name, sub, o) { o = o || {}; return '<button type="button" class="shK' + (o.on ? ' on' : '') + '" data-act="' + act + '"' + (o.off ? ' disabled' : '') + (o.tip ? ' title="' + o.tip + '"' : '') + '>' + pic + '<b>' + name + '</b><small>' + sub + '</small></button>'; }, ic = function (n) { return G.ui.svg(n, 26); }; let s = '';
+    if (cls === 3) {
+      for (const k of G.AIR_KINDS) { const l = g.planesAt(u, k), n2 = G.modelLine(k); for (let m = 5; m > 0; m--) if (l[m]) s += T('fly:' + k + ':' + m, shot(n2 || 'cas', m, h, 40), l[m] + ' × ' + (n2 ? G.modelName(n2, m).split(' ')[0] : 'A-10'), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km'); }
+      const full = onIt(g, u) >= g.airSlots(u); s += T('deck', ic('jet'), 'Kaufen', onIt(g, u) + '/' + g.airSlots(u), { off: full }) + T('load', ic('airfield'), 'Herholen', full ? 'voll' : 'vom Land', { off: full || !loadFrom(g, h, u) });
+      if (u.airOut) s += T('allback', ic('port'), 'Zurück', u.airOut + ' in der Luft');
+    } else if (cls === 2) {
+      const on = g.preyOn(u), can = g.preyCan(u), P = G.PREY, w = (can & (P.war | P.boat)), c = g.subCan(h, UT.CRUISE, u), a = g.subCan(h, UT.ATOM, u), n = u.ready ? u.ready.filter(function (t) { return t <= g.ticks; }).length : 0;
+      s += T('prey:' + P.trade + ':' + (on & P.trade ? 0 : 1), ic('gold'), 'Kapern', 'Handelsschiffe', { on: on & P.trade, tip: 'Taucht dafür auf' }) + T('preys:' + w + ':' + (on & w ? 0 : 1), ic('sub'), 'Torpedo', can & P.war ? 'Kriegsschiffe' : 'Transporter', { on: on & w }) +
+        T('fly:' + UT.CRUISE + ':0', ic('cruise'), 'Raketen', c ? n + ' bereit' : 'nicht an Bord', { off: !c || !n }) + (a ? T('fly:' + UT.ATOM + ':0', ic('atom'), 'Atom', n + ' bereit', { off: !n }) : '');
+      if (can & P.coast) s += T('prey:' + P.coast + ':' + (on & P.coast ? 0 : 1), ic('target'), 'Küste', 'von selbst', { on: on & P.coast, tip: 'Jeder Schuss kostet ' + fmt(G.WAFFEN.land.cost) });
+    }
+    if (s) s = '<div class="shKs">' + s + '</div>';
+    const l = shipGoals(g, h, u); if (l.length) s += '<div class="shGs">' + l.map(function (e) { const v = e[0], on = u.jag && u.jag[1] === v.id; return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="jag:' + v.owner.id + ':' + v.id + '">' + sv(v.type === UT.TRADE ? 'gold' : v.type === UT.TRANSPORT ? 'boat' : v.cls === 2 ? 'sub' : 'warship') + '<b>' + (v.type === UT.TRADE ? 'Handelsschiff' : v.type === UT.TRANSPORT ? 'Transporter' : G.modelLine(UT.WARSHIP, v.cls || 0) ? G.modelName(G.modelLine(UT.WARSHIP, v.cls || 0), v.mk || 1) : G.shipName(v)) + '</b><small>' + esc(v.owner.name) + ' · ' + Math.round(e[1] / g.perKm() / 10) * 10 + ' km</small></button>'; }).join('') + '</div>';
+    return s;
   }
   function ship(g, view) {
     let el = $('weShip'); const h = g.human, id = g.eco && h && h.alive && g.phase === 'play' && view.shipSel >= 0 ? view.shipSel : -1; let u = null;
@@ -49360,7 +49421,11 @@ G.OBEN_FNS[1]();
         const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.act.split(':'), me = G.ui.view.shipSel; G.ui.snd('tap');
         if (a[0] === 'mk') order({ k: 'refit', s: me, u: 0, say: a[1] ? 'Wird umgerüstet' : 'Fährt in den Hafen und rüstet um' });
         else if (a[0] === 'home') order({ k: 'dock', s: me, t: -1, say: 'Läuft in den Hafen ein' });
-        else if (a[0] === 'deck') open('hangar');
+        else if (a[0] === 'deck') { G.Hangar.shopAt(me); open('hangar'); }
+        else if (a[0] === 'fly') { G.ui.view.shipSel = -1; G.ui.pickTool(+a[1], me, +a[2]); }
+        else if (a[0] === 'allback') order({ k: 'back', s: me, say: 'Alle kehren um' });
+        else if (a[0] === 'jag') order({ k: 'jag', s: me, q: +a[1], u: +a[2], say: 'Nimmt die Verfolgung auf' });
+        else if (a[0] === 'preys') for (const b2 of [1, 4]) { if (+a[1] & b2) order({ k: 'prey', l: [me], b: b2, y: +a[2] }); }
         else if (a[0] === 'load') { const g2 = G.ui.game, c2 = g2.human.units.find(function (v) { return v.id === me; }), f = c2 && loadFrom(g2, g2.human, c2); if (f) order({ k: 'pmove', s: f[0].id, u: UT.FIGHTER, m: f[1], n: 1, to: me, say: G.modelName('jaeger', f[1]) + ' fliegt von ' + fieldName(g2.human, f[0]) + ' zum Träger' }); }
         else if (a[0] === 'prey') order({ k: 'prey', l: [me], b: +a[1], y: +a[2] });
         else if (a[0] === 'x') G.ui.view.shipSel = -1;
@@ -49368,19 +49433,12 @@ G.OBEN_FNS[1]();
       });
     }
     const cls = u.cls || 0, ln = G.modelLine(UT.WARSHIP, cls), hp = Math.max(0, Math.min(100, Math.round(100 * u.hp / g.shipFull(u)))), near = g.nearYard(h, u), rich = g.opts.infiniteGold, C = G.SHIP_CLASS[cls];
-    let s = '<div class="shHd">' + shot(ln, u.mk, h, 56) + '<span><b>' + (ln ? G.modelName(ln, u.mk) : C.name) + '</b><small>' + G.shipName(u) + ' · ' + hp + ' % · ' + esc(G.ui.fleetDoing(u)) + '</small></span><button type="button" class="tx" data-act="x" aria-label="Schliessen">' + G.ui.svg('close', 15) + '</button></div>';
-    if (u.toFit !== undefined) s += '<p class="shGo">' + sv('port') + 'Fährt in den Hafen und wird dort umgerüstet</p>';
-    if (cls < 3) {
-      const has = Object.keys(BOARD).filter(function (k) { return g.fitHas(u, k); }).map(function (k) { return BOARD[k]; });
-      s += '<p class="notes">An Bord: ' + [cls === 2 ? 'Torpedos' : u.fit === 'luft' ? 'Geschütz und Maschinengewehre' : 'Geschütze'].concat(has).join(', ') + '</p>';
-      if (cls === 0 && u.fit !== 'luft' && has.length < 2) s += '<p class="notes"><small>Mehr mit Forschung: ' + (has.indexOf(BOARD.jagd) < 0 ? 'U-Jagd' : '') + (has.length ? '' : ', ') + (has.indexOf(BOARD.land) < 0 ? 'Angriff aufs Land' : '') + '</small></p>';
-    }
-    if (cls === 3) {   // what stands on its deck
-      const on = []; for (const k of G.AIR_KINDS) { const l = g.planesAt(u, k), n2 = G.modelLine(k); for (let m = 5; m > 0; m--) if (l[m]) on.push(l[m] + ' × ' + (n2 ? G.modelName(n2, m) : NAME[k])); }
-      s += '<p class="notes">Deck, ' + onIt(g, u) + ' von ' + g.airSlots(u) + ' Plätzen: ' + (on.join(', ') || 'noch leer') + (u.airOut ? ', ' + u.airOut + ' unterwegs' : '') + '</p>';
-    }
-    s += preyRow(g, u, 'prey:');
-    const a = g.refitAsk(h, u); s += '<div class="shB">' + (cls === 3 ? '<button type="button" data-act="deck">' + G.ui.svg('airfield', 16) + 'Flugzeuge</button><button type="button" data-act="load"' + (onIt(g, u) >= g.airSlots(u) || !loadFrom(g, h, u) ? ' disabled' : '') + '>' + G.ui.svg('jet', 16) + 'Jet herholen</button>' : '') + (a && u.toFit === undefined ? '<button type="button" data-act="mk:' + (near ? '1' : '') + '"' + (!rich && h.gold < a.cost ? ' disabled' : '') + '>' + G.refitName(a) + ' <small>' + fmt(a.cost) + (near ? '' : ', fährt dafür heim') + '</small></button>' : '') + '<button type="button" data-act="home">' + G.ui.svg('port', 16) + 'In den Hafen</button></div>';
+    const top = ln ? G.LINE[ln].steps.length : 0, K = function (v) { return Math.round(v / g.perKm() / 10) * 10; }; let pips = ''; for (let i = 1; i <= top; i++) pips += '<i' + (i <= (u.mk || 1) ? ' class="on"' : '') + '></i>';
+    let s = '<div class="shHd">' + shot(ln, u.mk, h, 56) + '<span><b>' + (ln ? G.modelName(ln, u.mk) : C.name) + '</b>' + (top ? '<em class="shPip" title="Stufe ' + (u.mk || 1) + ' von ' + top + '">' + pips + '</em>' : '') + '<small>' + hp + ' % · ' + esc(G.ui.fleetDoing(u)) + '</small></span><button type="button" class="tx" data-act="x" aria-label="Schliessen">' + G.ui.svg('close', 15) + '</button></div>';
+    const num = [['Sicht', g.shipEye(u)]]; if (C.range) num.push([cls === 2 ? 'Torpedo' : 'Geschütz', g.gunR(u)]); if (g.fitHas(u, 'land')) num.push(['Raketen', g.landR(u)]); if (u.fit === 'luft') num.push(['Abwehr', g.flakOf(u)]); if (cls === 2) num.push(['Hörbar ab', g.heardR(u)]);
+    s += '<div class="shN">' + num.map(function (e) { return '<span>' + e[0] + '<b>' + K(e[1]) + ' km</b></span>'; }).join('') + '</div>' + deeds(g, h, u);
+    const a = g.refitAsk(h, u); if (a && a.to > a.from && u.toFit === undefined && G.Vorher) s += '<div class="shU">' + G.Vorher.html(g, h, u) + '</div>';
+    s += '<div class="shB">' + (u.toFit !== undefined ? '<button type="button" disabled>' + sv('port') + 'Fährt zum Umrüsten</button>' : a ? '<button type="button" class="go" data-act="mk:' + (near ? '1' : '') + '"' + (!rich && h.gold < a.cost ? ' disabled' : '') + '>' + (a.to > a.from ? G.modelName(a.line, a.to) : G.refitName(a)) + ' <small>' + fmt(a.cost) + (near ? '' : ' · im Hafen') + '</small></button>' : '') + '<button type="button" data-act="home">' + G.ui.svg('port', 16) + 'In den Hafen</button></div>';
     G.ui.put(el, s);
     el.hidden = false; if (!shipOn) { shipOn = 1; document.body.classList.add('shipOn'); }
   }
@@ -49527,7 +49585,7 @@ G.OBEN_FNS[1]();
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';
     return '';
   }
-  G.Welt = { mat: matNow, ship: ship, shipMenu: shipMenu, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
+  G.Welt = { mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
 })(globalThis.G = globalThis.G || {});
 
 // «Rework»: the research on the whole screen (plan 8, doku/plan-8-eskalation.md, 26.12.2026). Five areas, each a screen
@@ -50393,8 +50451,7 @@ G.OBEN_FNS[1]();
   const mode = function () { const S = G.Schlag; return S ? '<div class="rmMode">' + btn('mode:0', 'Normal', { cls: S.on ? '' : 'on', tip: 'Ein Klick feuert, das nächste schiesst' }) + btn('mode:1', 'Planen', { cls: S.on ? 'on' : '', tip: 'Du wählst, welches Silo, Schiff oder Flugzeug schiesst, alle schlagen zusammen ein' }) + '</div>' : ''; };
   function html(g) {
     const h = g.human, U = G.ui, q = at.q, a = g.actionsAt(h, at.tile), T = g.ticks; let head = '', body = '', foot = '';
-    if (at.u && at.u.owner === h && at.u.type === UT.WARSHIP) { head = '<b>' + U.nameShip(at.u) + '</b><small>' + Math.round(100 * at.u.hp / g.shipFull(at.u)) + ' % · ' + U.esc(U.fleetDoing(at.u)) + '</small>'; body = G.Welt.shipMenu ? G.Welt.shipMenu(g, h, at.u, btn, line) : ''; }
-    else if (q && q !== h) {
+    if (q && q !== h) {
       const al = h.allies.get(q.id), war = g.atWar(h, q), bot = q.type === PT.BOT, sea = at.u && at.u.type >= UT.WARSHIP;
       head = '<b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + U.esc(q.name) + '</b><small class="' + (al ? 'ok' : war ? 'no' : '') + '">' + (al ? 'Verbündet, noch ' + U.clock((al.end - T) / 10) : war ? 'Im Krieg' : bot ? 'Stamm' : 'Neutral') + ' · ' + G.troopsSeen(g, q) + ' Truppen</small>';
       if (al) body = ally(g, h, q);
@@ -50428,6 +50485,7 @@ G.OBEN_FNS[1]();
   };
   M.open = function (tile, sx, sy, u, w) {
     const g = G.ui.game, h = g.human, e = box(); if (tile < 0) return;
+    if (u && u.owner === h && u.type === UT.WARSHIP) { M.close(); G.ui.view.shipSel = u.id; G.Welt.ship(g, G.ui.view); G.ui.snd('open'); return; }   // (an own ship has one menu, left and right click: src/07e_welt.js)
     const o = u ? u.owner : g.owner[tile] ? g.players[g.owner[tile]] : null;
     at = { tile: tile, x: sx, y: sy, u: u || null, q: o, w: w || 0 }; sub = ''; drawn = ''; openAt = performance.now();
     if (!h.alive) { if (o) G.ui.openInfo(o.id); at = null; return; }
@@ -50457,10 +50515,6 @@ G.OBEN_FNS[1]();
       case 'attack': U.strikeAt(t); break;
       case 'boat': U.strikeAt(t, { sea: 1, say: 'Boot läuft aus' }); break;
       case 'ship': o({ k: 'ship', t: t, say: 'Kriegsschiff nimmt Kurs' }); break;
-      case 'prey': o({ k: 'prey', l: [at.u.id], b: +a[1], y: +a[2] }); return;
-      case 'refit': o({ k: 'refit', s: at.u.id, u: 0, say: g.nearYard(h, at.u) ? 'Wird umgerüstet' : 'Fährt in den Hafen und rüstet um' }); break;
-      case 'home': o({ k: 'dock', s: at.u.id, t: -1, say: 'Läuft in den Hafen ein' }); break;
-      case 'sel': U.view.shipSel = at.u.id; G.Welt.ship(g, U.view); break;
       case 'tech': M.close(); U.showTech(); return;
       case 'dig': M.close(); G.Krieg.tool(true); return;
       case 'eco': M.close(); G.Welt.open(a[1] || 'fin'); return;
@@ -50710,6 +50764,7 @@ G.OBEN_FNS[1]();
     return false;
   };
   H.reset = function () { moving = null; };
+  H.shopAt = function (id) { shop = id; };   // the shop of this field or carrier is open (src/07e_welt.js)
 })(globalThis.G = globalThis.G || {});
 
 (function (G) {
@@ -50859,6 +50914,89 @@ G.OBEN_FNS[1]();
     else if (!l.length) s += '<small>' + (S.on ? 'Ziel anklicken, dann wählst du, was schiesst' : 'Klick feuert, das nächste schiesst') + '</small>';
     else s += l.map(function (e, i) { return '<button type="button" class="slHit" title="Entfernen" data-s="pl:drop:' + i + '">' + (i + 1) + ' ' + name(e) + '</button>'; }).join('') ;
     if (s !== drawn) { drawn = s; bar.innerHTML = s; } bar.hidden = false;
+  };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
+  // «Rework», plan 11 package 4 (1.1.2027, Lenno: «on the right a small map with the radius before and after instead of text, one
+  // must see at once whether it is worth the money»): what an upgrade brings, as a picture.
+  //   G.Vorher.of(g, h, u, n)    a building n levels on, or a ship after its refit: { rings, rows }
+  //   G.Vorher.html(g, h, u, n)  the small map (now: white circle, afterwards: gold, buildings it newly covers: gold points) and the
+  //                              numbers, each with a bar: grey what there is, gold what comes on top; '' when nothing changes
+  // Reads the game only. The map is painted once per place and size and kept.
+  const V = G.Vorher = { n: 1 }, UT = G.UT, PX = 132, MAPS = new Map();
+  const like = function (u, o) { const c = Object.create(u); for (const k in o) Object.defineProperty(c, k, { value: o[k], writable: true }); return c; };
+  const km = function (g, r) { const v = r / g.perKm(); return Math.round(v / 10) * 10 + ' km'; };
+  const pct = function (v) { return Math.round(100 * v) + ' %'; }, sec = function (v) { return Math.round(v) + ' s'; };
+  V.of = function (g, h, u, n) {
+    const rings = [], rows = [], F = G.fmt, lv = u.level, to = lv + n, W_ = G.WELT;
+    const ring = function (name, a, b, foe) { if (b > 0) { rings.push([a, b, foe ? 1 : 0]); rows.push([name, a, b, function (v) { return km(g, v); }]); } }, row = function (name, a, b, f, less) { if (b > 0 || a > 0) rows.push([name, a, b, f || F, less]); };
+    if (u.type === UT.WARSHIP) {
+      const a = g.refitAsk(h, u); if (!a || a.to <= a.from) return { rings: rings, rows: rows };
+      const c = like(u, { mk: a.to }), cls = u.cls || 0;
+      if (G.SHIP_CLASS[cls].range) ring(cls === 2 ? 'Torpedo' : 'Geschütz', g.gunR(u), g.gunR(c), 1);
+      if (g.fitHas(u, 'land')) ring('Raketen', g.landR(u), g.landR(c), 1);
+      if (u.fit === 'luft') ring('Abwehr', g.flakOf(u), g.flakOf(c));
+      ring('Sicht', g.shipEye(u), g.shipEye(c)); rings[rings.length - 1][3] = 1;
+      if (cls === 2) row('Hörbar ab', g.heardR(u), g.heardR(c), function (v) { return km(g, v); }, true);
+      if (cls === 3) row('Plätze', g.airSlots(u), g.airSlots(c));
+      if (cls < 3) row('Schaden', g.mkMul(u, 'dmg') * 100, g.mkMul(c, 'dmg') * 100, Math.round);
+      row('Leben', g.shipFull(u), g.shipFull(c)); return { rings: rings, rows: rows };
+    }
+    const c = like(u, { level: to }), gold = function () { row('Gold/min', 60 * g.ecoGuess(h, u.type, u.cls || 0, u.tile, lv, u), 60 * g.ecoGuess(h, u.type, u.cls || 0, u.tile, to, c)); };
+    if (u.type === UT.SAM && u.cls === 2) ring('Radar', g.radarRange(u), g.radarRange(c));
+    else if (u.type === UT.SAM) {
+      const t = u.cls === 1 ? UT.ATOM : UT.CRUISE; ring('Radius', g.samRange(u), g.samRange(c)); row(u.cls === 1 ? 'Trifft Atom' : 'Trifft', g.hitOdds(u, t, null), g.hitOdds(c, t, null), pct); row('Magazin', g.magMax(u), g.magMax(c));
+    } else if (G.isField(u)) { row('Plätze', W_.slots * lv, W_.slots * to); gold(); }
+    else if (u.type === UT.SILO) { ring('Weite', g.siloReach(u, UT.CRUISE), g.siloReach(c, UT.CRUISE), 1); row('Rohre', G.siloTubes(lv), G.siloTubes(to)); row('Lädt in', g.siloLoad(u) / 10, g.siloLoad(c) / 10, sec, true); }
+    else if (u.type === UT.CITY) { row('Truppen', W_.cityTroops * lv, W_.cityTroops * to, G.ui.fmtT); gold(); }
+    else if (u.type === UT.PORT) { row('Liegeplätze', W_.berth * lv, W_.berth * to); gold(); }
+    else if (u.type === UT.FACTORY) gold();
+    else if (u.type === UT.DEFENSE) { row('Bremst', g.postSpd(lv), g.postSpd(to), function (v) { return '× ' + (Math.round(10 * v) / 10).toLocaleString('de-CH'); }); row('Verluste', g.postMag(lv, h), g.postMag(to, h), function (v) { return '× ' + (Math.round(10 * v) / 10).toLocaleString('de-CH'); }); }
+    return { rings: rings, rows: rows };
+  };
+  // the land round (x, y), R tiles to each side: sea, own land, foreign land
+  function ground(g, h, x, y, R) {
+    const key = [Math.round(x), Math.round(y), Math.round(R), g.ticks / 150 | 0, g.seed].join(':'); let s = MAPS.get(key); if (s) return s;
+    const n = 66, cv = document.createElement('canvas'), c = (cv.width = cv.height = n, cv.getContext('2d')), I = c.createImageData(n, n), D = I.data;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const X = Math.floor(x + ((i + 0.5) / n * 2 - 1) * R), Y = Math.floor(y + ((j + 0.5) / n * 2 - 1) * R), k = 4 * (j * n + i); let q = [22, 30, 44];
+      if (X >= 0 && Y >= 0 && X < g.W && Y < g.H) { const t = Y * g.W + X, o = g.owner[t] ? g.players[g.owner[t]] : null; q = !g.map.land[t] ? [44, 74, 102] : o === h ? [126, 116, 96] : o ? [(o.r + 180) / 4, (o.g + 170) / 4, (o.b + 160) / 4] : [96, 100, 92]; }
+      D[k] = q[0]; D[k + 1] = q[1]; D[k + 2] = q[2]; D[k + 3] = 255;
+    }
+    c.putImageData(I, 0, 0); if (MAPS.size > 12) MAPS.clear(); MAPS.set(key, s = cv.toDataURL()); return s;
+  }
+  function picture(g, h, u, rings) {
+    const main = rings[0], see = rings.find(function (r) { return r[3]; }), R = Math.max.apply(null, rings.filter(function (r) { return !r[3] || rings.length === 1; }).map(function (r) { return r[1]; })) * 1.14, k = 100 / R; let s = '', more = 0, had = 0;
+    if (!(R > 0)) return '';
+    for (const v of g.structAt.values()) {   // what it covers: own buildings for a defence, those of others for a weapon
+      const dx = v.x - u.x, dy = v.y - u.y, d = Math.sqrt(dx * dx + dy * dy); if (v === u || d > R * 1.3 || !v.built || (v.owner === h) === !!main[2] || (v.owner !== h && (g.friendly(v.owner, h) || (G.fogHides && G.fogHides(g, v))))) continue;
+      const a = d <= main[0], b = d <= main[1]; if (a) had++; else if (b) more++;
+      s += '<circle cx="' + (dx * k).toFixed(1) + '" cy="' + (dy * k).toFixed(1) + '" r="' + (b && !a ? 5 : 3.5) + '" fill="' + (b && !a ? '#ffd257' : a ? '#fff' : 'rgba(255,255,255,.35)') + '"/>';
+    }
+    const ring = function (r, col, w, dash) { return '<circle r="' + (r * k).toFixed(1) + '" fill="none" stroke="' + col + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
+    if (see && see !== main && see[0] * k < 130) s = ring(see[0], 'rgba(150,215,255,.5)', 1.5, '3 4') + ring(see[1], 'rgba(150,215,255,.9)', 1.5, '3 4') + s;
+    const A = (main[0] * k).toFixed(1), B = (main[1] * k).toFixed(1);
+    s = '<path fill="rgba(255,210,87,.34)" fill-rule="evenodd" d="M-' + B + ' 0a' + B + ' ' + B + ' 0 1 0 ' + 2 * B + ' 0a' + B + ' ' + B + ' 0 1 0 -' + 2 * B + ' 0M-' + A + ' 0a' + A + ' ' + A + ' 0 1 0 ' + 2 * A + ' 0a' + A + ' ' + A + ' 0 1 0 -' + 2 * A + ' 0"/>' + s + ring(main[1], '#ffd257', 3) + ring(main[0], '#fff', 2);
+    return '<div class="vvMap"><img alt="" src="' + ground(g, h, u.x, u.y, R) + '"><svg viewBox="-100 -100 200 200">' + s + '<circle r="4" fill="#16273b" stroke="#fff" stroke-width="2"/></svg>' + (had || more ? '<b>' + (main[2] ? 'Ziele ' : 'Schützt ') + had + (more ? '<i> +' + more + '</i>' : '') + '</b>' : '') + '</div>';
+  }
+  V.css = function () {
+    if (document.getElementById('vvCss')) return; const e = document.createElement('style'); e.id = 'vvCss';
+    e.textContent = '.vv{display:flex;gap:12px;align-items:center;margin-top:8px}.vvNum{flex:1;min-width:0;display:grid;gap:7px}.vvNum>div{display:grid;grid-template-columns:1fr auto;gap:0 8px;font:600 14px var(--display);color:var(--muted)}.vvNum b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}.vvNum b i{font-style:normal;color:#ffd257}' +
+      '.vvNum u{grid-column:1/3;display:flex;height:6px;background:rgba(255,255,255,.08);text-decoration:none;overflow:hidden}.vvNum u i{background:rgba(200,214,232,.62)}.vvNum u em{background:#ffd257}' +
+      '.vvMap{position:relative;flex:none;width:' + PX + 'px;height:' + PX + 'px;overflow:hidden;border:1px solid var(--line)}.vvMap img{width:100%;height:100%;display:block;image-rendering:auto}.vvMap svg{position:absolute;inset:0;width:100%;height:100%}.vvMap>b{position:absolute;left:0;bottom:0;padding:1px 6px;background:rgba(16,28,44,.82);font:700 12.5px var(--display);color:#fff}.vvMap>b i{font-style:normal;color:#ffd257}';
+    document.head.appendChild(e);
+  };
+  // cost: in gold, for how soon a yield has paid for it
+  V.html = function (g, h, u, n, cost) {
+    const o = V.of(g, h, u, n); if (!o.rows.length) return ''; V.css(); let back = '';
+    const l = o.rows.map(function (r) {
+      const a = r[1], b = r[2], m = Math.max(a, b) || 1, same = r[3](a) === r[3](b), lo = Math.min(a, b) / m;
+      if (r[0] === 'Gold/min' && cost > 0 && b > a) back = '<div><span>Bezahlt in</span><b>' + G.ui.clock(60 * cost / (b - a)) + '</b></div>';
+      return '<div><span>' + r[0] + '</span><b>' + r[3](a) + (same ? '' : '<i> → ' + r[3](b) + '</i>') + '</b><u><i style="width:' + (100 * lo).toFixed(1) + '%"></i><em style="width:' + (100 * (1 - lo)).toFixed(1) + '%"></em></u></div>';
+    }).join('');
+    return '<div class="vv"><div class="vvNum">' + l + back + '</div>' + (o.rings.length ? picture(g, h, u, o.rings) : '') + '</div>';
   };
 })(globalThis.G = globalThis.G || {});
 

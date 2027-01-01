@@ -215,7 +215,7 @@
     if (cv && !this.lineLv(p, 'verb')) return;
     const F = f === 'luft' ? this.lineLv(p, 'aegis') > 1 ? A_.flak.aegis : A_.flak.luft : cv ? A_.flak.cv : null;
     if (F ? u.flakAt > this.ticks : (this.ticks + u.id) % 3) return;
-    const r = (F ? F[2] : 22) * this.S * this.reach, r2 = r * r;
+    const r = this.flakOf(u), r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.owner === p || !(n.type === UT.CRUISE || n.type === UT.BOMBER || n.type === UT.CAS || G.lowFly(n.type) || (n.type === UT.FIGHTER && n.job && !n.leg))) continue;
       const d2 = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (n.doomT || d2 > r2) continue;
@@ -234,6 +234,8 @@
       return;
     }
   };
+  // how far its flak reaches, 0: none worth a circle
+  Game.prototype.flakOf = function (u) { const p = u.owner, F = u.cls === 4 ? null : u.fit === 'luft' ? this.lineLv(p, 'aegis') > 1 ? A_.flak.aegis : A_.flak.luft : u.cls === 3 && this.lineLv(p, 'verb') ? A_.flak.cv : null; return (F ? F[2] : 22) * this.S * this.reach * this.shipUp(u, 'flak'); };
   // Does u sail with a carrier under «Schutzschirm»?
   Game.prototype.guarded = function (u) {
     if (!this.lineLv(u.owner, 'verb')) return false;
@@ -243,7 +245,7 @@
   };
   // A ship with land attack missiles: now and then one at an enemy building in reach, what is dangerous first
   const RANK = function (v) { return v.type === UT.SILO || v.type === UT.SAM ? 0 : v.type === UT.PORT || v.type === UT.DEFENSE ? 1 : 2; };
-  Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.15 : 1); };
+  Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.15 : 1) * this.shipUp(u, 'land'); };
   // The order: ships l fire at the enemy building near tile
   Game.prototype.fireAt = function (p, l, tile) {
     const tg = tile >= 0 && tile < this.N ? this.structNear(tile, 4) : null; if (!tg || !tg.built || tg.owner === p || this.friendly(tg.owner, p)) return 'Tippe auf ein feindliches Gebäude';

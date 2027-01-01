@@ -27,7 +27,7 @@ FILES = SIM + PAGE
 # the map. Only in the version «Langes Spiel – Pixel» (pixel.html), before 06_view.js. The ship
 # sheet goes in as a data URL.
 PIX_PAGE = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06f_pixdraw.js", "06g_pixarms.js", "06h_pixmap.js", "06j_pixworld.js", "06k_spur.js", "06l_plan.js", "06m_real.js", "06n_oben.js", "06o_orte.js", "06w_einheiten.js", "06p_rework.js", "06q_flug.js", "06r_fahrt.js", "06s_schiene.js", "06t_treffer.js", "06t_krater.js", "06x_kampf.js", "06y_leben.js", "06z_abschuss.js", "06u_zeichen.js", "06v_flaggen.js", "06w_anlagen.js"]
-ECO_PAGE = ["07e_welt.js", "07f_baum.js", "07g_krieg.js", "07h_handel.js", "07i_kurve.js", "07k_menu.js", "07l_hangar.js", "07m_pacht.js", "07n_schlag.js"]
+ECO_PAGE = ["07e_welt.js", "07f_baum.js", "07g_krieg.js", "07h_handel.js", "07i_kurve.js", "07k_menu.js", "07l_hangar.js", "07m_pacht.js", "07n_schlag.js", "07o_vorher.js"]
 PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE + ECO_PAGE
 PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06g_pixarms.js"]
 # The map picture (plan «Karte mit Höhenkurven», src/06h_pixmap.js) reads the climate of

@@ -194,6 +194,10 @@ Gilt vor älteren Zahlen weiter oben. Auf der Erde ist 1 Feld etwa 7,2 km.
 - **Schläge** (`src/07n_schlag.js`): «Normal» schiesst mit dem nächsten. «Planen» zeigt jedes Silo, Schiff, U-Boot und jeden Flugplatz, der hinreicht (`launchers`), mit der Chance; höchstens 12 Schläge, «Los» lässt alle zusammen einschlagen (Befehl `salvo`).
 - **Marschflugkörper** reichen 350 statt 420.
 
+### Schiffe nach Stufe (1.1.2027, `G.FLOTTE.grow`, Szene 377)
+- Jede Stufe über der ersten: Geschütz und Torpedo 8 % weiter, Sicht 12 %, Gehör gegen U-Boote 10 %, Flugabwehr 10 %, Raketen aufs Land 8 %. Beim Schlachtschiff gilt für das Geschütz der bisherige Wert (`reach` in `G.STUFEN`). Das Radarschiff hat keine Stufen.
+- Befehl `jag` (`u.jag`): Ein Schiff verfolgt ein feindliches, solange man weiss, wo es ist. Ein neuer Kurs beendet das.
+
 ### Bomber und Ortung (1.1.2027, `src/04t_bomber.js`, Zahlen `G.BOMBER`, Szene 376)
 - **Ziele:** B-47 3, B-52 5, B-1B 4, Tu-160 6. Bei n Zielen bekommt jedes (1 + 0.3 · (n − 1)) / n der Wirkung. Der Weg geht immer zum nächsten Ziel, seine ganze Länge zählt für Reichweite und Öl.
 - **Tarnbomber:** ein Ziel. Die B-21 zerstört jedes Gebäude, einer Stadt nimmt sie 25 Stufen.

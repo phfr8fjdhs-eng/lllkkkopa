@@ -198,7 +198,10 @@
   }
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
   const turretsOf = function (g, u, kind) { return g && g.eco && u.cls < 4 && O.TURRETS[O.model(kind, u.mk)] || O.TURRETS[kind]; };
-  W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
+  W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) { const L = shipAt(ctx, g, u, x, y, a, zz, dpr, now); if (g.eco && u.type === UT.WARSHIP && u.mk > 1 && u.cls < 4) rank(ctx, x, y + (L * 0.5 + 5) * dpr, u.mk, dpr); return L; };
+  // (1.1.2027, Lenno: «one should see the level on the ship») the model as small gold bars under it: two rectangles each
+  function rank(ctx, x, y, n, dpr) { const w = 3 * dpr, h = 2.5 * dpr, st = 4.5 * dpr, x0 = Math.round(x - (n * st - 1.5 * dpr) / 2), y0 = Math.round(y); ctx.fillStyle = 'rgba(12,21,32,.75)'; ctx.fillRect(x0 - dpr, y0 - dpr, n * st + 0.5 * dpr, h + 2 * dpr); ctx.fillStyle = '#ffd257'; for (let i = 0; i < n; i++) ctx.fillRect(x0 + i * st, y0, w, h); }
+  const shipAt = function (ctx, g, u, x, y, a, zz, dpr, now) {
     GAME = g; const far = farOf(zz), al0 = ctx.globalAlpha;
     if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
     MK = g.eco && u.type === UT.WARSHIP && u.cls < 4 ? u.mk || 1 : 0; OIL = u.type === UT.TRADE && u.good === 'oel'; const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u); MK = 0; OIL = false; const l = O.UNITS[kind], U = L / l, d = U * dpr;

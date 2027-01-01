@@ -43,11 +43,14 @@
       '#weBar button:hover{background:rgba(255,255,255,.08)}#weBar svg{flex:none}#weBar .gi{display:flex;padding:2px;border-radius:50%;background:#f6f1e4}#weBar small{color:var(--muted);font:600 11.5px var(--display)}#weBar .low b{color:var(--bad)}' +
       '#weBar .lv{position:absolute;left:28px;right:8px;bottom:2px;height:3px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}#weBar .lv i{display:block;height:100%;background:var(--accent)}#weBar .low .lv i{background:#ff7a5c}' +
       '#weBar .ask{background:rgba(244,183,64,.25)}' +
-      '#weShip{position:absolute;right:8px;top:var(--peekTop,104px);z-index:4;width:min(94vw,300px);padding:10px;max-height:calc(100% - var(--peekTop,104px) - 70px);overflow:auto}#weShip[hidden]{display:none}body.shipOn #peek{display:none}' +
+      '#weShip{position:absolute;right:8px;top:var(--peekTop,104px);z-index:4;width:min(94vw,330px);padding:10px;max-height:calc(100% - var(--peekTop,104px) - 70px);overflow:auto}#weShip[hidden]{display:none}body.shipOn #peek{display:none}' +
       '#weShip .shHd{display:flex;align-items:center;gap:9px;padding-right:26px}#weShip .shHd b{display:block;font:700 17px var(--display)}#weShip small{color:var(--muted);font:500 12.5px var(--body,inherit)}#weShip .tx{position:absolute;right:4px;top:6px;width:30px;height:30px;border:0;background:none;color:var(--muted);cursor:pointer}' +
       '#weShip .mpic{flex:none;image-rendering:pixelated;border-radius:50%;background:radial-gradient(circle,rgba(150,186,214,.62) 30%,rgba(150,186,214,0) 70%)}#weShip .shT{margin:9px 0 5px;font:700 14px var(--display)}#weShip .shT small{display:block}#weShip .shGo{display:flex;gap:6px;align-items:center;margin:8px 0 0;padding:6px 8px;background:rgba(244,183,64,.16);font-size:13px}' +
       '#weShip .shF{display:flex;align-items:center;gap:9px;width:100%;margin-top:4px;padding:6px 9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);text-align:left;cursor:pointer}#weShip .shF span{flex:1}#weShip .shF b{display:block;font:700 14.5px var(--display)}#weShip .shF i{font:700 13px var(--display);color:var(--accent)}#weShip .shF:disabled{cursor:default;opacity:.55}#weShip .shF.on{opacity:1;border-color:var(--accent);background:rgba(244,183,64,.14)}#weShip .shF:hover:not(:disabled){background:rgba(255,255,255,.1)}' +
-      '#weShip .shB{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.shP{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.shP small{flex:1 0 100%;font-size:12.5px;color:var(--muted)}.shP button{display:flex;align-items:center;gap:5px;min-height:32px;padding:4px 9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font:600 13.5px var(--display);cursor:pointer}.shP button svg{fill:currentColor}#rmenu .shP button.on,.shP button.on{color:#1b1405;background:var(--accent);border-color:var(--accent)}#rmenu .shP button.off,.shP button.off{color:var(--muted)}#weShip .shB button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:600 13.5px var(--display);cursor:pointer}#weShip .shB button:disabled{opacity:.5}' +
+      '.shKs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}.shK{display:grid;justify-items:center;gap:1px;min-height:74px;padding:6px 3px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer}.shK b{font:700 14px var(--display)}.shK svg{fill:currentColor}.shK.on{border-color:var(--accent);background:rgba(244,183,64,.2)}.shK:disabled{opacity:.45;cursor:default}' +
+      '.shN{display:flex;gap:6px;margin-top:8px}.shN span{flex:1;padding:4px 6px;background:rgba(255,255,255,.05);font:500 12px var(--display);color:var(--muted)}.shN b{display:block;font:700 15px var(--display);color:var(--ink)}.shPip{display:flex;gap:3px;margin:3px 0}.shPip i{width:12px;height:5px;background:rgba(255,255,255,.16)}.shPip i.on{background:#ffd257}' +
+      '.shGs{display:grid;gap:4px;margin-top:8px}.shGs button{display:flex;align-items:center;gap:7px;min-height:32px;padding:4px 8px;border:1px solid var(--line);background:rgba(226,84,74,.1);color:var(--ink);text-align:left;cursor:pointer}.shGs b{flex:1;font:700 14px var(--display)}.shGs button.on{border-color:#ff8a78;background:rgba(226,84,74,.32)}.shU{margin-top:8px;border-top:1px solid var(--line)}' +
+      '#weShip .shB .go{display:block;background:var(--accent);color:var(--accent-ink)}#weShip .shB .go small{display:block;color:inherit;opacity:.8}#weShip .shB .go:disabled{opacity:.45}#weShip .shB{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.shP{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.shP small{flex:1 0 100%;font-size:12.5px;color:var(--muted)}.shP button{display:flex;align-items:center;gap:5px;min-height:32px;padding:4px 9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font:600 13.5px var(--display);cursor:pointer}.shP button svg{fill:currentColor}#rmenu .shP button.on,.shP button.on{color:#1b1405;background:var(--accent);border-color:var(--accent)}#rmenu .shP button.off,.shP button.off{color:var(--muted)}#weShip .shB button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:600 13.5px var(--display);cursor:pointer}#weShip .shB button:disabled{opacity:.5}' +
       '#modalCard:has(>#weCard){width:min(700px,calc(100vw - 24px));max-width:none}#weCard{position:relative}#weCard .wtabs{display:flex;gap:4px;margin:0 34px 12px 0;flex-wrap:wrap}#weCard .wtabs button{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);font:600 14px var(--display);cursor:pointer}' +
       '#weCard .wtabs button[aria-pressed=true]{background:var(--accent);color:#1b1405;border-color:transparent}#weCard .wtabs svg{fill:currentColor}' +
       '#weCard .big{font:700 30px var(--display);color:var(--accent);margin:4px 0 8px}#weCard .big small{font-size:14px;color:var(--muted)}' +
@@ -211,8 +214,6 @@
     if (!n) return '';
     return '<div class="wbox"><div class="whd">' + sv('warship') + (port ? 'Schiffe in diesem Hafen' : 'Schiffe umrüsten') + ' <small>' + n + (n === 1 ? ' Schiff geht' : ' Schiffe gehen') + ' besser</small></div>' + l + (more ? '<small class="notes">und ' + more + ' weitere</small>' : '') + (n > 1 && !port ? '<div class="wbtns">' + btn('fitall', 'Alle umrüsten <small>' + fmt(sum) + '</small>', !g.opts.infiniteGold && h.gold < sum) + '</div>' : '') + '</div>';
   }
-  // The panel of a selected warship: what it is, what is on board, and what a visit to the port would bring
-  const BOARD = { luft: 'Flugabwehr-Raketen', jagd: 'U-Jagd', land: 'Landziel-Raketen', cru: 'Marschflugkörper', atom: 'Atomraketen' };
   let shipOn = 0;
   // the nearest field that has a jet for carrier c and is in reach: [field, model]
   function loadFrom(g, h, c) {
@@ -220,21 +221,32 @@
     for (const f of h.units) if (f !== c && G.isField(f) && f.type === UT.SILO) { const l = g.planesAt(f, UT.FIGHTER); for (let m = 5; m > 0; m--) if (l[m] && !g.moveWhy(f, c, UT.FIGHTER, m)) { const d = Math.hypot(f.x - c.x, f.y - c.y); if (d < bd) { bd = d; best = [f, m]; } break; } }
     return best;
   }
-  // what a submarine goes for by itself in war: a switch for each. Destroyers and battleships take everything in reach (src/04o_flotte.js)
-  const PREY = [['boat', 'Transporter', 'boat'], ['war', 'Kriegsschiffe', 'warship'], ['trade', 'Handelsschiffe', 'gold'], ['coast', 'Küste', 'cruise']];
-  function preyRow(g, u, act, B) {
-    const can = g.preyCan(u), on = g.preyOn(u); if (!can) return ''; if (u.cls !== 2) return B ? '<p class="rmNo">Schiesst auf alles in Reichweite, zuerst auf den, der es angreift</p>' : '<p class="notes">Schiesst im Krieg auf alles in Reichweite, zuerst auf den, der es angreift</p>';
-    return '<div class="shP"><small>Greift im Krieg von selbst an</small>' + PREY.filter(function (e) { return can & G.PREY[e[0]]; }).map(function (e) {
-      const b = G.PREY[e[0]], y = on & b, t = G.ui.svg(e[2], 15) + e[1], tip = e[0] === 'trade' ? 'Dafür muss es auftauchen, dann sieht man es' : e[0] === 'coast' ? 'Beschiesst Gebäude in Reichweite, jeder Schuss kostet ' + fmt(G.WAFFEN.land.cost) : '';
-      return B ? B(act + b + ':' + (y ? 0 : 1), t, { cls: y ? 'on' : 'off', tip: tip }) : '<button type="button" class="' + (y ? 'on' : 'off') + '" aria-pressed="' + !!y + '" title="' + tip + '" data-act="' + act + b + ':' + (y ? 0 : 1) + '">' + t + '</button>';
-    }).join('') + '</div>';
+  // the enemy ships near ship u that it may go for, the nearest first: [ship, distance]
+  function shipGoals(g, h, u) {
+    const r = Math.max(g.shipEye(u), g.gunR(u)) * 1.5, l = []; if (!G.SHIP_CLASS[u.cls || 0].range) return l;
+    for (const q of g.warsOf(h)) for (const v of q.units) {
+      if (!v.active || v.docked || !(v.type === UT.WARSHIP || v.type === UT.TRANSPORT || (v.type === UT.TRADE && u.cls !== 1 && !v.captured)) || g.map.wcomp[v.tile] !== g.map.wcomp[u.tile]) continue;
+      const d = Math.hypot(v.x - u.x, v.y - u.y); if (d > r || (v.cls === 2 && v.type === UT.WARSHIP && !g.subSeen(v, h)) || (G.fogHides && G.fogHides(g, v))) continue; l.push([v, d]);
+    }
+    return l.sort(function (a, b) { return a[1] - b[1]; }).slice(0, 4);
   }
-  // the card of a right click on an own ship (src/07k_menu.js)
-  function shipMenu(g, h, u, B, L) {
-    const cls = u.cls || 0, a = g.refitAsk(h, u), near = g.nearYard(h, u), f = function (n) { return Math.round(n); };
-    let s = '<div class="rmNum"><span>sieht <b>' + f(g.shipEye(u)) + '</b></span>' + (G.SHIP_CLASS[cls].range ? '<span>' + (cls === 2 ? 'Torpedos' : 'schiesst') + ' <b>' + f(g.gunR(u)) + '</b></span>' : '') + (g.fitHas(u, 'land') ? '<span>aufs Land <b>' + f(g.landR(u)) + '</b></span>' : '') + (cls === 2 ? '<span>gehört ab <b>' + f(g.heardR(u)) + '</b></span>' : '') + '</div>' + preyRow(g, u, 'prey:', B);
-    if (u.toFit !== undefined) s += '<p class="rmNo">Fährt zum Umrüsten in den Hafen</p>'; else if (a) s += L('refit', 'up', G.refitName(a), near ? '' : 'fährt dafür heim', fmt(a.cost), { off: !g.opts.infiniteGold && h.gold < a.cost });
-    return s + (cls === 3 ? L('eco:hangar', 'jet', 'Flugzeuge') : '') + L('sel', 'target', 'Auswählen', 'dann Ziel anklicken') + L('home', 'port', 'In den Hafen');
+  // A ship's own menu (1.1.2027, plan 11 package 4): a carrier: every plane that can start; a submarine: boarding, torpedoes,
+  // missiles; whatever fires: the enemy ships near it. The orders are handled in ship() below
+  function deeds(g, h, u) {
+    const cls = u.cls || 0, T = function (act, pic, name, sub, o) { o = o || {}; return '<button type="button" class="shK' + (o.on ? ' on' : '') + '" data-act="' + act + '"' + (o.off ? ' disabled' : '') + (o.tip ? ' title="' + o.tip + '"' : '') + '>' + pic + '<b>' + name + '</b><small>' + sub + '</small></button>'; }, ic = function (n) { return G.ui.svg(n, 26); }; let s = '';
+    if (cls === 3) {
+      for (const k of G.AIR_KINDS) { const l = g.planesAt(u, k), n2 = G.modelLine(k); for (let m = 5; m > 0; m--) if (l[m]) s += T('fly:' + k + ':' + m, shot(n2 || 'cas', m, h, 40), l[m] + ' × ' + (n2 ? G.modelName(n2, m).split(' ')[0] : 'A-10'), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km'); }
+      const full = onIt(g, u) >= g.airSlots(u); s += T('deck', ic('jet'), 'Kaufen', onIt(g, u) + '/' + g.airSlots(u), { off: full }) + T('load', ic('airfield'), 'Herholen', full ? 'voll' : 'vom Land', { off: full || !loadFrom(g, h, u) });
+      if (u.airOut) s += T('allback', ic('port'), 'Zurück', u.airOut + ' in der Luft');
+    } else if (cls === 2) {
+      const on = g.preyOn(u), can = g.preyCan(u), P = G.PREY, w = (can & (P.war | P.boat)), c = g.subCan(h, UT.CRUISE, u), a = g.subCan(h, UT.ATOM, u), n = u.ready ? u.ready.filter(function (t) { return t <= g.ticks; }).length : 0;
+      s += T('prey:' + P.trade + ':' + (on & P.trade ? 0 : 1), ic('gold'), 'Kapern', 'Handelsschiffe', { on: on & P.trade, tip: 'Taucht dafür auf' }) + T('preys:' + w + ':' + (on & w ? 0 : 1), ic('sub'), 'Torpedo', can & P.war ? 'Kriegsschiffe' : 'Transporter', { on: on & w }) +
+        T('fly:' + UT.CRUISE + ':0', ic('cruise'), 'Raketen', c ? n + ' bereit' : 'nicht an Bord', { off: !c || !n }) + (a ? T('fly:' + UT.ATOM + ':0', ic('atom'), 'Atom', n + ' bereit', { off: !n }) : '');
+      if (can & P.coast) s += T('prey:' + P.coast + ':' + (on & P.coast ? 0 : 1), ic('target'), 'Küste', 'von selbst', { on: on & P.coast, tip: 'Jeder Schuss kostet ' + fmt(G.WAFFEN.land.cost) });
+    }
+    if (s) s = '<div class="shKs">' + s + '</div>';
+    const l = shipGoals(g, h, u); if (l.length) s += '<div class="shGs">' + l.map(function (e) { const v = e[0], on = u.jag && u.jag[1] === v.id; return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="jag:' + v.owner.id + ':' + v.id + '">' + sv(v.type === UT.TRADE ? 'gold' : v.type === UT.TRANSPORT ? 'boat' : v.cls === 2 ? 'sub' : 'warship') + '<b>' + (v.type === UT.TRADE ? 'Handelsschiff' : v.type === UT.TRANSPORT ? 'Transporter' : G.modelLine(UT.WARSHIP, v.cls || 0) ? G.modelName(G.modelLine(UT.WARSHIP, v.cls || 0), v.mk || 1) : G.shipName(v)) + '</b><small>' + esc(v.owner.name) + ' · ' + Math.round(e[1] / g.perKm() / 10) * 10 + ' km</small></button>'; }).join('') + '</div>';
+    return s;
   }
   function ship(g, view) {
     let el = $('weShip'); const h = g.human, id = g.eco && h && h.alive && g.phase === 'play' && view.shipSel >= 0 ? view.shipSel : -1; let u = null;
@@ -247,7 +259,11 @@
         const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.act.split(':'), me = G.ui.view.shipSel; G.ui.snd('tap');
         if (a[0] === 'mk') order({ k: 'refit', s: me, u: 0, say: a[1] ? 'Wird umgerüstet' : 'Fährt in den Hafen und rüstet um' });
         else if (a[0] === 'home') order({ k: 'dock', s: me, t: -1, say: 'Läuft in den Hafen ein' });
-        else if (a[0] === 'deck') open('hangar');
+        else if (a[0] === 'deck') { G.Hangar.shopAt(me); open('hangar'); }
+        else if (a[0] === 'fly') { G.ui.view.shipSel = -1; G.ui.pickTool(+a[1], me, +a[2]); }
+        else if (a[0] === 'allback') order({ k: 'back', s: me, say: 'Alle kehren um' });
+        else if (a[0] === 'jag') order({ k: 'jag', s: me, q: +a[1], u: +a[2], say: 'Nimmt die Verfolgung auf' });
+        else if (a[0] === 'preys') for (const b2 of [1, 4]) { if (+a[1] & b2) order({ k: 'prey', l: [me], b: b2, y: +a[2] }); }
         else if (a[0] === 'load') { const g2 = G.ui.game, c2 = g2.human.units.find(function (v) { return v.id === me; }), f = c2 && loadFrom(g2, g2.human, c2); if (f) order({ k: 'pmove', s: f[0].id, u: UT.FIGHTER, m: f[1], n: 1, to: me, say: G.modelName('jaeger', f[1]) + ' fliegt von ' + fieldName(g2.human, f[0]) + ' zum Träger' }); }
         else if (a[0] === 'prey') order({ k: 'prey', l: [me], b: +a[1], y: +a[2] });
         else if (a[0] === 'x') G.ui.view.shipSel = -1;
@@ -255,19 +271,12 @@
       });
     }
     const cls = u.cls || 0, ln = G.modelLine(UT.WARSHIP, cls), hp = Math.max(0, Math.min(100, Math.round(100 * u.hp / g.shipFull(u)))), near = g.nearYard(h, u), rich = g.opts.infiniteGold, C = G.SHIP_CLASS[cls];
-    let s = '<div class="shHd">' + shot(ln, u.mk, h, 56) + '<span><b>' + (ln ? G.modelName(ln, u.mk) : C.name) + '</b><small>' + G.shipName(u) + ' · ' + hp + ' % · ' + esc(G.ui.fleetDoing(u)) + '</small></span><button type="button" class="tx" data-act="x" aria-label="Schliessen">' + G.ui.svg('close', 15) + '</button></div>';
-    if (u.toFit !== undefined) s += '<p class="shGo">' + sv('port') + 'Fährt in den Hafen und wird dort umgerüstet</p>';
-    if (cls < 3) {
-      const has = Object.keys(BOARD).filter(function (k) { return g.fitHas(u, k); }).map(function (k) { return BOARD[k]; });
-      s += '<p class="notes">An Bord: ' + [cls === 2 ? 'Torpedos' : u.fit === 'luft' ? 'Geschütz und Maschinengewehre' : 'Geschütze'].concat(has).join(', ') + '</p>';
-      if (cls === 0 && u.fit !== 'luft' && has.length < 2) s += '<p class="notes"><small>Mehr mit Forschung: ' + (has.indexOf(BOARD.jagd) < 0 ? 'U-Jagd' : '') + (has.length ? '' : ', ') + (has.indexOf(BOARD.land) < 0 ? 'Angriff aufs Land' : '') + '</small></p>';
-    }
-    if (cls === 3) {   // what stands on its deck
-      const on = []; for (const k of G.AIR_KINDS) { const l = g.planesAt(u, k), n2 = G.modelLine(k); for (let m = 5; m > 0; m--) if (l[m]) on.push(l[m] + ' × ' + (n2 ? G.modelName(n2, m) : NAME[k])); }
-      s += '<p class="notes">Deck, ' + onIt(g, u) + ' von ' + g.airSlots(u) + ' Plätzen: ' + (on.join(', ') || 'noch leer') + (u.airOut ? ', ' + u.airOut + ' unterwegs' : '') + '</p>';
-    }
-    s += preyRow(g, u, 'prey:');
-    const a = g.refitAsk(h, u); s += '<div class="shB">' + (cls === 3 ? '<button type="button" data-act="deck">' + G.ui.svg('airfield', 16) + 'Flugzeuge</button><button type="button" data-act="load"' + (onIt(g, u) >= g.airSlots(u) || !loadFrom(g, h, u) ? ' disabled' : '') + '>' + G.ui.svg('jet', 16) + 'Jet herholen</button>' : '') + (a && u.toFit === undefined ? '<button type="button" data-act="mk:' + (near ? '1' : '') + '"' + (!rich && h.gold < a.cost ? ' disabled' : '') + '>' + G.refitName(a) + ' <small>' + fmt(a.cost) + (near ? '' : ', fährt dafür heim') + '</small></button>' : '') + '<button type="button" data-act="home">' + G.ui.svg('port', 16) + 'In den Hafen</button></div>';
+    const top = ln ? G.LINE[ln].steps.length : 0, K = function (v) { return Math.round(v / g.perKm() / 10) * 10; }; let pips = ''; for (let i = 1; i <= top; i++) pips += '<i' + (i <= (u.mk || 1) ? ' class="on"' : '') + '></i>';
+    let s = '<div class="shHd">' + shot(ln, u.mk, h, 56) + '<span><b>' + (ln ? G.modelName(ln, u.mk) : C.name) + '</b>' + (top ? '<em class="shPip" title="Stufe ' + (u.mk || 1) + ' von ' + top + '">' + pips + '</em>' : '') + '<small>' + hp + ' % · ' + esc(G.ui.fleetDoing(u)) + '</small></span><button type="button" class="tx" data-act="x" aria-label="Schliessen">' + G.ui.svg('close', 15) + '</button></div>';
+    const num = [['Sicht', g.shipEye(u)]]; if (C.range) num.push([cls === 2 ? 'Torpedo' : 'Geschütz', g.gunR(u)]); if (g.fitHas(u, 'land')) num.push(['Raketen', g.landR(u)]); if (u.fit === 'luft') num.push(['Abwehr', g.flakOf(u)]); if (cls === 2) num.push(['Hörbar ab', g.heardR(u)]);
+    s += '<div class="shN">' + num.map(function (e) { return '<span>' + e[0] + '<b>' + K(e[1]) + ' km</b></span>'; }).join('') + '</div>' + deeds(g, h, u);
+    const a = g.refitAsk(h, u); if (a && a.to > a.from && u.toFit === undefined && G.Vorher) s += '<div class="shU">' + G.Vorher.html(g, h, u) + '</div>';
+    s += '<div class="shB">' + (u.toFit !== undefined ? '<button type="button" disabled>' + sv('port') + 'Fährt zum Umrüsten</button>' : a ? '<button type="button" class="go" data-act="mk:' + (near ? '1' : '') + '"' + (!rich && h.gold < a.cost ? ' disabled' : '') + '>' + (a.to > a.from ? G.modelName(a.line, a.to) : G.refitName(a)) + ' <small>' + fmt(a.cost) + (near ? '' : ' · im Hafen') + '</small></button>' : '') + '<button type="button" data-act="home">' + G.ui.svg('port', 16) + 'In den Hafen</button></div>';
     G.ui.put(el, s);
     el.hidden = false; if (!shipOn) { shipOn = 1; document.body.classList.add('shipOn'); }
   }
@@ -414,5 +423,5 @@
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';
     return '';
   }
-  G.Welt = { mat: matNow, ship: ship, shipMenu: shipMenu, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
+  G.Welt = { mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
 })(globalThis.G = globalThis.G || {});

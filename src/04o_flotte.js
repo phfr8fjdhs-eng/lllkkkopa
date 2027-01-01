@@ -17,6 +17,8 @@
   const F_ = G.FLOTTE = {
     guns: [1.3, 1, 1, 1, 1, 1],                   // x the reach of the class (G.SHIP_CLASS): destroyer 91 (325 km on the Earth), battleship 140 (500 km), torpedo 60
     eye: [190, 150, 170, 150, 0, 0],              // how far it sees ships, tiles x S (radar ships: radarRange)
+    // (1.1.2027) each model over the first: guns and torpedoes, sight, ear, flak and missiles against the land reach so much farther
+    grow: { gun: 0.08, eye: 0.12, ear: 0.1, flak: 0.1, land: 0.08 },
     torp: 3e6,                                    // what a torpedo costs
     loud: 46, still: 0.5, model: [1, 0.6, 0.55, 0.5],   // how far a submarine under way is heard; lying still; by model
     ear: { none: 0.7, sonar: 1.3, hunt: 2.2, sub: 1 },  // who listens: any destroyer, with sonar, a hunter, a submarine
@@ -24,9 +26,10 @@
   };
   G.PREY = { boat: 1, trade: 2, war: 4, coast: 8 };
   // ---------- ships: how far ----------
+  Game.prototype.shipUp = function (u, k) { return this.eco && u.cls < 4 ? 1 + F_.grow[k] * ((u.mk || 1) - 1) : 1; };
   const gun0 = Game.prototype.gunR;
-  Game.prototype.gunR = function (u) { const c = u.cls || 0; return this.eco ? G.SHIP_CLASS[c].range * F_.guns[c] * this.S * this.reach * (c === 1 ? this.mkMul(u, 'reach') : 1) : gun0.call(this, u); };
-  Game.prototype.shipEye = function (u) { return u.cls === 5 ? this.radarRange(u) : F_.eye[u.cls || 0] * this.S * this.reach; };
+  Game.prototype.gunR = function (u) { const c = u.cls || 0; return this.eco ? G.SHIP_CLASS[c].range * F_.guns[c] * this.S * this.reach * (c === 1 ? this.mkMul(u, 'reach') : this.shipUp(u, 'gun')) : gun0.call(this, u); };
+  Game.prototype.shipEye = function (u) { return u.cls === 5 ? this.radarRange(u) : F_.eye[u.cls || 0] * this.S * this.reach * this.shipUp(u, 'eye'); };
   // how far submarine v is heard by an ordinary destroyer with sonar; k: by another listener (F_.ear)
   Game.prototype.heardR = function (v, k) { return F_.loud * F_.model[within((v.mk || 1) - 1, 0, 3)] * (v.path && v.pi < v.path.length - 1 ? 1 : F_.still) * (k || F_.ear.sonar) * this.S * this.reach; };
   const seen0 = Game.prototype.subSeen;
@@ -36,7 +39,7 @@
     const r = this.heardR(v, 1), E = F_.ear;
     for (const w of p.units) {
       if (w.type !== UT.WARSHIP || (w.cls && w.cls !== 2)) continue;
-      const k = r * (w.cls ? E.sub : this.fitHas(w, 'jagd') ? E.hunt : this.can(w, 'sonar') ? E.sonar : E.none);
+      const k = r * (w.cls ? E.sub : this.fitHas(w, 'jagd') ? E.hunt : this.can(w, 'sonar') ? E.sonar : E.none) * this.shipUp(w, 'ear');
       if ((w.x - v.x) * (w.x - v.x) + (w.y - v.y) * (w.y - v.y) <= k * k) return true;
     }
     return false;
@@ -63,15 +66,34 @@
   };
   // does ship u go for ship v (at war, seen, not in port: looked at before)
   Game.prototype.wants = function (u, v, home) {
+    if (u.jag && u.jag[1] === v.id) return v.type !== UT.TRADE || (!v.captured && !!v.path && !!home());
     const on = this.preyOn(u), P = G.PREY, map = this.map;
     if (v.type === UT.WARSHIP) return this.hitting(v, u) || (!!(on & P.war) && !this.quiet(u, v));
     if (v.type === UT.TRANSPORT) return !!(on & P.boat) && !v.retreat;
     if (v.type !== UT.TRADE || !(on & P.trade) || u.fol || v.captured || !v.path || !v.dstPort || this.friendly(v.dstPort.owner, u.owner) || map.wcomp[v.tile] !== map.wcomp[u.tile]) return false;
     return !!home();
   };
+  // An order to go for one ship (u.jag: [owner, id]): it follows it as long as it is known where that one is, its post with it
+  const SHIPS = function (v) { return v.type === UT.WARSHIP || v.type === UT.TRANSPORT || v.type === UT.TRADE; };
+  const jagged = function (g, u) {
+    const q = g.players[u.jag[0]]; let v = null; if (q) for (const e of q.units) if (e.id === u.jag[1]) { v = e; break; }
+    if (!v || !v.active || !SHIPS(v) || v.docked || v.captured || !g.hostile(q, u.owner) || g.map.wcomp[v.tile] !== g.map.wcomp[u.tile] || (v.cls === 2 && v.type === UT.WARSHIP && !g.subSeen(v, u.owner))) { u.jag = null; return null; }
+    u.patrol = v.tile; return v;
+  };
+  Game.prototype.jagShip = function (p, s, q, id) {
+    let u = null, v = null; for (const e of p.units) if (e.id === s && e.type === UT.WARSHIP && e.active && G.SHIP_CLASS[e.cls || 0].range) u = e;
+    if (u && q && q !== p) for (const e of q.units) if (e.id === id && SHIPS(e) && e.active) v = e;
+    if (!v || (v.type === UT.TRADE && u.cls === 1)) return 'Nicht möglich'; if (this.friendly(p, q)) return 'Verbündet'; if (!this.mayWar(p, q)) return this.lockWhy(p);
+    if (this.map.wcomp[v.tile] !== this.map.wcomp[u.tile]) return 'Kein Seeweg dorthin';
+    if (v.type === UT.TRADE && !this.portNear(p, u.tile)) return 'Du brauchst einen Hafen an diesem Meer';
+    this.declareWar(p, q); u.jag = [q.id, v.id]; u.fol = 0; u.storing = null; u.leg = 'patrol'; u.path = null; u.pi = 0; u.patrol = v.tile; return '';
+  };
+  const move0 = Game.prototype.moveWarship;
+  Game.prototype.moveWarship = function (p, tile, id) { if (this.eco && id >= 0) for (const u of p.units) if (u.id === id && u.jag) u.jag = null; return move0.call(this, p, tile, id); };
   const prey0 = Game.prototype.preyOf;
   Game.prototype.preyOf = function (u) {
     if (!this.eco) return prey0.call(this, u);
+    if (u.jag) { const v = jagged(this, u); if (v) return v; }
     if (!G.SHIP_CLASS[u.cls || 0].range || !this.inWar(u.owner)) return null;
     const p = u.owner, W = this.W, T = this.ticks, map = this.map, comp = map.wcomp[u.tile], g = this, px = u.patrol % W, py = (u.patrol / W) | 0, rr = Math.max(this.shipEye(u), this.gunR(u)); let best = null, bs = Infinity, port;
     const calm = p.type === PT.HUMAN && u.cls !== 2;   // it only sails after who fires at it
@@ -149,6 +171,7 @@
   const exec0 = Game.prototype.ecoExec;
   Game.prototype.ecoExec = function (p, c, q) {
     if (c.k === 'back') return this.callBack(p, c.s | 0, c.u | 0);
+    if (c.k === 'jag') return this.jagShip(p, c.s | 0, this.players[c.q | 0], c.u | 0);
     if (c.k === 'prey') {   // l: ships, b: one bit, y: on or off
       const l = Array.isArray(c.l) ? c.l.slice(0, 60) : [], b = c.b & 15; let n = 0;
       for (const u of p.units) if (u.type === UT.WARSHIP && u.cls === 2 && l.indexOf(u.id) >= 0 && (this.preyCan(u) & b)) { u.prey = c.y ? this.preyOn(u) | b : this.preyOn(u) & ~b; u.target = null; n++; }
