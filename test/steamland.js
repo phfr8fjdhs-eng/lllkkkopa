@@ -14,9 +14,10 @@ const list = (process.argv[3] || 'alpen@0.05,0.25,1,4;sahara@1,4;mittelmeer@1,4;
   await p.waitForFunction(() => { const g = G.debug.game; if (!g || g.players.length <= 5) return false; if (!window.__h) { window.__h = 1; document.getElementById('bPause').click(); } return true; }, null, { timeout: 200000, polling: 'raf' });
   await p.evaluate(([lon, lat]) => { const g = G.debug.game; let q = -1; const x = Math.round((lon - G.EARTH_LON0) / 360 * g.W); for (let y = 600; y < 900 && q < 0; y++) if (g.canSpawnAt(y * g.W + x)) q = y * g.W + x; G.debug.act({ k: 'spawn', t: q }); for (let i = 0; i < 1200 && (g.phase !== 'play' || g.ticks < 500); i++) g.tick(); }, [9.2, 45]);
   if (E.NEBEL !== '1') await p.evaluate(() => { G.debug.game.opts.fog = false; });   // NEBEL=1: with the fog of war
+  if (E.JS) { await p.evaluate(E.JS); await p.waitForTimeout(6000); }
   fs.mkdirSync(dir, { recursive: true });
   for (const [o, zs] of list) for (const z of zs.split(',').map(Number)) {
-    const q = ORT[o]; await p.evaluate(([lon, lat, z]) => { const g = G.debug.game, v = G.debug.view, K = G.PixWorld.K(g), L = G.rowLats(g.H, { proj: 'pat', lat: [-80, 79.5] }); let y = 0; while (y < g.H - 1 && L[y] > lat) y++; if (v.nwTour) v.nwTour.off = true; v.fly = null; v.cam.x = (lon - G.EARTH_LON0) / 360 * g.W; v.cam.y = y; v.cam.z = z * K / v.dpr; v.clampCam(); }, [q[0], q[1], z]);
+    const q = ORT[o] || o.split(':').map(Number); await p.evaluate(([lon, lat, z]) => { const g = G.debug.game, v = G.debug.view, K = G.PixWorld.K(g), L = G.rowLats(g.H, { proj: 'pat', lat: [-80, 79.5] }); let y = 0; while (y < g.H - 1 && L[y] > lat) y++; if (v.nwTour) v.nwTour.off = true; v.fly = null; v.cam.x = (lon - G.EARTH_LON0) / 360 * g.W; v.cam.y = y; v.cam.z = z * K / v.dpr; v.clampCam(); }, [q[0], q[1], z]);
     await p.waitForFunction(() => G.Steam.boden.on, null, { timeout: 60000 }).catch(() => 0); await p.waitForTimeout(+(E.WARTE || 1800)); const f = path.join(dir, o + '_' + z + '.png'); await p.screenshot({ path: f, timeout: 90000 }); console.log(f);
   }
   // what a frame of the running water costs on the page itself, and how much of it is spent inside the graphics driver (software here)

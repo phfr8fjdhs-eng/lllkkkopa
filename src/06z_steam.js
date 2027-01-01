@@ -43,19 +43,38 @@
     }
     return cv;
   };
+  // Lawns, trees and the grass round a picture in the colours of its land: dry in the desert (1), under snow in the north (2).
+  // Done with filters, never by reading the pixels (a picture from a file must not be read): how green a point is becomes the
+  // cover of a new colour that keeps its light; snow lies thin on roofs too.
+  const CLIM = { 1: [[1.55, 0.1], [1.25, 0.06], [0.82, 0.02], 11, -0.05], 2: [[0.85, 0.5], [0.87, 0.53], [0.9, 0.57], 13, -0.02] }; let svg = null;
+  function climate(cv, t) {
+    const q = CLIM[t]; if (!q) return cv; const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    if (!svg) {
+      const row = function (k) { return (0.3 * k[0]) + ' ' + (0.59 * k[0]) + ' ' + (0.11 * k[0]) + ' 0 ' + k[1]; }; svg = document.createElement('div'); svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; let x = '<svg width="0" height="0">';
+      for (const k in CLIM) { const m = CLIM[k]; x += '<filter id="steamLand' + k + '" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="' + row(m[0]) + ' ' + row(m[1]) + ' ' + row(m[2]) + ' ' + (-0.56 * m[3]) + ' ' + m[3] + ' ' + (-0.86 * m[3]) + ' 0.05 ' + (m[4] - 0.05) + '"/></filter>'; }
+      svg.innerHTML = x + '</svg>'; document.body.appendChild(svg);
+    }
+    const d = document.createElement('canvas'); d.width = w; d.height = h; const e = d.getContext('2d'); e.filter = 'url(#steamLand' + t + ')'; e.drawImage(cv, 0, 0); e.filter = 'none';
+    c.globalCompositeOperation = 'source-atop'; c.drawImage(d, 0, 0);
+    if (t === 2) {   // a dusting: patches, more of it where several overlap
+      let s = (w * 31 + h * 17) | 0; const rnd = function () { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; }; c.fillStyle = 'rgba(232,240,250,.13)'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) { const x = rnd() * w, y = rnd() * h, r = (0.03 + 0.07 * rnd()) * w, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(238,244,252,.34)'); g.addColorStop(1, 'rgba(238,244,252,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    }
+    c.globalCompositeOperation = 'source-over'; return cv;
+  }
   // an entry as 06p_rework.js keeps them ({ cv, f, w, h, meta }), null: not in the pack or not loaded yet. d: device pixels per picture pixel
-  Z.entry = function (name, p, lv, ready) {
+  Z.entry = function (name, p, lv, ready, land) {   // land: 1 desert, 2 snow, for a picture made for green land
     const b = name && B[name]; if (!b) return null;
-    const key = name + '/' + lv + '/' + (p ? p.r + ',' + p.g + ',' + p.b : ''), e = KEPT.get(key); T++;
+    const key = name + '/' + lv + '/' + (p ? p.r + ',' + p.g + ',' + p.b : '') + (land ? '/L' + land : ''), e = KEPT.get(key); T++;
     if (e) { e.used = T; return e; }
     const im = Z.image(b.f + '.webp'), own = b.own ? Z.image(b.f + '.own.webp') : null; if (!im || (b.own && !own)) return null;
     const k = b.k / (1 << Math.max(0, lv)), w = Math.max(1, Math.round(b.w * k)), h = Math.max(1, Math.round(b.h * k));
     if (b.meta && !b.done) { b.done = true; if (ready) ready(b.meta); }
-    const n = { cv: Z.mix(im, own, p, w, h), f: 1 << Math.max(0, lv), w: b.w, h: b.h, meta: b.meta || null, used: T, seen: 0, bytes: w * h * 4, sh: null, steam: true };
+    const n = { cv: climate(Z.mix(im, own, p, w, h), land | 0), f: 1 << Math.max(0, lv), w: b.w, h: b.h, meta: b.meta || null, used: T, seen: 0, bytes: w * h * 4, sh: null, steam: true };
     KEPT.set(key, n); Z.stats.bytes += n.bytes; Z.stats.made++;
     if (Z.stats.bytes > LIMIT) { const l = Array.from(KEPT).sort(function (a, c) { return a[1].used - c[1].used; }); for (const q of l) { if (Z.stats.bytes < LIMIT * 0.8) break; KEPT.delete(q[0]); Z.stats.bytes -= q[1].bytes; } }
     return n;
   };
   // for `place` in src/06p_rework.js; undefined: the pack has none, null: it is being loaded
-  Z.place = function (kind, s, o, p, lv, ready) { const n = Z.nameOf(kind, s, o); return n ? Z.entry(n, p, lv, ready) : undefined; };
+  Z.place = function (kind, s, o, p, lv, ready) { const n = Z.nameOf(kind, s, o); return n ? Z.entry(n, p, lv, ready, o.type && n.split('/')[2].split('#')[0] === '0' ? o.type : 0) : undefined; };
 })();

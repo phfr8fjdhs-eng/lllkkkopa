@@ -4185,7 +4185,7 @@
     const L = PIXLIST; L.length = 0;
     for (const u of g.structAt.values()) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
-      if (x < -m || y < -30 || x > cw + m || y > ch + m || hid(g, u)) continue;
+      if (x < -m || y < (G.Steam ? -m : -30) || x > cw + m || y > ch + m || hid(g, u)) continue;
       L.push(u);
     }
     L.sort(byY);
