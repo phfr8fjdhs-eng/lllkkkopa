@@ -7,6 +7,13 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 - Die grossen Dateien (`03_game`, `04_units`, `06_view`, `07_ui`) nie ganz lesen: erst Grep nach dem Suchbegriff aus der Tabelle, dann nur die Stelle mit `offset`/`limit`.
 - Regeln, Zahlen und Begründungen stehen in `doku/`. Nur die eine passende Datei öffnen (Tabelle unten).
 
+## Handoff (gilt für jeden Chat)
+- **Am Anfang:** Geht es um frühere Arbeit, nur das passende Handoff in `doku/handoff/` lesen (Dateiname = Thema), nicht alle. Ältere Stände: `doku/uebergabe.md`.
+- **Alte Chats:** Nie einen ganzen alten Chat durchlesen ohne Bewilligung von Blackout. Fehlt etwas im Handoff, zuerst fragen und sagen, was fehlt. Gezielt nach einem Stichwort suchen ist erlaubt.
+- **Am Ende jeder Aufgabe:** Handoff von selbst schreiben, ohne dass Blackout fragt: `doku/handoff/<thema>.md` nach `doku/handoff/VORLAGE.md`, höchstens etwa 60 Zeilen. Gibt es das Thema schon, die Datei nachführen statt eine neue anlegen. Im selben Commit wie die Arbeit, kein eigener Push dafür.
+- **Alle Links hinein:** jedes Artefakt, jeder Commit, Branch und Pull Request, jede Seite und Datei, die entstanden ist. Dieselben Links auch in der letzten Antwort an Blackout schicken. Nie Passwörter, Schlüssel oder Tokens.
+- **Viel zu lesen** (viele Dateien, lange Logs): einen Subagenten lesen lassen, nur die Antwort kommt in den Hauptchat.
+
 ## Arbeitsablauf
 1. Nur `src/` ändern, nie `build/index.html` oder `docs/index.html` von Hand.
 2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe», mit dem Modus «Markt»), `build/pixel.html` (Version «Langes Spiel – Pixel»), `build/rohstoffe-pixel.html` («Rohstoffe» in der Pixel-Version) und `build/pixel-test.html`; danach nach `docs/index.html`, `docs/rohstoffe/index.html`, `docs/pixel.html`, `docs/rohstoffe/pixel.html` und `docs/pixel-test.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten. Die Prüfung auf GitHub (`.github/workflows/tests.yml`) meldet, wenn `build/` oder `docs/` nicht zu `src/` passen.
