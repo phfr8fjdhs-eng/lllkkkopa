@@ -6601,6 +6601,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 380, date: '1.1.2027', title: 'Rework: Bomber ohne Flugplatz in Reichweite', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Reicht kein Flugplatz bis zum Ziel, sah es so aus, als käme der Bomber aus dem Silo. Jetzt gibt es keine Flugbahn mehr, nur den Grund am Ziel. Wähl einen Bomber und zeig auf Varnholm: Hier steht nur ein Silo.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(220, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 160, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 50, 60, 14], [UT.SILO, 100, 80, 5], [UT.PORT, 118, 60, 8]] },
+      foes: [{ name: 'Varnholm', x: 260, y: 80, box: [160, 0, 300, 180], troops: 400000, gold: 90000000, build: [[UT.CITY, 260, 80, 20]] }],
+      allow: ALL, quest: none, cam: [160, 90, 5],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; p.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; g.techDone(p, 'Lbomber1'); g.declareWar(p, Q.foe[0]); }]]
+    },
+    {
       n: 379, date: '1.1.2027', title: 'Rework: Öl, Stahl und Chips, Lieferungen mit dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Was du auf dem Weltmarkt kaufst, bringt ein Schiff: gestrichelte Linie, hell für dich, rot für den Gegner. Rote kannst du kapern, deine können sie dir nehmen. Unter «Güter» steht, was du hast, machst, brauchst und was fehlt, und woher andere es haben. Öl und Stahl gibt es an weniger Orten, dafür billig. Schiffe brauchen Stahl. Ohne Öl bringen Gebäude die Hälfte, und Angriffe dauern länger.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 110, 172), rect(200, 8, 292, 84), rect(200, 104, 292, 172)] }, sites: [[250, 40, 'oel', 3], [60, 130, 'eisen', 3]],
@@ -27269,7 +27278,7 @@ void main() {
     const h = game.human;
     if (!h.alive) { stopAim(); return; }
     const c = game.buildCheck(h, real(aim.type).u, aim.tile, real(aim.type).cls), W = game.W;
-    const silo = c.silo || game.readySilo(h, aim.tile).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null;
+    const silo = c.silo || (noField(aim.type) ? null : game.readySilo(h, aim.tile).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null);
     view.aim = { type: aim.type, tile: aim.tile, silo: silo, ok: c.ok };
     let text, warn = false;
     if (!c.ok) { text = c.why; warn = true; }
@@ -27356,6 +27365,8 @@ void main() {
     return (ln ? G.modelName(ln, mk) : plain(type)) + (c.buy ? ' kaufen und losschicken' : ' fliegt los');
   }
   // the bomber that carries an atom, hydrogen bomb (src/04m_luft.js)
+  // a plane never comes out of a silo: with no airfield in reach there is no way to draw (1.1.2027)
+  const noField = function (type) { return game.eco && G.isPlane(type); };
   function planeName(c) { return G.modelName(G.modelLine(c.by), c.byMk || game.fieldMk(c.silo, c.by)); }
   function setGhost(t) {
     ghost = t === null ? null : { t: t }; if (goals.length) { goals = []; goalFrom = 0; if (view) view.goals = null; }
@@ -27398,7 +27409,7 @@ void main() {
     }
     const c = withMk(function () { return game.buildCheck(h, real(ghost.t).u, jetTile(ghost.t, tile), real(ghost.t).cls, false, goalFrom || siloSel); });
     // for a bomb: the silo it would start from (or, while all are reloading, any silo), so the flight path can be shown
-    const silo = ghost.t >= UT.ATOM ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
+    const silo = ghost.t >= UT.ATOM ? c.silo || noField(real(ghost.t).u) ? c.silo || null : game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
     if (game.eco && ghost.t === UT.FIGHTER) {   // fighters: a target, or a place to circle over (src/04f_waffen.js)
       const g0 = c.raid, does = g0 ? 'Angriff: ' + goalName(g0) : c.post ? (game.jagd ? 'Hier kreisen: Luftunterstützung' : 'Patrouille: schiesst auf alles, was in den Kreis fliegt') : 'Jäger', who = c.silo ? planeSays(c, UT.FIGHTER) + ' · ' : '';
       view.ghost = { type: ghost.t, icon: icon, tile: g0 ? g0.tile : tile, ok: c.ok, silo: silo, watch: !g0 && c.post ? game.radarOf(h, UT.FIGHTER, withMk(function () { return c.silo && !c.buy ? game.fieldMk(c.silo, UT.FIGHTER) : game.bestMk(h, UT.FIGHTER); })) : 0, text: c.ok || c.why === 'Zu wenig Gold' ? who + does + (c.cost ? ' · ' + G.fmt(c.cost) : '') : does + ' · ' + (c.why || 'Hier nicht möglich'), earn: passLine(c, UT.FIGHTER, tile) };

@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 1.1.2027: Flugbahn eines Bombers ohne Flugplatz (nur «Rework», Szene 380)
+- Reichte kein Flugplatz bis zum Ziel, nahm die Vorschau ersatzweise ein Silo als Start (`noField` in `07_ui.js`). Jetzt wird dann keine Bahn gezeichnet.
+
 ## 1.1.2027: Öl, Stahl, Chips und Lieferungen (Plan 11, Paket 6, nur «Rework», Szene 379)
 - **Weltmarkt liefert mit dem Schiff** (`src/04u_liefern.js`): Gekauftes ist bezahlt und fährt vom nächsten Land mit Hafen zu dir. Gestrichelte Linie auf der Karte: hell für dich, rot für den Gegner. Ohne Hafen kommt es nach 15 Sekunden über Land. Wer gekapert wird, verliert die Ladung; eine Nation bekommt danach 90 Sekunden nichts vom Weltmarkt.
 - **Öl:** ohne Öl bringen Gebäude die Hälfte (vorher 70 %), Angriffe dauern 30 % länger. Auf der Erde 33 statt 76 Orte.

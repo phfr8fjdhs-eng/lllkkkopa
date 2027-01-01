@@ -238,6 +238,15 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 380, date: '1.1.2027', title: 'Rework: Bomber ohne Flugplatz in Reichweite', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Reicht kein Flugplatz bis zum Ziel, sah es so aus, als käme der Bomber aus dem Silo. Jetzt gibt es keine Flugbahn mehr, nur den Grund am Ziel. Wähl einen Bomber und zeig auf Varnholm: Hier steht nur ein Silo.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(220, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 160, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 50, 60, 14], [UT.SILO, 100, 80, 5], [UT.PORT, 118, 60, 8]] },
+      foes: [{ name: 'Varnholm', x: 260, y: 80, box: [160, 0, 300, 180], troops: 400000, gold: 90000000, build: [[UT.CITY, 260, 80, 20]] }],
+      allow: ALL, quest: none, cam: [160, 90, 5],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; p.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; g.techDone(p, 'Lbomber1'); g.declareWar(p, Q.foe[0]); }]]
+    },
+    {
       n: 379, date: '1.1.2027', title: 'Rework: Öl, Stahl und Chips, Lieferungen mit dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Was du auf dem Weltmarkt kaufst, bringt ein Schiff: gestrichelte Linie, hell für dich, rot für den Gegner. Rote kannst du kapern, deine können sie dir nehmen. Unter «Güter» steht, was du hast, machst, brauchst und was fehlt, und woher andere es haben. Öl und Stahl gibt es an weniger Orten, dafür billig. Schiffe brauchen Stahl. Ohne Öl bringen Gebäude die Hälfte, und Angriffe dauern länger.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 110, 172), rect(200, 8, 292, 84), rect(200, 104, 292, 172)] }, sites: [[250, 40, 'oel', 3], [60, 130, 'eisen', 3]],

@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  380: (g) => { const c = g.buildCheck(g.human, UT.BOMBER, 80 * g.W + 260, 0); return !c.ok && !c.silo; },
   379: (g) => { const p = g.human; return g.units.some((u) => u.ord && u.load > 0) || (!!p.st && p.st.oel > 5e6) || !!(p.ord && p.ord.length); },
   378: (g) => { const p = g.human, f = g.lv.foes; return p.allies.has(f[0].id) && g.atWar(p, f[2]) && g.deals.some((d) => d.b === p.id && d.good === 'stahl' && d.way); },
   377: (g, s) => { const u = g.human.units.find((e) => e.type === UT.WARSHIP && e.cls === 2); if (u && u.jag) s.j = 1; if (u && u.target) s.t = 1; return !!(s.j && s.t); },
