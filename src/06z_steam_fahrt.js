@@ -140,22 +140,26 @@ void main(){
     const str = S0 * sh[1], wk = 1 / (L0 * 1.15), cx = Math.floor(u.vx / 512) * 512, cy = Math.floor(u.vy / 512) * 512;   // (the texture lies in the world; close numbers keep it sharp)
     const half = function (d) { return d < 1 ? B + 0.07 + 0.2 * Math.max(0, d) : B + 0.07 + 0.2 * Math.pow(d, 0.93) + 0.04 * (d - 1); };
     const lp = w.n ? w.p[w.h * PF + 3] / Lf : 99, ls = w.n ? w.p[w.h * PF + 4] / Lf : 99;
-    const sect = function (X, Y, nx, ny, d, age, st, fr, fl) {   // n: to starboard
+    BEND.length = 0;   // (where the way turns sharply: [length, how much of the water is left there])
+    const sect = function (X, Y, nx, ny, d, age, st, fr, fl) { SEC.push([X, Y, nx, ny, d, age, st, fr, fl]); };
+    const emit = function (X, Y, nx, ny, d, age, st, fr, fl) {   // n: to starboard
       const hw = half(d), wx = (X - ox) / z - cx, wy = (Y - oy) / z - cy;
       for (const q of SIDES) { const o = q * hw; V(X + nx * o * L, Y + ny * o * L, q, d, hw, age, st, q > 0 ? fr : fl, (wx + nx * o * Lf) * wk, (wy + ny * o * Lf) * wk, 0, seed, B, dl, go, w.tu); }
     };
-    join = true; for (let i = 0; i < 8; i++) { const d = -0.06 + 1.0 * i / 7, k = 0.5 - d; sect(x + c * k * L, y + s * k * L, -s, c, d, 0.02 * i / 7, str * go, lp, ls); }
+    SEC.length = 0; for (let i = 0; i < 8; i++) { const d = -0.06 + 1.0 * i / 7, k = 0.5 - d; sect(x + c * k * L, y + s * k * L, -s, c, d, 0.02 * i / 7, str * go, lp, ls); }
     // behind the stern: first where the stern points, then onto the points of its way, which stand still
     let px = x - c * 0.44 * L, py = y - s * 0.44 * L, d = 0.94, ux = x, uy = y, dc = 0, all = 0; const p = w.p; { let X = u.vx, Y = u.vy; for (let i = 0; i < w.n; i++) { const o = ((w.h - i + NP) % NP) * PF; all += Math.hypot(p[o] - X, p[o + 1] - Y); X = p[o]; Y = p[o + 1]; } all /= Lf; }   // (how long the way is that is known: the foam thins out towards its end instead of stopping there)
+    let pnx = -s, pny = c;   // (on a sharp bend the ribbon would fold over itself with a hard edge: there its sections turn softly and it fades)
     for (let i = 0; i < w.n; i++) {
       const o = ((w.h - i + NP) % NP) * PF, X0 = (p[o] + 0.5) * z + ox, Y0 = (p[o + 1] + 0.5) * z + oy; dc += Math.hypot(X0 - ux, Y0 - uy) / L; ux = X0; uy = Y0; if (dc < 0.52) continue;
       if (far && (i & 1)) continue; const d1 = dc + 0.5; if (d1 > LONG) break; let X = X0, Y = Y0; const m = within((1.15 - dc) / 0.6, 0, 1); if (m > 0) { const f = m * m * (3 - 2 * m); X += (x - c * dc * L - X) * f; Y += (y - s * dc * L - Y) * f; }
-      let nx = -(py - Y), ny = px - X; const l = Math.hypot(nx, ny); if (l < 0.03 * L) continue; nx /= l; ny /= l; const old = i < w.n - 1 ? 0 : 1, age = Math.max((now - p[o + 2]) / LIFE, Math.pow(d1 / LONG, 1.15), old); d = d1;
+      let nx = -(py - Y), ny = px - X; const l = Math.hypot(nx, ny); if (l < 0.03 * L) continue; nx /= l; ny /= l; const fold = 1 - within((Math.acos(within(nx * pnx + ny * pny, -1, 1)) - 0.3) / 0.5, 0, 1); if (fold < 1) BEND.push(dc + 0.5, fold); { const mx = nx + pnx, my = ny + pny, ml = Math.hypot(mx, my); if (ml > 0.2) { nx = mx / ml; ny = my / ml; } pnx = nx; pny = ny; } const old = i < w.n - 1 ? 0 : 1, age = Math.max((now - p[o + 2]) / LIFE, Math.pow(d1 / LONG, 1.15), old); d = d1;
       sect(X, Y, nx, ny, d, Math.min(1, age), within((all - dc) / 1.1, 0, 1) * str * (dc < 1 ? Math.min(go, p[o + 5]) * (1 - dc) + p[o + 5] * dc : p[o + 5]), p[o + 3] / Lf, p[o + 4] / Lf); px = X; py = Y; if (age >= 1) break;
     }
+    join = true; for (const q of SEC) { let k = 1; for (let i = 0; i < BEND.length; i += 2) k = Math.min(k, Math.max(BEND[i + 1], within(Math.abs(q[4] - BEND[i]) / 0.75, 0, 1))); emit(q[0], q[1], q[2], q[3], q[4], q[5], q[6] * k * k * (3 - 2 * k), q[7], q[8]); }
     void d; F.stats.ribbons++;
   }
-  const SIDES = [-1, 1];
+  const SIDES = [-1, 1], SEC = [], BEND = [];
 
   // ---------------------------------------------------------------- spray at the bow, smoke of the funnels
   function above(g, u, w, L, L0, S0, z) {
