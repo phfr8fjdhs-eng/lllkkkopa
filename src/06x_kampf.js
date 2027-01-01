@@ -61,7 +61,7 @@
       if (q.on) seen.push([x, y, k]);
       if (!s.foe) continue;   // (free land: nobody to point at)
       ctx.save(); ctx.translate(x, y); ctx.rotate(q.a); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      if (G.Steam) { G.Steam.dpr = dpr; G.Steam.arrow(ctx, s.inc ? '240,44,30' : own(p), r * 1.5, q.k, go); ctx.restore(); continue; }
+      if (G.Steam) { if (G.Steam.FX && G.Steam.FX.on && q.k > 0.8 && now - (q.burnt || 0) > 2600) { q.burnt = now; const S = G.Steam.FX, w = within(26 / z, 1.2, 9); for (let i = 0; i < 2; i++) { const o = S.rr(-1, 1) * w, v = S.rr(-0.25, 0.2) * w; S.scar(q.x + Math.cos(q.a) * v - Math.sin(q.a) * o, q.y + Math.sin(q.a) * v + Math.cos(q.a) * o, w * S.rr(0.28, 0.55), 26, 0.5, 1); } } G.Steam.dpr = dpr; G.Steam.arrow(ctx, s.inc ? '240,44,30' : own(p), r * 1.5, q.k, go); ctx.restore(); continue; }
       for (let i = 0; i < 2; i++) {
         const f = (go + i * 0.5) % 1, X = (f - 0.5) * 3.6 * r, al = q.k * Math.min(1, 1.5 * Math.sin(Math.PI * f)); if (al < 0.03) continue;
         ctx.globalAlpha = al; ctx.beginPath(); chevron(ctx, X, 0, r); ctx.lineWidth = r * 0.95; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.stroke();

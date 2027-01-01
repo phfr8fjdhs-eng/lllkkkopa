@@ -15,6 +15,7 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
     const g = G.debug.game, v = G.debug.view, UT = G.UT; if (v.nwTour) { v.nwTour.off = true; v.nwTour.done = true; }
     const s = document.createElement('style'); s.textContent = 'body>*:not(canvas):not(:has(canvas)){visibility:hidden!important}#nwBar,#hotbar,.modal{display:none!important}'; document.head.appendChild(s); for (const id of ['nwBar', 'lvBar', 'hud', 'hotbar', 'panel', 'top', 'weBar', 'bar']) { const e = document.getElementById(id); if (e) e.style.visibility = 'hidden'; }
     const T = globalThis.TB = { key: null, first: null }; for (const k in g) if (Array.isArray(g[k])) { const u = g[k].find((u) => u && u.edge && u.pi !== undefined); if (u) { T.key = k; T.first = u; } }
+    for (let i = 0; i < mode.vor; i++) g.tick();   // (VOR: so many ticks of the scene first)
     if (mode.graben && g.eco) for (let i = 0; i < (mode.ticks || 240); i++) g.tick();
     if (mode.kaputt) for (const q of g.players) if (q && q.gr) for (let i = 2; i < q.gr.length; i += 3) q.gr[i] = 0.3;
     if (mode.graben && !g.eco) {
@@ -22,7 +23,7 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
       g.human.gr = [].concat(...l.map((c, i) => [c, g.ticks - 9000, i === 3 || i === 4 ? 0.3 : 1]));
     }
     if (mode.angriff) { const q = g.players.find((q) => q && q !== g.human && q.alive); g.human.troops = 9e5; q.troops = 5e5; const W = g.W; for (let i = 0; i < g.owner.length; i++) { const x = i % W; if (x >= 40 && x < 52 && g.map.land[i] && !g.owner[i]) g.conquer(x < 44 ? g.human : q, i); } g.attack(g.human, q.id, 200000); g.attack(q, g.human.id, 120000); }
-  }, { ticks: +E.TICKS || 0, kaputt: !!E.KAPUTT, graben: what.some((o) => /^graben/.test(o)), angriff: what.includes('angriff') });
+  }, { ticks: +E.TICKS || 0, vor: +E.VOR || 0, kaputt: !!E.KAPUTT, graben: what.some((o) => /^graben/.test(o)), angriff: what.includes('angriff') });
   await p.waitForTimeout(what.includes('angriff') ? 2500 : 600); console.log(await p.evaluate(() => { const g = G.debug.game; return 'eco ' + !!g.eco + ' gr ' + (g.human.gr || []).length + ' ticks ' + g.ticks; }));
   if (what[0] === 'lauf') {   // the real trains, 25 s: how evenly they run, how far apart the cars are, how far beside the line
     const r = await p.evaluate(async ([sec, z]) => {
@@ -51,7 +52,7 @@ const path = require('path'), fs = require('fs'), E = process.env, dir = process
       if (m[0] === 'angriff') {   // two attacks held still, on their real front: the northern half goes out, the southern one comes in
         x = 44; y = 13; const h = g.human, f = g.players.find((f) => f && f !== h && f.alive), W = g.W, own = g.owner, A = new Set(), I = new Set();
         for (let t = 0; t < own.length; t++) { const e = own[t + 1], w = own[t - 1]; if (own[t] === f.id && (e === h.id || w === h.id) && t / W < 13) A.add(t); if (own[t] === h.id && (e === f.id || w === f.id) && t / W >= 13) I.add(t); }
-        h.out = [{ active: true, a: h, tid: f.id, troops: 182000, want: 46000, front: A }]; h.inc = [{ active: true, a: f, tid: h.id, troops: 95400, want: 0, front: I }];
+        h.out = [{ active: true, a: h, tid: f.id, troops: 182000, want: 46000, front: A }]; h.inc = [{ active: true, a: f, tid: h.id, troops: 95400, want: 0, front: I }]; g.attacks = h.out.concat(h.inc);
       }
       if (m[0] === 'graben') { const q = g.players.find((q) => q && q.gr && q.gr.length), t = q ? g.trenchTile(q.gr[Math.floor(q.gr.length / 6) * 3]) : 0; x = +(m[1] || t % g.W); y = +(m[2] || Math.floor(t / g.W)); }
       if (m[0] === 'ort') { x = +m[1]; y = +m[2]; }
