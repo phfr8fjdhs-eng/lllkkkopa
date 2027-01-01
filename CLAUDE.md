@@ -95,6 +95,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `06t_treffer.js` | 130 | «Rework», Einschläge pro Gebäudeart: `G.Treffer` (`see`, `boom`, `draw`, `KIND`), Trümmer und Rauch; nur Anzeige |
 | `06t_krater.js` | 150 | «Rework»: Krater und verseuchtes Land, `G.Krater` (`boom`, `ground`, `paint`, `poison`), Zielmarke einer Atomwaffe mit Sekunden `aim`; nur Anzeige |
 | `06y_leben.js` | 190 | «Rework», Leben auf der Karte, nur nah: `G.Leben` (`at` Übergang mit dem Zoom, `place` pro Ort in `PLACE`, `WORK` Bewegung jeder Fabrikart, `look` welche Art, `flag`, `hot`, `load` was eine Fabrik verlädt); nur Anzeige |
+| `06z_abschuss.js` | 60 | «Rework»: Treffer genau dort und dann, wo das Ziel gezeigt ist: `G.Abschuss` (`show`, `at`, `note`, `place`, `dead`, `off`, `BEAM`, `GUN`); nur Anzeige |
 | `06u_zeichen.js` | 190 | Pixel-Version, Zeichen der Gebäude in Bauleiste und Menü, schwarz-weiss (auf der Karte die alten): `G.Zeichen` (`layers`, `svg`, `draw`, `groundOf`) |
 | `06v_flaggen.js` | 100 | Pixel-Version, Flaggen: `G.Flaggen` (`MADE` Rezepte der Länder, `PATTERNS`, `SIGNS`, `pic`, `html`); Kürzel im Feld `flag`, geprüft mit `G.flagOk` (`00_util.js`); Auswahl beim Namen: `flagField` in `07_ui.js` |
 | `06w_einheiten.js` | 80 | Pixel-Version, Zeichen der Flugzeuge, Raketen und Schiffe weit weg: `G.UnitSign` (`HALF` Umrisse, `MARK` Merkmale), mit und ohne «Rework» |
@@ -154,6 +155,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Plan 7: erst aufbauen, dann Krieg; woher Truppen kommen (Messung Dänemark), Städte sollen sich lohnen; Entwurf, nicht gebaut | `plan-7-aufbau-truppen.md` |
 | Plan 8 (Auftrag vom 26.12.2026, nur «Rework»): Forschung auf dem ganzen Bildschirm, neue Waffen mit Gegenmitteln, Verteidigungslinien, Handel; Schritte und Stand (Abschnitt «Stand») | `plan-8-eskalation.md` |
 | Plan 9 (28.12.2026, nur «Rework»): Angriff mit Versorgung, Stück Front, Keile (gebaut); Luft ohne Abfangjäger, Radar und Tarnung (gebaut) | `plan-9-angriff-abwehr-luft.md` |
+| Plan 11 (1.1.2027, nur «Rework»): Ruckeln, Animationen, Bomber und Abwehr, Schiffe, Fenster, Wirtschaft; Auftrag und Stand | `plan-11-runde.md` |
 | Playtest 14.12.2026: Plan in 6 Phasen (Ping-Pong, Balancing, Nebel, HUD, Forschung, Grafik), Befund zu Phase 1 | `plan-playtest-14-12.md` |
 
 ## Welcher Test
@@ -177,6 +179,8 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`; Grösse der Bedienung und Bauleiste der Pixel-Version: `node test/bedienung.js [ordner]`; Forschungsbaum und «Uni bauen»: `node test/forschung.js [ordner]`
 - Pixel-Version, Flackern beim Zoomen: `node test/flackern.js [html] [cpu] [szene]`; Linien zwischen den Kacheln beim Zoomen: `node test/kachelnaht.js [html] [n] [szene]`; Info-Kästchen der Forschung wischen: `node test/forschung_wisch.js [ordner]` (beide nach dem Build)
 - «Rework», bricht ein Bild beim Zeichnen ab (jede Szene frisch, weit bis nah): `node test/bildfehler.js [von] [bis]` (nach dem Build)
+- «Rework», trifft die Abwehrrakete dort, wo man das Ziel sieht: `node test/trefferort.js` (nach dem Build)
+- Etwas Bewegtes von nah ansehen (Start, Landung, Treffer) als Bildbogen: `node test/film.js <szene> <bild.png>` (nach dem Build, Schalter im Kopf der Datei)
 - Kreise der Flugabwehr gegen echtes Abfangen: `node test/abwehr.js`; Flaggen (jede Nation, eigene, Mehrspieler): `node test/flaggen.js` (nach dem Build)
 - «Rework», Wirtschaft und Krieg: `node test/welt.js`, Gleichlauf `node test/det.js welt`, Unsinn `node test/fuzz.js welt`, ganze Partien `node --max-old-space-size=4096 test/land.js 60 <startwert>`
 - «Rework», Geld über ganze Partien: `KURVE=/tmp/a.json node --max-old-space-size=4096 test/land.js 100 5` (halbe Stunde), dann `node test/geldkurve.js <bild.png> /tmp/a.json` (prüft und malt die Kurve); schlägt der Stärkere den Schwächeren: `node test/staerker.js`

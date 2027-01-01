@@ -238,6 +238,27 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 375, date: '1.1.2027', title: 'Rework: Starts, Landungen und Treffer neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Zoom nah heran. Raketen steigen sauber aus Silo, U-Boot und Flugabwehr und treffen genau dort, wo du das Ziel siehst. Der Laser brennt kurz auf dem Ziel, dann erst stürzt es ab. Jets kehren auf den fahrenden Träger zurück, ohne zu springen. Kleine Bomben hinterlassen keinen Krater mehr, nur einen Russfleck. Ein Gebäude, das alle Stufen verliert, ist weg.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(200, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 160, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 50, 60, 14], [UT.SILO, 96, 70, 20], [4.3, 104, 96, 10], [UT.SAM, 84, 110, 8], [UT.PORT, 118, 50, 8]] },
+      foes: [{ name: 'Varnholm', x: 250, y: 80, box: [160, 0, 300, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 250, 60, 20], [UT.FACTORY, 226, 84, 30], [UT.SILO, 236, 120, 10], [UT.SAM, 244, 90, 4], [UT.PORT, 202, 60, 8]] }],
+      allow: ALL, quest: none, cam: [140, 84, 5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; p.tech = p.tech || {}; for (const k of ['Lkanone1', 'Lkanone2', 'Lkanone3', 'Lkanone4', 'Lstrahl1']) if (G.TECH_BY[k]) g.techDone(p, k); g.techDone(f, 'Lcruise1');
+        g.declareWar(p, f); const c = Q.ship(p, 150, 110, 3), s = Q.ship(p, 150, 70, 2); if (c) { c.mk = 3; c.hp = g.shipFull(c); } if (s) { s.mk = 3; s.wp = 3; s.hp = g.shipFull(s); }
+      }]],
+      loop: [4, 14, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], ship = function (c) { return p.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === c; }); }, of = function (q, t) { return q.units.find(function (u) { return u.type === t && u.built && !u.cls; }); };
+        for (const q of [p, f]) { q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; q.gold = 9e9; } for (const u of f.units) if (u.type === UT.CITY) { u.level = 20; u.repLv = 0; }
+        if (!of(f, UT.FACTORY)) g.levelPlace(f, UT.FACTORY, 226, 84, 30);
+        const fab = of(f, UT.FACTORY), sub = ship(2), cv = ship(3), si = of(p, UT.SILO), fs = of(f, UT.SILO), port = of(f, UT.PORT);
+        if (fs) for (let i = 0; i < 2; i++) { const m = g.launch(f, UT.CRUISE, fs, 96 * g.W + 102); if (m) m.delay = 20 * i; }
+        if (k % 3 === 0 && si) g.launch(p, UT.ATOM, si, 60 * g.W + 268); else if (k % 3 === 1 && sub && fab) g.launch(p, UT.CRUISE, sub, fab.tile);
+        if (cv) { g.hangar(cv)[UT.FIGHTER] = 4; cv.amk = { [UT.FIGHTER]: 3 }; if (port) for (let i = 0; i < 2; i++) { const u = g.raid(p, cv, port, 0); if (u) u.delay = i * 9; } g.moveWarship(p, (k % 2 ? 110 : 126) * g.W + (k % 2 ? 150 : 166), cv.id); }
+      }]
+    },
+    {
       n: 374, date: '31.12.2026', title: 'Rework: Schläge planen, du wählst, wer schiesst', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Rechtsklick auf ein Gebäude von Varnholm: Bei «Normal» schiesst das nächste. Bei «Planen» siehst du jedes Silo, Schiff, U-Boot und jeden Flugplatz, der hinreicht, wählst selbst, und mit «Los» schlägt alles zusammen ein. Flugzeuge fliegen jetzt nach Massstab: ein B-21 5000 km, ein F-4 950 km, und weiter, wenn unterwegs ein eigener Flugplatz steht. Zerstörer und Schlachtschiffe jagen nicht mehr von selbst, sie wehren sich zuerst gegen den, der sie angreift. Silos und Flugabwehr brauchen weniger Platz.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 150, 150), rect(200, 8, 292, 150)] },

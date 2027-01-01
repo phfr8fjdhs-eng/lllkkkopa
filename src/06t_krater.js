@@ -1,7 +1,8 @@
 // Pixel version, «Rework»: craters and poisoned land (31.12.2026, Lenno: «where an atom bomb lands the area should be
 // poisoned and there should be a crater; the other rockets a small crater that goes away again»).
-//   crater     every blast of the game on land leaves one: small ones fade after most of a minute, that of a nuclear weapon
-//              stays for a quarter of an hour. Under the buildings, so a new town simply stands on it.
+//   crater     that of a nuclear weapon stays for a quarter of an hour. Bombs, cruise and front missiles leave no pit but a flat
+//              mark of soot where they went off in the open, which fades (1.1.2027, Lenno: their craters «looked odd»); on a
+//              building nothing but its ruin. Under the buildings, so a new town simply stands on it.
 //   poison     the fallout of the game (game.fallout) in the circle of a nuclear weapon: ash and yellow-green ground, field
 //              by field, until somebody takes the land. Fumes drift over it when near, a sign marks it from afar.
 // Only looks: remembered on the page from the effect `boom`, nothing here changes the game. Times in ticks: a pause holds.
@@ -24,11 +25,12 @@
     if (of !== g) { of = g; LIST.length = 0; }
     if (!f.r || f.beam) return;
     const nu = nuclear(f.t), S = g.R.structDist / 6, seed = (f.x * 73 + f.y * 151 + g.ticks) % 9973; let on = false;
-    // (a hit on a building: that lies in ruins, the craters are beside it, never a pit with the building in it)
+    // (a hit on a building: that lies in ruins)
     if (!nu) for (const u of g.structAt.values()) if (Math.abs(u.x - f.x) < 1.5 * S && Math.abs(u.y - f.y) < 1.5 * S) { on = true; break; }
-    const many = nu ? 1 : f.streu ? 6 : f.bombs && f.t === undefined ? 5 : on ? 3 : 1, r0 = nu ? G.blastR(g.R, f.t)[0] * 0.85 : within(f.r * 0.4, 0.8 * S, 1.5 * S);
+    if (on) return;
+    const many = nu ? 1 : f.streu ? 6 : f.bombs && f.t === undefined ? 5 : 1, r0 = nu ? G.blastR(g.R, f.t)[0] * 0.85 : within(f.r * 0.35, 0.8 * S, 1.3 * S);
     for (let i = 0; i < many; i++) {
-      const r = many > 1 ? S * (0.5 + 0.45 * hash(i, 4, seed)) : r0, w = (i + 0.7 * hash(i, 1, seed)) / many * TAU, d = many === 1 ? 0 : on ? S * (2 + 1.7 * hash(i, 2, seed)) : Math.max(S, f.r * 0.75) * Math.sqrt(hash(i, 2, seed)), x = f.x + Math.cos(w) * d, y = f.y + Math.sin(w) * d, tx = Math.round(x), ty = Math.round(y);
+      const r = many > 1 ? S * (0.45 + 0.35 * hash(i, 4, seed)) : r0, w = (i + 0.7 * hash(i, 1, seed)) / many * TAU, d = many === 1 ? 0 : Math.max(S, f.r * 0.75) * Math.sqrt(hash(i, 2, seed)), x = f.x + Math.cos(w) * d, y = f.y + Math.sin(w) * d, tx = Math.round(x), ty = Math.round(y);
       if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H || !g.map.land[ty * g.W + tx]) { if (!nu) continue; }
       for (let j = LIST.length - 1; j >= 0; j--) { const o = LIST[j]; if (!o.nu && (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < r * r * (nu ? 1 : 0.4)) LIST.splice(j, 1); }   // the new one lies over it
       LIST.push({ x: x, y: y, r: r, R: nu ? f.r : 0, nu: nu, t: g.ticks + (nu ? 8 : 1), seed: seed + i, cv: null, fo: null, foN: -1, foT: 0, any: true });
@@ -55,6 +57,16 @@
       const ray = noise(Math.cos(a) * 6 + 20, Math.sin(a) * 6 + 20, s + 3), out = within((1.48 - d) / 0.55, 0, 1), al = d < 0.93 ? 1 : out * (0.25 + 0.75 * ray) > 0.34 + 0.3 * hash(x, y, s) ? 0.75 * out + 0.1 : 0;
       if (!al) continue;
       const g0 = 0.94 + 0.12 * hash(x, y, s + 4); for (let j = 0; j < 3; j++) D[i * 4 + j] = within(A[j] * f * g0, 0, 255); D[i * 4 + 3] = 255 * al;
+    }
+    c.putImageData(img, 0, 0); o.m = m; o.k = k; return cv;
+  }
+  // soot of a small blast: dark in the middle, torn at its edge, flat; the ground shows through
+  function soot(g, o, k) {
+    const m = Math.max(4, Math.ceil(o.r * k * 1.5)), w = 2 * m + 1, cv = document.createElement('canvas'), c = (cv.width = cv.height = w, cv.getContext('2d')), img = c.createImageData(w, w), D = img.data, s = o.seed;
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      const dx = x - m, dy = y - m, a = Math.atan2(dy, dx), d = Math.sqrt(dx * dx + dy * dy) / m, e = d * (1.35 - 0.7 * noise(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, s)) + 0.25 * (noise(x * 0.22, y * 0.22, s + 1) - 0.5); if (e >= 0.95) continue;
+      const tx = Math.round(o.x + dx / k), ty = Math.round(o.y + dy / k); if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H || !g.map.land[ty * g.W + tx]) continue;
+      const q = Math.ceil((1 - Math.max(0, e) / 0.95) * 4) / 4, i = 4 * (y * w + x); D[i] = 40; D[i + 1] = 33; D[i + 2] = 28; D[i + 3] = 255 * 0.5 * q;
     }
     c.putImageData(img, 0, 0); o.m = m; o.k = k; return cv;
   }
@@ -99,7 +111,7 @@
         if (o.any) { ctx.globalAlpha = within(t / 10, 0, 1); ctx.drawImage(o.fo, x - (o.fr + 0.5) * z, y - (o.fr + 0.5) * z, o.fo.width / o.fk * z, o.fo.height / o.fk * z); }
       }
       if (al > 0) {
-        if (!o.cv) { if (made > 2) continue; o.cv = paint(g, o, Math.min(k0, 130 / o.r)); made++; }
+        if (!o.cv) { if (made > 2) continue; o.cv = (o.nu ? paint : soot)(g, o, Math.min(k0, 130 / o.r)); made++; }
         const w = o.cv.width / o.k * z; ctx.globalAlpha = al; ctx.imageSmoothingEnabled = o.k * 0.9 > z; ctx.drawImage(o.cv, x - w / 2, y - w / 2, w, w);
         if (o.nu && t < 500 && G.Real) { G.Real.soften(); ctx.imageSmoothingEnabled = true; G.Real.soft(ctx, 'glow', x, y, o.r * z * 0.7, 0.6 * (1 - t / 500) * (0.85 + 0.15 * Math.sin(now / 300))); }
       }

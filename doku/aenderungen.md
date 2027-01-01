@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 1.1.2027: Ruckeln, Starts, Landungen und Treffer (Plan 11, Pakete 1 und 2, nur «Rework», Szene 375)
+- **Ruckeln:** Flugabwehr, Schienen und das Zeichnen rechnen viel weniger. Ursachen und Zahlen in `doku/plan-11-runde.md`.
+- **Treffer:** Was etwas abschiesst, trifft dort und dann, wo man das Ziel sieht (`src/06z_abschuss.js`). Keine Abwehrrakete verschwindet mehr. Test: `test/trefferort.js`.
+- **Jets:** Auf dem Heimweg zu einem fahrenden Träger springen sie nicht mehr.
+- **U-Boot:** Es taucht zum Schiessen auf, die Rakete kommt aus der richtigen Luke, der Schatten stimmt.
+- **Silo:** Die Atomrakete steigt sauber aus dem Loch, der Rauch kommt erst, wenn sie draussen ist, und sie sieht neu aus.
+- **Kleine Bomben:** kein Krater mehr, nur ein Russfleck. Die Explosionen sind unverändert.
+- **Behoben:** Ein Gebäude, das alle Stufen verlor, kam nach einer Minute voll zurück. Jetzt ist es weg (Städte behalten eine Stufe).
+
 ## 31.12.2026, Abend: Rückmeldung nach dem Spielen (Lenno, Szene 374)
 - **Schiffe:** Schlachtschiffe schiessen weniger weit (auf der Erde 70 statt 112 Felder). «Im Krieg automatisch angreifen» ist für Zerstörer und Schlachtschiff weg: Sie nehmen alles in Reichweite, zuerst den Angreifer. U-Boote tauchen nicht mehr unnötig auf, Torpedos und U-Boote kosten mehr.
 - **Flugzeuge nach Massstab:** Radius in km, B-21 noch etwa 5000 km. Ein zweiter eigener Flugplatz, auch in einem Stützpunkt, verlängert die Reichweite. Öl geht nach Strecke weg.

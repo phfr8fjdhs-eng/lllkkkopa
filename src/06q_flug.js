@@ -59,7 +59,7 @@
     for (let i = 0; i < 2; i++) { if (d <= l) return ahead(p, d); p = ahead(p, l); d -= l; if (d <= Math.PI * r) return arc(p, d, r, k); p = arc(p, Math.PI * r, r, k); d -= Math.PI * r; }
     return p;
   }
-  const P = new WeakMap();
+  const P = new WeakMap(), NO = [0, 0];
   function homeOf(g, u, s) { if (s.f && s.f.active) return s.f; s.f = null; for (const v of u.owner.units) if (v.id === u.home && v.active) { s.f = v; break; } return s.f; }
   const isDeck = function (v) { return !!v && v.type === UT.WARSHIP; };
   const isField = function (v) { return !!v && (v.type === UT.WARSHIP || v.type === UT.SILO && v.cls === 1); };
@@ -70,12 +70,14 @@
   const FINAL = 15;   // the straight approach, fields of OpenFront's map
   function plan(g, u, s) {
     const S = g.S || 1, cargo = u.type === UT.CARGO, at = g.structAt, from = cargo ? at && at.get(u.sy * g.W + u.sx) : homeOf(g, u, s), to = cargo ? at && at.get(u.dy * g.W + u.dx) : from, dx = u.dx - u.sx, c = Math.atan2(u.dy - u.sy, dx), home = u.leg === 1 || cargo, r = (home ? Math.min(RAD[u.type] * S, 2.2 * S + u.dist * 0.2) : Math.min(RAD[u.type] * S, u.dist * 0.16)) + 1e-6;
-    const w = { r: r, leg: u.leg, dist: u.dist, up: null, dn: null, run: 0, in: 0, t0: g.ticks - u.prog * u.dist / u.speed, v: u.speed, A: 0, B: 0, free: home };
-    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && (Math.hypot(s.x - u.sx, s.y - u.sy) < 80 * S || (s.w && s.w.off)); w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
+    const w = { r: r, leg: u.leg, dist: u.dist, up: null, dn: null, run: 0, in: 0, t0: g.ticks - u.prog * u.dist / u.speed, v: u.speed, A: 0, B: 0, free: home, home: u.home };
+    const again = u.leg !== 1 && s.w && s.w.leg === u.leg && s.x !== undefined && Math.hypot(s.x - u.sx, s.y - u.sy) < 40 * S;   // (its target has moved: on from where it is, not from the runway anew)
+    if (again) w.a = { x: s.x, y: s.y, h: s.h };
+    else if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && (Math.hypot(s.x - u.sx, s.y - u.sy) < 80 * S || (s.w && s.w.off)); w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
     if (home && isField(to)) {   // a runway from the side it comes from, unless that costs a loop more than the other end
       const take = function (d) { w.dn = ground(g, to, true, d); w.in = w.dn.run + Math.min(FINAL * S, 3 * S + u.dist * 0.2); w.b = ahead(w.dn, -w.in); w.o = ahead(w.a, w.run); w.d = dubins(w.o, w.b, r); return w.d[5]; };
       w.dg = to; const l = take(dx); if (to.type !== UT.WARSHIP && take(-dx) > l * 0.75) take(dx);
-    } else w.b = { x: u.dx, y: u.dy, h: c };
+    } else { const e = G.Abschuss && !u.job && !cargo ? G.Abschuss.off(g, u.dx, u.dy) : NO; w.b = { x: u.dx + e[0], y: u.dy + e[1], h: c }; }
     w.o = ahead(w.a, w.run); w.d = dubins(w.o, w.b, r); w.len = w.run + w.d[5] + w.in;
     if (home) { w.A = w.up ? w.run + 6 * S : 0; w.B = w.dn ? w.in : 0; const k = Math.min(1, w.len / (w.A + w.B + 1e-9)); w.A *= k; w.B *= k; w.T = (w.len + w.A + w.B) / w.v; }
     return w;
@@ -89,7 +91,10 @@
   const placeOn = function (g, w, q) {
     const S = g.S || 1; let p = on(w, w.up ? Math.max(0, q) : q);
     if (w.up && w.ug.type === UT.WARSHIP) p = carry(p, w.up, ground(g, w.ug, false, 0), 1 - smooth((q - w.up.run) / (6 * S)));
-    if (w.dn && w.dg.type === UT.WARSHIP) p = carry(p, w.dn, ground(g, w.dg, true, 0), smooth((q - w.len + w.in + 46 * S) / (45 * S)));
+    if (w.dn && w.dg.type === UT.WARSHIP) {   // the way was laid to the carrier as it lay then: it bends after it, little by little from the start, and turns with its deck at the end
+      const n = ground(g, w.dg, true, 0), t = norm(n.h - w.dn.h) * smooth((q - w.len + w.in + 62 * S) / (58 * S)), k = smooth(q / Math.max(1e-6, w.len - w.in * 0.8)), c = Math.cos(t), s = Math.sin(t), dx = p.x - w.dn.x, dy = p.y - w.dn.y;
+      p = { x: w.dn.x + dx * c - dy * s + (n.x - w.dn.x) * k, y: w.dn.y + dx * s + dy * c + (n.y - w.dn.y) * k, h: p.h + t };
+    }
     return p;
   };
   function headOf(g, w, q, p) { const S = g.S || 1, a = placeOn(g, w, q - 0.15 * S), b = placeOn(g, w, q + 0.15 * S); return Math.hypot(b.x - a.x, b.y - a.y) > 0.1 * S ? Math.atan2(b.y - a.y, b.x - a.x) : p.h; }
@@ -97,11 +102,22 @@
   // land), start (it has just left), rest (fields left to its stop), at(k) the point k fields behind it }
   // where a plane was shown last, in fields (else where the game has it)
   F.seen = function (u) { const s = P.get(u); return s && s.x !== undefined && s.seenAt !== undefined && F.now - s.seenAt < 300 ? s : u; };
+  // No plane ever jumps (1.1.2027, Lenno: «jets do not teleport»): is the place worked out farther off than it could have
+  // flown since the last picture, what is missing is kept and taken away little by little; its nose follows the way it really goes
+  function steady(u, s, p, h, tt, S) {
+    const dt = tt - s.tt, was = s.x !== undefined && dt > 0 && dt < 6; s.tt = tt; if (!was) { if (!(dt === 0)) s.fix = null; else if (s.fix) { const f = s.fix, k = 1 - smooth((tt - f.t) / f.T); return { x: p.x + f.x * k, y: p.y + f.y * k, h: s.h }; } return { x: p.x, y: p.y, h: h }; }
+    let f = s.fix, k = f ? 1 - smooth((tt - f.t) / f.T) : 0, X = p.x + (f ? f.x * k : 0), Y = p.y + (f ? f.y * k : 0); const max = (u.speed * 3.2 + 0.05 * S) * dt + 0.25 * S, j = Math.hypot(X - s.x, Y - s.y);
+    if (j > max) { const a = u.speed * dt, x0 = s.x + Math.cos(s.h) * a, y0 = s.y + Math.sin(s.h) * a, far = Math.hypot(x0 - p.x, y0 - p.y); f = s.fix = { x: x0 - p.x, y: y0 - p.y, t: tt, T: Math.max(8, far / (u.speed * 0.75)) }; k = 1; X = x0; Y = y0; }
+    if (!f) return { x: p.x, y: p.y, h: h }; if (k <= 0) { s.fix = null; return { x: p.x, y: p.y, h: h }; }
+    const d = Math.hypot(X - s.x, Y - s.y), want = d > 0.15 * u.speed * dt ? Math.atan2(Y - s.y, X - s.x) : h, t = norm(want - s.h), lim = 0.22 * dt; return { x: X, y: Y, h: s.h + (t > lim ? lim : t < -lim ? -lim : t) };
+  }
+  // planes of field id still coming in on the screen though the simulation has them landed
+  F.coming = function (id) { let n = 0; for (const u of LAND) if (!u.active && u.home === id) n++; return n; };
   F.plane = function (g, u, alpha, now) {
     const S = g.S || 1; let s = P.get(u); if (!s) { s = { f: null, w: null, h: undefined, t: now }; P.set(u, s); } s.seenAt = now;
     if (u.dogE && g.ticks + alpha <= u.dogE + 3) { const d = dogOf(g, u, now); if (d) return dogFly(g, u, d, alpha, s); }
     if (u.type === UT.FIGHTER && u.leg === 0 && !u.job) return hunt(g, u, alpha, s, now);
-    let w = s.w; if (!w || w.leg !== u.leg || w.dist !== u.dist) w = s.w = plan(g, u, s);
+    let w = s.w; if (!w || w.leg !== u.leg || (w.dist !== u.dist && !(w.free && u.leg === 1 && w.home === u.home))) w = s.w = plan(g, u, s);   // (1.1.2027: on the way home it keeps its plan while its carrier sails on, placeOn bends it; laid anew every second it went round and round)
     const all = w.len; let q;
     if (w.free) { q = flown(w, g.ticks + alpha - w.t0); if (w.dn && u.active) { s.seen = now; s.prog = u.prog; LAND.add(u); } }
     else { const D = Math.min(1, u.prog + alpha * u.speed / u.dist) * all; q = D < all / 2 && w.up ? late(D, Math.min(all * 0.3, all * u.speed / u.dist * 60), all) : D; }   // (26.12.2026: a longer run-up)
@@ -115,6 +131,7 @@
       if (!s.back) s.back = { x: s.x - p.x, y: s.y - p.y, t: now };
       const k = 1 - smooth((now - s.back.t) / 2600), X = p.x + s.back.x * k, Y = p.y + s.back.y * k; if (Math.hypot(X - s.x, Y - s.y) > 1e-3) h = Math.atan2(Y - s.y, X - s.x); p = { x: X, y: Y, h: h }; if (k <= 0) s.dog = s.back = null;
     }
+    if (!s.dog) { p = steady(u, s, p, h, g.ticks + alpha, S); h = p.h; }
     s.h = h; s.x = p.x; s.y = p.y;
     return { x: p.x, y: p.y, a: h, lap: lap, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: function (k) { return placeOn(g, w, q - k); } };
   };
@@ -298,7 +315,7 @@
       let x = u.sx, y = u.sy; const q = u.by ? F.mouth(g, u) : null; if (q) { x = q.x; y = q.y + (u.w === 4 ? 0 : HANG[u.w] * (g.S || 1)); }
       m = { x: x, y: y, d: Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy)), s: u.id % 2 ? 1 : -1 }; SHOT.set(u, m);
     }
-    const S = g.S || 1, t = u.tgt, on = t && t.active && t.vx !== undefined && Math.abs(t.vx - t.x) + Math.abs(t.vy - t.y) < 60 * S, dx = (on ? t.vx : u.dx) - m.x, dy = (on ? t.vy : u.dy) - m.y, D = Math.hypot(dx, dy) || 1, A = m.s * Math.min(D * 0.16, 7 * S); p = p < 0 ? 0 : p > 1 ? 1 : p;
+    const S = g.S || 1, t = u.tgt, on = t && t.active && t.vx !== undefined && Math.abs(t.vx - t.x) + Math.abs(t.vy - t.y) < 60 * S, e = !on && G.Abschuss ? G.Abschuss.off(g, u.dx, u.dy) : NO, dx = (on ? t.vx : u.dx + e[0]) - m.x, dy = (on ? t.vy : u.dy + e[1]) - m.y, D = Math.hypot(dx, dy) || 1, A = m.s * Math.min(D * 0.16, 7 * S); p = p < 0 ? 0 : p > 1 ? 1 : p;
     let off = 0, h = 0, b = 1;
     if (u.w === 1) { h = S * (1.3 * (1 - smooth(p / 0.14)) + 0.12 + 1.5 * bump(p, 0.86, 0.94, 1.001)); off = m.s * 0.75 * S * Math.sin(p * 40) * bump(p, 0.45, 0.7, 0.9); b = p < 0.07 ? 0 : 0.5; }
     else if (u.w === 2) { h = LEFT[2] * S * (1 - p * p); off = m.s * 0.25 * S * Math.sin(p * 9) * (1 - p); b = 0; }
@@ -339,7 +356,7 @@
   // straight out of the ground, slowly at first, and lean over into their arc bit by bit. o.g: the share of the way over
   // the ground, o.h: the share of the arc's height it has so far; both are those of the simulation from BEND of the way on
   F.climb = function (u, prog, hold, o) {
-    const D = u.dist / u.speed / 10, t = prog * D - hold, e = Math.max(0, Math.min(1, t / Math.min(u.type === UT.SRBM ? 4 : 8, 0.5 * D))), s = e * e * (3 - 2 * e); o.g = prog * s * s; o.h = s; return o;
+    const D = u.dist / u.speed / 10, t = prog * D - hold, e = Math.max(0, Math.min(1, t / Math.min(u.type === UT.SRBM ? 4 : 8, 0.5 * D))), s = G.PIX_STYLE.rework && u.type !== UT.SRBM ? e * e * e * (6 * e * e - 15 * e + 10) : e * e * (3 - 2 * e); o.g = prog * s * s; o.h = s; return o;
   };
   const rise = function (u, prog) { const all = u.dist, a = Math.min(all * 0.36, u.speed * 34), d = prog * all, w = Math.max(0, 1 - prog / 0.45); return (d - a / 2 * (1 - Math.exp(-2 * d / a)) * w * w) * (1 - Math.exp(-0.9 * d / a) * w * w) / all; };   // (27.12.2026: the last factor: it lifts off slowly, as a heavy rocket does)
 })();

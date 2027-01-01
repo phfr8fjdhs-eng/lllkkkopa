@@ -86,20 +86,33 @@
     if (G.isPlane(n.type) ? n.leg === 1 || (n.type === UT.FIGHTER && !n.job) || !g.hostile(n.owner, u.owner) : g.friendly(n.owner, u.owner)) return false;   // (who has dropped his bombs comes home)
     return !(n.tried && n.tried.indexOf(u.id) >= 0);
   };
+  // Where each thing in the air can still come to (the box round the way it has left), once a tick: of hundreds of launchers
+  // and hundreds of things nearly no pair ever meets, and a box is four comparisons (1.1.2027: a third of a late tick)
+  let bxT = -1, bxG = null, bxN = [], bx = new Float32Array(4 * 256);
+  const boxes = function (g) {
+    bxT = g.ticks; bxG = g; const l = g.nukes, n = l.length; bxN.length = n; if (bx.length < 4 * n) bx = new Float32Array(8 * n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const u = l[i]; bxN[i] = u;
+      bx[j] = Math.min(u.x, u.dx) - 2; bx[j + 1] = Math.max(u.x, u.dx) + 2; bx[j + 2] = Math.min(u.y, u.dy) - 2; bx[j + 3] = Math.max(u.y, u.dy) + 2;
+    }
+  };
   const tick0 = Game.prototype.tickSam;
   Game.prototype.tickSam = function (u) {
     if (!this.eco) { tick0.call(this, u); return; }
     const T = this.ticks;
     if (u.cls === 2 || !this.nukes.length || u.dryT > T) return;
-    const sr = this.samRange(u), gun = u.cls === 3;
-    for (const n of this.nukes) {
+    if (bxT !== T || bxG !== this) boxes(this);
+    const sr = this.samRange(u), gun = u.cls === 3, l = this.nukes, x = u.x, y = u.y;
+    for (let i = 0; i < l.length; i++) {
+      const n = l[i], j = 4 * i;
+      if (bxN[i] === n && (x + sr < bx[j] || x - sr > bx[j + 1] || y + sr < bx[j + 2] || y - sr > bx[j + 3])) continue;
       if (!mayHit(this, u, n)) continue;
       if (gun) { if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > sr * sr) continue; } else if (!this.samSolve(u, n, sr)) continue;
       const hit = this.rng.next() < this.hitOdds(u, n.type, n.owner, n);
       (n.tried || (n.tried = [])).push(u.id); this.useAmmo(u, 1);
       if (gun) {
         const beam = this.lineLv(u.owner, 'kanone') > 3; if (!beam) this.shotCost(u.owner, G.WAFFEN.gun.shot);
-        this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: beam ? 1 : 0, hit: hit ? 1 : 0, p: u.owner.id });
+        this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: beam ? 1 : 0, hit: hit ? 1 : 0, p: u.owner.id, n: n.id });
         if (hit) this.knockDown(n, u, u.owner);
       } else { this.ecoShot(u); const m = this.samRocket(u, n); m.hit = hit ? 1 : 0; n.sam = true; this.addUnit(m); }
       if (u.dryT > T) return;

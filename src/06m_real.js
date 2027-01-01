@@ -161,10 +161,14 @@
     // «Rework» (26.12.2026, Lenno: «how the rockets look»): slim ones after real ones, without wings. icbm: Minuteman III (white
     // stages, dark rings between them, an olive cone); icbh: a heavy one after the R-36 (dark green, a black and white check
     // round its waist); icbm3: after the MX, one thickness, a broad nose for its warheads; tact: after ATACMS, short, small fins
-    icbm: { wide: 0.2, paint: function (c, o, d, w) {
-      poly(c, [-4, -6, -46, -6, -46, 6, -4, 6], round(c, 6, hex('#f2f4f5'), hex('#79848d')), OUT, w); poly(c, [24, -4.7, -4, -4.7, -4, 4.7, 24, 4.7], round(c, 4.7, hex('#eceff0'), hex('#747e87')), OUT, w); poly(c, [50, 0, 45, -1.7, 34, -3.9, 23, -4.4, 23, 4.4, 34, 3.9, 45, 1.7], round(c, 4.4, hex('#79846a'), hex('#363f31')), OUT, w);
-      box(c, -47.5, 0, 4, 8.4, css(hex('#2c333a')), 1); box(c, 8, 0, 6, 9, css(o.m), 0);
-      if (d) { box(c, -4, 0, 3, 11.6, css(hex('#343c44')), 0); box(c, 22.5, 0, 1.6, 9, css(hex('#343c44')), 0); box(c, -25, 0, 0.8, 11.6, css(hex('#8b959d')), 0); box(c, -16, -2.2, 10, 1, css(K, 0.45), 0); }
+    // (1.1.2027, Lenno: «how it looks itself»: one clean body after the Trident and the Minuteman: a round nose, two thin joints, a
+    // black and white ring to see it roll, the band of its owner, a real nozzle; the pointed olive cone looked like a pen)
+    icbm: { wide: 0.24, paint: function (c, o, d, w) {
+      poly(c, [-42, -2.6, -49, -4.6, -49, 4.6, -42, 2.6], round(c, 4.6, hex('#59636c'), hex('#1d2227')), OUT, w);
+      poly(c, [50, 0, 49, -1.7, 46, -3.5, 41, -5.1, 34, -6.3, 26, -6.8, -42, -6.8, -42, 6.8, 26, 6.8, 34, 6.3, 41, 5.1, 46, 3.5, 49, 1.7], round(c, 6.8, hex('#fafbfb'), hex('#84909a')), OUT, w);
+      poly(c, [50, 0, 49, -1.7, 46, -3.5, 41, -5.1, 41, 5.1, 46, 3.5, 49, 1.7], round(c, 5.1, hex('#58626b'), hex('#1f252b')), null, 0);
+      box(c, -4, 0, 6, 13.4, css(o.m), 0);
+      if (d) { for (const x of [25, -10]) box(c, x, 0, 1.2, 13.6, css(hex('#4a545d')), 0); for (let i = 0; i < 4; i++) { box(c, -36.5, -5.1 + i * 3.4, 3, 3.4, i % 2 ? '#f2f4f5' : '#20262b', 0); box(c, -33.5, -5.1 + i * 3.4, 3, 3.4, i % 2 ? '#20262b' : '#f2f4f5', 0); } box(c, 10, 0.4, 16, 1, css(K, 0.28), 0); }
     } },
     icbh: { wide: 0.24, paint: function (c, o, d, w) {
       poly(c, [26, -7.6, -46, -7.6, -46, 7.6, 26, 7.6], round(c, 7.6, hex('#8b9a7c'), hex('#384235')), OUT, w); poly(c, [50, 0, 47, -1.8, 40, -4.4, 31, -6.6, 25, -7.4, 25, 7.4, 31, 6.6, 40, 4.4, 47, 1.8], round(c, 7.4, hex('#e8ebec'), hex('#737d86')), OUT, w); box(c, -47.5, 0, 4, 11, css(hex('#23292e')), 1); box(c, -22, 0, 7, 14.8, css(o.m), 0);
@@ -451,14 +455,14 @@
     ctx.imageSmoothingEnabled = true;
     let up = 1; const D = R.dim;   // (fading in or out at its quay)
     if (kind === 'war2') {
-      const want = u.shown > g.ticks || u.repair || !run ? 1 : 0; let s = SURF.get(u);
+      const want = u.shown > g.ticks || u.repair || !run || (g.eco && G.Rework.firing && G.Rework.firing(u)) ? 1 : 0; let s = SURF.get(u);
       if (!s) { s = { v: want, t: now }; SURF.set(u, s); }
       const dt = within(now - s.t, 0, 100); s.t = now; s.v = want > s.v ? Math.min(1, s.v + dt / 1000) : Math.max(0, s.v - dt / 2200); up = s.v;
       if (near && up > 0.02 && up < 0.98) { const q = Math.sin(Math.PI * up); soft(ctx, 'foam', x, y, L * (0.5 + 0.25 * up), 0.75 * q); for (let i = 0; i < 7; i++) soft(ctx, 'white' + i % 3, x + Math.cos(a) * L * (rnd(u.id, i) - 0.5) * 0.9 + (rnd(i, 3) - 0.5) * L * 0.16, y + Math.sin(a) * L * (rnd(u.id, i) - 0.5) * 0.9, L * 0.07 * (1 + rnd(i, now >> 7)), 0.5 * q); }
     }
     if (L > 13 && up > 0.1) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * D * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
     const p = u.owner;
-    if (up < 1) { ctx.globalAlpha = D * 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = D * (0.3 + 0.7 * up); }
+    if (up < 1) { if (g.eco && up > 0.3) { ctx.globalAlpha = 0.3 * D * (up - 0.3) / 0.7; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); } ctx.globalAlpha = D * 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = D * (0.3 + 0.7 * up); }
     else { ctx.globalAlpha = 0.3 * D; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = D; }
     show(ctx, kind, p, x, y, L, a, dpr);
     ctx.globalAlpha = 1;
@@ -820,7 +824,8 @@
         if (t < 1.6) for (let i = 0; i < 7; i++) { const q = i / 7 * TAU; soft(ctx, 'white' + i % 3, x + Math.cos(q) * r * 0.7 * Math.min(1, t * 2.4), y + Math.sin(q) * r * 0.4 * Math.min(1, t * 2.4) - r * 0.5 * t, r * (0.35 + 0.5 * t), 0.75 * (1 - t / 1.6)); }   // steam
         if (h > 0) {
           const g = 1 - Math.pow(1 - Math.min(1, h / 2), 2), p = 1 - h / (T - cold);
-          for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const q = (i + 1) / 6; soft(ctx, (i % 2 ? 'grey' : 'white') + i % 3, x + d * r * 3.3 * q * g, y + r * (0.25 - 0.9 * q * q * g) + (rnd(i, 7) - 0.5) * r * 0.4, r * (0.35 + 0.8 * q * g), 0.7 * p * p); }   // out of both vents
+          // 1.1.2027: an even ring of pale smoke that rolls out round the hole (it blew two dark arms to the sides before)
+          for (let i = 0; i < 14; i++) { const q = i / 14 * TAU + 0.3 * rnd(i, 3), d = r * (0.45 + 1.5 * g) * (0.8 + 0.35 * rnd(i, 7)); soft(ctx, 'white' + i % 3, x + Math.cos(q) * d, y + Math.sin(q) * d * 0.66, r * (0.4 + 0.6 * g), 0.55 * p * p); }
           for (let i = 0; i < 6; i++) { const q = i / 6; soft(ctx, 'white' + i % 3, x + r * 0.3 * h * q, y - r * (0.4 + 3.2 * q) * g, r * (0.45 + 0.5 * g * (1 - q * 0.4)), 0.72 * p * p * (1 - q * 0.4)); }
           const L = ty === UT.ATOM ? 1.1 : 1.9; if (h < L) { const q = Math.sin(Math.PI * Math.min(1, 0.12 + h / L)); soft(ctx, 'glow', x, y, r * (1.7 + (ty === UT.ATOM ? 0 : 0.5)), 0.8 * q); soft(ctx, 'fire1', x, y, r * 0.55, 0.7 * q); }
         }

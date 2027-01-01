@@ -541,7 +541,9 @@
     const city = this.eco && v.type === UT.CITY, dead = city ? this.cityDead(o, Math.min(lost, L0)) : 0;
     if (dead > 0) { o.troops -= dead; this.tire(o, dead); }
     if (city && lost >= L0 && L0 > 1) lost = L0 - 1;
-    if (lost >= L0) { if (!this.knockOut(v)) this.removeUnit(v); return; }
+    // «Rework» (1.1.2027): all its levels gone, it is gone (before, it was back with every level after a minute, so the
+    // heaviest bomb did the least); only a building of level 1 hit by something light is out of use for a while
+    if (lost >= L0) { if ((this.eco && by && (L0 > 1 || this.heavyHit)) || !this.knockOut(v)) this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
     if (v.type === UT.CITY) o.cityLv -= lost;
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
@@ -1344,8 +1346,9 @@
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
     if (this.eco) {   // «Rework»: a fixed number of levels, in full for the building aimed at (src/04n_bomben.js)
-      const n = this.bombLv(u.owner, u.type, u.mk), d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
+      const n = this.bombLv(u.owner, u.type, u.mk); this.heavyHit = true; const d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
       for (const v of hit) this.structHitBy(v, u.owner, n * (v === main ? 1 : G.BOMBEN.side) / Math.max(1, v.level));
+      this.heavyHit = false;
     } else for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     if (this.eco) this.cutRails(cx, cy, r * 0.7);
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
@@ -1515,7 +1518,7 @@
     }
     if (n.type === UT.SRBM && d > n.speed + sp && cut(n, u.x, u.y, sp)) { dx = AHEAD.x - u.x; dy = AHEAD.y - u.y; d = Math.hypot(dx, dy); if (d <= sp) return; }   // (to where they meet)
     if (d > (n.type === UT.SRBM ? n.speed + sp : sp)) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
-    this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
+    this.fx.push({ k: 'pop', id: n.id, t: n.type, x: n.x, y: n.y, air: 0 });
     if (n.hp > 1) { n.hp--; n.sam = false; } else { this.removeUnit(n); this.shotDown(n, u, u.owner); }
     this.planeHome(u);
   };
@@ -1751,7 +1754,7 @@
       if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type) && !(this.eco && n.type === UT.BOMBER && this.can(u, 'mar4')) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
       if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // planes only at war
       if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
-      this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
+      this.fx.push({ k: 'pop', id: n.id, t: n.type, x: n.x, y: n.y, air: 0 });
       this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y });
       this.removeUnit(n);
       this.shotDown(n, u, u.owner);

@@ -136,7 +136,7 @@
   // n goes down where it is (hit by a gun, a ship's flak or in a duel)
   Game.prototype.knockDown = function (n, by, p) {
     if (G.isPlane(n.type)) this.fx.push({ k: 'crash', id: n.id, x: n.x, y: n.y, dx: n.dx - n.sx, dy: n.dy - n.sy, t: n.type, p: n.owner.id, by: p.id });
-    else this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
+    else this.fx.push({ k: 'pop', id: n.id, t: n.type, x: n.x, y: n.y, air: 0 });
     this.removeUnit(n); this.shotDown(n, by, p);
   };
   // taken back onto its lorry: most of the money returns, it can be set up elsewhere at once

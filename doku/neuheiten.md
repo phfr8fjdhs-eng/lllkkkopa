@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 375 | 1.1. | Rework: Starts, Landungen und Treffer neu | Meerenge: Silo (Atombombe), U-Boot, fahrender Träger mit Jets, Laserkanone; der Gegner schickt Marschflugkörper. Nah heranzoomen |
 | 374 | 31.12. | Rework: Schläge planen, du wählst, wer schiesst | Varnholm liegt jenseits der Meerenge. Zwei Silos, zwei Flugplätze und drei Schiffe des Spielers schlagen zusammen auf die Fabrik ein. Geprüft: Marschflugkörper und Flugzeuge sind unterwegs, die Fabrik verliert Stufen |
 | 373 | 31.12. | Rework: Atombomben mit Ziel, Krater und verseuchtem Land | Ein Silo der Stufe 100 macht drei Atombomben zusammen scharf, dazwischen fliegen Marschflugkörper. Geprüft: drei Bomben gleichzeitig im Silo oder das Land ist verseucht |
 | 372 | 31.12. | Rework: Zuerst die Ruine, dann die Baustelle | Ein Bomber trifft abwechselnd eine Stadt und eine Fabrik von Ostland. Geprüft: der Treffer ist gemerkt (Stufe vorher, Zeit, Stärke) |

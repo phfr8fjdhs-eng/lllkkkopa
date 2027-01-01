@@ -2,6 +2,7 @@
 // in the worker to a minute, the player kept alive; then the page's busy stretches of more than 12 ms by the
 // functions in them. Without a graphics card the pictures cost more than on a real device: compare the
 // functions (and before with after), not the frame rate.
+// The last two views look at the spot with the most units (models drawn).
 //   node test/haenger.js [minute=40] [html=build/pixel.html] [port]   (after the build, some 20 minutes)
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path');
@@ -30,8 +31,8 @@ const T0 = Date.now(), log = (...a) => console.log('[' + ((Date.now() - T0) / 10
   log(JSON.stringify(await ev("(()=>{const g=G.debug.game;return {min:g.ticks/600,land:g.human.tiles,lebt:g.human.alive,einheiten:g.units.length,reiche:g.players.filter(p=>p&&p.alive).length,heapMB:performance.memory.usedJSHeapSize/1e6|0}})()")));
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 300 });
   const top = (m, n) => [...m].sort((x, y) => y[1] - x[1]).slice(0, n).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' | ');
-  for (const [z, sec] of [[1.2, 8], [5, 8]]) {
-    await ev(`(()=>{const g=G.debug.game,h=g.human,v=G.debug.view;let b=-1;for(const q of h.border)if(b<0||q%g.W>b%g.W)b=q;if(b<0)b=(g.H*.3|0)*g.W+(g.W>>1);v.fly=null;v.zoomStop();v.cam.x=b%g.W;v.cam.y=(b/g.W)|0;v.cam.z=${z};v.clampCam()})()`);
+  for (const [z, sec, hot] of [[1.2, 8], [5, 8], [14, 8, 1], [45, 8, 1]]) {
+    await ev(`(()=>{const g=G.debug.game,h=g.human,v=G.debug.view;let b=-1;for(const q of h.border)if(b<0||q%g.W>b%g.W)b=q;if(b<0)b=(g.H*.3|0)*g.W+(g.W>>1);if(${hot||0}){const m=new Map();for(const u of g.units){if(!u||u.active===false||u.tile===undefined)continue;const k=((u.tile/g.W/40)|0)*1000+((u.tile%g.W/60)|0),e=m.get(k)||{n:0,t:0};e.n+=G.isStruct(u.type)?.3:1;if(!G.isStruct(u.type))e.t=u.tile;m.set(k,e)}let c={n:-1};for(const e of m.values())if(e.n>c.n&&e.t)c=e;b=c.t;window.__hot=c.n}v.fly=null;v.zoomStop();v.cam.x=b%g.W;v.cam.y=(b/g.W)|0;v.cam.z=${z};v.clampCam()})()`);
     await wait(6000);
     const f0 = await ev('(()=>{window.__f=0;const c=()=>{window.__f++;requestAnimationFrame(c)};requestAnimationFrame(c);return G.debug.game.ticks})()');
     await cdp.send('Profiler.start'); await wait(sec * 1000);

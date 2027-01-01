@@ -1520,7 +1520,7 @@
   Game.prototype.tickSamMissile = function (u) {
     const n = u.target;
     // Target gone, or the launcher that fired it was destroyed: the interceptor is spent.
-    if (!n.active || (u.src && !u.src.active)) {
+    if (!n.active || (u.src && !u.src.active && !this.eco)) {
       if (n.active && !this.eco) n.sam = false;
       this.removeUnit(u);
       return;
@@ -1533,12 +1533,13 @@
     // Contact. An interceptor that reaches its target always kills it, as in OpenFront. («Langes
     // Spiel»: a stealth bomber takes more than one.)
     this.removeUnit(u);
-    if (this.eco && u.src && !u.hit) { n.sam = false; this.fx.push({ k: 'pop', x: n.x, y: n.y, t: UT.SAMM, miss: 1, air: 0 }); return; }   // missed (src/04m_luft.js)
+    if (this.eco && u.src && !u.hit) { n.sam = false; this.fx.push({ k: 'pop', x: n.x, y: n.y, t: UT.SAMM, miss: 1, air: 0, id: n.id, by2: u.id }); return; }   // missed (src/04m_luft.js)
     if (n.hp > 1) { n.hp--; n.sam = false; return; }
     if (!this.eco && n.low && n.low < 2 && this.rng.next() < 0.5) { n.low = 2; n.sam = false; return; }   // «Rework»: a missile that hugs the ground slips past once
+    if (this.eco && G.isPlane(n.type)) { this.knockDown(n, u.src || u, u.owner); const e = this.fx.find(function (f) { return f.k === 'crash' && f.id === n.id; }); if (e) e.by2 = u.id; return; }   // (it goes down burning, as from any other shot)
     this.removeUnit(n);
     // `air`: how high the picture shows the bomb at this point of its arc, so the flash is drawn there
-    this.fx.push({ k: 'pop', x: n.x, y: n.y, t: n.type, pg: n.prog, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });
+    this.fx.push({ k: 'pop', id: n.id, by2: u.id, x: n.x, y: n.y, t: n.type, pg: n.prog, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });
     const h = this.human;
     if (this.lang) { this.fx.push({ k: 'tracer', x: u.src ? u.src.x : u.x, y: u.src ? u.src.y : u.y, tx: n.x, ty: n.y, sam: 2 }); this.shotDown(n, u.src || u, u.owner); return; }   // who shot (src/04c_lang.js)
     if (u.owner === h) this.say(G.UNAME[n.type] + ' von ' + n.owner.name + ' abgefangen', 'good');

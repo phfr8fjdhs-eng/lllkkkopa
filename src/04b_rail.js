@@ -94,20 +94,24 @@
   };
 
   // «Rework»: a building put up on a track after it was laid (or right beside it): the track is laid anew, round it or by way of it
-  Game.prototype.railBlocked = function (e) {
+  Game.prototype.railBlocked = function (e, fresh) {   // (fresh: the buildings that can be newer than what e has seen)
     const r = this.R.structDist * G.BAHN.clear * 0.6, W = this.W, from = e.see || 0; let hit = false, top = from;
-    for (const u of this.structAt.values()) {
+    for (const u of fresh || this.structAt.values()) {
       if (u.id <= from) continue; if (u.id > top) top = u.id; if (hit || u === e.a || u === e.b || u.x < e.x0 - r || u.x > e.x1 + r || u.y < e.y0 - r || u.y > e.y1 + r) continue;
       for (let i = 0; i < e.path.length; i++) { const x = e.path[i] % W - u.x, y = ((e.path[i] / W) | 0) - u.y; if (x * x + y * y < r * r) { hit = true; break; } }
     }
     e.see = top; return hit;
   };
   // Bring the network in line with the stations that exist now. Works in small steps so a big map never stalls.
+  // «Rework», many factories (1.1.2027, minute 25: 56 ms in one tick): a quarter of them at a time, a few ticks apart
+  const PARTS = 4, MANY = 60;
   Game.prototype.rebuildRails = function () {
     const W = this.W, range2 = this.R.rail * this.R.rail;
     const keep = [];
+    let fresh = null;
+    if (this.eco) { let see = Infinity; for (const e of this.rails) see = Math.min(see, e.see || 0); fresh = []; for (const u of this.structAt.values()) if (u.id > see) fresh.push(u); }
     for (const e of this.rails) {
-      if (e.a.active && e.b.active && e.a.built && e.b.built && !(this.eco && this.railBlocked(e))) keep.push(e);
+      if (e.a.active && e.b.active && e.a.built && e.b.built && !(this.eco && this.railBlocked(e, fresh))) keep.push(e);
       else this.railKeys.delete(e.key);
     }
     this.rails = keep;
@@ -154,15 +158,19 @@
     // ones in a row stood the game still for up to a second on the Earth); the rest two ticks later
     this.railWork = 0;
     let budget = 6, more = false;
+    const part = this.eco && factories.length > MANY; let left = 0;
+    if (part) { left = (this.railDirty === true ? PARTS : this.railLeft || 1) - 1; this.railLeft = left; this.railPart = ((this.railPart || 0) + 1) % PARTS; }
     for (const f of factories) {
+      if (part && f.id % PARTS !== this.railPart) continue;
       const near = [];
       for (const s of stations) {
         if (s === f) continue;
+        const d = (s.x - f.x) * (s.x - f.x) + (s.y - f.y) * (s.y - f.y);
+        if (d > range2 || (this.bahn && groupOf(s.id) === groupOf(f.id))) continue;   // (too far, or tied in already: nothing to do)
         // only the factory owner's own stations and those of allies: a track to a foreign station
         // carried no train of his anyway and ran across other realms (until 23.11.2026)
         if (s.owner !== f.owner && !this.friendly(f.owner, s.owner)) continue;
-        const d = (s.x - f.x) * (s.x - f.x) + (s.y - f.y) * (s.y - f.y);
-        if (d <= range2) near.push({ s: s, d: d });
+        near.push({ s: s, d: d });
       }
       near.sort(function (m, n) { return m.d - n.d || m.s.id - n.s.id; });
       let hop = this.bahn ? null : hopsFrom(f.id);
@@ -219,8 +227,9 @@
       adj.get(e.a.id).push(e); adj.get(e.b.id).push(e);
     }
     this.railAdj = adj;
-    this.railDirty = more;
-    this.railAt = this.ticks + (more ? 2 : 10);
+    if (part && more) { this.railPart = (this.railPart + PARTS - 1) % PARTS; this.railLeft = ++left; }   // (not done with this quarter)
+    this.railDirty = left > 0 ? 2 : more;
+    this.railAt = this.ticks + (more ? 2 : part ? 5 : 10);
   };
 
   // Pick a track leaving this station that the train's owner may use.
@@ -244,29 +253,28 @@
   };
   // Every city and port a factory's trains can reach, with the tracks of the way there (breadth
   // first over the stations, so the way with the fewest tracks) and its length in tiles.
-  Game.prototype.railTargets = function (f) {
-    const p = f.owner, seen = new Map([[f.id, null]]), out = [];
-    let frontier = [f];
-    while (frontier.length) {
-      const next = [];
-      for (const st of frontier) {
-        for (const e of this.railAdj.get(st.id) || []) {
-          const o = e.a === st ? e.b : e.a;
-          if (seen.has(o.id) || !o.active || !o.built || !this.railOpen(p, e)) continue;
-          seen.set(o.id, { e: e, from: st });
-          next.push(o);
-          if (o.type === UT.CITY || o.type === UT.PORT || o.type === UT.SILO) {
-            const way = [];
-            let len = 0;
-            for (let c = o; seen.get(c.id); c = seen.get(c.id).from) { const s = seen.get(c.id); way.unshift(s.e); len += s.e.path.length; }
-            out.push({ st: o, way: way, len: len });
-          }
-        }
+  const goalOf = function (o) { return o.type === UT.CITY || o.type === UT.PORT || o.type === UT.SILO; };
+  const reach = function (g, f, first) {
+    const p = f.owner, seen = new Map([[f.id, null]]), out = [], l = [f];
+    for (let i = 0; i < l.length; i++) {
+      const st = l[i], es = g.railAdj.get(st.id); if (!es) continue;
+      for (const e of es) {
+        const o = e.a === st ? e.b : e.a;
+        if (seen.has(o.id) || !o.active || !o.built || !g.railOpen(p, e)) continue;
+        seen.set(o.id, { e: e, from: st }); l.push(o);
+        if (goalOf(o)) { out.push(o); if (first) return { out: out, seen: seen }; }
       }
-      frontier = next;
     }
-    return out;
+    return { out: out, seen: seen };
   };
+  const wayTo = function (o, seen) {
+    const way = []; let len = 0;
+    for (let c = o; seen.get(c.id); c = seen.get(c.id).from) { const s = seen.get(c.id); way.push(s.e); len += s.e.path.length; }
+    return { st: o, way: way.reverse(), len: len };
+  };
+  Game.prototype.railTargets = function (f) { const r = reach(this, f); return r.out.map(function (o) { return wayTo(o, r.seen); }); };
+  // does a factory's rail reach any of them at all?
+  Game.prototype.railAny = function (f) { return reach(this, f, true).out.length > 0; };
   // For the build preview (switch `bahn`): what a new building of `type` at `tile` would bring by
   // rail, roughly, in gold per minute, and which factories it would hang on. Reads the game only.
   Game.prototype.railGuess = function (p, type, tile) {
@@ -296,6 +304,7 @@
 
   Game.prototype.tickRail = function () {
     if (this.railDirty && this.ticks >= this.railAt) this.rebuildRails();
+    if (this.eco && this.bahn) { this.tickDeliveries(this.ticks % 10); return; }   // (each factory once a second, a tenth of them a tick)
     if (this.ticks % 10) return;
     if (this.bahn) { this.tickDeliveries(); return; }
     for (const u of this.structAt.values()) {
@@ -314,16 +323,16 @@
 
   // Switch `bahn`: every factory sends a train every G.BAHN.every / sqrt(level) ticks to the next
   // city or port of its network in turn (so every station gets its share), on the way there.
-  Game.prototype.tickDeliveries = function () {
+  Game.prototype.tickDeliveries = function (at) {
     for (const u of this.structAt.values()) {
-      if (u.type !== UT.FACTORY || !u.built || this.ticks < u.nextTrain) continue;
+      if (u.type !== UT.FACTORY || (at !== undefined && u.id % 10 !== at) || !u.built || this.ticks < u.nextTrain) continue;
       const p = u.owner;
       if (!p.alive) continue;
       u.nextTrain = this.ticks + Math.round(G.BAHN.every / Math.sqrt(Math.max(1, u.level))) + this.rng.int(0, 20);
-      const ts = this.railTargets(u);
-      if (!ts.length) continue;
-      u.turn = ((u.turn || 0) + 1) % ts.length;
-      const tg = ts[u.turn];
+      const r = reach(this, u), n = r.out.length;
+      if (!n) continue;
+      u.turn = ((u.turn || 0) + 1) % n;
+      const tg = wayTo(r.out[u.turn], r.seen);
       const t = this.newUnit(UT.TRAIN, p, u.tile);
       t.way = tg.way; t.wi = 0; t.goal = tg.st; t.len = tg.len; t.at = u;
       if (this.eco) { t.sum = this.ecoLoad(u, 1); t.good = this.goodOf(u); }

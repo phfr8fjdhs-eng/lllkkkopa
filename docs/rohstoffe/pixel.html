@@ -6600,6 +6600,27 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 375, date: '1.1.2027', title: 'Rework: Starts, Landungen und Treffer neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Zoom nah heran. Raketen steigen sauber aus Silo, U-Boot und Flugabwehr und treffen genau dort, wo du das Ziel siehst. Der Laser brennt kurz auf dem Ziel, dann erst stürzt es ab. Jets kehren auf den fahrenden Träger zurück, ohne zu springen. Kleine Bomben hinterlassen keinen Krater mehr, nur einen Russfleck. Ein Gebäude, das alle Stufen verliert, ist weg.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(200, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 160, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 50, 60, 14], [UT.SILO, 96, 70, 20], [4.3, 104, 96, 10], [UT.SAM, 84, 110, 8], [UT.PORT, 118, 50, 8]] },
+      foes: [{ name: 'Varnholm', x: 250, y: 80, box: [160, 0, 300, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 250, 60, 20], [UT.FACTORY, 226, 84, 30], [UT.SILO, 236, 120, 10], [UT.SAM, 244, 90, 4], [UT.PORT, 202, 60, 8]] }],
+      allow: ALL, quest: none, cam: [140, 84, 5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; p.tech = p.tech || {}; for (const k of ['Lkanone1', 'Lkanone2', 'Lkanone3', 'Lkanone4', 'Lstrahl1']) if (G.TECH_BY[k]) g.techDone(p, k); g.techDone(f, 'Lcruise1');
+        g.declareWar(p, f); const c = Q.ship(p, 150, 110, 3), s = Q.ship(p, 150, 70, 2); if (c) { c.mk = 3; c.hp = g.shipFull(c); } if (s) { s.mk = 3; s.wp = 3; s.hp = g.shipFull(s); }
+      }]],
+      loop: [4, 14, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], ship = function (c) { return p.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === c; }); }, of = function (q, t) { return q.units.find(function (u) { return u.type === t && u.built && !u.cls; }); };
+        for (const q of [p, f]) { q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; q.gold = 9e9; } for (const u of f.units) if (u.type === UT.CITY) { u.level = 20; u.repLv = 0; }
+        if (!of(f, UT.FACTORY)) g.levelPlace(f, UT.FACTORY, 226, 84, 30);
+        const fab = of(f, UT.FACTORY), sub = ship(2), cv = ship(3), si = of(p, UT.SILO), fs = of(f, UT.SILO), port = of(f, UT.PORT);
+        if (fs) for (let i = 0; i < 2; i++) { const m = g.launch(f, UT.CRUISE, fs, 96 * g.W + 102); if (m) m.delay = 20 * i; }
+        if (k % 3 === 0 && si) g.launch(p, UT.ATOM, si, 60 * g.W + 268); else if (k % 3 === 1 && sub && fab) g.launch(p, UT.CRUISE, sub, fab.tile);
+        if (cv) { g.hangar(cv)[UT.FIGHTER] = 4; cv.amk = { [UT.FIGHTER]: 3 }; if (port) for (let i = 0; i < 2; i++) { const u = g.raid(p, cv, port, 0); if (u) u.delay = i * 9; } g.moveWarship(p, (k % 2 ? 110 : 126) * g.W + (k % 2 ? 150 : 166), cv.id); }
+      }]
+    },
+    {
       n: 374, date: '31.12.2026', title: 'Rework: Schläge planen, du wählst, wer schiesst', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Rechtsklick auf ein Gebäude von Varnholm: Bei «Normal» schiesst das nächste. Bei «Planen» siehst du jedes Silo, Schiff, U-Boot und jeden Flugplatz, der hinreicht, wählst selbst, und mit «Los» schlägt alles zusammen ein. Flugzeuge fliegen jetzt nach Massstab: ein B-21 5000 km, ein F-4 950 km, und weiter, wenn unterwegs ein eigener Flugplatz steht. Zerstörer und Schlachtschiffe jagen nicht mehr von selbst, sie wehren sich zuerst gegen den, der sie angreift. Silos und Flugabwehr brauchen weniger Platz.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 150, 150), rect(200, 8, 292, 150)] },
@@ -11256,7 +11277,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.tickSamMissile = function (u) {
     const n = u.target;
     // Target gone, or the launcher that fired it was destroyed: the interceptor is spent.
-    if (!n.active || (u.src && !u.src.active)) {
+    if (!n.active || (u.src && !u.src.active && !this.eco)) {
       if (n.active && !this.eco) n.sam = false;
       this.removeUnit(u);
       return;
@@ -11269,12 +11290,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // Contact. An interceptor that reaches its target always kills it, as in OpenFront. («Langes
     // Spiel»: a stealth bomber takes more than one.)
     this.removeUnit(u);
-    if (this.eco && u.src && !u.hit) { n.sam = false; this.fx.push({ k: 'pop', x: n.x, y: n.y, t: UT.SAMM, miss: 1, air: 0 }); return; }   // missed (src/04m_luft.js)
+    if (this.eco && u.src && !u.hit) { n.sam = false; this.fx.push({ k: 'pop', x: n.x, y: n.y, t: UT.SAMM, miss: 1, air: 0, id: n.id, by2: u.id }); return; }   // missed (src/04m_luft.js)
     if (n.hp > 1) { n.hp--; n.sam = false; return; }
     if (!this.eco && n.low && n.low < 2 && this.rng.next() < 0.5) { n.low = 2; n.sam = false; return; }   // «Rework»: a missile that hugs the ground slips past once
+    if (this.eco && G.isPlane(n.type)) { this.knockDown(n, u.src || u, u.owner); const e = this.fx.find(function (f) { return f.k === 'crash' && f.id === n.id; }); if (e) e.by2 = u.id; return; }   // (it goes down burning, as from any other shot)
     this.removeUnit(n);
     // `air`: how high the picture shows the bomb at this point of its arc, so the flash is drawn there
-    this.fx.push({ k: 'pop', x: n.x, y: n.y, t: n.type, pg: n.prog, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });
+    this.fx.push({ k: 'pop', id: n.id, by2: u.id, x: n.x, y: n.y, t: n.type, pg: n.prog, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });
     const h = this.human;
     if (this.lang) { this.fx.push({ k: 'tracer', x: u.src ? u.src.x : u.x, y: u.src ? u.src.y : u.y, tx: n.x, ty: n.y, sam: 2 }); this.shotDown(n, u.src || u, u.owner); return; }   // who shot (src/04c_lang.js)
     if (u.owner === h) this.say(G.UNAME[n.type] + ' von ' + n.owner.name + ' abgefangen', 'good');
@@ -11418,20 +11440,24 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
 
   // «Rework»: a building put up on a track after it was laid (or right beside it): the track is laid anew, round it or by way of it
-  Game.prototype.railBlocked = function (e) {
+  Game.prototype.railBlocked = function (e, fresh) {   // (fresh: the buildings that can be newer than what e has seen)
     const r = this.R.structDist * G.BAHN.clear * 0.6, W = this.W, from = e.see || 0; let hit = false, top = from;
-    for (const u of this.structAt.values()) {
+    for (const u of fresh || this.structAt.values()) {
       if (u.id <= from) continue; if (u.id > top) top = u.id; if (hit || u === e.a || u === e.b || u.x < e.x0 - r || u.x > e.x1 + r || u.y < e.y0 - r || u.y > e.y1 + r) continue;
       for (let i = 0; i < e.path.length; i++) { const x = e.path[i] % W - u.x, y = ((e.path[i] / W) | 0) - u.y; if (x * x + y * y < r * r) { hit = true; break; } }
     }
     e.see = top; return hit;
   };
   // Bring the network in line with the stations that exist now. Works in small steps so a big map never stalls.
+  // «Rework», many factories (1.1.2027, minute 25: 56 ms in one tick): a quarter of them at a time, a few ticks apart
+  const PARTS = 4, MANY = 60;
   Game.prototype.rebuildRails = function () {
     const W = this.W, range2 = this.R.rail * this.R.rail;
     const keep = [];
+    let fresh = null;
+    if (this.eco) { let see = Infinity; for (const e of this.rails) see = Math.min(see, e.see || 0); fresh = []; for (const u of this.structAt.values()) if (u.id > see) fresh.push(u); }
     for (const e of this.rails) {
-      if (e.a.active && e.b.active && e.a.built && e.b.built && !(this.eco && this.railBlocked(e))) keep.push(e);
+      if (e.a.active && e.b.active && e.a.built && e.b.built && !(this.eco && this.railBlocked(e, fresh))) keep.push(e);
       else this.railKeys.delete(e.key);
     }
     this.rails = keep;
@@ -11478,15 +11504,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // ones in a row stood the game still for up to a second on the Earth); the rest two ticks later
     this.railWork = 0;
     let budget = 6, more = false;
+    const part = this.eco && factories.length > MANY; let left = 0;
+    if (part) { left = (this.railDirty === true ? PARTS : this.railLeft || 1) - 1; this.railLeft = left; this.railPart = ((this.railPart || 0) + 1) % PARTS; }
     for (const f of factories) {
+      if (part && f.id % PARTS !== this.railPart) continue;
       const near = [];
       for (const s of stations) {
         if (s === f) continue;
+        const d = (s.x - f.x) * (s.x - f.x) + (s.y - f.y) * (s.y - f.y);
+        if (d > range2 || (this.bahn && groupOf(s.id) === groupOf(f.id))) continue;   // (too far, or tied in already: nothing to do)
         // only the factory owner's own stations and those of allies: a track to a foreign station
         // carried no train of his anyway and ran across other realms (until 23.11.2026)
         if (s.owner !== f.owner && !this.friendly(f.owner, s.owner)) continue;
-        const d = (s.x - f.x) * (s.x - f.x) + (s.y - f.y) * (s.y - f.y);
-        if (d <= range2) near.push({ s: s, d: d });
+        near.push({ s: s, d: d });
       }
       near.sort(function (m, n) { return m.d - n.d || m.s.id - n.s.id; });
       let hop = this.bahn ? null : hopsFrom(f.id);
@@ -11543,8 +11573,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       adj.get(e.a.id).push(e); adj.get(e.b.id).push(e);
     }
     this.railAdj = adj;
-    this.railDirty = more;
-    this.railAt = this.ticks + (more ? 2 : 10);
+    if (part && more) { this.railPart = (this.railPart + PARTS - 1) % PARTS; this.railLeft = ++left; }   // (not done with this quarter)
+    this.railDirty = left > 0 ? 2 : more;
+    this.railAt = this.ticks + (more ? 2 : part ? 5 : 10);
   };
 
   // Pick a track leaving this station that the train's owner may use.
@@ -11568,29 +11599,28 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // Every city and port a factory's trains can reach, with the tracks of the way there (breadth
   // first over the stations, so the way with the fewest tracks) and its length in tiles.
-  Game.prototype.railTargets = function (f) {
-    const p = f.owner, seen = new Map([[f.id, null]]), out = [];
-    let frontier = [f];
-    while (frontier.length) {
-      const next = [];
-      for (const st of frontier) {
-        for (const e of this.railAdj.get(st.id) || []) {
-          const o = e.a === st ? e.b : e.a;
-          if (seen.has(o.id) || !o.active || !o.built || !this.railOpen(p, e)) continue;
-          seen.set(o.id, { e: e, from: st });
-          next.push(o);
-          if (o.type === UT.CITY || o.type === UT.PORT || o.type === UT.SILO) {
-            const way = [];
-            let len = 0;
-            for (let c = o; seen.get(c.id); c = seen.get(c.id).from) { const s = seen.get(c.id); way.unshift(s.e); len += s.e.path.length; }
-            out.push({ st: o, way: way, len: len });
-          }
-        }
+  const goalOf = function (o) { return o.type === UT.CITY || o.type === UT.PORT || o.type === UT.SILO; };
+  const reach = function (g, f, first) {
+    const p = f.owner, seen = new Map([[f.id, null]]), out = [], l = [f];
+    for (let i = 0; i < l.length; i++) {
+      const st = l[i], es = g.railAdj.get(st.id); if (!es) continue;
+      for (const e of es) {
+        const o = e.a === st ? e.b : e.a;
+        if (seen.has(o.id) || !o.active || !o.built || !g.railOpen(p, e)) continue;
+        seen.set(o.id, { e: e, from: st }); l.push(o);
+        if (goalOf(o)) { out.push(o); if (first) return { out: out, seen: seen }; }
       }
-      frontier = next;
     }
-    return out;
+    return { out: out, seen: seen };
   };
+  const wayTo = function (o, seen) {
+    const way = []; let len = 0;
+    for (let c = o; seen.get(c.id); c = seen.get(c.id).from) { const s = seen.get(c.id); way.push(s.e); len += s.e.path.length; }
+    return { st: o, way: way.reverse(), len: len };
+  };
+  Game.prototype.railTargets = function (f) { const r = reach(this, f); return r.out.map(function (o) { return wayTo(o, r.seen); }); };
+  // does a factory's rail reach any of them at all?
+  Game.prototype.railAny = function (f) { return reach(this, f, true).out.length > 0; };
   // For the build preview (switch `bahn`): what a new building of `type` at `tile` would bring by
   // rail, roughly, in gold per minute, and which factories it would hang on. Reads the game only.
   Game.prototype.railGuess = function (p, type, tile) {
@@ -11620,6 +11650,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   Game.prototype.tickRail = function () {
     if (this.railDirty && this.ticks >= this.railAt) this.rebuildRails();
+    if (this.eco && this.bahn) { this.tickDeliveries(this.ticks % 10); return; }   // (each factory once a second, a tenth of them a tick)
     if (this.ticks % 10) return;
     if (this.bahn) { this.tickDeliveries(); return; }
     for (const u of this.structAt.values()) {
@@ -11638,16 +11669,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   // Switch `bahn`: every factory sends a train every G.BAHN.every / sqrt(level) ticks to the next
   // city or port of its network in turn (so every station gets its share), on the way there.
-  Game.prototype.tickDeliveries = function () {
+  Game.prototype.tickDeliveries = function (at) {
     for (const u of this.structAt.values()) {
-      if (u.type !== UT.FACTORY || !u.built || this.ticks < u.nextTrain) continue;
+      if (u.type !== UT.FACTORY || (at !== undefined && u.id % 10 !== at) || !u.built || this.ticks < u.nextTrain) continue;
       const p = u.owner;
       if (!p.alive) continue;
       u.nextTrain = this.ticks + Math.round(G.BAHN.every / Math.sqrt(Math.max(1, u.level))) + this.rng.int(0, 20);
-      const ts = this.railTargets(u);
-      if (!ts.length) continue;
-      u.turn = ((u.turn || 0) + 1) % ts.length;
-      const tg = ts[u.turn];
+      const r = reach(this, u), n = r.out.length;
+      if (!n) continue;
+      u.turn = ((u.turn || 0) + 1) % n;
+      const tg = wayTo(r.out[u.turn], r.seen);
       const t = this.newUnit(UT.TRAIN, p, u.tile);
       t.way = tg.way; t.wi = 0; t.goal = tg.st; t.len = tg.len; t.at = u;
       if (this.eco) { t.sum = this.ecoLoad(u, 1); t.good = this.goodOf(u); }
@@ -12282,7 +12313,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const city = this.eco && v.type === UT.CITY, dead = city ? this.cityDead(o, Math.min(lost, L0)) : 0;
     if (dead > 0) { o.troops -= dead; this.tire(o, dead); }
     if (city && lost >= L0 && L0 > 1) lost = L0 - 1;
-    if (lost >= L0) { if (!this.knockOut(v)) this.removeUnit(v); return; }
+    // «Rework» (1.1.2027): all its levels gone, it is gone (before, it was back with every level after a minute, so the
+    // heaviest bomb did the least); only a building of level 1 hit by something light is out of use for a while
+    if (lost >= L0) { if ((this.eco && by && (L0 > 1 || this.heavyHit)) || !this.knockOut(v)) this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
     if (v.type === UT.CITY) o.cityLv -= lost;
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
@@ -13085,8 +13118,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
     if (this.eco) {   // «Rework»: a fixed number of levels, in full for the building aimed at (src/04n_bomben.js)
-      const n = this.bombLv(u.owner, u.type, u.mk), d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
+      const n = this.bombLv(u.owner, u.type, u.mk); this.heavyHit = true; const d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
       for (const v of hit) this.structHitBy(v, u.owner, n * (v === main ? 1 : G.BOMBEN.side) / Math.max(1, v.level));
+      this.heavyHit = false;
     } else for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     if (this.eco) this.cutRails(cx, cy, r * 0.7);
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
@@ -13256,7 +13290,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     if (n.type === UT.SRBM && d > n.speed + sp && cut(n, u.x, u.y, sp)) { dx = AHEAD.x - u.x; dy = AHEAD.y - u.y; d = Math.hypot(dx, dy); if (d <= sp) return; }   // (to where they meet)
     if (d > (n.type === UT.SRBM ? n.speed + sp : sp)) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
-    this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
+    this.fx.push({ k: 'pop', id: n.id, t: n.type, x: n.x, y: n.y, air: 0 });
     if (n.hp > 1) { n.hp--; n.sam = false; } else { this.removeUnit(n); this.shotDown(n, u, u.owner); }
     this.planeHome(u);
   };
@@ -13492,7 +13526,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type) && !(this.eco && n.type === UT.BOMBER && this.can(u, 'mar4')) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
       if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // planes only at war
       if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
-      this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
+      this.fx.push({ k: 'pop', id: n.id, t: n.type, x: n.x, y: n.y, air: 0 });
       this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y });
       this.removeUnit(n);
       this.shotDown(n, u, u.owner);
@@ -13844,7 +13878,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           v = this.prodMake(p, u, job, fm * (p.type === PT.BOT ? 0.3 : 1), per);
           if (job === 'panzer') continue;
           u.acc = Math.min((u.acc || 0) + v, v * 300); u.make = this.prodNet(p, job, u.level, u.opt, u.lk);
-          if (!this.railTargets(u).length) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, job === 'ware' ? '' : job, n, u); }
+          if (!this.railAny(u)) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, job === 'ware' ? '' : job, n, u); }
           continue;
         }
         if (u.site >= 0) {
@@ -13854,7 +13888,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         v *= big / u.level * W_.fab * mul * fm * this.siteMul(p) * (u.site >= 0 ? this.goodMul(p, this.map.sites[u.site].good) : 1);
         u.acc = Math.min((u.acc || 0) + v, v * 300);
         u.make = v * 60;                                    // gold value a minute, shown on the page
-        if (!this.railTargets(u).length) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, u.site >= 0 ? this.map.sites[u.site].good : '', n, u); }
+        if (!this.railAny(u)) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, u.site >= 0 ? this.map.sites[u.site].good : '', n, u); }
       } else if (u.type === UT.PORT) { const v = big * W_.port * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
       else { const v = big * W_.field * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
     }
@@ -14375,7 +14409,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
       this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y, aam: 1, id: u.id, to: n.id, p: n.owner.id, by: u.owner.id });
       if (G.isPlane(n.type)) { this.fx.push({ k: 'crash', id: n.id, x: n.x, y: n.y, dx: n.dx - n.sx, dy: n.dy - n.sy, t: n.type, p: n.owner.id, by: u.owner.id }); }
-      else this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
+      else this.fx.push({ k: 'pop', id: n.id, t: n.type, x: n.x, y: n.y, air: 0 });
       this.removeUnit(n); this.shotDown(n, u, u.owner); this.planeHome(u); return;
     }
     if (!this.ecoAim(n, u.x, u.y, sp, this.aamR(u.owner, u.mk), 0)) { n.sam = false; this.planeHome(u); return; }     // it gets away
@@ -14961,7 +14995,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // n goes down where it is (hit by a gun, a ship's flak or in a duel)
   Game.prototype.knockDown = function (n, by, p) {
     if (G.isPlane(n.type)) this.fx.push({ k: 'crash', id: n.id, x: n.x, y: n.y, dx: n.dx - n.sx, dy: n.dy - n.sy, t: n.type, p: n.owner.id, by: p.id });
-    else this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
+    else this.fx.push({ k: 'pop', id: n.id, t: n.type, x: n.x, y: n.y, air: 0 });
     this.removeUnit(n); this.shotDown(n, by, p);
   };
   // taken back onto its lorry: most of the money returns, it can be set up elsewhere at once
@@ -16641,20 +16675,33 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (G.isPlane(n.type) ? n.leg === 1 || (n.type === UT.FIGHTER && !n.job) || !g.hostile(n.owner, u.owner) : g.friendly(n.owner, u.owner)) return false;   // (who has dropped his bombs comes home)
     return !(n.tried && n.tried.indexOf(u.id) >= 0);
   };
+  // Where each thing in the air can still come to (the box round the way it has left), once a tick: of hundreds of launchers
+  // and hundreds of things nearly no pair ever meets, and a box is four comparisons (1.1.2027: a third of a late tick)
+  let bxT = -1, bxG = null, bxN = [], bx = new Float32Array(4 * 256);
+  const boxes = function (g) {
+    bxT = g.ticks; bxG = g; const l = g.nukes, n = l.length; bxN.length = n; if (bx.length < 4 * n) bx = new Float32Array(8 * n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const u = l[i]; bxN[i] = u;
+      bx[j] = Math.min(u.x, u.dx) - 2; bx[j + 1] = Math.max(u.x, u.dx) + 2; bx[j + 2] = Math.min(u.y, u.dy) - 2; bx[j + 3] = Math.max(u.y, u.dy) + 2;
+    }
+  };
   const tick0 = Game.prototype.tickSam;
   Game.prototype.tickSam = function (u) {
     if (!this.eco) { tick0.call(this, u); return; }
     const T = this.ticks;
     if (u.cls === 2 || !this.nukes.length || u.dryT > T) return;
-    const sr = this.samRange(u), gun = u.cls === 3;
-    for (const n of this.nukes) {
+    if (bxT !== T || bxG !== this) boxes(this);
+    const sr = this.samRange(u), gun = u.cls === 3, l = this.nukes, x = u.x, y = u.y;
+    for (let i = 0; i < l.length; i++) {
+      const n = l[i], j = 4 * i;
+      if (bxN[i] === n && (x + sr < bx[j] || x - sr > bx[j + 1] || y + sr < bx[j + 2] || y - sr > bx[j + 3])) continue;
       if (!mayHit(this, u, n)) continue;
       if (gun) { if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > sr * sr) continue; } else if (!this.samSolve(u, n, sr)) continue;
       const hit = this.rng.next() < this.hitOdds(u, n.type, n.owner, n);
       (n.tried || (n.tried = [])).push(u.id); this.useAmmo(u, 1);
       if (gun) {
         const beam = this.lineLv(u.owner, 'kanone') > 3; if (!beam) this.shotCost(u.owner, G.WAFFEN.gun.shot);
-        this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: beam ? 1 : 0, hit: hit ? 1 : 0, p: u.owner.id });
+        this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: beam ? 1 : 0, hit: hit ? 1 : 0, p: u.owner.id, n: n.id });
         if (hit) this.knockDown(n, u, u.owner);
       } else { this.ecoShot(u); const m = this.samRocket(u, n); m.hit = hit ? 1 : 0; n.sam = true; this.addUnit(m); }
       if (u.dryT > T) return;
@@ -18642,7 +18689,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- what does not go across, or goes another way ----------
   // the game: tile arrays have their own channel, lists of objects too, the rest is the worker's
   // own working memory
-  const SKIP_GAME = new Set(['cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
+  const SKIP_GAME = new Set(['heavyHit', 'cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
     'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
@@ -30586,10 +30633,14 @@ void main() {
     // «Rework» (26.12.2026, Lenno: «how the rockets look»): slim ones after real ones, without wings. icbm: Minuteman III (white
     // stages, dark rings between them, an olive cone); icbh: a heavy one after the R-36 (dark green, a black and white check
     // round its waist); icbm3: after the MX, one thickness, a broad nose for its warheads; tact: after ATACMS, short, small fins
-    icbm: { wide: 0.2, paint: function (c, o, d, w) {
-      poly(c, [-4, -6, -46, -6, -46, 6, -4, 6], round(c, 6, hex('#f2f4f5'), hex('#79848d')), OUT, w); poly(c, [24, -4.7, -4, -4.7, -4, 4.7, 24, 4.7], round(c, 4.7, hex('#eceff0'), hex('#747e87')), OUT, w); poly(c, [50, 0, 45, -1.7, 34, -3.9, 23, -4.4, 23, 4.4, 34, 3.9, 45, 1.7], round(c, 4.4, hex('#79846a'), hex('#363f31')), OUT, w);
-      box(c, -47.5, 0, 4, 8.4, css(hex('#2c333a')), 1); box(c, 8, 0, 6, 9, css(o.m), 0);
-      if (d) { box(c, -4, 0, 3, 11.6, css(hex('#343c44')), 0); box(c, 22.5, 0, 1.6, 9, css(hex('#343c44')), 0); box(c, -25, 0, 0.8, 11.6, css(hex('#8b959d')), 0); box(c, -16, -2.2, 10, 1, css(K, 0.45), 0); }
+    // (1.1.2027, Lenno: «how it looks itself»: one clean body after the Trident and the Minuteman: a round nose, two thin joints, a
+    // black and white ring to see it roll, the band of its owner, a real nozzle; the pointed olive cone looked like a pen)
+    icbm: { wide: 0.24, paint: function (c, o, d, w) {
+      poly(c, [-42, -2.6, -49, -4.6, -49, 4.6, -42, 2.6], round(c, 4.6, hex('#59636c'), hex('#1d2227')), OUT, w);
+      poly(c, [50, 0, 49, -1.7, 46, -3.5, 41, -5.1, 34, -6.3, 26, -6.8, -42, -6.8, -42, 6.8, 26, 6.8, 34, 6.3, 41, 5.1, 46, 3.5, 49, 1.7], round(c, 6.8, hex('#fafbfb'), hex('#84909a')), OUT, w);
+      poly(c, [50, 0, 49, -1.7, 46, -3.5, 41, -5.1, 41, 5.1, 46, 3.5, 49, 1.7], round(c, 5.1, hex('#58626b'), hex('#1f252b')), null, 0);
+      box(c, -4, 0, 6, 13.4, css(o.m), 0);
+      if (d) { for (const x of [25, -10]) box(c, x, 0, 1.2, 13.6, css(hex('#4a545d')), 0); for (let i = 0; i < 4; i++) { box(c, -36.5, -5.1 + i * 3.4, 3, 3.4, i % 2 ? '#f2f4f5' : '#20262b', 0); box(c, -33.5, -5.1 + i * 3.4, 3, 3.4, i % 2 ? '#20262b' : '#f2f4f5', 0); } box(c, 10, 0.4, 16, 1, css(K, 0.28), 0); }
     } },
     icbh: { wide: 0.24, paint: function (c, o, d, w) {
       poly(c, [26, -7.6, -46, -7.6, -46, 7.6, 26, 7.6], round(c, 7.6, hex('#8b9a7c'), hex('#384235')), OUT, w); poly(c, [50, 0, 47, -1.8, 40, -4.4, 31, -6.6, 25, -7.4, 25, 7.4, 31, 6.6, 40, 4.4, 47, 1.8], round(c, 7.4, hex('#e8ebec'), hex('#737d86')), OUT, w); box(c, -47.5, 0, 4, 11, css(hex('#23292e')), 1); box(c, -22, 0, 7, 14.8, css(o.m), 0);
@@ -30876,14 +30927,14 @@ void main() {
     ctx.imageSmoothingEnabled = true;
     let up = 1; const D = R.dim;   // (fading in or out at its quay)
     if (kind === 'war2') {
-      const want = u.shown > g.ticks || u.repair || !run ? 1 : 0; let s = SURF.get(u);
+      const want = u.shown > g.ticks || u.repair || !run || (g.eco && G.Rework.firing && G.Rework.firing(u)) ? 1 : 0; let s = SURF.get(u);
       if (!s) { s = { v: want, t: now }; SURF.set(u, s); }
       const dt = within(now - s.t, 0, 100); s.t = now; s.v = want > s.v ? Math.min(1, s.v + dt / 1000) : Math.max(0, s.v - dt / 2200); up = s.v;
       if (near && up > 0.02 && up < 0.98) { const q = Math.sin(Math.PI * up); soft(ctx, 'foam', x, y, L * (0.5 + 0.25 * up), 0.75 * q); for (let i = 0; i < 7; i++) soft(ctx, 'white' + i % 3, x + Math.cos(a) * L * (rnd(u.id, i) - 0.5) * 0.9 + (rnd(i, 3) - 0.5) * L * 0.16, y + Math.sin(a) * L * (rnd(u.id, i) - 0.5) * 0.9, L * 0.07 * (1 + rnd(i, now >> 7)), 0.5 * q); }
     }
     if (L > 13 && up > 0.1) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * D * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
     const p = u.owner;
-    if (up < 1) { ctx.globalAlpha = D * 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = D * (0.3 + 0.7 * up); }
+    if (up < 1) { if (g.eco && up > 0.3) { ctx.globalAlpha = 0.3 * D * (up - 0.3) / 0.7; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); } ctx.globalAlpha = D * 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = D * (0.3 + 0.7 * up); }
     else { ctx.globalAlpha = 0.3 * D; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = D; }
     show(ctx, kind, p, x, y, L, a, dpr);
     ctx.globalAlpha = 1;
@@ -31245,7 +31296,8 @@ void main() {
         if (t < 1.6) for (let i = 0; i < 7; i++) { const q = i / 7 * TAU; soft(ctx, 'white' + i % 3, x + Math.cos(q) * r * 0.7 * Math.min(1, t * 2.4), y + Math.sin(q) * r * 0.4 * Math.min(1, t * 2.4) - r * 0.5 * t, r * (0.35 + 0.5 * t), 0.75 * (1 - t / 1.6)); }   // steam
         if (h > 0) {
           const g = 1 - Math.pow(1 - Math.min(1, h / 2), 2), p = 1 - h / (T - cold);
-          for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const q = (i + 1) / 6; soft(ctx, (i % 2 ? 'grey' : 'white') + i % 3, x + d * r * 3.3 * q * g, y + r * (0.25 - 0.9 * q * q * g) + (rnd(i, 7) - 0.5) * r * 0.4, r * (0.35 + 0.8 * q * g), 0.7 * p * p); }   // out of both vents
+          // 1.1.2027: an even ring of pale smoke that rolls out round the hole (it blew two dark arms to the sides before)
+          for (let i = 0; i < 14; i++) { const q = i / 14 * TAU + 0.3 * rnd(i, 3), d = r * (0.45 + 1.5 * g) * (0.8 + 0.35 * rnd(i, 7)); soft(ctx, 'white' + i % 3, x + Math.cos(q) * d, y + Math.sin(q) * d * 0.66, r * (0.4 + 0.6 * g), 0.55 * p * p); }
           for (let i = 0; i < 6; i++) { const q = i / 6; soft(ctx, 'white' + i % 3, x + r * 0.3 * h * q, y - r * (0.4 + 3.2 * q) * g, r * (0.45 + 0.5 * g * (1 - q * 0.4)), 0.72 * p * p * (1 - q * 0.4)); }
           const L = ty === UT.ATOM ? 1.1 : 1.9; if (h < L) { const q = Math.sin(Math.PI * Math.min(1, 0.12 + h / L)); soft(ctx, 'glow', x, y, r * (1.7 + (ty === UT.ATOM ? 0 : 0.5)), 0.8 * q); soft(ctx, 'fire1', x, y, r * 0.55, 0.7 * q); }
         }
@@ -32083,6 +32135,8 @@ G.OBEN_FNS.push(function () {
     }
   });
   O.TURRETS = { war0m1: [[30.4, 0, 0.7, 1], [22, 0, 0.7, 1], [-32, Math.PI, 0.7, 1]], war0m2: [[29, 0, 0.8, 1], [-31, Math.PI, 0.8, 1]], war0m5: [[21, 0, 0.7, 1]], war1m5: [], war1m1: [[37, 0, 1, 2], [26.4, 0, 1, 2], [-37, Math.PI, 1, 2]], war1m2: [[37, 0, 1.05, 2], [26.4, 0, 1.05, 2], [-37, Math.PI, 1.05, 2]], war1m3: [[37, 0, 1.12, 3], [26, 0, 1.12, 3], [-36, Math.PI, 1.12, 3]], war0: [[29, 0, 0.8, 1]], war1: [[36, 0, 1.05, 3], [25.6, 0, 1.05, 3], [-36, Math.PI, 1.05, 3]], war4: [[32, 0, 0.8, 1]] };
+  // (1.1.2027: each model its own: the old boats fire off their deck, the Los Angeles out of its bow)
+  O.tubes = function (mk) { return O.TUBE[mk] || O.TUBES; }; O.TUBE = { 1: [[-12, 0], [-17, 0]], 2: [[-8, 0], [-16, 0]], 3: [] }; for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) O.TUBE[3].push([35 - i * 2.3, sd * 1.9]);
   O.TUBES = []; for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) O.TUBES.push([3 - i * 3.4, sd * 2]);   // the submarine's
   O.BOX = [[-6.4, -3.2], [-6.4, 3.2]];   // the battleship's missile launchers
   // a jet of today, larger than the parked ones: twin fins, the wing's leading edge cranked (an F-35, an F-22)
@@ -33326,11 +33380,11 @@ G.OBEN_FNS[1]();
       }
     }
     if (kind === 'war2' && S.hatch) {   // a hatch opens, its missile comes, the smoke drifts off, it closes
-      const t = (now - S.hatch.at) / 1000, q = O.TUBES[S.hatch.i], o = t < 0.7 ? 0 : t < 1.2 ? (t - 0.7) * 2 : t < 3.4 ? 1 : 1 - (t - 3.4) * 1.6;
+      const t = (now - S.hatch.at) / 1000, q = S.hatch.q, o = t < 0.7 ? 0 : t < 1.2 ? (t - 0.7) * 2 : t < 3.4 ? 1 : 1 - (t - 3.4) * 1.6;
       if (o <= 0 && t > 3.4) S.hatch = null;
       else if (o > 0) { ctx.fillStyle = '#0b0f16'; ctx.beginPath(); ctx.arc(X(q[0], q[1]), Y(q[0], q[1]), 1.7 * U, 0, TAU); ctx.fill(); ctx.fillStyle = '#aab4c2'; ctx.beginPath(); ctx.ellipse(X(q[0], q[1] * (1 + 1.5 * o)), Y(q[0], q[1] * (1 + 1.5 * o)), 1.7 * U, 1.7 * U * (1 - 0.6 * o), a, 0, TAU); ctx.fill(); }
     }
-    if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
+    if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); rolled(ctx, FIELD.get(u.id), X, Y, a, zz, dpr, now); }
     if (u.fit && FITS[kind] && FITS[kind][u.fit]) fitted(ctx, g, u, FITS[kind][u.fit], X, Y, a, U, dpr, now);
     if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
     if (kind === 'war0' || kind === 'war1' || kind === 'war4') closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now);
@@ -33357,7 +33411,7 @@ G.OBEN_FNS[1]();
   // starts, a wire is pulled out when one lands, the crew in their colours, and the planes that are really aboard.
   // with the economy: as many as really stand on it (u.air)
   const NONE = [], LIST = [0, 0, 0, 0, 0, 0];
-  function aboard(u) { let n = 0; if (u.air) for (const k in u.air) n += u.air[k]; if (!n) return NONE; LIST.length = Math.min(6, n); LIST.fill(0); return LIST; }
+  function aboard(u) { let n = 0; if (u.air) for (const k in u.air) n += u.air[k]; n -= G.Flug.coming(u.id); if (!(n > 0)) return NONE; LIST.length = Math.min(6, n); LIST.fill(0); return LIST; }
   function deckOps(ctx, g, u, X, Y, a, U, dpr, now, p) {
     const f = FIELD.get(u.id), k = 144 / 130, px = Math.max(1 / dpr, U);
     const t = now / 1000, r = g.eco ? aboard(u) : u.ready || [], S = state(u);
@@ -33386,13 +33440,25 @@ G.OBEN_FNS[1]();
     const q = now - h.seen; if (q > 2600) { f.hold = null; return; }
     const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * R.DECK; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
   }
+  // on a carrier (1.1.2027): it frees the landing deck for the next one: rolls over to the lift before the island and goes down
+  // with it. Several at once: f.roll
+  const RK = 144 / 130, RX = [-14, 8, 17], RY = [-9.8, -7, 10.5];
+  function rolled(ctx, f, X, Y, a, zz, dpr, now) {
+    if (!f) return; const h = f.hold, L0 = f.roll || (f.roll = []); if (h && now - h.seen >= 120) { L0.push(h); f.hold = null; }
+    for (let i = L0.length - 1; i >= 0; i--) {
+      const e = L0[i], q = (now - e.seen - 500) / 2600; if (q >= 1.35 || q < -1) { L0.splice(i, 1); continue; }
+      const t0 = G.within(q, 0, 1), t = t0 * t0 * (3 - 2 * t0), m = 1 - t, x = (m * m * RX[0] + 2 * m * t * RX[1] + t * t * RX[2]) * RK, y = (m * m * RY[0] + 2 * m * t * RY[1] + t * t * RY[2]) * RK;
+      const d = Math.atan2(m * (RY[1] - RY[0]) + t * (RY[2] - RY[1]), m * (RX[1] - RX[0]) + t * (RX[2] - RX[1])), w = Math.min(1, t * 6), down = G.within((q - 1) / 0.35, 0, 1), al = ctx.globalAlpha;
+      ctx.globalAlpha = al * (1 - down); R.planeAt(ctx, e.u, X(x, y), Y(x, y), R.planeLen(e.u.type, zz) * R.DECK * (1 - 0.12 * down), a - 0.176 * (1 - w) + d * w, dpr); ctx.globalAlpha = al;
+    }
+  }
   W.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     const k = farOf(zz), al = ctx.globalAlpha; if (k < 1) { const f1 = fl.deck ? Math.min(fl.up, fl.dn) : 1; if (f1 > 0.03) sign(ctx, PL[u.type] || 'fighter', u.owner, x, y, fl.a, dpr, (1 - k) * f1);   // (over its carrier it fades into it)
       if (k <= 0) return 0; ctx.globalAlpha = al; }
     let home = u.home; if (home === undefined && fl.touch && g.structAt) { const v = g.structAt.get(u.dy * g.W + u.dx); if (v) home = v.id; }
     if (home !== undefined) {
       let f = FIELD.get(home);
-      if (fl.start || fl.touch) { if (!f) { f = { go: -1e9, land: -1e9 }; if (FIELD.size > 600) FIELD.clear(); FIELD.set(home, f); } if (fl.start) { if (now - f.go > 4500) f.go = now; } else { if (now - f.land > 4500) f.land = now; f.hold = { u: u, seen: now, x: fl.x - u.dx, y: fl.y - u.dy, a: fl.a }; } }
+      if (fl.start || fl.touch) { if (!f) { f = { go: -1e9, land: -1e9 }; if (FIELD.size > 600) FIELD.clear(); FIELD.set(home, f); } if (fl.start) { if (now - f.go > 4500) f.go = now; } else { if (f.hold && f.hold.u !== u && f.roll) f.roll.push(f.hold); if (now - f.land > 4500 || (f.hold && f.hold.u !== u && f.roll)) f.land = now; f.hold = { u: u, seen: now, x: fl.x - u.dx, y: fl.y - u.dy, a: fl.a }; } }
     }
     return R.plane(ctx, g, u, x, y, fl, zz, dpr, now, z);
   };
@@ -33416,10 +33482,12 @@ G.OBEN_FNS[1]();
     const F = S.fire || (S.fire = []); F.push({ tel: tel, i: i, at: g.ticks - Math.round(u.prog * u.dist / u.speed) }); if (F.length > 12) F.shift();
     return spot(g, v, q[0], q[1], M);
   };
+  // is a submarine firing? It stays at the surface until its hatch is closed again
+  W.firing = function (u) { const h = state(u).hatch; return !!h && perf.now() - h.at < 4200; };
   // the tube a submarine's missile leaves, in fields; away: seconds since the launch
   W.tube = function (g, w, u, away) {
-    const S = state(w), e = R.len('war2', 1000) / 1000 * (g.S || 1) / O.UNITS.war2; if (S.tubeOf !== u) { S.tubeOf = u; S.tube = ((S.tube === undefined ? -1 : S.tube) + 1) % O.TUBES.length; S.hatch = { i: S.tube, at: perf.now() - away * 1000 }; }
-    const q = O.TUBES[S.tube], a = w.va || 0, c = Math.cos(a), s = Math.sin(a); return { x: (w.vx === undefined ? w.x : w.vx) + (c * q[0] - s * q[1]) * e, y: (w.vy === undefined ? w.y : w.vy) + (s * q[0] + c * q[1]) * e };
+    const S = state(w), e = R.len('war2', 1000) / 1000 * (g.S || 1) / O.UNITS.war2; if (S.tubeOf !== u) { const l = O.tubes(g.eco ? w.mk || 1 : 0); S.tubeOf = u; S.tube = ((S.tube === undefined ? -1 : S.tube) + 1) % l.length; S.tubeQ = l[S.tube]; S.hatch = { q: S.tubeQ, at: perf.now() - away * 1000 }; }
+    const q = S.tubeQ, a = w.va || 0, c = Math.cos(a), s = Math.sin(a); return { x: (w.vx === undefined ? w.x : w.vx) + (c * q[0] - s * q[1]) * e, y: (w.vy === undefined ? w.y : w.vy) + (s * q[0] + c * q[1]) * e };
   };
   W.samShot = function (x, y, tx, ty, now) { if (SHOT.size > 300) SHOT.clear(); const o = SHOT.get(x + ',' + y); SHOT.set(x + ',' + y, { a: Math.atan2(ty - y, tx - x), at: now, n: o ? o.n + 1 : 0 }); };
 
@@ -33488,17 +33556,30 @@ G.OBEN_FNS[1]();
   // A burst of the flak gun or a ship's flak (fx `burst`): a stream of tracers, small clouds at its end; a laser: one beam.
   // The barrel turns to it (SHOT); on a ship it leaves the middle of the hull.
   const LZ = {};
+  // which weapon on the deck of ship w fires f: its launcher (missiles), else the rapid gun on the side it comes from
+  const RAM = { war3: [[-60, 15], [58, -12]] };
+  function gunOf(kd, w, f) {
+    if (f.w && FITS[kd] && FITS[kd][w.fit]) return FITS[kd][w.fit]; const l = f.w ? RAM[kd] : CIWS[kd]; if (!l) return f.w ? [0, 0] : [0, 0];
+    const a = Math.atan2(f.ty - f.y, f.tx - f.x) - (w.va || 0), c = Math.cos(a), s = Math.sin(a); let b = l[0]; for (const q of l) if (q[0] * c + q[1] * s > b[0] * c + b[1] * s) b = q; return b;
+  }
+  // where the barrel of a gun on land stands, off its tile, in fields
+  W.gunMouth = function (g, f) {
+    const v = g.structAt && g.structAt.get(Math.round(f.y) * g.W + Math.round(f.x)), M = v && state(v).last && state(v).last.meta, l = M && M.launch; if (!l || !l.length) return null; return spot(g, v, l[0][0], l[0][1], M);
+  };
   W.burst = function (ctx, g, f, x, y, z, k, now, zz, dpr) {
     if (!f.told) { f.told = 1; W.samShot(f.x, f.y, f.tx, f.ty, now); }
     // from a ship: its launcher where the ship is drawn now
     if (f.u && f.ship === undefined) f.ship = g.units.find(function (e) { return e.id === f.u; }) || null;
+    const AB = G.Abschuss, aimed = f.n ? AB.at(f.n) : null; if (aimed && !f.w) { f.tx = aimed.x; f.ty = aimed.y; }   // it follows what it is at, as that is seen
     const X = x + (f.tx - f.x) * z, Y = y + (f.ty - f.y) * z, w = f.ship; if (zz < 0.8) return;
+    if (!w && f.u) { if (!f.src) f.src = AB.at(f.u) || { x: f.x, y: f.y }; x += (f.src.x - f.x) * z; y += (f.src.y - f.y) * z; }   // out of a plane: from where it was seen when it fired
+    if (!w && !f.u && !f.w) { if (f.mo === undefined) f.mo = W.gunMouth(g, f); if (f.mo) { x += f.mo[0] * z; y += f.mo[1] * z; } }
     if (w && w.vx !== undefined && w.active) {
-      const kd = R.kind(w), q = (FITS[kd] && FITS[kd][w.fit]) || [0, 0], U = R.len(kd, zz) / O.UNITS[kd], a = w.va || 0, S = state(w); x += (w.vx - f.x) * z + (Math.cos(a) * q[0] - Math.sin(a) * q[1]) * U; y += (w.vy - f.y) * z + (Math.sin(a) * q[0] + Math.cos(a) * q[1]) * U;
+      const kd = R.kind(w), q = f.q || (f.q = gunOf(kd, w, f)), U = R.len(kd, zz) / O.UNITS[kd], a = w.va || 0, S = state(w); x += (w.vx - f.x) * z + (Math.cos(a) * q[0] - Math.sin(a) * q[1]) * U; y += (w.vy - f.y) * z + (Math.sin(a) * q[0] + Math.cos(a) * q[1]) * U;
       S.fs = now; S.fw = Math.atan2(Y - y, X - x);
     }
     if (f.w) {   // a missile: to where the target is shown, as long as it is there
-      const t = (now - f.t0) / 1000, d = Math.max(0.3, (f.d || 9) / 10); if (f.nu === undefined) f.nu = g.nukes.find(function (e) { return e.id === f.n; }) || null;
+      const d = Math.max(0.3, (f.d || 9) / 10), tt = Math.max(0, AB.tf - f.tf0) / 10; if (tt >= d && !f.there) f.there = now; const t = f.there ? d + (now - f.there) / 1000 : tt;   // (in ticks: it arrives when the simulation says so, at every speed of the game) if (f.nu === undefined) f.nu = g.nukes.find(function (e) { return e.id === f.n; }) || null;
       if (f.nu && f.nu.active && t < d && G.Flug.aim) { const q = G.Flug.aim(f.nu, 0.5, g); if (q) { f.ax = q.x; f.ay = q.y; } }
       const AX = f.ax === undefined ? X : X + (f.ax - f.tx) * z, AY = f.ay === undefined ? Y : Y + (f.ay - f.ty) * z; if (f.X0 === undefined) { f.X0 = (x - X) / z; f.Y0 = (y - Y) / z; }
       R.guard(ctx, g.players[f.p], f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
@@ -33506,15 +33587,15 @@ G.OBEN_FNS[1]();
     const dx = X - x, dy = Y - y, d = Math.hypot(dx, dy) || 1;
     if (f.beam) {   // a laser: a thin still beam that comes up, stands and goes, and a spot that begins to glow (26.12.2026: calmer)
       const by = f.by || (f.by = w ? state(w) : LZ[f.x + ',' + f.y] || (LZ[f.x + ',' + f.y] = {})), up = by.lz === f; if (by.lz !== f && !f.lit) { by.lz = f; f.lit = 1; } else if (!up && !f.off) f.off = now;   // one beam at a time: the older one goes as the next comes up
-      const al = Math.min(1, k / 0.12) * Math.min(1, (1 - k) / 0.45) * (f.off ? Math.max(0, 1 - (now - f.off) / 220) : 1), g0 = ctx.globalAlpha; ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+      const ms = now - f.t0, B = AB.BEAM, al = Math.min(1, ms / 70) * (ms < B ? 1 : Math.max(0, 1 - (ms - B) / 140)) * (f.off ? Math.max(0, 1 - (now - f.off) / 220) : 1), g0 = ctx.globalAlpha; ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
       for (const [w, c, o] of [[0.42, '255,80,60', 0.2], [0.09, '255,214,196', 0.95]]) { ctx.strokeStyle = 'rgba(' + c + ',' + (o * al).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.8, Math.min(5, zz * w)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X, Y); ctx.stroke(); }
       ctx.restore(); G.Real.soft(ctx, 'glow', X, Y, Math.max(2.5, Math.min(13, zz * (0.3 + 0.35 * k))), al); G.Real.soft(ctx, 'glow', x, y, Math.max(1.5, Math.min(6, zz * 0.2)), 0.7 * al); ctx.globalAlpha = g0; return;
     }
     // the gun: a few tracers one after the other, then soft clouds in the sky that stand and drift off
     const n = 6, g0 = ctx.globalAlpha, l = Math.max(3, Math.min(20, zz * 0.9)) / d; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, Math.min(2.4, zz * 0.12)); ctx.strokeStyle = 'rgba(255,232,170,.85)'; ctx.beginPath();
-    for (let i = 0; i < n; i++) { const q = (k - i * 0.075) / 0.32; if (q <= 0.03 || q >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.05, a = Math.max(0.03, q - l); ctx.moveTo(x + dx * a - dy * o * a, y + dy * a + dx * o * a); ctx.lineTo(x + dx * q - dy * o * q, y + dy * q + dx * o * q); }
+    for (let i = 0; i < n; i++) { const q = (now - f.t0 - i * 62) / AB.GUN; if (q <= 0.03 || q >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.05, a = Math.max(0.03, q - l); ctx.moveTo(x + dx * a - dy * o * a, y + dy * a + dx * o * a); ctx.lineTo(x + dx * q - dy * o * q, y + dy * q + dx * o * q); }
     ctx.stroke(); ctx.lineCap = 'butt';
-    for (let i = 0; i < 4; i++) { const v = (k - 0.32 - i * 0.09) / 0.4; if (v <= 0 || v >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.12, r = Math.max(2, Math.min(22, zz * 0.75)) * (0.7 + 0.9 * Math.sqrt(v)), px = X - dy * o + (rnd(i, 3) - 0.5) * r * 1.6 + r * v, py = Y + dx * o + (rnd(i, 4) - 0.5) * r * 1.6; if (v < 0.18) G.Real.soft(ctx, 'glow', px, py, r * 0.9, 0.8 * (1 - v / 0.18)); G.Real.soft(ctx, 'dark' + i % 3, px, py, r, 0.6 * (1 - v) * Math.min(1, v * 8)); }
+    for (let i = 0; i < 4; i++) { const v = (k - AB.GUN / 1900 - i * 0.05) / 0.4; if (v <= 0 || v >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.12, r = Math.max(2, Math.min(22, zz * 0.75)) * (0.7 + 0.9 * Math.sqrt(v)), px = X - dy * o + (rnd(i, 3) - 0.5) * r * 1.6 + r * v, py = Y + dx * o + (rnd(i, 4) - 0.5) * r * 1.6; if (v < 0.18) G.Real.soft(ctx, 'glow', px, py, r * 0.9, 0.8 * (1 - v / 0.18)); G.Real.soft(ctx, 'dark' + i % 3, px, py, r, 0.6 * (1 - v) * Math.min(1, v * 8)); }
     ctx.globalAlpha = g0;
   };
   W.ghost = function (ctx, u, x, y, unit, dpr, al) { const e = state(u).last; if (!e || !alive(e)) return; e.seen = FRAME; const g0 = ctx.globalAlpha; ctx.globalAlpha = al; blit(ctx, e, x, y, unit / O.SP, dpr); ctx.globalAlpha = g0; };
@@ -33757,7 +33838,7 @@ G.OBEN_FNS[1]();
     for (let i = 0; i < 2; i++) { if (d <= l) return ahead(p, d); p = ahead(p, l); d -= l; if (d <= Math.PI * r) return arc(p, d, r, k); p = arc(p, Math.PI * r, r, k); d -= Math.PI * r; }
     return p;
   }
-  const P = new WeakMap();
+  const P = new WeakMap(), NO = [0, 0];
   function homeOf(g, u, s) { if (s.f && s.f.active) return s.f; s.f = null; for (const v of u.owner.units) if (v.id === u.home && v.active) { s.f = v; break; } return s.f; }
   const isDeck = function (v) { return !!v && v.type === UT.WARSHIP; };
   const isField = function (v) { return !!v && (v.type === UT.WARSHIP || v.type === UT.SILO && v.cls === 1); };
@@ -33768,12 +33849,14 @@ G.OBEN_FNS[1]();
   const FINAL = 15;   // the straight approach, fields of OpenFront's map
   function plan(g, u, s) {
     const S = g.S || 1, cargo = u.type === UT.CARGO, at = g.structAt, from = cargo ? at && at.get(u.sy * g.W + u.sx) : homeOf(g, u, s), to = cargo ? at && at.get(u.dy * g.W + u.dx) : from, dx = u.dx - u.sx, c = Math.atan2(u.dy - u.sy, dx), home = u.leg === 1 || cargo, r = (home ? Math.min(RAD[u.type] * S, 2.2 * S + u.dist * 0.2) : Math.min(RAD[u.type] * S, u.dist * 0.16)) + 1e-6;
-    const w = { r: r, leg: u.leg, dist: u.dist, up: null, dn: null, run: 0, in: 0, t0: g.ticks - u.prog * u.dist / u.speed, v: u.speed, A: 0, B: 0, free: home };
-    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && (Math.hypot(s.x - u.sx, s.y - u.sy) < 80 * S || (s.w && s.w.off)); w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
+    const w = { r: r, leg: u.leg, dist: u.dist, up: null, dn: null, run: 0, in: 0, t0: g.ticks - u.prog * u.dist / u.speed, v: u.speed, A: 0, B: 0, free: home, home: u.home };
+    const again = u.leg !== 1 && s.w && s.w.leg === u.leg && s.x !== undefined && Math.hypot(s.x - u.sx, s.y - u.sy) < 40 * S;   // (its target has moved: on from where it is, not from the runway anew)
+    if (again) w.a = { x: s.x, y: s.y, h: s.h };
+    else if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && (Math.hypot(s.x - u.sx, s.y - u.sy) < 80 * S || (s.w && s.w.off)); w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
     if (home && isField(to)) {   // a runway from the side it comes from, unless that costs a loop more than the other end
       const take = function (d) { w.dn = ground(g, to, true, d); w.in = w.dn.run + Math.min(FINAL * S, 3 * S + u.dist * 0.2); w.b = ahead(w.dn, -w.in); w.o = ahead(w.a, w.run); w.d = dubins(w.o, w.b, r); return w.d[5]; };
       w.dg = to; const l = take(dx); if (to.type !== UT.WARSHIP && take(-dx) > l * 0.75) take(dx);
-    } else w.b = { x: u.dx, y: u.dy, h: c };
+    } else { const e = G.Abschuss && !u.job && !cargo ? G.Abschuss.off(g, u.dx, u.dy) : NO; w.b = { x: u.dx + e[0], y: u.dy + e[1], h: c }; }
     w.o = ahead(w.a, w.run); w.d = dubins(w.o, w.b, r); w.len = w.run + w.d[5] + w.in;
     if (home) { w.A = w.up ? w.run + 6 * S : 0; w.B = w.dn ? w.in : 0; const k = Math.min(1, w.len / (w.A + w.B + 1e-9)); w.A *= k; w.B *= k; w.T = (w.len + w.A + w.B) / w.v; }
     return w;
@@ -33787,7 +33870,10 @@ G.OBEN_FNS[1]();
   const placeOn = function (g, w, q) {
     const S = g.S || 1; let p = on(w, w.up ? Math.max(0, q) : q);
     if (w.up && w.ug.type === UT.WARSHIP) p = carry(p, w.up, ground(g, w.ug, false, 0), 1 - smooth((q - w.up.run) / (6 * S)));
-    if (w.dn && w.dg.type === UT.WARSHIP) p = carry(p, w.dn, ground(g, w.dg, true, 0), smooth((q - w.len + w.in + 46 * S) / (45 * S)));
+    if (w.dn && w.dg.type === UT.WARSHIP) {   // the way was laid to the carrier as it lay then: it bends after it, little by little from the start, and turns with its deck at the end
+      const n = ground(g, w.dg, true, 0), t = norm(n.h - w.dn.h) * smooth((q - w.len + w.in + 62 * S) / (58 * S)), k = smooth(q / Math.max(1e-6, w.len - w.in * 0.8)), c = Math.cos(t), s = Math.sin(t), dx = p.x - w.dn.x, dy = p.y - w.dn.y;
+      p = { x: w.dn.x + dx * c - dy * s + (n.x - w.dn.x) * k, y: w.dn.y + dx * s + dy * c + (n.y - w.dn.y) * k, h: p.h + t };
+    }
     return p;
   };
   function headOf(g, w, q, p) { const S = g.S || 1, a = placeOn(g, w, q - 0.15 * S), b = placeOn(g, w, q + 0.15 * S); return Math.hypot(b.x - a.x, b.y - a.y) > 0.1 * S ? Math.atan2(b.y - a.y, b.x - a.x) : p.h; }
@@ -33795,11 +33881,22 @@ G.OBEN_FNS[1]();
   // land), start (it has just left), rest (fields left to its stop), at(k) the point k fields behind it }
   // where a plane was shown last, in fields (else where the game has it)
   F.seen = function (u) { const s = P.get(u); return s && s.x !== undefined && s.seenAt !== undefined && F.now - s.seenAt < 300 ? s : u; };
+  // No plane ever jumps (1.1.2027, Lenno: «jets do not teleport»): is the place worked out farther off than it could have
+  // flown since the last picture, what is missing is kept and taken away little by little; its nose follows the way it really goes
+  function steady(u, s, p, h, tt, S) {
+    const dt = tt - s.tt, was = s.x !== undefined && dt > 0 && dt < 6; s.tt = tt; if (!was) { if (!(dt === 0)) s.fix = null; else if (s.fix) { const f = s.fix, k = 1 - smooth((tt - f.t) / f.T); return { x: p.x + f.x * k, y: p.y + f.y * k, h: s.h }; } return { x: p.x, y: p.y, h: h }; }
+    let f = s.fix, k = f ? 1 - smooth((tt - f.t) / f.T) : 0, X = p.x + (f ? f.x * k : 0), Y = p.y + (f ? f.y * k : 0); const max = (u.speed * 3.2 + 0.05 * S) * dt + 0.25 * S, j = Math.hypot(X - s.x, Y - s.y);
+    if (j > max) { const a = u.speed * dt, x0 = s.x + Math.cos(s.h) * a, y0 = s.y + Math.sin(s.h) * a, far = Math.hypot(x0 - p.x, y0 - p.y); f = s.fix = { x: x0 - p.x, y: y0 - p.y, t: tt, T: Math.max(8, far / (u.speed * 0.75)) }; k = 1; X = x0; Y = y0; }
+    if (!f) return { x: p.x, y: p.y, h: h }; if (k <= 0) { s.fix = null; return { x: p.x, y: p.y, h: h }; }
+    const d = Math.hypot(X - s.x, Y - s.y), want = d > 0.15 * u.speed * dt ? Math.atan2(Y - s.y, X - s.x) : h, t = norm(want - s.h), lim = 0.22 * dt; return { x: X, y: Y, h: s.h + (t > lim ? lim : t < -lim ? -lim : t) };
+  }
+  // planes of field id still coming in on the screen though the simulation has them landed
+  F.coming = function (id) { let n = 0; for (const u of LAND) if (!u.active && u.home === id) n++; return n; };
   F.plane = function (g, u, alpha, now) {
     const S = g.S || 1; let s = P.get(u); if (!s) { s = { f: null, w: null, h: undefined, t: now }; P.set(u, s); } s.seenAt = now;
     if (u.dogE && g.ticks + alpha <= u.dogE + 3) { const d = dogOf(g, u, now); if (d) return dogFly(g, u, d, alpha, s); }
     if (u.type === UT.FIGHTER && u.leg === 0 && !u.job) return hunt(g, u, alpha, s, now);
-    let w = s.w; if (!w || w.leg !== u.leg || w.dist !== u.dist) w = s.w = plan(g, u, s);
+    let w = s.w; if (!w || w.leg !== u.leg || (w.dist !== u.dist && !(w.free && u.leg === 1 && w.home === u.home))) w = s.w = plan(g, u, s);   // (1.1.2027: on the way home it keeps its plan while its carrier sails on, placeOn bends it; laid anew every second it went round and round)
     const all = w.len; let q;
     if (w.free) { q = flown(w, g.ticks + alpha - w.t0); if (w.dn && u.active) { s.seen = now; s.prog = u.prog; LAND.add(u); } }
     else { const D = Math.min(1, u.prog + alpha * u.speed / u.dist) * all; q = D < all / 2 && w.up ? late(D, Math.min(all * 0.3, all * u.speed / u.dist * 60), all) : D; }   // (26.12.2026: a longer run-up)
@@ -33813,6 +33910,7 @@ G.OBEN_FNS[1]();
       if (!s.back) s.back = { x: s.x - p.x, y: s.y - p.y, t: now };
       const k = 1 - smooth((now - s.back.t) / 2600), X = p.x + s.back.x * k, Y = p.y + s.back.y * k; if (Math.hypot(X - s.x, Y - s.y) > 1e-3) h = Math.atan2(Y - s.y, X - s.x); p = { x: X, y: Y, h: h }; if (k <= 0) s.dog = s.back = null;
     }
+    if (!s.dog) { p = steady(u, s, p, h, g.ticks + alpha, S); h = p.h; }
     s.h = h; s.x = p.x; s.y = p.y;
     return { x: p.x, y: p.y, a: h, lap: lap, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: function (k) { return placeOn(g, w, q - k); } };
   };
@@ -33996,7 +34094,7 @@ G.OBEN_FNS[1]();
       let x = u.sx, y = u.sy; const q = u.by ? F.mouth(g, u) : null; if (q) { x = q.x; y = q.y + (u.w === 4 ? 0 : HANG[u.w] * (g.S || 1)); }
       m = { x: x, y: y, d: Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy)), s: u.id % 2 ? 1 : -1 }; SHOT.set(u, m);
     }
-    const S = g.S || 1, t = u.tgt, on = t && t.active && t.vx !== undefined && Math.abs(t.vx - t.x) + Math.abs(t.vy - t.y) < 60 * S, dx = (on ? t.vx : u.dx) - m.x, dy = (on ? t.vy : u.dy) - m.y, D = Math.hypot(dx, dy) || 1, A = m.s * Math.min(D * 0.16, 7 * S); p = p < 0 ? 0 : p > 1 ? 1 : p;
+    const S = g.S || 1, t = u.tgt, on = t && t.active && t.vx !== undefined && Math.abs(t.vx - t.x) + Math.abs(t.vy - t.y) < 60 * S, e = !on && G.Abschuss ? G.Abschuss.off(g, u.dx, u.dy) : NO, dx = (on ? t.vx : u.dx + e[0]) - m.x, dy = (on ? t.vy : u.dy + e[1]) - m.y, D = Math.hypot(dx, dy) || 1, A = m.s * Math.min(D * 0.16, 7 * S); p = p < 0 ? 0 : p > 1 ? 1 : p;
     let off = 0, h = 0, b = 1;
     if (u.w === 1) { h = S * (1.3 * (1 - smooth(p / 0.14)) + 0.12 + 1.5 * bump(p, 0.86, 0.94, 1.001)); off = m.s * 0.75 * S * Math.sin(p * 40) * bump(p, 0.45, 0.7, 0.9); b = p < 0.07 ? 0 : 0.5; }
     else if (u.w === 2) { h = LEFT[2] * S * (1 - p * p); off = m.s * 0.25 * S * Math.sin(p * 9) * (1 - p); b = 0; }
@@ -34037,7 +34135,7 @@ G.OBEN_FNS[1]();
   // straight out of the ground, slowly at first, and lean over into their arc bit by bit. o.g: the share of the way over
   // the ground, o.h: the share of the arc's height it has so far; both are those of the simulation from BEND of the way on
   F.climb = function (u, prog, hold, o) {
-    const D = u.dist / u.speed / 10, t = prog * D - hold, e = Math.max(0, Math.min(1, t / Math.min(u.type === UT.SRBM ? 4 : 8, 0.5 * D))), s = e * e * (3 - 2 * e); o.g = prog * s * s; o.h = s; return o;
+    const D = u.dist / u.speed / 10, t = prog * D - hold, e = Math.max(0, Math.min(1, t / Math.min(u.type === UT.SRBM ? 4 : 8, 0.5 * D))), s = G.PIX_STYLE.rework && u.type !== UT.SRBM ? e * e * e * (6 * e * e - 15 * e + 10) : e * e * (3 - 2 * e); o.g = prog * s * s; o.h = s; return o;
   };
   const rise = function (u, prog) { const all = u.dist, a = Math.min(all * 0.36, u.speed * 34), d = prog * all, w = Math.max(0, 1 - prog / 0.45); return (d - a / 2 * (1 - Math.exp(-2 * d / a)) * w * w) * (1 - Math.exp(-0.9 * d / a) * w * w) / all; };   // (27.12.2026: the last factor: it lifts off slowly, as a heavy rocket does)
 })();
@@ -34658,8 +34756,9 @@ G.OBEN_FNS[1]();
 
 // Pixel version, «Rework»: craters and poisoned land (31.12.2026, Lenno: «where an atom bomb lands the area should be
 // poisoned and there should be a crater; the other rockets a small crater that goes away again»).
-//   crater     every blast of the game on land leaves one: small ones fade after most of a minute, that of a nuclear weapon
-//              stays for a quarter of an hour. Under the buildings, so a new town simply stands on it.
+//   crater     that of a nuclear weapon stays for a quarter of an hour. Bombs, cruise and front missiles leave no pit but a flat
+//              mark of soot where they went off in the open, which fades (1.1.2027, Lenno: their craters «looked odd»); on a
+//              building nothing but its ruin. Under the buildings, so a new town simply stands on it.
 //   poison     the fallout of the game (game.fallout) in the circle of a nuclear weapon: ash and yellow-green ground, field
 //              by field, until somebody takes the land. Fumes drift over it when near, a sign marks it from afar.
 // Only looks: remembered on the page from the effect `boom`, nothing here changes the game. Times in ticks: a pause holds.
@@ -34682,11 +34781,12 @@ G.OBEN_FNS[1]();
     if (of !== g) { of = g; LIST.length = 0; }
     if (!f.r || f.beam) return;
     const nu = nuclear(f.t), S = g.R.structDist / 6, seed = (f.x * 73 + f.y * 151 + g.ticks) % 9973; let on = false;
-    // (a hit on a building: that lies in ruins, the craters are beside it, never a pit with the building in it)
+    // (a hit on a building: that lies in ruins)
     if (!nu) for (const u of g.structAt.values()) if (Math.abs(u.x - f.x) < 1.5 * S && Math.abs(u.y - f.y) < 1.5 * S) { on = true; break; }
-    const many = nu ? 1 : f.streu ? 6 : f.bombs && f.t === undefined ? 5 : on ? 3 : 1, r0 = nu ? G.blastR(g.R, f.t)[0] * 0.85 : within(f.r * 0.4, 0.8 * S, 1.5 * S);
+    if (on) return;
+    const many = nu ? 1 : f.streu ? 6 : f.bombs && f.t === undefined ? 5 : 1, r0 = nu ? G.blastR(g.R, f.t)[0] * 0.85 : within(f.r * 0.35, 0.8 * S, 1.3 * S);
     for (let i = 0; i < many; i++) {
-      const r = many > 1 ? S * (0.5 + 0.45 * hash(i, 4, seed)) : r0, w = (i + 0.7 * hash(i, 1, seed)) / many * TAU, d = many === 1 ? 0 : on ? S * (2 + 1.7 * hash(i, 2, seed)) : Math.max(S, f.r * 0.75) * Math.sqrt(hash(i, 2, seed)), x = f.x + Math.cos(w) * d, y = f.y + Math.sin(w) * d, tx = Math.round(x), ty = Math.round(y);
+      const r = many > 1 ? S * (0.45 + 0.35 * hash(i, 4, seed)) : r0, w = (i + 0.7 * hash(i, 1, seed)) / many * TAU, d = many === 1 ? 0 : Math.max(S, f.r * 0.75) * Math.sqrt(hash(i, 2, seed)), x = f.x + Math.cos(w) * d, y = f.y + Math.sin(w) * d, tx = Math.round(x), ty = Math.round(y);
       if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H || !g.map.land[ty * g.W + tx]) { if (!nu) continue; }
       for (let j = LIST.length - 1; j >= 0; j--) { const o = LIST[j]; if (!o.nu && (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < r * r * (nu ? 1 : 0.4)) LIST.splice(j, 1); }   // the new one lies over it
       LIST.push({ x: x, y: y, r: r, R: nu ? f.r : 0, nu: nu, t: g.ticks + (nu ? 8 : 1), seed: seed + i, cv: null, fo: null, foN: -1, foT: 0, any: true });
@@ -34713,6 +34813,16 @@ G.OBEN_FNS[1]();
       const ray = noise(Math.cos(a) * 6 + 20, Math.sin(a) * 6 + 20, s + 3), out = within((1.48 - d) / 0.55, 0, 1), al = d < 0.93 ? 1 : out * (0.25 + 0.75 * ray) > 0.34 + 0.3 * hash(x, y, s) ? 0.75 * out + 0.1 : 0;
       if (!al) continue;
       const g0 = 0.94 + 0.12 * hash(x, y, s + 4); for (let j = 0; j < 3; j++) D[i * 4 + j] = within(A[j] * f * g0, 0, 255); D[i * 4 + 3] = 255 * al;
+    }
+    c.putImageData(img, 0, 0); o.m = m; o.k = k; return cv;
+  }
+  // soot of a small blast: dark in the middle, torn at its edge, flat; the ground shows through
+  function soot(g, o, k) {
+    const m = Math.max(4, Math.ceil(o.r * k * 1.5)), w = 2 * m + 1, cv = document.createElement('canvas'), c = (cv.width = cv.height = w, cv.getContext('2d')), img = c.createImageData(w, w), D = img.data, s = o.seed;
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      const dx = x - m, dy = y - m, a = Math.atan2(dy, dx), d = Math.sqrt(dx * dx + dy * dy) / m, e = d * (1.35 - 0.7 * noise(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, s)) + 0.25 * (noise(x * 0.22, y * 0.22, s + 1) - 0.5); if (e >= 0.95) continue;
+      const tx = Math.round(o.x + dx / k), ty = Math.round(o.y + dy / k); if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H || !g.map.land[ty * g.W + tx]) continue;
+      const q = Math.ceil((1 - Math.max(0, e) / 0.95) * 4) / 4, i = 4 * (y * w + x); D[i] = 40; D[i + 1] = 33; D[i + 2] = 28; D[i + 3] = 255 * 0.5 * q;
     }
     c.putImageData(img, 0, 0); o.m = m; o.k = k; return cv;
   }
@@ -34757,7 +34867,7 @@ G.OBEN_FNS[1]();
         if (o.any) { ctx.globalAlpha = within(t / 10, 0, 1); ctx.drawImage(o.fo, x - (o.fr + 0.5) * z, y - (o.fr + 0.5) * z, o.fo.width / o.fk * z, o.fo.height / o.fk * z); }
       }
       if (al > 0) {
-        if (!o.cv) { if (made > 2) continue; o.cv = paint(g, o, Math.min(k0, 130 / o.r)); made++; }
+        if (!o.cv) { if (made > 2) continue; o.cv = (o.nu ? paint : soot)(g, o, Math.min(k0, 130 / o.r)); made++; }
         const w = o.cv.width / o.k * z; ctx.globalAlpha = al; ctx.imageSmoothingEnabled = o.k * 0.9 > z; ctx.drawImage(o.cv, x - w / 2, y - w / 2, w, w);
         if (o.nu && t < 500 && G.Real) { G.Real.soften(); ctx.imageSmoothingEnabled = true; G.Real.soft(ctx, 'glow', x, y, o.r * z * 0.7, 0.6 * (1 - t / 500) * (0.85 + 0.15 * Math.sin(now / 300))); }
       }
@@ -35153,6 +35263,55 @@ G.OBEN_FNS[1]();
 
   void PT; void UT;
 })(globalThis.G = globalThis.G || {});
+
+// Pixel version, «Rework» (1.1.2027, Lenno: «laser and every hit must be exactly on time and on what is hit»): what flies is
+// shown on curves and with a height, the simulation has it on a straight line and takes it away the moment the die is rolled.
+// So the picture keeps for everything that flies where it was SHOWN last, and hits happen there:
+//   show   a plane, missile or interceptor was drawn here          at    where it is, for a beam or a rocket after it
+//   note   an effect of the simulation comes in: a gun or a laser needs a moment to get there; until then the target flies on
+//          (`dead` draws it), and goes down then. An interceptor arrives by itself, there nothing waits
+//   place  the effect begins: moved to where its thing is seen
+// Times of flight run in ticks (they fit at every speed of the game), a hit by a gun in milliseconds. Display only.
+(function () {
+  'use strict';
+  const G = globalThis.G, A = G.Abschuss = { tf: 0, now: 0 }, SEEN = new Map(), HOLD = new Map(), DEAD = [], MET = new Map();
+  A.BEAM = 360; A.GUN = 400;   // how long a laser burns on its target, a burst of a gun flies, before it goes down
+  A.frame = function (g, alpha, now) {
+    if (A.g !== g) { A.g = g; SEEN.clear(); HOLD.clear(); DEAD.length = 0; MET.clear(); }
+    A.tf = g.ticks + alpha; A.now = now; if (SEEN.size > 400) for (const [k, s] of SEEN) if (now - s.now > 1500) SEEN.delete(k); if (MET.size > 500) MET.clear(); if (HOLD.size > 200) HOLD.clear();
+  };
+  A.show = function (u, x, y, a, alpha) {
+    let s = SEEN.get(u.id); if (!s || s.u !== u) { s = { u: u, x: x, y: y, a: a, now: 0, tf: 0, pe: 0 }; SEEN.set(u.id, s); }
+    s.x = x; s.y = y; s.a = a; s.now = A.now; s.tf = A.tf; s.pe = (u.prog || 0) + (u.dist ? (alpha || 0) * u.speed / u.dist : 0);
+  };
+  A.at = function (id) { const s = SEEN.get(id); return s && A.now - s.now < 400 ? s : null; };
+  A.lead = function (id, x, y) { const s = SEEN.get(id); if (s) { s.mx = x; s.my = y; } };   // where an interceptor will meet its target, as shown
+  A.met = function (id) { return MET.has(id); };
+  A.metAt = function (id) { return MET.get(id); };   // where (its smoke runs right up to there, also at few pictures a second)
+  A.note = function (f, now) {
+    if (f.k === 'burst') { f.tf0 = A.tf; if (f.hit && f.n && !f.w) HOLD.set(f.n, now + (f.beam ? A.BEAM : A.GUN)); return; }
+    if (f.by2) MET.set(f.by2, null);
+    if ((f.k !== 'crash' && f.k !== 'pop') || !f.id) return;
+    let s = A.at(f.miss ? f.by2 : f.id); const h = HOLD.get(f.id) || 0; if (!f.miss) HOLD.delete(f.id); if (!s) return;
+    // (the last picture was up to a tick before they met: the blast sits where the rocket was led to, not short of it)
+    const r = f.by2 ? A.at(f.by2) : null; if (r && r.mx !== undefined && Math.hypot(r.mx - s.x, r.my - s.y) < 8) s = { u: s.u, x: r.mx, y: r.my, a: s.a, now: s.now, tf: s.tf, pe: s.pe };
+    f.rec = s; if (f.by2 && !f.miss) MET.set(f.by2, { x: s.x, y: s.y }); if (h > now && !f.miss) { f.t0 = h; DEAD.push({ s: s, until: h }); }
+  };
+  A.place = function (f) {
+    const s = f.rec; f.rec = null; f.x = s.x; f.y = s.y; if (f.k === 'pop') { if (f.air) { f.air = 1e-6; f.pg = 0; } }   // (its height is in the place already)
+    else f.from = { x: s.x, y: s.y, a: s.a, v: (s.u.speed || 1) * 10, mk: s.u.mk };
+  };
+  // those hit but not yet down: draw(u, alpha) as if they still flew
+  A.dead = function (now, draw) {
+    for (let i = DEAD.length - 1; i >= 0; i--) { const d = DEAD[i], u = d.s.u; if (now >= d.until) { DEAD.splice(i, 1); continue; } draw(u, u.dist ? (d.s.pe - u.prog) * u.dist / u.speed + A.tf - d.s.tf : 0); }
+  };
+  // where a building stands in the picture, off its tile (towns moved apart, buildings beside a river): { x, y } fields
+  const OFF = new Map(), ZERO = [0, 0];
+  A.off = function (g, x, y) {
+    const t = Math.round(y) * g.W + Math.round(x), v = g.structAt && g.structAt.get(t); if (!v) return OFF.get(t) || ZERO;
+    const o = G.PixWorld && G.PixWorld.placeOf(v); if (!o) { if (OFF.size) OFF.delete(t); return ZERO; } const K = G.PixWorld.K(g), e = [o[0] / K, o[1] / K]; if (OFF.size > 300) OFF.clear(); OFF.set(t, e); return e;
+  };
+})();
 
 // Pixel version: the signs of the building bar and the menus (27.12.2026). Drawn for 24 pixels; the outline alone must say
 // what it is (test: filled black), few and thick parts, one light from the upper left. Black and white only, in the colour
@@ -35665,6 +35824,13 @@ G.OBEN_FNS[1]();
   STRUCT_ICON[3.5] = 'airfield'; // airfield, silo class 1
   // The sign of a kind of building, the same at every level (the level is a number above it)
   function signOf(type) { return STRUCT_ICON[type]; }
+  // What moves, without the buildings (1.1.2027, minute 45: 6000 units, most of them buildings that six loops a frame went
+  // through for nothing): put together once a tick
+  let MVT = -1, MVN = -1, MVU = null; const MV = [];
+  function movers(g) {
+    const us = g.units; if (MVT === g.ticks && MVN === us.length && MVU === us) return MV;
+    MVT = g.ticks; MVN = us.length; MVU = us; MV.length = 0; for (let i = 0; i < us.length; i++) if (us[i].type > UT.CLOAK) MV.push(us[i]); return MV;
+  }
   // Is building u hidden from the player at this screen? Asked every frame, so kept for the tick.
   function hid(g, u) {
     if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = fogHides(g, u); }
@@ -37155,7 +37321,7 @@ G.OBEN_FNS[1]();
     const g = this.game;
     if (!g) return;
     if (g.lang) { this.fogScan(now); if (G.PixWorld) this.fogShow(now); else this.drawFog(ctx, g, z, ox, oy); } else { FOG = null; this.fogGrid = null; }
-    NOW = now; if (G.Flug) G.Flug.now = now;
+    NOW = now; if (G.Flug) G.Flug.now = now; if (RL && G.Abschuss) G.Abschuss.frame(g, alpha, now);
     // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
     // with the landscape (src/06j_pixworld.js): one art pixel for map, buildings and ships (z / K
     // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
@@ -37197,6 +37363,7 @@ G.OBEN_FNS[1]();
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     if (RL && G.Fahrt) G.Fahrt.after(g, now, (u, k) => { if (FOG && fogHides(g, u)) return; if (u.type === UT.TRANSPORT && u.path && g.human && (u.owner === g.human || u.tid === g.human.id)) this.boatLine(ctx, g, u, z, ox, oy, 0, 0.5 * k); G.Real.dim = k; RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, z * (g.S || 1), this.dpr, now); G.Real.dim = 1; ctx.globalAlpha = 1; });   // ships seen in to their quay
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
+    if (RL && G.Abschuss && g.eco) G.Abschuss.dead(now, (u, al) => this.drawMissile(ctx, g, u, z, ox, oy, al, now));   // hit, but the shot is still on its way
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
@@ -39979,7 +40146,7 @@ G.OBEN_FNS[1]();
     G.Fahrt.wake(g, u, from, function (x, y) { ctx.lineTo((x + 0.5) * z + ox, (y + 0.5) * z + oy); }); ctx.stroke(); ctx.globalAlpha = 1;
   };
   View.prototype.drawWakes = function (ctx, g, z, ox, oy, alpha) {
-    const us = g.units, W = g.W, zz = z * (g.S || 1), h = g.human, cw = this.cw, ch = this.ch;
+    const us = movers(g), W = g.W, zz = z * (g.S || 1), h = g.human, cw = this.cw, ch = this.ch;
     // other people's boats only leave their last 20 steps: a boat further off the screen than
     // that cannot show any of its trail (24.11.2026)
     const m = 24 * z + 8;
@@ -40363,7 +40530,7 @@ G.OBEN_FNS[1]();
 
   View.prototype.drawUnits = function (ctx, g, z, ox, oy, alpha, now) {
     SHIP_BOOST = g.lv && g.lv.def && g.lv.def.n <= 10 ? 1.6 : 1;
-    const cw = this.cw, ch = this.ch, us = g.units;
+    const cw = this.cw, ch = this.ch, us = movers(g);
     const zz = z * (g.S || 1), ws = warSize(zz), bs = boatSize(zz);
     this.frame = (this.frame || 0) + 1;
     // Only ships on the screen (or near it) get their smooth pose worked out (24.11.2026: with
@@ -40442,7 +40609,7 @@ G.OBEN_FNS[1]();
       try { sg = this.sgl = new G.ShipGL(ART, { w: '#f2f4f6', g: '#a7afb6', G: '#4b545c', F: '#ffb04a', r: '#e04a3a' }, BOXCOL); }
       catch (e) { this.sglOff = true; return false; }
     }
-    const cw = this.cw, ch = this.ch, us = g.units, px = shipPx(zz);
+    const cw = this.cw, ch = this.ch, us = movers(g), px = shipPx(zz);
     sg.begin();
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
@@ -40462,7 +40629,7 @@ G.OBEN_FNS[1]();
     return true;
   };
   View.prototype.drawUnitList = function (ctx, g, z, ox, oy, alpha, now, zz) {
-    const cw = this.cw, ch = this.ch, us = g.units;
+    const cw = this.cw, ch = this.ch, us = movers(g);
     if (RL) this.drawHullsReal(ctx, g, z, ox, oy, zz, now);
     else if (PIXEL) { ctx.globalAlpha = MODA; this.drawHullsPix(ctx, g, z, ox, oy, zz); ctx.globalAlpha = 1; }
     const SYM = !RL && !SHIP_GL && (!PIXEL || MODEL < 1), sa = PIXEL ? SIGNA : 1;   // the plain ships, fading out in a crossfade
@@ -40472,11 +40639,11 @@ G.OBEN_FNS[1]();
       if (ty === UT.CARGO) { if (!(FOG && fogHides(g, u))) drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch, g, this.dpr); continue; }   // seen in the fog too: trade, not war (the pixel version: not, fogHides)
       if (ty === UT.MINE) { if (subShown(g, u)) { if (PIXEL) PD.blit(ctx, PD.mine(), u.owner, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, pixU(zz), this.dpr, false, zz <= 1.2); else drawMine(ctx, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, z, u.owner); } continue; }
       if (ty >= UT.ATOM) { if (!fogBomb(g, u)) this.drawMissile(ctx, g, u, z, ox, oy, alpha, now); continue; }
-      if (FOG && fogHides(g, u)) continue;   // «Langes Spiel»: ships and the like in the fog
-      if (ty === UT.WARSHIP && u.cls === 2 && !subShown(g, u)) continue;   // a submarine nobody has found
       const sea = ty === UT.WARSHIP || ty === UT.TRANSPORT || ty === UT.TRADE;
       let x = ((sea ? u.vx : u.px + (u.x - u.px) * alpha) + 0.5) * z + ox, y = ((sea ? u.vy : u.py + (u.y - u.py) * alpha) + 0.5) * z + oy;
       if (x < -30 || y < -30 || x > cw + 30 || y > ch + 30) continue;
+      if (FOG && fogHides(g, u)) continue;   // «Langes Spiel»: ships and the like in the fog
+      if (ty === UT.WARSHIP && u.cls === 2 && !subShown(g, u)) continue;   // a submarine nobody has found
       const p = u.owner;
       const ang = sea ? u.va : 0;
       if (ty === UT.SHELL) {
@@ -40598,16 +40765,16 @@ G.OBEN_FNS[1]();
   const HULL = new Set(), HB = new WeakMap(), SHIPS_ON = [], LOST = [];   // LOST: the ships that just went down, as they were shown (RL.shipBoom)
   // 25.12.2026: the ships of src/06m_real.js, each turned to its course; the southern ones on top
   View.prototype.drawHullsReal = function (ctx, g, z, ox, oy, zz, now) {
-    const cw = this.cw, ch = this.ch, us = g.units, dpr = this.dpr, m = RL.len('war3', zz), L = SHIPS_ON;
+    const cw = this.cw, ch = this.ch, us = movers(g), dpr = this.dpr, m = RL.len('war3', zz), L = SHIPS_ON;
     for (let i = 0; i < L.length; i++) if (!L[i].active) { if (LOST.length > 40) LOST.shift(); LOST.push(L[i]); }
     HULL.clear(); L.length = 0;
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || (ty !== UT.WARSHIP && ty !== UT.TRANSPORT && ty !== UT.TRADE)) continue;
-      if (FOG && fogHides(g, u)) continue;
-      if (ty === UT.WARSHIP && u.cls === 2 && !subShown(g, u)) continue;
       const x = (u.vx + 0.5) * z + ox, y = (u.vy + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m) continue;
+      if (FOG && fogHides(g, u)) continue;
+      if (ty === UT.WARSHIP && u.cls === 2 && !subShown(g, u)) continue;
       L.push(u);
     }
     L.sort(byVy);
@@ -40621,7 +40788,7 @@ G.OBEN_FNS[1]();
     ctx.imageSmoothingEnabled = false;
   };
   View.prototype.drawHullsPix = function (ctx, g, z, ox, oy, zz) {
-    const cw = this.cw, ch = this.ch, us = g.units, u0 = pixU(zz), far = zz <= 1.2, dpr = this.dpr, m = 120 * u0;
+    const cw = this.cw, ch = this.ch, us = movers(g), u0 = pixU(zz), far = zz <= 1.2, dpr = this.dpr, m = 120 * u0;
     HULL.clear();
     const L = SHIPS_ON; L.length = 0;
     for (let i = 0; i < us.length; i++) {
@@ -40770,7 +40937,7 @@ G.OBEN_FNS[1]();
     if (greenAt === now && greenOf === g) return; greenAt = now; greenOf = g;
     const h = g.human; let any = false; for (const n of g.nukes) if (n.active && n.sam) { any = true; break; }
     if (!any || !h) return;
-    for (const u of g.units) {
+    for (const u of movers(g)) {
       if (!u.active || !(u.type === UT.SAMM || (u.type === UT.FIGHTER && u.leg === 0 && !u.job)) || !u.target || !u.target.active || (u.owner !== h && !h.allies.has(u.owner.id))) continue;
       const n = u.target, b = G.isPlane(n.type) && n.leg === 1 ? null : blast(g.R, n.type); if (!b || n.owner === h) continue;
       let e = GREEN.get(n); if (!e) { if (GREEN.size > 80) return; e = { x: n.dx, y: n.dy, r: b[1], q: b[0], t: now, seen: now }; GREEN.set(n, e); }
@@ -40808,6 +40975,14 @@ G.OBEN_FNS[1]();
       // 29.11.2026: straight to where it meets the bomb. Up first, almost straight, then over onto
       // the bomb at the height it will have there (sin(pi/2 sqrt f)); a low target (cruise missile)
       // gets a small loft so the start still goes up
+      if (RL && g.eco && G.Abschuss) {
+        // up out of its tube, over, towards the point of meeting, and for the second half onto its target as that is SHOWN; one that
+        // misses goes past beside it. It is there (K ticks from now) when the simulation has it there, and its target too
+        const M = Math.max(1, Math.ceil(Math.hypot(u.ax - src.x, u.ay - src.y) / u.sp)), K = Math.max(1, Math.ceil(Math.hypot(u.ax - u.x, u.ay - u.y) / u.sp)) - alpha, q = within(1 - K / M, 0, 1), pk = within(np + K * n.speed / n.dist, 0, 1), s = G.Abschuss.at(n.id), lift = liftAt(n, u.ap), fl = G.isPlane(n.type) ? 0 : lift, k = s ? within((q - 0.35) / 0.55, 0, 1) : 0, w = k * k * (3 - 2 * k), by = u.hit === 0 ? 1.5 * (g.S || 1) * q * q * (u.id & 1 ? 1 : -1) : 0;
+        // (what it is off its line in the picture now it will be off when they meet: so the rocket leads it, and never turns back)
+        const X = n.sx + (n.dx - n.sx) * pk + (s ? (s.x - n.sx - (n.dx - n.sx) * np) * w : 0), Y = n.sy + (n.dy - n.sy) * pk - fl + (s ? (s.y - n.sy - (n.dy - n.sy) * np + fl) * w : 0), dx = X - mo.x, dy = Y - mo.y, d = Math.hypot(dx, dy) || 1, up = Math.min(0.16 * d, 9 * (g.S || 1)) * Math.sin(Math.PI * Math.pow(q, 0.62));
+        samTrack(u, n, mo, mo.x + dx * q - dy / d * by, mo.y + dy * q + dx / d * by - up); G.Abschuss.lead(u.id, mo.x + dx - dy / d * by, mo.y + dy + dx / d * by); return;
+      }
       const D = Math.hypot(u.ax - src.x, u.ay - src.y), ff = D > 0 ? within(done / D, 0, 1) : 1;
       const meet = liftAt(n, u.ap), loft = (G.lowFly(n.type) ? 0.22 : 0.06) * D;
       samTrack(u, n, mo, gx + mx * (1 - ff), gy + m2 * (1 - ff) - meet * Math.sin(1.5708 * Math.sqrt(ff)) - loft * Math.sin(Math.PI * Math.pow(ff, 0.6)));
@@ -40865,7 +41040,7 @@ G.OBEN_FNS[1]();
     let t = SAM_TRAIL.get(u);
     if (!t) {
       t = TRAIL_FREE.pop() || { p: new Float64Array(TRAIL_MAX * 4), n: 0, s: 0, big: false, k: 0, seen: 0, hx: 0, hy: 0, ha: 0, o: null, ph: 0, t0: 0 };
-      t.n = 0; t.s = 0; t.big = ballistic(n.type); t.k = n.mk || 0; t.o = u.owner; t.ph = (u.id || 0) * 1.7; t.t0 = now;
+      t.n = 0; t.s = 0; t.end = 0; t.vx = t.vy = 0; t.seen = 0; t.big = ballistic(n.type); t.k = n.mk || 0; t.o = u.owner; t.ph = (u.id || 0) * 1.7; t.t0 = now;
       t.ha = Math.atan2(wy - src.y, wx - src.x);
       SAM_TRAIL.set(u, t);
       trailAdd(t, src.x, src.y, now, RL ? 1.9 : 2.6);             // the smoke starts at the launcher, thick
@@ -40876,14 +41051,21 @@ G.OBEN_FNS[1]();
       if (dx * dx + dy * dy > 0.0025) t.ha = Math.atan2(dy, dx);
       if (dx * dx + dy * dy > 0.25 || now - t.p[j + 2] > 90) trailAdd(t, wx, wy, now);
     } else trailAdd(t, wx, wy, now);
-    t.hx = wx; t.hy = wy; t.seen = now;
+    if (t.seen && now > t.seen) { const e = Math.min(1, 16 / (now - t.seen)); t.vx = (wx - t.hx) * e; t.vy = (wy - t.hy) * e; }
+    t.hx = wx; t.hy = wy; t.seen = now; if (RL && G.Abschuss) G.Abschuss.show(u, wx, wy, t.ha, 0);
   }
   function lasts(w) { return RL ? 1 + 0.6 * Math.min(1, (w - 1) / 0.9) : w > 1 ? 1.6 : 1; }
   View.prototype.drawSamTrails = function (ctx, z, ox, oy, now) {
     if (!SAM_TRAIL.size) return;
     ctx.lineCap = RL ? 'butt' : 'round';   // (round ends lay over each other as a row of dots)
     for (const [u, t] of SAM_TRAIL) {
-      const life = t.big ? 2800 : 1700, p = t.p, alive = t.seen === now;
+      const life = t.big ? 2800 : 1700, p = t.p; let alive = t.seen === now;
+      if (!alive && RL && G.Abschuss && !t.end) {   // its target is gone before it came: it flies on a little and blows itself up, it does not vanish
+        if (G.Abschuss.met(u.id) || now - t.seen > 1000) { t.end = 1; const q = G.Abschuss.metAt(u.id); if (q && t.n) trailAdd(t, q.x, q.y, now); }
+        else if (G.Abschuss.g && G.Abschuss.g.fx.some((f) => f.by2 === u.id)) { const q = G.Abschuss.at(u.id); if (q && q.mx !== undefined && t.n) trailAdd(t, q.mx, q.my, now); alive = false; t.end = 1; }   // (it hits in this very picture: its blast is drawn below)
+        else if (now - t.seen > 260) { t.end = 1; this.fxList.push({ k: 'pop', x: t.hx, y: t.hy, air: 0, miss: 1, t: 0, t0: now, fog: 0 }); }
+        else { t.hx += t.vx || 0; t.hy += t.vy || 0; if (now - p[(t.n - 1) * 4 + 2] > 60) trailAdd(t, t.hx, t.hy, now); alive = true; }
+      }
       while (t.s < t.n && now - p[t.s * 4 + 2] > life * lasts(p[t.s * 4 + 3])) t.s++;
       if (!alive && t.s >= t.n) { SAM_TRAIL.delete(u); t.o = null; TRAIL_FREE.push(t); continue; }
       const w0 = within(z * 0.38, 1.2, 3) * (t.big ? 1.5 : 1);
@@ -41575,6 +41757,7 @@ G.OBEN_FNS[1]();
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
       if (u.type === UT.BOMBER || (u.type === UT.STEALTH && u.mk) || u.type === UT.CAS || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10, mk: u.mk }); }
+      if (G.Abschuss) G.Abschuss.show(u, fl.x, fl.y, fl.a, alpha);
       if (u.job === 'cap' && u.loit > 0 && !u.dogE && G.Krieg) G.Krieg.support(ctx, g, u, fl, z, ox, oy, NOW, dpr);
       if (fl.lap >= 0 && G.Krieg) G.Krieg.strafe(ctx, u, fl, z, ox, oy, NOW);
       RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
@@ -41675,7 +41858,7 @@ G.OBEN_FNS[1]();
   };
   // «Rework»: a rocket on its arc from a hole in the ground. Its nose is on the way (CLB); what is still below the hole's
   // rim is not seen. The smoke is one ribbon along the same way, so it stands as a column and bends over with it
-  const CLB = { g: 0, h: 0 };
+  const CLB = { g: 0, h: 0 }; let OXS = 0, OYS = 0, ALS = 0;   // (the origin and alpha of the missile drawn now, for G.Abschuss)
   View.prototype.drawTall = function (ctx, g, u, sx, sy, ex, ey, z, top, prog, hold, t, now) {
     const F = G.Flug, ty = u.type, zz = z * (g.S || 1), dx = ex - sx, dy = ey - sy,
       // a target straight below: the arc swings out to the side, else it would come down where it went up; back on the simulation's line before any defence meets it
@@ -41684,24 +41867,38 @@ G.OBEN_FNS[1]();
     const x = X(prog), y = Y(prog), up = sy + dy * CLB.g - y, d = 0.006, x1 = X(Math.min(1, prog + d)), y1 = Y(Math.min(1, prog + d)), x0 = X(Math.max(0, prog - d)), y0 = Y(Math.max(0, prog - d)); let a = Math.hypot(x1 - x0, y1 - y0) < 0.02 ? -Math.PI / 2 : Math.atan2(y1 - y0, x1 - x0);
     // its tail runs on the same way as its nose, so that it bends round with its smoke instead of turning on the spot
     const L = RL.rocketLen(ty, zz); if (up > L) { let q0 = Math.max(0, prog - 0.4), q1 = prog; for (let i = 0; i < 10; i++) { const q = (q0 + q1) / 2; if (Math.hypot(X(q) - x, Y(q) - y) > L) q0 = q; else q1 = q; } a = Math.atan2(y - Y(q1), x - X(q1)); }
-    F.climb(u, prog, hold, CLB);
+    F.climb(u, prog, hold, CLB); if (G.Abschuss) G.Abschuss.show(u, (x - OXS) / z - 0.5, (y - OYS) / z - 0.5, a, ALS);
     if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
     const c = Math.cos(a), s = Math.sin(a), out = up > L * 0.8, bx = x - c * L, by = y - s * L, hgt = Math.min(1, up / (top * z || 1)), gx = sx + dx * CLB.g, gy = sy + dy * CLB.g;
     if (out) {   // the smoke, from the engine back; none out of the falling warhead
       const back = Math.min(prog, 0.42), n = 23, w = within(zz / 7, 0.7, 2.4) * (ty === UT.SRBM ? 0.7 : ty === UT.ATOM ? 1 : 1.25), al = 1 - within((prog - 0.5) / 0.25, 0, 1);
       if (al > 0) { for (let i = 0; i < n - 1; i++) { const q = prog - back * Math.pow(1 - i / (n - 1), 1.7); RIB[2 * i] = X(q); RIB[2 * i + 1] = Y(q); } let m = n - 1; while (m > 1 && (RIB[2 * m - 2] - bx) * c + (RIB[2 * m - 1] - by) * s > 0) m--; RIB[2 * m] = bx; RIB[2 * m + 1] = by; m++; RL.ribbon(ctx, RIB, m, 8 * w, 2.2 * w, 0.4 * al); RL.ribbon(ctx, RIB, m, 4 * w, 1.4 * w, 0.55 * al); }
-      const r = L * 0.16 * (1 + hgt); ctx.beginPath(); ctx.ellipse(gx, gy, r * 1.5, r * 0.8, 0, 0, 6.2832); ctx.fillStyle = 'rgba(0,0,0,' + (0.24 * Math.min(1, up / L - 0.8) * (1 - 0.55 * hgt)).toFixed(3) + ')'; ctx.fill();
+      const r = L * 0.13 * (1 + hgt); ctx.beginPath(); ctx.ellipse(gx, gy, r * 1.9, r * 0.7, a, 0, 6.2832); ctx.fillStyle = 'rgba(0,0,0,' + (0.15 * within(up / L / 3 - 0.6, 0, 1) * Math.max(0, 1 - 2.5 * hgt)).toFixed(3) + ')'; ctx.fill();
+      if (ty !== UT.SRBM) this.pillar(ctx, u, X, Y, prog, t, L, zz);
     }
     const burn = t < RL.COLD ? 0 : (prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12)) * Math.min(1, (t - RL.COLD) / 0.4);
-    ctx.save(); if (up < L * 1.7) { ctx.beginPath(); ctx.rect(sx - L * 4, sy - L * 6, L * 8, L * 6); ctx.clip(); }
+    ctx.save(); if (up < L * 1.7) { const hr = L * 0.13; ctx.beginPath(); ctx.moveTo(sx - L * 4, sy - L * 6); ctx.lineTo(sx + L * 4, sy - L * 6); ctx.lineTo(sx + L * 4, sy); ctx.lineTo(sx + hr, sy); ctx.ellipse(sx, sy, hr, hr * 0.6, 0, 0, Math.PI); ctx.lineTo(sx - L * 4, sy); ctx.closePath(); ctx.clip(); }   // behind the round front edge of the hole
     RL.weapon(ctx, ty, u.owner, x - c * L * 0.5, y - s * L * 0.5, a, zz, 1, this.dpr, now, burn); ctx.restore(); ctx.imageSmoothingEnabled = false;
+  };
+  // the smoke of its first seconds: round billows left where its engine was, each swelling and drifting off on its own
+  View.prototype.pillar = function (ctx, u, X, Y, prog, t, L, zz) {
+    const sec = u.dist / u.speed / 10, c0 = RL.COLD; let px = 0, py = 0, n = 0;
+    for (let te = c0 + 0.02; te < Math.min(t, 4.2) && n < 46; te += 0.03) {
+      const age = t - te; if (age >= 5) { continue; }
+      const q = prog - age / sec; if (q <= 0) continue; const x = X(q), y = Y(q), q1 = Math.min(1, q + 0.004); if (n && Math.abs(x - px) + Math.abs(y - py) < L * (0.1 + 0.011 * n)) continue;
+      const a = Math.atan2(Y(q1) - y, X(q1) - x), bx = x - Math.cos(a) * L, by = y - Math.sin(a) * L; if (by > Y(0) - L * 0.06) continue; px = x; py = y; n++;   // (not while its tail is still down in the hole)
+     
+      const w = Math.sin(n * 12.99), v = Math.sin(n * 78.2), f = Math.min(1, age * 6) * Math.pow(1 - age / 5, 1.4) * Math.min(1, (4.2 - te) * 2);
+      if (f > 0.01) RL.soft(ctx, 'white' + n % 3, bx + w * L * 0.05 * (1 + age) + L * 0.05 * age, by + v * L * 0.05, L * (0.12 + 0.17 * Math.sqrt(age)) * (1 + 0.2 * w), 0.62 * f);
+    }
+    ctx.globalAlpha = 1;
   };
   // «Rework»: a missile at one target (u.w: how it flies, G.Flug.shotAt; its picture R.shot, its hit R.strike)
   View.prototype.drawShot = function (ctx, g, u, z, ox, oy, alpha, now) {
     const F = G.Flug, S = g.S || 1, zz = z * S, p = F.shotK(g, u, alpha), o = F.shotAt(g, u, p, SHOT), X = function (q) { return (q.x + 0.5) * z + ox; }, Y = function (q) { return (q.y - q.h + 0.5) * z + oy; };
     const x = X(o), y = Y(o), gy = (o.y + 0.5) * z + oy, h = o.h * z, burn = o.burn, x0 = x, y0 = y;
     if (x < -120 || y < -160 || x > this.cw + 120 || y > this.ch + 160) return;
-    const sec = p * u.dist / u.speed / 10; F.shotAt(g, u, Math.max(0, p - 0.012), o); const bx = X(o), by = Y(o); F.shotAt(g, u, Math.min(1, p + 0.012), o); const a = Math.atan2(Y(o) - by, X(o) - bx);
+    const sec = p * u.dist / u.speed / 10; F.shotAt(g, u, Math.max(0, p - 0.012), o); const bx = X(o), by = Y(o); F.shotAt(g, u, Math.min(1, p + 0.012), o); const a = Math.atan2(Y(o) - by, X(o) - bx); if (G.Abschuss) G.Abschuss.show(u, (x0 - ox) / z - 0.5, (y0 - oy) / z - 0.5, a, alpha);
     if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(u.type), u.owner, x0, y0, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
     if (u.w === 4 && sec < 4) { F.shotAt(g, u, 0, o); launchPlume(ctx, X(o), Y(o), z, sec, 0.55, true, undefined, undefined); }
     if (u.w !== 2) {   // its smoke: thick from a booster, thin from a small engine, close over the water hardly any
@@ -41714,6 +41911,7 @@ G.OBEN_FNS[1]();
     RL.shot(ctx, u.w, u.owner, x0, y0, a, zz, 1 + 0.05 * o.h / S, this.dpr, now, burn);
     ctx.imageSmoothingEnabled = false;
   };
+  const NOOFF = [0, 0];
   View.prototype.drawMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
     if (G.isPlane(u.type)) { drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); return; }
     if (u.agm === undefined) this.drawImpact(ctx, g, u, z, ox, oy);   // (one missile at one target: no circle)
@@ -41726,7 +41924,7 @@ G.OBEN_FNS[1]();
     const liftMax = liftTop(u), low = G.lowFly(ty);
     const col = ty === UT.ATOM ? '255,86,64' : ty === UT.HYDRO ? '255,150,40' : ty === UT.CRUISE || G.LANG_WEAPON(ty) ? '110,215,255' : '206,120,255';
     const sx = (u.sx + (sl ? sl.x : 0) + 0.5) * z + ox, sy = (u.sy + (sl ? sl.y : 0) + 0.5) * z + oy;
-    const ex = (u.dx + 0.5) * z + ox, ey = (u.dy + 0.5) * z + oy;
+    const eo = RL && G.Abschuss && ty !== UT.WARHEAD ? G.Abschuss.off(g, u.dx, u.dy) : NOOFF, ex = (u.dx + eo[0] + 0.5) * z + ox, ey = (u.dy + eo[1] + 0.5) * z + oy; OXS = ox; OYS = oy; ALS = alpha;
     if (Math.max(sx, ex) < -80 || Math.min(sx, ex) > this.cw + 80 || Math.max(sy, ey) < -200 || Math.min(sy, ey) > this.ch + 80) return;
     const steps = ty === UT.WARHEAD ? 6 : 22;
     let x = sx, y = sy;
@@ -41771,6 +41969,7 @@ G.OBEN_FNS[1]();
     // along the arc, with its shadow on the ground below
     if (RL) {
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
+      if (G.Abschuss) G.Abschuss.show(u, (x - ox) / z - 0.5, (y - oy) / z - 0.5, a, alpha);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
       if (g.eco && low && MODEL > 0.5) lowFly(ctx, g, u, x, y, a, sx + (ex - sx) * prog, sy + (ey - sy) * prog, z * (g.S || 1), now, away);
       const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
@@ -41923,6 +42122,7 @@ G.OBEN_FNS[1]();
     if (f.beam || f.sam || (f.k === 'pop' && f.air && f.pg !== undefined)) return false;
     if (x < -m || y < -m || x > this.cw + m || y > this.ch + m) return true;
     if (f.k === 'shiphit') { const w = shipAt(g, f); if (w) { x += (w.vx - f.x) * z; y += (w.vy - f.y) * z; } if (zz > 0.9) RL.strike(ctx, 1, x, y, within(zz * 1.5, 4, 46) * dim, ms / 1000, seed, Math.atan2(f.dy, f.dx)); return true; }
+    if (f.k === 'boom' && G.Abschuss && !f.off) { f.off = G.Abschuss.off(g, f.x, f.y); } if (f.off) { x += f.off[0] * z; y += f.off[1] * z; }   // (on the building as it stands in the picture)
     if (f.k === 'boom') {
       if (f.w > 1) RL.strike(ctx, f.w, x, y, within(f.r * z * 0.9, 4, 80) * dim, ms / 1000, seed, 0);
       else if (f.t === UT.ATOM || f.t === UT.HYDRO || f.t === UT.WARHEAD) { const T = f.t === UT.HYDRO ? 6.5 : f.t === UT.ATOM ? 5 : 2.6; RL.nuke(ctx, x, y, f.r * z * (f.t === UT.WARHEAD ? 0.8 : 1), ms / 1000 * (f.t === UT.WARHEAD ? 1.6 : 1), T * (f.t === UT.WARHEAD ? 1.6 : 1), f.t === UT.HYDRO, this.cw, this.ch); }
@@ -42040,7 +42240,7 @@ G.OBEN_FNS[1]();
     while (g.fx.length) {
       const f = g.fx.shift();
       if (f.k === 'crash' && !RL) { f.k = 'pop'; f.air = 0; }   // (a bomber going down is drawn with «Rework» only)
-      f.t0 = now;
+      f.t0 = now; if (RL && G.Abschuss && g.eco) G.Abschuss.note(f, now);
       const pay = PIXEL && f.k === 'coin';   // (the pixel version shows its gold after the names: drawPay)
       if (!pay) this.fxList.push(f); else if (f.mine && f.amt) this.addPay(g, f, z, now);
       if (RL && G.Treffer && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Treffer.boom(g, f, now);   // what it did to the buildings
@@ -42056,7 +42256,7 @@ G.OBEN_FNS[1]();
     if (RL && G.Treffer && g.lang) { G.Treffer.see(g, now, hid); G.Treffer.draw(ctx, g, z, ox, oy, now, cw, ch, this.dpr, PW_U > 0 && MODEL > 0 ? PW_U : 0); }
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
-      const f = list[i];
+      const f = list[i]; if (f.t0 > now) continue; if (f.rec) G.Abschuss.place(f);   // (the shot is still on its way; then where it is seen)
       const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 2200 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }

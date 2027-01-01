@@ -715,6 +715,8 @@ G.OBEN_FNS.push(function () {
     }
   });
   O.TURRETS = { war0m1: [[30.4, 0, 0.7, 1], [22, 0, 0.7, 1], [-32, Math.PI, 0.7, 1]], war0m2: [[29, 0, 0.8, 1], [-31, Math.PI, 0.8, 1]], war0m5: [[21, 0, 0.7, 1]], war1m5: [], war1m1: [[37, 0, 1, 2], [26.4, 0, 1, 2], [-37, Math.PI, 1, 2]], war1m2: [[37, 0, 1.05, 2], [26.4, 0, 1.05, 2], [-37, Math.PI, 1.05, 2]], war1m3: [[37, 0, 1.12, 3], [26, 0, 1.12, 3], [-36, Math.PI, 1.12, 3]], war0: [[29, 0, 0.8, 1]], war1: [[36, 0, 1.05, 3], [25.6, 0, 1.05, 3], [-36, Math.PI, 1.05, 3]], war4: [[32, 0, 0.8, 1]] };
+  // (1.1.2027: each model its own: the old boats fire off their deck, the Los Angeles out of its bow)
+  O.tubes = function (mk) { return O.TUBE[mk] || O.TUBES; }; O.TUBE = { 1: [[-12, 0], [-17, 0]], 2: [[-8, 0], [-16, 0]], 3: [] }; for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) O.TUBE[3].push([35 - i * 2.3, sd * 1.9]);
   O.TUBES = []; for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) O.TUBES.push([3 - i * 3.4, sd * 2]);   // the submarine's
   O.BOX = [[-6.4, -3.2], [-6.4, 3.2]];   // the battleship's missile launchers
   // a jet of today, larger than the parked ones: twin fins, the wing's leading edge cranked (an F-35, an F-22)
