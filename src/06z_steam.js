@@ -50,6 +50,7 @@
     e = { cv: null, f: 1, w: b.w, h: b.h, meta: null, used: 0, seen: 0, bytes: 0, sh: null, steam: true, tiny: true }; SMALL.set(name, e); const im = new Image();
     im.onload = function () { const q = 5, c = document.createElement('canvas'); c.width = im.width * q; c.height = im.height * q; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'blur(2.2px)'; x.drawImage(im, 0, 0, c.width, c.height); e.cv = c; }; im.src = 'data:image/webp;base64,' + TINY[name]; return null;
   };
+  { const L = Object.keys(TINY); (function some() { for (let i = 0; i < 40 && L.length; i++) { const n = L.pop(); if (B[n]) Z.klein(n, B[n]); } if (L.length) setTimeout(some, 16); })(); }
   // what a player builds first is fetched in quiet moments, one picture after the other, before it is asked for
   setTimeout(function () {
     const L = Object.keys(B).filter(function (n) { const m = /^(city|factory|port|defense|silo|sam\d?|airfield|radar|site)\/([0-3])\/0(\/d0)?#[01]$/.exec(n); return !!m; }).sort(function (a, c) { return (+a.split('/')[1]) - (+c.split('/')[1]); });

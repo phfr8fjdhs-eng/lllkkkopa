@@ -304,3 +304,4 @@ html.steam body.pix #hotbar .hk svg.lk { position: absolute; right: 6px; bottom:
 /* title: what is new stands small above the version */
 html.steam body.pix #stNews { position: absolute; right: calc(var(--e) * 62); bottom: calc(var(--e) * 62); padding: 4px 0; border: 0; background: none; box-shadow: none; font: 500 max(12.5px, calc(var(--e) * 16)) var(--body); color: #9fa9ac; cursor: pointer; } html.steam body.pix #stNews:is(:hover, :focus-visible) { color: #ffdf9c; text-decoration: underline; } .stStart[data-view=plan] #stNews { display: none; }
 html.steam body.pix #atkBox { grid-template-columns: auto auto; justify-content: space-between; gap: 12px; }
+html.steam body.pix #hotbar .hk svg.lk { top: 5px; bottom: auto; } html.steam body.pix #hotbar .hk.zu .own { display: none; }

@@ -356,13 +356,13 @@
   W.ruinLv = function (g, u) { return u.hitT !== undefined && W.ruin(g, u) ? state(u).hitLv || u.hitL : u.level; };
   function want(g, u, kind, U, dpr, ty, wet) {
     const lv = sizeFor(U * dpr), p = u.owner;
-    const L = kind === 'city' ? G.PixArt.CLEV : O.LEVELS, sd = seedOf(u), l = G.PixWorld.cityLand(u); if (!l) return null;
+    const L = kind === 'city' ? G.PixArt.CLEV : O.LEVELS, sd = seedOf(u), l = G.PixWorld.cityLand(u), soft = function () { return G.Steam && G.Steam.place(u.built ? kind : 'site', !u.built ? 1 : kind === 'city' ? G.pixStage(u) : O.stage(u.level), { type: -1, seed: sd, dir: 0, land: l }, p, lv) || null; }; if (!l) return soft();   // (soft: the Steam version, small and blurred until its ground is known)
     const S = state(u), hurt = W.ruin(g, u), was = hurt ? { level: S.hitLv || u.hitL } : u;   // (hurt: the building as it was, in ruins)
     if (!u.built && !hurt) { const q = Math.min(3, Math.floor(4 * (g.ticks - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart))); return place('site', Math.max(0, q), { type: l.type, seed: sd, land: l }, 'g' + l.id, p, lv); }
     const rk = hurt ? '.r' + hurt : '';
     if (kind === 'city') { const s = hurt ? (S.pre === undefined ? G.PixArt.cstage(u.hitL) : S.pre) : G.pixStage(u), m = midOf(was, s, L); if (!hurt) S.pre = s; return place('city', s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l, ruin: hurt }, 'g' + l.id + '.' + m + rk, p, lv); }
     const s = O.stage(was.level), t = Math.max(0, ty | 0), m = midOf(was, s, L);   // (the trees of the land it stands in)
-    if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return null; return place('port', s, { dir: d, reach: r, type: t, seed: sd, mid: m, land: l, wet: wet ? { R: wet.R, m: wet.m } : null, ruin: hurt }, 'g' + l.id + '.' + m + '.' + r + rk, p, lv); }
+    if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return soft(); return place('port', s, { dir: d, reach: r, type: t, seed: sd, mid: m, land: l, wet: wet ? { R: wet.R, m: wet.m } : null, ruin: hurt }, 'g' + l.id + '.' + m + '.' + r + rk, p, lv); }
     const mk = kind === 'factory' && g.eco ? G.Leben.look(g, u) : undefined;   // (its shape follows what it makes)
     return place(kind, s, { type: t, seed: sd, mid: m, land: l, made: mk, ruin: hurt }, 'g' + l.id + '.' + m + (mk ? '.' + mk : '') + rk, p, lv);
   }
