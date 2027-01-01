@@ -7,7 +7,7 @@
 //   node test/fuzz.js lang 6000 11            one mode (klassisch, grenzen, lang), ticks, seed
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04u_liefern.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04u_liefern.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '04v_plan.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const ALL = ['klassisch', 'grenzen', 'lang', 'rework', 'welt'];   // klassisch fights as «Grenzland» (the default)
 const which = process.argv[2] && process.argv[2] !== 'alle' ? [process.argv[2]] : ALL;
@@ -37,7 +37,7 @@ function run(mode) {
   const J = () => junk[rnd(junk.length)];
   const kinds = ['strike', 'feed', 'ship', 'dock', 'folge', 'build', 'salvo', 'peace', 'spy', 'host', 'uni', 'fund', 'research', 'resstop', 'queue', 'unqueue', 'techoffer', 'techtake',
     'evac', 'shelter', 'up', 'mesh', 'even', 'ret', 'bret', 'ally', 'ans', 'renew', 'break', 'don', 'emb', 'nonsense'];
-  if (ECO) for (const k of ['tank', 'pbuy', 'pmove', 'deal', 'dealans', 'dealend', 'refit', 'prod', 'pbuy', 'deal', 'refit', 'prod', 'mkt']) kinds.push(k);
+  if (ECO) for (const k of ['tank', 'pbuy', 'pmove', 'deal', 'dealans', 'dealend', 'refit', 'prod', 'pbuy', 'deal', 'refit', 'prod', 'mkt', 'op', 'op']) kinds.push(k);
   const types = Object.keys(UT).map((k) => UT[k]);
   let orders = 0, asked = 0;
   for (let i = 0; i < TICKS; i++) {
@@ -83,6 +83,12 @@ function run(mode) {
         if (k === 'deal') { c.g = ['oel', 'stahl', 'elek'][rnd(3)]; c.sell = rnd(2); }
         if (k === 'refit' || k === 'prod') { const own = g.players[c.p0 || 1].units; const u = own.length ? own[rnd(own.length)] : null; c.s = u ? u.id : 0; c.u = [0, 23, 24, 26, 'tank'][rnd(5)]; c.g = ['raw'].concat(G.PRODS)[rnd(1 + G.PRODS.length)]; if (!rnd(3)) c.o = ['', 'band', 'spar', 'x'][rnd(4)]; }
         if (k === 'dealend' && g.deals.length) c.id = g.deals[rnd(g.deals.length)].id;
+      }
+      if (k === 'op') {   // the plan of src/04v_plan.js, with nonsense inside
+        const S = h.units.filter((u) => u.type === UT.SILO || u.type === UT.WARSHIP), tile = () => rnd(9) ? (rnd(2) ? t : far) : J(), step = () => rnd(9) ? {
+          s: Array.from({ length: rnd(4) }, () => rnd(9) ? { u: rnd(2) ? types[rnd(types.length)] : 17 + rnd(13), t: tile(), s: S.length ? S[rnd(S.length)].id : 0, m: rnd(7), l: rnd(3) ? undefined : [tile(), tile()], po: rnd(2) } : J()),
+          o: Array.from({ length: rnd(4) }, () => rnd(9) ? { t: tile(), w: rnd(6), s: rnd(2) ? t0 : J(), e: rnd(2) ? t0 : J(), sea: rnd(2) } : J()) } : J();
+        c.a = step(); c.b = step();
       }
       if (k === 'folge' && !wild) { const S = h.units.filter((u) => u.type === UT.WARSHIP); if (S.length) { c.s = S[rnd(S.length)].id; c.l = S.filter(() => rnd(2)).map((u) => u.id); } }
       if (k === 'build' && !wild && rnd(2)) { c.u = [UT.CITY, UT.SILO, UT.SAM, UT.FACTORY, UT.DEFENSE, UT.PORT][rnd(6)]; c.t = t0; }

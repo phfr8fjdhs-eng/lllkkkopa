@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Plan-Modus für den ganzen Angriff (nur «Rework», Szene 382)
+- Lenno: «Angriff planen, dort sollten auch Vorstösse, alles drin sein». Knopf «Angriff planen» links: Nichts startet mehr sofort. Ganze Front, Keil, Stück Front, Boot, Raketen, Flugzeuge, A-10 und Raketen von Schiffen stehen in einer Liste mit zwei Schritten, «Zuerst» und «Dann». Regeln in `welt.md`, «Plan-Modus»; Befehl `op` in `src/04v_plan.js`, Anzeige in `src/07n_schlag.js`.
+- Bomber mit mehreren Zielen gehen jetzt auch im Plan.
+- Geprüft mit `node test/planmodus.js` und `node test/fuzz.js welt`.
+
 ## 1.1.2027: Von selbst kaufen ist am Anfang an (nur «Rework», Szene 381)
 - Lenno: «automatisch, aber man kann ausstellen». `p.autoB` ist bei Menschen in normalen Spielen an, der Haken steht unter «Güter» und «Chips». Reicht das Gold nicht, kommt «Kein Gold für Öl».
 

@@ -238,6 +238,23 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 382, date: '2.1.2027', title: 'Rework: Ein Plan für den ganzen Angriff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Links auf «Angriff planen» klicken: Nichts startet mehr sofort. Keil ziehen, auf Varnholm klicken, Boot, Raketen, Bomber oder A-10 wählen: Alles kommt in die Liste unten. «Zuerst» fliegt los, und «Dann» startet, wenn es einschlägt. Ein Klick auf einen Eintrag schiebt ihn in den anderen Schritt, × nimmt ihn weg, «Los» startet alles.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 120), rect(40, 150, 80, 172), rect(200, 142, 260, 172)] },
+      me: { x: 80, y: 70, box: [0, 0, 150, 180], troops: 900000, gold: 9000000000, build: [[UT.CITY, 60, 50, 14], [UT.FACTORY, 40, 90, 8], [UT.SILO, 110, 40, 8], [3.5, 96, 84, 10], [UT.PORT, 120, 118, 6]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 70, box: [150, 0, 300, 180], troops: 500000, gold: 60000000, build: [[UT.CITY, 230, 50, 14], [UT.FACTORY, 205, 84, 20], [UT.SAM, 190, 60, 3], [UT.PORT, 220, 118, 5]] }],
+      allow: ALL, quest: none, cam: [165, 84, 4.4],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 9e7, stahl: 9e7, elek: 9e7 }; for (const k of ['Lcruise1', 'Lbomber1', 'Lerdk1']) if (G.TECH_BY[k]) g.techDone(p, k); g.declareWar(p, f);
+        const a = p.units.find(G.isField); if (a) { g.putPlane(a, UT.BOMBER, 2); g.putPlane(a, UT.BOMBER, 2); g.putPlane(a, UT.CAS, 1); g.putPlane(a, UT.CAS, 1); g.putPlane(a, UT.FIGHTER, 2); }
+        const u = Q.ship(p, 165, 132, 0); u.mk = 4; u.hp = g.shipFull(u);
+      }]],
+      loop: [14, 60, function (Q) {
+        const g = Q.g, p = Q.me, W = g.W, at = function (x, y) { return y * W + x; }; if (p.out.length || (g.offQ && g.offQ.length)) return;
+        g.exec(p.id, { k: 'op', r: 0.5, a: { s: [{ u: UT.CRUISE, t: at(205, 84) }, { u: UT.CRUISE, t: at(190, 60) }, { u: UT.BOMBER, t: at(205, 84) }], o: [] }, b: { s: [{ u: UT.CAS, t: at(156, 70) }], o: [{ t: at(190, 64), w: 2, s: at(146, 64) }, { t: at(220, 150), sea: 1 }] } });
+      }]
+    },
+    {
       n: 381, date: '1.1.2027', title: 'Rework: Fehlendes Öl wird von selbst gekauft', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Geht dein Öl aus, kauft dein Land von selbst nach, und ein Schiff bringt es. Das gilt auch für Stahl und Chips beim Bauen. Ausstellen: oben auf Öl klicken, Haken «Was fehlt, von selbst kaufen» weg.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 110, 172), rect(200, 8, 292, 172)] }, sites: [[250, 40, 'oel', 3]],

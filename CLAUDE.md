@@ -70,6 +70,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `04r_pacht.js` | 140 | «Rework»: Stützpunkte bei Verbündeten (`G.PACHT`, `game.pacht`, `p.pacAsk`): Preis `leaseFair`, Antwort `leaseMind`, Anfrage `leaseAsk`, Pacht `leaseTick`, was dort gebaut werden darf `baseHost` |
 | `04s_weite.js` | 130 | «Rework»: Massstab (`G.WEITE`): Radius der Flugzeuge in km `modelReach`, Tankflugzeug `tankers`, `flies`, Öl nach Strecke `oilFlight`, Platz zwischen Gebäuden `crowded`, wer ein Ziel erreicht `launchers` |
 | `04t_bomber.js` | 124 | «Rework»: Bomber und Ortung (`G.BOMBER`): mehrere Ziele in einem Flug `goalMax`, `goalShare`, `goalWay`, `passWay`, `overGoal` (`u.goals`, `u.split`), wer ein fremdes Flugzeug sieht `planeSeen`, Radarschiff erst aus der Nähe; Anzeige: `goalClick`, `goalsGo` in `07_ui.js`, `drawSalvo` in `06_view.js` |
+| `04v_plan.js` | 125 | «Rework»: Plan-Modus (`G.PLAN`, Befehl `op`): zwei Schritte `planGo`, `planStep`, `planOrders`, Schlag mit Modell und weiteren Zielen `asked`; Anzeige: `take`, `order`, `look` in `07n_schlag.js` |
 | `05_ai.js` | 520 | Bots und Nationen: `AI.nukeTarget`; mit «Rework» Plan der Ausgaben (`G.AI_PLAN`, `plan`, `fleet`, `blows`) |
 | `05c_weltai.js` | 260 | «Rework»: wie Nationen mit der neuen Wirtschaft umgehen (`G.AI_WELT`): wen sie angreifen (`choose`, `giant`), Ausgaben `plan`, Schläge `blows`, Verträge `deals`, Antworten auf den Gegner `threat`, `needLine`, `fitOut`, Druck `press`, Blockade `fleet` |
 | `05b_sync.js` | 550 | Simulation im Worker: Änderungen pro Tick (`G.SyncOut`), Spiegel auf der Seite (`G.SyncIn`), Felder, die nicht hinüber gehen (`SKIP_GAME`, `SKIP_PLAYER`, `SKIP_ATTACK`), Karte kopieren (`G.mapPack`), Worker-Schleife (`G.simWorker`), Vergleich für Tests (`G.syncDump`) |
@@ -116,7 +117,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `07k_menu.js` | 160 | «Rework»: Karte beim Rechtsklick (`G.Menu`: `open`, `ally`, `foe`, `act`), ersetzt den Kreis |
 | `07l_hangar.js` | 280 | «Rework»: Fenster Flugplatz, Hangar, Hafen und «Flugzeuge an die Front» (`G.Hangar`: `field`, `page`, `shop`, `port`, `front`, was ein Flugzeug tut `flight`, Zielmarken `marks`, gemalt in `drawTasks` in `06_view.js`) |
 | `07m_pacht.js` | 95 | «Rework»: Stützpunkt auf dem Bildschirm (`G.Pacht`: Zeile im Rechtsklick `row`, Kreis zeichnen `start`, Ringe auf der Karte `draw`) |
-| `07n_schlag.js` | 100 | «Rework»: Schläge «Normal» oder «Planen» (`G.Schlag`: Liste der Werfer in der Karte `rows`, Leiste `#schlag`) |
+| `07n_schlag.js` | 190 | «Rework»: «Normal» oder «Planen», der Plan-Modus (`G.Schlag`: `take`, `order`, `look`, Liste der Werfer in der Karte `rows`, Leiste `#schlag`) |
 | `07o_vorher.js` | 105 | «Rework»: was ein Ausbau bringt, als kleine Karte mit Kreisen und Balken vorher und nachher (`G.Vorher`: `of`, `html`), in der Karte eines Gebäudes und im Schiffsmenü |
 | `07d_markt.js` | 230 | nur Version «Rohstoffe», Modus «Markt» auf dem Bildschirm: `G.Markt` (Marktleiste `#mkBar`, Kurve `#mkPop`, Länderkarte in `#land`, Anlagen auf der Karte `draw`, Zeilen für «?» `helpHtml`); in `tools/build.py` unter `RES_PAGE` |
 | `template.html` | | Seitengerüst (HTML und CSS) |
@@ -189,6 +190,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - «Rework», Geld über ganze Partien: `KURVE=/tmp/a.json node --max-old-space-size=4096 test/land.js 100 5` (halbe Stunde), dann `node test/geldkurve.js <bild.png> /tmp/a.json` (prüft und malt die Kurve); schlägt der Stärkere den Schwächeren: `node test/staerker.js`
 - «Rework», Waffen und Antworten: `node test/waffen.js`; Flugabwehr mit Munition, Radar, Bomben unter Flugzeugen, Träger: `node test/luft.js`; Bomber mit mehreren Zielen, Ortung: `node test/bomber.js`; was viele Einschläge zugleich kosten: `node test/bombenlast.js [html]` (nach dem Build); Schiffe, U-Boote, Patrouille: `node test/flotte.js`; Öl, Weltmarkt, letzte Stufen: `node test/oel.js`; Stützpunkte: `node test/pacht.js`; Krieg an Land (Gräben, Keile, Städte): `node test/graben.js`; Abwehr am Boden: `node test/boden.js`; die drei Angriffe und die Versorgung: `node test/angriff.js`; Handel, Anfragen, Druck, Reparieren: `node test/handel.js`
 - «Rework», Nationen geben ihr Gold klug aus: `node test/nationen.js`; ganze Partie `node --max-old-space-size=4096 test/land.js`
+- «Rework», Plan-Modus im Browser mit Worker: `node test/planmodus.js [ordner]` (nach dem Build)
 - Abfangjäger gegen Bomber, Schiffe folgen einem Schiff: `node test/verband.js`; wie Schiffe fahren: `node test/schiffe.js`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`
 - Pixel-Version, «Stücke 4×4»: rückt die Grenze laufend Feld für Feld vor, ohne Sprung: `node test/front.js [zoom] [bilder] [ordner]` (nach dem Build, ohne Grafikkarte einige Minuten)

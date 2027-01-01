@@ -446,18 +446,19 @@
         plan.push({ u: u, t: t, s: L.id, c: 0, need: need, busy: G.WAFFEN.land.aimT, at: 0, late: 0, L: L }); continue;
       }
       if (!(t >= 0 && t < this.N) || !(u >= UT.ATOM) || u === UT.LASER || u === UT.WARHEAD || (u === UT.FIGHTER && !this.eco)) return { why: 'Nicht möglich' };
-      const c = this.buildCheck(p, u, t, c1, false, e.s | 0);
+      const g = this, c = this.asked ? this.asked(e, function () { return g.buildCheck(p, u, t, c1, false, e.s | 0); }) : this.buildCheck(p, u, t, c1, false, e.s | 0);
       if (!c.silo) return { why: c.why || 'Nicht möglich' };
-      if (u === UT.FIGHTER && !c.raid) return { why: 'Dort ist kein Ziel für Jäger' };
-      const L = c.silo, d = Math.max(1, Math.hypot(t % W - L.x, ((t / W) | 0) - L.y));
+      if (u === UT.FIGHTER && !c.raid && !(e.po && c.post)) return { why: 'Dort ist kein Ziel für Jäger' };
+      const L = c.silo, t1 = this.eco && e.l && e.l.length && u === UT.BOMBER ? this.goalWay(L, this.goalList(t, e.l) || [t]).list[0] : t;   // (a bomber over several goals: the first it comes to)
+      const d = Math.max(1, Math.hypot(t1 % W - L.x, ((t1 / W) | 0) - L.y));
       const v = c.by || u, plane = G.isPlane(v);   // (by: the bomber that carries an atom bomb)
-      const sp = plane ? this.R.nukeSpeed * (this.eco ? G.WELT.speed : G.LANG.planeSpeed)[v] * this.planeMul(p, v) * (this.eco ? this.mkMul({ mk: c.byMk || this.fieldMk(L, v) }, 'speed') : 1) : this.R.nukeSpeed * (u === UT.SRBM ? G.LANG.srbmSpeed : G.lowFly(u) ? 1.6 : 1) * this.weaponPace(p, u);
+      const sp = plane ? this.R.nukeSpeed * (this.eco ? G.WELT.speed : G.LANG.planeSpeed)[v] * this.planeMul(p, v) * (this.eco ? this.mkMul({ mk: c.byMk || e.m || this.fieldMk(L, v) }, 'speed') : 1) : this.R.nukeSpeed * (u === UT.SRBM ? G.LANG.srbmSpeed : G.lowFly(u) ? 1.6 : 1) * this.weaponPace(p, u);
       const arm = !plane && G.LANG.arm[u] ? Math.round(G.LANG.arm[u] * this.armFactory(p, L).k * this.armMul(p, u)) : 0;
       const need = Math.ceil(d / sp) + arm;
       // how long the slot stays taken: the flight there and back for a plane, else arming and reloading
       const busy = plane ? this.eco ? 0 : Math.ceil(2 * d / sp) + G.LANG.planeRest : arm + this.siloLoad(L);
       if (need > top) top = need;
-      plan.push({ u: u, t: t, s: L.id, c: c1, need: need, busy: busy, at: 0, late: 0, L: L });
+      plan.push({ u: u, t: t, s: L.id, c: c1, need: need, busy: busy, at: 0, late: 0, L: L, m: e.m, l: e.l });
     }
     // per launcher, in the order the starts are wanted: the slot free first
     const free = new Map();
@@ -477,7 +478,7 @@
     const r = this.salvoPlan(p, list);
     if (r.why) return r.why;
     const q = this.salvoQ || (this.salvoQ = []);
-    for (const e of r.plan) q.push({ p: p.id, u: e.u, t: e.t, s: e.s, c: e.c, at: e.at, wait: e.at + 600, late: e.late });
+    for (const e of r.plan) { const o = { p: p.id, u: e.u, t: e.t, s: e.s, c: e.c, at: e.at, wait: e.at + 600, late: e.late }; if (this.eco && e.m) o.m = e.m; if (this.eco && e.l) o.l = e.l; q.push(o); }
     if (p === this.human) { const late = r.plan.filter(function (e) { return e.late > 0; }).length; if (late) this.say(late + ' Ziel' + (late === 1 ? '' : 'e') + ' später: derselbe Abschussort muss nachladen', 'warn'); }
     return '';
   };
@@ -500,7 +501,7 @@
       q.splice(i--, 1);
       if (!p || !p.alive) continue;
       if (e.u === UT.WARSHIP) { const why = this.fireAt(p, [e.s], e.t); if (why) { if (p === this.human) this.say('Geplanter Schlag: ' + why, 'warn'); } else for (const v of p.units) if (v.id === e.s) { v.landAt = Math.min(v.landAt || 0, T); v.aimOne = 1; } continue; }
-      const done = this.build(p, e.u, e.t, e.c || 0, false, e.s);
+      const g = this, done = e.m || e.l ? this.asked(e, function () { return g.build(p, e.u, e.t, e.c || 0, false, e.s); }) : this.build(p, e.u, e.t, e.c || 0, false, e.s);
       if (!done && p === this.human) this.say('Geplanter Schlag: ' + G.UNAME[e.u].replace('\u00AD', '') + ' konnte nicht starten', 'warn');
     }
   };
@@ -937,6 +938,7 @@
       const e = q[i];
       if (e.at > T) continue;
       q.splice(i--, 1);
+      if (e.op) { this.planStep(e); continue; }   // «Rework»: the second step of a plan (src/04v_plan.js)
       const p = this.players[e.p], n = e.list.length;
       if (!p || !p.alive || this.phase !== 'play') continue;
       let bad = 0;

@@ -359,6 +359,12 @@ Siehe `aenderungen.md` (Eintrag vom 26.12.2026), mit `node --max-old-space-size=
 - **Versorgung treffen:** Wer Gleis, Stadt oder Fabrik hinter dem Angriff trifft, schwächt ihn 40 Sekunden lang. Die Linie auf der Karte zeigt, woran er hängt.
 - **Städte** halten etwas weniger als vorher (`tLoss`, `tTime` in `G.FRONT`).
 
+## Plan-Modus (2.1.2027, `src/04v_plan.js`, Zahlen `G.PLAN`, Szene 382)
+- Schalter «Angriff planen» links, in der Leiste `#schlag` und in der Karte beim Rechtsklick. Ist er an, geht jeder Angriff in den Plan (`G.Schlag.take`, gefragt von `act` in `07_ui.js`). Schiffe verlegen, Patrouille eines Flugplatzes und Abfangen laufen sofort.
+- Zwei Schritte: «Zuerst» (am Anfang die Schläge) und «Dann» (Truppen, Boote, A-10). Ein Klick schiebt einen Eintrag in den anderen Schritt. «Dann» startet beim Einschlag der Schläge aus «Zuerst»; sind dort nur Truppen, nach 15 Sekunden; ist «Zuerst» leer, sofort. Ein Schlag, dessen Silo nachladen muss, hält den zweiten Schritt nicht auf.
+- Die Truppen vom Regler verteilen sich gleich auf alle Angriffe beider Schritte. Höchstens 12 Schläge, 4 Keile oder Stücke Front, 6 Fronten und Boote. Nur Keile und Stücke Front bereiten sich vor (35 % weniger Verluste nach einer Minute).
+- Bezahlt wird beim Start. Was im zweiten Schritt nicht mehr geht, wird gemeldet, der Rest läuft.
+
 ## Lieferungen (1.1.2027, `src/04u_liefern.js`, Zahlen `G.LIEFER`, Szene 379)
 - Kauft ein Mensch auf dem Weltmarkt (`mkt`), liegt die Ware nicht sofort im Lager: `p.ord`, dann ein Handelsschiff (`u.ord`, `u.tid` der Käufer) vom nächsten Hafen eines Landes, mit dem kein Krieg und kein Handelsstopp ist. Wer das Gut macht, zählt als doppelt so nah. Ohne Hafen oder ohne Weg: 15 Sekunden über Land.
 - Mit dem Haken «von selbst kaufen» kommt Öl für eine Minute per Schiff, sobald weniger als eine halbe Minute da ist. Was dann noch fehlt, und Stahl und Chips beim Bauen, wird sofort gekauft.

@@ -74,6 +74,7 @@
   ];
   const GKEY = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
   let barGroup = 0, siloSel = 0;
+  const marches = [];     // «Rework», plan mode: the whole front or a boat, planned (src/07n_schlag.js)
   const salvoList = [];   // planned strikes (Shift + click), fired together with Enter
   function groupItems(gi) {
     const out = [];
@@ -955,7 +956,7 @@
     $('bTech').hidden = true; $('techFab').hidden = true; $('bNet').hidden = true; $('bNet').setAttribute('aria-pressed', 'false'); $('netBar').hidden = true; $('commit').textContent = ''; quick = null; $('brushBtns').hidden = true; syncBrushBtns(); showKeys(false);
     $('bRes').hidden = true;
     if (G.Spur) { G.Spur.reset(); G.Spur.show = !!(game.lv && game.lv.def && game.lv.def.spur); }   // round 14: the trade routes view, a scene may show it
-    plans.length = 0; salvoList.length = 0; prepSent = ''; syncPlans();
+    plans.length = 0; salvoList.length = 0; marches.length = 0; if (G.Schlag) G.Schlag.on = false; prepSent = ''; syncPlans();
     if (G.PlanView) { G.PlanView.reset(); $('bPlan').hidden = !(PIX && game.lang); $('bPlan').dataset.key = game.eco ? 'Leertaste' : 'M'; $('bPlan').title = game.eco ? 'Leertaste halten: Gelände, Raster, Namen, Gebäude' : ''; planToggle(false); }
     $('mPunkt').hidden = !game.punkt; setThrust(cfg.thrust);
     $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear(); outOpen = false;
@@ -972,6 +973,7 @@
   // playing together.
   function act(c) {
     if (!game) return;
+    if (game.eco && G.Schlag && G.Schlag.take(c)) return;   // «Rework», plan mode: it goes on the plan (src/07n_schlag.js)
     if (mp) { mp.send(c); return; }
     const h = host;
     host.exec(game.human.id, c, function (why) { if (host === h && game) done(c, why); });
@@ -979,7 +981,7 @@
   function done(c, why) {
     if (c.k === 'mesh' || c.k === 'even' || c.k === 'prep') return;
     if (why) { if (why === G.WAR_LOCK) toastLock(why); else toast(why); snd('deny'); return; }
-    if (c.k === 'off') { plans.length = 0; salvoList.length = 0; view.salvo = salvoList; prepSent = ''; syncPlans(); snd('attack'); }   // (only now: refused, everything stays planned)
+    if (c.k === 'off' || c.k === 'op') { marches.length = 0; plans.length = 0; salvoList.length = 0; view.salvo = salvoList; prepSent = ''; syncPlans(); snd('attack'); }   // (only now: refused, everything stays planned)
     if (c.k === 'strike') snd(c.sea ? 'boat' : 'attack');
     else if (c.k === 'build') { if (c.u === UT.WARSHIP) snd('ship'); else if (c.u < UT.ATOM) snd('build'); }
     else if (c.k === 'up') snd('upgrade');
@@ -1104,7 +1106,7 @@
         if (e.by === h.id && e.gold > 0) { view.floatText(e.x, e.y, '+ ' + fmt(e.gold)); goldPop(e.gold); }
       } else if (e.k === 'quest') { setNet(false); stopAim(); G.Feldzug.end(e); }
       else if (e.k === 'defeat' && game.lv) { setNet(false); }   // a level reports its end itself ('quest')
-      else if (e.k === 'defeat') { setNet(false); plans.length = 0; syncPlans(); $('bNet').hidden = true; showEnd('defeat', null); }
+      else if (e.k === 'defeat') { setNet(false); plans.length = 0; marches.length = 0; syncPlans(); $('bNet').hidden = true; showEnd('defeat', null); }
       else if (e.k === 'win') showEnd(game.players[e.id] === h ? 'win' : 'other', game.players[e.id]);
     }
     ev.length = 0;
@@ -1302,7 +1304,7 @@
   function hudTick() {
     if (plans.length) prunePlans();
     if (cardId >= 0 && !game.human.out.some(function (o) { return o.active && o.id === cardId && !o.reached; })) closeThrustCard();   // (the card of a thrust that is over goes with its arrow)
-    if (plans.length || salvoList.length) syncPlans();
+    if (plans.length || salvoList.length || marches.length || (G.Schlag && G.Schlag.on)) syncPlans();
     const h = game.human, T = game.ticks;
     if (game.phase === 'spawn') {
       if (mp) {
@@ -2744,7 +2746,7 @@
   // «Rework» (1.1.2027, src/04t_bomber.js): a bomber in hand: every click adds a goal, a second click on one of them, «Los» or
   // Enter sends it over all of them in one flight; the last one it can take sends it as well
   let goals = [], goalFrom = 0;
-  const manyGoals = function () { return !!ghost && !!game.eco && ghost.t === UT.BOMBER && !(G.Schlag && G.Schlag.on); };
+  const manyGoals = function () { return !!ghost && !!game.eco && ghost.t === UT.BOMBER; };
   const goalMk = function () { const f = game.fieldBy(game.human, goalFrom || siloSel); return ghostMk || (f && game.hangar(f)[UT.BOMBER] > 0 ? game.fieldMk(f, UT.BOMBER) : game.bestMk(game.human, UT.BOMBER)); };
   function goalsShow() { if (view) view.goals = goals.length ? { from: goalFrom, list: goals } : null; ghostKey = ''; if (G.Schlag) G.Schlag.show(); }
   function goalInfo() {
@@ -2782,7 +2784,7 @@
       // an own submarine that can fire this weapon is a launcher as well (one tube)
       const sb = subAt(tile, real(t).u);
       if (sb) { siloSel = siloSel === sb.id ? 0 : sb.id; view.siloSel = siloSel; toast(siloSel ? 'U-Boot gewählt' : 'Wieder der nächste Abschussort'); ghostKey = ''; return; }
-      if (G.Schlag && G.Schlag.on && G.Schlag.takes(real(t).u)) { const f = foeAt(tile), s0 = view.screenOf(tile); setGhost(null); G.Menu.open(f ? f.tile : tile, s0.x, s0.y, f && !game.friendly(f.owner, h) ? f : null, real(t).u); return; }
+      if (G.Schlag && G.Schlag.on && G.Schlag.takes(real(t).u) && t !== UT.BOMBER && t !== UT.CAS && (t !== UT.FIGHTER || foeAt(tile))) { const f = foeAt(tile), s0 = view.screenOf(tile); setGhost(null); G.Menu.open(f ? f.tile : tile, s0.x, s0.y, f && !game.friendly(f.owner, h) ? f : null, real(t).u); return; }
       if (shiftHeld || (G.PlanView && G.PlanView.show && PIX)) {
         const pc = game.buildCheck(h, real(t).u, tile, real(t).cls, false, siloSel);
         if (!pc.silo) { toast(plain(t) + ': ' + (pc.why || 'Hier nicht möglich')); snd('deny'); return; }
@@ -3104,7 +3106,7 @@
   function hovAct(e) {
     const b = e.target.closest && e.target.closest('button[data-act]'); if (!b || b.disabled || !pinU || !game) return;
     e.stopPropagation(); const u = pinU; if (b.dataset.act === 'back:' + u.id) { act({ k: 'back', u: u.id, say: 'Kehrt um' }); return; } if (b.dataset.act !== 'strike:' + u.id) return;
-    act({ k: 'build', u: UT.FIGHTER, t: Math.round(u.y) * game.W + Math.round(u.x), say: 'Jäger greifen an: ' + goalName(u) });
+    act({ k: 'build', u: UT.FIGHTER, t: Math.round(u.y) * game.W + Math.round(u.x), say: 'Jäger greifen an: ' + goalName(u), now: 1 });
   }
   // the pinned plane still flies and the player may still see it (fog, as in hovShip)
   function pinStill() {
@@ -3451,23 +3453,24 @@
     }
   }
   function syncPlans() {
-    if (view) view.plans = plans;
+    if (view) { view.plans = plans; view.marches = marches; }
     if (G.Schlag && game && game.eco) G.Schlag.show();
     const b = $('bGo');
     if (!b) return;
-    const h = game && game.human, n = plans.length;
+    const h = game && game.human, n = plans.length + marches.length;
     if (game && game.lang && h) {
       // «Langes Spiel»: the simulation knows the planned goals, they ripen (command prep)
       const goals = plans.map(function (q) { return q.tile; }), key = goals.join(',');
       if (key !== prepSent && h.alive && game.phase === 'play') { prepSent = key; act({ k: 'prep', t: goals }); }
-      for (const q of plans) q.troops = h.troops * ratio / Math.max(1, n);
+      for (const q of plans) q.troops = h.troops * ratio / Math.max(1, n); for (const q of marches) q.troops = h.troops * ratio / n;
       const m = salvoList.length;
       b.hidden = !n && !m;
       if (n || m) {
         let ripe = 0;
-        for (const q of plans) ripe += game.prepOf(h, q.tile) / n;
+        for (const q of plans) ripe += game.prepOf(h, q.tile) / plans.length;
         for (const q of plans) if (q.piece && (q.gAt || 0) < performance.now() - 1000) { q.gAt = performance.now(); const f = game.players[q.tid], est = f && f.alive ? game.frontGuess(h, f, q.troops, q.piece.lane, q.piece.goal) : null; if (est) { q.text = guessText(est); q.col = GUESS[guessCol(est)]; } }
-        const s = game.eco && !m ? 'Angreifen · ' + (n > 1 ? n + ' Angriffe · ' : '') + fmtT(h.troops * ratio) + (ripe >= 1 ? ' · bereit' : ' · ' + Math.round(ripe * 100) + ' % vorbereitet') : 'Los · ' + (n ? n + (n === 1 ? ' Pfeil' : ' Pfeile') + ' · ' + fmtT(h.troops * ratio) : '') + (n && m ? ' · ' : '') + (m ? m + (m === 1 ? ' Schlag' : ' Schläge') : '') + (n ? ' · ' + (ripe >= 1 ? 'bereit' : Math.round(ripe * 100) + ' % vorbereitet') : '');
+        const ready = plans.length ? ' · ' + (ripe >= 1 ? 'bereit' : Math.round(ripe * 100) + ' % vorbereitet') : '';
+        const s = game.eco && !m ? 'Angreifen · ' + (n > 1 ? n + ' Angriffe · ' : '') + fmtT(h.troops * ratio) + ready : 'Los · ' + (n ? n + (game.eco ? n === 1 ? ' Angriff' : ' Angriffe' : n === 1 ? ' Pfeil' : ' Pfeile') + ' · ' + fmtT(h.troops * ratio) : '') + (n && m ? ' · ' : '') + (m ? m + (m === 1 ? ' Schlag' : ' Schläge') : '') + ready;
         if (b.textContent !== s) b.textContent = s;
       }
       return;
@@ -3478,6 +3481,7 @@
   }
   function launchPlans() {
     const n = plans.length;
+    if (game && game.eco && G.Schlag) { if (game.phase === 'play' && game.human.alive && (n || marches.length || salvoList.length)) act(G.Schlag.order()); return; }   // «Rework»: the plan in two steps
     if (game && game.lang && game.phase === 'play' && game.human.alive) {
       // everything planned together: the strikes land at once, then the arrows set out (command off)
       if (!n) { if (salvoList.length) fireSalvo(); return; }
@@ -3805,7 +3809,7 @@
     const o = game.owner[tile], q = o ? game.players[o] : null;
     // an attack that is already running is fed with one tap, whoever it is against
     const running = !!q && h.out.some(function (at) { return at.active && at.tid === q.id; });
-    if (!menu && game.pfeile && cfg.thrust && !running && q && h.alive && o !== h.id && game.map.land[tile]) { planTap(tile); return; }
+    if (!menu && game.pfeile && cfg.thrust && (!running || (game.eco && G.Schlag && G.Schlag.on)) && q && h.alive && o !== h.id && game.map.land[tile]) { planTap(tile); return; }
     if (!menu && (!q || q.type === PT.BOT || running) && h.alive && o !== h.id && game.map.land[tile]) {
       strikeAt(tile, cfg.thrust ? { w: cfg.thrust } : null);
       return;
@@ -4065,7 +4069,7 @@
         if (game && game.eco && G.Menu && G.Menu.up()) { G.Menu.close(); return; }
         if (!$('keysPanel').hidden) showKeys(false);
         else if (game && game.eco && rdrag && rdrag.started && !rdrag.box) { rdrag = null; rdragEnd = performance.now(); rdragDrew = true; view.plan = null; planInfo = null; planKey = ''; showCommit(); }
-        else if (game && game.eco && plans.length) { plans.length = 0; syncPlans(); toast('Geplante Angriffe verworfen'); }
+        else if (game && game.eco && (plans.length || marches.length)) { plans.length = 0; marches.length = 0; syncPlans(); toast('Geplante Angriffe verworfen'); }
         else if (salvoList.length) { salvoList.length = 0; view.salvo = salvoList; syncPlans(); toast('Geplante Schläge verworfen'); }
         else if (ghost || fieldPick) setGhost(null);
         else if (netOn) setNet(false);
@@ -4118,9 +4122,10 @@
       if (game.lang && k === 'r') { setGroup(barGroup + (e.shiftKey ? -1 : 1), true); return; }
       if (goals.length && k === 'enter') { goalsGo(); return; }
       if (goals.length && k === 'backspace') { goals.pop(); if (!goals.length) goalFrom = 0; goalsShow(); return; }
-      if (game.lang && k === 'enter' && (salvoList.length || plans.length)) { launchPlans(); return; }
+      if (game.lang && k === 'enter' && (salvoList.length || plans.length || marches.length)) { launchPlans(); return; }
       if (game.lang && k === 'backspace' && salvoList.length) { salvoList.pop(); view.salvo = salvoList; syncPlans(); if (salvoList.length) salvoLate(); toast('Letztes Ziel entfernt'); return; }
       if (k === 'enter' && game.pfeile) { launchPlans(); return; }
+      if (k === 'backspace' && marches.length) { marches.pop(); syncPlans(); toast('Letzter Angriff entfernt'); return; }
       if (k === 'backspace' && game.pfeile && plans.length) { plans.pop(); syncPlans(); toast('Letzter Pfeil entfernt'); return; }
       // everything below acts on the build menu's tile, or else on the tile under the mouse pointer
       const open = !$('sheet').hidden;
@@ -4389,7 +4394,7 @@
     $('ratio').style.setProperty('--p', pct + '%');
     $('ratioPct').textContent = pct + '%';
     if (game && game.human.alive) $('ratioTroops').textContent = fmtT(game.human.troops * ratio);
-    if (plans.length || salvoList.length) syncPlans();
+    if (plans.length || salvoList.length || marches.length || (G.Schlag && G.Schlag.on)) syncPlans();
   }
 
   // ---------- main loop ----------
@@ -4663,7 +4668,7 @@
       infoAct: function (id, what) { infoId = id; onModalAct(what); },
       shipTools: function () { return BUILD.filter(function (b) { return real(b.t).u === UT.WARSHIP && offered(b.t); }).map(function (b) { const r = real(b.t), h = game.human; return { t: b.t, icon: b.icon, name: plain(b.t), note: b.note, cost: costOf(h, b.t), why: (function (w) { return /Forschung/.test(w || '') ? w : ''; })(game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why) }; }); },
       get goals() { return game && game.eco && view ? goalInfo() : null; }, get manyGoals() { return game && manyGoals() ? game.goalMax(UT.BOMBER, goalMk()) : 0; }, goalsGo: goalsGo, goalDrop: function (i) { goals.splice(i, 1); if (!goals.length) goalFrom = 0; goalsShow(); },
-      passText: passText, get strikes() { return salvoList; }, strikesNew: function () { view.salvo = salvoList; syncPlans(); if (salvoList.length) salvoLate(); }, strikesGo: launchPlans,
+      passText: passText, get strikes() { return salvoList; }, get arrows() { return plans; }, get marches() { return marches; }, planClear: function () { plans.length = 0; marches.length = 0; salvoList.length = 0; }, strikesNew: function () { view.salvo = salvoList; syncPlans(); if (salvoList.length) salvoLate(); }, strikesGo: launchPlans,
       pickField: pickField, spur: spurToggle, closeSheet: closeBuild, fleetDoing: fleetDoing,
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }

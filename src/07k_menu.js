@@ -40,9 +40,9 @@
   }
   function foe(g, h, q, a) {
     const U = G.ui; let s = '';
-    if (a.canAttack) s += line('attack', 'sword', 'Angreifen', Math.round(U.ratio * 100) + ' % deiner Truppen', U.fmtT(h.troops * U.ratio), { cls: 'go' });
-    if (a.boat) s += line('boat', 'boat', 'Boot schicken', '', U.fmtT(h.troops * U.ratio), { cls: a.canAttack || (G.Schlag && G.Schlag.on && U.strikes.length) ? '' : 'go' });
-    const any = !!s;
+    if (a.canAttack) s += line('attack', 'sword', G.Schlag && G.Schlag.on ? 'Angriff planen' : 'Angreifen', Math.round(U.ratio * 100) + ' % deiner Truppen', U.fmtT(h.troops * U.ratio), { cls: 'go' });
+    if (a.boat) s += line('boat', 'boat', G.Schlag && G.Schlag.on ? 'Boot planen' : 'Boot schicken', '', U.fmtT(h.troops * U.ratio), { cls: a.canAttack || (G.Schlag && G.Schlag.on && G.Schlag.count()) ? '' : 'go' });
+    const any = !!s; if (any && !at.u && !at.w) s = '<div class="rmGoal"><span>Angriff</span>' + mode() + '</div>' + s + (G.Schlag && G.Schlag.on ? G.Schlag.sum(btn) : '');
     if (q && g.oilSites(q) && g.warsOf(q).some(function (o) { return o !== h && o.type !== PT.BOT; }) && !g.atWar(h, q)) s += G.Handel.help(g, h, q, function (act, text, off) { return btn('we:' + act, G.ui.svg('gold', 18) + '<span><b>' + text + '</b></span>', { cls: 'ln', off: off, tip: 'Öl zum halben Preis' }); });
     if (!any && a.why && !at.u) s += '<p class="rmNo">' + U.esc(a.why) + '</p>' + (a.locked ? line('tech', 'flask', 'Zur Forschung') : '');
     return s;

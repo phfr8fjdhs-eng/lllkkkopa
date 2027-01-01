@@ -1,18 +1,20 @@
 (function (G) {
   'use strict';
-  // «Rework», evening of 31.12.2026 (Lenno: «Plan-Modus oder normal: bei normal einfach die nächste, bei Plan auswählen, von
-  // welchem Silo, ob von Schiff, U-Boot oder was weiss ich»): strikes on the screen.
+  // «Rework», strikes and the plan mode on the screen (31.12.2026; one plan for everything since 2.1.2027, doku/welt.md,
+  // «Plan-Modus»):
   //   Normal    as ever: a click fires, the launcher nearest to the goal
-  //   Planen    a click on a goal lists every launcher that reaches it (Game.launchers, src/04s_weite.js); each one taken goes
-  //             on the list. «Los» fires them so that all of it lands together (command salvo, src/04c_lang.js)
-  // The switch stands in the bar #schlag (while a weapon is in hand or something is planned) and in the card of a goal
-  // (src/07k_menu.js). The list itself is the one of Shift + click (G.ui.strikes). Reads the game, never changes it.
+  //   Planen    nothing starts at once: every order that attacks (the whole front, a boat, a weapon, a plane, ships at a
+  //             building) goes on the plan instead (S.take, asked by act in src/07_ui.js). A click on a goal with a weapon
+  //             lists every launcher that reaches it (Game.launchers, src/04s_weite.js)
+  // The plan has two steps, «Zuerst» and «Dann»: strikes stand in the first, troops and A-10 in the second until they are
+  // moved. «Los» sends it (command op, src/04v_plan.js). The lists are those of src/07_ui.js: G.ui.strikes, arrows,
+  // marches; the step is the field `st` of an entry. Reads the game, never changes it.
   const S = G.Schlag = { on: false }, UT = G.UT, $ = function (id) { return document.getElementById(id); };
-  const NAME = {}; NAME[UT.WARSHIP] = 'Schiff'; NAME[UT.CRUISE] = 'Marsch'; NAME[UT.SRBM] = 'Front'; NAME[UT.ATOM] = 'Atom'; NAME[UT.HYDRO] = 'H-Bombe'; NAME[UT.MIRV] = 'MIRV'; NAME[UT.FIGHTER] = 'Jet'; NAME[UT.BOMBER] = 'Bomber'; NAME[UT.STEALTH] = 'Tarn';
+  const NAME = {}; NAME[UT.WARSHIP] = 'Schiff'; NAME[UT.CRUISE] = 'Marsch'; NAME[UT.SRBM] = 'Front'; NAME[UT.ATOM] = 'Atom'; NAME[UT.HYDRO] = 'H-Bombe'; NAME[UT.MIRV] = 'MIRV'; NAME[UT.FIGHTER] = 'Jet'; NAME[UT.BOMBER] = 'Bomber'; NAME[UT.STEALTH] = 'Tarn'; NAME[UT.CAS] = 'A-10';
   const ORDER = [UT.CRUISE, UT.WARSHIP, UT.FIGHTER, UT.BOMBER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV], MOST = 8;
-  let bar = null, hand = 0, kind = 0, drawn = '';   // hand: the weapon held over the map; kind: the one looked at in the card
+  let bar = null, hand = 0, kind = 0, drawn = '', seen = 0;   // hand: the weapon held over the map; kind: the one looked at in the card
   S.takes = function (u) { return !!NAME[u] && u !== UT.WARSHIP; };
-  S.set = function (on) { S.on = on; S.show(); G.ui.snd('tap'); };
+  S.set = function (on) { S.on = on; S.show(); S.button(); G.ui.snd('tap'); };
   // the launcher under the pointer in the card gets the white ring on the map
   S.point = function (id) { const v = G.ui.view; if (v && (id || S.lit)) v.siloSel = id; S.lit = id; };
   // where it fires from: «Silo Stufe 5», «Ohio», «Flugplatz · B-2»
@@ -38,38 +40,111 @@
     if (l.length > MOST) s += '<p class="rmNo">und ' + (l.length - MOST) + ' weiter weg</p>';
     return s + S.sum(btn);
   };
-  S.sum = function (btn) { const n = G.ui.strikes.length; return n ? '<div class="rmFoot">' + btn('pl:go', '<b>Los: ' + n + (n === 1 ? ' Schlag' : ' Schläge') + '</b>', { cls: 'plGo' }) + btn('pl:clear', 'Leeren') + '</div>' : ''; };
+  // ---------- the plan ----------
+  const LIST = { s: 'strikes', p: 'arrows', m: 'marches' };
+  const stepOf = function (e, k) { return e.st === undefined ? k === 's' && e.u !== UT.CAS ? 0 : 1 : e.st; };
+  S.count = function () { const U = G.ui; return U.strikes.length + U.arrows.length + U.marches.length; };
+  // the command of the plan as it stands
+  S.order = function () {
+    const U = G.ui, c = { k: 'op', r: U.ratio, a: { s: [], o: [] }, b: { s: [], o: [] } };
+    for (const k in LIST) for (const e of U[LIST[k]]) {
+      const to = stepOf(e, k) ? c.b : c.a;
+      if (k === 's') { const v = { u: e.u, t: e.t, s: e.s, c: e.c }; if (e.m) v.m = e.m; if (e.l) v.l = e.l; if (e.po) v.po = 1; to.s.push(v); }
+      else to.o.push(k === 'p' ? { t: e.tile, w: e.w, s: e.s, e: e.e } : { t: e.t, sea: e.sea ? 1 : undefined });
+    }
+    const s = c.a.s.length, t = c.b.s.length + c.b.o.length;
+    c.say = s && t ? 'Los! Zuerst die Schläge, der Rest folgt beim Einschlag' : s ? (s === 1 ? 'Ein Schlag' : s + ' Schläge') + ' gestartet' : 'Angriff!';
+    return c;
+  };
+  const no = function (why) { G.ui.toast(why); G.ui.snd('deny'); return true; }, yes = function (what) { G.ui.toast('Geplant: ' + what); G.ui.snd('tap'); G.ui.strikesNew(); return true; };
+  // An order on its way to the game: true if it went on the plan (or cannot be planned, which is said)
+  S.take = function (c) {
+    const U = G.ui, g = U && U.game; if (!S.on || c.now || !g || !g.eco || g.phase !== 'play' || !g.human || !g.human.alive) return false;
+    const h = g.human, l = U.strikes, m = U.marches;
+    if (c.k === 'strike') {
+      const a = g.actionsAt(h, c.t), sea = !!c.sea || !a.canAttack; if (sea && !a.boat) return no(a.why || 'Hier nicht möglich');
+      if (!sea && m.some(function (e) { return !e.sea && e.tid === a.tid; })) return no('Steht schon im Plan');
+      if (m.length >= 6) return no('Höchstens 6 Fronten und Boote');
+      m.push({ t: c.t, sea: sea ? 1 : 0, tid: g.owner[c.t] }); return yes(sea ? 'Boot' : 'ganze Front');
+    }
+    if (c.k === 'fire') {
+      const can = g.launchers(h, c.t).filter(function (e) { return e.u === UT.WARSHIP && c.l.indexOf(e.s.id) >= 0 && !l.some(function (v) { return v.u === UT.WARSHIP && v.s === e.s.id; }); });
+      if (!can.length) return no('Kein gewähltes Schiff reicht bis dorthin'); for (const e of can) if (l.length < 12) l.push({ u: UT.WARSHIP, c: undefined, t: c.t, s: e.s.id });
+      return yes('Raketen von ' + (can.length === 1 ? 'einem Schiff' : can.length + ' Schiffen'));
+    }
+    if (c.k !== 'build' || !S.takes(c.u)) return false;
+    if (l.length >= 12) return no('Höchstens 12 Schläge auf einmal');
+    const e = { u: c.u, c: c.cls, t: c.t, s: c.s }; if (c.m) e.m = c.m; if (c.l) e.l = c.l;
+    const k = g.asked(e, function () { return g.buildCheck(h, c.u, c.t, c.cls, false, c.s); }); if (!k.silo) return no(k.why || 'Nicht möglich');
+    e.s = k.silo.id; if (k.by) e.by = k.by; if (c.u === UT.FIGHTER && !k.raid) { if (!k.post) return no(k.why || 'Nicht möglich'); e.po = 1; }
+    l.push(e); return yes(U.plain(c.u) + (c.l ? ', ' + (c.l.length + 1) + ' Ziele' : ''));
+  };
+  S.sum = function (btn) { const n = S.count(); return n ? '<div class="rmFoot">' + btn('pl:go', '<b>Los · ' + n + ' geplant</b>', { cls: 'plGo' }) + btn('pl:clear', 'Leeren') + '</div>' : ''; };
   S.act = function (a, tile) {
-    const l = G.ui.strikes;
+    const U = G.ui, l = U.strikes, e = LIST[a[2]] ? U[LIST[a[2]]][+a[3]] : null;
     if (a[1] === 'kind') { kind = +a[2]; return; }
-    if (a[1] === 'go') { G.Menu.close(); G.ui.strikesGo(); return; }
-    if (a[1] === 'clear') l.length = 0;
-    else if (a[1] === 'drop') l.splice(+a[2], 1);
-    else if (a[1] === 'add') { if (l.length >= 12) { G.ui.toast('Höchstens 12 Schläge auf einmal'); return; } l.push({ u: +a[2], c: undefined, t: tile, s: +a[3], by: +a[4] }); G.ui.snd('tap'); }
-    G.ui.strikesNew();
+    if (a[1] === 'go') { G.Menu.close(); U.strikesGo(); return; }
+    if (a[1] === 'clear') U.planClear();
+    else if (a[1] === 'drop' && e) U[LIST[a[2]]].splice(+a[3], 1);
+    else if (a[1] === 'move' && e) { e.st = stepOf(e, a[2]) ? 0 : 1; U.snd('tap'); }
+    else if (a[1] === 'add') { if (l.length >= 12) { U.toast('Höchstens 12 Schläge auf einmal'); return; } l.push({ u: +a[2], c: undefined, t: tile, s: +a[3], by: +a[4] }); U.snd('tap'); }
+    U.strikesNew();
+  };
+  // once a second: what each strike would say now, and what all of it costs
+  let sum = 0;
+  S.look = function () {
+    const U = G.ui, g = U.game, h = g.human; sum = 0;
+    for (const e of U.strikes) {
+      e.why = g.salvoPlan(h, [e]).why;
+      if (e.u === UT.WARSHIP) { sum += G.WAFFEN.land.cost; continue; }
+      const c = g.asked(e, function () { return g.buildCheck(h, e.u, e.t, e.c, false, e.s); }); sum += c.cost || 0; if (!e.why && !c.ok && c.why !== 'Zu wenig Gold') e.why = c.why;
+    }
+    for (let i = U.marches.length - 1; i >= 0; i--) { const e = U.marches[i], a = g.actionsAt(h, e.t); if (g.owner[e.t] === h.id || (e.sea ? !a.boat : !a.canAttack && !a.boat)) { U.marches.splice(i, 1); U.toast('Aus dem Plan genommen: dort geht kein Angriff mehr'); } }
   };
   // ---------- the bar ----------
   function make() {
     const st = document.createElement('style');
     st.textContent = '#schlag{position:absolute;left:448px;bottom:122px;z-index:29;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px;max-width:min(620px,calc(100% - 460px));font:600 14px var(--body);--display:"Barlow Condensed","Arial Narrow",sans-serif}#schlag[hidden]{display:none}#schlag button{border:0;background:rgba(255,255,255,.07);color:var(--ink);font:600 14.5px var(--display);padding:8px 11px;cursor:pointer}#schlag button:hover{background:rgba(255,255,255,.14)}' +
-      '#schlag .plGo{background:var(--accent)!important;color:#1b1405!important}#schlag .slSw{display:flex;background:rgba(0,0,0,.28)}#schlag .slSw button{background:none;color:var(--muted)}#schlag .slSw button.on{background:var(--accent)!important;color:#1b1405!important}#schlag small{color:var(--muted);font:500 13px var(--body)}#schlag .slHit{padding:8px 8px}#schlag .slHit::after{content:" ×";color:var(--muted)}@media (max-width:1000px){#schlag{left:8px;right:8px;bottom:auto;top:104px;max-width:none}}';
+      '#schlag .plGo{background:var(--accent)!important;color:#1b1405!important}#schlag .slSw{display:flex;background:rgba(0,0,0,.28)}#schlag .slSw button{background:none;color:var(--muted)}#schlag .slSw button.on{background:var(--accent)!important;color:#1b1405!important}#schlag small{color:var(--muted);font:500 13px var(--body)}#schlag .slRow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%}#schlag .slRow>b{font:600 14px var(--display);color:#ffd666;width:58px}#schlag .slHit{display:flex;background:rgba(255,255,255,.07)}#schlag .slHit button{background:none;padding:7px 7px}#schlag .slHit button+button{color:var(--muted);padding-left:3px}#schlag .bad,#schlag .bad button{color:#ff9a80}#bPlanen{width:100%;margin-top:8px;padding-block:6px}#bPlanen[aria-pressed="true"]{border-color:#ffd666;color:#ffd666}@media (max-width:1000px){#schlag{left:8px;right:8px;bottom:auto;top:104px;max-width:none}}';
     document.head.appendChild(st);
     bar = document.createElement('div'); bar.id = 'schlag'; bar.className = 'panel'; bar.hidden = true; $('radial').parentNode.appendChild(bar);
     bar.addEventListener('click', function (e) { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s.split(':'); if (a[0] === 'mode') S.set(a[1] === '1'); else if (a[0] === 'goals') G.ui.goalsGo(); else S.act(a, -1); });
   }
+  // the button in the panel on the left: the way in when no weapon is in hand
+  S.button = function () {
+    let b = $('bPlanen'); const g = G.ui && G.ui.game, go = $('bGo');
+    if (!b) { if (!g || !g.eco || !go) return; b = document.createElement('button'); b.id = 'bPlanen'; b.type = 'button'; b.className = 'btn ghost'; b.title = 'Nichts startet sofort: alles kommt zuerst in den Plan'; go.parentNode.insertBefore(b, go); b.addEventListener('click', function () { S.set(!S.on); }); }
+    b.hidden = !g || !g.eco || !!g.lv && !!g.lv.def && !g.lv.def.show; b.setAttribute('aria-pressed', S.on ? 'true' : 'false'); const s = S.on ? 'Angriff planen: an' : 'Angriff planen'; if (b.textContent !== s) b.textContent = s;
+  };
+  const named = function (g, e, k) {
+    const q = g.players[k === 's' ? g.owner[e.t] : e.tid], land = q && q !== g.human ? G.ui.esc(q.name) : 'freies Land';
+    if (k === 'p') return (e.piece ? 'Stück Front' : e.w === 1 ? 'Abschnitt' : 'Keil') + ' → ' + land;
+    if (k === 'm') return (e.sea ? 'Boot' : 'Ganze Front') + ' → ' + land;
+    const t = g.structNear(e.t, 4), what = e.u === UT.WARSHIP ? 'Schiff' : e.by && !G.isPlane(e.u) ? NAME[e.u] + ' (' + NAME[e.by] + ')' : e.u === UT.CRUISE ? 'Rakete' : NAME[e.u];
+    return what + ' → ' + (e.po ? 'Patrouille' : e.u === UT.CAS ? 'Front' : e.l ? (e.l.length + 1) + ' Ziele' : t ? t.type === UT.SILO && t.cls ? 'Flugplatz' : G.ui.plain(t.type) : land);
+  };
   // u: the weapon in hand (0: none); without it only what is planned has changed
   S.show = function (u) {
     if (u !== undefined) hand = S.takes(u) ? u : 0;
-    const g = G.ui && G.ui.game; if (!g || !g.eco) { if (bar) bar.hidden = true; return; }
-    const l = G.ui.strikes, up = g.phase === 'play' && g.human && g.human.alive && (hand > 0 || l.length > 0) && !document.body.classList.contains('rmOn');   // the card has the same switch and list
+    const U = G.ui, g = U && U.game; if (!g || !g.eco) { S.on = false; if (bar) bar.hidden = true; if ($('bPlanen')) $('bPlanen').hidden = true; return; }
+    S.button();
+    const n = S.count(), only = U.arrows.length === n && !S.on, up = g.phase === 'play' && g.human && g.human.alive && (hand > 0 || S.on || (n > 0 && !only)) && !document.body.classList.contains('rmOn');   // the card has the same switch and list
     if (!up) { if (bar) bar.hidden = true; return; }
     if (!bar) make();
-    const name = function (e) { const t = g.structNear(e.t, 4), s = g.human.units.find(function (v) { return v.id === e.s; }); return (s ? s.type === UT.WARSHIP ? 'Schiff' : s.cls ? 'Flugplatz' : 'Silo' : '?') + ' → ' + (t ? t.type === UT.SILO && t.cls ? 'Flugplatz' : G.ui.plain(t.type) : 'Ziel'); };
+    if (performance.now() - seen > 1000) { seen = performance.now(); S.look(); }
     let s = '<span class="slSw"><button type="button" data-s="mode:0" class="' + (S.on ? '' : 'on') + '">Normal</button><button type="button" data-s="mode:1" class="' + (S.on ? 'on' : '') + '">Planen</button></span>';
-    const many = S.on ? 0 : G.ui.manyGoals, go = many ? G.ui.goals : null;   // a bomber over several goals (src/04t_bomber.js)
-    if (many) s += '<small>' + (go ? '<b>' + go.n + '/' + go.max + '</b> Ziele · je −' + go.lv + ' Stufen · ' + Math.round(100 * go.through) + ' % kommt durch' : 'Bis ' + many + ' Ziele anklicken') + '</small>' + (go ? '<button type="button" class="plGo" data-s="goals:go">Los</button>' : '');
-    else if (!l.length) s += '<small>' + (S.on ? 'Ziel anklicken, dann wählst du, was schiesst' : 'Klick feuert, das nächste schiesst') + '</small>';
-    else s += l.map(function (e, i) { return '<button type="button" class="slHit" title="Entfernen" data-s="pl:drop:' + i + '">' + (i + 1) + ' ' + name(e) + '</button>'; }).join('') ;
+    const many = U.manyGoals, go = many ? U.goals : null;   // a bomber over several goals (src/04t_bomber.js)
+    if (many) s += '<small>' + (go ? '<b>' + go.n + '/' + go.max + '</b> Ziele · je −' + go.lv + ' Stufen · ' + Math.round(100 * go.through) + ' % kommt durch' : 'Bis ' + many + ' Ziele anklicken') + '</small>' + (go ? '<button type="button" class="plGo" data-s="goals:go">' + (S.on ? 'In den Plan' : 'Los') + '</button>' : '');
+    else if (!S.count()) s += '<small>' + (S.on ? 'Nichts startet sofort: Angriff, Boot, Rakete oder Flugzeug wählen' : 'Klick feuert, das nächste schiesst') + '</small>';
+    if (S.count()) {
+      s += '<button type="button" class="plGo" data-s="pl:go">Los</button>' + (sum > 0 && !g.opts.infiniteGold ? '<small class="' + (sum > g.human.gold ? 'bad' : '') + '">Kostet ' + G.fmt(sum) + (sum > g.human.gold ? ', zu wenig Gold' : '') + '</small>' : '') + '<button type="button" data-s="pl:clear">Leeren</button>';
+      const row = ['', ''];
+      for (const k in LIST) U[LIST[k]].forEach(function (e, i) {
+        const st = stepOf(e, k), id = k + ':' + i;
+        row[st] += '<span class="slHit' + (e.why ? ' bad' : '') + '"' + (e.why ? ' title="' + U.esc(e.why) + '"' : '') + '><button type="button" data-s="pl:move:' + id + '" title="' + (e.why ? U.esc(e.why) : st ? 'Nach «Zuerst» schieben' : 'Nach «Dann» schieben') + '">' + named(g, e, k) + '</button><button type="button" aria-label="Entfernen" data-s="pl:drop:' + id + '">×</button></span>';
+      });
+      s += '<div class="slRow"><b>1 Zuerst</b>' + (row[0] || '<small>nichts, «Dann» startet sofort</small>') + '</div><div class="slRow"><b>2 Dann</b>' + (row[1] || '<small>nichts</small>') + '</div>';
+    }
     if (s !== drawn) { drawn = s; bar.innerHTML = s; } bar.hidden = false;
   };
 })(globalThis.G = globalThis.G || {});

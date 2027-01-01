@@ -2048,6 +2048,7 @@
       const e = list[i], x = (e.t % W + 0.5) * z + ox, y = (((e.t / W) | 0) + 0.5) * z + oy, r = 10;
       const s = h.units.find((u) => u.id === e.s);
       if (s) { ctx.beginPath(); ctx.moveTo((s.x + 0.5) * z + ox, (s.y + 0.5) * z + oy); ctx.lineTo(x, y); ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(255,220,120,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
+      if (e.l) { let a = x, b = y; for (const t of e.l) { const X = (t % W + 0.5) * z + ox, Y = (((t / W) | 0) + 0.5) * z + oy; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(X, Y); ctx.moveTo(X + 7, Y); ctx.arc(X, Y, 7, 0, 6.2832); ctx.strokeStyle = 'rgba(255,220,120,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); a = X; b = Y; } }   // the further goals of a bomber
       // a target that lands later (its launcher has to reload first) is orange and says by how much
       const late = e.late > 0, col = late ? '#ff9a4a' : '#ffd36e', lab = String(i + 1) + (late ? ' +' + Math.ceil(e.late / 10) + ' s' : '');
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.moveTo(x - r - 4, y); ctx.lineTo(x + r + 4, y); ctx.moveTo(x, y - r - 4); ctx.lineTo(x, y + r + 4);
@@ -7225,6 +7226,12 @@
         const s = ripe >= 1 ? 'bereit' : Math.round(ripe * 100) + ' %';
         ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,16,24,.92)'; ctx.strokeText(s, tip[0] + 18, tip[1] - 17.5); ctx.fillStyle = '#ffd666'; ctx.fillText(s, tip[0] + 18, tip[1] - 17.5);
       }
+    }
+    // «Rework», plan mode: the whole front or a boat on the plan (src/07n_schlag.js)
+    if (this.marches) for (const q of this.marches) {
+      const x = (q.t % W + 0.5) * z + ox, y = (((q.t / W) | 0) + 0.5) * z + oy; if (x < -60 || y < -30 || x > this.cw + 60 || y > this.ch + 30) continue;
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fillStyle = '#ffd666'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(10,16,24,.92)'; ctx.stroke();
+      pill(ctx, (q.sea ? 'Boot' : 'Ganze Front') + ' · ' + G.fmtTroops(q.troops || 0), x, y - 20, '#ffd666', this.cw);
     }
     // «Langes Spiel»: an attack under way whose arrows wait for the missiles to land (game.offQ): goal and countdown
     if (g.offQ) for (const o of g.offQ) if (o.p === h.id) for (let i = 0; i < o.list.length; i++) {
