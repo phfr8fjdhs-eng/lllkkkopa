@@ -80,9 +80,9 @@
         now[k] = k === 'oel' ? (this.dry(p) ? -1 : p.st.oel >= need * V_.rich ? 1 : 0) : p.st[k] >= this.storeOfGood(p, k) * 0.2 ? 1 : p.st[k] < 1e5 && !this.autoBuys(p) ? -1 : 0;
         if (was && was[k] !== now[k]) same = false;
       }
-      if (me && NEED.ship + NEED.air + NEED.tank > 0) {
+      if (me && need > 1e6) {   // (1.1.2027: everybody is told, without oil the buildings bring half)
         const say = now.oel < 0 ? 2 : p.st.oel < need * V_.warn && !(p.fl && p.fl.oel > need) ? 1 : 0;
-        if (say > (p.oilSaid | 0)) this.say(say > 1 ? 'Kein Öl mehr: Deine Schiffe liegen fest, Flugzeuge bleiben am Boden. Kauf Öl unter «Güter».' : 'Dein Öl reicht noch eine Minute. Kauf nach oder bau eine Fabrik in ein Öl-Gebiet.', 'warn');
+        if (say > (p.oilSaid | 0)) this.say(say > 1 ? 'Kein Öl mehr: Gebäude bringen die Hälfte, Schiffe und Flugzeuge stehen. Oben auf Öl klicken und kaufen.' : 'Dein Öl reicht noch eine Minute. Oben auf Öl klicken und kaufen.', 'warn');
         if (say || p.st.oel > need * V_.warn * 1.5) p.oilSaid = say;
       }
       if (!same) p.vorr = now;

@@ -103,3 +103,11 @@ Lenkbomben, keine Atombombe. Sie nimmt dem Ziel 25 Stufen (31 mit der letzten Fo
 - Eine Lieferung braucht auf der Erde im Mittel 23 s, neun von zehn sind in 79 s da (93 Nationen, Minute 4).
 - Was zwei andere Länder untereinander handeln, geht weiter ohne Schiff hinüber (wie seit dem 28.12.2026), ausser ein Mensch ist im Krieg mit einem davon. Sonst führen Hunderte Schiffe, die niemand braucht.
 - Öl reicht jetzt auch in den Krieg an Land: Ohne Öl dauern Angriffe 30 % länger.
+
+### Schluss
+- **Länge:** Startwert 7 endet nach 79 min, mit dem Stand vor Paket 6 nach 80 min (Ziel 80 bis 90).
+- **Ohne Rework gleich:** sechs Partien mit demselben Befehl, `main` gegen diesen Stand, jede Prüfsumme gleich; `test/pixgleich.js` zeigt dieselben Bilder.
+- **Preise in der Partie:** Öl 0,35 bis 0,6 (vorher 1,1 bis 2), Stahl 0,3 (vorher 0,8 bis 1,1), Chips 1,5 bis 2,2.
+- `test/flackern.js` meldet «Gebäude zittern», auf `main` auch: ohne Grafikkarte kommen zu wenige Bilder zusammen, gemessen ist die Bewegung 0.
+- Ölwarnung: kam nur mit Schiffen oder Flugzeugen, jetzt immer.
+- Nicht geprüft: echte Grafikkarte, echtes Handy.

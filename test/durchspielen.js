@@ -67,6 +67,7 @@ const t0 = Date.now(), log = (...a) => console.log('[' + ((Date.now() - t0) / 10
     S.think = () => {
       const g = G.debug.game, h = g && g.human, PT = G.PT, UT = G.UT, W = g.W, map = g.map;
       if (!h || !h.alive || g.phase !== 'play') return;
+      if (g.eco && !S.auto) { S.auto = 1; order({ k: 'mkt', g: 'auto', r: 1 }); }   // (buys oil by itself)
       const near = (id) => { for (const b of h.border) for (const n of [b - 1, b + 1, b - W, b + W]) if (n >= 0 && n < g.N && map.land[n] && g.owner[n] === id) return n; return -1; };
       const max = g.maxTroops(h), nb = g.neighbors(h);
       for (const at of h.inc) {
