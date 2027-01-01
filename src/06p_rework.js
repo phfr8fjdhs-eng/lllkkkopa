@@ -273,25 +273,18 @@
   };
   const O_LEN = function (k) { return R.len(k, 60) / 60; };   // its length in fields of the plan, near
   W.fired = function (u, now) { const S = state(u); S.fired = now; S.box = !S.box; };
-  // The flight deck as on a real carrier: the blast fence rises and steam runs along the catapult when a jet
-  // starts, a wire is pulled out when one lands, the crew in their colours, and the planes that are really aboard.
+  // The flight deck as on a real carrier (no catapult since 2.1.2027, Lenno): a wire is pulled out when one lands, the crew in their colours, and the planes that are really aboard.
   // with the economy: as many as really stand on it (u.air)
   const NONE = [], LIST = [0, 0, 0, 0, 0, 0];
   function aboard(u) { let n = 0; if (u.air) for (const k in u.air) n += u.air[k]; n -= G.Flug.coming(u.id); if (!(n > 0)) return NONE; LIST.length = Math.min(6, n); LIST.fill(0); return LIST; }
   function deckOps(ctx, g, u, X, Y, a, U, dpr, now, p) {
     const f = FIELD.get(u.id), k = 144 / 130, px = Math.max(1 / dpr, U);
     const t = now / 1000, r = g.eco ? aboard(u) : u.ready || [], S = state(u);
-    // its planes, those ready to start: with folded shadow on the deck beside the catapult; one that is out is missing
+    // its planes, those ready to start: with folded shadow on the deck at the bow; one that is out is missing
     for (let i = 0, n = 0; i < r.length && n < 6; i++) {
       const on = r[i] <= g.ticks, A = S.st || (S.st = []), v = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? 0.03 : -0.05))); A[i] = v;
       if (v > 0) { const q = i < 4 ? [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; if (g.eco) thing(ctx, 'fighter' + g.fieldMk(u, UT.FIGHTER), X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.23, dpr, 'full'); else thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
       n++;
-    }
-    if (f && now - f.go < 3200) {   // steam along the slot, thicker behind the jet
-      const q = (now - f.go) / 3200, g = ctx.globalAlpha;
-      ctx.fillStyle = '#e8ecef'; quad(ctx, X, Y, 6 * k, -5.4 * k, 1.4, 7);   // the blast fence
-      for (let i = 0; i < 12; i++) { const s = i / 12, b = q * 1.5 - s * 0.5; if (b <= 0 || b >= 1) continue; const xx = (10 + s * 52) * k; puff(ctx, X(xx, -2.4 * k) + (rnd(i, 3) - 0.5) * 5 * U + b * 5 * U, Y(xx, -2.4 * k) - b * 7 * U, 2.5 + b * 5, 0.75 * (1 - b), 0, U, dpr); }
-      ctx.globalAlpha = g;
     }
     if (f && now - f.land < 2600) {   // the wire: pulled out into a V, then back
       const q = (now - f.land) / 2600, e = q < 0.35 ? q / 0.35 : 1 - (q - 0.35) / 0.65, wx = -42 * k, wy = -6 * k, r = 26 * k * e;
@@ -461,7 +454,7 @@
         if (q) { const e = f.hit ? 0 : 1.7 * (g.S || 1) * Math.min(1, t / d), vx = q.x - f.x, vy = q.y - f.y, D = Math.hypot(vx, vy) || 1, m = f.n & 1 ? 1 : -1; f.ax = q.x - vy / D * e * m; f.ay = q.y + vx / D * e * m; }
       }
       const AX = f.ax === undefined ? X : X + (f.ax - f.tx) * z, AY = f.ay === undefined ? Y : Y + (f.ay - f.ty) * z; if (f.X0 === undefined) { f.X0 = (x - X) / z; f.Y0 = (y - Y) / z; }
-      R.guard(ctx, g.players[f.p], f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
+      R.guard(ctx, g.players[f.p], f.u && !w ? 'jet' : f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
     }
     if (f.gun && w) return;   // (drawn above)
     const dx = X - x, dy = Y - y, d = Math.hypot(dx, dy) || 1;

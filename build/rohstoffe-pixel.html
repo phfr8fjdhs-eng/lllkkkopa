@@ -6631,6 +6631,20 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 394, date: '2.1.2027', title: 'Rework: Abwehrraketen steigen aus dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Zoome nah an das Schiff heran: Feuer und Dampf schiessen aus einer Klappe im Deck, die Rakete schiebt sich mit der Spitze voran heraus, kippt und rast dann auf ihr Ziel los. Vorher war sie einfach da. Der Träger hat keine Katapulte mehr, seine Jets starten frei vom Deck.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 150, 24, 30]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 150, 172, 20], [UT.SILO, 142, 170, 10], [UT.SILO, 158, 170, 10]] }],
+      allow: ALL, quest: none, cam: [151, 78, 30],
+      events: [[1, function (Q) { const g = Q.g, f = Q.foe[0]; for (const k of ['Lbomber1', 'Lcruise1']) g.techDone(f, k); for (const k of ['Lwehr1', 'Lverb1']) if (G.TECH_BY[k]) g.techDone(Q.me, k); g.declareWar(f, Q.me); const u = Q.ship(Q.me, 153, 80, 0), c = Q.ship(Q.me, 146, 75, 3); u.fit = 'luft'; u.calm = c.calm = 1; }]],
+      loop: [3, 5, function (Q, k) {
+        const g = Q.g, f = Q.foe[0], F = f.units.find(G.isField); f.gold = 5e9; f.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; Q.me.gold = 5e9; Q.me.st = { oel: 5e8, stahl: 5e8, elek: 5e8 };
+        for (const u of Q.me.units) if (u.type === UT.CITY) { u.level = 30; u.repLv = 0; } else if (u.type === UT.WARSHIP) u.hp = g.shipFull(u);
+        if (k % 4 === 3 && F) { g.hangar(F)[UT.BOMBER] = 1; g.launchPlane(f, UT.BOMBER, F, 24 * g.W + 150, 0); } else Q.fire(f, UT.CRUISE, 150, 24);
+      }]
+    },
+    {
       n: 393, date: '2.1.2027', title: 'Rework: Bomben zerstören auch Städte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Jede Bombe nimmt auch einer Stadt eine feste Zahl Stufen weg, ein B-47 zum Beispiel 8. Sind keine mehr da, ist die Stadt weg, früher blieb immer eine Stufe. Links steht ein Dorf der Stufe 1: Ein Treffer, und es ist weg. Rechts steht eine Stadt der Stufe 20: Sie verliert 8 Stufen, steht noch und repariert sich. Atomwaffen löschen jede Stadt, egal wie gross.',
       map: STRAIT,
@@ -7009,7 +7023,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 367, date: '31.12.2026', title: 'Rework: Jets und Schiffe neu', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Ein Jet-Paar auf Patrouille ist eine Flugabwehr, die fliegt: Was in den Kreis seines Radars kommt, wird beschossen, gegen feindliche Jets gibt es einen Luftkampf. Schiffe und Küste greifen Jets von weit weg an und drehen um, und jedes Flugzeug kannst du umkehren lassen (anklicken). Mit «Katapult» passen auch B-2 und B-21 auf den Träger. Ein Zerstörer sieht jetzt viel weiter, als er schiesst, und wehrt sich zuerst gegen den, der ihn angreift. Klick mit rechts auf ein Schiff: Da wählst du, worauf es geht, und rüstest es um. Ein U-Boot hört man nur nah, liegt es still, noch näher.',
+      text: 'Ein Jet-Paar auf Patrouille ist eine Flugabwehr, die fliegt: Was in den Kreis seines Radars kommt, wird beschossen, gegen feindliche Jets gibt es einen Luftkampf. Schiffe und Küste greifen Jets von weit weg an und drehen um, und jedes Flugzeug kannst du umkehren lassen (anklicken). Mit «Langes Deck» passen auch B-2 und B-21 auf den Träger. Ein Zerstörer sieht jetzt viel weiter, als er schiesst, und wehrt sich zuerst gegen den, der ihn angreift. Klick mit rechts auf ein Schiff: Da wählst du, worauf es geht, und rüstest es um. Ein U-Boot hört man nur nah, liegt es still, noch näher.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 150, 26, 8], [UT.CITY, 110, 24, 10], [UT.PORT, 120, 43, 8], [UT.FACTORY, 180, 30, 12]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 150, 174, 8], [UT.CITY, 200, 176, 8], [UT.PORT, 170, 157, 8], [UT.FACTORY, 110, 164, 15]] }],
@@ -8240,7 +8254,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 258, date: '25.12.2026', title: 'Pixel-Version: Städte im Gelände, Flugzeuge mit Kurven, Raketen aus dem Silo', lang: true, rework: true, pixel: true,
-      text: 'Jede Stadt sieht jetzt anders aus: Ihre Strassen drehen und biegen sich mit Küste, Fluss und Hang, und kleine Orte haben keine Autos mehr. Flugzeuge und Drohnen fliegen Kurven, starten vom Katapult und landen im Anflug auf dem Schrägdeck. Raketen steigen genau aus dem Rohr, dessen Deckel aufgeht, oder vom Fahrzeug. Weit weg sind Handelsschiffe nur noch Punkte und Kriegsschiffe einfache Zeichen: Zoome heraus und wieder nah heran.',
+      text: 'Jede Stadt sieht jetzt anders aus: Ihre Strassen drehen und biegen sich mit Küste, Fluss und Hang, und kleine Orte haben keine Autos mehr. Flugzeuge und Drohnen fliegen Kurven, starten vom Deck und landen im Anflug auf dem Schrägdeck. Raketen steigen genau aus dem Rohr, dessen Deckel aufgeht, oder vom Fahrzeug. Weit weg sind Handelsschiffe nur noch Punkte und Kriegsschiffe einfache Zeichen: Zoome heraus und wieder nah heran.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 12], [3.5, 176, 26, 20], [UT.SILO, 118, 28, 40], [UT.CITY, 92, 34, 3], [UT.CITY, 206, 36, 9], [UT.CITY, 60, 24, 30], [UT.CITY, 236, 20, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 3], [UT.CITY, 170, 178, 6], [UT.CITY, 110, 172, 9], [UT.SAM, 200, 178, 4]] }],
@@ -8250,7 +8264,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 257, date: '25.12.2026', title: 'Pixel-Version: «Rework», alles von oben und in Bewegung', lang: true, rework: true, pixel: true,
-      text: 'Städte, Gebäude, Schiffe und Flugzeuge siehst du jetzt genau von oben, vier Mal so fein und mit eigenen Bildern für jede Stufe. Es lebt: Autos fahren, Hafenkräne laden, Jets rollen, Hubschrauber heben ab, Flugabwehr dreht sich zum Ziel, Silos öffnen den Deckel, auf dem Träger dampft das Katapult. Du kannst doppelt so nah heran. Alte Grafik: im Menü unter «Einstellungen» den Haken bei «Rework» wegnehmen, auch mitten im Spiel. «Stücke 4×4» ist jetzt fest an, der Schalter ist weg.',
+      text: 'Städte, Gebäude, Schiffe und Flugzeuge siehst du jetzt genau von oben, vier Mal so fein und mit eigenen Bildern für jede Stufe. Es lebt: Autos fahren, Hafenkräne laden, Jets rollen, Hubschrauber heben ab, Flugabwehr dreht sich zum Ziel, Silos öffnen den Deckel, auf dem Träger starten Jets. Du kannst doppelt so nah heran. Alte Grafik: im Menü unter «Einstellungen» den Haken bei «Rework» wegnehmen, auch mitten im Spiel. «Stücke 4×4» ist jetzt fest an, der Schalter ist weg.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 30], [UT.FACTORY, 150, 26, 15], [UT.CITY, 174, 32, 30], [UT.CITY, 200, 22, 5], [3.5, 124, 32, 30], [UT.SILO, 98, 26, 30], [UT.SAM, 134, 18, 15], [UT.DEFENSE, 112, 38, 10]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 3], [UT.CITY, 170, 178, 6], [UT.SILO, 120, 178, 5]] }],
@@ -14847,7 +14861,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ['ubk', 'See', 'Raketen-U-Boot', 'cruise', 3, 0, 1, [['Tomahawk-U-Boot', 'Neue U-Boote tragen Marschflugkörper. Alte rüstest du im Hafen nach']], { n: ['Luboot2', 'Lcruise1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['ubatom', 'See', 'Atom-U-Boot', 'atom', 4, 0, 1.2, [['Trident', 'Neue U-Boote tragen Atomraketen und kosten mehr. Alte rüstest du im Hafen nach']], { n: ['Lubk1', 'Latom1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['torp', 'See', 'Torpedos', 'sub', 3, 0, 0.9, [['Schwere Torpedos', 'U-Boote machen 30 % mehr Schaden'], ['Leisefahrt', 'Nach einem Schuss nur halb so lange zu sehen']], { n: ['Luboot2'] }],
-    ['deck', 'See', 'Trägerdeck', 'carrier', 3, 0, 1.1, [['Katapult', 'Bomber und Tarnbomber (B-2, B-21) passen auf den Träger, dazu zwei Plätze mehr'], ['Doppeldeck', 'Nochmals zwei Plätze']], { n: ['Ltraeger1'] }],
+    ['deck', 'See', 'Trägerdeck', 'carrier', 3, 0, 1.1, [['Langes Deck', 'Bomber und Tarnbomber (B-2, B-21) passen auf den Träger, dazu zwei Plätze mehr'], ['Doppeldeck', 'Nochmals zwei Plätze']], { n: ['Ltraeger1'] }],
     ['verb', 'See', 'Trägerverband', 'warship', 4, 0, 1, [['Schutzschirm', 'Schiffe im Verband fangen 25 % mehr Raketen ab, der Träger hat eigene Flugabwehr']], { n: ['Ltraeger1', 'Laegis1'] }],
     ['laser', 'See', 'Bordlaser', 'warship', 5, 0, 1.2, [['Laser', 'Zerstörer mit Laser: schiesst Flugzeuge und Raketen ohne Pause ab']], { n: ['Laegis2'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['kanone', 'Raketen', 'Flugabwehrkanone', 'sam', 2, 0, 1, [['Skyranger', 'Kanone gegen nahe Ziele bauen: schnell aufgestellt, wieder einzusammeln', ['kanone']], ['Skynex', 'Reicht 30 % weiter'], ['Airburst', 'Trifft 30 % öfter'], ['Iron Beam', 'Schiesst mit Laser: kostet nichts, trifft fast immer, holt auch Hyperschall', [], 1.6]], { buy: 'Bauleiste: Gebäude' }],
@@ -15236,7 +15250,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     bombs: { 23: [1, 1.15, 1.3, 1.45], 24: [0.6, 1.15, 1.3] },
     cap: { every: 350, stay: 220, once: 900, see: 24, sup: 44 },              // over a place (f.post): ticks between two pairs, over the place, how far they see, how far they help the front
     air: [0.3, 0.12, 0.12],                                        // a pair over an attack: trenches hold less, the attack is faster; over the own land: the attacker is slower
-    kill: 9                                                        // ticks a ship's missile needs to what it shoots down
+    kill: 22                                                       // ticks a ship's missile needs at most to what it shoots down (9 until 2.1.2027: too quick to see it come out)
   };
   const JET = A_.jet, jet = function (u, k) { return JET[k][within((u.mk || 1) - 1, 0, 4)]; };
   const jet0 = function (l, mk) { return l[within((mk || 1) - 1, 0, l.length - 1)]; };
@@ -17420,7 +17434,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 //   jets      on patrol they are an air defence that flies: whatever comes into the circle of their radar gets one try, the
 //             chance shown is the die (catchOdds, as src/04m_luft.js does it); against a fighter it is a dogfight
 //   back      an order calls planes home before they have dropped anything
-//   deck      with «Katapult» bombers and stealth bombers fit on a carrier
+//   deck      with «Langes Deck» bombers and stealth bombers fit on a carrier
 (function (G) {
   'use strict';
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within, A_ = G.WAFFEN;
@@ -17591,7 +17605,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // ---------- bombers on a carrier ----------
   G.onDeck = function (type, g, p) { return type === UT.FIGHTER || (type !== UT.CAS && !!g && g.lineLv(p, 'deck') > 0); };
-  Game.prototype.deckWhy = function (u, type) { return u.type !== UT.WARSHIP || G.onDeck(type, this, u.owner) ? '' : type === UT.CAS ? 'Braucht eine lange Piste' : 'Braucht «Katapult» (Trägerdeck)'; };
+  Game.prototype.deckWhy = function (u, type) { return u.type !== UT.WARSHIP || G.onDeck(type, this, u.owner) ? '' : type === UT.CAS ? 'Braucht eine lange Piste' : 'Braucht «Langes Deck» (Trägerdeck)'; };
 })(globalThis.G = globalThis.G || {});
 
 (function (G) {
@@ -32107,16 +32121,29 @@ void main() {
     if (t > 0.22 && t < 1.92) blast(ctx, x, y, within(r, 4, 90), (t - 0.22) / 1.7, seed, r > 9 ? 12 : 0, false);
     if (t > 0.6 && t < 1.8) blast(ctx, x + r * 0.35, y - r * 0.15, within(r * 0.55, 3, 50), (t - 0.6) / 1.2, seed + 3, 0, false); ctx.globalAlpha = 1;
   };
-  // A ship's missile on its way to what it shoots down: straight up out of the deck, over in a tight bend, and off; kind: 'ram'
-  // (small, flat out of its box), 'sm2', 'sm6' (large, thick smoke). (x, y) the launcher, (X, Y) the target, t of d seconds
+  // A ship's missile on its way to what it shoots down (again 2.1.2027, Lenno: «they do not come out, they just appear»). Out of
+  // a cell in the deck: fire and steam burst out of it, the rocket slides up out of it nose first, slowly, stands on its flame,
+  // tips over in a tight bend and only then races off; 'ram': the same, flat out of its box. kind: 'ram', 'sm2', 'sm6' (larger); 'jet': off a jet's wing, no cell.
+  // (x, y) the launcher, (X, Y) the target, t of d seconds
+  const GP = function (q, a, b, c, e) { const r = 1 - q; return r * r * r * a + 3 * r * r * q * b + 3 * r * q * q * c + q * q * q * e; };
   R.guard = function (ctx, p, kind, x, y, X, Y, t, d, hit, zz, dpr, now, seed) {
-    soften(); ctx.imageSmoothingEnabled = true; const small = kind === 'ram', D = Math.hypot(X - x, Y - y) || 1, up = small ? 0 : Math.min(D * 0.45, zz * (kind === 'sm6' ? 5 : 3.6)), side = small ? D * 0.12 * (seed % 2 ? 1 : -1) : 0, nx = -(Y - y) / D, ny = (X - x) / D, L = Math.max(small ? 4 : 6, zz * (small ? 0.4 : kind === 'sm6' ? 0.85 : 0.62));
-    const at = function (q, o) { const r = 1 - q, cx = x + (X - x) * 0.18 + nx * side, cy = y + (Y - y) * 0.18 - up * 1.5 + ny * side; o.x = r * r * x + 2 * r * q * cx + q * q * X; o.y = r * r * y + 2 * r * q * cy + q * q * Y; }, k = t / d, e = Math.min(1, k * k * 0.6 + k * 0.4), old = Math.max(0, t - d), fade = Math.max(0, 1 - old / 0.45); if (old > 0.6) return;   // (2.1.2027: thin, gone soon after)
-    if (t < 0.9) for (let i = 0; i < 4; i++) soft(ctx, 'white' + i % 3, x + (i - 1.5) * L * 0.35 * (1 + t), y - L * 0.3 * t, L * (0.4 + 0.8 * t), 0.6 * (1 - t / 0.9));
-    const n = 16; at(e, HM); let px = HM.x, py = HM.y; const hx = px, hy = py; ctx.strokeStyle = '#eef2f5'; ctx.lineCap = 'butt'; const back = Math.min(e, 5 * zz / (D + 2 * up));
-    if (fade > 0) for (let i = 1; i <= n; i++) { at(e - back * i / n, HM); ctx.globalAlpha = 0.6 * fade * (1 - i / (n + 1)); ctx.lineWidth = Math.max(0.8, L * (small ? 0.07 : 0.1) * (1 + 0.5 * i / n)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(HM.x, HM.y); ctx.stroke(); px = HM.x; py = HM.y; }
-    if (k < 1) { at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || 0; soft(ctx, 'glow', hx, hy, L * 0.8, 0.7); flame(ctx, hx - Math.cos(a) * L * 0.4, hy - Math.sin(a) * L * 0.4, a, L * 0.9, L * 0.16, now, dpr); ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr); }
-    else if (old < 0.6) blast(ctx, X, Y, within(L * (hit ? 0.7 : 0.4), 2.5, 20), old / 0.6, seed, hit && L > 10 ? 6 : 0, false);
+    const old = Math.max(0, t - d); if (old > 1.2) return;
+    soften(); ctx.imageSmoothingEnabled = true; const jet = kind === 'jet', ram = jet || kind === 'ram', D = Math.hypot(X - x, Y - y) || 1, L = Math.max(ram ? 4 : 6, zz * (ram ? 0.42 : kind === 'sm6' ? 0.95 : 0.75)), ux = ram ? (X - x) / D : 0, uy = ram ? (Y - y) / D : -1, up = ram ? D * 0.3 : Math.max(2.2 * L, Math.min(D * 0.5, zz * (kind === 'sm6' ? 4.6 : 3.8)));
+    const bx = ram ? x + (X - x) * 0.6 - uy * D * 0.1 * (seed % 2 ? 1 : -1) : x + (X - x) * 0.3, by = ram ? y + (Y - y) * 0.6 + ux * D * 0.1 * (seed % 2 ? 1 : -1) : y - up * 1.15 + (Y - y) * 0.2, at = function (q, o) { o.x = GP(q, x, x + ux * up, bx, X); o.y = GP(q, y, y + uy * up, by, Y); };
+    // out of the cell first (OUT seconds for its own length and a little), then ever faster
+    const OUT = Math.min(0.5, d * 0.3), q0 = Math.min(0.3, 1.2 * L / (3 * up)), k = Math.min(1, t / d), w = Math.min(1, t / OUT), e = t < OUT ? q0 * w * w : q0 + (1 - q0) * Math.pow((t - OUT) / (d - OUT || 1), 1.55), q = Math.min(1, e);
+    // the cell: a flash, jets of white to both sides, a cloud that stays over the deck and drifts off
+    if (!jet && t < 0.45) { soft(ctx, 'glow', x, y, L * (1 + 0.5 * Math.sin(now * 0.05)), 0.95 * (1 - t / 0.45)); soft(ctx, 'fire' + (now / 60 | 0) % 3, x, y, L * 0.55, 0.9 * (1 - t / 0.45)); }
+    for (let i = jet ? 9 : 0; i < 9; i++) { const a = t - i * 0.05, v = a / 1.15; if (v <= 0 || v >= 1) continue; const s = i % 2 ? 1 : -1, o = L * (0.35 + 0.9 * rnd(seed, i)) * (1 - (1 - v) * (1 - v)) * s, jx = ram ? -ux * Math.abs(o) * 1.5 - uy * o * 0.35 : o, jy = ram ? -uy * Math.abs(o) * 1.5 + ux * o * 0.35 : -L * (0.1 + 0.5 * rnd(seed, i + 9)) * v; soft(ctx, 'white' + i % 3, x + jx, y + jy, L * (0.25 + 0.5 * v), 0.7 * Math.min(1, v * 8) * (1 - v)); }
+    // the smoke it leaves on its way: thick where it was slow, thin later on, gone soon after
+    const n = 20, fade = Math.max(0, 1 - old / 0.45), from = Math.max(0, q - Math.max(0.3, 5 * zz / (D + 2 * up))); ctx.strokeStyle = '#eef2f5'; ctx.lineCap = 'butt';
+    if (fade > 0) { at(q, HM); let px = HM.x, py = HM.y; for (let i = 1; i <= n; i++) { const r = q + (from - q) * i / n; at(r, HM); ctx.globalAlpha = 0.65 * fade * (1 - i / (n + 1)); ctx.lineWidth = Math.max(0.8, L * (ram ? 0.07 : 0.11) * (1 + 0.5 * i / n + 0.9 * Math.max(0, 1 - r * 4))); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(HM.x, HM.y); ctx.stroke(); px = HM.x; py = HM.y; } }
+    if (k < 1) {
+      at(q, HM); const hx = HM.x, hy = HM.y; at(Math.min(1, q + 0.02), HM); const a = q < 0.001 ? Math.atan2(uy, ux) : Math.atan2(HM.y - hy, HM.x - hx) || 0, cut = !jet && t < OUT * 1.3; ctx.globalAlpha = 1;
+      if (cut) { const W = 40 * L, r = Math.atan2(uy, ux), c = Math.cos(r), s = Math.sin(r); ctx.save(); ctx.beginPath(); ctx.moveTo(x - s * W, y + c * W); ctx.lineTo(x - s * W + c * W, y + c * W + s * W); ctx.lineTo(x + s * W + c * W, y - c * W + s * W); ctx.lineTo(x + s * W, y - c * W); ctx.closePath(); ctx.clip(); }   // what is still in the cell is not seen
+      const m = cut ? 0.5 * Math.max(0, 1 - Math.max(0, t - OUT) / (OUT * 0.3)) : 0, rx = hx - Math.cos(a) * L * m, ry = hy - Math.sin(a) * L * m;
+      soft(ctx, 'glow', rx - Math.cos(a) * L * 0.5, ry - Math.sin(a) * L * 0.5, L * 0.9, 0.75); flame(ctx, rx - Math.cos(a) * L * 0.4, ry - Math.sin(a) * L * 0.4, a, L * 1.15, L * 0.18, now, dpr); ctx.globalAlpha = 1; show(ctx, 'samm', p, rx, ry, L, a, dpr); if (cut) ctx.restore();
+    } else if (old < 0.6) blast(ctx, X, Y, within(L * (hit ? 0.7 : 0.4), 2.5, 20), old / 0.6, seed, hit && L > 10 ? 6 : 0, false);
     ctx.globalAlpha = 1;
   };
   // ---------------------------------------------------------------- blasts
@@ -32548,7 +32575,7 @@ G.OBEN_FNS.push(function () {
     });
   };
   p.submarine = function (x, y, ang, l) { const k = l / 50; this.at(x, y, ang, () => { this.poly([25 * k, 0, 24 * k, -2 * k, 20 * k, -3.2 * k, -14 * k, -3.2 * k, -25 * k, -0.8 * k, -25 * k, 0.8 * k, -14 * k, 3.2 * k, 20 * k, 3.2 * k, 24 * k, 2 * k], (u, v) => Math.abs(v) < 1.1 * k ? K.subL : K.sub, 1.6); this.rect(-23 * k, -4.6 * k, 3 * k, 9.2 * k, K.sub, 1.6); this.poly([10 * k, 0, 8 * k, -1.5 * k, 2 * k, -1.4 * k, 2 * k, 1.4 * k, 8 * k, 1.5 * k], tone(K.subL, 0.12), 5); this.rect(5.4 * k, -0.8 * k, 1.6 * k, 1.6 * k, OWNER, 5.4); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) this.rect((-10 + i * 2.8) * k, s * 1.2 * k - 0.5, 1.1, 1.1, K.black, 1.8); }); };
-  // an aircraft carrier: the angled deck, four catapults, lifts, the island to starboard (Nimitz, Ford)
+  // an aircraft carrier: the angled deck, lifts, the island to starboard (Nimitz, Ford)
   p.carrier = function (x, y, ang, l, planes) {
     const k = l / 130, D = 0x565766;
     this.at(x, y, ang, () => {
@@ -32556,7 +32583,6 @@ G.OBEN_FNS.push(function () {
       this.poly([63 * k, -3 * k, 64 * k, 0, 63 * k, 5 * k, 52 * k, 8 * k, 30 * k, 10 * k, -57 * k, 10 * k, -63 * k, 8 * k, -64 * k, -6 * k, -52 * k, -9 * k, -34 * k, -17 * k, 12 * k, -16 * k, 25 * k, -8 * k, 52 * k, -7 * k], D, 7);
       this.line(-62 * k, 2.4 * k, 17 * k, -13.4 * k, 1, K.white, 7); this.line(-60 * k, -5.6 * k, 9 * k, -16 * k, 1, K.white, 7); this.dash(-60 * k, -1.6 * k, 13 * k, -14.6 * k, 1, K.yel, 5 * k, 3.4 * k, 7);
       for (let i = 0; i < 4; i++) this.line((-46 + i * 4) * k, -1.8 * k - i * 0.8 * k, (-48.4 + i * 4) * k, -9.4 * k - i * 0.8 * k, 0.8, 0x9a9aa6, 7);   // the arresting wires
-      this.line(24 * k, 4.6 * k, 62 * k, 2.6 * k, 0.9, 0xb9bac4, 7); this.line(24 * k, -4 * k, 62 * k, -1.4 * k, 0.9, 0xb9bac4, 7);   // the catapults at the bow
       for (const e of [20, 2, -34]) { this.rect(e * k, 6 * k, 10 * k, 5.2 * k, tone(D, 0.1), 7); this.rect(e * k, 6 * k, 10 * k, 0.8, 0x8a8b99, 7); }
       this.rect(-19 * k, 6.4 * k, 16 * k, 3.9 * k, K.hullL, 13); this.rect(-8 * k, 6.8 * k, 3.4 * k, 3 * k, K.navy, 13.4); this.rect(-14 * k, 7.2 * k, 3 * k, 2.4 * k, K.white, 17); this.rect(-18 * k, 7 * k, 2.4 * k, 2.6 * k, OWNER, 14);
       for (let i = 0; i < (planes === undefined ? 7 : planes); i++) { const q = i < 4 ? [(34 + i * 6.4) * k, 5 * k, -2.5] : i < 9 ? [(-56 + (i - 4) * 6.4) * k, 6.6 * k, -2.2] : [(-29 + (i - 9) * 7) * k, -12 * k, 0.7]; this.jet(q[0], q[1], q[2], 9.5 * k, K.steelL, 8); }
@@ -32648,7 +32674,7 @@ G.OBEN_FNS.push(function () {
   // the landing pad: dark, its white ring and lines
   function pad(q, x, r, l) { q.rect(x - l / 2, -r, l, 2 * r, 0x4a525b, 2.4); q.rect(x - l / 2, -r, l, 0.35, 0xd9dde0, 2.5); q.rect(x - l / 2, r - 0.35, l, 0.35, 0xd9dde0, 2.5); const k = Math.min(r - 0.9, l * 0.32); q.ring(x, 0, k - 0.5, k, 0xe6e9eb, 2.5); q.line(x - l / 2, 0, x + l / 2, 0, 0.4, 0xe6e9eb, 2.5); q.rect(x - 0.9, -1.2, 0.5, 2.4, 0xe6e9eb, 2.6); q.rect(x + 0.4, -1.2, 0.5, 2.4, 0xe6e9eb, 2.6); }
   // a carrier: the hull shows at bow and stern under the flight deck; the deck with the runway at nine degrees, tyre marks, wires,
-  // catapults with their blast shields, lifts at the edge, tubs for the guns, the island. m: 0 Midway, 1 Nimitz, 2 Ford
+  // lifts at the edge, no catapults (2.1.2027, Lenno), tubs for the guns, the island. m: 0 Midway, 1 Nimitz, 2 Ford
   function carrierDeck(q, m) {
     const c = [0x6a6258, 0x4d5156, 0x434850][m], w = 0xe3e5e6, dk = tone(c, -0.18), n = -0.158;
     q.poly([72, 0, 69, -3.4, 60, -6.6, 40, -8.6, -62, -8.6, -71, -7, -71, 7, -62, 8.6, 40, 8.6, 60, 6.6, 69, 3.4], OWNER, 3); q.poly([71, 0, 68, -2.8, 59, -5.8, 40, -7.8, -62, -7.8, -70, -6.2, -70, 6.2, -62, 7.8, 40, 7.8, 59, 5.8, 68, 2.8], (u, v) => q.lit(0, v < 0 ? -1 : 1) > 0 ? 0xa3adb6 : 0x737e89, 3.2);
@@ -32662,10 +32688,9 @@ G.OBEN_FNS.push(function () {
     // the runway
     q.at(-27, -6.2, n, () => {
       q.rect(-41, -4.9, 76, 9.8, tone(c, -0.1), 7.3); q.rect(-24, -2.6, 40, 5.2, (u, v) => hash(Math.floor(u / 3), Math.floor(v * 2), 7) < 0.55 ? dk : tone(c, -0.13), 7.4); q.rect(-41, -4.9, 76, 0.6, w, 7.5); q.rect(-41, 4.3, 84, 0.6, w, 7.5); q.dash(-39, 0, 38, 0, 0.8, m === 0 ? w : 0xe2b33c, 4, 2.6, 7.5); q.dash(-41, 5.7, 42, 5.7, 0.5, 0xc94b36, 2, 1.4, 7.5);
-      for (let i = 0; i < (m === 2 ? 3 : 4); i++) q.rect(-24 + i * 4.6, -4.6, 0.4, 9.2, 0x9aa0a5, 7.6); for (let i = -2; i <= 2; i++) q.rect(-40.4, i * 1.7 - 0.45, 3, 0.9, w, 7.6); if (m) for (const y of [-3, 2]) { q.line(12, y, 38, y - 0.8, 0.5, 0xb9bfc4, 7.6); q.rect(9.6, y - 1.6, 1, 3.2, 0x7c868f, 8); }
+      for (let i = 0; i < (m === 2 ? 3 : 4); i++) q.rect(-24 + i * 4.6, -4.6, 0.4, 9.2, 0x9aa0a5, 7.6); for (let i = -2; i <= 2; i++) q.rect(-40.4, i * 1.7 - 0.45, 3, 0.9, w, 7.6);
     });
-    // the bow: two catapults, the shields, the number
-    for (const sd of [-1, 1]) { q.line(26, sd * 4.6 + 0.4, 67, sd * 3.4, 0.5, 0xb9bfc4, 7.4); q.dash(27, sd * 4.6 + 1.3, 66, sd * 3.4 + 0.9, 0.3, w, 2, 1.4, 7.4); q.rect(23.4, sd * 4.6 - 1.5, 1, 3.4, 0x7c868f, 8); }
+    // the bow: the number
     q.at(62, 0, Math.PI / 2, () => { q.rect(-1.9, -1.4, 1.5, 0.5, w, 7.5); q.rect(-1.9, -1.4, 0.5, 2.8, w, 7.5); q.rect(-1.9, 0.9, 1.5, 0.5, w, 7.5); q.rect(-0.9, -1.4, 0.5, 2.8, w, 7.5); q.rect(0.5, -1.4, 0.5, 2.8, w, 7.5); });
     for (const e of lifts) { const y = e[1] > 0 ? 8.6 : -17; q.rect(e[0] - 5, y, 10, e[1] > 0 ? 6.6 : 3.6, tone(c, 0.12), 7.6); q.rect(e[0] - 5, y, 10, 0.4, 0xd9c26a, 7.7); q.rect(e[0] - 5, y, 0.35, e[1] > 0 ? 6.6 : 3.6, tone(c, -0.2), 7.7); q.rect(e[0] + 4.65, y, 0.35, e[1] > 0 ? 6.6 : 3.6, tone(c, -0.2), 7.7); }
     // the island
@@ -34220,25 +34245,18 @@ G.OBEN_FNS[1]();
   };
   const O_LEN = function (k) { return R.len(k, 60) / 60; };   // its length in fields of the plan, near
   W.fired = function (u, now) { const S = state(u); S.fired = now; S.box = !S.box; };
-  // The flight deck as on a real carrier: the blast fence rises and steam runs along the catapult when a jet
-  // starts, a wire is pulled out when one lands, the crew in their colours, and the planes that are really aboard.
+  // The flight deck as on a real carrier (no catapult since 2.1.2027, Lenno): a wire is pulled out when one lands, the crew in their colours, and the planes that are really aboard.
   // with the economy: as many as really stand on it (u.air)
   const NONE = [], LIST = [0, 0, 0, 0, 0, 0];
   function aboard(u) { let n = 0; if (u.air) for (const k in u.air) n += u.air[k]; n -= G.Flug.coming(u.id); if (!(n > 0)) return NONE; LIST.length = Math.min(6, n); LIST.fill(0); return LIST; }
   function deckOps(ctx, g, u, X, Y, a, U, dpr, now, p) {
     const f = FIELD.get(u.id), k = 144 / 130, px = Math.max(1 / dpr, U);
     const t = now / 1000, r = g.eco ? aboard(u) : u.ready || [], S = state(u);
-    // its planes, those ready to start: with folded shadow on the deck beside the catapult; one that is out is missing
+    // its planes, those ready to start: with folded shadow on the deck at the bow; one that is out is missing
     for (let i = 0, n = 0; i < r.length && n < 6; i++) {
       const on = r[i] <= g.ticks, A = S.st || (S.st = []), v = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? 0.03 : -0.05))); A[i] = v;
       if (v > 0) { const q = i < 4 ? [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; if (g.eco) thing(ctx, 'fighter' + g.fieldMk(u, UT.FIGHTER), X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.23, dpr, 'full'); else thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
       n++;
-    }
-    if (f && now - f.go < 3200) {   // steam along the slot, thicker behind the jet
-      const q = (now - f.go) / 3200, g = ctx.globalAlpha;
-      ctx.fillStyle = '#e8ecef'; quad(ctx, X, Y, 6 * k, -5.4 * k, 1.4, 7);   // the blast fence
-      for (let i = 0; i < 12; i++) { const s = i / 12, b = q * 1.5 - s * 0.5; if (b <= 0 || b >= 1) continue; const xx = (10 + s * 52) * k; puff(ctx, X(xx, -2.4 * k) + (rnd(i, 3) - 0.5) * 5 * U + b * 5 * U, Y(xx, -2.4 * k) - b * 7 * U, 2.5 + b * 5, 0.75 * (1 - b), 0, U, dpr); }
-      ctx.globalAlpha = g;
     }
     if (f && now - f.land < 2600) {   // the wire: pulled out into a V, then back
       const q = (now - f.land) / 2600, e = q < 0.35 ? q / 0.35 : 1 - (q - 0.35) / 0.65, wx = -42 * k, wy = -6 * k, r = 26 * k * e;
@@ -34408,7 +34426,7 @@ G.OBEN_FNS[1]();
         if (q) { const e = f.hit ? 0 : 1.7 * (g.S || 1) * Math.min(1, t / d), vx = q.x - f.x, vy = q.y - f.y, D = Math.hypot(vx, vy) || 1, m = f.n & 1 ? 1 : -1; f.ax = q.x - vy / D * e * m; f.ay = q.y + vx / D * e * m; }
       }
       const AX = f.ax === undefined ? X : X + (f.ax - f.tx) * z, AY = f.ay === undefined ? Y : Y + (f.ay - f.ty) * z; if (f.X0 === undefined) { f.X0 = (x - X) / z; f.Y0 = (y - Y) / z; }
-      R.guard(ctx, g.players[f.p], f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
+      R.guard(ctx, g.players[f.p], f.u && !w ? 'jet' : f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
     }
     if (f.gun && w) return;   // (drawn above)
     const dx = X - x, dy = Y - y, d = Math.hypot(dx, dy) || 1;
@@ -43129,7 +43147,7 @@ G.OBEN_FNS[1]();
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i]; if (f.t0 > now) continue; if (f.rec) G.Abschuss.place(f);   // (the shot is still on its way; then where it is seen)
-      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 2200 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 3900 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);
@@ -51446,7 +51464,7 @@ G.OBEN_FNS[1]();
         s += '<button type="button" class="hgT" data-act="we:buy:' + u.id + ':' + k + ':' + m + '"' + (full || (!rich && h.gold < c) ? ' disabled' : '') + '>' + pic(k, m, h, 48) + '<span><b class="nm">' + nameOf(k, m) + '</b><em>' + fmt(c) + mt + '</em></span><small>' + GOOD[k][m - 1] + '</small><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km') + eyes(k, m) + chip('Öl', fmt(g.keepOf(k, m)), 'pro Minute') + '</span></button>';
       }
     }
-    return '<h4>Kaufen</h4><div class="hgShop">' + s + '</div>' + (u.type === UT.WARSHIP ? (g.deckWhy(u, UT.BOMBER) ? '<p class="hgNone">Bomber: Forschung «Katapult»</p>' : '') : none ? '<p class="hgNone">Forschung fehlt: ' + none + '</p>' : '');
+    return '<h4>Kaufen</h4><div class="hgShop">' + s + '</div>' + (u.type === UT.WARSHIP ? (g.deckWhy(u, UT.BOMBER) ? '<p class="hgNone">Bomber: Forschung «Langes Deck»</p>' : '') : none ? '<p class="hgNone">Forschung fehlt: ' + none + '</p>' : '');
   };
   H.page = function (g, h) {
     css();

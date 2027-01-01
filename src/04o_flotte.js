@@ -10,7 +10,7 @@
 //   jets      on patrol they are an air defence that flies: whatever comes into the circle of their radar gets one try, the
 //             chance shown is the die (catchOdds, as src/04m_luft.js does it); against a fighter it is a dogfight
 //   back      an order calls planes home before they have dropped anything
-//   deck      with «Katapult» bombers and stealth bombers fit on a carrier
+//   deck      with «Langes Deck» bombers and stealth bombers fit on a carrier
 (function (G) {
   'use strict';
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within, A_ = G.WAFFEN;
@@ -181,5 +181,5 @@
   };
   // ---------- bombers on a carrier ----------
   G.onDeck = function (type, g, p) { return type === UT.FIGHTER || (type !== UT.CAS && !!g && g.lineLv(p, 'deck') > 0); };
-  Game.prototype.deckWhy = function (u, type) { return u.type !== UT.WARSHIP || G.onDeck(type, this, u.owner) ? '' : type === UT.CAS ? 'Braucht eine lange Piste' : 'Braucht «Katapult» (Trägerdeck)'; };
+  Game.prototype.deckWhy = function (u, type) { return u.type !== UT.WARSHIP || G.onDeck(type, this, u.owner) ? '' : type === UT.CAS ? 'Braucht eine lange Piste' : 'Braucht «Langes Deck» (Trägerdeck)'; };
 })(globalThis.G = globalThis.G || {});

@@ -345,7 +345,7 @@ G.OBEN_FNS.push(function () {
     });
   };
   p.submarine = function (x, y, ang, l) { const k = l / 50; this.at(x, y, ang, () => { this.poly([25 * k, 0, 24 * k, -2 * k, 20 * k, -3.2 * k, -14 * k, -3.2 * k, -25 * k, -0.8 * k, -25 * k, 0.8 * k, -14 * k, 3.2 * k, 20 * k, 3.2 * k, 24 * k, 2 * k], (u, v) => Math.abs(v) < 1.1 * k ? K.subL : K.sub, 1.6); this.rect(-23 * k, -4.6 * k, 3 * k, 9.2 * k, K.sub, 1.6); this.poly([10 * k, 0, 8 * k, -1.5 * k, 2 * k, -1.4 * k, 2 * k, 1.4 * k, 8 * k, 1.5 * k], tone(K.subL, 0.12), 5); this.rect(5.4 * k, -0.8 * k, 1.6 * k, 1.6 * k, OWNER, 5.4); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) this.rect((-10 + i * 2.8) * k, s * 1.2 * k - 0.5, 1.1, 1.1, K.black, 1.8); }); };
-  // an aircraft carrier: the angled deck, four catapults, lifts, the island to starboard (Nimitz, Ford)
+  // an aircraft carrier: the angled deck, lifts, the island to starboard (Nimitz, Ford)
   p.carrier = function (x, y, ang, l, planes) {
     const k = l / 130, D = 0x565766;
     this.at(x, y, ang, () => {
@@ -353,7 +353,6 @@ G.OBEN_FNS.push(function () {
       this.poly([63 * k, -3 * k, 64 * k, 0, 63 * k, 5 * k, 52 * k, 8 * k, 30 * k, 10 * k, -57 * k, 10 * k, -63 * k, 8 * k, -64 * k, -6 * k, -52 * k, -9 * k, -34 * k, -17 * k, 12 * k, -16 * k, 25 * k, -8 * k, 52 * k, -7 * k], D, 7);
       this.line(-62 * k, 2.4 * k, 17 * k, -13.4 * k, 1, K.white, 7); this.line(-60 * k, -5.6 * k, 9 * k, -16 * k, 1, K.white, 7); this.dash(-60 * k, -1.6 * k, 13 * k, -14.6 * k, 1, K.yel, 5 * k, 3.4 * k, 7);
       for (let i = 0; i < 4; i++) this.line((-46 + i * 4) * k, -1.8 * k - i * 0.8 * k, (-48.4 + i * 4) * k, -9.4 * k - i * 0.8 * k, 0.8, 0x9a9aa6, 7);   // the arresting wires
-      this.line(24 * k, 4.6 * k, 62 * k, 2.6 * k, 0.9, 0xb9bac4, 7); this.line(24 * k, -4 * k, 62 * k, -1.4 * k, 0.9, 0xb9bac4, 7);   // the catapults at the bow
       for (const e of [20, 2, -34]) { this.rect(e * k, 6 * k, 10 * k, 5.2 * k, tone(D, 0.1), 7); this.rect(e * k, 6 * k, 10 * k, 0.8, 0x8a8b99, 7); }
       this.rect(-19 * k, 6.4 * k, 16 * k, 3.9 * k, K.hullL, 13); this.rect(-8 * k, 6.8 * k, 3.4 * k, 3 * k, K.navy, 13.4); this.rect(-14 * k, 7.2 * k, 3 * k, 2.4 * k, K.white, 17); this.rect(-18 * k, 7 * k, 2.4 * k, 2.6 * k, OWNER, 14);
       for (let i = 0; i < (planes === undefined ? 7 : planes); i++) { const q = i < 4 ? [(34 + i * 6.4) * k, 5 * k, -2.5] : i < 9 ? [(-56 + (i - 4) * 6.4) * k, 6.6 * k, -2.2] : [(-29 + (i - 9) * 7) * k, -12 * k, 0.7]; this.jet(q[0], q[1], q[2], 9.5 * k, K.steelL, 8); }
@@ -445,7 +444,7 @@ G.OBEN_FNS.push(function () {
   // the landing pad: dark, its white ring and lines
   function pad(q, x, r, l) { q.rect(x - l / 2, -r, l, 2 * r, 0x4a525b, 2.4); q.rect(x - l / 2, -r, l, 0.35, 0xd9dde0, 2.5); q.rect(x - l / 2, r - 0.35, l, 0.35, 0xd9dde0, 2.5); const k = Math.min(r - 0.9, l * 0.32); q.ring(x, 0, k - 0.5, k, 0xe6e9eb, 2.5); q.line(x - l / 2, 0, x + l / 2, 0, 0.4, 0xe6e9eb, 2.5); q.rect(x - 0.9, -1.2, 0.5, 2.4, 0xe6e9eb, 2.6); q.rect(x + 0.4, -1.2, 0.5, 2.4, 0xe6e9eb, 2.6); }
   // a carrier: the hull shows at bow and stern under the flight deck; the deck with the runway at nine degrees, tyre marks, wires,
-  // catapults with their blast shields, lifts at the edge, tubs for the guns, the island. m: 0 Midway, 1 Nimitz, 2 Ford
+  // lifts at the edge, no catapults (2.1.2027, Lenno), tubs for the guns, the island. m: 0 Midway, 1 Nimitz, 2 Ford
   function carrierDeck(q, m) {
     const c = [0x6a6258, 0x4d5156, 0x434850][m], w = 0xe3e5e6, dk = tone(c, -0.18), n = -0.158;
     q.poly([72, 0, 69, -3.4, 60, -6.6, 40, -8.6, -62, -8.6, -71, -7, -71, 7, -62, 8.6, 40, 8.6, 60, 6.6, 69, 3.4], OWNER, 3); q.poly([71, 0, 68, -2.8, 59, -5.8, 40, -7.8, -62, -7.8, -70, -6.2, -70, 6.2, -62, 7.8, 40, 7.8, 59, 5.8, 68, 2.8], (u, v) => q.lit(0, v < 0 ? -1 : 1) > 0 ? 0xa3adb6 : 0x737e89, 3.2);
@@ -459,10 +458,9 @@ G.OBEN_FNS.push(function () {
     // the runway
     q.at(-27, -6.2, n, () => {
       q.rect(-41, -4.9, 76, 9.8, tone(c, -0.1), 7.3); q.rect(-24, -2.6, 40, 5.2, (u, v) => hash(Math.floor(u / 3), Math.floor(v * 2), 7) < 0.55 ? dk : tone(c, -0.13), 7.4); q.rect(-41, -4.9, 76, 0.6, w, 7.5); q.rect(-41, 4.3, 84, 0.6, w, 7.5); q.dash(-39, 0, 38, 0, 0.8, m === 0 ? w : 0xe2b33c, 4, 2.6, 7.5); q.dash(-41, 5.7, 42, 5.7, 0.5, 0xc94b36, 2, 1.4, 7.5);
-      for (let i = 0; i < (m === 2 ? 3 : 4); i++) q.rect(-24 + i * 4.6, -4.6, 0.4, 9.2, 0x9aa0a5, 7.6); for (let i = -2; i <= 2; i++) q.rect(-40.4, i * 1.7 - 0.45, 3, 0.9, w, 7.6); if (m) for (const y of [-3, 2]) { q.line(12, y, 38, y - 0.8, 0.5, 0xb9bfc4, 7.6); q.rect(9.6, y - 1.6, 1, 3.2, 0x7c868f, 8); }
+      for (let i = 0; i < (m === 2 ? 3 : 4); i++) q.rect(-24 + i * 4.6, -4.6, 0.4, 9.2, 0x9aa0a5, 7.6); for (let i = -2; i <= 2; i++) q.rect(-40.4, i * 1.7 - 0.45, 3, 0.9, w, 7.6);
     });
-    // the bow: two catapults, the shields, the number
-    for (const sd of [-1, 1]) { q.line(26, sd * 4.6 + 0.4, 67, sd * 3.4, 0.5, 0xb9bfc4, 7.4); q.dash(27, sd * 4.6 + 1.3, 66, sd * 3.4 + 0.9, 0.3, w, 2, 1.4, 7.4); q.rect(23.4, sd * 4.6 - 1.5, 1, 3.4, 0x7c868f, 8); }
+    // the bow: the number
     q.at(62, 0, Math.PI / 2, () => { q.rect(-1.9, -1.4, 1.5, 0.5, w, 7.5); q.rect(-1.9, -1.4, 0.5, 2.8, w, 7.5); q.rect(-1.9, 0.9, 1.5, 0.5, w, 7.5); q.rect(-0.9, -1.4, 0.5, 2.8, w, 7.5); q.rect(0.5, -1.4, 0.5, 2.8, w, 7.5); });
     for (const e of lifts) { const y = e[1] > 0 ? 8.6 : -17; q.rect(e[0] - 5, y, 10, e[1] > 0 ? 6.6 : 3.6, tone(c, 0.12), 7.6); q.rect(e[0] - 5, y, 10, 0.4, 0xd9c26a, 7.7); q.rect(e[0] - 5, y, 0.35, e[1] > 0 ? 6.6 : 3.6, tone(c, -0.2), 7.7); q.rect(e[0] + 4.65, y, 0.35, e[1] > 0 ? 6.6 : 3.6, tone(c, -0.2), 7.7); }
     // the island

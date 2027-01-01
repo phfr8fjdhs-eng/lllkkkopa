@@ -107,7 +107,7 @@
         s += '<button type="button" class="hgT" data-act="we:buy:' + u.id + ':' + k + ':' + m + '"' + (full || (!rich && h.gold < c) ? ' disabled' : '') + '>' + pic(k, m, h, 48) + '<span><b class="nm">' + nameOf(k, m) + '</b><em>' + fmt(c) + mt + '</em></span><small>' + GOOD[k][m - 1] + '</small><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km') + eyes(k, m) + chip('Öl', fmt(g.keepOf(k, m)), 'pro Minute') + '</span></button>';
       }
     }
-    return '<h4>Kaufen</h4><div class="hgShop">' + s + '</div>' + (u.type === UT.WARSHIP ? (g.deckWhy(u, UT.BOMBER) ? '<p class="hgNone">Bomber: Forschung «Katapult»</p>' : '') : none ? '<p class="hgNone">Forschung fehlt: ' + none + '</p>' : '');
+    return '<h4>Kaufen</h4><div class="hgShop">' + s + '</div>' + (u.type === UT.WARSHIP ? (g.deckWhy(u, UT.BOMBER) ? '<p class="hgNone">Bomber: Forschung «Langes Deck»</p>' : '') : none ? '<p class="hgNone">Forschung fehlt: ' + none + '</p>' : '');
   };
   H.page = function (g, h) {
     css();

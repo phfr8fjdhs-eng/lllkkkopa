@@ -32,7 +32,7 @@ const field = (o, p, x, y, type, mk, n) => { const f = o.g.levelPlace(p, UT.SILO
 }
 { // ---------- turn back, and bombers on the deck
   const o = start(4, 'Lbomber1 Ltarnb1 Ltarnb2 Ltraeger1'), g = o.g, f = field(o, o.me, 150, 20, UT.BOMBER, 1, 2); g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); const a = g.launchPlane(o.me, UT.BOMBER, f, 170 * g.W + 150, 0); run(g, 20); ok(g.exec(o.me.id, { k: 'back', u: a.id }) === '' && a.leg === 1, 'ein Bomber kehrt auf Befehl um'); run(g, 200); ok(g.airCount(f) === 2 && !f.airOut, 'er steht wieder da');
-  const c = ship(o, o.me, 150, 80, 3); ok(/Katapult/.test(g.buyPlane(o.me, c.id, UT.STEALTH, 2)), 'ohne «Katapult» passt kein B-2 auf den Träger'); g.techDone(o.me, 'Ldeck1'); ok(g.buyPlane(o.me, c.id, UT.STEALTH, 2) === '', 'mit «Katapult» schon'); ok(g.buyPlane(o.me, c.id, UT.CAS) !== '', 'eine A-10 nie');
+  const c = ship(o, o.me, 150, 80, 3); ok(/Langes Deck/.test(g.buyPlane(o.me, c.id, UT.STEALTH, 2)), 'ohne «Langes Deck» passt kein B-2 auf den Träger'); g.techDone(o.me, 'Ldeck1'); ok(g.buyPlane(o.me, c.id, UT.STEALTH, 2) === '', 'mit «Langes Deck» schon'); ok(g.buyPlane(o.me, c.id, UT.CAS) !== '', 'eine A-10 nie');
   const e = g.exec(o.me.id, { k: 'build', u: UT.STEALTH, t: 170 * g.W + 150, s: c.id }); run(g, 20); const n = g.nukes.find((u) => u.type === UT.STEALTH); ok(e === '' && n && n.home === c.id, 'und startet von dort ' + e); run(g, 700); ok(c.air[UT.STEALTH] === 1 && !c.airOut, 'und landet wieder darauf');
 }
 { // ---------- a destroyer: takes what comes, stays on its post, and turns on who fires at it

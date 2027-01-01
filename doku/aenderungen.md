@@ -4,6 +4,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Abwehrraketen steigen aus dem Schiff, Träger ohne Katapult (nur «Rework», Szene 394)
+- **Abwehrraketen der Schiffe** (`R.guard` in `src/06m_real.js`): Lenno: «Die kommen nicht so raus, sondern spawnen einfach als Bild.» Jetzt Feuer und Dampf aus der Klappe, die Rakete schiebt sich aus dem Deck (was noch drin ist, sieht man nicht), kippt und wird erst dann schnell. Sie war höchstens 0,9 s unterwegs, das war zu kurz; jetzt bis 2,2 s (`G.WAFFEN.kill`). Ob sie trifft, steht wie bisher beim Start fest, die Trefferchance ist gleich.
+- **Katapult weg:** kein Dampf, kein Schild und keine Schienen mehr auf dem Trägerdeck, die Forschung heisst «Langes Deck» (gleiche Wirkung).
+
 ## 2.1.2027: Bomben zerstören auch Städte (nur «Rework», Szene 393)
 - Lenno: «Eine Stadt der Stufe 1 geht vom Bomber nicht kaputt; alle Bomben einfach einen Fixwert herunter, Atomwaffen löschen direkt.» Eine Stadt behielt seit dem 29.12.2026 immer eine Stufe. Jetzt gilt für sie dasselbe wie für jedes Gebäude: Jede Waffe nimmt fix ihre Stufen ab (`G.BOMBEN.lv`), bei null ist die Stadt weg. Was übrig bleibt, repariert sich wie bisher. Atomwaffen löschen alles im Kreis, unabhängig von der Stufe (höchste Stufe 100).
 

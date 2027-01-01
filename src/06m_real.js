@@ -883,16 +883,29 @@
     if (t > 0.22 && t < 1.92) blast(ctx, x, y, within(r, 4, 90), (t - 0.22) / 1.7, seed, r > 9 ? 12 : 0, false);
     if (t > 0.6 && t < 1.8) blast(ctx, x + r * 0.35, y - r * 0.15, within(r * 0.55, 3, 50), (t - 0.6) / 1.2, seed + 3, 0, false); ctx.globalAlpha = 1;
   };
-  // A ship's missile on its way to what it shoots down: straight up out of the deck, over in a tight bend, and off; kind: 'ram'
-  // (small, flat out of its box), 'sm2', 'sm6' (large, thick smoke). (x, y) the launcher, (X, Y) the target, t of d seconds
+  // A ship's missile on its way to what it shoots down (again 2.1.2027, Lenno: «they do not come out, they just appear»). Out of
+  // a cell in the deck: fire and steam burst out of it, the rocket slides up out of it nose first, slowly, stands on its flame,
+  // tips over in a tight bend and only then races off; 'ram': the same, flat out of its box. kind: 'ram', 'sm2', 'sm6' (larger); 'jet': off a jet's wing, no cell.
+  // (x, y) the launcher, (X, Y) the target, t of d seconds
+  const GP = function (q, a, b, c, e) { const r = 1 - q; return r * r * r * a + 3 * r * r * q * b + 3 * r * q * q * c + q * q * q * e; };
   R.guard = function (ctx, p, kind, x, y, X, Y, t, d, hit, zz, dpr, now, seed) {
-    soften(); ctx.imageSmoothingEnabled = true; const small = kind === 'ram', D = Math.hypot(X - x, Y - y) || 1, up = small ? 0 : Math.min(D * 0.45, zz * (kind === 'sm6' ? 5 : 3.6)), side = small ? D * 0.12 * (seed % 2 ? 1 : -1) : 0, nx = -(Y - y) / D, ny = (X - x) / D, L = Math.max(small ? 4 : 6, zz * (small ? 0.4 : kind === 'sm6' ? 0.85 : 0.62));
-    const at = function (q, o) { const r = 1 - q, cx = x + (X - x) * 0.18 + nx * side, cy = y + (Y - y) * 0.18 - up * 1.5 + ny * side; o.x = r * r * x + 2 * r * q * cx + q * q * X; o.y = r * r * y + 2 * r * q * cy + q * q * Y; }, k = t / d, e = Math.min(1, k * k * 0.6 + k * 0.4), old = Math.max(0, t - d), fade = Math.max(0, 1 - old / 0.45); if (old > 0.6) return;   // (2.1.2027: thin, gone soon after)
-    if (t < 0.9) for (let i = 0; i < 4; i++) soft(ctx, 'white' + i % 3, x + (i - 1.5) * L * 0.35 * (1 + t), y - L * 0.3 * t, L * (0.4 + 0.8 * t), 0.6 * (1 - t / 0.9));
-    const n = 16; at(e, HM); let px = HM.x, py = HM.y; const hx = px, hy = py; ctx.strokeStyle = '#eef2f5'; ctx.lineCap = 'butt'; const back = Math.min(e, 5 * zz / (D + 2 * up));
-    if (fade > 0) for (let i = 1; i <= n; i++) { at(e - back * i / n, HM); ctx.globalAlpha = 0.6 * fade * (1 - i / (n + 1)); ctx.lineWidth = Math.max(0.8, L * (small ? 0.07 : 0.1) * (1 + 0.5 * i / n)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(HM.x, HM.y); ctx.stroke(); px = HM.x; py = HM.y; }
-    if (k < 1) { at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || 0; soft(ctx, 'glow', hx, hy, L * 0.8, 0.7); flame(ctx, hx - Math.cos(a) * L * 0.4, hy - Math.sin(a) * L * 0.4, a, L * 0.9, L * 0.16, now, dpr); ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr); }
-    else if (old < 0.6) blast(ctx, X, Y, within(L * (hit ? 0.7 : 0.4), 2.5, 20), old / 0.6, seed, hit && L > 10 ? 6 : 0, false);
+    const old = Math.max(0, t - d); if (old > 1.2) return;
+    soften(); ctx.imageSmoothingEnabled = true; const jet = kind === 'jet', ram = jet || kind === 'ram', D = Math.hypot(X - x, Y - y) || 1, L = Math.max(ram ? 4 : 6, zz * (ram ? 0.42 : kind === 'sm6' ? 0.95 : 0.75)), ux = ram ? (X - x) / D : 0, uy = ram ? (Y - y) / D : -1, up = ram ? D * 0.3 : Math.max(2.2 * L, Math.min(D * 0.5, zz * (kind === 'sm6' ? 4.6 : 3.8)));
+    const bx = ram ? x + (X - x) * 0.6 - uy * D * 0.1 * (seed % 2 ? 1 : -1) : x + (X - x) * 0.3, by = ram ? y + (Y - y) * 0.6 + ux * D * 0.1 * (seed % 2 ? 1 : -1) : y - up * 1.15 + (Y - y) * 0.2, at = function (q, o) { o.x = GP(q, x, x + ux * up, bx, X); o.y = GP(q, y, y + uy * up, by, Y); };
+    // out of the cell first (OUT seconds for its own length and a little), then ever faster
+    const OUT = Math.min(0.5, d * 0.3), q0 = Math.min(0.3, 1.2 * L / (3 * up)), k = Math.min(1, t / d), w = Math.min(1, t / OUT), e = t < OUT ? q0 * w * w : q0 + (1 - q0) * Math.pow((t - OUT) / (d - OUT || 1), 1.55), q = Math.min(1, e);
+    // the cell: a flash, jets of white to both sides, a cloud that stays over the deck and drifts off
+    if (!jet && t < 0.45) { soft(ctx, 'glow', x, y, L * (1 + 0.5 * Math.sin(now * 0.05)), 0.95 * (1 - t / 0.45)); soft(ctx, 'fire' + (now / 60 | 0) % 3, x, y, L * 0.55, 0.9 * (1 - t / 0.45)); }
+    for (let i = jet ? 9 : 0; i < 9; i++) { const a = t - i * 0.05, v = a / 1.15; if (v <= 0 || v >= 1) continue; const s = i % 2 ? 1 : -1, o = L * (0.35 + 0.9 * rnd(seed, i)) * (1 - (1 - v) * (1 - v)) * s, jx = ram ? -ux * Math.abs(o) * 1.5 - uy * o * 0.35 : o, jy = ram ? -uy * Math.abs(o) * 1.5 + ux * o * 0.35 : -L * (0.1 + 0.5 * rnd(seed, i + 9)) * v; soft(ctx, 'white' + i % 3, x + jx, y + jy, L * (0.25 + 0.5 * v), 0.7 * Math.min(1, v * 8) * (1 - v)); }
+    // the smoke it leaves on its way: thick where it was slow, thin later on, gone soon after
+    const n = 20, fade = Math.max(0, 1 - old / 0.45), from = Math.max(0, q - Math.max(0.3, 5 * zz / (D + 2 * up))); ctx.strokeStyle = '#eef2f5'; ctx.lineCap = 'butt';
+    if (fade > 0) { at(q, HM); let px = HM.x, py = HM.y; for (let i = 1; i <= n; i++) { const r = q + (from - q) * i / n; at(r, HM); ctx.globalAlpha = 0.65 * fade * (1 - i / (n + 1)); ctx.lineWidth = Math.max(0.8, L * (ram ? 0.07 : 0.11) * (1 + 0.5 * i / n + 0.9 * Math.max(0, 1 - r * 4))); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(HM.x, HM.y); ctx.stroke(); px = HM.x; py = HM.y; } }
+    if (k < 1) {
+      at(q, HM); const hx = HM.x, hy = HM.y; at(Math.min(1, q + 0.02), HM); const a = q < 0.001 ? Math.atan2(uy, ux) : Math.atan2(HM.y - hy, HM.x - hx) || 0, cut = !jet && t < OUT * 1.3; ctx.globalAlpha = 1;
+      if (cut) { const W = 40 * L, r = Math.atan2(uy, ux), c = Math.cos(r), s = Math.sin(r); ctx.save(); ctx.beginPath(); ctx.moveTo(x - s * W, y + c * W); ctx.lineTo(x - s * W + c * W, y + c * W + s * W); ctx.lineTo(x + s * W + c * W, y - c * W + s * W); ctx.lineTo(x + s * W, y - c * W); ctx.closePath(); ctx.clip(); }   // what is still in the cell is not seen
+      const m = cut ? 0.5 * Math.max(0, 1 - Math.max(0, t - OUT) / (OUT * 0.3)) : 0, rx = hx - Math.cos(a) * L * m, ry = hy - Math.sin(a) * L * m;
+      soft(ctx, 'glow', rx - Math.cos(a) * L * 0.5, ry - Math.sin(a) * L * 0.5, L * 0.9, 0.75); flame(ctx, rx - Math.cos(a) * L * 0.4, ry - Math.sin(a) * L * 0.4, a, L * 1.15, L * 0.18, now, dpr); ctx.globalAlpha = 1; show(ctx, 'samm', p, rx, ry, L, a, dpr); if (cut) ctx.restore();
+    } else if (old < 0.6) blast(ctx, X, Y, within(L * (hit ? 0.7 : 0.4), 2.5, 20), old / 0.6, seed, hit && L > 10 ? 6 : 0, false);
     ctx.globalAlpha = 1;
   };
   // ---------------------------------------------------------------- blasts
