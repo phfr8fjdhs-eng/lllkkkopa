@@ -70,5 +70,10 @@
     return n;
   };
   // for `place` in src/06p_rework.js; undefined: the pack has none, null: it is being loaded
-  Z.place = function (kind, s, o, p, lv, ready) { const n = Z.nameOf(kind, s, o); return n ? o.type < 0 ? Z.klein(n, B[n]) : Z.entry(n, p, lv, ready) : undefined; };
+  Z.place = function (kind, s, o, p, lv, ready) { const n = Z.nameOf(kind, s, o); if (!n) return undefined; if (o.type < 0) return Z.klein(n, B[n]); const e = Z.entry(n, p, lv, ready); return e && o.ruin && Z.ruinOf ? ruined(n, e, o.ruin, p, lv, kind === 'city') : e; };
+  // the same place just hit (src/06z_steam_ruine.js), made once from its picture and kept with the others
+  function ruined(name, e, grade, p, lv, town) {
+    const key = name + '.r' + grade + '/' + lv + '/' + (p ? p.r + ',' + p.g + ',' + p.b : ''); let n = KEPT.get(key); if (n) { n.used = T; return n; } let seed = grade; for (let i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) % 99991;
+    n = Object.assign({}, e, { cv: Z.ruinOf(e.cv, B[name], grade, seed, town), sh: null, used: T }); KEPT.set(key, n); Z.stats.bytes += n.bytes; return n;
+  }
 })();

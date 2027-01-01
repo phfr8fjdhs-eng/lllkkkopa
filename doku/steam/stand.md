@@ -54,3 +54,4 @@ Zoom: 16 Bildpunkte pro Kunstpixel ist ganz nah (Browser: 8). Ein Bild hat 4 Bil
 - Namen weichen den eigenen Gebäuden aus oder werden blass (`Z.nameFree`).
 - Bilder in den Fenstern: `Z.orderPic` (was ein Knopf bestellt), `Z.linePic` (Forschung).
 - Szenen von «Änderungen» samt Fenstern prüfen: `node test/steamszene.js <ordner> <nummer> <schritte.js>`.
+- Szenen von «Änderungen» Takt für Takt, für Effekte: `node test/steamtakt.js <ordner> <szene> <x:y> <zoom,...> <tick,...>`.
