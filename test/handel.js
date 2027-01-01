@@ -91,7 +91,8 @@ const ship = (o, p, x, y, cls) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.hp 
   const o = start(), g = o.g, a = o.me, b = o.foe, c = a.units.find((u) => u.type === UT.CITY && u.level === 10); a.gold = 5e8;
   const tr0 = a.troops, gd0 = a.gold; g.structHitBy(c, b, 0.4); ok(c.level < 10 && !c.repWait && a.troops < tr0, 'eine getroffene Stadt verliert Stufen und Menschen (' + G.fmtTroops(tr0 - a.troops) + ' Tote) und repariert sich von selbst');
   run(g, 3000); ok(c.level === 10 && !c.repLv, 'danach ist sie wieder ganz, für Gold');
-  g.structHitBy(c, b, 5); ok(c.active && c.built && c.level === 1 && c.repLv === 9, 'auch ein schwerer Treffer lässt sie stehen, Stufe 1');
+  g.structHitBy(c, b, 0.9); ok(c.active && c.built && c.level === 1 && c.repLv === 9, 'was übrig bleibt, steht: Stufe 1');
+  { const v = g.levelPlace(a, UT.CITY, 60, 30, 3), n0 = a.cityLv, t0 = a.troops; g.structHitBy(v, b, 1); ok(!v.active && a.cityLv === n0 - 3 && a.troops < t0, 'ohne Stufen ist eine Stadt weg, mit Toten'); }
   run(g, 4000); g.exec(a.id, { k: 'fix', t: -1, auto: 0 }); g.structHitBy(c, b, 0.4); const l = c.level; run(g, 900); ok(l < 10 && c.level === l && c.repWait, 'von selbst aus: eine getroffene Stadt wartet');
   const p0 = c.repC; ok(!g.exec(a.id, { k: 'fix', t: c.tile }), 'Klick: reparieren für ' + G.fmt(p0)); run(g, 3000); ok(c.level === 10 && !c.repLv, 'danach ist sie wieder ganz');
   g.exec(a.id, { k: 'fix', t: -1, auto: 1 });

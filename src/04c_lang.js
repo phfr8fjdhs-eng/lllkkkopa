@@ -537,15 +537,12 @@
     let f = share || (by && this.has(by, 'rakA2') ? 0.5 : by && this.has(by, 'rakA1') ? 0.35 : G.LANG.share);
     if (v.shelter) f *= this.shelterF(o);
     let lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
-    // «Rework» (29.12.2026, Lenno): a bombed city is never gone, it keeps one level and repairs the rest for gold;
-    // people die for every level it loses (cityDead)
+    // «Rework»: people die for every level a city loses (cityDead); what is left of it repairs itself for gold
     const city = this.eco && v.type === UT.CITY, dead = city ? this.cityDead(o, Math.min(lost, L0)) : 0;
     if (dead > 0) { o.troops -= dead; this.tire(o, dead); }
-    if (city && lost >= L0) lost = L0 - 1;
     // «Rework» (2.1.2027, Lenno: «bombs still only put things out of use, that is wrong»): what is lost is lost, at none left
-    // the building is gone. Only cities (and tracks, cutRails) mend themselves
-    if (city && !lost) { this.scar(v, L0); if (o === this.human) this.say('Stadt getroffen, ' + G.fmtTroops(dead) + ' Tote', 'bad'); return; }
-    if (this.eco && lost >= L0) { this.removeUnit(v); if (o === this.human) this.say(NAME(v) + ' zerstört', 'bad'); return; }
+    // the building is gone, a city too (the same day, Lenno: «a fixed value off, every bomb»). Only cities (and tracks, cutRails) mend themselves
+    if (this.eco && lost >= L0) { this.removeUnit(v); if (o === this.human) this.say(NAME(v) + ' zerstört' + (dead > 0 ? ', ' + G.fmtTroops(dead) + ' Tote' : ''), 'bad'); return; }
     if (lost >= L0) { if (!this.knockOut(v)) this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
     if (v.type === UT.CITY) o.cityLv -= lost;

@@ -239,6 +239,20 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 393, date: '2.1.2027', title: 'Rework: Bomben zerstören auch Städte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Jede Bombe nimmt auch einer Stadt eine feste Zahl Stufen weg, ein B-47 zum Beispiel 8. Sind keine mehr da, ist die Stadt weg, früher blieb immer eine Stufe. Links steht ein Dorf der Stufe 1: Ein Treffer, und es ist weg. Rechts steht eine Stadt der Stufe 20: Sie verliert 8 Stufen, steht noch und repariert sich. Atomwaffen löschen jede Stadt, egal wie gross.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 150, 26, 20]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 120, 168, 1], [UT.CITY, 180, 168, 20]] }],
+      allow: ALL, quest: none, cam: [150, 110, 4.4],
+      events: [[1, function (Q) { const g = Q.g; g.techDone(Q.me, 'Lbomber1'); g.declareWar(Q.me, Q.foe[0]); }]],
+      loop: [3, 20, function (Q) {
+        const g = Q.g, p = Q.me, W = g.W, f = p.units.find(G.isField); if (!f) return; p.gold = 5e9; p.st = { oel: 5e8, stahl: 5e8, elek: 5e8 };
+        g.hangar(f)[UT.BOMBER] = 2; f.amk = { [UT.BOMBER]: 1 }; f.still = 0;
+        for (const x of [120, 180]) if (g.units.some(function (u) { return u.active && u.type === UT.CITY && u.x === x && u.y === 168; })) g.launchPlane(p, UT.BOMBER, f, 168 * W + x, 0);
+      }]
+    },
+    {
       n: 392, date: '2.1.2027', title: 'Rework: Flugabwehr schützt nur noch, was du auswählst', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Die Kreise der Flugabwehr sind deutlich kleiner und sie kostet mehr. Stufe 1 hat 2 Raketen, jede Stufe bringt eine dazu, trifft besser, reicht weiter und sieht mehr von einem Tarnflugzeug. Ab Stufe 10 bringt eine Stufe nur noch Leben. Kommt mehr, als sie Raketen hat, geht der Rest durch. Links steht Stufe 10 mit Radar: Dort wird auch eine B-21 oft abgeschossen. Rechts steht Stufe 1: Dort kommt sie fast immer durch. Willst du eine starke Abwehr knacken, schiess sie zuerst mit Marschflugkörpern herunter, dann schick den teuren Bomber. Jets drehen vor dem Kreis um, und ihre Rakete ist schwer zu treffen.',
       map: STRAIT,
@@ -805,14 +819,14 @@
       }]]
     },
     {
-      n: 348, date: '29.12.2026', title: 'Rework: Eine bombardierte Stadt bleibt stehen und repariert sich', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Bomber, Jäger und Marschflugkörper zerstören eine Stadt nicht mehr ganz. Sie verliert Stufen, aber mindestens eine bleibt stehen. Für jede verlorene Stufe sterben Menschen, das kostet dich Truppen. Danach repariert sich die Stadt von selbst, Stufe um Stufe, und das kostet Gold. Wer lieber selbst klickt, schaltet unter «Handel», «Zu Hause» das Reparieren von selbst aus. Nur eine Atombombe löscht eine Stadt noch aus.',
+      n: 348, date: '29.12.2026', title: 'Rework: Eine bombardierte Stadt repariert sich', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Bomber, Jäger und Marschflugkörper nehmen einer Stadt Stufen weg. (Seit dem 2.1. ist sie weg, wenn keine mehr da sind.) Für jede verlorene Stufe sterben Menschen, das kostet dich Truppen. Danach repariert sich die Stadt von selbst, Stufe um Stufe, und das kostet Gold. Wer lieber selbst klickt, schaltet unter «Handel», «Zu Hause» das Reparieren von selbst aus.',
       map: { w: 300, h: 180, seed: 1004, rough: 3, shapes: [rect(8, 8, 292, 172)] },
       me: { x: 80, y: 90, box: [0, 0, 160, 180], troops: 600000, gold: 900000000, build: [[UT.CITY, 90, 90, 8], [UT.CITY, 60, 50, 4]] },
       foes: [{ name: 'Varnholm', x: 230, y: 90, box: [160, 0, 300, 180], troops: 500000, gold: 60000000, build: [[UT.CITY, 230, 90, 8]] }],
       allow: ALL, quest: none, cam: [90, 90, 10],
-      events: [[3, function (Q) { const g = Q.g, c = Q.me.units.find((u) => u.type === UT.CITY && u.level === 8); g.declareWar(Q.foe[0], Q.me); if (c) g.structHitBy(c, Q.foe[0], 5); }]],
-      loop: [40, 45, function (Q) { const g = Q.g, c = Q.me.units.find((u) => u.type === UT.CITY && u.x === 90); if (c && !c.repLv && c.level >= 8) g.structHitBy(c, Q.foe[0], 5); }]
+      events: [[3, function (Q) { const g = Q.g, c = Q.me.units.find((u) => u.type === UT.CITY && u.level === 8); g.declareWar(Q.foe[0], Q.me); if (c) g.structHitBy(c, Q.foe[0], 0.8); }]],
+      loop: [40, 45, function (Q) { const g = Q.g, c = Q.me.units.find((u) => u.type === UT.CITY && u.x === 90); if (c && !c.repLv && c.level >= 8) g.structHitBy(c, Q.foe[0], 0.8); }]
     },
     {
       n: 347, date: '29.12.2026', title: 'Rework: Dreimal so viel Geld, Krieg zehnmal teurer, zwei neue Optionen', lang: true, rework: true, pixel: true, eco: true, fog: false, mat: false, supply: false,
@@ -1279,7 +1293,7 @@
       n: 311, date: '26.12.2026', title: 'Rework: Krieg tut weh, und du reparierst per Klick', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Eine getroffene Stadt wartet jetzt mit einem gelben Hammer auf dich: Klick sie an und repariere sie gegen Gold, dann wachsen wieder mehr Truppen. Zerbombte Gleise flicken sich von selbst. Wird ein Flugplatz oder Hafen zerstört, ist weg, was dort steht. Viele Tote machen dein Land kriegsmüde: Fenster «Krieg», dort stellst du auch auf Kriegswirtschaft um.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
-      me: { x: 80, y: 80, box: [0, 0, 170, 180], troops: 500000, gold: 40000000, build: [[UT.CITY, 80, 60, 12], [UT.CITY, 140, 90, 8], [UT.FACTORY, 90, 100, 8], [3.5, 60, 90, 5], [UT.FACTORY, 130, 60, 6]] },
+      me: { x: 80, y: 80, box: [0, 0, 170, 180], troops: 500000, gold: 40000000, build: [[UT.CITY, 80, 60, 30], [UT.CITY, 140, 90, 26], [UT.FACTORY, 90, 100, 8], [3.5, 60, 90, 5], [UT.FACTORY, 130, 60, 6]] },
       foes: [{ name: 'Varnholm', x: 240, y: 80, box: [170, 0, 300, 180], troops: 400000, gold: 60000000, build: [[UT.CITY, 240, 80, 10], [UT.SILO, 220, 60, 10], [UT.SILO, 220, 100, 10]] }],
       allow: ALL, quest: none, cam: [110, 80, 6],
       loop: [4, 14, function (Q, k) {
@@ -1437,10 +1451,10 @@
       n: 297, date: '26.12.2026', title: 'Rework: Flugabwehr fängt Marschflugkörper ab', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Eine Flugabwehr schiesst auf jeden Marschflugkörper, der durch ihren Kreis fliegt, solange sie Raketen hat. (Seit dem 31.12. trifft nicht jeder Schuss, siehe «Flugabwehr wie in echt».) Gegen Bomber hilft sie auch, gegen Atomraketen die Raketenabwehr. Wer trotzdem durchkommen will, muss viele auf einmal schicken. Hier fliegen Marschflugkörper auf deine Stadt.',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 20000000, build: [[UT.CITY, 150, 24, 6], [UT.CITY, 120, 22, 5], [UT.SAM, 122, 29, 12], [UT.SAM, 150, 31, 12]] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 20000000, build: [[UT.CITY, 150, 24, 40], [UT.CITY, 120, 22, 40], [UT.SAM, 122, 29, 12], [UT.SAM, 150, 31, 12]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.SILO, 150, 176, 8], [UT.CITY, 200, 180, 4]] }],
       allow: ALL, quest: none, cam: [150, 90, 4], events: [[1, function (Q) { Q.foe[0].tech = {}; Q.g.techDone(Q.foe[0], 'Lcruise1'); }]],
-      loop: [2, 9, function (Q, k) { for (const u of Q.me.units) if (u.type === UT.CITY && u.level < 5) u.level = 5; Q.fire(Q.foe[0], UT.CRUISE, k % 2 ? 120 : 150, k % 2 ? 22 : 24); if (k % 3 === 2) Q.fire(Q.foe[0], UT.CRUISE, 150, 24); }]
+      loop: [2, 9, function (Q, k) { for (const u of Q.me.units) if (u.type === UT.CITY && u.level < 40) u.level = 40; Q.fire(Q.foe[0], UT.CRUISE, k % 2 ? 120 : 150, k % 2 ? 22 : 24); if (k % 3 === 2) Q.fire(Q.foe[0], UT.CRUISE, 150, 24); }]
     },
     {
       n: 296, date: '26.12.2026', title: 'Rework: Ein Land kann aufgeben', lang: true, rework: true, pixel: true, eco: true, fog: false,

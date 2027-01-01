@@ -28,13 +28,13 @@
     if (type === UT.BOMBER || type === UT.STEALTH) return at(N_.lv[type], (mk || 1) - 1);
     return G.isNuclear(type) || type === UT.WARHEAD ? 1e6 : 0;
   };
-  // What is left of building v after one hit: its level then, 0: gone (a city never)
+  // What is left of building v after one hit: its level then, 0: gone (a city too, 2.1.2027)
   // an air defence stands dug in and spread out: a missile takes half of it, a bomber all (2.1.2027)
   G.hardOf = function (v) { return v.type === UT.SAM && v.cls !== 2 ? G.LUFT.hard : 1; };
   Game.prototype.levelAfter = function (p, type, mk, v, ship) {
     const n = this.bombLv(p, type, mk, ship); if (n >= 1e6) return 0; if (!n) return v.level;
     const lost = v.level <= 1 ? 1 : Math.max(1, Math.round(n * (type === UT.CRUISE || type === UT.FIGHTER || ship !== undefined ? G.hardOf(v) : 1) * (v.shelter ? this.shelterF(v.owner) : 1)));
-    return v.type === UT.CITY ? Math.max(1, v.level - lost) : Math.max(0, v.level - lost);
+    return Math.max(0, v.level - lost);
   };
   const hit0 = Game.prototype.structHitBy;
   Game.prototype.structHitBy = function (v, by, share) { hit0.call(this, v, by, this.eco && by && !share ? this.bombLv(by, UT.CRUISE) * G.hardOf(v) / Math.max(1, v.level) : share); };

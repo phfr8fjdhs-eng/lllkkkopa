@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 393 | 2.1. | Rework: Bomben zerstören auch Städte | ein B-47 nimmt 8 Stufen: das Dorf ist weg, die Stadt der Stufe 20 steht noch und repariert sich |
 | 392 | 2.1. | Rework: Flugabwehr schützt nur noch, was du auswählst | links Stufe 10 mit Radar, rechts Stufe 1: B-21, fünf Marschflugkörper und Jets fliegen auf beide |
 | 391 | 2.1. | Rework: Dünne Raketenspuren, kleinere Zeichen | Küstenabwehr, Schiffe und Marschflugkörper schiessen; herauszoomen für die Zeichen |
 | 390 | 2.1. | Rework: Forschung zeigt Werte statt Text | Forschung öffnen, Seite «Luft», F-22 und F-47 anklicken |
@@ -50,7 +51,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 355 | 30.12. | Rework: Jets auf Träger, und bessere Raketen gegen Schiffe | Zwei F-15 ziehen auf den fahrenden Träger um, dann greifen sie von dort ein Schlachtschiff an |
 | 350 | 30.12. | Rework: Zwei Zerstörer, schnellere Schiffe, Atom-U-Boote | Fünf Schiffe fahren hin und her, ein altes U-Boot holt sich im Hafen die Atomrakete |
 | 349 | 29.12. | Rework: Gräben von nah, wie sie gegraben sind | Gleiche Karte wie 308, Zoom 28: zwei fertige Gräben und einer im Bau |
-| 348 | 29.12. | Rework: Eine bombardierte Stadt bleibt stehen und repariert sich | Eine Stadt auf Stufe 8 wird schwer getroffen, bleibt auf Stufe 1, verliert Truppen und repariert sich von selbst; danach wieder |
+| 348 | 29.12. | Rework: Eine bombardierte Stadt repariert sich | Eine Stadt auf Stufe 8 wird schwer getroffen, bleibt auf Stufe 1, verliert Truppen und repariert sich von selbst; danach wieder |
 | 347 | 29.12. | Rework: Dreimal so viel Geld, Krieg zehnmal teurer, zwei neue Optionen | Ein Angriff kostet sichtbar mehr, ohne Technik und ohne Versorgung (`mat`, `supply` im Szenen-Eintrag) |
 | 346 | 29.12. | Rework: Häfen handeln doppelt so weit | Gleiche Karte wie 326, zwei Häfen auf Stufe 2; der Kreis um den Hafen reicht doppelt so weit |
 | 345 | 29.12. | Rework: Zerstörer in zwei Versionen, U-Boote haben alles an Bord | Gleiche Meerenge wie 332: ein normaler Zerstörer, einer mit Luftabwehr und ein U-Boot; erforscht sind U-Jagd, Landziel-Raketen und Marschflugkörper für U-Boote, kein Stahl im Lager |

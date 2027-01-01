@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Bomben zerstören auch Städte (nur «Rework», Szene 393)
+- Lenno: «Eine Stadt der Stufe 1 geht vom Bomber nicht kaputt; alle Bomben einfach einen Fixwert herunter, Atomwaffen löschen direkt.» Eine Stadt behielt seit dem 29.12.2026 immer eine Stufe. Jetzt gilt für sie dasselbe wie für jedes Gebäude: Jede Waffe nimmt fix ihre Stufen ab (`G.BOMBEN.lv`), bei null ist die Stadt weg. Was übrig bleibt, repariert sich wie bisher. Atomwaffen löschen alles im Kreis, unabhängig von der Stufe (höchste Stufe 100).
+
 ## 2.1.2027: Flugzeug-Leiste, Luftkampf, Nachschub über Schienen, Werte in der Forschung (nur «Rework», Szenen 386 bis 392)
 - **Bomben:** Lenno: «Nicht jeder Bomber sollte ganz zerstören, alle haben den Levelabzug.» `bombOn` ist weg, jede Waffe nimmt die Stufen ihres Modells.
 - **Leiste statt Fenster** (`src/07p_einsatz.js`): Klick auf einen Flugplatz zeigt seine Flugzeuge über der Bauleiste (verlegen, zurück, Einsatz). Bei einer Waffe zeigt die Leiste alles, was das Ziel treffen kann, auch Flugzeuge, die Atombomben tragen. «Planen» ist eine kleine Karte mit «Zuerst» und «Dann».
