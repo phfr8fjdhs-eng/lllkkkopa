@@ -177,7 +177,7 @@
     if (type === UT.SRBM) return 'trifft nur Truppen';
     const v = foeAt(tile); if (!v || !v.built || !G.isStruct(v.type) || Math.hypot(v.x - tile % game.W, v.y - ((tile / game.W) | 0)) > Math.max(3, game.R.cruiseOut)) return '';
     const L = game.levelAfter(game.human, type, mk || 1, v); if (L === v.level) return '';
-    return (v.type === UT.SILO && v.cls ? 'Flugplatz' : plain(v.type)) + (v.level > 1 ? ' Stufe ' + v.level : '') + ' → ' + (L ? L : G.isNuclear(type) ? 'weg' : 'ausser Betrieb');
+    return (v.type === UT.SILO && v.cls ? 'Flugplatz' : plain(v.type)) + (v.level > 1 ? ' Stufe ' + v.level : '') + ' → ' + (L || 'weg');
   }
   // the same for what buildCheck c would send: the plane that carries it, or the rocket itself
   function passOf(c, type, tile) {

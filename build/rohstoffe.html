@@ -6630,6 +6630,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 385, date: '2.1.2027', title: 'Rework: Zerbombt ist zerbombt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Raketen und Bomben setzen Gebäude nicht mehr ausser Betrieb. Jeder Treffer nimmt Stufen weg, und die kommen nicht von selbst zurück. Sind keine mehr da, ist das Gebäude weg. Bomber zerstören ihr Ziel immer ganz. Nur Städte und Gleise reparieren sich selbst, eine Stadt behält mindestens eine Stufe. Bei Jets zählt jetzt die Stufe von «Fernangriff», nicht das Flugzeug.',
+      map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 130)] },
+      me: { x: 70, y: 70, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 70, 12], [3.5, 110, 50, 8], [UT.SILO, 120, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 70, box: [150, 0, 300, 160], troops: 500000, gold: 60000000, build: [[UT.CITY, 195, 45, 20], [UT.FACTORY, 200, 75, 20], [UT.PORT, 205, 128, 12]] }],
+      allow: ALL, quest: none, cam: [190, 82, 6],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; p.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const k of ['Lcruise1', 'Lbomber1']) g.techDone(p, k); g.declareWar(p, Q.foe[0]); }]],
+      loop: [3, 30, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField); p.gold = 5e9; p.st = { oel: 5e8, stahl: 5e8, elek: 5e8 };
+        for (const u of f.units.slice()) if (u.type === UT.CITY || u.type === UT.FACTORY) Q.fire(p, UT.CRUISE, u.x, u.y); else if (u.type === UT.PORT && F) { g.hangar(F)[UT.BOMBER] = 1; g.launchPlane(p, UT.BOMBER, F, u.tile, 0); }
+      }]
+    },
+    {
       n: 384, date: '2.1.2027', title: 'Rework: Auch die zweite Rakete kommt an', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Jäger greifen ein angeschlagenes Schiff an. Die erste Rakete versenkt es, die zweite fliegt jetzt weiter und schlägt im Wrack ein, statt in der Luft zu verschwinden. Granaten ebenso. Dazu rechnet das Spiel spät in der Partie schneller, und die Hänger durch Angriffe der Nationen sind kürzer.',
       map: STRAIT,
@@ -6903,7 +6916,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 366, date: '31.12.2026', title: 'Rework: Bomben zerstören, und du siehst es vorher', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Jede Waffe nimmt eine feste Zahl Stufen: ein Marschflugkörper 4 bis 13, ein Jet 3 bis 12, ein Bomber 8 bis 20, ein Tarnbomber 10 bis 25. Zielst du, steht da «Fabrik Stufe 20 → 5» und wie sicher es durchkommt. Atombombe, Wasserstoffbombe und MIRV löschen alles in ihrem Kreis aus, auch Städte. Gegen Truppen gibt es eine einzige Waffe: die Frontrakete aus dem Silo, in vier Stufen. Klick mit rechts auf ein feindliches Gebäude: Da stehen alle Waffen, die es erreichen.',
+      text: 'Jede Waffe nimmt eine feste Zahl Stufen: ein Marschflugkörper 4 bis 13, ein Jet 5 bis 12. Bomber zerstören ihr Ziel ganz (seit 2.1.). Zielst du, steht da «Fabrik Stufe 20 → 14» und wie sicher es durchkommt. Atombombe, Wasserstoffbombe und MIRV löschen alles in ihrem Kreis aus, auch Städte. Gegen Truppen gibt es eine einzige Waffe: die Frontrakete aus dem Silo, in vier Stufen. Klick mit rechts auf ein feindliches Gebäude: Da stehen alle Waffen, die es erreichen.',
       map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
       me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 80, 12], [3.5, 100, 60, 8], [UT.SILO, 110, 90, 8]] },
       foes: [{ name: 'Ostland', x: 230, y: 80, box: [150, 0, 300, 160], troops: 900000, gold: 900000000, flag: 'fr', build: [[UT.CITY, 270, 80, 14], [UT.FACTORY, 196, 60, 20], [UT.CITY, 205, 120, 9], [UT.FACTORY, 214, 126, 12]] }],
@@ -12481,15 +12494,17 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // people die for every level it loses (cityDead)
     const city = this.eco && v.type === UT.CITY, dead = city ? this.cityDead(o, Math.min(lost, L0)) : 0;
     if (dead > 0) { o.troops -= dead; this.tire(o, dead); }
-    if (city && lost >= L0 && L0 > 1) lost = L0 - 1;
-    // «Rework» (1.1.2027): all its levels gone, it is gone (before, it was back with every level after a minute, so the
-    // heaviest bomb did the least); only a building of level 1 hit by something light is out of use for a while
-    if (lost >= L0) { if ((this.eco && by && (L0 > 1 || this.heavyHit)) || !this.knockOut(v)) this.removeUnit(v); return; }
+    if (city && lost >= L0) lost = L0 - 1;
+    // «Rework» (2.1.2027, Lenno: «bombs still only put things out of use, that is wrong»): what is lost is lost, at none left
+    // the building is gone. Only cities (and tracks, cutRails) mend themselves
+    if (city && !lost) { this.scar(v, L0); if (o === this.human) this.say('Stadt getroffen, ' + G.fmtTroops(dead) + ' Tote', 'bad'); return; }
+    if (this.eco && lost >= L0) { this.removeUnit(v); if (o === this.human) this.say(NAME(v) + ' zerstört', 'bad'); return; }
+    if (lost >= L0) { if (!this.knockOut(v)) this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
     if (v.type === UT.CITY) o.cityLv -= lost;
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
-    this.cityHurt(v, lost);
+    if (this.eco && !city) this.scar(v, L0); else this.cityHurt(v, lost);
     if (o === this.human) this.say(NAME(v) + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + (dead > 0 ? ', ' + G.fmtTroops(dead) + ' Tote' : '') + this.repSay(v), 'bad');
   };
   // the people a conventional hit kills in a city that loses `lost` levels (only «Rework», G.HANDEL.bombDead)
@@ -13288,9 +13303,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
     if (this.eco) {   // «Rework»: a fixed number of levels, in full for the building aimed at (src/04n_bomben.js)
-      const n = this.bombLv(u.owner, u.type, u.mk) * (u.split || 1); this.heavyHit = true; const d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
+      const n = this.bombLv(u.owner, u.type, u.mk) * (u.split || 1); const d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
       for (const v of hit) this.structHitBy(v, u.owner, (v === main ? this.bombOn(v, n, u.type, u.mk) : n * G.BOMBEN.side) / Math.max(1, v.level));
-      this.heavyHit = false;
     } else for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     if (this.eco) this.cutRails(cx, cy, r * 0.7);
     this.fx.push(this.eco && u.type === UT.STEALTH ? { k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true, fat: u.mk < 2 ? 1 : 2 } : { k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
@@ -14591,7 +14605,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- what does not go across, or goes another way ----------
   // the game: tile arrays have their own channel, lists of objects too, the rest is the worker's
   // own working memory
-  const SKIP_GAME = new Set(['heavyHit', 'cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
+  const SKIP_GAME = new Set(['cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
     'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'facts', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
@@ -24994,7 +25008,7 @@ void main() {
     if (type === UT.SRBM) return 'trifft nur Truppen';
     const v = foeAt(tile); if (!v || !v.built || !G.isStruct(v.type) || Math.hypot(v.x - tile % game.W, v.y - ((tile / game.W) | 0)) > Math.max(3, game.R.cruiseOut)) return '';
     const L = game.levelAfter(game.human, type, mk || 1, v); if (L === v.level) return '';
-    return (v.type === UT.SILO && v.cls ? 'Flugplatz' : plain(v.type)) + (v.level > 1 ? ' Stufe ' + v.level : '') + ' → ' + (L ? L : G.isNuclear(type) ? 'weg' : 'ausser Betrieb');
+    return (v.type === UT.SILO && v.cls ? 'Flugplatz' : plain(v.type)) + (v.level > 1 ? ' Stufe ' + v.level : '') + ' → ' + (L || 'weg');
   }
   // the same for what buildCheck c would send: the plane that carries it, or the rocket itself
   function passOf(c, type, tile) {

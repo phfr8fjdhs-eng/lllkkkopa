@@ -1,5 +1,10 @@
 # Leistung: Messungen, Engpässe, Plan (27.11.2026)
 
+## Was die Flugabwehr kostet (2.1.2027, nur gemessen)
+Zwei Partien auf der Erde (Startwert 7 und 5), ms pro Tick, mit Messuhr (die selbst etwas kostet), Minute 30: `tickSam` 6.3 bis 7.2, Bordabwehr der Schiffe 3.7 bis 4.1, Ortung `eyes` 2.0, Patrouillen 1.5 bis 2.0, bei einem Tick von 49 bis 52. Dabei fliegen 240 bis 270 Dinge, 780 Stellungen passen auf.
+- **Raster lohnt sich nicht:** Das Durchschauen der Liste (200 000 Paare) kostet nur 0.8 bis 0.9 ms. Mehr kann ein Raster nicht sparen. Erst das Rechnen an den rund 1000 bis 1400 Paaren, die übrig bleiben, und die Arbeit pro Stellung kosten den Rest.
+- **Grösser sind** (Profil Minute 28): Kriegsschiffe 3.0, Seerouten 2.3 + 0.9.
+
 ## Hänger, Kriegsschiffe, Schienen (2.1.2027, nur «Rework»)
 `test/land.js 30 7` (Erde, 600 Bots) im Cloud-Container, alt (a34c047) und neu gleichzeitig. Zeit pro Tick, Mittel / längster:
 

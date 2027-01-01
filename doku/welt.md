@@ -220,13 +220,14 @@ Gilt vor älteren Zahlen weiter oben. Auf der Erde ist 1 Feld etwa 7,2 km.
 | Waffe | Stufen pro Treffer |
 | --- | --- |
 | Marschflugkörper, nach Forschung | 4, 6, 8, 10, 13 |
-| Jet F-4 bis F-47, dazu +1 pro Stufe «Fernangriff» | 3, 4, 6, 6, 9 |
-| Bomber B-47 bis Tu-160 | 8, 11, 15, 20 |
-| F-117, B-2, B-21 | 10, 18, 25 |
+| Jet nach Stufe «Fernangriff» (1 bis 3), jedes Modell gleich | 5, 8, 12 |
+| Bomber, F-117, B-2, B-21: das Gebäude, auf das sie zielen | immer ganz zerstört |
+| B-47 bis Tu-160 auf eine Stadt | 8, 11, 15, 26 |
+| F-117, B-2, B-21 auf eine Stadt | 10, 18, 31 |
 | Zerstörer, Schlachtschiff (mit «Zielerkennung» 1.6-mal) | 4, 6 |
 | Atombombe, Wasserstoffbombe, MIRV | alles im Kreis |
 
-Ein Bomber trifft sein Ziel ganz, was daneben steht halb. Eine Stadt behält bei gewöhnlichen Bomben eine Stufe, Schutzräume halbieren. **Frontrakete:** Umkreis, Wirkung und Reichweite wachsen in vier Stufen, höchstens 60 % eines Angriffs. **Silo:** Jedes Rohr macht seine eigene Atomwaffe scharf (31.12.2026). 1 Rohr, alle 3 Stufen eines mehr bis 8, lädt 5 % schneller und reicht 2 % weiter pro Stufe.
+**Zerbombt ist zerbombt** (2.1.2027, Szene 385): Verlorene Stufen kommen nicht von selbst zurück, bei null Stufen ist das Gebäude weg. «Ausser Betrieb» gibt es nicht mehr. Nur Städte und Gleise reparieren sich selbst. Eine Stadt behält bei gewöhnlichen Bomben immer eine Stufe, Schutzräume halbieren. Was neben dem Ziel eines Bombers steht, verliert die Hälfte der Zahl für Städte. Mehrere Ziele in einem Flug: jedes Gebäude zerstört, Städte teilen sich die Stufen. **Frontrakete:** Umkreis, Wirkung und Reichweite wachsen in vier Stufen, höchstens 60 % eines Angriffs. **Silo:** Jedes Rohr macht seine eigene Atomwaffe scharf (31.12.2026). 1 Rohr, alle 3 Stufen eines mehr bis 8, lädt 5 % schneller und reicht 2 % weiter pro Stufe.
 
 ### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szenen 315 und 317)
 Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht». Zahlen in `G.WAFFEN.jet`, `dog`, `cap`.

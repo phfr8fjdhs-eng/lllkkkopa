@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Zerbombt ist zerbombt (nur «Rework», Szene 385)
+- Lenno: «Bomben setzen immer noch nur ausser Betrieb, das ist falsch. Nur Gleise und Städte reparieren sich automatisch, das andere zieht immer Stufen ab, und wenn darunter, dann kaputt. Eher nach Bombenlevel, nicht nach Jet, und Bomber machen immer alles kaputt, ausser Städte.»
+- Gebäude verlieren Stufen und behalten den Schaden, bei null sind sie weg (`structHitBy`). Kein «ausser Betrieb», keine Reparatur. Städte behalten mindestens eine Stufe und reparieren sich wie bisher.
+- Bomber und Tarnbomber zerstören jedes Gebäude, auf das sie zielen, auch bei mehreren Zielen (`bombOn`). Jets: 5, 8, 12 Stufen nach «Fernangriff», das Modell zählt nicht mehr (`G.BOMBEN.agm`).
+
 ## 2.1.2027: Weniger Lag, und auch die zweite Rakete kommt an (nur «Rework», Szene 384)
 - Lenno: «Wenn eine Rakete trifft und es zwei Geschosse hat, despawnt die zweite einfach». Granaten und Raketen auf ein schon versenktes Schiff fliegen jetzt weiter bis zu seinem letzten Ort und schlagen dort ein (`tickShell`, `F.shotAt`, `F.shotK`). Schaden macht das keinen mehr. Geprüft mit `node test/treffer.js`, das jetzt auch sucht, was ohne Einschlag verschwindet.
 - **Hänger:** Nationen suchten für einen Keil immer wieder den Weg durch ein ganzes fremdes Reich, bis 0.2 s am Stück. Jetzt wird zuerst geprüft, ob das Ziel über Land überhaupt erreichbar ist (`thrustReach`, gleiche Antwort wie die Suche), und ein zu weites Ziel wird auf Stücken von 4 × 4 Feldern gesucht (`thrustFar`). Der Keil kann dadurch ein paar Felder anders verlaufen.

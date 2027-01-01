@@ -238,6 +238,19 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 385, date: '2.1.2027', title: 'Rework: Zerbombt ist zerbombt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Raketen und Bomben setzen Gebäude nicht mehr ausser Betrieb. Jeder Treffer nimmt Stufen weg, und die kommen nicht von selbst zurück. Sind keine mehr da, ist das Gebäude weg. Bomber zerstören ihr Ziel immer ganz. Nur Städte und Gleise reparieren sich selbst, eine Stadt behält mindestens eine Stufe. Bei Jets zählt jetzt die Stufe von «Fernangriff», nicht das Flugzeug.',
+      map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 130)] },
+      me: { x: 70, y: 70, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 70, 12], [3.5, 110, 50, 8], [UT.SILO, 120, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 70, box: [150, 0, 300, 160], troops: 500000, gold: 60000000, build: [[UT.CITY, 195, 45, 20], [UT.FACTORY, 200, 75, 20], [UT.PORT, 205, 128, 12]] }],
+      allow: ALL, quest: none, cam: [190, 82, 6],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; p.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const k of ['Lcruise1', 'Lbomber1']) g.techDone(p, k); g.declareWar(p, Q.foe[0]); }]],
+      loop: [3, 30, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField); p.gold = 5e9; p.st = { oel: 5e8, stahl: 5e8, elek: 5e8 };
+        for (const u of f.units.slice()) if (u.type === UT.CITY || u.type === UT.FACTORY) Q.fire(p, UT.CRUISE, u.x, u.y); else if (u.type === UT.PORT && F) { g.hangar(F)[UT.BOMBER] = 1; g.launchPlane(p, UT.BOMBER, F, u.tile, 0); }
+      }]
+    },
+    {
       n: 384, date: '2.1.2027', title: 'Rework: Auch die zweite Rakete kommt an', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Jäger greifen ein angeschlagenes Schiff an. Die erste Rakete versenkt es, die zweite fliegt jetzt weiter und schlägt im Wrack ein, statt in der Luft zu verschwinden. Granaten ebenso. Dazu rechnet das Spiel spät in der Partie schneller, und die Hänger durch Angriffe der Nationen sind kürzer.',
       map: STRAIT,
@@ -511,7 +524,7 @@
     },
     {
       n: 366, date: '31.12.2026', title: 'Rework: Bomben zerstören, und du siehst es vorher', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Jede Waffe nimmt eine feste Zahl Stufen: ein Marschflugkörper 4 bis 13, ein Jet 3 bis 12, ein Bomber 8 bis 20, ein Tarnbomber 10 bis 25. Zielst du, steht da «Fabrik Stufe 20 → 5» und wie sicher es durchkommt. Atombombe, Wasserstoffbombe und MIRV löschen alles in ihrem Kreis aus, auch Städte. Gegen Truppen gibt es eine einzige Waffe: die Frontrakete aus dem Silo, in vier Stufen. Klick mit rechts auf ein feindliches Gebäude: Da stehen alle Waffen, die es erreichen.',
+      text: 'Jede Waffe nimmt eine feste Zahl Stufen: ein Marschflugkörper 4 bis 13, ein Jet 5 bis 12. Bomber zerstören ihr Ziel ganz (seit 2.1.). Zielst du, steht da «Fabrik Stufe 20 → 14» und wie sicher es durchkommt. Atombombe, Wasserstoffbombe und MIRV löschen alles in ihrem Kreis aus, auch Städte. Gegen Truppen gibt es eine einzige Waffe: die Frontrakete aus dem Silo, in vier Stufen. Klick mit rechts auf ein feindliches Gebäude: Da stehen alle Waffen, die es erreichen.',
       map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
       me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 80, 12], [3.5, 100, 60, 8], [UT.SILO, 110, 90, 8]] },
       foes: [{ name: 'Ostland', x: 230, y: 80, box: [150, 0, 300, 160], troops: 900000, gold: 900000000, flag: 'fr', build: [[UT.CITY, 270, 80, 14], [UT.FACTORY, 196, 60, 20], [UT.CITY, 205, 120, 9], [UT.FACTORY, 214, 126, 12]] }],

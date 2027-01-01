@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  385: (g, s) => { const f = g.lv.foes[0].units, k = f.find((u) => u.type === UT.FACTORY), c = f.find((u) => u.type === UT.CITY), p = f.find((u) => u.type === UT.PORT); if (k && k.level < 20 && k.built && !k.repLv) s.a = 1; if (c && c.repLv) s.b = 1; if (!p) s.c = 1; if (f.some((u) => u.type <= UT.CLOAK && !u.built)) s.bad = 1; return !!(s.a && s.b && s.c) && !s.bad; },
   384: (g) => g.fx.some((f) => f.k === 'shipboom') && g.fx.some((f) => f.k === 'boom' && f.w === 1),   // sunk by the first missile, and the second one comes down all the same
   383: (g, s) => { for (const u of g.nukes) if (u.type === UT.CAS && u.loit > 0) s[u.owner === g.human ? 'a' : 'b'] = 1; if (g.human.units.some((u) => u.type === UT.WARSHIP && u.target)) s.c = 1; return !!(s.a && s.b && s.c); },
   382: (g, s) => { const h = g.human; if (g.offQ && g.offQ.some((o) => o.op)) s.wait = 1; if (s.wait && h.out.some((a) => a.goal >= 0)) s.go = 1; return !!s.go; },
@@ -20,7 +21,7 @@ const SEEN = {
   377: (g, s) => { const u = g.human.units.find((e) => e.type === UT.WARSHIP && e.cls === 2); if (u && u.jag) s.j = 1; if (u && u.target) s.t = 1; return !!(s.j && s.t); },
   376: (g, s) => { for (const u of g.nukes) if (u.active && u.owner === g.human) { if (u.type === UT.BOMBER && u.goals) s.b = u.goals.length === 1 ? 2 : s.b || 1; if (u.type === UT.STEALTH) s.t = 1; } return s.b === 2 && !!s.t; },
   375: (g, s) => { for (const u of g.nukes) if (u.active) { if (u.type === UT.CRUISE) s.c = 1; if (G.isPlane(u.type)) s.p = 1; if (u.type === UT.ATOM) s.a = 1; } return !!(s.c && s.p && s.a); },
-  374: (g, s) => { for (const u of g.nukes) if (u.active && u.owner === g.human) { if (u.type === UT.CRUISE) s.c = 1; if (G.isPlane(u.type)) s.p = 1; } const f = g.lv.foes[0].units.find((u) => u.type === UT.FACTORY); if (f && f.level < 20) s.h = 1; return !!(s.c && s.p && s.h); },
+  374: (g, s) => { for (const u of g.nukes) if (u.active && u.owner === g.human) { if (u.type === UT.CRUISE) s.c = 1; if (G.isPlane(u.type)) s.p = 1; } const f = g.lv.foes[0].units.find((u) => u.type === UT.FACTORY); if (!f || f.level < 20) s.h = 1; return !!(s.c && s.p && s.h); },
   373: (g) => g.falloutCount > 50 || g.human.units.some((u) => u.arm && u.armQ && u.armQ.length === 2),
   372: (g) => g.lv.foes[0].units.some((u) => u.type === UT.CITY && u.hitL === 14 && u.hitK > 0 && u.level < 14),
   371: (g) => g.rails.length >= 2 && g.human.units.filter((u) => (u.type === UT.FACTORY || u.type === UT.SILO) && g.map.feat[u.tile] & 3).length === 2,
@@ -28,7 +29,7 @@ const SEEN = {
   369: (g) => g.deals.some((d) => d.good === 'oel' && d.b === g.human.id && d.px === G.OEL.cheap && d.sum > 0),
   368: (g, s) => { const o = g.nukes.filter((u) => u.active && u.owner === g.human && !u.leg); if (o.some((u) => u.type === UT.BOMBER) && o.some((u) => u.job === 'cap')) s.a = 1; if (g.human.units.some((u) => u.type === UT.WARSHIP && g.refitAsk(g.human, u))) s.r = 1; return !!(s.a && s.r); },
   367: (g, s) => { for (const u of g.nukes) { if (u.job === 'cap' && u.used) s.f = 1; if (u.dogE) s.d = 1; if (u.type === UT.STEALTH && u.owner === g.human) s.c = 1; } return !!(s.f && s.d && s.c); },
-  366: (g, s) => { const f = g.lv.foes[0], v = f.units.find((u) => u.type === UT.FACTORY && u.x === 196); if (v && v.level === 5) s.b = 1; for (const x of g.fx) { if (x.streu) s.t = 1; if (x.k === 'boom' && x.t === UT.ATOM) s.a = !f.units.some((u) => u.x === 205 || u.x === 214); } return !!(s.b && s.t && s.a); },
+  366: (g, s) => { const f = g.lv.foes[0], v = f.units.find((u) => u.type === UT.FACTORY && u.x === 196); if (!v) s.b = 1; for (const x of g.fx) { if (x.streu) s.t = 1; if (x.k === 'boom' && x.t === UT.ATOM) s.a = !f.units.some((u) => u.x === 205 || u.x === 214); } return !!(s.b && s.t && s.a); },
   365: (g, s) => { for (const n of g.nukes) if (n.tried) s.n = Math.max(s.n | 0, n.tried.length); for (const u of g.human.units) if (u.type === UT.SAM && u.cls !== 2 && g.isDry(u)) s.d = 1; for (const x of g.fx) { if (x.k === 'tracer' && x.sam === 2) s.h = 1; if (x.miss) s.m = 1; } return s.n === 3 && !!(s.d && s.h && s.m); },
   364: (g) => { const h = g.human, q = g.players.find((p) => p && p.name === 'Selvia'); return h.allies.has(q.id) && g.atWar(h, g.players.find((p) => p && p.name === 'Varnholm')); },
   363: (g) => g.human.out.some((a) => a.active && a.goal >= 0 && a.front && a.front.size > 0),

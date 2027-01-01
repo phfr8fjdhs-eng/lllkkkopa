@@ -226,9 +226,9 @@
     for (const u of h.units) if (u.repWait) { n++; c += u.repC || 0; }
     return '<div class="wbox"><div class="whd">' + G.ui.svg('city', 16) + 'Zu Hause <small>kriegsmüde ' + T + ' %' + (T > 4 ? ' · Städte −' + Math.round(G.HANDEL.tired * T) + ' %' : '') + '</small></div>' +
       '<div class="wbar"><i style="width:' + T + '%;background:' + (T > 50 ? '#e2553d' : 'var(--accent)') + '"></i></div>' +
-      '<div class="wbtns">' + btn('kw:' + (h.kw ? 0 : 1), (h.kw ? 'Friedenswirtschaft' : 'Kriegswirtschaft') + ' <small>' + fmt(move) + '</small>', h.gold < move) + btn('auto:' + (h.autoRep !== 0 ? 0 : 1), 'Von selbst reparieren: ' + (h.autoRep !== 0 ? 'an' : 'aus')) + '</div>' +
+      '<div class="wbtns">' + btn('kw:' + (h.kw ? 0 : 1), (h.kw ? 'Friedenswirtschaft' : 'Kriegswirtschaft') + ' <small>' + fmt(move) + '</small>', h.gold < move) + btn('auto:' + (h.autoRep !== 0 ? 0 : 1), 'Städte von selbst reparieren: ' + (h.autoRep !== 0 ? 'an' : 'aus')) + '</div>' +
       '<div class="hgCh"><span>Waffen <b>−' + Math.round(100 - 100 * K.arms) + ' %</b></span><span>Angriffe <b>−' + Math.round(100 - 100 * K.war) + ' %</b></span><span>Einnahmen <b>−' + Math.round(100 * K.less) + ' %</b></span></div>' +
-      (n ? '<div class="wbtns">' + btn('fix:-1', G.ui.svg('hammer', 16) + n + ' Gebäude reparieren' + ' <small>' + fmt(c) + '</small>', false, '', 'go') + '</div>' : '') +
+      (n ? '<div class="wbtns">' + btn('fix:-1', G.ui.svg('hammer', 16) + n + (n === 1 ? ' Stadt' : ' Städte') + ' reparieren' + ' <small>' + fmt(c) + '</small>', false, '', 'go') + '</div>' : '') +
       '</div>';
   };
   // the line in the card of a damaged building

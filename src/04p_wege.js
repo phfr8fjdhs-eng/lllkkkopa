@@ -18,7 +18,7 @@
       { id: 'land', name: 'Bodentruppen', top: ['Langriff5', 'Lwehr5'] }, { id: 'fab', name: 'Fabriken und Handel', top: ['Lindu5', 'Lstadt5', 'Lhandel5'] }
     ],
     // what the last model has on top: hull and damage of a ship, fighting of a jet, levels of a bomb, losses in the attack, of the attacker
-    power: { hull: 1.6, dmg: 1.6, quiet: 0.6, slots: 2, duel: 1.8, jetLv: 4, bombLv: 6, loss: 0.8, wall: 1.25 },
+    power: { hull: 1.6, dmg: 1.6, quiet: 0.6, slots: 2, duel: 1.8, bombLv: 6, loss: 0.8, wall: 1.25 },
     lv: 0.0125, lvMax: 0.5,          // each level of a building brings so much more than the one before, at most
     fresh: 0.15, free: 4, freshMax: 4   // a new city, factory or port: dearer with each one beyond `free`, at most so many times
   };
@@ -51,7 +51,7 @@
   Game.prototype.duelOdds = function (a, b) { const o = duel0.call(this, a, b); if (!this.eco) return o; const r = o / Math.max(1e-6, 1 - o) * (last('jaeger', a.mk || 1) ? P.duel : 1) / (last('jaeger', b.mk || 1) ? P.duel : 1); return r / (1 + r); };
   Game.prototype.bombLv = function (p, type, mk, ship) {
     const n = lv0.call(this, p, type, mk, ship); if (!this.eco || ship !== undefined || !G.isPlane(type) || !last(G.modelLine(type), mk || 1)) return n;
-    return n + (type === UT.FIGHTER ? P.jetLv : P.bombLv);
+    return n + (type === UT.FIGHTER ? 0 : P.bombLv);
   };
   Game.prototype.strike = function (a, t) { const m = strike0.call(this, a, t); return this.eco ? m * (a && a.tech && a.tech.Langriff5 === 1 ? P.loss : 1) * (t && t.tech && t.tech.Lwehr5 === 1 ? P.wall : 1) : m; };
 

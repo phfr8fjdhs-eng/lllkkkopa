@@ -541,15 +541,17 @@
     // people die for every level it loses (cityDead)
     const city = this.eco && v.type === UT.CITY, dead = city ? this.cityDead(o, Math.min(lost, L0)) : 0;
     if (dead > 0) { o.troops -= dead; this.tire(o, dead); }
-    if (city && lost >= L0 && L0 > 1) lost = L0 - 1;
-    // «Rework» (1.1.2027): all its levels gone, it is gone (before, it was back with every level after a minute, so the
-    // heaviest bomb did the least); only a building of level 1 hit by something light is out of use for a while
-    if (lost >= L0) { if ((this.eco && by && (L0 > 1 || this.heavyHit)) || !this.knockOut(v)) this.removeUnit(v); return; }
+    if (city && lost >= L0) lost = L0 - 1;
+    // «Rework» (2.1.2027, Lenno: «bombs still only put things out of use, that is wrong»): what is lost is lost, at none left
+    // the building is gone. Only cities (and tracks, cutRails) mend themselves
+    if (city && !lost) { this.scar(v, L0); if (o === this.human) this.say('Stadt getroffen, ' + G.fmtTroops(dead) + ' Tote', 'bad'); return; }
+    if (this.eco && lost >= L0) { this.removeUnit(v); if (o === this.human) this.say(NAME(v) + ' zerstört', 'bad'); return; }
+    if (lost >= L0) { if (!this.knockOut(v)) this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
     if (v.type === UT.CITY) o.cityLv -= lost;
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
-    this.cityHurt(v, lost);
+    if (this.eco && !city) this.scar(v, L0); else this.cityHurt(v, lost);
     if (o === this.human) this.say(NAME(v) + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + (dead > 0 ? ', ' + G.fmtTroops(dead) + ' Tote' : '') + this.repSay(v), 'bad');
   };
   // the people a conventional hit kills in a city that loses `lost` levels (only «Rework», G.HANDEL.bombDead)
@@ -1348,9 +1350,8 @@
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
     if (this.eco) {   // «Rework»: a fixed number of levels, in full for the building aimed at (src/04n_bomben.js)
-      const n = this.bombLv(u.owner, u.type, u.mk) * (u.split || 1); this.heavyHit = true; const d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
+      const n = this.bombLv(u.owner, u.type, u.mk) * (u.split || 1); const d = function (v) { return (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy); }; let main = null; for (const v of hit) if (!main || d(v) < d(main)) main = v;
       for (const v of hit) this.structHitBy(v, u.owner, (v === main ? this.bombOn(v, n, u.type, u.mk) : n * G.BOMBEN.side) / Math.max(1, v.level));
-      this.heavyHit = false;
     } else for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     if (this.eco) this.cutRails(cx, cy, r * 0.7);
     this.fx.push(this.eco && u.type === UT.STEALTH ? { k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true, fat: u.mk < 2 ? 1 : 2 } : { k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });

@@ -134,7 +134,7 @@
     if (performance.now() - seen > 1000) { seen = performance.now(); S.look(); }
     let s = '<span class="slSw"><button type="button" data-s="mode:0" class="' + (S.on ? '' : 'on') + '">Normal</button><button type="button" data-s="mode:1" class="' + (S.on ? 'on' : '') + '">Planen</button></span>';
     const many = U.manyGoals, go = many ? U.goals : null;   // a bomber over several goals (src/04t_bomber.js)
-    if (many) s += '<small>' + (go ? '<b>' + go.n + '/' + go.max + '</b> Ziele · je −' + go.lv + ' Stufen · ' + Math.round(100 * go.through) + ' % kommt durch' : 'Bis ' + many + ' Ziele anklicken') + '</small>' + (go ? '<button type="button" class="plGo" data-s="goals:go">' + (S.on ? 'In den Plan' : 'Los') + '</button>' : '');
+    if (many) s += '<small>' + (go ? '<b>' + go.n + '/' + go.max + '</b> Ziele · zerstört, Städte −' + go.lv + ' Stufen · ' + Math.round(100 * go.through) + ' % kommt durch' : 'Bis ' + many + ' Ziele anklicken') + '</small>' + (go ? '<button type="button" class="plGo" data-s="goals:go">' + (S.on ? 'In den Plan' : 'Los') + '</button>' : '');
     else if (!S.count()) s += '<small>' + (S.on ? 'Nichts startet sofort: Angriff, Boot, Rakete oder Flugzeug wählen' : 'Klick feuert, das nächste schiesst') + '</small>';
     if (S.count()) {
       s += '<button type="button" class="plGo" data-s="pl:go">Los</button>' + (sum > 0 && !g.opts.infiniteGold ? '<small class="' + (sum > g.human.gold ? 'bad' : '') + '">Kostet ' + G.fmt(sum) + (sum > g.human.gold ? ', zu wenig Gold' : '') + '</small>' : '') + '<button type="button" data-s="pl:clear">Leeren</button>';

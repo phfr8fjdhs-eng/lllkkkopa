@@ -10,8 +10,9 @@
   //   silo       fewer tubes than levels, but they load faster, and a larger silo throws farther
   const Math = G.M, Game = G.Game, UT = G.UT, within = G.within;
   const N_ = G.BOMBEN = {
-    // levels off a building: cruise missile by its line, bombers by model, a jet by model and + by «Fernangriff», ships
-    lv: { 17: [4, 6, 8, 10, 13], 23: [8, 11, 15, 20], 24: [10, 18, 25], 26: [3, 4, 6, 6, 9] }, agm: [0, 1, 2, 3], ship: [4, 6], seel: 1.6,
+    // levels off a building: cruise missile by its line, a jet by its weapon («Fernangriff»), whatever jet it is (2.1.2027,
+    // Lenno), ships; bombers always destroy the building they aim at, the numbers are for a city (by model)
+    lv: { 17: [4, 6, 8, 10, 13], 23: [8, 11, 15, 20], 24: [10, 18, 25] }, agm: [3, 5, 8, 12], ship: [4, 6], seel: 1.6,
     side: 0.5,                                                    // a bomber: of it what lies beside the goal
     // the front missile by its step: radius (x a cluster bomb), strength, reach (OpenFront fields of the Earth)
     front: { r: [1.15, 1.3, 1.45, 1.7], load: [2.6, 3, 3.5, 4.2], reach: [190, 240, 300, 380], cap: [0.4, 0.45, 0.5, 0.6] },
@@ -23,17 +24,17 @@
   Game.prototype.bombLv = function (p, type, mk, ship) {
     if (ship !== undefined) return Math.round(N_.ship[ship ? 1 : 0] * (this.lineLv(p, 'seel') > 1 ? N_.seel : 1));
     if (type === UT.CRUISE) return at(N_.lv[17], this.lineLv(p, 'cruise') - 1);
-    if (type === UT.FIGHTER) return at(N_.lv[26], (mk || 1) - 1) + at(N_.agm, this.lineLv(p, 'agm'));
+    if (type === UT.FIGHTER) return at(N_.agm, this.lineLv(p, 'agm'));
     if (type === UT.BOMBER || type === UT.STEALTH) return at(N_.lv[type], (mk || 1) - 1);
     return G.isNuclear(type) || type === UT.WARHEAD ? 1e6 : 0;
   };
-  // (1.1.2027) the B-21 destroys the building it aims at, whatever its level; a city is too large for that
-  Game.prototype.bombOn = function (v, n, type, mk) { return type === UT.STEALTH && mk > 2 && v.type !== UT.CITY ? 1000 : n; };
-  // What is left of building v after one hit: its level then, 0: gone (a level 1 building is out of use for a while)
+  // (2.1.2027, before the B-21 only) every bomber destroys the building it aims at, whatever its level; a city is too large for that
+  Game.prototype.bombOn = function (v, n, type) { return (type === UT.STEALTH || type === UT.BOMBER) && v.type !== UT.CITY ? 1000 : n; };
+  // What is left of building v after one hit: its level then, 0: gone (a city never)
   Game.prototype.levelAfter = function (p, type, mk, v, ship) {
     const n = this.bombOn(v, this.bombLv(p, type, mk, ship), type, mk); if (n >= 1e6) return 0; if (!n) return v.level;
     const lost = v.level <= 1 ? 1 : Math.max(1, Math.round(n * (v.shelter ? this.shelterF(v.owner) : 1)));
-    return v.type === UT.CITY && v.level > 1 ? Math.max(1, v.level - lost) : Math.max(0, v.level - lost);
+    return v.type === UT.CITY ? Math.max(1, v.level - lost) : Math.max(0, v.level - lost);
   };
   const hit0 = Game.prototype.structHitBy;
   Game.prototype.structHitBy = function (v, by, share) { hit0.call(this, v, by, this.eco && by && !share ? this.bombLv(by, UT.CRUISE) / Math.max(1, v.level) : share); };
