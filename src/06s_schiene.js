@@ -41,9 +41,9 @@
   S.corners = corners;
   // how far a place reaches to the east, south, west and north, in tiles from the middle of its field
   function box(g, u, K) {
-    const kd = G.PixDraw.kindOf(u), off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], ox = off[0] / K, oy = off[1] / K; let r;
+    const lv = G.Rework.ruinLv(g, u), kd = G.PixDraw.kindOf(u), off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], ox = off[0] / K, oy = off[1] / K; let r;
     if (kd === 'city') r = G.Rework.townRim(u).rim;
-    else { const O = G.Oben, q = O.SIZE[kd] && O.SIZE[kd][O.stage(u.level)], R = !q ? [6, 6, 6, 6] : typeof q === 'number' ? [q, q, q, q] : kd === 'port' ? null : [q[0], q[2], q[0], q[1]]; r = R ? R.map((v) => v / O.SP) : [0, 1, 2, 3].map(function (d) { const e = (d - 1 - G.Real.seaSide(g, u) + 8) % 4; return (e === 0 ? 6 : e === 2 ? q[1] : q[0]) / O.SP; }); }   // (a port: its quay is no way in, the yard behind it)
+    else { const O = G.Oben, q = O.SIZE[kd] && O.SIZE[kd][O.stage(lv)], R = !q ? [6, 6, 6, 6] : typeof q === 'number' ? [q, q, q, q] : kd === 'port' ? null : [q[0], q[2], q[0], q[1]]; r = R ? R.map((v) => v / O.SP) : [0, 1, 2, 3].map(function (d) { const e = (d - 1 - G.Real.seaSide(g, u) + 8) % 4; return (e === 0 ? 6 : e === 2 ? q[1] : q[0]) / O.SP; }); }   // (a port: its quay is no way in, the yard behind it)
     return [ox + r[0] / K, oy + r[1] / K, -ox + r[2] / K, -oy + r[3] / K];
   }
   // where the line leaves that box: the length along it
@@ -52,9 +52,12 @@
     const out = (p) => { const x = p[0] - u.x, y = p[1] - u.y; return x > b[0] || y > b[1] || -x > b[2] || -y > b[3]; };
     let last = 0;   // the last time it leaves (a route that comes round its own place)
     for (let i = 1; i < n; i++) {
-      const p = at(i - 1), q = at(i), l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const v = at(i - 1), w = at(i), L0 = Math.hypot(w[0] - v[0], w[1] - v[1]), m0 = Math.max(1, Math.ceil(L0 * 2)), l = L0 / m0;
+      for (let h = 0; h < m0; h++) {   // (step by step: a long straight may run in and out again)
+      const p = [v[0] + (w[0] - v[0]) * h / m0, v[1] + (w[1] - v[1]) * h / m0], q = [v[0] + (w[0] - v[0]) * (h + 1) / m0, v[1] + (w[1] - v[1]) * (h + 1) / m0];
       if (!out(p) && out(q)) { let a = 0, c = 1; for (let k = 0; k < 14; k++) { const m = (a + c) / 2; if (out([p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m])) c = m; else a = m; } last = s + l * c; }
       s += l;
+      }
     }
     return last || Math.min(D, 0.5);
   }
@@ -69,20 +72,22 @@
     return o;
   }
   const length = (L) => { let s = 0; for (let i = 1; i < L.length; i++) s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return s; };
-  const kd = (u) => G.PixDraw.kindOf(u), rimKey = (u) => (kd(u) === 'city' ? G.Rework.townRim(u).key : 0) + '.' + u.level;
+  const kd = (u) => G.PixDraw.kindOf(u), rimKey = function (u, g) { const f = G.PixWorld.placeOf && G.PixWorld.placeOf(u); return (kd(u) === 'city' ? G.Rework.townRim(u).key : 0) + '.' + G.Rework.ruinLv(g, u) + (f ? '.' + f[0] + '.' + f[1] : ''); };
   const GEO = new WeakMap();
   // the route as it is drawn, in the shape pixRailGeo (src/06_view.js) gives: points in tiles, ps the route's steps
   S.geo = function (e, g, now) {
     let o = GEO.get(e); const n = e.path.length;
-    if (o && now < o.until && o.n0 === n) return o;
-    const K = G.PixWorld.K(g), key = n + ':' + K + ':' + rimKey(e.a) + ':' + rimKey(e.b), until = now + 200 + (n * 37) % 100;
-    if (o && o.key === key) { o.until = until; o.n0 = n; return o; }
+    if (o && now < o.until && o.path === e.path) return o;
+    const K = G.PixWorld.K(g), key = n + ':' + K + ':' + rimKey(e.a, g) + ':' + rimKey(e.b, g), until = now + 200 + (n * 37) % 100;
+    if (o && o.key === key && o.path === e.path) {   // (a track laid anew may be just as long)
+      o.until = until; o.n0 = n; return o; }
     const C = corners(e.path, g.W); if (C.length < 2) C.push([C[0][0] + 0.01, C[0][1]]);
     const L = S.round(C), D = length(L); let s0 = leaves(L, D, e.a, box(g, e.a, K), false), s1 = D - leaves(L, D, e.b, box(g, e.b, K), true);
     const bare = s1 - s0 < 4 / K; if (bare) { const m = Math.max(0.02, Math.min(D - 0.02, (s0 + s1) / 2)); s0 = m - 0.02; s1 = m + 0.02; }   // (the two places touch: nothing between them)
     const Q = part(L, s0, s1), xs = Q.map((p) => p[0]), ys = Q.map((p) => p[1]), A = [0]; for (let i = 1; i < Q.length; i++) A.push(A[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]) * K);
     const T = A[A.length - 1] || 1;
     o = { key: key, K: K, xs: xs, ys: ys, at: A, ps: A.map((v) => v / T * (n - 1)), scale: 1, simple: true, bare: bare, ends: [[true, 0, e.a.level, false], [true, xs.length - 1, e.b.level, false]], T: T, until: until, n0: n, legs: [], br: null, bk: -1 };
+    o.path = e.path;
     o.eK = K; o.eI = [end(o, 0, e.a, K), end(o, 1, e.b, K)];
     GEO.set(e, o); return o;   // (legs: none, the rivers keep their course under a track)
   };

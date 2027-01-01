@@ -24,11 +24,11 @@
     const late = f.t === UT.HYDRO ? 2600 : f.t === UT.ATOM ? 2000 : 0, r = f.r + 1.5; let i = 0;
     for (const s of SNAP) {
       if (!s.seen || !s.u || Math.abs(s.x - f.x) > r || Math.abs(s.y - f.y) > r) continue;
-      const gone = g.structAt.get(s.u.tile) !== s.u, lost = gone ? s.lv : s.lv - s.u.level;
+      const gone = g.structAt.get(s.u.tile) !== s.u, out = !gone && s.built && !s.u.built, lost = gone ? s.lv : out ? Math.max(1, s.lv - s.u.level) : s.lv - s.u.level;   // (out: of use, its ruin stands on)
       if (lost <= 0) continue;
       const kind = s.built ? G.PixDraw.kindOf(s.u) : 'site', off = G.PixWorld && G.PixWorld.placeOf ? G.PixWorld.placeOf(s.u) : null;
       LIST.push({ u: s.u, kind: kind || 'city', x: s.x, y: s.y, ox: off ? off[0] : 0, oy: off ? off[1] : 0, lv: s.lv, gone: gone, big: Math.min(1, 0.45 + lost / Math.max(4, s.lv)), at: now + late + i * 130, seed: (s.x * 73 + s.y * 151) % 9973, owner: s.owner, sea: kind === 'port' && G.Rework.seaDir ? G.Rework.seaDir(g, s.u) : 0 });
-      s.lv = gone ? 0 : s.u.level; if (gone) s.u = null; i++;
+      s.lv = gone ? 0 : s.u.level; if (out) s.built = false; if (gone) s.u = null; i++;
     }
     if (LIST.length > MAX) LIST.splice(0, LIST.length - MAX);
   };
@@ -113,7 +113,7 @@
     if (!LIST.length) return;
     const O = G.Oben, zz = z * (g.S || 1); G.Real.soften(); ctx.imageSmoothingEnabled = true; C.ctx = ctx; C.dpr = dpr;
     for (let i = LIST.length - 1; i >= 0; i--) {
-      const o = LIST[i], t = (now - o.at) / 1000, T = o.gone ? 12 : 9;
+      const o = LIST[i], t = (now - o.at) / 1000, T = o.gone ? 12 : 11;
       if (t >= T || of !== g) { LIST.splice(i, 1); continue; }
       C.x = (o.x + 0.5) * z + ox + o.ox * unit; C.y = (o.y + 0.5) * z + oy + o.oy * unit; C.t = t; C.T = T; C.seed = o.seed;
       if (o.R === undefined) { const st = o.kind === 'city' ? 0 : O.stage(o.lv), q = o.kind === 'city' ? G.PixMap.cityR(G.PixArt.cstage(o.lv)) * O.SP : [].concat((O.SIZE[o.kind] || O.SIZE.site)[Math.min(st, (O.SIZE[o.kind] || O.SIZE.site).length - 1)])[0]; o.R = q / O.SP; }

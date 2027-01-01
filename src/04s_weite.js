@@ -66,7 +66,7 @@
   Game.prototype.launchers = function (p, tile) {
     const l = [], g = this, T = this.ticks, x = tile % this.W, y = (tile - x) / this.W, tg = this.structNear(tile, 4), may = {}, foe = tg && tg.built && tg.owner !== p && !this.friendly(tg.owner, p);
     const ok = function (t) { return may[t] === undefined ? may[t] = !(G.isPlane(t) ? g.planeWhy(p, t) : g.weaponWhy(p, t)) : may[t]; };
-    const wait = function (u) { let n = 0, at = Infinity; if (!u.arm) for (const r of u.ready) if (r <= T) n++; else at = Math.min(at, r - T); return [n, n ? 0 : u.arm ? Math.max(0, u.arm.at - T) : at]; };
+    const wait = function (u) { let n = 0, at = Infinity; for (const r of u.ready) if (r <= T) n++; else at = Math.min(at, r - T); return [n, n ? 0 : at]; };   // (a weapon being armed holds only its own tube)
     for (const u of p.units) {
       if (!u.active) continue; const d = Math.hypot(u.x - x, u.y - y), silo = u.type === UT.SILO && u.built && !u.cls, sub = u.type === UT.WARSHIP && u.cls === 2 && !!u.ready;
       if (silo || sub) for (const t of [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV]) {

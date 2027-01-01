@@ -182,7 +182,7 @@ Gilt vor älteren Zahlen weiter oben. Alle Weiten in Feldern mal S mal `reach`.
 - **Ziele** (`G.PREY`): siehe «Schiffe im Krieg» unten. Nationen beschiessen die Küste immer. U-Boote greifen Kriegsschiffe erst ab «Los Angeles» an.
 - **Patrouille:** Radius 10 + 17 pro Punkt Radar. Treffer 0.45 + 0.06 pro Modell, mal (1 − 0.1 × Rest der Tarnung), der eigene Radar nimmt 0.4 Punkte pro Punkt weg. 5 bis 9 Raketen, jede kostet 1 Mio. Gegen Jets entscheidet `duelOdds`.
 
-### Massstab, Schiffe im Krieg, Schläge planen (31.12.2026, Abend, `src/04s_weite.js`, Zahlen `G.WEITE`, Szene 371)
+### Massstab, Schiffe im Krieg, Schläge planen (31.12.2026, Abend, `src/04s_weite.js`, Zahlen `G.WEITE`, Szene 374)
 Gilt vor älteren Zahlen weiter oben. Auf der Erde ist 1 Feld etwa 7,2 km.
 - **Flugzeuge nach Massstab:** Jedes Modell hat einen Radius in km (`modelReach`), die Stufe des Flugplatzes macht ihn nicht mehr grösser, «Luftbetankung» gibt 1,5-mal. Bomber wie in echt (B-21: 5000 km, etwa 700 Felder; vorher bis 2050 Felder), Jets, F-117 und A-10 etwa 1,4-mal so weit wie in echt, weil sie sonst kaum über eine Grenze kommen.
 - **Tankflugzeug** (`tankers`, `flies`): Steht ein zweiter eigener Flugplatz im Radius (auch im Stützpunkt), reicht das Flugzeug auch 0,6 Radien rund um diesen. Es braucht keinen Knopf.
@@ -212,7 +212,7 @@ Gilt vor älteren Zahlen weiter oben. Auf der Erde ist 1 Feld etwa 7,2 km.
 | Zerstörer, Schlachtschiff (mit «Zielerkennung» 1.6-mal) | 4, 6 |
 | Atombombe, Wasserstoffbombe, MIRV | alles im Kreis |
 
-Ein Bomber trifft sein Ziel ganz, was daneben steht halb. Eine Stadt behält bei gewöhnlichen Bomben eine Stufe, Schutzräume halbieren. **Frontrakete:** Umkreis, Wirkung und Reichweite wachsen in vier Stufen, höchstens 60 % eines Angriffs. **Silo:** 1 Rohr, alle 3 Stufen eines mehr bis 8, lädt 5 % schneller und reicht 2 % weiter pro Stufe.
+Ein Bomber trifft sein Ziel ganz, was daneben steht halb. Eine Stadt behält bei gewöhnlichen Bomben eine Stufe, Schutzräume halbieren. **Frontrakete:** Umkreis, Wirkung und Reichweite wachsen in vier Stufen, höchstens 60 % eines Angriffs. **Silo:** Jedes Rohr macht seine eigene Atomwaffe scharf (31.12.2026). 1 Rohr, alle 3 Stufen eines mehr bis 8, lädt 5 % schneller und reicht 2 % weiter pro Stufe.
 
 ### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szenen 315 und 317)
 Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht». Zahlen in `G.WAFFEN.jet`, `dog`, `cap`.

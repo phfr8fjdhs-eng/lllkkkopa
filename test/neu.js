@@ -10,7 +10,10 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  371: (g, s) => { for (const u of g.nukes) if (u.active && u.owner === g.human) { if (u.type === UT.CRUISE) s.c = 1; if (G.isPlane(u.type)) s.p = 1; } const f = g.lv.foes[0].units.find((u) => u.type === UT.FACTORY); if (f && f.level < 20) s.h = 1; return !!(s.c && s.p && s.h); },
+  374: (g, s) => { for (const u of g.nukes) if (u.active && u.owner === g.human) { if (u.type === UT.CRUISE) s.c = 1; if (G.isPlane(u.type)) s.p = 1; } const f = g.lv.foes[0].units.find((u) => u.type === UT.FACTORY); if (f && f.level < 20) s.h = 1; return !!(s.c && s.p && s.h); },
+  373: (g) => g.falloutCount > 50 || g.human.units.some((u) => u.arm && u.armQ && u.armQ.length === 2),
+  372: (g) => g.lv.foes[0].units.some((u) => u.type === UT.CITY && u.hitL === 14 && u.hitK > 0 && u.level < 14),
+  371: (g) => g.rails.length >= 2 && g.human.units.filter((u) => (u.type === UT.FACTORY || u.type === UT.SILO) && g.map.feat[u.tile] & 3).length === 2,
   370: (g) => { const p = g.human, l = p.units.filter((u) => u.base && u.built); return l.length === 3 && l.every((u) => g.owner[u.tile] === g.lv.foes[0].id) && g.pacht[0].sum > 0; },
   369: (g) => g.deals.some((d) => d.good === 'oel' && d.b === g.human.id && d.px === G.OEL.cheap && d.sum > 0),
   368: (g, s) => { const o = g.nukes.filter((u) => u.active && u.owner === g.human && !u.leg); if (o.some((u) => u.type === UT.BOMBER) && o.some((u) => u.job === 'cap')) s.a = 1; if (g.human.units.some((u) => u.type === UT.WARSHIP && g.refitAsk(g.human, u))) s.r = 1; return !!(s.a && s.r); },

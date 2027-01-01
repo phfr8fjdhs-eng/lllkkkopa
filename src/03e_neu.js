@@ -229,10 +229,16 @@
   // scene 339: a strait two to three tiles wide that runs across the grid of the pieces
   const NARROW = [];
   for (let x = 0; x < 300; x += 10) { const b = 73 + [0, 1, 0, -1, -1, 0, 1, 1][(x / 10) % 8]; NARROW.push(Object.assign(rect(x - 1, -1, x + 10, b), { sharp: true }), Object.assign(rect(x - 1, b + 2 + (x / 10) % 2, x + 10, 160), { sharp: true })); }
+  // scene 371: dry land with a river that winds through the middle
+  function wadiPaint(map) {
+    const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1371), C = G.COVER; map.cover = new Uint8Array(N); map.feat = new Uint8Array(N); map.snow = new Uint8Array(N);
+    const at = (x) => Math.round(H / 2 + 11 * Math.sin(x / 24));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = y * W + x; if (!map.land[t]) continue; map.mag[t] = Math.max(1, Math.round(1 + fbm(x / 9, y / 9, 3) * 2)); map.cover[t] = C.DESERT; const a = at(x), b = at(x + 1); if (y >= Math.min(a, b) && y <= Math.max(a, b)) map.feat[t] |= G.FEAT.RIVER; }
+  }
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
-      n: 371, date: '31.12.2026', title: 'Rework: Schläge planen, du wählst, wer schiesst', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      n: 374, date: '31.12.2026', title: 'Rework: Schläge planen, du wählst, wer schiesst', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Rechtsklick auf ein Gebäude von Varnholm: Bei «Normal» schiesst das nächste. Bei «Planen» siehst du jedes Silo, Schiff, U-Boot und jeden Flugplatz, der hinreicht, wählst selbst, und mit «Los» schlägt alles zusammen ein. Flugzeuge fliegen jetzt nach Massstab: ein B-21 5000 km, ein F-4 950 km, und weiter, wenn unterwegs ein eigener Flugplatz steht. Zerstörer und Schlachtschiffe jagen nicht mehr von selbst, sie wehren sich zuerst gegen den, der sie angreift. Silos und Flugabwehr brauchen weniger Platz.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 150, 150), rect(200, 8, 292, 150)] },
       me: { x: 80, y: 80, box: [0, 0, 175, 180], troops: 400000, gold: 9000000000, build: [[UT.CITY, 60, 60, 14], [UT.FACTORY, 40, 100, 8], [UT.SILO, 110, 60, 5], [UT.SILO, 122, 100, 3], [3.5, 96, 84, 8], [3.5, 136, 40, 3], [UT.PORT, 148, 76, 6]] },
@@ -248,6 +254,41 @@
         const by = new Set(), l = g.launchers(p, t.tile).filter(function (e) { if (by.has(e.s.id) || G.isNuclear(e.u) || e.u === UT.SRBM) return false; by.add(e.s.id); return true; });
         if (l.length) g.exec(p.id, { k: 'salvo', list: l.slice(0, 6).map(function (e) { return { u: e.u, t: t.tile, s: e.s.id }; }) });
       }]
+    },
+    {
+      n: 373, date: '31.12.2026', title: 'Rework: Atombomben mit Ziel, Krater und verseuchtem Land', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Wo eine Atombombe einschlägt, sieht jetzt jeder ab dem Start, mit den Sekunden in der Mitte. Danach bleiben ein Krater und verseuchtes Land, bis es jemand einnimmt. Andere Raketen hinterlassen einen kleinen Krater, der wieder verschwindet. Ein grosses Silo macht so viele Atombomben auf einmal scharf, wie es Rohre hat.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 120, 180], troops: 400000, gold: 90000000000, build: [[UT.CITY, 60, 50, 12], [UT.SILO, 90, 90, 100], [UT.FACTORY, 60, 120, 40]] },
+      foes: [{ name: 'Ostland', x: 240, y: 80, box: [120, 0, 300, 180], troops: 400000, gold: 50000000, build: [[UT.CITY, 178, 60, 14], [UT.CITY, 200, 110, 8], [UT.CITY, 270, 130, 5]] }],
+      allow: ALL, quest: none, cam: [180, 88, 5],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; p.tech = {}; for (const k of ['Latom1', 'Lcruise1']) g.techDone(p, k); p.tech.atom = 1; g.declareWar(p, Q.foe[0]); }]],
+      loop: [2, 7, function (Q, k) {
+        const g = Q.g, p = Q.me, s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built; }); if (!s) return; p.gold = Math.max(p.gold, 9e10); p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 };
+        if (k % 14 === 1) for (const e of [[178, 60], [200, 110], [232, 74]]) g.armSilo(p, UT.ATOM, s, e[1] * g.W + e[0]);
+        else g.launch(p, UT.CRUISE, s, (60 + (k * 37) % 70) * g.W + 135 + (k * 23) % 40);
+      }]
+    },
+    {
+      n: 372, date: '31.12.2026', title: 'Rework: Zuerst die Ruine, dann die Baustelle', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Trifft eine Bombe eine Stadt oder ein anderes Gebäude, siehst du jetzt 10 Sekunden lang, was sie angerichtet hat: eingestürzte Dächer, Trümmer, Feuer und Rauch. Erst danach kommt die Baustelle oder die Reparatur. Vorher stand die Baustelle sofort da. Je mehr Stufen verloren gehen, desto mehr liegt in Trümmern.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 172)] },
+      me: { x: 60, y: 80, box: [0, 0, 130, 180], troops: 400000, gold: 5000000000, build: [[UT.CITY, 60, 60, 12], [3.5, 100, 90, 8]] },
+      foes: [{ name: 'Ostland', x: 240, y: 80, box: [130, 0, 300, 180], troops: 400000, gold: 50000000, build: [[UT.CITY, 178, 78, 14], [UT.FACTORY, 192, 86, 1], [UT.CITY, 270, 130, 5]] }],
+      allow: ALL, quest: none, cam: [185, 82, 36],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; p.tech = {}; p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; for (const k of ['Lbomber1', 'Lbomber2']) g.techDone(p, k); g.declareWar(p, Q.foe[0]); }]],
+      loop: [2, 32, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField), v = f.units.find(function (u) { return k % 2 ? u.type === UT.FACTORY : u.type === UT.CITY && u.x < 200; }); if (!F || !v) return;
+        p.gold = Math.max(p.gold, 5e9); p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; if (v.type === UT.CITY) { v.level = 14; v.repLv = 0; }
+        g.hangar(F)[UT.BOMBER] = 1; F.amk = { [UT.BOMBER]: 2 }; g.launchPlane(p, UT.BOMBER, F, v.tile, 0);
+      }]
+    },
+    {
+      n: 371, date: '31.12.2026', title: 'Rework: Gebäude bleiben, wo du sie baust', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Hatte ein Flugplatz oder eine Fabrik wegen eines Flusses keinen Platz, rückte das Bild einfach ein Stück weg, und das Gleis endete im Leeren. Jetzt bleibt jedes Gebäude, wo du es baust. Der Fluss fliesst in einem Rohr darunter durch und kommt auf der anderen Seite wieder heraus. Gleise führen immer bis ans Gebäude.',
+      map: { w: 300, h: 180, seed: 371, rough: 2, shapes: [rect(4, 4, 296, 176)], paint: wadiPaint },
+      me: { x: 150, y: 90, box: [0, 0, 300, 180], troops: 200000, gold: 50000000, build: [[UT.FACTORY, 150, 90, 5], [3.5, 168, 97, 7], [UT.CITY, 128, 106, 8]] },
+      foes: [], allow: ALL, quest: none, cam: [159, 94, 36]
     },
     {
       n: 370, date: '31.12.2026', title: 'Rework: Stützpunkte bei Verbündeten', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,

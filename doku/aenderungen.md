@@ -4,7 +4,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## 31.12.2026, Abend: Rückmeldung nach dem Spielen (Lenno)
+## 31.12.2026, Abend: Rückmeldung nach dem Spielen (Lenno, Szene 374)
 - **Schiffe:** Schlachtschiffe schiessen weniger weit (auf der Erde 70 statt 112 Felder). «Im Krieg automatisch angreifen» ist für Zerstörer und Schlachtschiff weg: Sie nehmen alles in Reichweite, zuerst den Angreifer. U-Boote tauchen nicht mehr unnötig auf, Torpedos und U-Boote kosten mehr.
 - **Flugzeuge nach Massstab:** Radius in km, B-21 noch etwa 5000 km. Ein zweiter eigener Flugplatz, auch in einem Stützpunkt, verlängert die Reichweite. Öl geht nach Strecke weg.
 - **Platz:** Silo, Flugplatz, Flugabwehr, Radar und Posten dürfen enger stehen.
@@ -12,6 +12,19 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - **Rechtsklick:** Karte neu als kurze Liste, verdeckt weniger, Esc schliesst sie.
 - **Behoben:** In Stützpunkten konnte man nicht ausbauen, weil der Klick das Land des Verbündeten meinte.
 - Dateien: `src/04s_weite.js`, `src/07n_schlag.js`, `src/07k_menu.js`, `src/04o_flotte.js`; Regeln in `doku/welt.md`, «Massstab, Schiffe im Krieg, Schläge planen».
+
+## 31.12.2026: Atombomben und Krater (nur «Rework», Szene 373)
+- **Löcher weg:** Das Zeichen für ein zerbombtes Gleis (braunes Loch mit Balken) ist aus der Karte verschwunden. Die Regel bleibt: Auf dem Gleis fährt eine Weile kein Zug.
+- **Krater** (`src/06t_krater.js`, nur Anzeige): Jeder Einschlag auf Land hinterlässt einen kleinen Krater, der nach 45 Sekunden verschwindet. Trifft es ein Gebäude, liegen drei bis fünf kleine daneben. Der Krater einer Atomwaffe bleibt 15 Minuten.
+- **Verseucht:** Das verstrahlte Land gab es in der Rechnung schon (wer es einnimmt, kommt 3 bis 5 mal langsamer voran), die Pixel-Version zeichnete es aber nie. Jetzt ist es aschgrau und giftgelb mit Dämpfen, weit weg mit Zeichen, bis es jemand einnimmt.
+- **Ziel:** Das Ziel einer Atomwaffe sehen ab dem Start alle, auch im Nebel, mit den Sekunden bis zum Einschlag in der Mitte. Wer sie selber abschiesst, sieht es schon beim Scharfmachen (`drawArming`, `drawIncoming` in `src/06_view.js`).
+- **Silo:** Eine Atomwaffe, die scharf wird, sperrte das ganze Silo. Jetzt hat jedes Rohr seine eigene (`armQ` in `src/04c_lang.js`), höchstens 8 bei einem grossen Silo. Nach dem ersten Ziel bleibt die Bombe in der Hand, solange ein Rohr frei ist und das Gold reicht; Esc beendet.
+
+## 31.12.2026: Gebäude am Fluss bleiben stehen, zuerst die Ruine (nur «Rework», Szenen 371 und 372)
+- **Problem:** Lag ein Flugplatz oder eine Fabrik auf einem Fluss, rückte nur das Bild bis zu zehn Felder zur Seite (`PW.placeOf`). Das Gleis endete weiter am echten Ort, also im Leeren (auf der Erde bei 20 von 50 Gleisenden an Flüssen).
+- **Lösung:** Das Bild bleibt, wo gebaut wurde. Der Fluss läuft in einem Rohr unter dem Hof durch, mit Betonmündung auf beiden Seiten (`culvert` in `src/06o_orte.js`, nicht bei Häfen). Städte rücken wie bisher höchstens ein bis zwei Felder. Danach 0 von 50 daneben.
+- **Schienen:** Ein langes gerades Gleis lief noch durch das Gebäude (`leaves` in `src/06s_schiene.js` geht jetzt in halben Feldern).
+- **Ruine:** Nach einem Treffer steht das Gebäude 10 Sekunden zerstört da (Trümmer, Feuer, Rauch), erst danach kommen Baustelle, Ring oder Reparaturbalken. Die Simulation merkt sich dafür Stufe, Zeit und Stärke des Treffers (`scar` in `src/04c_lang.js`: `hitL`, `hitT`, `hitK`), gezeigt wird es von `W.ruin` in `src/06p_rework.js`, gemalt von `wreck` in `src/06o_orte.js`. Die Regeln (Bauzeit, Reparatur) bleiben gleich.
 
 ## 31.12.2026, grosse Runde, Paket 7: Stützpunkte bei Verbündeten
 - **Anfragen:** Rechtsklick auf einen Verbündeten, «Stützpunkt anfragen». Man zeichnet einen Kreis auf sein Land und wählt eine von vier Pachten pro Minute; daneben steht, ob er wohl ja sagt. Nach ein paar Sekunden kommt die Antwort. Ein Mensch antwortet im Fenster «Handel».
