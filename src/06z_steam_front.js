@@ -158,7 +158,19 @@
       const joint = r >= 4 && (fu < 0.07 || fv < 0.07) ? 0.8 : 1, k = (0.9 + h / 255 * 0.12 + g / 31 * 0.05) * joint, q = (y * N + x) * 4; px[q] = 163 * k; px[q + 1] = 158 * k; px[q + 2] = 147 * k; px[q + 3] = Math.max(px[q + 3], cov * 63.75); A.used = true;
     }
   }
-  const LANES = new Cells(48, 14, function (list, x0, y0, N, r) { const g = strip('gasse', r); if (!g) return null; const B = sheet(N * N), A = sheet(N * N); for (const L of list) if (L.poly) pave(B, L, x0, y0, N, r); else lay(A, g, L, x0, y0, N, r, { cap: true }); return [B, A]; }), WAYS = new WeakMap(), CROSS = [], LSEEN = []; let laneGame = null, crossKey = '';
+  // it lies over the grass round the town's picture, but not over its blocks and streets: those stay free, soft at the edge
+  function cut(A, T, x0, y0, N, r) {
+    if (!A.used) return; const C = N / r, S = [], Q = T.blocks.filter(function (q) { let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (let i = 0; i < q.length; i += 2) { ax = Math.min(ax, q[i]); bx = Math.max(bx, q[i]); ay = Math.min(ay, q[i + 1]); by = Math.max(by, q[i + 1]); } return ax < x0 + C && bx > x0 && ay < y0 + C && by > y0; });
+    for (const l of T.ways) for (let i = 0; i + 3 < l.length; i += 2) if (Math.max(l[i], l[i + 2]) > x0 - 2 && Math.min(l[i], l[i + 2]) < x0 + C + 2 && Math.max(l[i + 1], l[i + 3]) > y0 - 2 && Math.min(l[i + 1], l[i + 3]) < y0 + C + 2) S.push(l[i], l[i + 1], l[i + 2] - l[i], l[i + 3] - l[i + 1]);
+    if (!S.length && !Q.length) return; const px = A.px;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const o = (y * N + x) * 4 + 3; if (!px[o]) continue; const X = x0 + (x + 0.5) / r, Y = y0 + (y + 0.5) / r; let m = 1e9, c = false;
+      for (let i = 0; i < S.length; i += 4) { const dx = S[i + 2], dy = S[i + 3], l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((X - S[i]) * dx + (Y - S[i + 1]) * dy) / l)), ex = X - S[i] - dx * t, ey = Y - S[i + 1] - dy * t, d = ex * ex + ey * ey; if (d < m) m = d; }
+      const f = Math.max(0, Math.min(1, (Math.sqrt(m) - 0.85) / 0.35)); if (f < 1) { px[o] *= f; if (f <= 0) continue; }
+      for (const q of Q) { for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) if ((q[i + 1] > Y) !== (q[j + 1] > Y) && X < (q[j] - q[i]) * (Y - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; if (c) break; } if (c) px[o] = 0;
+    }
+  }
+  const LANES = new Cells(48, 14, function (list, x0, y0, N, r) { const g = strip('gasse', r); if (!g) return null; const B = sheet(N * N), A = sheet(N * N); for (const L of list) if (L.poly) pave(B, L, x0, y0, N, r); else lay(A, g, L, x0, y0, N, r, { cap: true }); for (const L of list) if (L.town) { cut(B, L.town, x0, y0, N, r); cut(A, L.town, x0, y0, N, r); } return [B, A]; }), WAYS = new WeakMap(), CROSS = [], LSEEN = []; let laneGame = null, crossKey = '';
   const PROPS = [];
   // what lies between the deck of a station and the town: a street from each end of the deck, the paved square between them, trees, parked cars
   function forecourt(w, E, u, K) {
@@ -170,12 +182,12 @@
       const S = line(P.concat(P.slice(0, 2))); S.poly = P; const dx = a[a.length - 2] - a[a.length - 4], dy = a[a.length - 1] - a[a.length - 3], l = Math.hypot(dx, dy) || 1; S.cs = dx / l; S.sn = dy / l; S.key = 'p' + ++lineN; w.push(S);
       let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (let i = 0; i < P.length; i += 2) { ax = Math.min(ax, P[i]); bx = Math.max(bx, P[i]); ay = Math.min(ay, P[i + 1]); by = Math.max(by, P[i + 1]); }
       for (let y = ay; y < by; y += 2.6) for (let x = ax; x < bx; x += 2.6) {
-        const X = x + rnd() * 1.2, Y = y + rnd() * 1.2, t = (X - E.x) * E.ux + (Y - E.y) * E.uy, turn = Math.floor(rnd() * 32); let c = false, far = 1e9; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { if ((P[i + 1] > Y) !== (P[j + 1] > Y) && X < (P[j] - P[i]) * (Y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c; far = Math.min(far, Math.hypot(P[i] - X, P[i + 1] - Y)); }
-        if (c && far > 2.3 && t < -1.3 && !T.block(X, Y)) props.push('strassenbaum', X, Y, turn, 0.85 + 0.35 * rnd());
+        const X = x + rnd() * 2, Y = y + rnd() * 2, t = (X - E.x) * E.ux + (Y - E.y) * E.uy, turn = Math.floor(rnd() * 32); let c = false, far = 1e9; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { if ((P[i + 1] > Y) !== (P[j + 1] > Y) && X < (P[j] - P[i]) * (Y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c; far = Math.min(far, Math.hypot(P[i] - X, P[i + 1] - Y)); }
+        if (c && rnd() > 0.3 && far > 2.3 && t < -1.3 && !T.block(X, Y)) props.push('strassenbaum', X, Y, turn, 0.85 + 0.35 * rnd());
       }
     }
     for (const q of T.l) for (let i = 6; i < q.length - 8; i += 4) { const dx = q[i + 2] - q[i], dy = q[i + 3] - q[i + 1], l = Math.hypot(dx, dy); if (rnd() < 0.45 || l < 0.05) continue; const s = rnd() < 0.5 ? 1 : -1, X = q[i] - dy / l * 0.62 * s, Y = q[i + 1] + dx / l * 0.62 * s; if (props.length > 4 && Math.hypot(props[props.length - 4] - X, props[props.length - 3] - Y) < 1.5) continue; props.push(rnd() < 0.5 ? 'wagenr' : 'wagenw', X, Y, ((Math.round(Math.atan2(dy, dx) / TAU * 32) + (s < 0 ? 16 : 0)) % 32 + 32) % 32, 1); }
-    for (const q of T.l) w.push(line(q)); w[w.length - 1].props = props;
+    for (const q of T.l) w.push(line(q)); w[w.length - 1].props = props; w[w.length - 1].town = T;
   }
   function lanes(g, list, now) {
     let same = g === laneGame, n = 0; laneGame = g; if (!same) LANES.clear();
@@ -208,10 +220,11 @@
     if (g !== railGame) { RAILS.clear(); railGame = g; } if (!same) RAILS.index(SHOWN);
     if (!same) shownN++; if (!over) lanes(g, list, now); if (BN.uebergang) { Z.image('bahn/uebergang.webp'); Z.image('bahn/uebergang.sch.webp'); }   // (asked for before the strips are ready: they come in together)
     const t = ctx.getTransform(); if (!n) return true; if (!strip('gleis', 16) || !strip('bruecke', 16) || !strip('brueckeG', 16) || !strip('kopf', 16)) return false;
-    if (BN.gasse) LANES.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height);
-    if (PROPS.length && t.a > 1.2) posts(ctx, t.a, t.e, t.f, PROPS);
     const full = RAILS.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height); if (full || over) crossings(ctx, t); return full;
   };
+
+  // over the towns (their pictures have a soft edge of grass), under the trains: the streets and squares before the stations. a: device pixels per art pixel
+  Z.squares = function (ctx, g, z, ox, oy, dpr) { if (!BN.gasse || g !== laneGame || !LSEEN.length) return; const a = z * dpr / G.PixWorld.K(g); if (a < 0.9) return; const X = ox * dpr, Y = oy * dpr, s0 = ctx.imageSmoothingEnabled; LANES.draw(ctx, a, X, Y, ctx.canvas.width, ctx.canvas.height); if (PROPS.length && a > 1.2) posts(ctx, a, X, Y, PROPS); ctx.imageSmoothingEnabled = s0; };
 
   // ---------------------------------------------------------------- trenches
   // the segments of src/07g_krieg.js as one zigzag each; sc: how much larger than the picture, so that it is as wide as before
@@ -230,8 +243,8 @@
       const h = (Math.imul(Math.round(L.x[0] * 7), 73856093) ^ Math.imul(Math.round(L.y[0] * 7), 19349663)) >>> 0, r = (k) => ((Math.imul(h + k * 977, 2654435761) >>> 8) & 1023) / 1024, u = L.sc, side = h & 32 ? 1 : -1, m = Math.floor(L.x.length / 2) / (L.x.length - 1);
       // holes of shells: many small ones, few large ones, alone or one in the other; old ones are shallow and grown over
       for (let k = 0, n = L.hurt ? 3 + (r(1) * 3 | 0) : r(1) < 0.4 ? 0 : r(1) < 0.8 ? 1 : 2; k < n; k++) {
-        const big = r(k + 17), sc = (0.32 + 1.15 * big * big) * u, old = !L.hurt && r(k + 23) < 0.6, at0 = POST.length; near(L, Math.floor(r(k + 20) * 32), r(k + 5) > 0.5 ? 1 : -1, old ? 'trichterf' : 'trichter', 0.1 + 0.8 * r(k + 9), (4.6 + 6 * r(k + 13)) * u + sc * 2, sc);
-        for (let m = r(k + 31) < 0.45 ? 1 + (r(k + 37) * 2 | 0) : 0, a = r(k + 41) * TAU; m > 0; m--, a += 1 + 2 * r(m + 43)) { const q = sc * (0.35 + 0.35 * r(m + k + 47)), d = (sc * 1.9 + q * 1.2) * (0.75 + 0.3 * r(m + 53)); POST.push(POST[at0], POST[at0 + 1] + Math.cos(a) * d, POST[at0 + 2] + Math.sin(a) * d, Math.floor(r(m + k + 59) * 32), q); }
+        const big = r(k + 17), sc = (0.5 + 1.1 * big * big) * u, old = !L.hurt && r(k + 23) < 0.6, at0 = POST.length; near(L, Math.floor(r(k + 20) * 32), r(k + 5) > 0.5 ? 1 : -1, old ? 'trichterf' : 'trichter', 0.1 + 0.8 * r(k + 9), (4.6 + 6 * r(k + 13)) * u + sc * 2, sc);
+        for (let m = r(k + 31) < 0.45 ? 1 + (r(k + 37) * 2 | 0) : 0, a = r(k + 41) * TAU; m > 0; m--, a += 1 + 2 * r(m + 43)) { const q = sc * (0.5 + 0.4 * r(m + k + 47)), d = (sc * 1.9 + q * 1.2) * (0.75 + 0.3 * r(m + 53)); POST.push(POST[at0], POST[at0 + 1] + Math.cos(a) * d, POST[at0 + 2] + Math.sin(a) * d, Math.floor(r(m + k + 59) * 32), q); }
       }
       if (L.hurt) continue;
       if (h % 3 === 0) near(L, 0, side, 'nest', m, 3.3 * u, u); else if (h % 3 === 1) near(L, 0, side, 'unterstand', m, 2.6 * u, u);

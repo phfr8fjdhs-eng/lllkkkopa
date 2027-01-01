@@ -73,7 +73,7 @@
     return Math.min(D, last + 0.8 / K);
   }
   // the streets from both ends of the deck over the track (half as long as h0 and h1 to its two sides, art pixels) into the
-  // town's nearest streets, as lines of art pixels; and how to tell a block of the town: { l: [line, line], block(x, y) }. E: an end (end())
+  // town's nearest streets, as lines of art pixels; and how to tell a block of the town, its streets and blocks: { l: [line, line], block(x, y), ways, blocks }. E: an end (end())
   S.lanes = function (E, u, K, h0, h1) {
     const F = G.Rework.townRim(u).fein; if (!F || (!E.ux && !E.uy)) return null; const off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], X = (u.x + 0.5) * K + off[0], Y = (u.y + 0.5) * K + off[1], SP = G.Oben.SP, out = [];
     const block = function (x, y) { const a = (x - X) * SP, b = (y - Y) * SP; for (const q of F.q) if (inside(q, a, b)) return true; return false; }, sx = Math.abs(E.uy), sy = Math.abs(E.ux);
@@ -90,7 +90,8 @@
       }
       if (best) out.push(best);
     }
-    return out.length ? { l: out, block: block } : null;
+    const ways = F.s.map((l) => l.map((v, i) => (i & 1 ? Y : X) + v / SP)), blocks = F.q.map((l) => l.map((v, i) => (i & 1 ? Y : X) + v / SP));
+    return out.length ? { l: out, block: block, ways: ways, blocks: blocks } : null;
   };
   // the part of a line from s0 to s1
   function part(L, s0, s1) {

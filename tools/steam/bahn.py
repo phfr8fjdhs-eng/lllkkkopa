@@ -439,6 +439,7 @@ def zug(name, bau, zelle=32):
     teile = [o for o in k.col.objects]; studio(k, k.w, k.h); licht(k); a, own = knips(k, True)
     if name.startswith('trichter'):    # its thrown up earth thins out into the grass, the bowl lies in the dark
         n = zelle * FEIN; y, x = (np.mgrid[0:n, 0:n] + .5) / FEIN - zelle / 2; d = np.tile(np.hypot(x, y), (4, 8)); g = np.random.RandomState(3).rand(*d.shape); a[..., 3] *= np.clip((11.4 - d) / 5 + (g - .5) * .22, 0, 1); a[..., :3] *= (1 - .8 * np.clip((5.2 - d) / 4.2, 0, 1) ** 1.3)[..., None]
+    if name == 'strassenbaum': a[..., :3] *= (.62, .78, .5)
     size = sichern(a, name); hat = bool(own is not None and own.max() > .02)
     if hat: sichern(np.dstack([a[..., :3], np.clip(own, 0, 1) * 255]), name + '.own', 88)
     boden(k)
