@@ -62,7 +62,7 @@
       const poor = c.why === 'Zu wenig Gold', plane = G.isPlane(t), mk = plane ? c.buy || !c.silo ? g.bestMk(h, t) : g.fieldMk(c.silo, t) : 0, ln = plane && G.modelLine(t);
       if (!c.ok && !poor) { if (!near) near = U.plain(t) + ': ' + c.why; continue; }
       const ps = U.passOf(c, t, tile), name = ln ? G.modelName(ln, mk) : U.plain(t), n = t === UT.FIGHTER && c.pair > 1 ? c.pair + ' × ' : '';
-      l.push(btn('order:' + M.cmd({ k: 'build', u: t, t: tile, say: name + ' gestartet' }), U.svg(t === UT.FIGHTER ? 'jet' : t === UT.BOMBER ? 'bomber' : t === UT.STEALTH ? 'stealth' : t === UT.ATOM ? 'atom' : t === UT.HYDRO ? 'hydro' : 'cruise', 22) + '<b>' + n + name + (c.buy ? ' kaufen' : '') + '</b><em>' + (c.cost ? fmt(c.cost) : 'gratis') + '</em><small class="' + (!ps ? '' : ps.through >= 0.6 ? 'ok' : ps.through >= 0.3 ? 'mid' : 'no') + '">' + (ps ? ps.text : 'schiesst aus der Ferne und kehrt um') + '</small>', { off: !c.ok, tip: c.why || '' }));
+      l.push(btn('order:' + M.cmd({ k: 'build', u: t, t: tile, say: name + ' gestartet' }), ((G.Steam && G.Steam.orderPic(t, mk, 0, h, 46)) || U.svg(t === UT.FIGHTER ? 'jet' : t === UT.BOMBER ? 'bomber' : t === UT.STEALTH ? 'stealth' : t === UT.ATOM ? 'atom' : t === UT.HYDRO ? 'hydro' : 'cruise', 22)) + '<b>' + n + name + (c.buy ? ' kaufen' : '') + '</b><em>' + (c.cost ? fmt(c.cost) : 'gratis') + '</em><small class="' + (!ps ? '' : ps.through >= 0.6 ? 'ok' : ps.through >= 0.3 ? 'mid' : 'no') + '">' + (ps ? ps.text : 'schiesst aus der Ferne und kehrt um') + '</small>', { off: !c.ok, tip: c.why || '' }));
     }
     return l.length ? '<div class="rmArm">' + l.join('') + '</div>' : '<small class="rmNo">' + (near ? U.esc(near) : 'Noch keine Waffe erforscht, die dort hinreicht.') + '</small>';
   };

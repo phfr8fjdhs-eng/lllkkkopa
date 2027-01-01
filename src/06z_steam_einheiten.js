@@ -43,7 +43,7 @@
   // itself, a ship with its turrets, a plane with its shadow on the ground. An entry as `sprite` gives it, with ox, oy: where
   // its upper left corner lies from the middle of the unit. null: the pack has none (or not yet)
   Z.unit = function (name, a, p, d, arg) {
-    const alone = arg === 'full'; if (arg !== undefined && !alone) name += '/' + arg;
+    const unit = name, alone = arg === 'full'; if (arg !== undefined && !alone) name += '/' + arg;
     if (!has(name)) return null; const e = E[name], s = sheet(name); if (!s.ok) return null;
     const i = ((Math.round(a / TAU * e.n) % e.n) + e.n) % e.n; let m = 0; while (m < 5 && e.k / (2 << m) >= d * 0.94) m++;
     T++; if (m === 0) { s.used = T; if (!s.full) whole(name, s); }
@@ -51,7 +51,7 @@
     const big = m === 0 && !!s.full, k = big ? 1 : 0.5, f = e.fr[i], r = e.k / (1 << m), w = Math.max(1, Math.ceil(f[2] / (1 << m))), h = Math.max(1, Math.ceil(f[3] / (1 << m))), at = i / e.n * TAU;
     let cv = cut(big ? s.full : s.half, f, k, w, h); if (e.own) tint(cv, cut(big ? s.fown : s.own, f, k, w, h), p);
     if (alone) { const q = stand(name, e, cv, f, r, at, p, d); if (!q) return null; cv = q; }
-    const n = { cv: cv, f: 1 << m, w: cv.width / r, h: cv.height / r, ox: f[4] / e.k, oy: f[5] / e.k, a: at, meta: null, used: T, seen: 0, bytes: cv.width * cv.height * 4, sh: null, steam: true };
+    const n = { cv: cv, f: 1 << m, w: cv.width / r, h: cv.height / r, ox: f[4] / e.k, oy: f[5] / e.k, a: at, meta: null, used: T, seen: 0, bytes: cv.width * cv.height * 4, sh: null, steam: true, i: i, next: function (v) { return Z.unit(unit, (i + v) / e.n * TAU, p, d, arg); }, step: TAU / e.n };
     if (m === 0 && !s.full) return n;   // (still coarse: not kept, the fine one is on its way)
     KEPT.set(key, n); BYTES += n.bytes; S.made++; S.mb = Math.round(BYTES / 1e6);
     if (BYTES > LIMIT) { const l = Array.from(KEPT).sort(function (x, y) { return x[1].used - y[1].used; }); for (const q of l) { if (BYTES < LIMIT * 0.75) break; KEPT.delete(q[0]); BYTES -= q[1].bytes; } }
@@ -97,6 +97,49 @@
       if (sh) ctx.fillStyle = 'rgba(12,18,30,.32)'; else { const g = ctx.createLinearGradient(p[0] - r0 * 0.7, p[1] - r0 * 0.7, p[0] + r0 * 0.7, p[1] + r0 * 0.7), k = i % 2; g.addColorStop(0, k ? '#ffffff' : '#ff8a4c'); g.addColorStop(1, k ? '#a9aeb4' : '#a8380f'); ctx.fillStyle = g; } ctx.fill();
     }
   };
+  // One that moves, standing at a between two of its pictures: both, each turned by what is left and weighed by how near it
+  // is, added up on a canvas of their own. Without this light and shadow jumped by 11 degrees each time a ship on a bend
+  // came to its next picture. false: small or straight on, the nearest one is enough
+  let MIX = null, MX = null;
+  Z.soft = function (ctx, e, x, y, U, dpr, a) {
+    if (!e.next || Math.max(e.w, e.h) * U * dpr < 44) return false; let r = Math.atan2(Math.sin(a - e.a), Math.cos(a - e.a)); const w = Math.min(0.5, Math.abs(r) / e.step); if (w < 0.03) return false;
+    const o = e.next(r > 0 ? 1 : -1); if (!o || !o.step) return false; const R = Math.ceil(1.05 * U * dpr * Math.max(Math.hypot(Math.max(-e.ox, e.ox + e.w), Math.max(-e.oy, e.oy + e.h)), Math.hypot(Math.max(-o.ox, o.ox + o.w), Math.max(-o.oy, o.oy + o.h)))) + 2; if (R > 1100) return false;
+    if (!MIX || MIX.width < 2 * R) { MIX = canvas(2 * R + 64, 2 * R + 64); MX = MIX.getContext('2d'); } const c = MX, k = U * dpr; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, 2 * R, 2 * R); c.imageSmoothingEnabled = true;
+    const put = function (q, al) { const s = a - q.a, co = Math.cos(s), si = Math.sin(s); c.globalAlpha = al; c.setTransform(co, si, -si, co, R, R); c.drawImage(q.cv, q.ox * k, q.oy * k, q.w * k, q.h * k); };
+    put(e, 1 - w); c.globalCompositeOperation = 'lighter'; put(o, w); ctx.imageSmoothingEnabled = true; ctx.drawImage(MIX, 0, 0, 2 * R, 2 * R, x - R / dpr, y - R / dpr, 2 * R / dpr, 2 * R / dpr); return true;
+  };
+  // a soft light, added to what is there: hot white in its middle, then its colour
+  const GLOW = new Map();
+  function glow(ctx, x, y, r, al, col) { let v = GLOW.get(col); if (!v) { GLOW.set(col, v = canvas(64, 64)); const c = v.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,250,232,1)'); g.addColorStop(0.16, 'rgba(' + col + ',.85)'); g.addColorStop(0.45, 'rgba(' + col + ',.26)'); g.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); } const g0 = ctx.globalAlpha, m = ctx.globalCompositeOperation; ctx.globalAlpha = g0 * Math.min(1, al); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(v, x - r, y - r, 2 * r, 2 * r); ctx.globalAlpha = g0; ctx.globalCompositeOperation = m; }
+  const nz = function (a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+  // the stream of a close-in gun at (x, y) towards b, L long (CSS pixels), al its strength: glowing rounds with a tail, each a
+  // little off, the flash at the barrels with its light on the deck, sparks where they strike
+  Z.stream = function (ctx, x, y, b, L, al, U, now) {
+    const g0 = ctx.globalAlpha, m0 = ctx.globalCompositeOperation, c = Math.cos(b), s = Math.sin(b), q = Math.max(1, U * 0.62), m = Math.max(5, Math.min(16, Math.round(L / (15 * U)))), a0 = 7 * U, tail = Math.min(L * 0.3, 15 * U); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.globalAlpha = g0 * al;
+    for (let k = 0; k < m; k++) {
+      const t = now / 520 + k / m, n = Math.floor(t), f = t - n, r1 = a0 + f * (L - a0), r0 = Math.max(a0, r1 - tail), w = (nz(k, n) - 0.5) * 0.045 + Math.sin(now / 90) * 0.006, dx = c - s * w, dy = s + c * w, X0 = x + dx * r0, Y0 = y + dy * r0, X1 = x + dx * r1, Y1 = y + dy * r1; if (r1 - r0 < 0.5) continue;
+      for (const v of [[5.2, '255,110,30', 0.16], [2.5, '255,170,70', 0.42], [1, '255,246,214', 1]]) { const g = ctx.createLinearGradient(X0, Y0, X1, Y1); g.addColorStop(0, 'rgba(' + v[1] + ',0)'); g.addColorStop(1, 'rgba(' + v[1] + ',' + v[2] + ')'); ctx.strokeStyle = g; ctx.lineWidth = v[0] * q; ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke(); }
+      glow(ctx, X1, Y1, 4.5 * q, 0.7, '255,176,80');
+    }
+    const fl = nz(Math.floor(now / 34), 5), mx = x + c * a0, my = y + s * a0; glow(ctx, mx, my, (9 + 7 * fl) * U, 0.55 + 0.45 * fl, '255,150,50'); ctx.strokeStyle = 'rgba(255,236,180,' + (0.5 + 0.5 * fl) + ')'; ctx.lineWidth = 1.6 * U; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + c * (4 + 6 * fl) * U, my + s * (4 + 6 * fl) * U); ctx.stroke();
+    for (let k = 0; k < 4; k++) { const t = now / 210 + k / 4, n = Math.floor(t), f = t - n, hx = x + c * L + (nz(n, k) - 0.5) * 9 * U, hy = y + s * L + (nz(n, k + 9) - 0.5) * 9 * U; glow(ctx, hx, hy, (2 + 4 * f) * U, (1 - f) * 0.9, '255,160,60'); }
+    ctx.globalCompositeOperation = m0; ctx.globalAlpha = g0; ctx.lineCap = 'butt';
+  };
+  // the rotor of a helicopter at (x, y), v 0 to 1 how fast it turns, e its height 0 to 1, D the width of the rotor (CSS
+  // pixels), blades(a): draws its picture turned to a. At speed the blades melt into a disc with the light running round on it
+  const DISC = [];
+  Z.rotor = function (ctx, x, y, v, D, now, blades) {
+    const g0 = ctx.globalAlpha, a = now / 46; if (v <= 0) { blades(0.4); return; } if (v < 1) { ctx.globalAlpha = g0 * (1 - v * 0.8); blades(0.4 + v * v * now / 60); }
+    for (let i = 0; i < 4; i++) { ctx.globalAlpha = g0 * v * (0.26 - i * 0.055); blades(a - i * 0.13); }
+    if (!DISC[0]) { const c = DISC[0] = canvas(128, 128), q = c.getContext('2d'), g = q.createRadialGradient(64, 64, 6, 64, 64, 63); g.addColorStop(0, 'rgba(28,32,38,.10)'); g.addColorStop(0.7, 'rgba(28,32,38,.24)'); g.addColorStop(0.93, 'rgba(30,34,40,.34)'); g.addColorStop(1, 'rgba(30,34,40,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128); const h = q.createConicGradient(0, 64, 64); for (let k = 0; k <= 8; k++) h.addColorStop(k / 8, 'rgba(226,234,242,' + (k % 4 === 2 ? 0.34 : 0) + ')'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = h; q.fillRect(0, 0, 128, 128); }
+    ctx.globalAlpha = g0 * v * 0.9; ctx.save(); ctx.translate(x, y); ctx.rotate(-0.8 + Math.sin(now / 300) * 0.12); ctx.drawImage(DISC[0], -D / 2, -D / 2, D, D); ctx.restore(); ctx.globalAlpha = g0;
+  };
+  // the dust its wind drives outwards over the ground, al its strength, in front of which it then is drawn
+  Z.dust = function (ctx, x, y, D, al, now) {
+    if (al <= 0.02) return; const g0 = ctx.globalAlpha;
+    for (let k = 0; k < 22; k++) { const t = now / 1150 + k / 22 * 3, n = Math.floor(t), f = t - n, a = k * 2.399 + nz(k, n) * 0.9, r = D * (0.3 + 0.62 * f * (2 - f)); ctx.globalAlpha = g0 * al * 0.34 * Math.sin(Math.PI * Math.min(1, f * 1.02)) ; Z.puff(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, D * (0.09 + 0.15 * f), 1); }
+    ctx.globalAlpha = g0;
+  };
   // a puff of steam (0), smoke (1, 2) or fire (3), r its radius on the screen: soft, lit from the upper left
   const PUFF = [], TONE = [[[255, 255, 255], [176, 188, 202]], [[206, 206, 208], [118, 118, 126]], [[122, 118, 124], [46, 44, 50]], [[255, 236, 170], [220, 90, 34]]];
   Z.puff = function (ctx, x, y, r, k) {
@@ -112,6 +155,11 @@
   // the picture of a model for the windows of the game: no pixels are read back (the page may lie in a file), an SVG tints it
   Z.unitPic = function (name, p, w) {
     if (!has(name) || !E[name].bild) return ''; const e = E[name], v = function (x) { return (x * 1.35 / 255).toFixed(3); }, id = p ? 'su' + ((p.r << 16) | (p.g << 8) | p.b).toString(16) : 'su0', c = p || { r: 150, g: 154, b: 160 }, im = function (n, x) { return '<image href="' + DIR + e.f + n + '.webp" width="100" height="100"' + x + '/>'; };
-    return '<svg class="mpic" width="' + w + '" height="' + w + '" viewBox="0 0 100 100"><filter id="' + id + '" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix values="' + v(c.r) + ' 0 0 0 0 0 ' + v(c.g) + ' 0 0 0 0 0 ' + v(c.b) + ' 0 0 0 0 0 1 0"/></filter>' + im('.bild', '') + (e.own ? im('.bild.own', ' filter="url(#' + id + ')"') : '') + '</svg>';
+    return '<svg class="mpic st3" width="' + w + '" height="' + w + '" viewBox="0 0 100 100"><filter id="' + id + '" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix values="' + v(c.r) + ' 0 0 0 0 0 ' + v(c.g) + ' 0 0 0 0 0 ' + v(c.b) + ' 0 0 0 0 0 1 0"/></filter>' + im('.bild', '') + (e.own ? im('.bild.own', ' filter="url(#' + id + ')"') : '') + '</svg>';
+  };
+  // ... of what a button orders: unit type t, model mk (planes), class c (ships); '' : none, the sign stays
+  Z.orderPic = function (t, mk, c, p, w) {
+    const U = G.UT, n = t === U.WARSHIP ? O.model('war' + (c || 0), mk || 1) : t === U.FIGHTER ? 'fighter' + (mk || 1) : t === U.BOMBER ? 'bomber' + (mk || 1) : t === U.STEALTH ? 'stealth' + (mk || 1) : t === U.CAS ? 'cas' : t === U.ATOM ? 'waffe-atom' : t === U.HYDRO ? 'waffe-wasserstoff' : t === U.CRUISE ? 'waffe-marsch' : t === U.SRBM ? 'waffe-srbm' : t === U.MIRV ? 'waffe-mirv' : '';
+    return n ? Z.unitPic(n, p, w) : '';
   };
 })();
