@@ -9,7 +9,7 @@ Auftrag von Lenno, Branch `claude/optimistic-newton-71fjwh`, ausgehend von main 
 | 2 Animationen | gebaut, Szene 375 |
 | 3 Bomber, Luftabwehr, Radar | gebaut, Szene 376 |
 | 4 Schiffe und Upgrades | gebaut, Szene 377 |
-| 5 Interface cleaner | offen |
+| 5 Interface cleaner | gebaut, Szene 378. Der Flugplatz bleibt in der Bauleiste bei den Flugzeugen: bei den Gebäuden sind alle neun Tasten belegt |
 | 6 Wirtschaft | offen |
 | Schluss: alle Tests, wenige ganze Partien, Bilder, Datei | offen |
 

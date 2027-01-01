@@ -43,7 +43,7 @@
     if (a.canAttack) s += line('attack', 'sword', 'Angreifen', Math.round(U.ratio * 100) + ' % deiner Truppen', U.fmtT(h.troops * U.ratio), { cls: 'go' });
     if (a.boat) s += line('boat', 'boat', 'Boot schicken', '', U.fmtT(h.troops * U.ratio), { cls: a.canAttack || (G.Schlag && G.Schlag.on && U.strikes.length) ? '' : 'go' });
     const any = !!s;
-    if (q && g.oilSites(q) && g.warsOf(q).some(function (o) { return o !== h && o.type !== PT.BOT; }) && !g.atWar(h, q)) s += G.Handel.help(g, h, q, function (act, text, off) { return btn('we:' + act, G.ui.svg('gold', 18) + '<span><b>' + text + '</b></span>', { cls: 'ln', off: off, tip: 'Es kämpft um sein Öl. Hilfst du, liefert es dir Öl zum halben Preis' }); });
+    if (q && g.oilSites(q) && g.warsOf(q).some(function (o) { return o !== h && o.type !== PT.BOT; }) && !g.atWar(h, q)) s += G.Handel.help(g, h, q, function (act, text, off) { return btn('we:' + act, G.ui.svg('gold', 18) + '<span><b>' + text + '</b></span>', { cls: 'ln', off: off, tip: 'Öl zum halben Preis' }); });
     if (!any && a.why && !at.u) s += '<p class="rmNo">' + U.esc(a.why) + '</p>' + (a.locked ? line('tech', 'flask', 'Zur Forschung') : '');
     return s;
   }
@@ -81,7 +81,7 @@
       const ps = U.passOf(c, t, tile), name = ln ? G.modelName(ln, mk) : U.plain(t), n = t === UT.FIGHTER && c.pair > 1 ? c.pair + ' × ' : '';
       l.push(line('order:' + M.cmd({ k: 'build', u: t, t: tile, say: name + ' gestartet' }), ICON(t), n + name + (c.buy ? ' kaufen' : ''), (ps && ps.eff ? ps.eff + ' · ' : '') + (c.cost ? fmt(c.cost) : 'nur Öl'), M.odds(ps), { off: !c.ok, col: M.col(ps), tip: c.why || (ps ? ps.text : 'schiesst aus der Ferne und kehrt um') }));
     }
-    return l.length ? l.join('') : '<p class="rmNo">' + (near ? U.esc(near) : 'Noch keine Waffe erforscht, die dort hinreicht.') + '</p>';
+    return l.length ? l.join('') : '<p class="rmNo">' + (near ? U.esc(near) : 'Keine Waffe reicht hin') + '</p>';
   };
   M.open = function (tile, sx, sy, u, w) {
     const g = G.ui.game, h = g.human, e = box(); if (tile < 0) return;
@@ -118,7 +118,7 @@
       case 'tech': M.close(); U.showTech(); return;
       case 'dig': M.close(); G.Krieg.tool(true); return;
       case 'eco': M.close(); G.Welt.open(a[1] || 'fin'); return;
-      case 'trade': M.close(); G.Handel.pick(q.id); G.Welt.open('handel'); return;
+      case 'trade': M.close(); G.Handel.pick(q.id); G.Welt.open('land'); return;
       case 'info': M.close(); U.openInfo((q || h).id); return;
       case 'do': M.close(); U.infoAct(q.id, a[1]); return;
       case 'order': o(JSON.parse(decodeURIComponent(a[1]))); if (a[2]) return; break;

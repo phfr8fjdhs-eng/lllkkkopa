@@ -88,25 +88,25 @@
     const t = G.TECH_BY[sel];
     if (!unis) return '<div class="bmBox">' + uni + '</div>' + (t && t.line ? info(g, h, t, run, unis) : '');
     if (t && t.line) return info(g, h, t, run, unis);
-    return '<div class="bmBox"><b class="bmBig">So geht es</b><ol class="bmHow"><li><b>Forschen:</b> kostet Gold und Zeit in einer Uni.</li><li><b>Kaufen:</b> mit Gold und Rohstoffen, im Hafen, am Flugplatz oder in der Bauleiste.</li><li><b>Einsetzen.</b></li></ol><small>Gebäudestufen geben mehr Platz und mehr Menge. Bessere Technik kommt nur von hier. Tippe ein Kästchen an.</small></div>';
+    return '';
   }
   function info(g, h, t, run, unis) {
     const l = G.LINE[t.line], i = t.lv - 1, c = stateOf(g, h, t, i, run), rr = run[t.id], q = h.queue || [], lab = h.lab || [], rich = g.opts.infiniteGold, paid = rich || (h.techPaid && h.techPaid[t.id]), cost = g.techGold(h, t.id);
     const rate = g.uniRate() * 10 * G.LANG.fundMul[h.fund | 0], secs = clk((g.techCost(t.id) - (h.techPts && h.techPts[t.id] || 0)) / rate);
     let go = '';
     if (c === 'ok') go = '<p class="bmDone">✓ Erforscht</p>';
-    else if (c === 'gone') go = '<p class="bmNo">Du hast den anderen Weg gewählt.</p>';
+    else if (c === 'gone') go = '<p class="bmNo">Anderer Weg gewählt</p>';
     else if (rr) go = btn('tstop:' + t.id, 'Läuft, anhalten');
     else if (q.indexOf(t.id) >= 0) go = btn('tunq:' + t.id, 'Aus der Warteschlange nehmen');
-    else if (!unis) go = '<p class="bmNo">Dafür brauchst du eine Uni.</p>';
+    else if (!unis) go = '<p class="bmNo">Uni fehlt</p>';
     else if (c === 'can' && lab.length < unis) go = btn('tech:' + t.id, 'Erforschen' + (paid ? '' : ' · ' + fmt(cost)), !paid && h.gold < cost, 'go');
     else { const w = g.queueWhy(h, t.id); go = w ? '<p class="bmNo">' + esc(w) + '</p>' : btn('tqueue:' + t.id, 'Einreihen' + (paid ? '' : ' · ' + fmt(cost)), false, 'go'); }
     let n = '';
     if (G.isModel(t.line)) n = models(g, h, l, i);
     return '<div class="bmBox bmInfo ' + c + '"><div class="bmPic">' + face(l, i, h, 96) + '</div><em>' + esc(l.name) + (l.steps.length > 1 ? ' · Stufe ' + t.lv + ' von ' + l.steps.length : '') + '</em><b class="bmBig">' + esc(t.name) + '</b><p>' + esc(t.what) + '</p>' + n +
-      (G.topOf(t.id) && c !== 'ok' ? '<div class="bmL"><span>Letzte Stufe</span><b>viel stärker als alles davor' + (function (o) { return o.length && !paid ? '. Kostet ' + (1 + G.WEGE.twice * o.length) + ' × so viel, weil du ' + o.map(function (k) { return k.name; }).join(' und ') + ' schon ganz ausgebaut hast' : '. Jede weitere Art kostet danach viel mehr'; })(g.kindsDone(h, t.id)) + '</b></div>' : '') +
+      (G.topOf(t.id) && c !== 'ok' ? '<div class="bmL"><span>Letzte Stufe</span><b>' + (function (o) { return o.length && !paid ? (1 + G.WEGE.twice * o.length) + ' × Preis, schon fertig: ' + o.map(function (k) { return k.name; }).join(', ') : 'viel stärker, weitere Arten teurer'; })(g.kindsDone(h, t.id)) + '</b></div>' : '') +
       (l.buy ? '<div class="bmL"><span>Danach kaufen</span><b>' + esc(l.buy) + '</b></div>' : '') +
-      (c === 'ok' || c === 'gone' ? '' : '<div class="bmL"><span>Kostet</span><b>' + (paid ? 'schon bezahlt' : fmt(cost) + ' Gold') + ', ' + secs + ' min</b></div>' + (t.tier > 2 && !paid ? '<div class="bmL"><span>Preis</span><b>sinkt mit jedem Land, das es hat</b></div>' : '')) +
+      (c === 'ok' || c === 'gone' ? '' : '<div class="bmL"><span>Kostet</span><b>' + (paid ? 'schon bezahlt' : fmt(cost) + ' Gold') + ', ' + secs + ' min</b></div>' + (t.tier > 2 && !paid ? '<div class="bmL"><span>Preis</span><b>sinkt mit jedem Land</b></div>' : '')) +
       (t.needs.length && c === 'lock' ? '<div class="bmL"><span>Braucht</span><b>' + t.needs.map(function (k) { return esc(G.TECH_BY[k].name) + (g.has(h, k) ? ' ✓' : ''); }).join(', ') + '</b></div>' : '') + go + '</div>';
   }
   // a model beside the one before: what it costs to buy
@@ -120,11 +120,11 @@
     const lab = h.lab || [], q = h.queue || []; if (!unis) return '';
     let s = '<div class="bmBox"><b class="bmSm">Unis ' + lab.length + ' von ' + unis + '</b>';
     for (const r of lab) { const x = run[r.id], c = g.techCost(r.id); s += '<button type="button" class="bmRun" data-act="bm:g:' + r.id + '"><b>' + esc(G.TECH_BY[r.id].name) + '</b><small>' + (x[1] > 0 ? clk((c - x[0]) / x[1]) : 'kein Gold') + '</small><u><i style="width:' + Math.floor(100 * x[0] / c) + '%"></i></u></button>'; }
-    for (let k = lab.length; k < unis; k++) s += '<div class="bmIdle">Eine Uni hat nichts zu tun</div>';
+    for (let k = lab.length; k < unis; k++) s += '<div class="bmIdle">Uni frei</div>';
     if (q.length) s += '<div class="bmQu">' + q.map(function (id, k) { return '<button type="button" data-act="tunq:' + id + '" title="Aus der Warteschlange nehmen">' + (k + 1) + '. ' + esc(G.TECH_BY[id].name) + ' <i>×</i></button>'; }).join('') + '</div>';
     s += '<div class="bmFund"><small>Tempo</small>'; const f = h.fund | 0, L = G.LANG;
     for (let k = 0; k <= 4; k++) s += '<button type="button" data-act="fund:' + k + '" aria-pressed="' + (k === f) + '" title="' + (k ? fmt(g.px(L.fundCost[k]) * 600) + ' Gold pro Minute und Uni' : 'ohne Aufpreis') + '">×' + String(L.fundMul[k]).replace('.', ',') + '</button>';
-    return s + '</div><small class="bmMut">' + (f ? 'Kostet ' + fmt(g.px(L.fundCost[f]) * 600) + ' pro Minute und Uni.' : 'Schneller forschen kostet laufend Gold.') + '</small>' + btn('unis', 'Unis verwalten', false, 'thin') + '</div>';
+    return s + '</div><small class="bmMut">' + (f ? '−' + fmt(g.px(L.fundCost[f]) * 600) + '/min pro Uni' : 'ohne Aufpreis') + '</small>' + btn('unis', 'Unis verwalten', false, 'thin') + '</div>';
   }
   function act(what) {
     const a = what.split(':'); let go = false;

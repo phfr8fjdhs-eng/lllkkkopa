@@ -134,7 +134,7 @@
     tech[id] = 1; for (const k of t.gives) tech[k] = 1;
     if (t.or) for (const o of G.TECH_ECO) if (o.or === t.or && o.id !== id && tech[o.id] !== 1) tech[o.id] = -1;   // one way of two
     if (p.lab) for (let i = p.lab.length - 1; i >= 0; i--) if (p.lab[i].id === id) p.lab.splice(i, 1);
-    if (p === this.human) this.say('Erforscht: ' + t.name + (MODEL[t.line] && t.lv > 1 ? '. Neue baust du schon so, alte rüstest du um' : ''), 'good');
+    if (p === this.human) this.say('Erforscht: ' + t.name + (MODEL[t.line] && t.lv > 1 ? ' · alte umrüsten' : ''), 'good');
     if (t.line === 'flak') for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
   };
   // everything researched (the option «Alle Forschung», tests)

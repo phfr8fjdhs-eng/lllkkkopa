@@ -7,7 +7,7 @@
   let css = function () {
     css = function () { };
     const e = document.createElement('style');
-    e.textContent = '#weCard .ivC{display:block;width:100%;height:auto;margin:4px 0 2px}';
+    e.textContent = '#weCard .ivL{display:flex;align-items:center;gap:6px;margin:2px 0 8px;color:var(--muted);font:600 12.5px var(--display)}#weCard .ivL i{width:14px;height:4px;margin-left:10px}#weCard .ivL i.da{height:0;border-top:2px dashed var(--muted)}#weCard .ivC{display:block;width:100%;height:auto;margin:4px 0 2px}';
     document.head.appendChild(e);
   };
   // ---------- the curve of the income: every ten seconds one point, kept on the page only ----------
@@ -21,14 +21,14 @@
   V.people = function (g, h, curve) {   // curve: only that (the page «Krieg»)
     css(); const m = h.wst || {}, wars = Object.keys(m).map(Number).filter(function (i) { return g.players[i] && m[i].lost + m[i].kill > 1; }).sort(function (a, b) { return m[b].at - m[a].at; }), T = G.fmtTroops;
     let dead = 0, kill = 0; for (const i of wars) { dead += m[i].lost; kill += m[i].kill; }
-    const max = g.maxTroops(h); let s = '<h3>Bevölkerung</h3><div class="wr"><span>' + G.ui.svg('troops', 18) + 'Soldaten</span><b>' + T(h.troops) + '</b><small>Platz in deinen Städten: ' + T(max) + '. Mehr Städte, mehr Platz.</small></div>';
+    const max = g.maxTroops(h); let s = '<h3>Bevölkerung</h3><div class="wr"><span>' + G.ui.svg('troops', 18) + 'Soldaten</span><b>' + T(h.troops) + '</b><small>Platz ' + T(max) + '</small></div>';
     if (log.length > 3) {
       const W = 560, H = 130, L = 58, B = 6, t0 = log[0][0], t1 = Math.max(t0 + 600, log[log.length - 1][0]); let hi = 1; for (const e of log) hi = Math.max(hi, e[2], e[3]);
       const X = function (t) { return L + (W - L - 8) * (t - t0) / (t1 - t0); }, Y = function (v) { return H - B - (H - B - 12) * v / hi; }, line = function (k) { return log.map(function (e) { return X(e[0]).toFixed(1) + ',' + Y(e[k]).toFixed(1); }).join(' '); };
       s += '<svg class="ivC" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Verlauf deiner Soldaten">';
       for (let i = 0; i < log.length; i++) if (log[i][4]) { let j = i; while (j + 1 < log.length && log[j + 1][4]) j++; const x = X(log[i][0]), x1 = X(log[Math.min(j + 1, log.length - 1)][0]); s += '<rect x="' + x.toFixed(1) + '" y="4" width="' + Math.max(2, x1 - x).toFixed(1) + '" height="' + (H - B - 4) + '" fill="rgba(255,110,96,.16)"/>'; i = j; }
       for (const v of [0, hi]) s += '<path d="M' + L + ' ' + Y(v).toFixed(1) + 'H' + (W - 8) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (Y(v) + (v ? 4 : 0)).toFixed(1) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + T(v) + '</text>';
-      s += '<polyline fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4" points="' + line(3) + '"/><polyline fill="none" stroke="#58b4ff" stroke-width="2.4" stroke-linejoin="round" points="' + line(2) + '"/></svg><p class="notes"><b style="color:#58b4ff">Blau</b>: Soldaten. Gestrichelt: Platz in den Städten. Rot hinterlegt: Krieg.</p>';
+      s += '<polyline fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4" points="' + line(3) + '"/><polyline fill="none" stroke="#58b4ff" stroke-width="2.4" stroke-linejoin="round" points="' + line(2) + '"/></svg><p class="ivL"><i style="background:#58b4ff"></i>Soldaten<i class="da"></i>Platz<i style="background:rgba(255,110,96,.4)"></i>Krieg</p>';
     }
     if (!wars.length || curve) return s;
     s += '<div class="wr"><span>' + G.ui.svg('sword', 18) + 'Gefallen in allen Kriegen</span><b class="neg">' + T(dead) + '</b><small>Beim Gegner: ' + T(kill) + '</small></div>';

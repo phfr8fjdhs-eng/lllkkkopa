@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 1.1.2027: Fenster aufgeräumt (Plan 11, Paket 5, nur «Rework», Szene 378)
+- **Text:** Erklärende Sätze sind aus allen Fenstern, Gebäudekarten, Bauleiste und Hinweisen weg. Wo ein Wort nicht reicht, steht der Rest beim Darüberfahren.
+- **Zwei Fenster, gleich gross:** Wirtschaft (Finanzen, Güter, Chips, Handel, Länder) über die Leiste oben, Armee (Volk und Krieg, Flotte, Hangar) über die Truppen unten links. Jets und Verträge sind aus der oberen Leiste weg; fragt jemand etwas, blinkt dort ein «!».
+- **Länder:** ersetzt die lange Karte eines Landes und die zwei Ansichten im Handel. Links alle Länder, rechts Kacheln für Frieden, Bündnis, Spion, Sanktionen, Handelsstopp und drei Reiter: Handeln, Schicken, Druck machen. Im Krieg steht dort nur, was im Krieg geht.
+- **Handel:** nur noch Verträge und die Liste, wer kauft oder verkauft. Der Weltmarkt steht bei den Gütern.
+
 ## 1.1.2027: Schiffe und Ausbauen (Plan 11, Paket 4, nur «Rework», Szene 377)
 - **Schiffsmenü:** Links- und Rechtsklick öffnen dasselbe Menü. Träger: jedes Flugzeug an Bord als Knopf, dazu kaufen, herholen, zurückrufen. U-Boot: Kapern, Torpedo, Raketen. Darunter die feindlichen Schiffe in der Nähe, ein Klick verfolgt eines (Befehl `jag`).
 - **Stufen:** Jede Stufe schiesst 8 % weiter, sieht 12 % weiter, hört U-Boote 10 % weiter und wehrt 10 % weiter ab. Goldene Striche unter dem Schiff zeigen die Stufe, die Grösse bleibt.

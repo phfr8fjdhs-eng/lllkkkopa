@@ -48,8 +48,8 @@
   }
   function paint() {
     if (!Q.on) return; const g = game(), q = g.players[who], o = offer();
-    let s = '<p>' + (o ? 'Pacht pro Minute' : 'Zeichne einen Kreis auf das Land von ' + esc(q.name) + ': drücken und ziehen.') + '<small>' + (o ? 'Du hast +' + fmt((g.human.income || 0) * 60) + ' pro Minute. Du kannst den Kreis nochmals zeichnen.' : 'Dort kannst du Hafen, Flugplatz, Silo, Flugabwehr und Radar bauen. Bewacht wird es von ' + esc(q.name) + ', nicht von dir.') + '</small></p>';
-    if (o) s += '<div>' + BID.map(function (b) { return '<button type="button" data-p="' + b + '" aria-pressed="' + (b === bid) + '">' + fmt(o.fair * b) + '</button>'; }).join('') + '</div><small class="' + (o.hard || o.mind ? 'no' : 'ok') + '">' + esc(o.hard || (o.mind ? 'Sagt wohl nein: ' + o.mind : q.type === G.PT.HUMAN ? q.name + ' entscheidet selbst' : 'Sagt wohl ja')) + '</small>';
+    let s = '<p>' + (o ? 'Pacht pro Minute' : 'Kreis auf das Land von ' + esc(q.name) + ' ziehen') + '<small>' + (o ? 'Einnahmen +' + fmt((g.human.income || 0) * 60) + '/min' : 'Hafen, Flugplatz, Silo, Flugabwehr, Radar') + '</small></p>';
+    if (o) s += '<div>' + BID.map(function (b) { return '<button type="button" data-p="' + b + '" aria-pressed="' + (b === bid) + '">' + fmt(o.fair * b) + '</button>'; }).join('') + '</div><small class="' + (o.hard || o.mind ? 'no' : 'ok') + '">' + esc(o.hard || (o.mind ? 'Eher nein: ' + o.mind : q.type === G.PT.HUMAN ? q.name + ' entscheidet selbst' : 'Sagt wohl ja')) + '</small>';
     s += '<div><button type="button" data-p="end">Abbrechen</button><button type="button" class="pgo" data-p="go"' + (!o || o.hard ? ' disabled' : '') + '>Anfragen</button></div>';
     if (s !== shown) { shown = s; bar.innerHTML = s; }
   }

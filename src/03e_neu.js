@@ -238,6 +238,15 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 378, date: '1.1.2027', title: 'Rework: Fenster ohne Romane', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Alle Fenster sind gleich gross und zeigen nur noch Zahlen und Knöpfe. Oben geht es zur Wirtschaft. Ein Klick auf deine Truppen unten links zeigt Volk und Krieg zusammen. Neu ist die Seite «Länder»: Frieden, Bündnis, Spion, Sanktionen, Handeln, Schicken und Druck an einem Ort. Was ein Knopf genau tut, steht beim Darüberfahren.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 500000, gold: 900000000, build: [[UT.CITY, 80, 60, 14], [UT.CITY, 60, 110, 10], [UT.FACTORY, 40, 80, 8], [UT.PORT, 120, 146, 6], [3.5, 104, 84, 8]] },
+      foes: [{ name: 'Selvia', x: 210, y: 30, box: [149, 0, 300, 60], troops: 200000, gold: 60000000, build: [[UT.CITY, 220, 36, 10], [UT.PORT, 200, 12, 5]] }, { name: 'Norvik', x: 210, y: 84, box: [149, 60, 300, 108], troops: 200000, gold: 60000000, build: [[UT.CITY, 220, 84, 10], [UT.PORT, 288, 84, 5]] }, { name: 'Varnholm', x: 220, y: 130, box: [149, 108, 300, 180], troops: 300000, gold: 60000000, build: [[UT.CITY, 220, 128, 14], [UT.PORT, 200, 146, 5]] }],
+      allow: ALL, quest: none, cam: [146, 78, 4.4],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me; for (const q of [p].concat(Q.foe)) q.st = { oel: 4e7, stahl: 3e7, elek: 5e6 }; g.makeAlliance(p, Q.foe[0]); g.declareWar(p, Q.foe[2]); g.addDeal(Q.foe[0], p, 'stahl'); }]]
+    },
+    {
       n: 377, date: '1.1.2027', title: 'Rework: Schiffe mit eigenem Menü, Ausbauen mit Karte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Klick auf ein Schiff. Träger: alle Flugzeuge, die starten können. U-Boot: kapern, Torpedo, Raketen. Feindliche Schiffe in der Nähe stehen als Ziele darunter. Höhere Stufen sehen, hören und schiessen weiter, die goldenen Striche zeigen die Stufe. Beim Ausbauen siehst du Karte und Zahlen vorher und nachher.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(220, 8, 292, 172)] },
@@ -433,7 +442,7 @@
       n: 365, date: '31.12.2026', title: 'Rework: Flugabwehr wie in echt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Eine Regel für alles: Was in den Kreis einer Flugabwehr fliegt, bekommt genau einen Versuch, und die Zahl, die du siehst, ist die Chance. Drei nebeneinander schützen darum einen Ort gut, eine allein nicht, und die Kreise sind klein: Schütz, was wichtig ist. Tarnbomber kommen tief im Land meist durch, ein Radar daneben hilft dagegen. An der Front schiessen auch Soldaten, dort nützt Tarnung nichts. Tippe ein Gebäude an, da steht «Schutz hier». Links wachen drei, rechts eine. Kommen viele, ist das Magazin bald leer.',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 80, 24, 20], [UT.SAM, 66, 32, 8], [UT.SAM, 80, 34, 8], [UT.SAM, 94, 32, 8], [4.7, 80, 16, 1], [UT.CITY, 220, 24, 20], [UT.SAM, 220, 34, 2]] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 80, 24, 20], [UT.SAM, 72, 32, 8], [UT.SAM, 80, 36, 8], [UT.SAM, 88, 32, 8], [4.7, 80, 16, 1], [UT.CITY, 220, 24, 20], [UT.SAM, 220, 34, 2]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 80, 172, 20], [3.5, 220, 172, 20], [UT.SILO, 140, 170, 10], [UT.SILO, 160, 170, 10]] }],
       allow: ALL, quest: none, cam: [150, 76, 4.4],
       events: [[1, function (Q) { const g = Q.g; Q.me.tech = {}; Q.foe[0].tech = {}; g.techDone(Q.me, 'Lradar1'); for (const k of ['Lbomber1', 'Lcruise1', 'Ltarnb1', 'Ltarnb2']) g.techDone(Q.foe[0], k); g.declareWar(Q.foe[0], Q.me); }]],

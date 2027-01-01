@@ -75,7 +75,7 @@
     if (performance.now() - nearAt > 1500) { nearAt = performance.now(); const nb = g.neighbors(h).ids; nearL = g.players.filter(function (q) { return q && q !== h && q.alive && q.type !== PT.BOT && nb.has(q.id) && !g.friendly(h, q); }); }
     const near = nearL.filter(function (q) { return q.alive; });
     near.sort(function (a, b) { return g.atWar(h, b) - g.atWar(h, a) || b.troops - a.troops; });
-    const s = '<p>' + (off ? 'Über Gräben ziehen, um sie zuzuschütten.' : 'Ziehe eine Linie über dein Land. Nur dort wird der Gegner langsam.') + ' <small>' + (have + n) + ' von ' + room + ' Gräben · ' + (n ? 'kostet ' + fmt(g.trenchCost(h, Math.min(n, room - have))) : fmt(g.trenchCost(h, 1)) + ' pro Stück') + '</small></p>' +
+    const s = '<p>' + (off ? 'Gräben zuschütten' : 'Linie über dein Land ziehen') + ' <small>' + (have + n) + ' von ' + room + ' Gräben · ' + (n ? 'kostet ' + fmt(g.trenchCost(h, Math.min(n, room - have))) : fmt(g.trenchCost(h, 1)) + ' pro Stück') + '</small></p>' +
       '<div><button type="button" data-d="dig" aria-pressed="' + !off + '">Graben ziehen</button><button type="button" data-d="fill" aria-pressed="' + off + '">Zuschütten</button>' +
       near.slice(0, 2).map(function (q) { return '<button type="button" data-d="l' + q.id + '">Grenze zu ' + esc(q.name) + ' sichern</button>'; }).join('') + '<button type="button" class="dgo" data-d="end">Fertig</button></div>';
     if (s !== shownBar) { shownBar = s; bar.innerHTML = s; }
@@ -296,28 +296,28 @@
   K.tip = function (g, h, q, r) {
     const out = h.out.filter(function (a) { return a.active && a.tid === q.id; }), inc = h.inc.filter(function (a) { return a.active && a.a === q; }), min = (h.income || 0) * 60, war = r ? r.gold / Math.max(1, (r.at - r.t) / 600) : 0;
     if (inc.length && !out.length) {
-      if (!(h.gr && h.gr.length)) return ['Er greift an, und du hast keine Gräben. Zieh eine Linie hinter die Grenze.', 'dig'];
-      if (inc.some(function (a) { return a.cas > 0; })) return ['Über der Front kreisen A-10. Eine Flugabwehrkanone nahe der Front holt sie herunter.'];
-      return ['Deine Front hält besser mit Geschützen in den Gräben (Forschung, Land).'];
+      if (!(h.gr && h.gr.length)) return ['Keine Gräben', 'dig'];
+      if (inc.some(function (a) { return a.cas > 0; })) return ['A-10 über der Front: Kanone fehlt'];
+      return null;
     }
     if (out.length) {
       const wide = out.some(function (a) { return a.goal < 0 && a.spot < 0 && (a.part || 0) < G.FRONT.all * 0.8; }), air = Math.min.apply(null, out.map(function (a) { return a.air || 0; }));
-      if (h.gold < min * 0.1 && war > min) return ['Der Krieg kostet mehr, als du verdienst. Kürzere Angriffe oder Frieden.'];
-      if (wide) return ['Du greifst auf der ganzen Front mit wenig Truppen an: viele Verluste. Zieh lieber einen Keil (rechts ziehen).'];
-      if (air < -0.25) return ['Er beherrscht die Luft. ' + (g.jagd ? 'Mehr Jäger auf Flugplätzen nahe der Front.' : 'Eine Flugabwehr oder Kanone nahe der Front hilft.')];
-      if (q.gr && q.gr.length > 9 && !g.lineLv(h, 'artil') && !h.units.some(function (u) { return u.air && u.air[UT.CAS] > 0; })) return ['Er hat Gräben. Haubitzen (Forschung, Land), A-10 oder Bomben brechen sie auf.'];
-      if (G.WELT.tanks && (h.tank || 0) < 1) return ['Ohne Panzer verlierst du viel mehr Truppen. Fenster «Armee».'];
-      if (q.will !== undefined && q.will < 45) return ['Er ist fast am Ende. Seine Hauptstadt entscheidet.'];
-      return ['Es läuft. Bomben auf seine Städte schwächen Nachschub und Willen.'];
+      if (h.gold < min * 0.1 && war > min) return ['Kostet mehr, als du verdienst'];
+      if (wide) return ['Zu breit angegriffen: besser ein Keil'];
+      if (air < -0.25) return ['Er beherrscht die Luft'];
+      if (q.gr && q.gr.length > 9 && !g.lineLv(h, 'artil') && !h.units.some(function (u) { return u.air && u.air[UT.CAS] > 0; })) return ['Gräben: Haubitzen, A-10 oder Bomben'];
+      if (G.WELT.tanks && (h.tank || 0) < 1) return ['Keine Panzer'];
+      if (q.will !== undefined && q.will < 45) return ['Er ist fast am Ende: Hauptstadt'];
+      return null;
     }
-    return ['Gerade kein Angriff. Ein geplanter Pfeil (Planansicht) reift und trifft härter.'];
+    return null;
   };
   K.page = function (g, h) {
     css();
     const m = h.wst || {}, ids = Object.keys(m).map(Number).sort(function (a, b) { return m[b].at - m[a].at; }), wars = g.warsOf(h).filter(function (q) { return q.type !== PT.BOT && q.alive; });
     for (const q of wars) if (ids.indexOf(q.id) < 0) ids.push(q.id);
-    const air = G.Hangar.front(g, h, wars), home = '<div class="wbox"><div class="hgTop"><div class="whd">' + G.ui.svg('defense', 18) + 'Verteidigung</div><button type="button" class="wb go" data-act="we:dig">Gräben ziehen</button></div></div>' + G.Handel.home(g, h) + G.Kurve.people(g, h, true); let s = '';
-    if (!ids.length) return air + home + '<p class="notes">Noch kein Krieg. Hier siehst du dann Verluste, Kosten, gewonnenes Land und was dir fehlt.</p>';
+    const air = G.Hangar.front(g, h, wars), home = G.Handel.home(g, h); let s = G.Kurve.people(g, h, true);
+    if (ids.length) s += '<h3>Kriege</h3>';
     for (const id of ids.slice(0, 8)) {
       const q = g.players[id], r = m[id], live = wars.indexOf(q) >= 0, top = r ? Math.max(1, r.lost, r.kill) : 1, mins = r ? Math.max(0.5, (r.at - r.t) / 600) : 1, tip = live ? K.tip(g, h, q, r) : null;
       const land = r ? Math.round(1000 * (r.won - r.gone) / Math.max(1, g.map.landTiles)) / 10 : 0;

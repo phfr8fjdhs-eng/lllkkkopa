@@ -53,10 +53,11 @@
   // (27.12.2026: in the pixel version the air defences say what they really stop, with today's research)
   const reOn = function () { return !!G.Rework && G.Rework.on; };   // the switch «Rework»
   const num = function (v) { return Math.round(v).toLocaleString('de-CH'); };   // the whole number, 50’000
+  const NOTE = { 7.3: 'Abwehr für die Flotte', 7.4: 'Sieht weit', 7.9: 'Versenkt Boote und Frachter' }; NOTE[UT.WARSHIP] = 'Schnell, kapert Frachter'; NOTE[7.5] = 'Gross, viele Raketen'; NOTE[7.2] = 'Unsichtbar, Torpedos'; NOTE[UT.BOMBER] = 'Bomben auf Truppen und Gebäude'; NOTE[UT.STEALTH] = 'Kaum zu sehen'; NOTE[UT.FIGHTER] = 'Greift an oder kreist'; NOTE[UT.CAS] = 'Truppen, Panzer, Gräben';   // «Rework»
   const noteOf = function (b) {
-    if (game && game.eco && b.t === UT.SRBM) return 'Trifft Truppen an der Front, Gebäude bleiben. Aus dem Silo, stärker mit Forschung';
+    if (game && game.eco && b.t === UT.SRBM) return 'Trifft Truppen an der Front';
     if (game && game.eco && b.t === UT.CRUISE) return 'Ein Gebäude verliert ' + game.bombLv(game.human, UT.CRUISE) + ' Stufen';
-    if (game && game.eco) { const W = G.WELT; if (b.t === UT.CITY) return '+' + num(W.city) + ' Gold pro Minute, +' + fmtT(W.cityTroops) + ' Platz für Truppen'; if (b.t === UT.FACTORY) return 'Am besten in ein Gebiet (runde Zeichen): Güter und Gold'; if (b.t === UT.PORT) return 'Seehandel, ' + W.berth + ' Liegeplätze für Kriegsschiffe pro Stufe'; if (b.t === 3.5) return 'Frachtflüge bringen Gold, ' + W.slots + ' Plätze für Flugzeuge pro Stufe'; if (b.t === UT.SAM) return 'Holt Marschflugkörper und Flugzeuge herunter, sicher'; }
+    if (game && game.eco) { const W = G.WELT; if (b.t === UT.CITY) return '+' + num(W.city) + ' Gold pro Minute, +' + fmtT(W.cityTroops) + ' Platz für Truppen'; if (b.t === UT.FACTORY) return 'Güter und Gold, am meisten in einem Gebiet'; if (b.t === UT.PORT) return 'Seehandel, +' + W.berth + ' Kriegsschiffe pro Stufe'; if (b.t === 3.5) return 'Fracht, +' + W.slots + ' Flugzeuge pro Stufe'; if (b.t === UT.SAM) return 'Gegen Marschflugkörper und Flugzeuge'; if (NOTE[b.t]) return NOTE[b.t]; }
     if (game && game.lang && b.t === UT.CITY) return '+' + num(G.LANG.cityGold * 600) + ' Gold pro Minute, +' + num(G.LANG.cityTroops / 10) + ' Truppen';
     if (!reOn() || !game || !game.lang || !game.human) return b.note;
     if (b.t === UT.SAM) return 'Fängt Marschflugkörper und Kurzstreckenraketen ab, keine Atombomben';
@@ -1461,7 +1462,12 @@
 
   // ---------- player card ----------
   function fact(label, value) { return '<div><small>' + label + '</small><b>' + value + '</b></div>'; }
-  function openInfo(id) { infoId = id; renderInfo(); }
+  function openInfo(id) {
+    infoId = id; const p = game.players[id], h = game.human;
+    // «Rework» (plan 11 package 5): a country has its place in the page «Länder», oneself in «Volk und Krieg»
+    if (game.eco && h.alive && p && p.alive && game.phase === 'play' && (p === h || p.type !== PT.BOT)) { if (p === h) G.Welt.open('krieg'); else { G.Handel.pick(id); G.Welt.open('land'); } return; }
+    renderInfo();
+  }
   function renderInfo() {
     const p = game.players[infoId], h = game.human, T = game.ticks;
     const den = Math.max(1, game.map.landTiles - game.falloutCount), me = p === h, al = h.allies.get(p.id);
@@ -2002,8 +2008,8 @@
       }
       if (game.lang && !game.eco && near.type === UT.PORT) btns += '<div class="uprow"><button class="upbtn" type="button" data-fleet="1"><span>Liste aller Schiffe und Flugzeuge</span></button></div>';
       if (near.repWait) btns += G.Handel.fixRow(game, h, near);
-      else if (near.repLv) btns += '<div class="uprow"><small>Beschädigt: wird von selbst repariert, noch etwa ' + Math.ceil(near.repT / 10) + ' s und ' + (rich ? 0 : fmt(near.repC)) + ' Gold. Danach wieder +' + near.repLv + (near.repLv === 1 ? ' Stufe' : ' Stufen') + '' + (near.type === UT.CITY ? '; bis dahin wachsen hier nur halb so viele Truppen.' : '.') + (!rich && h.gold < 1 ? ' Kein Gold: die Reparatur wartet.' : '') + '</small></div>';
-      if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume: halb so viele Tote, halb so viele verlorene Stufen bei einem Treffer</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';
+      else if (near.repLv) btns += game.eco ? '<div class="uprow"><small>Reparatur ' + Math.ceil(near.repT / 10) + ' s · ' + (rich ? 0 : fmt(near.repC)) + ' Gold · +' + near.repLv + '</small></div>' : '<div class="uprow"><small>Beschädigt: wird von selbst repariert, noch etwa ' + Math.ceil(near.repT / 10) + ' s und ' + (rich ? 0 : fmt(near.repC)) + ' Gold. Danach wieder +' + near.repLv + (near.repLv === 1 ? ' Stufe' : ' Stufen') + '' + (near.type === UT.CITY ? '; bis dahin wachsen hier nur halb so viele Truppen.' : '.') + (!rich && h.gold < 1 ? ' Kein Gold: die Reparatur wartet.' : '') + '</small></div>';
+      if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume ✓</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : near.cls === 3 ? GUN : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
         '<div class="sinfo"><b>' + (game.eco && near.type === UT.SILO && near.cls === 1 ? 'Flugplatz' : vt === GUN ? 'Flugabwehrkanone' : G.UNAME[near.type]) + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
@@ -2314,7 +2320,7 @@
     const L = G.LANG, pk = uniPick(h);
     const manage = '<button class="btn ghost tmanage" data-act="unis" type="button">' + svg('table', 14) + ' Unis verwalten</button>';
     if (unis) return '<div class="tuni has"><span>' + unis + ' von ' + L.uniMax + ' Unis · jede Uni forscht an einer Sache; mehr Unis, mehr gleichzeitig. Der Rest wartet in der Warteschlange.</span>' + manage + '</div>';
-    return '<div class="tuni"><b>Noch keine Uni, darum keine Forschung.</b>' +
+    return '<div class="tuni"><b>Noch keine Uni</b>' +
       '<div class="tunirow"><button class="btn" type="button"' + (pk.why ? ' disabled' : ' data-act="unib:' + pk.u.tile + '"') + '>' + svg('flask', 16) + ' Uni bauen · ' + fmt(game.uniNeed(h).cost) + ' Gold</button>' +
       '<small>' + (pk.why ? esc(pk.why) : 'in deiner grössten Stadt (Stufe ' + pk.u.level + ')') + '</small>' + manage + '</div></div>';
   }
@@ -4256,6 +4262,8 @@
     $('ratio').addEventListener('input', function () { setRatio(+this.value); });
     $('bGo').addEventListener('click', function () { launchPlans(); });
     $('bDig').addEventListener('click', function () { if (G.Krieg) G.Krieg.tool(); });
+    $('sTroops').closest('.stat').addEventListener('click', function () { if (game && game.eco && G.Welt && game.phase === 'play') G.Welt.open('krieg'); });
+    $('atkBox').addEventListener('click', function () { if (game && game.eco && G.Welt) G.Welt.open('krieg'); });
     $('warBox').addEventListener('click', function () { if (game && game.eco && G.Welt) G.Welt.open('krieg'); });
     $('bPlan').addEventListener('click', function () { planToggle(); });
     $('modes').addEventListener('click', function (e) { const b = e.target.closest('button[data-w]'); if (b) { setThrust(+b.dataset.w); snd('ui'); } });
@@ -4647,7 +4655,7 @@
       setUi: setUi, get uiFit() { return uiFit.slice(); }, fitHud: fitHud,
       pickTool: function (t, from, mk) {
         closeModal(); if (!$('sheet').hidden) closeBuild(); setGhost(t); ghostMk = mk || 0; siloSel = from; view.siloSel = from; view.siloMk = ghostMk;
-        toast(t < UT.ATOM ? 'Tippe aufs Meer: dort bezieht das Schiff Posten' : t === UT.CAS ? 'Tippe auf die Front: dort kreist sie' : t === UT.FIGHTER ? 'Tippe auf ein Schiff oder Gebäude: angreifen. Freie Stelle: dort kreisen' : 'Tippe auf das Ziel. Der Kreis zeigt die Reichweite');
+        toast(t < UT.ATOM ? 'Platz auf dem Meer wählen' : t === UT.CAS ? 'Stelle an der Front wählen' : t === UT.FIGHTER ? 'Ziel oder freie Stelle wählen' : 'Ziel wählen');
       },
       nameShip: nameShip, groundName: groundName, clock: clock, plain: plain, fmtT: fmtT, openInfo: openInfo, strikeAt: strikeAt, passOf: passOf, goalName: goalName, get ratio() { return ratio; },
       infoAct: function (id, what) { infoId = id; onModalAct(what); },

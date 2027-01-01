@@ -67,8 +67,8 @@
     }).join('');
   }
   const DO = {}; DO[UT.FIGHTER] = 'Ziel wählen'; DO[UT.BOMBER] = DO[UT.STEALTH] = 'Bombardieren'; DO[UT.CAS] = 'An die Front';
-  const TIP = {}; TIP[UT.FIGHTER] = 'Schiff oder Gebäude antippen: ein Paar greift an. Freie Stelle: es kreist dort'; TIP[UT.BOMBER] = TIP[UT.STEALTH] = 'Dann das Ziel auf der Karte antippen'; TIP[UT.CAS] = 'Dann eine Stelle an der Front antippen, dort kreist sie';
-  const eyes = function (k, m) { const e = G.planeEye(k, m); return e ? chip('Radar', e[0], 'von 10: wie weit er sieht und wie gut er Tarnung erkennt') + chip('Tarnung', e[1], 'von 10: je höher, desto schwerer zu treffen') : ''; };
+  const TIP = {}; TIP[UT.FIGHTER] = 'Ziel antippen: angreifen, freie Stelle: kreisen'; TIP[UT.BOMBER] = TIP[UT.STEALTH] = 'Ziel auf der Karte'; TIP[UT.CAS] = 'Stelle an der Front';
+  const eyes = function (k, m) { const e = G.planeEye(k, m); return e ? chip('Radar', e[0], 'von 10') + chip('Tarnung', e[1], 'von 10') : ''; };
   H.field = function (g, h, u, only) {
     css();
     const n = onIt(u), cap = g.airSlots(u), out = u.airOut | 0, rich = g.opts.infiniteGold, sea = u.type === UT.WARSHIP, full = n >= cap; let rows = '';
@@ -76,7 +76,7 @@
       const l = g.planesAt(u, k), best = g.bestMk(h, k);
       for (let m = 5; m > 0; m--) if (l[m]) {
         const id = u.id + ':' + k + ':' + m, a = m < best ? g.refitAsk(h, u, k, m) : null;
-        rows += '<div class="hgRow">' + pic(k, m, h) + '<span><b class="nm">' + l[m] + ' × ' + nameOf(k, m) + '</b><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km. Um einen zweiten eigenen Flugplatz herum weiter, dort steigt ein Tankflugzeug auf') + eyes(k, m) + chip('Öl', fmt(l[m] * g.keepOf(k, m)), 'pro Minute, heute ' + fmt(g.oilGold(h, l[m] * g.keepOf(k, m))) + ' Gold') + '</span></span><span class="wbtns">' + btn('aim:' + id, sv(k === UT.CAS ? 'sword' : 'target', 15) + DO[k], { cls: 'go', tip: TIP[k] }) + '</span>' +
+        rows += '<div class="hgRow">' + pic(k, m, h) + '<span><b class="nm">' + l[m] + ' × ' + nameOf(k, m) + '</b><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km') + eyes(k, m) + chip('Öl', fmt(l[m] * g.keepOf(k, m)), 'pro Minute, heute ' + fmt(g.oilGold(h, l[m] * g.keepOf(k, m))) + ' Gold') + '</span></span><span class="wbtns">' + btn('aim:' + id, sv(k === UT.CAS ? 'sword' : 'target', 15) + DO[k], { cls: 'go', tip: TIP[k] }) + '</span>' +
           '<span class="hgMore">' + (a ? btn('fit:' + u.id + ':' + k + ':' + m, 'Zu ' + nameOf(k, best).split(' ')[0] + ' machen <small>' + fmt(a.cost) + '</small>', { off: !rich && h.gold < a.cost }) : '') + btn('move:' + id + ':1', 'Verlegen', { tip: 'Einen auf einen anderen Flugplatz' }) + (l[m] > 1 ? btn('move:' + id + ':' + l[m], 'Alle verlegen') : '') + btn('drop:' + id, 'Verkaufen <small>' + fmt(g.planeWorth(k, m)) + '</small>') + '</span></div>';
       }
     }
@@ -86,7 +86,7 @@
       '<div class="hgSlots">' + box + '<small>' + n + ' von ' + cap + ' Plätzen' + (out ? ', ' + out + ' in der Luft' : '') + (full ? ', voll' : '') + '</small></div>';
     if (shop === u.id) s += H.shop(g, h, u, full);
     if (only && up.length) s += '<h4>In der Luft</h4>' + airRows(g, h, up, false);
-    s += rows ? (only && up.length ? '<h4>Bereit</h4>' : '') + rows : '<p class="hgNone">' + (n ? 'Alle sind unterwegs.' : 'Noch kein Flugzeug hier.') + '</p>';
+    s += rows ? (only && up.length ? '<h4>Bereit</h4>' : '') + rows : '<p class="hgNone">' + (n ? 'alle unterwegs' : 'leer') + '</p>';
     if (out > 1 || u.post >= 0) s += '<div class="wbtns">' + (out > 1 ? btn('back:' + u.id, 'Alle umkehren lassen') : '') + (u.post >= 0 ? btn('post:' + u.id, 'Patrouille beenden') : '') + '</div>';
     return s + '</div>';
   };
@@ -103,10 +103,10 @@
       if (g.deckWhy(u, k)) continue; if (g.planeWhy(h, k)) { none += (none ? ', ' : '') + KIND[k]; continue; }
       for (let m = G.modelLine(k) ? g.bestMk(h, k) : 1; m > 0; m--) {
         const c = G.withModel(m, function () { return g.ecoCost(h, k); }), mt = G.withModel(m, function () { const o = g.matOf(k); return rich || !o || o === 'elek' ? '' : ' + ' + fmt(g.matNeed(h, g.ecoBase(h, k), o)) + ' ' + G.GOOD[o].name; });
-        s += '<button type="button" class="hgT" data-act="we:buy:' + u.id + ':' + k + ':' + m + '"' + (full || (!rich && h.gold < c) ? ' disabled' : '') + '>' + pic(k, m, h, 48) + '<span><b class="nm">' + nameOf(k, m) + '</b><em>' + fmt(c) + mt + '</em></span><small>' + GOOD[k][m - 1] + '</small><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km. Um einen zweiten eigenen Flugplatz herum weiter, dort steigt ein Tankflugzeug auf') + eyes(k, m) + chip('Öl', fmt(g.keepOf(k, m)), 'pro Minute') + '</span></button>';
+        s += '<button type="button" class="hgT" data-act="we:buy:' + u.id + ':' + k + ':' + m + '"' + (full || (!rich && h.gold < c) ? ' disabled' : '') + '>' + pic(k, m, h, 48) + '<span><b class="nm">' + nameOf(k, m) + '</b><em>' + fmt(c) + mt + '</em></span><small>' + GOOD[k][m - 1] + '</small><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km') + eyes(k, m) + chip('Öl', fmt(g.keepOf(k, m)), 'pro Minute') + '</span></button>';
       }
     }
-    return '<h4>Kaufen</h4><div class="hgShop">' + s + '</div>' + (u.type === UT.WARSHIP ? '<p class="hgNone">Bomber passen erst mit «Katapult» (Forschung «Trägerdeck») auf den Träger, die A-10 nie.</p>' : none ? '<p class="hgNone">Braucht noch Forschung: ' + none + '</p>' : '');
+    return '<h4>Kaufen</h4><div class="hgShop">' + s + '</div>' + (u.type === UT.WARSHIP ? (g.deckWhy(u, UT.BOMBER) ? '<p class="hgNone">Bomber: Forschung «Katapult»</p>' : '') : none ? '<p class="hgNone">Forschung fehlt: ' + none + '</p>' : '');
   };
   // where shall it go? (after «Verlegen»)
   function moveBox(g, h) {
@@ -114,12 +114,12 @@
     if (!from || !g.planesAt(from, moving[1])[moving[2]]) { moving = null; return ''; }
     for (const u of fs) if (u !== from) { const big = g.deckWhy(u, moving[1]), no = big || g.moveWhy(from, u, moving[1], moving[2]), free = no ? 0 : g.airSlots(u) - onIt(u); l.push(btn('to:' + u.id, fieldName(h, u) + ' <small>' + (big ? big : no ? 'zu weit weg' : free > 0 ? free + ' frei' : 'voll') + ', ' + Math.round(Math.hypot(u.x - from.x, u.y - from.y)) + ' Felder weg</small>', { off: free <= 0 })); }
     for (const id of new Set(Array.from(h.allies.keys()).concat(g.deals.filter(function (d) { return d.a === h.id || d.b === h.id; }).map(function (d) { return d.a === h.id ? d.b : d.a; })))) { const q = g.players[id]; if (q && !g.sendWhy(h, q)) l.push(btn('give:' + q.id, esc(q.name) + ' <small>schenken</small>')); }
-    return '<div class="wbox"><div class="whd">' + sv('airfield', 18) + moving[3] + ' × ' + nameOf(moving[1], moving[2]) + ' von ' + fieldName(h, from) + ' verlegen nach …</div><div class="wbtns">' + (fs.length > 1 ? btn('mapto', 'Auf der Karte wählen', { cls: 'go' }) : '') + (l.join('') || '<small class="notes">Du hast keinen anderen Flugplatz und keinen Verbündeten.</small>') + btn('stay', 'Abbrechen') + '</div></div>';
+    return '<div class="wbox"><div class="whd">' + sv('airfield', 18) + moving[3] + ' × ' + nameOf(moving[1], moving[2]) + ' von ' + fieldName(h, from) + ' verlegen nach …</div><div class="wbtns">' + (fs.length > 1 ? btn('mapto', 'Auf der Karte wählen', { cls: 'go' }) : '') + (l.join('') || '<small class="notes">Kein anderer Flugplatz</small>') + btn('stay', 'Abbrechen') + '</div></div>';
   }
   H.page = function (g, h) {
     css();
     const fs = fieldsOf(h), up = flying(h); let s = moving ? moveBox(g, h) : '';
-    if (!fs.length) return s + '<p class="notes">Du hast noch keinen Flugplatz. Bau einen: Bauleiste, Gruppe «Flugzeuge». Er hat ' + G.WELT.slots + ' Plätze pro Stufe.</p>';
+    if (!fs.length) return s + '<p class="hgNone">Noch kein Flugplatz</p>';
     let war = 0, cap = 0, n = 0; for (const u of up) { const f = H.flight(g, u)[0]; if (f === 'strike') war++; else if (f === '') cap++; } for (const u of fs) n += onIt(u);
     s += '<div class="big">' + n + ' <small>Flugzeuge, ' + (up.length ? up.length + ' in der Luft' + (war ? ', ' + war + ' im Angriff' : '') + (cap ? ', ' + cap + ' auf Patrouille' : '') : 'alle am Boden') + '</small></div>';
     if (up.length) s += '<div class="wbox"><div class="whd">' + sv('target', 18) + 'In der Luft</div>' + airRows(g, h, up, true) + '</div>';
@@ -136,7 +136,7 @@
       let rail = false; for (const q of g.railAdj ? g.railAdj.get(u.id) || [] : []) if (g.railOpen(h, q)) rail = true;
       FR.set(u.id, e = { t: g.ticks, lv: u.level, rail: rail, who: Array.from(who.values()), gold: 60 * g.goldGuess(h, UT.SILO, 1, u.tile, u.level, u) });
     }
-    return H.field(g, h, u, true) + '<div class="hgCh hgF" title="' + esc(e.who.slice(0, 6).join(', ')) + '">' + chip('Fracht', '+' + fmt(e.gold) + '/min') + chip('Bahn', e.rail ? 'verbunden' : 'fehlt', 'Eine Fabrik in der Nähe schliesst ihn an: mehr Fracht') + chip('Länder in Reichweite', e.who.length) + '</div>';
+    return H.field(g, h, u, true) + '<div class="hgCh hgF" title="' + esc(e.who.slice(0, 6).join(', ')) + '">' + chip('Fracht', '+' + fmt(e.gold) + '/min') + chip('Bahn', e.rail ? 'verbunden' : 'fehlt', 'Fabrik in der Nähe: mehr Fracht') + chip('Länder in Reichweite', e.who.length) + '</div>';
   };
 
   // ---------- the port ----------
@@ -147,9 +147,9 @@
       const a = u.toFit === undefined ? g.refitAsk(h, u) : null, ln = G.modelLine(UT.WARSHIP, u.cls || 0);
       l += '<div class="hgRow">' + (ln && G.Rework && G.Rework.on && G.Rework.pic ? G.Rework.pic(ln, u.mk, h, 46) : sv('radar', 30)) + '<span><b class="nm">' + (ln ? G.modelName(ln, u.mk) : G.SHIP_CLASS[u.cls].name) + '</b><span class="st">' + G.shipName(u) + ' · ' + Math.round(100 * u.hp / g.shipFull(u)) + ' % · ' + esc(G.ui.fleetDoing(u)) + '</span></span><span class="wbtns">' + (a ? btn('fit:' + u.id + ':0', G.refitName(a) + ' <small>' + fmt(a.cost) + '</small>', { cls: 'go', off: !rich && h.gold < a.cost }) : '') + btn('ship:' + u.id, 'Auswählen') + '</span></div>';
     }
-    s += '<div class="wbox"><div class="hgTop"><div class="whd">' + sv('warship', 18) + 'Schiffe hier</div>' + btn('open:armee', 'Ganze Flotte') + '</div><div class="hgCh">' + chip('Schiffe', all.length) + chip('freie Liegeplätze', free, 'Jede Hafenstufe hat ' + G.WELT.berth) + '</div>' + (l || '<p class="hgNone">Kein Schiff im Hafen. Hier werden sie repariert und umgerüstet: Schiff anklicken, «In den Hafen».</p>') + '</div>';
-    s += '<div class="wbox"><div class="whd">' + sv('port', 18) + 'Neues Schiff <small>antippen, dann den Platz auf dem Meer wählen</small></div><div class="hgShop">' + G.ui.shipTools().map(function (t) {
-      return '<button type="button" class="hgT" data-act="we:ship0:' + t.t + '"' + (t.why || (!rich && h.gold < t.cost) || free < 1 ? ' disabled' : '') + '>' + sv(t.icon, 34) + '<span><b class="nm">' + t.name + '</b><em>' + fmt(t.cost) + '</em></span><small>' + (t.why || (free < 1 ? 'Kein Liegeplatz frei: Hafen ausbauen' : t.note)) + '</small></button>'; }).join('') + '</div></div>';
+    s += '<div class="wbox"><div class="hgTop"><div class="whd">' + sv('warship', 18) + 'Schiffe hier</div>' + btn('open:armee', 'Ganze Flotte') + '</div><div class="hgCh">' + chip('Schiffe', all.length) + chip('freie Liegeplätze', free, 'Jede Hafenstufe hat ' + G.WELT.berth) + '</div>' + (l || '<p class="hgNone">kein Schiff</p>') + '</div>';
+    s += '<div class="wbox"><div class="whd">' + sv('port', 18) + 'Neues Schiff</div><div class="hgShop">' + G.ui.shipTools().map(function (t) {
+      return '<button type="button" class="hgT" data-act="we:ship0:' + t.t + '"' + (t.why || (!rich && h.gold < t.cost) || free < 1 ? ' disabled' : '') + '>' + sv(t.icon, 34) + '<span><b class="nm">' + t.name + '</b><em>' + fmt(t.cost) + '</em></span><small>' + (t.why || (free < 1 ? 'Kein Liegeplatz frei' : t.note)) + '</small></button>'; }).join('') + '</div></div>';
     return s;
   };
 
@@ -160,9 +160,9 @@
     for (const u of fieldsOf(h)) for (const k of [UT.CAS, UT.BOMBER, UT.FIGHTER]) { const l = g.planesAt(u, k); for (let m = 5; m > 0; m--) if (l[m]) { const id = k + ':' + m, e = ready.get(id); if (e) e.n += l[m]; else ready.set(id, { k: k, m: m, u: u, n: l[m] }); } }
     let s = '<div class="wbox"><div class="hgTop"><div class="whd">' + sv('airfield', 18) + 'Flugzeuge an die Front</div>' + btn('page:hangar', 'Hangar') + '</div>';
     if (up.length) s += airRows(g, h, up, true);
-    if (!ready.size) return s + '<p class="hgNone">Keine Flugzeuge bereit. Kaufen kannst du sie im Hangar oder auf dem Flugplatz.</p></div>';
-    s += '<div class="hgShop">'; for (const e of ready.values()) s += '<button type="button" class="hgT" data-act="we:over:' + e.u.id + ':' + e.k + ':' + e.m + '"' + (wars.length ? '' : ' disabled') + '>' + pic(e.k, e.m, h, 48) + '<span><b class="nm">' + nameOf(e.k, e.m) + '</b><em>' + e.n + ' bereit</em></span><small>' + (e.k === UT.CAS ? 'Kreist über der Front: Truppen, Panzer, Gräben' : e.k === UT.BOMBER ? 'Bombenteppich auf seine Truppen' : 'Kreist und schiesst feindliche Flugzeuge ab') + '</small></button>';
-    return s + '</div>' + (wars.length ? '' : '<p class="hgNone">Erst wenn du im Krieg bist.</p>') + '</div>';
+    if (!ready.size) return s + '<p class="hgNone">keine bereit</p></div>';
+    s += '<div class="hgShop">'; for (const e of ready.values()) s += '<button type="button" class="hgT" data-act="we:over:' + e.u.id + ':' + e.k + ':' + e.m + '"' + (wars.length ? '' : ' disabled') + '>' + pic(e.k, e.m, h, 48) + '<span><b class="nm">' + nameOf(e.k, e.m) + '</b><em>' + e.n + ' bereit</em></span><small>' + (e.k === UT.CAS ? 'Truppen, Panzer, Gräben' : e.k === UT.BOMBER ? 'Bombenteppich' : 'gegen Flugzeuge') + '</small></button>';
+    return s + '</div>' + (wars.length ? '' : '<p class="hgNone">nur im Krieg</p>') + '</div>';
   };
   // where the own front is, seen from field f: the nearest running attack, else the middle between the two lands
   function frontAt(g, h, f) {

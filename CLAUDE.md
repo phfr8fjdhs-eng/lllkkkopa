@@ -107,10 +107,10 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `08b_host.js` | 110 | Wo das Spiel läuft: `G.Host` (Worker oder mit `?worker=0` auf der Seite), `exec`, `order`, `step`, `ready` |
 | `07b_level.js` | 240 | Feldzug auf dem Bildschirm: `G.Feldzug` (Levelseite, Quest-Leiste `#lvBar`, Tipps `#lvTip`, Endfenster); nutzt `G.ui` aus `07_ui.js` |
 | `07c_neu.js` | 150 | «Änderungen» auf dem Bildschirm: `G.Neuheiten` (Liste, Leiste `#nwBar`, Bildausschnitt `frame`) |
-| `07e_welt.js` | 300 | «Rework», Fenster «Wirtschaft» (`G.Welt`): Leiste `#weBar`, Seiten Finanzen, Güter, Handel, Armee, Karte einer Fabrik `works`, Schiffe umrüsten `dock`, Gebiete auf der Karte `draw`, Güterzeichen `cargo` |
+| `07e_welt.js` | 300 | «Rework», Fenster «Wirtschaft» (`G.Welt`): Leiste `#weBar`, zwei Gruppen von Seiten (`PAGES`: Wirtschaft; Volk und Krieg, Flotte, Hangar), Karte einer Fabrik `works`, Schiffe umrüsten `dock`, Gebiete auf der Karte `draw`, Güterzeichen `cargo` |
 | `07f_baum.js` | 330 | «Rework»: Forschung als Baum auf dem ganzen Bildschirm (`G.Baum`, `html`, `act`, `strong`) |
 | `07g_krieg.js` | 330 | «Rework»: Gräben zeichnen und zeigen, A-10 und Jäger (`support`) über der Front, Zeichen «Truppen sammeln sich», Fenster «Krieg» (`G.Krieg`: `tool`, `ground`, `above`, `page`, `tip`) |
-| `07h_handel.js` | 210 | «Rework»: Seite «Handel» (`G.Handel`: `page`, `deal`, `send`, `press`), Kasten «Zu Hause» |
+| `07h_handel.js` | 210 | «Rework»: Seiten «Handel» und «Länder» (`G.Handel`: `page`, `lands`, `one`, `deal`, `send`, `press`, kurze Gründe `short`), Kasten «Zu Hause» |
 | `07i_kurve.js` | 40 | «Rework»: Einkommenskurve auf der Seite «Finanzen» (`G.Kurve`: `curve`, `note`, `people`) |
 | `07k_menu.js` | 160 | «Rework»: Karte beim Rechtsklick (`G.Menu`: `open`, `ally`, `foe`, `act`), ersetzt den Kreis |
 | `07l_hangar.js` | 280 | «Rework»: Fenster Flugplatz, Hangar, Hafen und «Flugzeuge an die Front» (`G.Hangar`: `field`, `page`, `shop`, `port`, `front`, was ein Flugzeug tut `flight`, Zielmarken `marks`, gemalt in `drawTasks` in `06_view.js`) |
