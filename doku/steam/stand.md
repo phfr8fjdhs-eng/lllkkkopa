@@ -39,7 +39,7 @@ Zoom: 16 Bildpunkte pro Kunstpixel ist ganz nah (Browser: 8). Ein Bild hat 4 Bil
 - Bilder: `python3 tools/steam/bahn.py <name …>` (Namen in `ALLES`), Ausgabe `paket/bahn/`, Liste `paket/bahn/stand.json`. Danach `alles.schreiben(…)` und `tools/build.py steam`. Achtung: jede Änderung an `bahn.py` macht für `alles.py bahn` alles neu (etwa 30 Bilder, je rund 100 s).
 - Streifen (`gleis`, `bruecke`, `brueckeG`, `kopf`, `graben`, `grabenK`): 16 Lichtrichtungen, als Text in `paket.js`, Pixel für Pixel der Linie entlang gelegt (`lay`). Züge, `nest`, `unterstand`, `trichter`: 32 Richtungen, 8 × 4 Zellen, eigener Schatten `.sch`.
 - Einfahrt in die Stadt: überall eine offene Bucht (`einschnitt` in `bahn.py`: `kurz`, `halt`, `bahnhof1` bis `bahnhof3`) mit Stützmauern, Bahnsteigen und Treppen; das Gleis sinkt ab, der Zug wird dunkler und verschwindet Wagen um Wagen unter einer Strasse. Fabrik und Hafen: `gueter`, `guek` (Tor mit Kran). Wo wenig Platz ist, die kurzen (`NEED`, `Z.station`). Ebene `.u` unter, `.o` über den Zügen.
-- Wo die Bucht liegt: `S.leaves2` (`06s_schiene.js`) geht das Gleis entlang bis hinter das letzte Quartier des Stadtbilds (`townRim(u).fein`, gleicher Startwert wie das Bild: `Z.townOf`). Die Gasse vom Deck zur nächsten Strasse: `S.lane`, Bild `gasse`. Landstrassen (`Z.boden.roads`) enden vor einer Bucht; wo sie ein Gleis kreuzen, liegt ein Bahnübergang (`uebergang`, `CROSS`).
+- Wo die Bucht liegt: `S.leaves2` (`06s_schiene.js`) geht das Gleis entlang bis hinter das letzte Quartier des Stadtbilds (`townRim(u).fein`, gleicher Startwert wie das Bild: `Z.townOf`). Von beiden Enden des Decks führt eine Strasse in die Strassen der Stadt (`S.lanes`, Bild `gasse`), dazwischen liegt ein gepflasterter Bahnhofsplatz mit Bäumen und parkierten Autos (`forecourt`, `pave`, `Z.squares`: nach den Städten gezeichnet, an ihren Blöcken und Strassen ausgeschnitten, `cut`). Landstrassen (`Z.boden.roads`) enden vor einer Bucht; wo sie ein Gleis kreuzen, liegt ein Bahnübergang (`uebergang`, `CROSS`).
 - Welcher Zug: `LOAD` nach der Nummer des Zugs; Länge `G.Schiene.CARS`. Sehr kurze Gleise macht `short` in `06s_schiene.js` gerade.
 - Test: `tools/steam/schwer.sh node test/steambahn.js <ordner> gleis:<strecke>:<art 0-6>:<ort> <zoom>`; Gräben mit `SZENE=308 … graben 4,8,14`.
 
@@ -47,3 +47,11 @@ Zoom: 16 Bildpunkte pro Kunstpixel ist ganz nah (Browser: 8). Ein Bild hat 4 Bil
 - Alle Einheiten sind in voller Auflösung gerendert (`python3 tools/steam/alles.py einheiten [namen]`, 4 Punkte pro Bildpunkt, Träger 3,5). Alles neu zu rechnen dauert mit zwei Plätzen etwa eineinhalb Stunden.
 - Radar, Nahabwehr und Starter stehen pro Modell an Ankerpunkten (`punkte` in `EINHEITEN`, `tools/steam/teile/schiff.py`), gelesen mit `G.Steam.unitAt`.
 - Alle Schiffe, Flugzeuge oder kleinen Dinge auf einem Blatt, gezeichnet wie im Spiel: `node test/steameinheiten.js <bild.png> [schiffe|flug|klein] [zoom] [grad]` (`ZIEL=1` mit Gegner, `FIT=luft` Flugabwehr-Zerstörer).
+
+## Runde vom 1.1.2027: Einheiten und Oberfläche
+- Beim Laden steht zuerst ein kleines weiches Bild (`STEAM_PAKET.klein`, 48 Pixel, aus `alles.py`, `klein`), das scharfe blendet darüber ein (`Z.klein` in `src/06z_steam.js`, `W.building`). Fehlt `klein` im Paket, erscheinen wie früher die runden Zeichen: einmal `python3 tools/steam/alles.py` mit beliebigem Namen laufen lassen.
+- Einheiten, die sich drehen, mischen zwei Richtungen (`Z.soft`): kein Sprung von Licht und Schatten mehr. Leuchtspur `Z.stream`, Rotor und Staub `Z.rotor`, `Z.dust`, Schaum am Rumpf `Z.rim`.
+- Namen weichen den eigenen Gebäuden aus oder werden blass (`Z.nameFree`).
+- Bilder in den Fenstern: `Z.orderPic` (was ein Knopf bestellt), `Z.linePic` (Forschung).
+- Szenen von «Änderungen» samt Fenstern prüfen: `node test/steamszene.js <ordner> <nummer> <schritte.js>`.
+- Szenen von «Änderungen» Takt für Takt, für Effekte: `node test/steamtakt.js <ordner> <szene> <x:y> <zoom,...> <tick,...>`.

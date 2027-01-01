@@ -149,7 +149,7 @@
     }
     s += '<div class="wbox"><div class="hgTop"><div class="whd">' + sv('warship', 18) + 'Schiffe hier</div>' + btn('open:armee', 'Ganze Flotte') + '</div><div class="hgCh">' + chip('Schiffe', all.length) + chip('freie Liegeplätze', free, 'Jede Hafenstufe hat ' + G.WELT.berth) + '</div>' + (l || '<p class="hgNone">Kein Schiff im Hafen. Hier werden sie repariert und umgerüstet: Schiff anklicken, «In den Hafen».</p>') + '</div>';
     s += '<div class="wbox"><div class="whd">' + sv('port', 18) + 'Neues Schiff <small>antippen, dann den Platz auf dem Meer wählen</small></div><div class="hgShop">' + G.ui.shipTools().map(function (t) {
-      return '<button type="button" class="hgT" data-act="we:ship0:' + t.t + '"' + (t.why || (!rich && h.gold < t.cost) || free < 1 ? ' disabled' : '') + '>' + sv(t.icon, 34) + '<span><b class="nm">' + t.name + '</b><em>' + fmt(t.cost) + '</em></span><small>' + (t.why || (free < 1 ? 'Kein Liegeplatz frei: Hafen ausbauen' : t.note)) + '</small></button>'; }).join('') + '</div></div>';
+      return '<button type="button" class="hgT" data-act="we:ship0:' + t.t + '"' + (t.why || (!rich && h.gold < t.cost) || free < 1 ? ' disabled' : '') + '>' + ((G.Steam && G.Steam.orderPic(t.u, g.bestMk ? g.bestMk(h, t.u, t.cls) : 1, t.cls, h, 64)) || sv(t.icon, 34)) + '<span><b class="nm">' + t.name + '</b><em>' + fmt(t.cost) + '</em></span><small>' + (t.why || (free < 1 ? 'Kein Liegeplatz frei: Hafen ausbauen' : t.note)) + '</small></button>'; }).join('') + '</div></div>';
     return s;
   };
 

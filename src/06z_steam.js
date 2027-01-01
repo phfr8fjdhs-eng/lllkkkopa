@@ -43,6 +43,19 @@
     }
     return cv;
   };
+  // until a picture is loaded: itself, 48 px wide and soft (it comes with the index); null while even that is being read
+  const TINY = PK.klein || {}, SMALL = new Map();
+  Z.klein = function (name, b) {
+    let e = SMALL.get(name); if (e) return e.cv ? e : null; if (!TINY[name]) return null;
+    e = { cv: null, f: 1, w: b.w, h: b.h, meta: null, used: 0, seen: 0, bytes: 0, sh: null, steam: true, tiny: true }; SMALL.set(name, e); const im = new Image();
+    im.onload = function () { const q = 5, c = document.createElement('canvas'); c.width = im.width * q; c.height = im.height * q; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'blur(2.2px)'; x.drawImage(im, 0, 0, c.width, c.height); e.cv = c; }; im.src = 'data:image/webp;base64,' + TINY[name]; return null;
+  };
+  { const L = Object.keys(TINY); (function some() { for (let i = 0; i < 40 && L.length; i++) { const n = L.pop(); if (B[n]) Z.klein(n, B[n]); } if (L.length) setTimeout(some, 16); })(); }
+  // what a player builds first is fetched in quiet moments, one picture after the other, before it is asked for
+  setTimeout(function () {
+    const L = Object.keys(B).filter(function (n) { const m = /^(city|factory|port|defense|silo|sam\d?|airfield|radar|site)\/([0-3])\/0(\/d0)?#[01]$/.exec(n); return !!m; }).sort(function (a, c) { return (+a.split('/')[1]) - (+c.split('/')[1]); });
+    (function next() { while (L.length && Z.stats.open < 2) { const n = L.shift(); Z.image(B[n].f + '.webp'); if (B[n].own) Z.image(B[n].f + '.own.webp'); } if (L.length) setTimeout(next, 120); })();
+  }, 4000);
   // Lawns, trees and the grass round a picture in the colours of its land: dry in the desert (1), under snow in the north (2).
   // Done with filters, never by reading the pixels (a picture from a file must not be read): how green a point is becomes the
   // cover of a new colour that keeps its light; snow lies thin on roofs too.
@@ -67,7 +80,7 @@
     const b = name && B[name]; if (!b) return null;
     const key = name + '/' + lv + '/' + (p ? p.r + ',' + p.g + ',' + p.b : '') + (land ? '/L' + land : ''), e = KEPT.get(key); T++;
     if (e) { e.used = T; return e; }
-    const im = Z.image(b.f + '.webp'), own = b.own ? Z.image(b.f + '.own.webp') : null; if (!im || (b.own && !own)) return null;
+    const im = Z.image(b.f + '.webp'), own = b.own ? Z.image(b.f + '.own.webp') : null; if (!im || (b.own && !own)) return Z.klein(name, b);
     const k = b.k / (1 << Math.max(0, lv)), w = Math.max(1, Math.round(b.w * k)), h = Math.max(1, Math.round(b.h * k));
     if (b.meta && !b.done) { b.done = true; if (ready) ready(b.meta); }
     const n = { cv: climate(Z.mix(im, own, p, w, h), land | 0), f: 1 << Math.max(0, lv), w: b.w, h: b.h, meta: b.meta || null, used: T, seen: 0, bytes: w * h * 4, sh: null, steam: true };
@@ -76,5 +89,10 @@
     return n;
   };
   // for `place` in src/06p_rework.js; undefined: the pack has none, null: it is being loaded
-  Z.place = function (kind, s, o, p, lv, ready) { const n = Z.nameOf(kind, s, o); return n ? Z.entry(n, p, lv, ready, o.type && n.split('/')[2].split('#')[0] === '0' ? o.type : 0) : undefined; };
+  Z.place = function (kind, s, o, p, lv, ready) { const n = Z.nameOf(kind, s, o); if (!n) return undefined; if (o.type < 0) return Z.klein(n, B[n]); const land = o.type && n.split('/')[2].split('#')[0] === '0' ? o.type : 0, e = Z.entry(n, p, lv, ready, land); return e && !e.tiny && o.ruin && Z.ruinOf ? ruined(n, e, o.ruin, p, lv, kind === 'city', land) : e; };
+  // the same place just hit (src/06z_steam_ruine.js), made once from its picture and kept with the others
+  function ruined(name, e, grade, p, lv, town, land) {
+    const key = name + '.r' + grade + '/' + lv + '/' + (p ? p.r + ',' + p.g + ',' + p.b : '') + '/L' + land; let n = KEPT.get(key); if (n) { n.used = T; return n; } let seed = grade; for (let i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) % 99991;
+    n = Object.assign({}, e, { cv: Z.ruinOf(e.cv, B[name], grade, seed, town), sh: null, used: T }); KEPT.set(key, n); Z.stats.bytes += n.bytes; return n;
+  }
 })();

@@ -36,12 +36,21 @@ def eins(b, Q, alt):
     for e in ('.png', '.own.png', '.json'):
         if os.path.exists(o + e): os.remove(o + e)
     return b['name'], dict(f=f, w=rec['w'], h=h, H=rec['h'], k=FEIN, own=own, meta=rec['meta']), time.time() - t0
+def klein(alt):                       # every picture once more, 48 px wide, in paket.js itself: what is seen until the sharp one is loaded
+    import base64, io; from PIL import Image
+    c = OUT / 'klein.json'; K = json.loads(c.read_text()) if c.exists() else {}; E = {}
+    for n, v in alt.items():
+        f = OUT / (v['f'] + '.webp')
+        if K.get(n, [0])[0] == v['h']: E[n] = K[n]
+        elif f.exists():
+            a = Image.open(f).convert('RGBA'); s = 48 / max(a.size); b = io.BytesIO(); a.resize((max(1, round(a.width * s)), max(1, round(a.height * s))), Image.LANCZOS).save(b, 'WEBP', quality=45, method=6); E[n] = [v['h'], base64.b64encode(b.getvalue()).decode()]
+    c.write_text(json.dumps(E)); return {n: v[1] for n, v in sorted(E.items())}
 def schreiben(alt):                   # paket.js: name -> file, size, meta (what moves where, src/06p_rework.js)
     B = {n: dict(f=v['f'], w=v['w'], h=v['H'], k=v['k'], own=v['own'], meta=v.get('meta')) for n, v in sorted(alt.items())}
     import bahn                       # railways, trains, trenches (their own folder and index)
     (OUT / 'stand.json').write_text(json.dumps(alt)); q = OUT / 'einheiten' / 'stand.json'; U = json.loads(q.read_text()) if q.exists() else {}
     U = {n: {a: b for a, b in v.items() if a != 'key'} for n, v in sorted(U.items())}
-    (OUT / 'paket.js').write_text('globalThis.STEAM_PAKET = ' + json.dumps(dict(bilder=B, einheiten=U, bahn=bahn.index()), separators=(',', ':')) + ';\n')
+    (OUT / 'paket.js').write_text('globalThis.STEAM_PAKET = ' + json.dumps(dict(bilder=B, einheiten=U, bahn=bahn.index(), klein=klein(alt)), separators=(',', ':')) + ';\n')
 def einheiten(a):                     # each in a process of its own; what looks the same as last time is not rendered again
     p = OUT / 'einheiten' / 'stand.json'; p.parent.mkdir(parents=True, exist_ok=True); bad = 0; t0 = time.time()
     r = subprocess.run([sys.executable, str(D / 'einheiten.py'), 'namen'], capture_output=True, text=True); N = r.stdout.split('NAMEN ')[-1].split() if 'NAMEN' in r.stdout else sys.exit(r.stderr[-900:]); W = dict(n.split('=') for n in N if '=' in n); N = [n for n in N if '=' not in n]

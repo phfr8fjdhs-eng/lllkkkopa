@@ -41,22 +41,25 @@
   // Lays the strip S along the line L ({ x, y, at }: art pixels) into the layer A of a cell (its corner x0, y0; N pixels wide, r per
   // art pixel). o: from, to: only this part of the line; u0: where in the strip `from` lies; rev: along it backwards; sc: how
   // much larger than drawn; cap: round ends; rail: a second layer that takes the rails alone. The nearest line has the pixel.
+  // the slope of the mitre between the pieces of a line at its vertex i: tan of half the turn
+  function mitre(X, Y, i) { const ax = X[i] - X[i - 1], ay = Y[i] - Y[i - 1], bx = X[i + 1] - X[i], by = Y[i + 1] - Y[i]; if ((!ax && !ay) || (!bx && !by)) return 0; const a = Math.atan2(ax * by - ay * bx, ax * bx + ay * by); return Math.max(-1, Math.min(1, Math.tan(a / 2))); }
   function lay(A, S, L, x0, y0, N, r, o) {
     const X = L.x, Y = L.y, at = L.at, n = X.length, sc = o.sc || 1, hw = S.h / (2 * r) * sc, from = o.from === undefined ? -1e9 : o.from, to = o.to === undefined ? 1e9 : o.to, near = A.near, px = A.px, R = o.rail, hs = S.h / 2;
     for (let i = 1; i < n; i++) {
       const ax = X[i - 1] - x0, ay = Y[i - 1] - y0, bx = X[i] - x0, by = Y[i] - y0, dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy); if (l < 1e-6 || at[i] < from || at[i - 1] > to) continue;
       const cx = dx / l, cy = dy / l, xa = Math.max(0, Math.floor((Math.min(ax, bx) - hw) * r)), xb = Math.min(N - 1, Math.ceil((Math.max(ax, bx) + hw) * r)), ya = Math.max(0, Math.floor((Math.min(ay, by) - hw) * r)), yb = Math.min(N - 1, Math.ceil((Math.max(ay, by) + hw) * r)); if (xa > xb || ya > yb) continue;
-      let w = (Math.atan2(o.rev ? -cy : cy, o.rev ? -cx : cx) / TAU + 1) % 1 * S.n; let r0 = Math.floor(w), k1 = w - r0; if (k1 < 0.03) k1 = 0; else if (k1 > 0.97) { k1 = 0; r0++; } r0 %= S.n; const r1 = (r0 + 1) % S.n, ds = at[i] - at[i - 1], first = i === 1 && !o.cap, last = i === n - 1 && !o.cap;
+      let w = (Math.atan2(o.rev ? -cy : cy, o.rev ? -cx : cx) / TAU + 1) % 1 * S.n; let r0 = Math.floor(w), k1 = w - r0; if (k1 < 0.03) k1 = 0; else if (k1 > 0.97) { k1 = 0; r0++; } r0 %= S.n; const r1 = (r0 + 1) % S.n, ds = at[i] - at[i - 1], m0 = i > 1 ? mitre(X, Y, i - 1) : 0, m1 = i < n - 1 ? -mitre(X, Y, i) : 0, first = i === 1 && !o.cap, last = i === n - 1 && !o.cap;
       for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
         const qx = (x + 0.5) / r - ax, qy = (y + 0.5) / r - ay; let t = qx * cx + qy * cy; if ((t < 0 && first) || (t > l && last)) continue;
-        let d = qy * cx - qx * cy, m = d < 0 ? -d : d; if (t < 0 || t > l) { const e = t < 0 ? t : t - l; m = Math.sqrt(d * d + e * e); d = d < 0 ? -m : m; t = t < 0 ? 0 : l; }
-        if (m >= hw) continue; const s = at[i - 1] + t / l * ds; if (s < from || s > to) continue; const c = y * N + x, win = m < near[c] - 0.04; let g = 0;
+        let d = qy * cx - qx * cy, m = d < 0 ? -d : d, far = 0; const wide = l + d * (m1 - m0), tm = wide > 1e-6 ? (t - d * m0) / wide : -1;
+        if (tm >= -1e-3 && tm <= 1.001) t = tm * l; else { if (t >= 0 && t <= l) far = 0.5; if (t < 0 || t > l) { far = 0.5; const e = t < 0 ? t : t - l; m = Math.sqrt(d * d + e * e); d = d < 0 ? -m : m; t = t < 0 ? 0 : l; } }   // (between the mitres of both ends; outside of them only where nobody else is)
+        if (m >= hw) continue; const s = at[i - 1] + t / l * ds + (far && o.cap && (i === 1 || i === n - 1) ? Math.atan2(qx * cx + qy * cy - t, m + 0.1) * m * 0.6 : 0); if (s < from || s > to) continue; const c = y * N + x, mf = m + far, win = mf < near[c] - 0.04; let g = 0;
         if (R && (qx * cx + qy * cy > -0.12) && (qx * cx + qy * cy < l + 0.12)) { g = 1 - Math.abs(m - 0.68) / 0.3; g = g > 0.5 ? 1 : g > 0 ? g * 2 : 0; }
         if (!win && !g) continue;
         const u = ((o.rev ? to - s : s - (o.from || 0)) / sc + (o.u0 || 0)) * r, v = (o.rev ? -d : d) / sc * r + hs; S4[0] = S4[1] = S4[2] = S4[3] = 0; tap(S, r0, u, v, 1 - k1); if (k1) tap(S, r1, u, v, k1);
         if (o.soft && m > 2.2 && Math.max(S4[0], S4[1], S4[2]) < S4[3] * 0.07) { const e = Math.min(1, (s - from) / 2.5, (to - s) / 2.5, (hw - m) / 2.5), k = 0.72 * e * e * (3 - 2 * e) * Math.min(1, 1.5 - m * 0.16); S4[0] *= k; S4[1] *= k; S4[2] *= k; S4[3] *= k; }   // (a bridge's shadow on the water: the water shows through)
         const al = S4[3], q = c * 4, f = al > 0.5 ? 255 / al : 0;
-        if (win) { near[c] = m; px[q] = S4[0] * f; px[q + 1] = S4[1] * f; px[q + 2] = S4[2] * f; px[q + 3] = al; A.used = true; }
+        if (win) { near[c] = mf; px[q] = S4[0] * f; px[q + 1] = S4[1] * f; px[q + 2] = S4[2] * f; px[q + 3] = al; A.used = true; }
         if (g && g * al > R.px[q + 3]) { R.px[q] = S4[0] * f; R.px[q + 1] = S4[1] * f; R.px[q + 2] = S4[2] * f; R.px[q + 3] = g * al; R.used = true; }
       }
     }
@@ -146,15 +149,55 @@
   const SEEDS = [3, 8, 21, 34];
   Z.townOf = function (s, o) { const n = Z.nameOf('city', s, o); if (!n) return o; const q = n.split('#'); return { type: +q[0].split('/')[2], seed: SEEDS[+q[1]], R: o.R, fein: true }; };
   // the streets from the decks into the towns, and the level crossings where a country road goes over a track
-  const LANES = new Cells(48, 6, function (list, x0, y0, N, r) { const g = strip('gasse', r); if (!g) return null; const A = sheet(N * N); for (const L of list) lay(A, g, L, x0, y0, N, r, { cap: true }); return [A]; }), WAYS = new WeakMap(), CROSS = [], LSEEN = []; let laneGame = null, crossKey = '';
+  // the square before a station: paved, slabs of an art pixel, darker in the joints; a soft edge
+  function pave(A, L, x0, y0, N, r) {
+    const P = L.poly, n = P.length, px = A.px; let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (let i = 0; i < n; i += 2) { ax = Math.min(ax, P[i]); bx = Math.max(bx, P[i]); ay = Math.min(ay, P[i + 1]); by = Math.max(by, P[i + 1]); }
+    const xa = Math.max(0, Math.floor((ax - x0) * r)), xb = Math.min(N - 1, Math.ceil((bx - x0) * r)), yb = Math.min(N - 1, Math.ceil((by - y0) * r));
+    for (let y = Math.max(0, Math.floor((ay - y0) * r)); y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      let cov = 0; for (let k = 0; k < 4; k++) { const X = x0 + (x + 0.25 + (k & 1) * 0.5) / r, Y = y0 + (y + 0.25 + (k >> 1) * 0.5) / r; let c = false; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if ((P[i + 1] > Y) !== (P[j + 1] > Y) && X < (P[j] - P[i]) * (Y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c; if (c) cov++; }
+      if (!cov) continue; const X = x0 + x / r, Y = y0 + y / r, u = X * L.cs + Y * L.sn, v = Y * L.cs - X * L.sn, iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv, h = Math.imul(iu * 374761 + iv * 668265, 1274126177) >>> 24, g = Math.imul((x + x0 * r) * 7919 + (y + y0 * r) * 104729, 2654435761) >>> 27;
+      const joint = r >= 4 && (fu < 0.07 || fv < 0.07) ? 0.8 : 1, k = (0.9 + h / 255 * 0.12 + g / 31 * 0.05) * joint, q = (y * N + x) * 4; px[q] = 163 * k; px[q + 1] = 158 * k; px[q + 2] = 147 * k; px[q + 3] = Math.max(px[q + 3], cov * 63.75); A.used = true;
+    }
+  }
+  // it lies over the grass round the town's picture, but not over its blocks and streets: those stay free, soft at the edge
+  function cut(A, T, x0, y0, N, r) {
+    if (!A.used) return; const C = N / r, S = [], Q = T.blocks.filter(function (q) { let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (let i = 0; i < q.length; i += 2) { ax = Math.min(ax, q[i]); bx = Math.max(bx, q[i]); ay = Math.min(ay, q[i + 1]); by = Math.max(by, q[i + 1]); } return ax < x0 + C && bx > x0 && ay < y0 + C && by > y0; });
+    for (const l of T.ways) for (let i = 0; i + 3 < l.length; i += 2) if (Math.max(l[i], l[i + 2]) > x0 - 2 && Math.min(l[i], l[i + 2]) < x0 + C + 2 && Math.max(l[i + 1], l[i + 3]) > y0 - 2 && Math.min(l[i + 1], l[i + 3]) < y0 + C + 2) S.push(l[i], l[i + 1], l[i + 2] - l[i], l[i + 3] - l[i + 1]);
+    if (!S.length && !Q.length) return; const px = A.px;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const o = (y * N + x) * 4 + 3; if (!px[o]) continue; const X = x0 + (x + 0.5) / r, Y = y0 + (y + 0.5) / r; let m = 1e9, c = false;
+      for (let i = 0; i < S.length; i += 4) { const dx = S[i + 2], dy = S[i + 3], l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((X - S[i]) * dx + (Y - S[i + 1]) * dy) / l)), ex = X - S[i] - dx * t, ey = Y - S[i + 1] - dy * t, d = ex * ex + ey * ey; if (d < m) m = d; }
+      const f = Math.max(0, Math.min(1, (Math.sqrt(m) - 0.85) / 0.35)); if (f < 1) { px[o] *= f; if (f <= 0) continue; }
+      for (const q of Q) { for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) if ((q[i + 1] > Y) !== (q[j + 1] > Y) && X < (q[j] - q[i]) * (Y - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; if (c) break; } if (c) px[o] = 0;
+    }
+  }
+  const LANES = new Cells(48, 14, function (list, x0, y0, N, r) { const g = strip('gasse', r); if (!g) return null; const B = sheet(N * N), A = sheet(N * N); for (const L of list) if (L.poly) pave(B, L, x0, y0, N, r); else lay(A, g, L, x0, y0, N, r, { cap: true }); for (const L of list) if (L.town) { cut(B, L.town, x0, y0, N, r); cut(A, L.town, x0, y0, N, r); } return [B, A]; }), WAYS = new WeakMap(), CROSS = [], LSEEN = []; let laneGame = null, crossKey = '';
+  const PROPS = [];
+  // what lies between the deck of a station and the town: a street from each end of the deck, the paved square between them, trees, parked cars
+  function forecourt(w, E, u, K) {
+    const kind = kindAt(E, 'city'), W = { bahnhof2: 4.05, bahnhof3: 4.15 }[kind] || 2.8, big = kind.indexOf('bahnhof') === 0, side = E.ux ? -1 : 1, T = G.Schiene.lanes(E, u, K, W + (big && side < 0 ? 2.38 : 0) - 0.3, W + (big && side > 0 ? 2.38 : 0) - 0.3); if (!T) return;
+    const line = function (q) { const m = q.length / 2, x = new Float64Array(m), y = new Float64Array(m), at = [0]; for (let i = 0; i < m; i++) { x[i] = q[i * 2]; y[i] = q[i * 2 + 1]; if (i) at.push(at[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1])); } return { x: x, y: y, at: at, key: 's' + ++lineN }; };
+    const props = [], h0 = (Math.imul(Math.round(E.x * 9), 73856093) ^ Math.imul(Math.round(E.y * 9), 19349663)) >>> 0; let hn = 0; const rnd = function () { return ((Math.imul(h0 + ++hn * 977, 2654435761) >>> 8) & 1023) / 1024; };
+    if (T.l.length > 1) {
+      const a = T.l[0], b = T.l[1], P = a.slice(), n = b.length; for (let i = n - 2; i >= 0; i -= 2) P.push(b[i], b[i + 1]);
+      const S = line(P.concat(P.slice(0, 2))); S.poly = P; const dx = a[a.length - 2] - a[a.length - 4], dy = a[a.length - 1] - a[a.length - 3], l = Math.hypot(dx, dy) || 1; S.cs = dx / l; S.sn = dy / l; S.key = 'p' + ++lineN; w.push(S);
+      let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (let i = 0; i < P.length; i += 2) { ax = Math.min(ax, P[i]); bx = Math.max(bx, P[i]); ay = Math.min(ay, P[i + 1]); by = Math.max(by, P[i + 1]); }
+      for (let y = ay; y < by; y += 2.6) for (let x = ax; x < bx; x += 2.6) {
+        const X = x + rnd() * 2, Y = y + rnd() * 2, t = (X - E.x) * E.ux + (Y - E.y) * E.uy, turn = Math.floor(rnd() * 32); let c = false, far = 1e9; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { if ((P[i + 1] > Y) !== (P[j + 1] > Y) && X < (P[j] - P[i]) * (Y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c; far = Math.min(far, Math.hypot(P[i] - X, P[i + 1] - Y)); }
+        if (c && rnd() > 0.3 && far > 2.3 && t < -1.3 && !T.block(X, Y)) props.push('strassenbaum', X, Y, turn, 0.85 + 0.35 * rnd());
+      }
+    }
+    for (const q of T.l) for (let i = 6; i < q.length - 8; i += 4) { const dx = q[i + 2] - q[i], dy = q[i + 3] - q[i + 1], l = Math.hypot(dx, dy); if (rnd() < 0.45 || l < 0.05) continue; const s = rnd() < 0.5 ? 1 : -1, X = q[i] - dy / l * 0.62 * s, Y = q[i + 1] + dx / l * 0.62 * s; if (props.length > 4 && Math.hypot(props[props.length - 4] - X, props[props.length - 3] - Y) < 1.5) continue; props.push(rnd() < 0.5 ? 'wagenr' : 'wagenw', X, Y, ((Math.round(Math.atan2(dy, dx) / TAU * 32) + (s < 0 ? 16 : 0)) % 32 + 32) % 32, 1); }
+    for (const q of T.l) w.push(line(q)); w[w.length - 1].props = props; w[w.length - 1].town = T;
+  }
   function lanes(g, list, now) {
     let same = g === laneGame, n = 0; laneGame = g; if (!same) LANES.clear();
     for (const e of list) {
       const o = G.Schiene.geo(e, g, now); if (o.bare) continue; let w = WAYS.get(o);
-      if (!w) { WAYS.set(o, w = []); for (const [E, u] of [[o.eI[0], e.a], [o.eI[1], e.b]]) { const q = E.city ? G.Schiene.lane(E, u, o.K) : null; if (!q) continue; const m = q.length / 2, x = new Float64Array(m), y = new Float64Array(m), at = [0]; for (let i = 0; i < m; i++) { x[i] = q[i * 2]; y[i] = q[i * 2 + 1]; if (i) at.push(at[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1])); } w.push({ x: x, y: y, at: at, key: 's' + ++lineN }); } }
+      if (!w) { WAYS.set(o, w = []); for (const [E, u] of [[o.eI[0], e.a], [o.eI[1], e.b]]) { if (E.city && !E.bare) forecourt(w, E, u, o.K); } }
       for (const L of w) { if (LSEEN[n] !== L) { LSEEN[n] = L; same = false; } n++; }
     }
-    if (LSEEN.length !== n) { LSEEN.length = n; same = false; } if (!same) LANES.index(LSEEN);
+    if (LSEEN.length !== n) { LSEEN.length = n; same = false; } if (!same) { LANES.index(LSEEN); PROPS.length = 0; for (const L of LSEEN) if (L.props) for (const q of L.props) PROPS.push(q); }
     const R = Z.boden && Z.boden.roads, key = R ? R.n + '/' + shownN : ''; if (key === crossKey) return; crossKey = key; CROSS.length = 0; if (!R) return;
     for (const P of R.l) for (const L of SHOWN) {
       const X = L.x, Y = L.y, m = X.length, T = L.at[m - 1]; for (let j = 1; j < m; j++) {
@@ -178,9 +221,11 @@
     if (g !== railGame) { RAILS.clear(); railGame = g; } if (!same) RAILS.index(SHOWN);
     if (!same) shownN++; if (!over) lanes(g, list, now); if (BN.uebergang) { Z.image('bahn/uebergang.webp'); Z.image('bahn/uebergang.sch.webp'); }   // (asked for before the strips are ready: they come in together)
     const t = ctx.getTransform(); if (!n) return true; if (!strip('gleis', 16) || !strip('bruecke', 16) || !strip('brueckeG', 16) || !strip('kopf', 16)) return false;
-    if (BN.gasse) LANES.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height);
     const full = RAILS.draw(ctx, t.a, t.e, t.f, ctx.canvas.width, ctx.canvas.height); if (full || over) crossings(ctx, t); return full;
   };
+
+  // over the towns (their pictures have a soft edge of grass), under the trains: the streets and squares before the stations. a: device pixels per art pixel
+  Z.squares = function (ctx, g, z, ox, oy, dpr) { if (!BN.gasse || g !== laneGame || !LSEEN.length) return; const a = z * dpr / G.PixWorld.K(g); if (a < 0.9) return; const X = ox * dpr, Y = oy * dpr, s0 = ctx.imageSmoothingEnabled; LANES.draw(ctx, a, X, Y, ctx.canvas.width, ctx.canvas.height); if (PROPS.length && a > 1.2) posts(ctx, a, X, Y, PROPS); ctx.imageSmoothingEnabled = s0; };
 
   // ---------------------------------------------------------------- trenches
   // the segments of src/07g_krieg.js as one zigzag each; sc: how much larger than the picture, so that it is as wide as before
@@ -197,12 +242,16 @@
     POST.length = 0;
     for (const L of list) {
       const h = (Math.imul(Math.round(L.x[0] * 7), 73856093) ^ Math.imul(Math.round(L.y[0] * 7), 19349663)) >>> 0, r = (k) => ((Math.imul(h + k * 977, 2654435761) >>> 8) & 1023) / 1024, u = L.sc, side = h & 32 ? 1 : -1, m = Math.floor(L.x.length / 2) / (L.x.length - 1);
-      for (let k = 0, n = (L.hurt ? 3 : 1) + (r(1) > 0.6 ? 1 : 0); k < n; k++) near(L, Math.floor(r(k + 20) * 32), r(k + 5) > 0.5 ? 1 : -1, 'trichter', 0.1 + 0.8 * r(k + 9), (6.6 + 3.5 * r(k + 13)) * u, (0.45 + 0.6 * r(k + 17)) * u);
+      // holes of shells: many small ones, few large ones, alone or one in the other; old ones are shallow and grown over
+      for (let k = 0, n = L.hurt ? 3 + (r(1) * 3 | 0) : r(1) < 0.4 ? 0 : r(1) < 0.8 ? 1 : 2; k < n; k++) {
+        const big = r(k + 17), sc = (0.5 + 1.1 * big * big) * u, old = !L.hurt && r(k + 23) < 0.6, at0 = POST.length; near(L, Math.floor(r(k + 20) * 32), r(k + 5) > 0.5 ? 1 : -1, old ? 'trichterf' : 'trichter', 0.1 + 0.8 * r(k + 9), (4.6 + 6 * r(k + 13)) * u + sc * 2, sc);
+        for (let m = r(k + 31) < 0.45 ? 1 + (r(k + 37) * 2 | 0) : 0, a = r(k + 41) * TAU; m > 0; m--, a += 1 + 2 * r(m + 43)) { const q = sc * (0.5 + 0.4 * r(m + k + 47)), d = (sc * 1.9 + q * 1.2) * (0.75 + 0.3 * r(m + 53)); POST.push(POST[at0], POST[at0 + 1] + Math.cos(a) * d, POST[at0 + 2] + Math.sin(a) * d, Math.floor(r(m + k + 59) * 32), q); }
+      }
       if (L.hurt) continue;
       if (h % 3 === 0) near(L, 0, side, 'nest', m, 3.3 * u, u); else if (h % 3 === 1) near(L, 0, side, 'unterstand', m, 2.6 * u, u);
     }
   }
-  function posts(ctx, k0, X, Y, K) {
+  function posts(ctx, k0, X, Y, POST) {
     const t = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; const W = ctx.canvas.width, H = ctx.canvas.height;
     for (let s = 0; s < 2; s++) for (let i = 0; i < POST.length; i += 5) {
       const n = POST[i], w = 8 * k0 * POST[i + 4], x = POST[i + 1] * k0 + X, y = POST[i + 2] * k0 + Y; if (!BN[n] || x < -w || y < -w || x > W + w || y > H + w) continue;
@@ -212,6 +261,7 @@
   }
   const DUGL = new Map(), JOINT = new Map(); let dugGame = null, dugAt = 0, dugKey = '';
   // segs(p, hurt or full): called for every trench to be shown: fn(seg [x0, y0, x1, y1, ...], hurt)
+  Z.dugLines = DUGL;   // (for tests)
   Z.trenches = function (ctx, g, z, ox, oy, dpr, now, each) {
     if (!BN.graben || !strip('graben', 16) || (BN.grabenK && !strip('grabenK', 16)) || !G.PixWorld) return false; const K = G.PixWorld.K(g), k0 = z * dpr / K;
     if (g !== dugGame) { dugGame = g; DUG.clear(); DUGL.clear(); JOINT.clear(); dugAt = -1e9; dugKey = ''; }
@@ -226,16 +276,16 @@
           let long = 0; for (let i = 1; i < 6; i++) long += Math.hypot(X(Q[i]) - X(Q[i - 1]), Y(Q[i]) - Y(Q[i - 1])); put(X(Q[0]), Y(Q[0]));
           for (let i = 1; i < 5; i++) {   // round corners: the light turns with them
             const bx = X(Q[i]), by = Y(Q[i]), ax = X(Q[i - 1]) - bx, ay = Y(Q[i - 1]) - by, cx = X(Q[i + 1]) - bx, cy = Y(Q[i + 1]) - by, r = Math.min(0.4 * K, Math.hypot(ax, ay) * 0.48, Math.hypot(cx, cy) * 0.48), u = r / Math.hypot(ax, ay), v = r / Math.hypot(cx, cy);
-            for (let k = 0; k <= 7; k++) { const t = k / 7, m = (1 - t) * (1 - t) * u, n = t * t * v; put(bx + ax * m + cx * n, by + ay * m + cy * n); }
+            for (let k = 0; k <= 14; k++) { const t = k / 14, m = (1 - t) * (1 - t) * u, n = t * t * v; put(bx + ax * m + cx * n, by + ay * m + cy * n); }
           }
-          put(X(Q[5]), Y(Q[5]));
+          put(X(Q[5]), Y(Q[5])); const stretch = d * K / (at[at.length - 1] - s0); for (let i = 0; i < at.length; i++) at[i] = s0 + (at[i] - s0) * stretch;   // (round corners are shorter: ends where the next one begins)
           DUGL.set(id, L = { x: x, y: y, at: at, key: 't' + ++lineN, hurt: hurt, sc: K / 11.5 });
         }
         l.push(L); key += L.key;
       });
       if (key !== dugKey) { dugKey = key; DUG.index(l); place(l); }
     }
-    DUG.draw(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), ctx.canvas.width, ctx.canvas.height); posts(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), K); return true;
+    DUG.draw(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), ctx.canvas.width, ctx.canvas.height); posts(ctx, k0, Math.round(ox * dpr), Math.round(oy * dpr), POST); return true;
   };
   all = [RAILS, DUG, LANES];
 
@@ -290,9 +340,10 @@
   // ---------------------------------------------------------------- stations
   // ctx in art pixels; E: the end of a track (src/06s_schiene.js); part 'u': the platforms, 'o': roofs over the trains
   const NEED = { halt: 8.7, bahnhof1: 9.2, bahnhof2: 10.2, bahnhof3: 12.4, gueter: 9.5 };
+  function kindAt(E, kind) { const n = kind !== 'city' ? 'gueter' : E.lvl >= 15 ? 'bahnhof3' : E.lvl >= 7 ? 'bahnhof2' : E.lvl >= 3 ? 'bahnhof1' : 'halt'; return Math.min(E.st, E.T / 2) < NEED[n] ? (kind !== 'city' ? 'guek' : 'kurz') : n; }
   Z.station = function (ctx, E, kind, p, part) {
     if (E.bare || (!E.ux && !E.uy)) return true; // where there is little room before the next bend or the other end, the short kinds; what is still too long ends in the middle
-    const room = Math.min(E.st, E.T / 2); let n = kind !== 'city' ? 'gueter' : E.lvl >= 15 ? 'bahnhof3' : E.lvl >= 7 ? 'bahnhof2' : E.lvl >= 3 ? 'bahnhof1' : 'halt'; if (room < NEED[n]) n = kind !== 'city' ? 'guek' : 'kurz';
+    const room = Math.min(E.st, E.T / 2), n = kindAt(E, kind);
     const b = BN[n]; if (!b) return false;
     const t = ctx.getTransform(), k0 = t.a; let f = 0; while (f < 4 && (b.k >> (f + 1)) >= k0 * 0.98) f++; const cv = tinted(n + '.' + part, p, f); if (!cv) return false;
     const i = E.ux > 0 ? 0 : E.uy > 0 ? 1 : E.ux < 0 ? 2 : 3, S = b.c / b.k, C = b.c >> f, len = Math.max(4, room), keep = len < b.L ? Math.min(1, (S / 2 - b.hin + len) / S) : 1, kx = E.ux ? keep : 1, ky = E.uy ? keep : 1, sx = E.ux < 0 ? 1 - keep : 0, sy = E.uy < 0 ? 1 - keep : 0;
@@ -366,11 +417,12 @@
     const v = col.split(',').map(Number), hell = v.map(function (q) { return mix(q, 255, 0.45); }).join(','), dark = v.map(function (q) { return mix(q, 0, 0.35); }).join(','); c.lineJoin = 'round';
     c.save(); c.shadowColor = 'rgba(' + col + ',.9)'; c.shadowBlur = r * 1.5 * d; path(); c.fillStyle = fade(dark, 0.9); c.fill(); c.restore(); c.save(); path(); c.lineWidth = r * 0.42; c.strokeStyle = fade('8,12,18', 0.8); c.stroke(); c.restore();
     path(); const q = c.createLinearGradient(0, -r * 1.5, 0, r * 1.5); q.addColorStop(0, 'rgb(' + hell + ')'); q.addColorStop(0.5, 'rgb(' + col + ')'); q.addColorStop(1, 'rgb(' + dark + ')'); c.save(); c.clip(); const u = canvas(cv.width, cv.height), b = u.getContext('2d'); b.setTransform(d, 0, 0, d, cv.width / 2, cv.height / 2); b.fillStyle = q; b.fillRect(-L, -H, 2 * L, 2 * H); b.globalCompositeOperation = 'destination-in'; b.fillStyle = fade('0,0,0', 1); b.fillRect(-L, -H, 2 * L, 2 * H); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(u, 0, 0); c.restore();
-    path(); c.lineWidth = Math.max(0.8, r * 0.13); c.strokeStyle = fade('255,255,255', 0.75); c.stroke(); ARR.set(key, cv); return cv;
+    path(); c.lineWidth = Math.max(0.8, r * 0.1); c.strokeStyle = fade('255,255,255', 0.5); c.stroke(); ARR.set(key, cv); return cv;
   }
   // ctx stands at the place and looks along the attack; k 0 to 1: how far it has come in; go 0 to 1: its beat
   Z.arrow = function (ctx, col, r, k, go) {
-    const d = Z.dpr, cv = arrow(col, Math.round(r), d), w = cv.width / d, h = cv.height / d, push = Math.sin(go * TAU) * r * 0.16; ctx.globalAlpha = k; ctx.drawImage(cv, -w / 2 + push, -h / 2, w, h);
+    const d = Z.dpr, cv = arrow(col, Math.round(r), d), w = cv.width / d, h = cv.height / d, push = Math.sin(go * TAU) * r * 0.16; ctx.globalAlpha = k * 0.9; ctx.globalCompositeOperation = 'hard-light'; ctx.drawImage(cv, -w / 2 + push, -h / 2, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = k * 0.42; ctx.drawImage(cv, -w / 2 + push, -h / 2, w, h);   // (the grass shows through: painted on the ground, not stuck on)
+   
     ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (let i = 0; i < 3; i++) { const f = (go + i / 3) % 1, X = (-1.9 + f * 4.3) * r + push, s = r * (0.12 + 0.4 * f), al = k * Math.min(1, 1.6 * Math.sin(Math.PI * f)) * 0.9; if (al < 0.04) continue; ctx.globalAlpha = al; ctx.lineWidth = r * (0.12 + 0.12 * f); ctx.beginPath(); ctx.moveTo(X - s * 0.6, -s); ctx.lineTo(X + s * 0.4, 0); ctx.lineTo(X - s * 0.6, s); ctx.stroke(); }
   };

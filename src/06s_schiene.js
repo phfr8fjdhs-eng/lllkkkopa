@@ -72,15 +72,26 @@
     }
     return Math.min(D, last + 0.8 / K);
   }
-  // the street from the deck over the track to the town's nearest street: art pixels, null without one. E: an end (end())
-  S.lane = function (E, u, K) {
-    const F = G.Rework.townRim(u).fein; if (!F || (!E.ux && !E.uy)) return null; const off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], X = (u.x + 0.5) * K + off[0], Y = (u.y + 0.5) * K + off[1], SP = G.Oben.SP; let b = null, bd = 1e9;
-    for (const l of F.s) for (let i = 0; i + 3 < l.length; i += 2) for (let k = 0; k <= 4; k++) {
-      const x = X + (l[i] + (l[i + 2] - l[i]) * k / 4) / SP - E.x, y = Y + (l[i + 1] + (l[i + 3] - l[i + 1]) * k / 4) / SP - E.y, t = x * E.ux + y * E.uy, d = Math.hypot(x, y) + (t > -2 ? 3 * (t + 2) : 0); if (d < bd) { bd = d; b = [x, y]; }
+  // the streets from both ends of the deck over the track (half as long as h0 and h1 to its two sides, art pixels) into the
+  // town's nearest streets, as lines of art pixels; and how to tell a block of the town, its streets and blocks: { l: [line, line], block(x, y), ways, blocks }. E: an end (end())
+  S.lanes = function (E, u, K, h0, h1) {
+    const F = G.Rework.townRim(u).fein; if (!F || (!E.ux && !E.uy)) return null; const off = (G.PixWorld.placeOf && G.PixWorld.placeOf(u)) || [0, 0], X = (u.x + 0.5) * K + off[0], Y = (u.y + 0.5) * K + off[1], SP = G.Oben.SP, out = [];
+    const block = function (x, y) { const a = (x - X) * SP, b = (y - Y) * SP; for (const q of F.q) if (inside(q, a, b)) return true; return false; }, sx = Math.abs(E.uy), sy = Math.abs(E.ux);
+    for (const [sd, h] of [[-1, h0], [1, h1]]) {
+      const nx = sx * sd, ny = sy * sd, px = E.x + E.ux * 0.96 + nx * h, py = E.y + E.uy * 0.96 + ny * h, C = [];
+      for (const l of F.s) for (let i = 0; i + 3 < l.length; i += 2) for (let k = 0; k < 4; k++) {
+        const x = X + (l[i] + (l[i + 2] - l[i]) * k / 4) / SP, y = Y + (l[i + 1] + (l[i + 3] - l[i + 1]) * k / 4) / SP, dx = x - px, dy = y - py, t = dx * E.ux + dy * E.uy, n = dx * nx + dy * ny, d = Math.hypot(dx, dy); if (d < 45) C.push([d + (t > -1 ? 3 * (t + 1) : 0) + (n < 0 ? -2.5 * n : 0), x, y]);
+      }
+      C.sort((a, b) => a[0] - b[0]); let best = null, bd = 1e9;
+      for (let c = 0, seen = 0; c < C.length && seen < 14; c += Math.max(1, Math.floor(C.length / 90)), seen++) {
+        const q = C[c], d = Math.hypot(q[1] - px, q[2] - py), h1 = Math.min(d * 0.6, 7), cx = px + nx * h1, cy = py + ny * h1, l = []; let w = q[0]; if (w >= bd) break;
+        for (let i = 0; i <= 18; i++) { const t = i / 18, v = 1 - t, x = (px - nx * 0.6) * v * v + 2 * cx * v * t + q[1] * t * t, y = (py - ny * 0.6) * v * v + 2 * cy * v * t + q[2] * t * t; l.push(x, y); if (i < 16 && block(x, y)) w += 1.5; }
+        if (w < bd) { bd = w; best = l; }
+      }
+      if (best) out.push(best);
     }
-    if (!b || bd > 60) return null; const d = Math.hypot(b[0], b[1]), h = Math.min(d * 0.55, 9), out = [];
-    const x0 = E.ux * 0.6, y0 = E.uy * 0.6, x1 = -E.ux * h, y1 = -E.uy * h; for (let i = 0; i <= 16; i++) { const t = i / 16, v = 1 - t; out.push(E.x + x0 * v * v + 2 * x1 * v * t + b[0] * t * t, E.y + y0 * v * v + 2 * y1 * v * t + b[1] * t * t); }
-    return out;
+    const ways = F.s.map((l) => l.map((v, i) => (i & 1 ? Y : X) + v / SP)), blocks = F.q.map((l) => l.map((v, i) => (i & 1 ? Y : X) + v / SP));
+    return out.length ? { l: out, block: block, ways: ways, blocks: blocks } : null;
   };
   // the part of a line from s0 to s1
   function part(L, s0, s1) {
