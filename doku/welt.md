@@ -205,7 +205,7 @@ Gilt vor älteren Zahlen weiter oben. Auf der Erde ist 1 Feld etwa 7,2 km.
 - **Radarschiff:** Kriegsschiffe finden es erst ab 55 Feldern (mal S), Gebäude an der Küste ab 30.
 - **Mitten darüber oder am Rand:** Die Trefferchance der Flugabwehr geht von mal 1.3 (genau darüber) bis mal 0.6 (Rand des Kreises).
 - **A-10C:** zweite Stufe der Linie, der Kreis ist 1.4-mal so gross.
-- **Keil:** höchstens 60 Felder (mal S), ein weiteres Ziel wird dort gekürzt.
+- **Keil:** höchstens 60 Felder (mal S), ein weiteres Ziel wird dort gekürzt. Seit dem 2.1.2027 wird ein zu weites Ziel zuerst auf Stücken von 4 × 4 Feldern gesucht (`thrustFar`), genau nur der Teil, den der Keil geht.
 - **Vergleich mit der Wirklichkeit:** Die Radien der Bomber stimmen mit den echten überein, die der Jets sind bewusst 1.4-mal so gross, sonst kämen sie kaum über eine Grenze. Im Bild war der B-2 breiter als ein B-52, jetzt stimmen die Verhältnisse.
 
 ### Flugabwehr, Radar und Tarnung (31.12.2026, `src/04m_luft.js`, Zahlen `G.LUFT`, Szene 365)

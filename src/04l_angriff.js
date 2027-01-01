@@ -26,10 +26,46 @@
   };
   const A_ = G.ANGRIFF;
   // (1.1.2027, Lenno: «Keile nur für kurze Ziele») the way ends where the wedge has gone as far as it may
+  // (2.1.2027: for a goal far inside a large realm the whole search was made tile by tile and then all but its first part
+  // thrown away, up to 0.15 s for one order. Now a goal too far off is found on pieces of 4 x 4 tiles first, a sixteenth of the
+  // work, and only the part the wedge goes is searched tile by tile.)
   const route0 = Game.prototype.thrustRoute;
+  const CO = { n: 0, d: null, from: null, t: null, seen: null, done: null, now: 0, heap: new G.Heap(256) };
+  // the tile a wedge bound for `goal` may reach, `most` fields from p's border; -1: it is no farther off than that, or no way was found
+  Game.prototype.thrustFar = function (p, tid, goal, start, most) {
+    const C = G.CELL, W = this.W, H = this.H, own = this.owner, land = this.map.land, cw = Math.ceil(W / C), ch = Math.ceil(H / C), nc = cw * ch, pid = p.id, t = tid ? this.players[tid] : null, dp = t ? t.dposts : null, dr2 = this.R.defense * this.R.defense;
+    if (own[goal] !== tid || !land[goal]) return -1;
+    if (CO.n < nc) { CO.n = nc; CO.d = new Float64Array(nc); CO.from = new Int32Array(nc); CO.t = new Int32Array(nc); CO.seen = new Int32Array(nc); CO.done = new Int32Array(nc); CO.now = 0; }
+    const now = ++CO.now, D = CO.d, h = CO.heap, hasS = start >= 0 && own[start] === pid, sx = hasS ? start % W : 0, sy = hasS ? (start - sx) / W : 0;
+    // a tile of tid's land in piece c, -1: none; looked up once
+    const at = function (c) {
+      if (CO.seen[c] === now) return CO.t[c]; CO.seen[c] = now; CO.done[c] = 0; D[c] = Infinity; const x0 = (c % cw) * C, y0 = ((c / cw) | 0) * C; let r = -1;
+      for (let k = 0; k < C * C && r < 0; k++) { const q = (k + 5) % (C * C), x = x0 + q % C, y = y0 + ((q / C) | 0); if (x < W && y < H && land[y * W + x] && own[y * W + x] === tid) r = y * W + x; }
+      return CO.t[c] = r;
+    };
+    const touches = function (c) {   // does p's land lie at the edge of this piece?
+      const x0 = (c % cw) * C, y0 = ((c / cw) | 0) * C; for (let i = 0; i < C; i++) for (const q of [[x0 - 1, y0 + i], [x0 + C, y0 + i], [x0 + i, y0 - 1], [x0 + i, y0 + C], [x0 + i, y0 + i]]) if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && own[q[1] * W + q[0]] === pid) return true; return false;
+    };
+    const c0 = ((goal / W / C) | 0) * cw + ((goal % W / C) | 0); at(c0); CO.t[c0] = goal; D[c0] = 0; CO.from[c0] = -1; h.clear(); h.push(0, c0);
+    let entry = -1, best = Infinity;
+    while (h.n > 0) {
+      const d = h.k[0], c = h.pop(); if (CO.done[c] === now) continue; if (d >= best) break; CO.done[c] = now;
+      if (touches(c)) { if (!hasS) { entry = c; break; } const q = CO.t[c], s1 = d + 2 * Math.sqrt((q % W - sx) * (q % W - sx) + (((q / W) | 0) - sy) * (((q / W) | 0) - sy)); if (s1 < best) { best = s1; entry = c; } }
+      const x = c % cw, y = (c / cw) | 0, k0 = this.crossCost(CO.t[c], dp, dr2);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dy) || x + dx < 0 || y + dy < 0 || x + dx >= cw || y + dy >= ch) continue; const m = c + dy * cw + dx, q = at(m); if (q < 0 || CO.done[m] === now) continue;
+        const nd = d + (k0 + this.crossCost(q, dp, dr2)) / 2 * C * (dx && dy ? 1.4142135623730951 : 1); if (nd < D[m]) { D[m] = nd; CO.from[m] = c; h.push(nd, m); }
+      }
+    }
+    if (entry < 0) return -1;
+    let way = 0; for (let c = entry; CO.from[c] >= 0; c = CO.from[c]) { const a = CO.t[c], b = CO.t[CO.from[c]], x = a % W - b % W, y = ((a / W) | 0) - ((b / W) | 0); way += Math.sqrt(x * x + y * y); if (way > most) return CO.t[c]; }
+    return -1;
+  };
   Game.prototype.thrustRoute = function (p, tid, goal, width, start) {
+    const W = this.W, most = A_.far * this.S * this.reach;
+    if (this.eco && this.zell && width > 0 && goal >= 0 && goal < this.N) { const e = this.thrustFar(p, tid, goal, start === undefined ? -1 : start, most), c = e >= 0 ? route0.call(this, p, tid, e, width, start) : null; if (c) { c.cut = 1; return c; } }
     const r = route0.call(this, p, tid, goal, width, start); if (!r || !this.eco) return r;
-    const W = this.W, most = A_.far * this.S * this.reach; let d = 0;
+    let d = 0;
     for (let i = 1; i < r.path.length; i++) { const a = r.path[i - 1], b = r.path[i], x = a % W, y = b % W; d += Math.hypot(y - x, (b - y - a + x) / W); if (d > most) { const c = route0.call(this, p, tid, r.path[i], width, start); if (c) { c.cut = 1; return c; } break; } }
     return r;
   };

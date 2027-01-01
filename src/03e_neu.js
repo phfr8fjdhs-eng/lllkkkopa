@@ -238,6 +238,21 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 384, date: '2.1.2027', title: 'Rework: Auch die zweite Rakete kommt an', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Jäger greifen ein angeschlagenes Schiff an. Die erste Rakete versenkt es, die zweite fliegt jetzt weiter und schlägt im Wrack ein, statt in der Luft zu verschwinden. Granaten ebenso. Dazu rechnet das Spiel spät in der Partie schneller, und die Hänger durch Angriffe der Nationen sind kürzer.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 5000000000, build: [[3.5, 150, 26, 8], [UT.CITY, 110, 24, 10], [UT.PORT, 120, 43, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 300000, gold: 5000000000, build: [[UT.CITY, 200, 176, 8], [UT.PORT, 170, 157, 8]] }],
+      allow: ALL, quest: none, cam: [150, 72, 9],
+      events: [[1, function (Q) { const g = Q.g; for (const q of [Q.me, Q.foe[0]]) q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; g.declareWar(Q.me, Q.foe[0]); }]],
+      loop: [2, 20, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField); p.gold = 5e9; p.st = { oel: 5e8, stahl: 5e8, elek: 5e8 };
+        for (const u of f.units.slice()) if (u.type === UT.WARSHIP) g.removeUnit(u);
+        const s = Q.ship(f, 146, 82, 0); s.fit = ''; s.calm = 1; s.hp = 1; if (!F) return;
+        g.hangar(F)[UT.FIGHTER] = 4; for (let k = 0; k < 2; k++) g.raid(p, F, s, k);
+      }]
+    },
+    {
       n: 383, date: '2.1.2027', title: 'Rework: Jeder Schuss trifft genau', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Granaten und Raketen schlagen dort am Schiff ein, wo du sie ankommen siehst, und das Feuer bleibt am Rumpf. Maschinengewehre schiessen Schuss für Schuss aus dem Lauf bis zum Ziel. Flugabwehr folgt dem Flugzeug, und es stürzt genau dort ab, wo es getroffen wurde. Warthogs kreisen zuerst nur und schiessen erst, wenn unter ihnen ein Gegner ist, mit dem jemand im Krieg steht: links über eigenem Land kreisen sie nur.',
       map: STRAIT,

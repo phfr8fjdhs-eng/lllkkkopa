@@ -160,10 +160,14 @@
     let budget = 6, more = false;
     const part = this.eco && factories.length > MANY; let left = 0;
     if (part) { left = (this.railDirty === true ? PARTS : this.railLeft || 1) - 1; this.railLeft = left; this.railPart = ((this.railPart || 0) + 1) % PARTS; }
+    const cell = Math.max(1, this.R.rail), grid = new Map(), NONE = [];
+    for (const s of stations) { const k = ((s.y / cell) | 0) * 4096 + ((s.x / cell) | 0), l = grid.get(k); if (l) l.push(s); else grid.set(k, [s]); }
     for (const f of factories) {
       if (part && f.id % PARTS !== this.railPart) continue;
       const near = [];
-      for (const s of stations) {
+      // (2.1.2027: only the stations of the nine squares round it: each factory looked at every station of the world)
+      const gx = (f.x / cell) | 0, gy = (f.y / cell) | 0;
+      for (let cy = gy - 1; cy <= gy + 1; cy++) for (let cx = gx - 1; cx <= gx + 1; cx++) for (const s of grid.get(cy * 4096 + cx) || NONE) {
         if (s === f) continue;
         const d = (s.x - f.x) * (s.x - f.x) + (s.y - f.y) * (s.y - f.y);
         if (d > range2 || (this.bahn && groupOf(s.id) === groupOf(f.id))) continue;   // (too far, or tied in already: nothing to do)
@@ -324,8 +328,8 @@
   // Switch `bahn`: every factory sends a train every G.BAHN.every / sqrt(level) ticks to the next
   // city or port of its network in turn (so every station gets its share), on the way there.
   Game.prototype.tickDeliveries = function (at) {
-    for (const u of this.structAt.values()) {
-      if (u.type !== UT.FACTORY || (at !== undefined && u.id % 10 !== at) || !u.built || this.ticks < u.nextTrain) continue;
+    for (const u of this.facts) {   // (in the order they were built, as in structAt)
+      if (!u.active || (at !== undefined && u.id % 10 !== at) || !u.built || this.ticks < u.nextTrain) continue;
       const p = u.owner;
       if (!p.alive) continue;
       u.nextTrain = this.ticks + Math.round(G.BAHN.every / Math.sqrt(Math.max(1, u.level))) + this.rng.int(0, 20);

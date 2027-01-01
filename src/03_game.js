@@ -386,7 +386,7 @@
     this.ticks = 0; this.phase = 'spawn'; this.spawnEnd = this.opts.spawnTicks;
     this.playStart = 0; this.immuneUntil = 0;
     this.attacks = []; this.attackSeq = 0;
-    this.units = []; this.nukes = []; this.structAt = new Map(); this.uid = 0;
+    this.units = []; this.nukes = []; this.structAt = new Map(); this.facts = new Set(); this.uid = 0;
     this.portList = null; this.tradeCount = 0;
     this.rails = []; this.railKeys = new Map(); this.railAdj = new Map(); this.railDirty = false; this.railAt = 0; this.railBad = new Set();
     this.requests = []; this.events = []; this.fx = [];
@@ -1128,9 +1128,38 @@
     for (let i = 0; i <= o.m; i++) if (o.g[i] === o.now) { const j = this.at(o.k[i]); this.d[j] = o.d[i]; this.c[j] = o.c[i]; this.f[j] = o.f[i]; }
   };
   const DIAG = 1.4142135623730951;   // √2, written out so every device uses the same number
+  // Can p get to `goal` over the land of tid at all? (2.1.2027: nations that stood in one corner of a realm, or across the sea,
+  // asked for the way to its city again and again, and each time the search went through its whole land: 0.15 s, in which the
+  // game stood still.) Two plain floods, one from the goal and one from where p touches that land, take turns: the smaller
+  // piece of land ends first, and then it is known. The same steps as in the search below, so the answer is the same.
+  const FL = { a: null, now: 0 };
+  Game.prototype.thrustReach = function (p, tid, goal) {
+    const own = this.owner, land = this.map.land, W = this.W, N = this.N, pid = p.id; if (!p.border || !p.border.size) return true;
+    if (!FL.a || FL.a.length < N) { FL.a = new Int32Array(N); FL.now = 0; } if (FL.now > 2e9) { FL.a.fill(0); FL.now = 0; }
+    const seen = FL.a, A = FL.now + 1, B = FL.now + 2, qa = [goal], qb = []; FL.now += 2;
+    const is = function (m) { return land[m] && own[m] === tid; };
+    for (const b of p.border) {
+      const x = b % W; if (own[b] !== pid) continue;
+      for (let k = 0; k < 4; k++) { if (k === 0 ? x === 0 : k === 1 ? x === W - 1 : k === 2 ? b < W : b + W >= N) continue; const m = k === 0 ? b - 1 : k === 1 ? b + 1 : k === 2 ? b - W : b + W; if (is(m) && seen[m] !== B) { if (m === goal) return true; seen[m] = B; qb.push(m); } }
+    }
+    if (!qb.length) return false;
+    seen[goal] = A; let i = 0, j = 0;
+    const step = function (q, n, mine, other) {   // true: the two have met
+      const x = n % W;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dy) || x + dx < 0 || x + dx >= W) continue; const m = n + dy * W + dx; if (m < 0 || m >= N || seen[m] === mine || !is(m)) continue;
+        if (dx && dy && (own[n + dx] !== tid || own[n + dy * W] !== tid)) continue;
+        if (seen[m] === other) return true; seen[m] = mine; q.push(m);
+      }
+      return false;
+    };
+    while (i < qa.length && j < qb.length) { if (step(qa, qa[i++], A, B) || step(qb, qb[j++], B, A)) return true; }
+    return false;
+  };
   Game.prototype.thrustRoute = function (p, tid, goal, width, start) {
     const own = this.owner, land = this.map.land, W = this.W, H = this.H, N = this.N, pid = p.id;
     if (goal < 0 || goal >= N || own[goal] !== tid || !land[goal] || !(width > 0)) return null;
+    if (this.eco && !this.thrustReach(p, tid, goal)) return null;
     const t = tid ? this.players[tid] : null, dp = t ? t.dposts : null, dr2 = this.R.defense * this.R.defense;
     // 23.12.2026: the search keeps its numbers in a small table of its own (Way) instead of two Maps and a Set (up to
     // 0.15 s for a long way, asked for again and again while the arrow is drawn); the same way comes out

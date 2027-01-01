@@ -34,7 +34,7 @@ const mid = (g, at) => { let x = 0, y = 0, n = 0; for (const t of at.front) { x 
   const a = run(false), b = run(true); ok(a.dep >= 0 && a.own, 'jeder grosse Angriff wird von einer Stadt oder einem Gleis versorgt'); ok(b.lost < a.lost * 0.93 && b.lost > a.lost * 0.6, 'getroffen: er nimmt in 30 s ' + b.lost + ' statt ' + a.lost + ' Felder');
 }
 { // the bomber's carpet
-  const { g, me, foe } = make(), f = field(g, me, 125, 80, 0); me.tech = { luft4: 1 }; g.hangar(f)[UT.BOMBER] = 1; const at = g.attack(foe, me.id, 400000, -1, 80 * g.W + 90, 2, 80 * g.W + 151); for (let i = 0; i < 15; i++) g.tick(); const m = mid(g, at); let said = ''; const say0 = g.say; g.say = function (t) { if (/teppich/.test(t)) said = t; return say0.apply(g, arguments); };
+  const { g, me, foe } = make(), f = field(g, me, 125, 80, 0); me.tech = { luft4: 1 }; g.frontOdds = () => 0; /* (the soldiers' dice, 25 %, have their own check in luft.js) */ g.hangar(f)[UT.BOMBER] = 1; const at = g.attack(foe, me.id, 400000, -1, 80 * g.W + 90, 2, 80 * g.W + 151); for (let i = 0; i < 15; i++) g.tick(); const m = mid(g, at); let said = ''; const say0 = g.say; g.say = function (t) { if (/teppich/.test(t)) said = t; return say0.apply(g, arguments); };
   g.launchPlane(me, UT.BOMBER, f, m[1] * g.W + m[0], 0); for (let i = 0; i < 400 && !said; i++) g.tick(); ok(!!said, said || 'kein Bombenteppich');
 }
 { // a counter-attack takes half of a wedge at most

@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Weniger Lag, und auch die zweite Rakete kommt an (nur «Rework», Szene 384)
+- Lenno: «Wenn eine Rakete trifft und es zwei Geschosse hat, despawnt die zweite einfach». Granaten und Raketen auf ein schon versenktes Schiff fliegen jetzt weiter bis zu seinem letzten Ort und schlagen dort ein (`tickShell`, `F.shotAt`, `F.shotK`). Schaden macht das keinen mehr. Geprüft mit `node test/treffer.js`, das jetzt auch sucht, was ohne Einschlag verschwindet.
+- **Hänger:** Nationen suchten für einen Keil immer wieder den Weg durch ein ganzes fremdes Reich, bis 0.2 s am Stück. Jetzt wird zuerst geprüft, ob das Ziel über Land überhaupt erreichbar ist (`thrustReach`, gleiche Antwort wie die Suche), und ein zu weites Ziel wird auf Stücken von 4 × 4 Feldern gesucht (`thrustFar`). Der Keil kann dadurch ein paar Felder anders verlaufen.
+- **Kriegsschiffe, Forschung, Schienen:** Bordabwehr prüft zuerst den Abstand, `lineLv` baut keine Texte mehr, Fabriken stehen in einer eigenen Liste (`game.facts`) und suchen nur Bahnhöfe in der Nähe. Das Ergebnis ist genau gleich (Prüfsumme jeder Minute, zwei Partien).
+- Messung in `leistung.md`. Die Flugabwehr ist noch nicht dran.
+- `test/boden.js`: Der Bombenteppich wird ohne das Feuer der Soldaten geprüft. Der Test hing an deren 25 %.
+
 ## 2.1.2027: Jeder Schuss trifft genau, Warthogs kreisen zuerst (nur «Rework», Szene 383)
 - Lenno: «Animationen der Jets und der Luftabwehr sollen wirklich clean sein, auch wie Schiffe schiessen und Maschinengewehre; Warthogs sollen nicht einfach herumschiessen, sondern erst mal kreisen; einfach, dass die Rakete sauber trifft». Das Aussehen der Explosionen ist gleich geblieben.
 - **Gefundene Fehler:** Ein getroffenes Flugzeug begann seinen Absturz ein halbes Feld neben dem Treffer (`R.wreck`-Aufruf). Das Feuer am Schiff verschwand nach einem Bild (`f.off` war für zwei Dinge in Gebrauch, jetzt `f.hull`). Abwehrraketen von Schiffen und Jets folgten ihrem Ziel nicht, weil die Zeile dafür in einem Kommentar stand. Flak-Wolken flogen mit dem Flugzeug mit. Die Spur kreisender Flugzeuge blieb gerade hinter ihrem Ort stehen.

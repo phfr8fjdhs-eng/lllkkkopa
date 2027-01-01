@@ -91,7 +91,7 @@
   Game.prototype.setPos = function (u, tile) { u.tile = tile; u.x = tile % this.W; u.y = (tile / this.W) | 0; };
   Game.prototype.addUnit = function (u) {
     this.units.push(u); u.owner.units.push(u); u.owner.cnt[u.type] += u.level;
-    if (u.type <= UT.CLOAK) this.structAt.set(u.tile, u);
+    if (u.type <= UT.CLOAK) { this.structAt.set(u.tile, u); if (u.type === UT.FACTORY) this.facts.add(u); }
     else if (u.type === UT.TRANSPORT) u.owner.boats++;
     else if (u.type === UT.TRADE) this.tradeCount++;
     else if (u.type === UT.CARGO) this.cargoCount = (this.cargoCount | 0) + 1;
@@ -106,7 +106,7 @@
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level;
     if (u.type <= UT.CLOAK) {
-      this.structAt.delete(u.tile);
+      this.structAt.delete(u.tile); if (u.type === UT.FACTORY) this.facts.delete(u);
       if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
       if (u.built) {
         if (u.type === UT.CITY) o.cityLv -= u.level;
@@ -1181,9 +1181,11 @@
   };
   Game.prototype.tickShell = function (u) {
     const tg = u.target;
-    if (!tg || !tg.active) { this.removeUnit(u); return; }
+    if (!tg || (!tg.active && !this.eco)) { this.removeUnit(u); return; }
     const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy), sp = Math.max(2, (u.missile ? 2.5 : 4) * this.pace0);
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
+    // «Rework» (2.1.2027, Lenno: «the second missile just despawns»): another one sank it first: this one flies on and comes down on the wreck
+    if (!tg.active) { this.removeUnit(u); this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true, big: !!u.missile, sv: tg.id, sh: u.id }); return; }
     this.removeUnit(u); if (tg.inc) tg.inc = Math.max(0, tg.inc - u.dmg);
     this.shellHit(u.owner, tg, u.dmg, u.missile, u.id);
   };

@@ -2595,7 +2595,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.ticks = 0; this.phase = 'spawn'; this.spawnEnd = this.opts.spawnTicks;
     this.playStart = 0; this.immuneUntil = 0;
     this.attacks = []; this.attackSeq = 0;
-    this.units = []; this.nukes = []; this.structAt = new Map(); this.uid = 0;
+    this.units = []; this.nukes = []; this.structAt = new Map(); this.facts = new Set(); this.uid = 0;
     this.portList = null; this.tradeCount = 0;
     this.rails = []; this.railKeys = new Map(); this.railAdj = new Map(); this.railDirty = false; this.railAt = 0; this.railBad = new Set();
     this.requests = []; this.events = []; this.fx = [];
@@ -3337,9 +3337,38 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let i = 0; i <= o.m; i++) if (o.g[i] === o.now) { const j = this.at(o.k[i]); this.d[j] = o.d[i]; this.c[j] = o.c[i]; this.f[j] = o.f[i]; }
   };
   const DIAG = 1.4142135623730951;   // √2, written out so every device uses the same number
+  // Can p get to `goal` over the land of tid at all? (2.1.2027: nations that stood in one corner of a realm, or across the sea,
+  // asked for the way to its city again and again, and each time the search went through its whole land: 0.15 s, in which the
+  // game stood still.) Two plain floods, one from the goal and one from where p touches that land, take turns: the smaller
+  // piece of land ends first, and then it is known. The same steps as in the search below, so the answer is the same.
+  const FL = { a: null, now: 0 };
+  Game.prototype.thrustReach = function (p, tid, goal) {
+    const own = this.owner, land = this.map.land, W = this.W, N = this.N, pid = p.id; if (!p.border || !p.border.size) return true;
+    if (!FL.a || FL.a.length < N) { FL.a = new Int32Array(N); FL.now = 0; } if (FL.now > 2e9) { FL.a.fill(0); FL.now = 0; }
+    const seen = FL.a, A = FL.now + 1, B = FL.now + 2, qa = [goal], qb = []; FL.now += 2;
+    const is = function (m) { return land[m] && own[m] === tid; };
+    for (const b of p.border) {
+      const x = b % W; if (own[b] !== pid) continue;
+      for (let k = 0; k < 4; k++) { if (k === 0 ? x === 0 : k === 1 ? x === W - 1 : k === 2 ? b < W : b + W >= N) continue; const m = k === 0 ? b - 1 : k === 1 ? b + 1 : k === 2 ? b - W : b + W; if (is(m) && seen[m] !== B) { if (m === goal) return true; seen[m] = B; qb.push(m); } }
+    }
+    if (!qb.length) return false;
+    seen[goal] = A; let i = 0, j = 0;
+    const step = function (q, n, mine, other) {   // true: the two have met
+      const x = n % W;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dy) || x + dx < 0 || x + dx >= W) continue; const m = n + dy * W + dx; if (m < 0 || m >= N || seen[m] === mine || !is(m)) continue;
+        if (dx && dy && (own[n + dx] !== tid || own[n + dy * W] !== tid)) continue;
+        if (seen[m] === other) return true; seen[m] = mine; q.push(m);
+      }
+      return false;
+    };
+    while (i < qa.length && j < qb.length) { if (step(qa, qa[i++], A, B) || step(qb, qb[j++], B, A)) return true; }
+    return false;
+  };
   Game.prototype.thrustRoute = function (p, tid, goal, width, start) {
     const own = this.owner, land = this.map.land, W = this.W, H = this.H, N = this.N, pid = p.id;
     if (goal < 0 || goal >= N || own[goal] !== tid || !land[goal] || !(width > 0)) return null;
+    if (this.eco && !this.thrustReach(p, tid, goal)) return null;
     const t = tid ? this.players[tid] : null, dp = t ? t.dposts : null, dr2 = this.R.defense * this.R.defense;
     // 23.12.2026: the search keeps its numbers in a small table of its own (Way) instead of two Maps and a Set (up to
     // 0.15 s for a long way, asked for again and again while the arrow is drawn); the same way comes out
@@ -6260,6 +6289,21 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
+    {
+      n: 384, date: '2.1.2027', title: 'Rework: Auch die zweite Rakete kommt an', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Jäger greifen ein angeschlagenes Schiff an. Die erste Rakete versenkt es, die zweite fliegt jetzt weiter und schlägt im Wrack ein, statt in der Luft zu verschwinden. Granaten ebenso. Dazu rechnet das Spiel spät in der Partie schneller, und die Hänger durch Angriffe der Nationen sind kürzer.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 5000000000, build: [[3.5, 150, 26, 8], [UT.CITY, 110, 24, 10], [UT.PORT, 120, 43, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 300000, gold: 5000000000, build: [[UT.CITY, 200, 176, 8], [UT.PORT, 170, 157, 8]] }],
+      allow: ALL, quest: none, cam: [150, 72, 9],
+      events: [[1, function (Q) { const g = Q.g; for (const q of [Q.me, Q.foe[0]]) q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; g.declareWar(Q.me, Q.foe[0]); }]],
+      loop: [2, 20, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField); p.gold = 5e9; p.st = { oel: 5e8, stahl: 5e8, elek: 5e8 };
+        for (const u of f.units.slice()) if (u.type === UT.WARSHIP) g.removeUnit(u);
+        const s = Q.ship(f, 146, 82, 0); s.fit = ''; s.calm = 1; s.hp = 1; if (!F) return;
+        g.hangar(F)[UT.FIGHTER] = 4; for (let k = 0; k < 2; k++) g.raid(p, F, s, k);
+      }]
+    },
     {
       n: 383, date: '2.1.2027', title: 'Rework: Jeder Schuss trifft genau', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Granaten und Raketen schlagen dort am Schiff ein, wo du sie ankommen siehst, und das Feuer bleibt am Rumpf. Maschinengewehre schiessen Schuss für Schuss aus dem Lauf bis zum Ziel. Flugabwehr folgt dem Flugzeug, und es stürzt genau dort ab, wo es getroffen wurde. Warthogs kreisen zuerst nur und schiessen erst, wenn unter ihnen ein Gegner ist, mit dem jemand im Krieg steht: links über eigenem Land kreisen sie nur.',
@@ -9626,7 +9670,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.setPos = function (u, tile) { u.tile = tile; u.x = tile % this.W; u.y = (tile / this.W) | 0; };
   Game.prototype.addUnit = function (u) {
     this.units.push(u); u.owner.units.push(u); u.owner.cnt[u.type] += u.level;
-    if (u.type <= UT.CLOAK) this.structAt.set(u.tile, u);
+    if (u.type <= UT.CLOAK) { this.structAt.set(u.tile, u); if (u.type === UT.FACTORY) this.facts.add(u); }
     else if (u.type === UT.TRANSPORT) u.owner.boats++;
     else if (u.type === UT.TRADE) this.tradeCount++;
     else if (u.type === UT.CARGO) this.cargoCount = (this.cargoCount | 0) + 1;
@@ -9641,7 +9685,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level;
     if (u.type <= UT.CLOAK) {
-      this.structAt.delete(u.tile);
+      this.structAt.delete(u.tile); if (u.type === UT.FACTORY) this.facts.delete(u);
       if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
       if (u.built) {
         if (u.type === UT.CITY) o.cityLv -= u.level;
@@ -10716,9 +10760,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   Game.prototype.tickShell = function (u) {
     const tg = u.target;
-    if (!tg || !tg.active) { this.removeUnit(u); return; }
+    if (!tg || (!tg.active && !this.eco)) { this.removeUnit(u); return; }
     const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy), sp = Math.max(2, (u.missile ? 2.5 : 4) * this.pace0);
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
+    // «Rework» (2.1.2027, Lenno: «the second missile just despawns»): another one sank it first: this one flies on and comes down on the wreck
+    if (!tg.active) { this.removeUnit(u); this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true, big: !!u.missile, sv: tg.id, sh: u.id }); return; }
     this.removeUnit(u); if (tg.inc) tg.inc = Math.max(0, tg.inc - u.dmg);
     this.shellHit(u.owner, tg, u.dmg, u.missile, u.id);
   };
@@ -11284,10 +11330,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     let budget = 6, more = false;
     const part = this.eco && factories.length > MANY; let left = 0;
     if (part) { left = (this.railDirty === true ? PARTS : this.railLeft || 1) - 1; this.railLeft = left; this.railPart = ((this.railPart || 0) + 1) % PARTS; }
+    const cell = Math.max(1, this.R.rail), grid = new Map(), NONE = [];
+    for (const s of stations) { const k = ((s.y / cell) | 0) * 4096 + ((s.x / cell) | 0), l = grid.get(k); if (l) l.push(s); else grid.set(k, [s]); }
     for (const f of factories) {
       if (part && f.id % PARTS !== this.railPart) continue;
       const near = [];
-      for (const s of stations) {
+      // (2.1.2027: only the stations of the nine squares round it: each factory looked at every station of the world)
+      const gx = (f.x / cell) | 0, gy = (f.y / cell) | 0;
+      for (let cy = gy - 1; cy <= gy + 1; cy++) for (let cx = gx - 1; cx <= gx + 1; cx++) for (const s of grid.get(cy * 4096 + cx) || NONE) {
         if (s === f) continue;
         const d = (s.x - f.x) * (s.x - f.x) + (s.y - f.y) * (s.y - f.y);
         if (d > range2 || (this.bahn && groupOf(s.id) === groupOf(f.id))) continue;   // (too far, or tied in already: nothing to do)
@@ -11448,8 +11498,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Switch `bahn`: every factory sends a train every G.BAHN.every / sqrt(level) ticks to the next
   // city or port of its network in turn (so every station gets its share), on the way there.
   Game.prototype.tickDeliveries = function (at) {
-    for (const u of this.structAt.values()) {
-      if (u.type !== UT.FACTORY || (at !== undefined && u.id % 10 !== at) || !u.built || this.ticks < u.nextTrain) continue;
+    for (const u of this.facts) {   // (in the order they were built, as in structAt)
+      if (!u.active || (at !== undefined && u.id % 10 !== at) || !u.built || this.ticks < u.nextTrain) continue;
       const p = u.owner;
       if (!p.alive) continue;
       u.nextTrain = this.ticks + Math.round(G.BAHN.every / Math.sqrt(Math.max(1, u.level))) + this.rng.int(0, 20);
@@ -14352,8 +14402,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.has = function (p, id) { return has0.call(this, p, id) || (!!this.eco && FREE[id] === 1 && !!p && p.type !== PT.BOT); };
   // the level of a line p has
   Game.prototype.lineLv = function (p, id) {
-    const l = LINE[id]; if (!l) return 0; let n = l.free;
-    if (p.tech) while (n < l.steps.length && p.tech['L' + id + (n + 1)] === 1) n++;
+    const l = LINE[id]; if (!l) return 0; let n = l.free; const t = p.tech;
+    if (t) { const k = l.keys || (l.keys = l.steps.map(function (e, i) { return 'L' + id + (i + 1); })); while (n < k.length && t[k[n]] === 1) n++; }   // (asked thousands of times a tick: no new strings)
     return n;
   };
   const why0 = Game.prototype.techWhy, done0 = Game.prototype.techDone, cost0 = Game.prototype.techCost;
@@ -14866,9 +14916,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const F = f === 'luft' ? this.lineLv(p, 'aegis') > 1 ? A_.flak.aegis : A_.flak.luft : cv ? A_.flak.cv : null;
     if (F ? u.flakAt > this.ticks : (this.ticks + u.id) % 3) return;
     const r = this.flakOf(u), r2 = r * r;
-    for (const n of this.nukes) {
+    for (const n of this.nukes) {   // (2.1.2027: how far first: hundreds of ships asked every flying thing of the world for its kind, a fifth of what the fleets cost)
+      const d2 = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (d2 > r2) continue;
       if (!n.active || n.owner === p || !(n.type === UT.CRUISE || n.type === UT.BOMBER || n.type === UT.CAS || G.lowFly(n.type) || (n.type === UT.FIGHTER && n.job && !n.leg))) continue;
-      const d2 = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (n.doomT || d2 > r2) continue;
+      if (n.doomT) continue;
       if (G.isPlane(n.type) ? !this.hostile(n.owner, p) : this.friendly(n.owner, p)) continue;
       if (G.isPlane(n.type)) { const k = this.ecoSeen(n.type, n.owner, p, n, u); if (d2 > r2 * k * k) continue; }
       if (n.tried && n.tried.indexOf(u.id) >= 0) continue;   // one try at each, as every air defence
@@ -16263,10 +16314,46 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   const A_ = G.ANGRIFF;
   // (1.1.2027, Lenno: «Keile nur für kurze Ziele») the way ends where the wedge has gone as far as it may
+  // (2.1.2027: for a goal far inside a large realm the whole search was made tile by tile and then all but its first part
+  // thrown away, up to 0.15 s for one order. Now a goal too far off is found on pieces of 4 x 4 tiles first, a sixteenth of the
+  // work, and only the part the wedge goes is searched tile by tile.)
   const route0 = Game.prototype.thrustRoute;
+  const CO = { n: 0, d: null, from: null, t: null, seen: null, done: null, now: 0, heap: new G.Heap(256) };
+  // the tile a wedge bound for `goal` may reach, `most` fields from p's border; -1: it is no farther off than that, or no way was found
+  Game.prototype.thrustFar = function (p, tid, goal, start, most) {
+    const C = G.CELL, W = this.W, H = this.H, own = this.owner, land = this.map.land, cw = Math.ceil(W / C), ch = Math.ceil(H / C), nc = cw * ch, pid = p.id, t = tid ? this.players[tid] : null, dp = t ? t.dposts : null, dr2 = this.R.defense * this.R.defense;
+    if (own[goal] !== tid || !land[goal]) return -1;
+    if (CO.n < nc) { CO.n = nc; CO.d = new Float64Array(nc); CO.from = new Int32Array(nc); CO.t = new Int32Array(nc); CO.seen = new Int32Array(nc); CO.done = new Int32Array(nc); CO.now = 0; }
+    const now = ++CO.now, D = CO.d, h = CO.heap, hasS = start >= 0 && own[start] === pid, sx = hasS ? start % W : 0, sy = hasS ? (start - sx) / W : 0;
+    // a tile of tid's land in piece c, -1: none; looked up once
+    const at = function (c) {
+      if (CO.seen[c] === now) return CO.t[c]; CO.seen[c] = now; CO.done[c] = 0; D[c] = Infinity; const x0 = (c % cw) * C, y0 = ((c / cw) | 0) * C; let r = -1;
+      for (let k = 0; k < C * C && r < 0; k++) { const q = (k + 5) % (C * C), x = x0 + q % C, y = y0 + ((q / C) | 0); if (x < W && y < H && land[y * W + x] && own[y * W + x] === tid) r = y * W + x; }
+      return CO.t[c] = r;
+    };
+    const touches = function (c) {   // does p's land lie at the edge of this piece?
+      const x0 = (c % cw) * C, y0 = ((c / cw) | 0) * C; for (let i = 0; i < C; i++) for (const q of [[x0 - 1, y0 + i], [x0 + C, y0 + i], [x0 + i, y0 - 1], [x0 + i, y0 + C], [x0 + i, y0 + i]]) if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && own[q[1] * W + q[0]] === pid) return true; return false;
+    };
+    const c0 = ((goal / W / C) | 0) * cw + ((goal % W / C) | 0); at(c0); CO.t[c0] = goal; D[c0] = 0; CO.from[c0] = -1; h.clear(); h.push(0, c0);
+    let entry = -1, best = Infinity;
+    while (h.n > 0) {
+      const d = h.k[0], c = h.pop(); if (CO.done[c] === now) continue; if (d >= best) break; CO.done[c] = now;
+      if (touches(c)) { if (!hasS) { entry = c; break; } const q = CO.t[c], s1 = d + 2 * Math.sqrt((q % W - sx) * (q % W - sx) + (((q / W) | 0) - sy) * (((q / W) | 0) - sy)); if (s1 < best) { best = s1; entry = c; } }
+      const x = c % cw, y = (c / cw) | 0, k0 = this.crossCost(CO.t[c], dp, dr2);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dy) || x + dx < 0 || y + dy < 0 || x + dx >= cw || y + dy >= ch) continue; const m = c + dy * cw + dx, q = at(m); if (q < 0 || CO.done[m] === now) continue;
+        const nd = d + (k0 + this.crossCost(q, dp, dr2)) / 2 * C * (dx && dy ? 1.4142135623730951 : 1); if (nd < D[m]) { D[m] = nd; CO.from[m] = c; h.push(nd, m); }
+      }
+    }
+    if (entry < 0) return -1;
+    let way = 0; for (let c = entry; CO.from[c] >= 0; c = CO.from[c]) { const a = CO.t[c], b = CO.t[CO.from[c]], x = a % W - b % W, y = ((a / W) | 0) - ((b / W) | 0); way += Math.sqrt(x * x + y * y); if (way > most) return CO.t[c]; }
+    return -1;
+  };
   Game.prototype.thrustRoute = function (p, tid, goal, width, start) {
+    const W = this.W, most = A_.far * this.S * this.reach;
+    if (this.eco && this.zell && width > 0 && goal >= 0 && goal < this.N) { const e = this.thrustFar(p, tid, goal, start === undefined ? -1 : start, most), c = e >= 0 ? route0.call(this, p, tid, e, width, start) : null; if (c) { c.cut = 1; return c; } }
     const r = route0.call(this, p, tid, goal, width, start); if (!r || !this.eco) return r;
-    const W = this.W, most = A_.far * this.S * this.reach; let d = 0;
+    let d = 0;
     for (let i = 1; i < r.path.length; i++) { const a = r.path[i - 1], b = r.path[i], x = a % W, y = b % W; d += Math.hypot(y - x, (b - y - a + x) / W); if (d > most) { const c = route0.call(this, p, tid, r.path[i], width, start); if (c) { c.cut = 1; return c; } break; } }
     return r;
   };
@@ -18837,7 +18924,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // own working memory
   const SKIP_GAME = new Set(['heavyHit', 'cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
-    'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
+    'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'facts', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
   const SKIP_PLAYER = new Set(['sup', 'supT', 'tw', 'twT', 'lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN', 'techG']);
@@ -34282,7 +34369,8 @@ G.OBEN_FNS[1]();
       let x = u.sx, y = u.sy; const q = u.by ? F.mouth(g, u) : null; if (q) { x = q.x; y = q.y + (u.w === 4 ? 0 : HANG[u.w] * (g.S || 1)); }
       m = { x: x, y: y, d: Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy)), s: u.id % 2 ? 1 : -1 }; SHOT.set(u, m);
     }
-    const S = g.S || 1, t = u.tgt, on = t && t.active && t.vx !== undefined && Math.abs(t.vx - t.x) + Math.abs(t.vy - t.y) < 60 * S, e = !on && G.Abschuss ? G.Abschuss.off(g, u.dx, u.dy) : NO, dx = (on ? t.vx : u.dx + e[0]) - m.x, dy = (on ? t.vy : u.dy + e[1]) - m.y, D = Math.hypot(dx, dy) || 1, A = m.s * Math.min(D * 0.16, 7 * S); p = p < 0 ? 0 : p > 1 ? 1 : p;
+    const S = g.S || 1, t = u.tgt, on = t && t.active && t.vx !== undefined && Math.abs(t.vx - t.x) + Math.abs(t.vy - t.y) < 60 * S, e = !on && G.Abschuss ? G.Abschuss.off(g, u.dx, u.dy) : NO, r = m.sx === undefined || on ? 0 : 1 - Math.min(1, u.prog), dx = (on ? t.vx : u.dx + e[0] + (r ? m.sx * r : 0)) - m.x, dy = (on ? t.vy : u.dy + e[1] + (r ? m.sy * r : 0)) - m.y, D = Math.hypot(dx, dy) || 1, A = m.s * Math.min(D * 0.16, 7 * S); p = p < 0 ? 0 : p > 1 ? 1 : p;
+    if (on) { m.sx = t.vx - t.x; m.sy = t.vy - t.y; }   // (sunk by another one before this came: it flies on to where the ship was, without a jump)
     let off = 0, h = 0, b = 1;
     if (u.w === 1) { h = S * (1.3 * (1 - smooth(p / 0.14)) + 0.12 + 1.5 * bump(p, 0.86, 0.94, 1.001)); off = m.s * 0.75 * S * Math.sin(p * 40) * bump(p, 0.45, 0.7, 0.9); b = p < 0.07 ? 0 : 0.5; }
     else if (u.w === 2) { h = LEFT[2] * S * (1 - p * p); off = m.s * 0.25 * S * Math.sin(p * 9) * (1 - p); b = 0; }
@@ -34292,7 +34380,7 @@ G.OBEN_FNS[1]();
   };
   // how far it has come: one after a ship starts anew every tick (tickNuke), so from where it began
   F.shotK = function (g, u, alpha) {
-    F.shotAt(g, u, 0, SO); const m = SHOT.get(u), step = alpha * u.speed;
+    F.shotAt(g, u, 0, SO); const m = SHOT.get(u), step = alpha * u.speed + (u.w === 1 && !(u.tgt && u.tgt.active) ? u.prog * u.dist : 0);
     if (u.w !== 1) return Math.min(1, u.prog + step / u.dist);
     const left = Math.max(0, Math.hypot(u.dx - u.sx, u.dy - u.sy) - step), gone = Math.hypot(u.sx - m.x, u.sy - m.y) + step; return gone / Math.max(1e-6, gone + left);
   };
@@ -42308,7 +42396,9 @@ G.OBEN_FNS[1]();
       if (f.hit && g.lang) {   // a hit on a ship: on its hull, and it stays there while the ship sails on
         if (f.on === undefined && f.sv) { f.on = null; for (const w of g.units) if (w.id === f.sv) { f.on = w.active && w.vx !== undefined ? w : null; break; } if (f.on) f.hull = hullOff(f.on, f.sh, zz, z); }
         if (f.on === undefined) { f.on = null; let b = 2.5 * (g.S || 1); for (const w of g.units) if (w.active && w.vx !== undefined && (w.type === UT.WARSHIP || w.type === UT.TRADE || w.type === UT.BOAT)) { const d = Math.abs(w.x - f.x) + Math.abs(w.y - f.y); if (d < b) { b = d; f.on = w; } } if (f.on) f.hull = (Math.abs(seed * 0.37) % 1 - 0.5) * R0L(f.on, zz) / z; }
-        const w = f.on; if (w && w.active) { x = (w.vx + Math.cos(w.va || 0) * f.hull + 0.5) * z + ox0(x, f, z); y = (w.vy + Math.sin(w.va || 0) * f.hull + 0.5) * z + oy0(y, f, z); }
+        const w = f.on; if (w && w.active) { f.lx = w.vx + Math.cos(w.va || 0) * f.hull; f.ly = w.vy + Math.sin(w.va || 0) * f.hull; }
+        else if (f.lx === undefined) { const q = f.sh && RL && G.Abschuss ? G.Abschuss.at(f.sh) : null; f.lx = q ? q.x : f.x; f.ly = q ? q.y : f.y; }   // (the ship is gone: where the shot was seen last)
+        { const X0 = ox0(x, f, z), Y0 = oy0(y, f, z); x = (f.lx + 0.5) * z + X0; y = (f.ly + 0.5) * z + Y0; }
         if (zz > 0.9) RL.blast(ctx, x, y, f.big ? within(zz * 1.05, 3.5, 30) : within(zz * 0.5, 2, 13), k, seed, zz > 5 ? (f.big ? 11 : 5) : 0, false); return true;
       }
       if (f.hit || f.air !== undefined) { if (zz > 0.9) RL.blast(ctx, x, y, within(zz * 0.7, 2.5, 16), k, seed, zz > 6 ? 5 : 0, false); } else if (zz > 1.5) RL.splash(ctx, x, y, within(zz * 0.6, 2, 14), k); }

@@ -109,8 +109,8 @@
   Game.prototype.has = function (p, id) { return has0.call(this, p, id) || (!!this.eco && FREE[id] === 1 && !!p && p.type !== PT.BOT); };
   // the level of a line p has
   Game.prototype.lineLv = function (p, id) {
-    const l = LINE[id]; if (!l) return 0; let n = l.free;
-    if (p.tech) while (n < l.steps.length && p.tech['L' + id + (n + 1)] === 1) n++;
+    const l = LINE[id]; if (!l) return 0; let n = l.free; const t = p.tech;
+    if (t) { const k = l.keys || (l.keys = l.steps.map(function (e, i) { return 'L' + id + (i + 1); })); while (n < k.length && t[k[n]] === 1) n++; }   // (asked thousands of times a tick: no new strings)
     return n;
   };
   const why0 = Game.prototype.techWhy, done0 = Game.prototype.techDone, cost0 = Game.prototype.techCost;

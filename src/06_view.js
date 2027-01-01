@@ -6413,7 +6413,9 @@
       if (f.hit && g.lang) {   // a hit on a ship: on its hull, and it stays there while the ship sails on
         if (f.on === undefined && f.sv) { f.on = null; for (const w of g.units) if (w.id === f.sv) { f.on = w.active && w.vx !== undefined ? w : null; break; } if (f.on) f.hull = hullOff(f.on, f.sh, zz, z); }
         if (f.on === undefined) { f.on = null; let b = 2.5 * (g.S || 1); for (const w of g.units) if (w.active && w.vx !== undefined && (w.type === UT.WARSHIP || w.type === UT.TRADE || w.type === UT.BOAT)) { const d = Math.abs(w.x - f.x) + Math.abs(w.y - f.y); if (d < b) { b = d; f.on = w; } } if (f.on) f.hull = (Math.abs(seed * 0.37) % 1 - 0.5) * R0L(f.on, zz) / z; }
-        const w = f.on; if (w && w.active) { x = (w.vx + Math.cos(w.va || 0) * f.hull + 0.5) * z + ox0(x, f, z); y = (w.vy + Math.sin(w.va || 0) * f.hull + 0.5) * z + oy0(y, f, z); }
+        const w = f.on; if (w && w.active) { f.lx = w.vx + Math.cos(w.va || 0) * f.hull; f.ly = w.vy + Math.sin(w.va || 0) * f.hull; }
+        else if (f.lx === undefined) { const q = f.sh && RL && G.Abschuss ? G.Abschuss.at(f.sh) : null; f.lx = q ? q.x : f.x; f.ly = q ? q.y : f.y; }   // (the ship is gone: where the shot was seen last)
+        { const X0 = ox0(x, f, z), Y0 = oy0(y, f, z); x = (f.lx + 0.5) * z + X0; y = (f.ly + 0.5) * z + Y0; }
         if (zz > 0.9) RL.blast(ctx, x, y, f.big ? within(zz * 1.05, 3.5, 30) : within(zz * 0.5, 2, 13), k, seed, zz > 5 ? (f.big ? 11 : 5) : 0, false); return true;
       }
       if (f.hit || f.air !== undefined) { if (zz > 0.9) RL.blast(ctx, x, y, within(zz * 0.7, 2.5, 16), k, seed, zz > 6 ? 5 : 0, false); } else if (zz > 1.5) RL.splash(ctx, x, y, within(zz * 0.6, 2, 14), k); }

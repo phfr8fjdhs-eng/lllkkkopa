@@ -216,9 +216,10 @@
     const F = f === 'luft' ? this.lineLv(p, 'aegis') > 1 ? A_.flak.aegis : A_.flak.luft : cv ? A_.flak.cv : null;
     if (F ? u.flakAt > this.ticks : (this.ticks + u.id) % 3) return;
     const r = this.flakOf(u), r2 = r * r;
-    for (const n of this.nukes) {
+    for (const n of this.nukes) {   // (2.1.2027: how far first: hundreds of ships asked every flying thing of the world for its kind, a fifth of what the fleets cost)
+      const d2 = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (d2 > r2) continue;
       if (!n.active || n.owner === p || !(n.type === UT.CRUISE || n.type === UT.BOMBER || n.type === UT.CAS || G.lowFly(n.type) || (n.type === UT.FIGHTER && n.job && !n.leg))) continue;
-      const d2 = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (n.doomT || d2 > r2) continue;
+      if (n.doomT) continue;
       if (G.isPlane(n.type) ? !this.hostile(n.owner, p) : this.friendly(n.owner, p)) continue;
       if (G.isPlane(n.type)) { const k = this.ecoSeen(n.type, n.owner, p, n, u); if (d2 > r2 * k * k) continue; }
       if (n.tried && n.tried.indexOf(u.id) >= 0) continue;   // one try at each, as every air defence

@@ -1,5 +1,20 @@
 # Leistung: Messungen, Engpässe, Plan (27.11.2026)
 
+## Hänger, Kriegsschiffe, Schienen (2.1.2027, nur «Rework»)
+`test/land.js 30 7` (Erde, 600 Bots) im Cloud-Container, alt (a34c047) und neu gleichzeitig. Zeit pro Tick, Mittel / längster:
+
+| Minute | alt | neu |
+| --- | --- | --- |
+| 16 | 31.1 / 250 ms | 22.7 / 75 ms |
+| 20 | 41.5 / 192 ms | 29.5 / 83 ms |
+| 24 | 55.8 / 194 ms | 36.8 / 85 ms |
+| 26 | 53.6 / 211 ms | 40.7 / 110 ms |
+| 30 | 62.5 / 269 ms (früherer Lauf) | 49.0 / 158 ms |
+
+- **Echt:** Der Gewinn kommt aus der Wegsuche der Keile (Minute 24: 2822 auf 265 ms pro Minute), der Bordabwehr der Schiffe, `lineLv` und den Schienen. Schiffe, Forschung und Schienen ändern das Ergebnis nicht (gleiche Prüfsumme bis Minute 19 bzw. 22, Startwert 5 und 7).
+- **Die Partien sind nicht gleich**, weil Keile etwas anders verlaufen. Darum im selben Spielstand verglichen, 692 Wegsuchen: Nie fehlte ein Weg, den die alte Suche fand, die geschätzte Zeit ist etwa 5 % kürzer. Die Zahl der Angriffe der Nationen schwankt zwischen den Partien (Minute 18 bis 22: +11 % und −28 %).
+- **Offen:** Flugabwehr, Seerouten, Front. Ein Tick dauert bei 4× Tempo höchstens 25 ms, ab etwa Minute 18 reicht es dafür in diesem Container nicht.
+
 ## Der Lag spät im Spiel, nachgestellt (25.12.2026)
 `test/partie.mjs` auf Lennos PC (RTX 3070 Ti, i9-10900F, 2560 × 1440, 180 Hz), 4× Tempo, bis Minute 36 vorgespult, dann laufend gezeichnet mit Zoomen, Ziehen, Bauen, Angreifen. Werte pro Runde von etwa 20 s.
 

@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 384 | 2.1. | Rework: Auch die zweite Rakete kommt an | Jäger auf ein angeschlagenes Schiff: Die zweite Rakete schlägt im Wrack ein |
 | 383 | 2.1. | Rework: Jeder Schuss trifft genau | Schiffe schiessen aufeinander, eigene A-10 kreisen nur, feindliche A-10 kommen |
 | 382 | 2.1. | Rework: Ein Plan für den ganzen Angriff | Nach einigen Sekunden fliegen Raketen und Bomber los, beim Einschlag starten Keil, Boot und A-10 |
 | 381 | 1.1. | Rework: Fehlendes Öl wird von selbst gekauft | Ein Frachter bringt Öl, ohne dass man etwas tut |

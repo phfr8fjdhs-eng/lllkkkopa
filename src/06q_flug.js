@@ -322,7 +322,8 @@
       let x = u.sx, y = u.sy; const q = u.by ? F.mouth(g, u) : null; if (q) { x = q.x; y = q.y + (u.w === 4 ? 0 : HANG[u.w] * (g.S || 1)); }
       m = { x: x, y: y, d: Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy)), s: u.id % 2 ? 1 : -1 }; SHOT.set(u, m);
     }
-    const S = g.S || 1, t = u.tgt, on = t && t.active && t.vx !== undefined && Math.abs(t.vx - t.x) + Math.abs(t.vy - t.y) < 60 * S, e = !on && G.Abschuss ? G.Abschuss.off(g, u.dx, u.dy) : NO, dx = (on ? t.vx : u.dx + e[0]) - m.x, dy = (on ? t.vy : u.dy + e[1]) - m.y, D = Math.hypot(dx, dy) || 1, A = m.s * Math.min(D * 0.16, 7 * S); p = p < 0 ? 0 : p > 1 ? 1 : p;
+    const S = g.S || 1, t = u.tgt, on = t && t.active && t.vx !== undefined && Math.abs(t.vx - t.x) + Math.abs(t.vy - t.y) < 60 * S, e = !on && G.Abschuss ? G.Abschuss.off(g, u.dx, u.dy) : NO, r = m.sx === undefined || on ? 0 : 1 - Math.min(1, u.prog), dx = (on ? t.vx : u.dx + e[0] + (r ? m.sx * r : 0)) - m.x, dy = (on ? t.vy : u.dy + e[1] + (r ? m.sy * r : 0)) - m.y, D = Math.hypot(dx, dy) || 1, A = m.s * Math.min(D * 0.16, 7 * S); p = p < 0 ? 0 : p > 1 ? 1 : p;
+    if (on) { m.sx = t.vx - t.x; m.sy = t.vy - t.y; }   // (sunk by another one before this came: it flies on to where the ship was, without a jump)
     let off = 0, h = 0, b = 1;
     if (u.w === 1) { h = S * (1.3 * (1 - smooth(p / 0.14)) + 0.12 + 1.5 * bump(p, 0.86, 0.94, 1.001)); off = m.s * 0.75 * S * Math.sin(p * 40) * bump(p, 0.45, 0.7, 0.9); b = p < 0.07 ? 0 : 0.5; }
     else if (u.w === 2) { h = LEFT[2] * S * (1 - p * p); off = m.s * 0.25 * S * Math.sin(p * 9) * (1 - p); b = 0; }
@@ -332,7 +333,7 @@
   };
   // how far it has come: one after a ship starts anew every tick (tickNuke), so from where it began
   F.shotK = function (g, u, alpha) {
-    F.shotAt(g, u, 0, SO); const m = SHOT.get(u), step = alpha * u.speed;
+    F.shotAt(g, u, 0, SO); const m = SHOT.get(u), step = alpha * u.speed + (u.w === 1 && !(u.tgt && u.tgt.active) ? u.prog * u.dist : 0);
     if (u.w !== 1) return Math.min(1, u.prog + step / u.dist);
     const left = Math.max(0, Math.hypot(u.dx - u.sx, u.dy - u.sy) - step), gone = Math.hypot(u.sx - m.x, u.sy - m.y) + step; return gone / Math.max(1e-6, gone + left);
   };
