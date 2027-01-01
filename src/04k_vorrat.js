@@ -6,7 +6,7 @@
   //   oil            burns all the time (oilNeed): a little for the land, more for ships, planes and tanks, and for each
   //                  flight. None left: ships lie still, planes stay on the ground, tanks stay behind
   //   steel, chips are used up when something is made of them (G.matOf): what is not in the store cannot be built
-  // A person buys what is missing themself (one click, a contract, a factory), or switches on p.autoB: then it is bought by
+  // A person buys what is missing themself (one click, a contract, a factory), or leaves it to p.autoB (on at the start since 1.1.2027, the switch is on the page «Güter»): then it is bought by
   // itself. A nation always does that.
   //   p.vorr = { oel, stahl, elek }   1: plenty there, 0: some, -1: missing. Only shown
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT;
@@ -73,7 +73,8 @@
     const T = this.ticks;
     for (const p of this.players) {
       if (!p || !p.alive || p.type === PT.BOT || !p.st) continue;
-      const need = this.oilNeed(p).all, was = p.vorr, me = p === this.human && !this.autoBuys(p);
+      if (p.autoB === undefined && p.type === PT.HUMAN && !this.lv) p.autoB = 1;   // (1.1.2027, Lenno: «automatisch, aber man kann ausstellen»)
+      const need = this.oilNeed(p).all, was = p.vorr, me = p === this.human && (!this.autoBuys(p) || this.dry(p));   // (bought by itself: only said when there is no gold for it)
       if (!this.autoBuys(p) && this.dry(p) && p.st.oel < need * V_.again) p.oilDry = T;
       const now = { oel: 0, stahl: 0, elek: 0 }; let same = !!was;
       for (const k of KEYS) {
@@ -82,7 +83,7 @@
       }
       if (me && need > 1e6) {   // (1.1.2027: everybody is told, without oil the buildings bring half)
         const say = now.oel < 0 ? 2 : p.st.oel < need * V_.warn && !(p.fl && p.fl.oel > need) ? 1 : 0;
-        if (say > (p.oilSaid | 0)) this.say(say > 1 ? 'Kein Öl mehr: Gebäude bringen die Hälfte, Schiffe und Flugzeuge stehen. Oben auf Öl klicken und kaufen.' : 'Dein Öl reicht noch eine Minute. Oben auf Öl klicken und kaufen.', 'warn');
+        if (say > (p.oilSaid | 0)) this.say(say > 1 ? (p.autoB ? 'Kein Gold für Öl:' : 'Kein Öl mehr:') + ' Gebäude bringen die Hälfte, Schiffe und Flugzeuge stehen.' + (p.autoB ? '' : ' Oben auf Öl klicken und kaufen.') : 'Dein Öl reicht noch eine Minute. Oben auf Öl klicken und kaufen.', 'warn');
         if (say || p.st.oel > need * V_.warn * 1.5) p.oilSaid = say;
       }
       if (!same) p.vorr = now;

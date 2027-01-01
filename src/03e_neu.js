@@ -238,6 +238,18 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 381, date: '1.1.2027', title: 'Rework: Fehlendes Öl wird von selbst gekauft', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Geht dein Öl aus, kauft dein Land von selbst nach, und ein Schiff bringt es. Das gilt auch für Stahl und Chips beim Bauen. Ausstellen: oben auf Öl klicken, Haken «Was fehlt, von selbst kaufen» weg.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 110, 172), rect(200, 8, 292, 172)] }, sites: [[250, 40, 'oel', 3]],
+      me: { x: 60, y: 80, box: [0, 0, 150, 180], troops: 400000, gold: 900000000, build: [[UT.CITY, 50, 60, 10], [UT.FACTORY, 60, 126, 8], [UT.PORT, 108, 70, 6]] },
+      foes: [{ name: 'Selvia', x: 250, y: 80, box: [150, 0, 300, 180], troops: 300000, gold: 300000000, build: [[UT.CITY, 270, 30, 8], [UT.FACTORY, 246, 44, 15], [UT.PORT, 202, 50, 8]] }],
+      allow: ALL, quest: none, cam: [155, 90, 4.5],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, s = Q.foe[0]; for (const q of [p, s]) { q.war = {}; if (q.embargo) q.embargo.clear(); if (q.rel) q.rel.clear(); }
+        p.autoB = 1; p.st = { oel: 1e6, stahl: 3e7, elek: 2e7 }; s.st = { oel: 9e7, stahl: 1e7, elek: 1e7 }; Q.ship(p, 150, 110, 0); Q.ship(p, 128, 96, 1);
+      }]]
+    },
+    {
       n: 380, date: '1.1.2027', title: 'Rework: Bomber ohne Flugplatz in Reichweite', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Reicht kein Flugplatz bis zum Ziel, sah es so aus, als käme der Bomber aus dem Silo. Jetzt gibt es keine Flugbahn mehr, nur den Grund am Ziel. Wähl einen Bomber und zeig auf Varnholm: Hier steht nur ein Silo.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 120, 172), rect(220, 8, 292, 172)] },

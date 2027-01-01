@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 381 | 1.1. | Rework: Fehlendes Öl wird von selbst gekauft | Ein Frachter bringt Öl, ohne dass man etwas tut |
 | 380 | 1.1. | Rework: Bomber ohne Flugplatz in Reichweite | Bomber wählen und auf Varnholm zeigen: keine Flugbahn aus dem Silo |
 | 379 | 1.1. | Rework: Öl, Stahl und Chips, Lieferungen mit dem Schiff | Ein Frachter bringt dir Öl aus Selvia, einer bringt Varnholm Öl (rot, zum Kapern); oben auf Öl klicken |
 | 378 | 1.1. | Rework: Fenster ohne Romane | Ein Verbündeter, der Stahl liefert, und zwei Gegner im Krieg: oben auf Öl klicken, dann «Länder»; unten links auf die Truppen klicken |

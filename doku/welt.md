@@ -89,7 +89,7 @@ Leer (`dry`): Schiffe liegen still, Flugzeuge bleiben am Boden, Panzer bleiben z
 
 **Stahl und Technik:** 20 % des Grundpreises von Schiffen und Panzern sind Stahl (`G.matOf`; Schiffe wieder seit dem 1.1.2027, ihre Ausrüstung kostet nur Gold), von Flugzeugen, Raketen, Flugabwehr, Silo und Flugplatz Technik (`matNeed`). Es muss im Lager liegen (`matWhy`), sonst kann ein Mensch nicht bauen. Städte, Fabriken, Häfen und Posten brauchen nur Gold.
 
-- Mit dem Haken «Was fehlt, von selbst kaufen» (`p.autoB`) wird Fehlendes zum Weltpreis dazugekauft. Nationen machen das immer. In Szenen ist er an, ausser mit `hand: true`.
+- Mit dem Haken «Was fehlt, von selbst kaufen» (`p.autoB`) wird Fehlendes zum Weltpreis dazugekauft. Nationen machen das immer. Bei Menschen ist er seit dem 1.1.2027 am Anfang an. In Szenen ist er an, ausser mit `hand: true`.
 - Zu sehen: unter dem Goldpreis in der Bauleiste das Material, rot wenn es nicht reicht; unter «Güter» der Verbrauch nach Land, Schiffen, Flugzeugen und Panzern, wie lange das Öl reicht, und wie viel Stahl und Technik in einem Stück steckt.
 - **Einsätze** kosten kein Gold. Der Hangar zeigt, wie viel Öl ein Flugzeug pro Minute braucht und was das zum heutigen Weltpreis kostet (`keepOf`, `oilGold`). Sperren, Sanktionen und hohe Ölpreise treffen darum jede Luftwaffe.
 - **Gebiete auf der Erde:** 101 Gold, 33 Öl, 54 Stahl (1.1.2027). Ein Gebiet bringt etwas mehr als eine normale Fabrik (`siteMul` 1,1), nicht ein Vielfaches.

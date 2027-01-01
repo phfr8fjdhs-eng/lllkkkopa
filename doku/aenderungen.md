@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 1.1.2027: Von selbst kaufen ist am Anfang an (nur «Rework», Szene 381)
+- Lenno: «automatisch, aber man kann ausstellen». `p.autoB` ist bei Menschen in normalen Spielen an, der Haken steht unter «Güter» und «Chips». Reicht das Gold nicht, kommt «Kein Gold für Öl».
+
 ## 1.1.2027: Flugbahn eines Bombers ohne Flugplatz (nur «Rework», Szene 380)
 - Reichte kein Flugplatz bis zum Ziel, nahm die Vorschau ersatzweise ein Silo als Start (`noField` in `07_ui.js`). Jetzt wird dann keine Bahn gezeichnet.
 
