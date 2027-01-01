@@ -60,7 +60,7 @@
   const boom0 = H.boom; H.boom = function (g, f) {
     const n = H.list.length, last = n ? H.list[n - 1] : null; boom0.call(this, g, f); if (!F.on || !F.scar) return; let i = H.list.length - 1; const one = [];
     while (i >= 0 && H.list[i] !== last && one.length < 7) one.push(H.list[i--]);
-    for (const o of one) if (o.nu) F.scar(o.x, o.y, f.r * 1.05 * 1.12, 0, 1, 1); else if (one.length > 2 && !f.row && !f.streu) F.scar(o.x, o.y, o.r * 2.3, 0, 0.95, 0, 0.1);
+    for (const o of one) if (o.nu) F.scar(o.x, o.y, f.r * 1.05 * 1.12, 0, 1, 1); else if (one.length > 2 && !f.row && !f.streu) F.scar(o.x, o.y, o.r * 1.5, 0, 0.95, 0, 0.1);
   };
 
   // twelve missiles at one place: one circle, that of the first (else they add up to a solid red disc)

@@ -13,7 +13,7 @@ Auftrag: `../plan-steam.md` und `../plan-12-3d-steam.md`. Zielbild: rechte Hälf
 | Ein Gebäude ansehen | `node tools/steam/aufnahme.js factory 5 3 > x.json`, dann `BLAU=1 python3 tools/steam/bauen.py x.json x 4 24` → `x.blau.jpg` |
 | Liste aller Bilder, ganzes Paket | `tools/steam/liste.py`, `python3 tools/steam/alles.py [namen]` → `app/spiel/paket/` (überspringt Fertiges) |
 | Landschaft: Boden, Meer, Flüsse, Bäume, Grenzen, Nebel | `src/06z_steam_boden.js`, `tools/steam/boden.py`, `tools/steam/baeume.py`; Aufbau in `boden.md` |
-| Effekte; Waffen im Flug und Kielwasser | `src/06z_steam_fx.js` (`effekte.md`); `src/06z_steam_fahrt.js` (`fahrt.md`) |
+| Effekte; Waffen im Flug und Kielwasser | `src/06z_steam_fx.js`, `06z_steam_krater.js`, `06z_steam_ruine.js` (`effekte.md`); `src/06z_steam_fahrt.js` (`fahrt.md`) |
 | Züge, Gleise, Gräben | `src/06z_steam_front.js`, `tools/steam/bahn.py` |
 | Bildpaket in Git, gepackt | `tools/steam/paket.sh einpacken`, `auspacken` (`steam-paket/`) |
 | Seite bauen | `python3 tools/build.py steam` → `app/spiel/steam.html` (nicht in Git) |
