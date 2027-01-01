@@ -63,6 +63,9 @@
     for (const o of one) if (o.nu) F.scar(o.x, o.y, f.r * 1.05 * 1.12, 0, 1, 1); else if (one.length > 2 && !f.row && !f.streu) F.scar(o.x, o.y, o.r * 2.3, 0, 0.95, 0, 0.1);
   };
 
+  // twelve missiles at one place: one circle, that of the first (else they add up to a solid red disc)
+  const ONE = new Set(); let oneT = 0; Z.twice = function (g, u, now) { if (now !== oneT) { oneT = now; ONE.clear(); } const k = (u.dy * g.W + u.dx) * 64 + (u.type * 2 | 0); if (ONE.has(k)) return true; ONE.add(k); return false; };
+
   // ---------------------------------------------------------------- where a nuclear weapon will land, with the seconds left
   // a dark field in it, a ring of ticks that runs off with the time, brackets that close in, the number large
   H.aim = function (ctx, x, y, rin, rgb, sec, name) {
