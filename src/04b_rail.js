@@ -97,7 +97,7 @@
   Game.prototype.railBlocked = function (e, fresh) {   // (fresh: the buildings that can be newer than what e has seen)
     const r = this.R.structDist * G.BAHN.clear * 0.6, W = this.W, from = e.see || 0; let hit = false, top = from;
     for (const u of fresh || this.structAt.values()) {
-      if (u.id <= from) continue; if (u.id > top) top = u.id; if (hit || u === e.a || u === e.b || u.x < e.x0 - r || u.x > e.x1 + r || u.y < e.y0 - r || u.y > e.y1 + r) continue;
+      if (u.id <= from || G.railStop(this, u)) continue; if (u.id > top) top = u.id; if (hit || u === e.a || u === e.b || u.x < e.x0 - r || u.x > e.x1 + r || u.y < e.y0 - r || u.y > e.y1 + r) continue;
       for (let i = 0; i < e.path.length; i++) { const x = e.path[i] % W - u.x, y = ((e.path[i] / W) | 0) - u.y; if (x * x + y * y < r * r) { hit = true; break; } }
     }
     e.see = top; return hit;
@@ -105,8 +105,30 @@
   // Bring the network in line with the stations that exist now. Works in small steps so a big map never stalls.
   // «Rework», many factories (1.1.2027, minute 25: 56 ms in one tick): a quarter of them at a time, a few ticks apart
   const PARTS = 4, MANY = 60;
+  // «Rework», 2.1.2027 (Lenno: «one cannot build a town on a track, the track goes away or makes a detour»): a new station on a
+  // track, or right beside it, takes its place in it: a to s, s to b. Nothing else of the network changes. While it is being
+  // built the trains still run
+  Game.prototype.railInto = function (s) {
+    const W = this.W, r = this.R.structDist * G.BAHN.clear; let best = null, bd = r * r;
+    for (const e of this.rails) {
+      if (e.a === s || e.b === s || s.x < e.x0 - r || s.x > e.x1 + r || s.y < e.y0 - r || s.y > e.y1 + r || !((e.a.owner === s.owner || this.friendly(e.a.owner, s.owner)) && (e.b.owner === s.owner || this.friendly(e.b.owner, s.owner)))) continue;
+      for (let i = 0; i < e.path.length; i++) { const t = e.path[i], x = t % W - s.x, y = ((t / W) | 0) - s.y, d = x * x + y * y; if (d < bd) { bd = d; best = e; } }
+    }
+    if (!best) return false; const e = best, k1 = railKey(e.a, s), k2 = railKey(s, e.b); if (this.railKeys.has(k1) || this.railKeys.has(k2)) return false;
+    const p1 = this.railPath(e.a.tile, s.tile), p2 = p1 && this.railPath(s.tile, e.b.tile); if (!p2 || p1.length + p2.length > e.path.length * 1.3 + 4 * r) return false;
+    this.rails.splice(this.rails.indexOf(e), 1); this.railKeys.delete(e.key);
+    for (const q of [[k1, e.a, s, p1], [k2, s, e.b, p2]]) { const n = this.railEdge(q[0], q[1], q[2], q[3]); if (e.cutUntil > this.ticks) { n.cutUntil = e.cutUntil; n.hit = q[3][q[3].length >> 1]; } }
+    return true;
+  };
+  const railKey = function (a, b) { return Math.min(a.id, b.id) + '_' + Math.max(a.id, b.id); };
+  Game.prototype.railEdge = function (key, a, b, path) {
+    const W = this.W; let x0 = W, x1 = 0, y0 = this.H, y1 = 0;
+    for (let j = 0; j < path.length; j++) { const x = path[j] % W, y = (path[j] / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const e = { key: key, a: a, b: b, path: path, x0: x0, x1: x1, y0: y0, y1: y1 }; if (this.eco) this.railBlocked(e);   // (what stands there now it has gone round as well as it could)
+    this.rails.push(e); this.railKeys.set(key, e); return e;
+  };
   Game.prototype.rebuildRails = function () {
-    const W = this.W, range2 = this.R.rail * this.R.rail;
+    const range2 = this.R.rail * this.R.rail;
     const keep = [];
     let fresh = null;
     if (this.eco) { let see = Infinity; for (const e of this.rails) see = Math.min(see, e.see || 0); fresh = []; for (const u of this.structAt.values()) if (u.id > see) fresh.push(u); }
@@ -132,6 +154,8 @@
       if (!links.has(e.b.id)) links.set(e.b.id, []);
       links.get(e.a.id).push(e.b.id); links.get(e.b.id).push(e.a.id);
     };
+    this.railWork = 0;
+    if (this.eco && this.rails.length) { const tied = new Set(); for (const e of this.rails) { tied.add(e.a.id); tied.add(e.b.id); } for (const s of stations) if (!tied.has(s.id) && this.railInto(s)) tied.add(s.id); }
     for (const e of this.rails) tie(e);
     // with `bahn` only who hangs together counts (a tree, one way to every station): kept as lists that
     // are joined, not searched anew for every factory (24.12.2026: 300 factories, 1000 stations)
@@ -156,7 +180,6 @@
     };
     // 24.12.2026: at most 6 tracks, and no new one once their searches have looked at RAIL_WORK places (6 long
     // ones in a row stood the game still for up to a second on the Earth); the rest two ticks later
-    this.railWork = 0;
     let budget = 6, more = false;
     const part = this.eco && factories.length > MANY; let left = 0;
     if (part) { left = (this.railDirty === true ? PARTS : this.railLeft || 1) - 1; this.railLeft = left; this.railPart = ((this.railPart || 0) + 1) % PARTS; }
@@ -213,14 +236,7 @@
         budget--;
         const path = this.railPath(from.tile, s.tile);
         if (!path) { this.railBad.add(key); continue; }
-        let x0 = W, x1 = 0, y0 = this.H, y1 = 0;
-        for (let j = 0; j < path.length; j++) {
-          const x = path[j] % W, y = (path[j] / W) | 0;
-          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        }
-        const e = { key: key, a: from, b: s, path: path, x0: x0, x1: x1, y0: y0, y1: y1 };
-        if (this.eco) this.railBlocked(e);   // (what stands there now it has gone round as well as it could)
-        this.rails.push(e); this.railKeys.set(key, e);
+        const e = this.railEdge(key, from, s, path);
         tie(e); if (this.bahn) join(e); else hop = hopsFrom(f.id);
       }
     }

@@ -9,6 +9,7 @@
   'use strict';
   const G = globalThis.G, UT = G.UT, TAU = Math.PI * 2, F = G.Flug = {};
   const mod = function (a) { a %= TAU; if (a < 0) a += TAU; return a > TAU - 1e-5 ? 0 : a; }, norm = function (a) { a = mod(a); return a > Math.PI ? a - TAU : a; };
+  const within = G.within;
   const smooth = function (t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
   F.smooth = smooth;
   // the shortest way from a to b ({ x, y, h }) with turns of radius r: [turn, angle, straight, turn, angle, length]
@@ -142,41 +143,82 @@
     return { x: p.x, y: p.y, a: h, lap: lap, prey: lap >= 0 && s.cas.hot ? s.cas.to : null, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: back || function (k) { return placeOn(g, w, q - k); } };
   };
   // ---------- dogfights (26.12.2026, Lenno: «dogfights, real jets»; the rules: merge in src/04f_waffen.js) ----------
-  // Both fly the same closed figure, a wide oval over the place where they met or a long flat eight (Lenno, 26.12.: «calmer,
-  // larger arcs»: DOG_V slower than on the way, a round takes about ten seconds): the loser ahead, the winner first on the
-  // other side of it and then nearer and nearer behind him. That gives what a real one looks like: both
-  // round one circle, one getting onto the other's tail. A function of time alone, so it is right whenever it comes into view.
-  const DOGS = new Map(), DOG_V = 5.5, DOG_R = 8;   // seconds' worth of ticks it flies in one; the least half width, fields of the plan
+  // 2.1.2027 (Lenno: «the dogfights must look really great, how they shoot, how they hit; rockets must not turn at right angles»):
+  // until now both followed one closed figure. Now the whole fight is flown once when it begins, in steps of DT: head on past
+  // each other, the loser breaks left and right, the winner turns tighter and gets behind him; its missiles are steered like
+  // real ones (they leave along the nose, gather speed, turn only so fast) and go for the flares, the last one or the gun hits at
+  // the very end. Then everything is read from the tables: right whenever it comes into view, and it costs nothing a picture.
+  const DOGS = new Map(), DOG_V = 5.5, DT = 0.05, RL = 1.05, RW = 1.5;   // ticks' worth it flies in a second; turn rates, radians a second
+  // where plane w (1 the winner) is t seconds after they met
+  function dogAt(d, w, t) {
+    const P = d.P[w], n = P.length / 4 - 1, f = t / DT; if (f <= 0) { const k = f * DT * d.v; return { x: P[0] + Math.cos(P[2]) * k, y: P[1] + Math.sin(P[2]) * k, h: P[2], r: 0 }; }
+    if (f >= n) { const i = 4 * n, k = (f - n) * DT * d.v; return { x: P[i] + Math.cos(P[i + 2]) * k, y: P[i + 1] + Math.sin(P[i + 2]) * k, h: P[i + 2], r: P[i + 3] }; }
+    const i = Math.floor(f), q = f - i, a = 4 * i, b = a + 4; return { x: P[a] + (P[b] - P[a]) * q, y: P[a + 1] + (P[b + 1] - P[a + 1]) * q, h: P[a + 2] + norm(P[b + 2] - P[a + 2]) * q, r: P[a + 3] + (P[b + 3] - P[a + 3]) * q };
+  }
+  // flare i of shot m, a seconds after it was let go: thrown out to one side, soon slow
+  F.flareAt = function (d, m, i, a) { const t0 = m.tf + i * 0.13, p = dogAt(d, 1 - m.by, t0), s = i % 2 ? 1 : -1, k = (1 - Math.exp(-2.2 * a)) / 2.2, u = d.v * 0.75 * k, n = s * d.v * (0.3 + 0.05 * i) * k; return { x: p.x + Math.cos(p.h) * u - Math.sin(p.h) * n, y: p.y + Math.sin(p.h) * u + Math.cos(p.h) * n }; };
+  // a missile let go at t0 by plane w: { by, t0, P: x, y a step, n, t1 }; hit: for the plane itself, else for a flare
+  function missile(d, w, t0, hit) {
+    const o = dogAt(d, w, t0), P = []; let x = o.x + Math.cos(o.h) * 0.8 * d.S, y = o.y + Math.sin(o.h) * 0.8 * d.S, h = o.h, near = 1e9; const m = { by: w, t0: t0, tf: t0 + 0.3, P: P, hit: hit, n: 0, t1: 0, miss: 0 };
+    for (let i = 0; i < 90; i++) {
+      P.push(x, y); const a = i * DT, t = t0 + a, v = d.v * (1.15 + 2 * smooth(a / 0.8)), lure = !hit && a > 0.55, e = lure ? F.flareAt(d, m, 2, Math.max(0, t - m.tf - 0.26)) : dogAt(d, 1 - w, t), D = Math.hypot(e.x - x, e.y - y);
+      if (D < v * DT * 0.8 || (D > near && near < 1.6 * d.S) || (a > 2.4 && !hit)) { m.miss = D; break; } near = Math.min(near, D);
+      let X = e.x, Y = e.y; if (!lure) { const q = dogAt(d, 1 - w, t + Math.min(1, D / v)); X = q.x; Y = q.y; }   // (it aims ahead of him)
+      const lim = 3.4 * DT * smooth(a / 0.35 + 0.15), turn = norm(Math.atan2(Y - y, X - x) - h); h += turn > lim ? lim : turn < -lim ? -lim : turn; x += Math.cos(h) * v * DT; y += Math.sin(h) * v * DT;
+      if (i === 89) m.miss = D;
+    }
+    m.n = P.length / 2; m.t1 = t0 + (m.n - 1) * DT; return m;
+  }
+  F.dogOf = dogOf; F.dogAt = dogAt;   // (test/flug.js)
   function dogOf(g, u, now) {
     const key = Math.min(u.id, u.dogO) + ':' + u.dogA; let d = DOGS.get(key); if (d) return d;
     const v = g.nukes.find(function (e) { return e.id === u.dogO; }); if (!v) return null; if (DOGS.size > 60) DOGS.clear();
-    const S = g.S || 1, win = u.dogW ? u : v, los = u.dogW ? v : u, sp = Math.min(win.speed, los.speed) * DOG_V, sd = (Math.min(u.id, v.id) * 37 + u.dogA) | 0;
-    d = { win: win, los: los, T: (u.dogE - u.dogA) / 10, A: Math.max(DOG_R * S, sp / 0.75), eight: sd % 3 === 0, m: 1, x: u.dogX, y: u.dogY, r: (sd * 0.73) % TAU, seed: sd, gun: sd % 5 < 2, from: {} }; d.w = sp / (d.A * (d.eight ? 1.05 : 0.82));
-    for (const e of [win, los]) { const q = P.get(e), h = q && q.h !== undefined ? q.h : Math.atan2(e.dy - e.sy, e.dx - e.sx), ok = q && q.x !== undefined && now - (q.seenAt || 0) < 600 && Math.hypot(q.x - d.x, q.y - d.y) < 40 * S; d.from[e.id] = ok ? { x: q.x, y: q.y, h: h, v: e.speed * 10 } : null; }
-    // which way round and how the figure lies: the one that both come into with the softest turns
-    let best = 1e9, br = d.r, bm = 1; const from = d.from[win.id] || d.from[los.id];
-    if (from) for (let i = 0; i < 16; i++) {
-      d.r = (sd * 0.73) % 0.7 + (i >> 1) * TAU / 8; d.m = i & 1 ? 1 : -1; let worst = 0;
-      for (let w = 0; w < 2; w++) { let a = null, h = 0; for (let t = 0; t < 4.6; t += 0.3) { const p = dogRaw(d, w, t); if (a) { const n = Math.atan2(p.y - a.y, p.x - a.x); if (t > 0.5) worst = Math.max(worst, Math.abs(Math.atan2(Math.sin(n - h), Math.cos(n - h)))); h = n; } a = p; } }
-      if (worst < best) { best = worst; br = d.r; bm = d.m; }
+    const S = g.S || 1, win = u.dogW ? u : v, los = u.dogW ? v : u, sd = (Math.min(u.id, v.id) * 37 + u.dogA) | 0, T = (u.dogE - u.dogA) / 10;
+    d = { win: win, los: los, T: T, S: S, x: u.dogX, y: u.dogY, v: Math.max(4.2 * S, Math.min(win.speed, los.speed) * DOG_V), seed: sd, gun: sd % 5 < 2, P: null, shots: [] };
+    const from = [los, win].map(function (e, w) {
+      const q = P.get(e), ok = q && q.x !== undefined && now - (q.seenAt || 0) < 600 && Math.hypot(q.x - d.x, q.y - d.y) < 40 * S; if (ok) return { x: q.x, y: q.y, h: q.h === undefined ? 0 : q.h, v: e.speed * 10 };
+      const a = (sd * 0.73) % TAU + (w ? Math.PI : 0); return { x: d.x - Math.cos(a) * 9 * S + Math.sin(a) * S, y: d.y - Math.sin(a) * 9 * S - Math.cos(a) * S, h: a, v: d.v };
+    });
+    { const k = 0.5; d.x += ((from[0].x + from[1].x) / 2 - d.x) * k; d.y += ((from[0].y + from[1].y) / 2 - d.y) * k; }   // (between where they are seen)
+    fly(d, from); DOGS.set(key, d);
+    if (d.gun) { const a = dogAt(d, 1, T - 0.6), b = dogAt(d, 0, T - 0.35); if (Math.abs(norm(Math.atan2(b.y - a.y, b.x - a.x) - a.h)) > 0.4 || Math.hypot(b.x - a.x, b.y - a.y) > 9 * S) d.gun = false; }   // (not behind him: then the missile)
+    // the missiles: head on the loser has the first try, then the winner; each is let go when the other is before the nose
+    const fire = function (w, a, b, hit) { let t0 = -1, best = 0.75; for (let t = a; t < b; t += 0.1) { const p = dogAt(d, w, t), q = dogAt(d, 1 - w, t), D = Math.hypot(q.x - p.x, q.y - p.y), o = Math.abs(norm(Math.atan2(q.y - p.y, q.x - p.x) - p.h)) + (D < 4 * S ? 1 : 0) + Math.max(0, D / S - 26) * 0.05; if (o < best - 0.02) { best = o; t0 = t; } } if (t0 >= 0) { const m = missile(d, w, t0, hit); d.shots.push(m); return m; } return null; };
+    const m0 = fire(0, 0.25, T * 0.3, false), t0 = m0 ? m0.t1 + 0.2 : T * 0.25; fire(1, Math.max(t0, T * 0.28), T * 0.66, false);
+    // (a long fight, 2.1.2027: two to four that miss, then the one that hits; Lenno: «three to five shots, not eight»)
+    const most = 2 + sd % 3; for (let a = Math.max(6, T * 0.42), w = 0; a < T - 5 && d.shots.length < most; a += 5, w = 1 - w) if (!fire(w, a, Math.min(a + 4, T - 4), false)) fire(1 - w, a, Math.min(a + 4, T - 4), false);
+    if (!d.gun) {   // the one that hits: let go so that it gets there when the fight is over
+      let m = null; for (let t = T - 2.2; t < T - 0.5; t += 0.1) { const q = missile(d, 1, t, true), e = Math.abs(q.t1 - T) + q.miss / S * 0.5; if (!m || e < m.e) { m = q; m.e = e; } }
+      const n = m.n, Q = m.P, e = dogAt(d, 0, T), dx = e.x - Q[2 * n - 2], dy = e.y - Q[2 * n - 1]; for (let i = 0; i < n; i++) { const k = smooth(i / (n - 1)); Q[2 * i] += dx * k; Q[2 * i + 1] += dy * k; }   // (the last bit: right onto him)
+      m.k = (T - m.t0) / Math.max(DT, m.t1 - m.t0); m.t1 = T; d.shots.push(m);
     }
-    d.r = br; d.m = bm; DOGS.set(key, d); return d;
+    return d;
   }
-  // where the winner (1) or the loser (0) is t seconds after they met
-  function dogAt(d, w, t) {
-    if (t > 3.9 || !d.from[(w ? d.win : d.los).id]) return dogRaw(d, w, t);
-    let x = 0, y = 0; const r = 0.6 * Math.min(1, t / 0.7) * (1 - smooth((t - 2.9) / 1)); for (let i = -3; i <= 3; i++) { const p = dogRaw(d, w, t + r * i / 3); x += p.x; y += p.y; } return { x: x / 7, y: y / 7 };   // (coming in: no corner where the straight way becomes a turn)
-  }
-  function dogRaw(d, w, t) {
-    const lag = w ? 0.5 + 2.7 * (1 - smooth(t / (d.T * 0.8))) : 0, f = d.w * t - lag + 0.4, k = 1 + 0.1 * Math.sin(f * 0.37 + d.seed), a = d.A * k * Math.sin(f), b = d.m * d.A * k * (d.eight ? 0.42 * Math.sin(2 * f + 0.5) : 0.62 * Math.cos(f)), c = Math.cos(d.r + t * 0.03), s = Math.sin(d.r + t * 0.03);
-    let x = d.x + a * c - b * s, y = d.y + a * s + b * c; const o = d.from[(w ? d.win : d.los).id];
-    if (o) { const all = 3.4, q = smooth(t / all); if (q < 1) { const tt = Math.max(0, Math.min(t, all)), X = o.x + Math.cos(o.h) * o.v * 0.6 * tt, Y = o.y + Math.sin(o.h) * o.v * 0.6 * tt; x = X + (x - X) * q; y = Y + (y - Y) * q; } }
-    return { x: x, y: y };
+  // both planes through the whole fight
+  function fly(d, from) {
+    const n = Math.ceil(d.T / DT) + 1, S = d.S, L = d.P = [new Float32Array(4 * n), new Float32Array(4 * n)], st = from.map(function (f) { return { x: f.x, y: f.y, h: f.h, v: f.v, r: 0 }; }), rn = function (i) { const s = Math.sin(d.seed * 12.9898 + i * 78.233) * 43758.5453; return s - Math.floor(s); };
+    let leg = 0, legE = 0, dir = rn(1) < 0.5 ? -1 : 1, hard = 1, met = -1; const side = rn(2) < 0.5 ? -1 : 1;
+    for (let i = 0; i < n; i++) {
+      const t = i * DT, l = st[0], w = st[1], D = Math.hypot(w.x - l.x, w.y - l.y); for (let k = 0; k < 2; k++) { const q = st[k], p = 4 * i; L[k][p] = q.x; L[k][p + 1] = q.y; L[k][p + 2] = q.h; L[k][p + 3] = q.r; }
+      if (met < 0 && (D < 4.5 * S || t > 3)) { met = t; legE = t + 1.2; dir = Math.abs(norm(Math.atan2(w.y - l.y, w.x - l.x) - l.h)) > 0 && norm(Math.atan2(w.y - l.y, w.x - l.x) - l.h) > 0 ? 1 : -1; }
+      let cl, cw, vl = d.v, vw = d.v;
+      if (met < 0) {   // towards each other, past on one side
+        const a = Math.atan2(w.y - l.y, w.x - l.x), o = Math.min(0.5, 2 * S / Math.max(1, D)) * side; cl = norm(a + o - l.h) * 2.2; cw = norm(a + Math.PI + o - w.h) * 2.2;
+      } else {
+        // the hunted one: breaks one way, then the other; not too far off the place; at the end he has no more speed for it
+        if (t >= legE) { leg++; dir = -dir; legE = t + 1.5 + 1.5 * rn(leg + 3); hard = 0.6 + 0.4 * rn(leg + 20); }
+        const off = Math.hypot(l.x - d.x, l.y - d.y), a = norm(Math.atan2(d.y - l.y, d.x - l.x) - l.h), end = smooth((t - d.T + 2.6) / 1.2);
+        cl = off > 8 * S ? a * 1.5 : dir * hard * RL; cl *= 1 - (d.gun ? 0.75 : 0.4) * end; vl = d.v * (1 - 0.12 * end);
+        // the hunter: for where he will be, a little slower near, faster from afar
+        const want = (d.gun ? 7 - 3 * end : 8 - 2 * end) * S, ld = within(D / (d.v * 2.2), 0, 0.5), X = l.x + Math.cos(l.h) * l.v * ld, Y = l.y + Math.sin(l.h) * l.v * ld; cw = norm(Math.atan2(Y - w.y, X - w.x) - w.h) * 2.4; vw = d.v * (1 + within((D - want) / (11 * S), -0.3, 0.45)); if (D < 3 * S) cw *= 0.3;
+      }
+      cl = within(cl, -RL, RL); cw = within(cw, -RW, RW); const step = function (q, c, v) { q.r += (c - q.r) * DT * 3.6; q.v += (v - q.v) * DT * 1.6; q.h += q.r * DT; q.x += Math.cos(q.h) * q.v * DT; q.y += Math.sin(q.h) * q.v * DT; }; step(l, cl, vl); step(w, cw, vw);
+    }
   }
   function dogFly(g, u, d, alpha, s) {
-    const t = Math.max(0, (g.ticks + alpha - u.dogA) / 10), w = u.dogW ? 1 : 0, p = dogAt(d, w, t), b = dogAt(d, w, Math.max(0, t - 0.05)), c = dogAt(d, w, t + 0.05), h = Math.atan2(c.y - b.y, c.x - b.x), v = d.w * d.A * (d.eight ? 1.05 : 0.82);
-    s.x = p.x; s.y = p.y; s.h = h; s.dog = true; s.back = null; s.w = u.leg === 0 && u.job ? s.w : null; s.sp = v / 10;
-    return { x: p.x, y: p.y, a: h, up: 1, dn: 1, shot: null, start: false, rest: 1e9, touch: false, left: 1e9, at: function (k) { const q = t - k / v; return q >= 0 ? dogAt(d, w, q) : { x: p.x - Math.cos(h) * k, y: p.y - Math.sin(h) * k }; }, dog: { t: t, d: d, w: w, at: dogAt } };
+    const t = Math.max(0, (g.ticks + alpha - u.dogA) / 10), w = u.dogW ? 1 : 0, p = dogAt(d, w, t), h = p.h;
+    s.x = p.x; s.y = p.y; s.h = h; s.dog = true; s.back = null; s.w = u.leg === 0 && u.job ? s.w : null; s.sp = d.v / 10;
+    return { x: p.x, y: p.y, a: h, bank: within(p.r / 1.25, -1, 1), up: 1, dn: 1, shot: null, start: false, rest: 1e9, touch: false, left: 1e9, at: function (k) { const q = t - k / d.v; return q >= 0 ? dogAt(d, w, q) : { x: p.x - Math.cos(h) * k, y: p.y - Math.sin(h) * k }; }, dog: { t: t, d: d, w: w, at: dogAt } };
   }
   // Planes whose unit has landed in the simulation but that are still coming in on the screen: draw(u) for each.
   // Only those that were in sight at the end and were not shot down
@@ -200,7 +242,8 @@
     for (const u of g.nukes) {
       if (!u.active || !G.isPlane(u.type) || u.type === UT.CARGO || u.delay > 0 || u.dogE || (u.type === UT.FIGHTER && u.leg === 0 && !u.job) || (u.job === 'cap' && u.leg !== 1 && u.prog >= 1)) continue;
       const own = u.owner === h; if (!own && (u.leg === 1 || u.tid !== h.id || (hid && hid(u)))) continue;
-      const t = u.leg !== 1 && u.tgt && u.tgt.active ? u.tgt : null, tx = t ? t.x : u.dx, ty = t ? t.y : u.dy;
+      const t = u.leg !== 1 && u.tgt && u.tgt.active ? u.tgt : null, O = t && t.vx !== undefined && Math.abs(t.vx - t.x) + Math.abs(t.vy - t.y) < 12 ? null : G.Abschuss ? G.Abschuss.off(g, t ? t.x : u.dx, t ? t.y : u.dy) : [0, 0],
+        tx = O ? (t ? t.x : u.dx) + O[0] : t.vx, ty = O ? (t ? t.y : u.dy) + O[1] : t.vy;   // (2.1.2027: where the ship is SHOWN: it sails in curves, off its place in the simulation)
       const key = u.owner.id + ':' + (u.leg === 1 ? 1 : 0) + ':' + u.home + ':' + (u.leg === 1 ? Math.round(u.sx / cell) * 9973 + Math.round(u.sy / cell) : Math.round(tx / cell) * 9973 + Math.round(ty / cell)) + ':' + u.type;
       const e = WAYS.get(key), left = (1 - u.prog) * u.dist / u.speed;
       if (!e) { if (WAYS.size < MAXWAY) WAYS.set(key, { u: u, n: 1, own: own, tx: tx, ty: ty, on: !!t, first: left, last: left }); }

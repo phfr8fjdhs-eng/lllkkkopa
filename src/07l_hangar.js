@@ -16,7 +16,8 @@
   const pic = function (k, m, h, w) { const l = G.modelLine(k) || (k === UT.CAS ? 'cas' : ''); return l && G.Rework && G.Rework.on && G.Rework.pic ? G.Rework.pic(l, m, h, w || 52) : ''; };
   const nameOf = function (k, m) { const l = G.modelLine(k), g = G.ui && G.ui.game; return l ? G.modelName(l, m) : k === UT.CAS ? g && g.human && g.lineLv(g.human, 'erdk') > 1 ? 'A-10C' : 'A-10' : KIND[k]; };
   const chip = function (name, v, tip) { return '<span' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + name + ' <b>' + v + '</b></span>'; };
-  let moving = null, shop = 0, styled = false;   // moving: [field, kind, model, how many], shop: the field whose shop is open
+  H.pic = pic; H.nameOf = nameOf; H.good = function (k, m) { return GOOD[k] ? GOOD[k][m - 1] || '' : ''; };   // (for src/07p_einsatz.js)
+  let shop = 0, styled = false;   // shop: the field whose shop is open
 
   function css() {
     if (styled) return; styled = true;
@@ -45,7 +46,7 @@
     const left = u.dist > 0 && u.speed > 0 ? Math.max(0, Math.ceil((1 - (u.prog || 0)) * u.dist / u.speed / 10 + (u.delay || 0) / 10)) : 0;
     if (u.give) return ['', 'wird verlegt', left];
     if (u.leg === 1) return ['home', 'fliegt nach Hause', left];
-    if (u.dogE) return ['strike', 'im Luftkampf gegen ' + nameOf(u.dogE.type, u.dogE.mk || 1) + (u.dogE.owner ? ' von ' + u.dogE.owner.name : ''), 0];
+    if (u.dogE) { const v = g.nukes.find(function (e) { return e.id === u.dogO; }); return ['strike', v ? 'im Luftkampf gegen ' + nameOf(v.type, v.mk || 1) + ' von ' + v.owner.name : 'im Luftkampf', 0]; }
     if (u.duel) return ['strike', 'fliegt einem feindlichen Jäger entgegen', 0];
     if (u.job === 'cap') return ['', u.loit > 0 ? 'auf Patrouille, noch ' + g.jetShots(u) + ' Raketen' : 'fliegt auf Patrouille', u.loit > 0 ? Math.ceil(u.loit / 10) : left];
     if (u.job === 'cas') return ['strike', 'greift Truppen und Panzer an der Front an', u.loit > 0 ? Math.ceil(u.loit / 10) : left];
@@ -108,17 +109,9 @@
     }
     return '<h4>Kaufen</h4><div class="hgShop">' + s + '</div>' + (u.type === UT.WARSHIP ? (g.deckWhy(u, UT.BOMBER) ? '<p class="hgNone">Bomber: Forschung «Katapult»</p>' : '') : none ? '<p class="hgNone">Forschung fehlt: ' + none + '</p>' : '');
   };
-  // where shall it go? (after «Verlegen»)
-  function moveBox(g, h) {
-    const fs = fieldsOf(h), from = fs.find(function (u) { return u.id === moving[0]; }), l = [];
-    if (!from || !g.planesAt(from, moving[1])[moving[2]]) { moving = null; return ''; }
-    for (const u of fs) if (u !== from) { const big = g.deckWhy(u, moving[1]), no = big || g.moveWhy(from, u, moving[1], moving[2]), free = no ? 0 : g.airSlots(u) - onIt(u); l.push(btn('to:' + u.id, fieldName(h, u) + ' <small>' + (big ? big : no ? 'zu weit weg' : free > 0 ? free + ' frei' : 'voll') + ', ' + Math.round(Math.hypot(u.x - from.x, u.y - from.y)) + ' Felder weg</small>', { off: free <= 0 })); }
-    for (const id of new Set(Array.from(h.allies.keys()).concat(g.deals.filter(function (d) { return d.a === h.id || d.b === h.id; }).map(function (d) { return d.a === h.id ? d.b : d.a; })))) { const q = g.players[id]; if (q && !g.sendWhy(h, q)) l.push(btn('give:' + q.id, esc(q.name) + ' <small>schenken</small>')); }
-    return '<div class="wbox"><div class="whd">' + sv('airfield', 18) + moving[3] + ' × ' + nameOf(moving[1], moving[2]) + ' von ' + fieldName(h, from) + ' verlegen nach …</div><div class="wbtns">' + (fs.length > 1 ? btn('mapto', 'Auf der Karte wählen', { cls: 'go' }) : '') + (l.join('') || '<small class="notes">Kein anderer Flugplatz</small>') + btn('stay', 'Abbrechen') + '</div></div>';
-  }
   H.page = function (g, h) {
     css();
-    const fs = fieldsOf(h), up = flying(h); let s = moving ? moveBox(g, h) : '';
+    const fs = fieldsOf(h), up = flying(h); let s = '';
     if (!fs.length) return s + '<p class="hgNone">Noch kein Flugplatz</p>';
     let war = 0, cap = 0, n = 0; for (const u of up) { const f = H.flight(g, u)[0]; if (f === 'strike') war++; else if (f === '') cap++; } for (const u of fs) n += onIt(u);
     s += '<div class="big">' + n + ' <small>Flugzeuge, ' + (up.length ? up.length + ' in der Luft' + (war ? ', ' + war + ' im Angriff' : '') + (cap ? ', ' + cap + ' auf Patrouille' : '') : 'alle am Boden') + '</small></div>';
@@ -178,7 +171,7 @@
   let MK = { t: -1, id: 0, k: 0, l: [] };
   H.marks = function (g, h, f, k, m) {
     if (MK.id === f.id && MK.k === k && g.ticks >= MK.t && g.ticks - MK.t < 5) return MK.l;
-    const l = [], foe = new Set(g.warsOf(h).map(function (q) { return q.id; })), see = function (u, sea) { if (u.active && u.owner && foe.has(u.owner.id) && g.flies(f, k, m, u.x, u.y) && !(G.fogHides && G.fogHides(g, u)) && l.length < 160) l.push([u.x, u.y, sea]); };
+    const l = [], foe = new Set(g.warsOf(h).map(function (q) { return q.id; })), see = function (u, sea) { if (u.active && u.owner && foe.has(u.owner.id) && g.flies(f, k, m, u.x, u.y) && !(G.fogHides && G.fogHides(g, u)) && l.length < 160) { const v = u.vx !== undefined && Math.abs(u.vx - u.x) + Math.abs(u.vy - u.y) < 12; l.push([v ? u.vx : u.x, v ? u.vy : u.y, sea, u]); } };   // (where it is shown)
     if (foe.size) { for (const u of g.structAt.values()) see(u, 0); if (k === UT.FIGHTER) for (const id of foe) for (const u of g.players[id].units) if ((u.type === UT.WARSHIP || u.type === UT.TRANSPORT || u.type === UT.TRADE) && g.subSeen(u, h)) see(u, 1); }
     MK = { t: g.ticks, id: f.id, k: k, l: l }; return l;
   };
@@ -191,10 +184,8 @@
       case 'buy': order({ k: 'pbuy', s: +a[2], u: +a[3], m: +a[4] || 0 }); again(); return true;
       case 'drop': order({ k: 'pmove', s: +a[2], u: +a[3], m: +a[4] }); again(); return true;
       case 'show': case 'seeAir': { const u = by(+a[2]); if (u) { off(); U.view.flyTo(u.x, u.y, Math.max(U.view.cam.z, 4)); } return true; }
-      case 'mapto': if (moving) U.pickField({ s: moving[0], u: moving[1], m: moving[2], n: moving[3] }); moving = null; return true;
-      case 'move': { const m = [+a[2], +a[3], +a[4], +a[5]]; G.Welt.open('hangar'); moving = m; again(true); $('modalCard').scrollTop = 0; return true; }
-      case 'to': case 'give': if (moving) order(Object.assign({ k: 'pmove', s: moving[0], u: moving[1], m: moving[2], n: moving[3] }, a[1] === 'to' ? { to: +a[2] } : { p: +a[2] })); moving = null; again(); return true;
-      case 'stay': moving = null; again(true); return true;
+      // where it goes is chosen on the map, all own fields in sight (src/07p_einsatz.js)
+      case 'move': { off(); G.Einsatz.take(+a[2], +a[3], +a[4], +a[5] > 1); U.allFields(); return true; }
       case 'back': order({ k: 'back', s: +a[2], say: 'Alle kehren um' }); again(); return true;
       case 'backU': {   // the row stands for several on the same errand: all of them
         const u = by(+a[2]); if (!u) return true; const f = H.flight(g, u)[1].replace(/\d+/g, ''); let n = 0;
@@ -202,13 +193,13 @@
         again(); return true;
       }
       case 'post': order({ k: 'luft', s: +a[2], t: -1 }); again(); return true;
-      case 'aim': U.pickTool(+a[3], +a[2], +a[4]); return true;
+      case 'aim': off(); G.Einsatz.take(+a[2], +a[3], +a[4]); { const u = by(+a[2]); if (u) U.view.flyTo(u.x, u.y, U.view.cam.z); } return true;
       case 'over': { const f = by(+a[2]), at = f && frontAt(g, h, f); U.pickTool(+a[3], +a[2], +a[4]); if (at) U.view.flyTo(at[0], at[1], Math.max(U.view.cam.z, 3)); return true; }
       case 'ship': off(); { const u = by(+a[2]); if (u) { U.view.shipSel = u.id; U.view.flyTo(u.x, u.y, Math.max(U.view.cam.z, 4)); } } return true;
       case 'ship0': U.pickTool(+a[2], 0, 0); return true;
     }
     return false;
   };
-  H.reset = function () { moving = null; };
+  H.reset = function () {};
   H.shopAt = function (id) { shop = id; };   // the shop of this field or carrier is open (src/07e_welt.js)
 })(globalThis.G = globalThis.G || {});

@@ -55,7 +55,7 @@
     const d = ((Math.round(a / TAU * DIRS) % DIRS) + DIRS) % DIRS, key = kind + d + '/' + dpr + '/' + p.r + ',' + p.g + ',' + p.b;
     let cv = ON.get(key);
     if (!cv) { if (ON.size > 2500) ON.clear(); ON.set(key, cv = picture(kind, p, d, dpr)); }
-    const w = cv.width / dpr * (k || 1), sm = ctx.imageSmoothingEnabled;
+    const w = cv.width / dpr * (k || 1) * (G.UnitSign.far || 1), sm = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y - w / 2, w, w); ctx.imageSmoothingEnabled = sm;
   };
   // the sign of a plane or a weapon by its number (UT)

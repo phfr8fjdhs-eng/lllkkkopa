@@ -24,7 +24,7 @@ Lenno: «alle Hardcaps raus, kein Zeitlimit mehr», die Wirtschaft soll das Temp
 
 $$P = 4{,}5\,\text{Mio}\cdot\left(1+x+0{,}06\,x^2\right)$$
 
-**Seit dem 29.12.2026 dreimal so viel** (`G.WELT.gain`): Die Zahlen der Tabelle sind die vom 26.12., im Spiel gelten sie ×3. Truppen im Krieg kosten zehnmal so viel Gold wie vorher (`G.WELT.warX`). Optionen der Startseite: «Technik als Material» (`opts.mat`) und «Versorgung der Front» (`opts.supply`), zuerst aus.
+**Seit dem 29.12.2026 dreimal so viel** (`G.WELT.gain`): Die Zahlen der Tabelle sind die vom 26.12., im Spiel gelten sie ×3. Truppen im Krieg kosten zehnmal so viel Gold wie vorher (`G.WELT.warX`). Optionen der Startseite: «Technik als Material» (`opts.mat`) (zuerst aus) und «Nachschub über Schienen» (`opts.supply`, seit 2.1.2027 an).
 
 | Was | Pro Stufe und Minute | Dazu |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Was die zwanzig Projekte brachten, steckt jetzt in den Forschungslinien der Wirt
 | Tarnbomber | 120, 720, 800 Mio | B-21 rund 797 Mio, B-2 mit Entwicklung 2,3 Mrd [1] |
 | A-10 | 20 Mio | 19,7 Mio [1] |
 | Zerstörer | 100 Mio bis 4,5 Mrd | ein Schiff der US-Marine im Schnitt 2,5 bis 3 Mrd [4] |
-| Flugabwehr | 40 Mio, jede Stufe 10 Mio | Iron Dome 50 bis 100, NASAMS 250 bis 350 Mio [3] |
+| Flugabwehr | 60 Mio, jede eigene Stufe im Land 10 Mio mehr (seit 2.1.2027, vorher 40 und 10) | Iron Dome 50 bis 100, NASAMS 250 bis 350 Mio [3] |
 | Raketenabwehr | 800 Mio, ein Schuss 14 Mio | THAAD 1,5 bis 2 Mrd, ein Schuss 12 bis 15 Mio [3] |
 | Flugzeugträger | 1,5, 6, 13 Mrd | aus dem Kopf, nicht nachgeschlagen |
 | Panzer, Schlachtschiffe, U-Boote, Raketen | siehe `S_.mk`, `G.WELT.arms` | aus dem Kopf, der Grössenordnung nach |
@@ -131,6 +131,8 @@ Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tr
 ## Der Baum auf dem ganzen Bildschirm (`src/07f_baum.js`, Plan 8, Schritt 1)
 `G.Baum`: fünf Bereiche (Land, Luft, See, Raketen und Abwehr, Wirtschaft), Spalten sind Zeit (links früh, rechts spät). Eine Linie steht in einer Zeile, eine Verbindung zeigt, was sie voraussetzt (`n`). Zwei Wege pro Bereich (`or`): Wer einen beginnt, kann den anderen nicht mehr. Rechts steht zum gewählten Kästchen: was es tut, Preis, wogegen es hilft (`vs`) und wo man es kauft (`buy`). «Dein Gegner» vergleicht mit einem Land, mit dem man im Krieg ist, und zeigt Kästchen, die dagegen helfen. Immer gleich: erforschen, dann mit Gold und Rohstoffen kaufen, dann einsetzen.
 
+**Werte** (`src/07q_werte.js`, 2.1.2027, Szene 390): Unter dem Preis steht, was die Stufe bringt, als Balken vorher und nachher, mit dem Kreis auf der Karte. Modelle stehen nebeneinander (bester Wert grün), bei Jets dazu die Chance gegen jeden anderen. «Abgeschossen» meint eine Flugabwehr der Stufe 8 ohne Forschung. Die Zahlen kommen aus den Regeln, gefragt mit einem Spieler, der genau diese Stufen hat.
+
 Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf einen Blick sieht, was offen ist, mit wenigen echten Entscheidungen statt vieler kleiner Prozente ([Tuts+](https://code.tutsplus.com/lets-spec-into-talent-trees-a-primer-for-game-designers--gamedev-6691a)); Doktrinen als Entweder-oder in [Conflict of Nations](https://conflictofnations.wiki.gg/wiki/Doctrine).
 
 ## Waffen und Antworten (`src/04f_waffen.js`, Zahlen `G.WAFFEN`, Plan 8, Schritt 2)
@@ -200,7 +202,7 @@ Gilt vor älteren Zahlen weiter oben. Auf der Erde ist 1 Feld etwa 7,2 km.
 
 ### Bomber und Ortung (1.1.2027, `src/04t_bomber.js`, Zahlen `G.BOMBER`, Szene 376)
 - **Ziele:** B-47 3, B-52 5, B-1B 4, Tu-160 6. Bei n Zielen bekommt jedes (1 + 0.3 · (n − 1)) / n der Wirkung. Der Weg geht immer zum nächsten Ziel, seine ganze Länge zählt für Reichweite und Öl.
-- **Tarnbomber:** ein Ziel. Die B-21 zerstört jedes Gebäude, einer Stadt nimmt sie 25 Stufen.
+- **Tarnbomber:** ein Ziel. Die B-21 nimmt 31 Stufen.
 - **Ortung:** Ein fremdes Flugzeug sieht man erst, wenn Radar, Flugabwehr, Schiff (0.6 seiner Sicht), eigener Jet oder Satellit es findet, dazu in den letzten 3 Sekunden vor dem Abwurf über eigenem Land. Jeder Punkt Tarnung kürzt den Abstand um 10 %. Was niemand findet, wird weder gezeichnet noch gemeldet.
 - **Radarschiff:** Kriegsschiffe finden es erst ab 55 Feldern (mal S), Gebäude an der Küste ab 30.
 - **Mitten darüber oder am Rand:** Die Trefferchance der Flugabwehr geht von mal 1.3 (genau darüber) bis mal 0.6 (Rand des Kreises).
@@ -209,25 +211,27 @@ Gilt vor älteren Zahlen weiter oben. Auf der Erde ist 1 Feld etwa 7,2 km.
 - **Vergleich mit der Wirklichkeit:** Die Radien der Bomber stimmen mit den echten überein, die der Jets sind bewusst 1.4-mal so gross, sonst kämen sie kaum über eine Grenze. Im Bild war der B-2 breiter als ein B-52, jetzt stimmen die Verhältnisse.
 
 ### Flugabwehr, Radar und Tarnung (31.12.2026, `src/04m_luft.js`, Zahlen `G.LUFT`, Szene 365)
-**Eine Regel:** Was in den Kreis einer Stellung oder eines Schiffs fliegt, bekommt genau einen Versuch. Die gezeigte Zahl ist der Würfel (`hitOdds`): Stärke der Stufe (0.35 + 0.35 · L / (L + 8), dazu 3 % pro Stufe Forschung) mal Art (Marschflugkörper 1, Bomber 1.2, Jet 0.8, Frontrakete 0.6, Atombombe 1.4) mal (1 − 0.1 × Tarnung). Durch kommt das Produkt aus (1 − Treffer) aller Stellungen auf dem Weg (`passOdds`).
-- **Kreis:** 50 + 37 · L / (L + 10) Felder (mal S), Raketenabwehr 1.5-mal (seit 1.1.2027 kleiner, vorher 60 + 45). Mit Radar 15 % weiter, auf Bergen bis 25 %.
+**Eine Regel:** Was in den Kreis einer Stellung oder eines Schiffs fliegt, bekommt genau einen Versuch. Die gezeigte Zahl ist der Würfel (`hitOdds`): Stärke der Stufe (0.26 + 0.034 · L, dazu 3 % pro Stufe Forschung) mal Art (Marschflugkörper 1, Bomber 1.2, Jet 0.8, Frontrakete 0.6, Atombombe 1.4) mal (1 − 0.1 × Tarnung). Durch kommt das Produkt aus (1 − Treffer) aller Stellungen auf dem Weg (`passOdds`).
+- **Skalierung** (2.1.2027, Lenno: «Man soll auswählen, was man schützen will»; Vorbild für das Gefühl: OpenFront): kleiner Kreis, jede Stufe eine Rakete mehr. Ab Stufe 10 (`top`) bringt eine Stufe nur noch Leben.
+- **Kreis:** 30 + 2 · L Felder (mal S und `reach`, also Stufe 1 32, Stufe 10 50, vorher 53 bis 68). Raketenabwehr 66 + 3 · L (vorher etwa 80 bis 102): Sie muss eine Atombombe weit draussen treffen. Forschung «Weitreichend» 1.2-mal, mit Radar 15 % weiter, auf Bergen bis 25 %.
+- **Gegen Tarnung:** Jede Stufe nimmt 0.3 Punkte weg. Eine B-21 wird mitten über dem Ziel so getroffen (ohne den Zuschlag von 1.3): Stufe 1 ohne Radar 4 %, Stufe 5 mit Radar 30 bis 40 %, Stufe 10 mit Radar und voller Forschung 63 %. Das ist die Antwort auf sie.
+- **Jets** drehen dort um, wo ihre Rakete losfliegt (`raid`). Nur Kreise bis dorthin gefährden den Jet, auch in der Anzeige (`passOdds`). Seine Rakete trifft die Abwehr halb so oft (`agm` 0.5).
 - **Tarnung:** Radar daneben 1 Punkt weniger, jede Stufe «Aufklärung» nochmals 1. Von einem Flugzeug oder Satelliten geortet zählt sie halb.
 - **Front:** Bomber über Land, neben dem feindliche Truppen stehen, treffen Soldaten zu 25 %, Tarnung zählt nicht (`frontOdds`).
 - **Kanone:** nur Marschflugkörper, Jets, A-10 und Frontraketen.
-- **Magazin:** Flugabwehr 5 + 2 pro Stufe, Raketenabwehr 2 + 1, Kanone 8 + 2. Leer schiesst sie erst wieder, wenn ein Drittel da ist. Wer abgeworfen hat, wird nicht mehr beschossen.
+- **Magazin:** Flugabwehr 1 + 1 pro Stufe (mit Forschung bis 1.56-mal), Raketenabwehr 1 + 0.5, Kanone 4 + 1. Leer schiesst sie erst wieder, wenn ein Drittel da ist. Wer abgeworfen hat, wird nicht mehr beschossen.
 
 ### Bomben, Frontrakete und Silo (31.12.2026, `src/04n_bomben.js`, Zahlen `G.BOMBEN`, Szene 366)
 | Waffe | Stufen pro Treffer |
 | --- | --- |
 | Marschflugkörper, nach Forschung | 4, 6, 8, 10, 13 |
 | Jet nach Stufe «Fernangriff» (1 bis 3), jedes Modell gleich | 5, 8, 12 |
-| Bomber, F-117, B-2, B-21: das Gebäude, auf das sie zielen | immer ganz zerstört |
-| B-47 bis Tu-160 auf eine Stadt | 8, 11, 15, 26 |
-| F-117, B-2, B-21 auf eine Stadt | 10, 18, 31 |
+| B-47, B-52, B-1B, Tu-160 | 8, 11, 15, 26 |
+| F-117, B-2, B-21 | 10, 18, 31 |
 | Zerstörer, Schlachtschiff (mit «Zielerkennung» 1.6-mal) | 4, 6 |
 | Atombombe, Wasserstoffbombe, MIRV | alles im Kreis |
 
-**Zerbombt ist zerbombt** (2.1.2027, Szene 385): Verlorene Stufen kommen nicht von selbst zurück, bei null Stufen ist das Gebäude weg. «Ausser Betrieb» gibt es nicht mehr. Nur Städte und Gleise reparieren sich selbst. Eine Stadt behält bei gewöhnlichen Bomben immer eine Stufe, Schutzräume halbieren. Was neben dem Ziel eines Bombers steht, verliert die Hälfte der Zahl für Städte. Mehrere Ziele in einem Flug: jedes Gebäude zerstört, Städte teilen sich die Stufen. **Frontrakete:** Umkreis, Wirkung und Reichweite wachsen in vier Stufen, höchstens 60 % eines Angriffs. **Silo:** Jedes Rohr macht seine eigene Atomwaffe scharf (31.12.2026). 1 Rohr, alle 3 Stufen eines mehr bis 8, lädt 5 % schneller und reicht 2 % weiter pro Stufe.
+**Zerbombt ist zerbombt** (2.1.2027, Szene 385): Verlorene Stufen kommen nicht von selbst zurück, bei null Stufen ist das Gebäude weg. «Ausser Betrieb» gibt es nicht mehr. Nur Städte und Gleise reparieren sich selbst. Eine Stadt behält bei gewöhnlichen Bomben immer eine Stufe, Schutzräume halbieren. Nichts zerstört auf einen Schlag, auch kein Bomber: Wie viele Stufen weggehen, macht die Stufe der Waffe aus. Was neben dem Ziel eines Bombers steht, verliert die Hälfte. Mehrere Ziele in einem Flug teilen sich die Stufen. **Frontrakete:** Umkreis, Wirkung und Reichweite wachsen in vier Stufen, höchstens 60 % eines Angriffs. **Silo:** Jedes Rohr macht seine eigene Atomwaffe scharf (31.12.2026). 1 Rohr, alle 3 Stufen eines mehr bis 8, lädt 5 % schneller und reicht 2 % weiter pro Stufe.
 
 ### Jäger, Patrouillen, Luftkämpfe (26.12.2026, Szenen 315 und 317)
 Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht». Zahlen in `G.WAFFEN.jet`, `dog`, `cap`.
@@ -244,7 +248,7 @@ Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht».
 - **Angreifen:** Jäger wählen, Ziel antippen (oder das Schiff antippen und «Jäger schicken»). Schiffe trifft jeder, auch Truppenboote und Händler. Gebäude erst mit der Forschung «JDAM» und je nach Modell bis 70 bis 100 % der Reichweite (`deep`), am weitesten der F-15. Bomber fliegen 1,7-mal so weit (`bomb`).
 - **Kreisen** (`setPost`, `f.post`): Auf eine freie Stelle getippt, kreist dort immer ein Paar, solange Krieg ist. Bis 45 Felder darum herum (`cap.sup`) halten feindliche Gräben 30 % weniger, der eigene Angriff geht 12 % schneller, der des Gegners 12 % langsamer (`air`, `airOver`). Das Paar bekämpft Flugzeuge und sieht dort auch Tarnflugzeuge.
 - **Verteidigen, von selbst:** Höchstens zwei Jäger steigen auf (`guard`), wenn etwas auf eigenes Land, ein Schiff oder einen Flugplatz zufliegt, dazu ein Paar gegen ein Kriegsschiff näher als 45 Felder oder ein Truppenboot, das zu uns will (`autoStrike`). Am Flugplatz abschaltbar. Sonst startet nie etwas ohne Befehl.
-- **Luftkampf:** 30 % entscheidet die erste Rakete von weitem, sonst kurven die beiden 9 bis 14 s in grossen Bögen umeinander, dann stürzt einer ab. Wer gewinnt, steht am Anfang fest (`duelOdds`).
+- **Luftkampf:** 30 % entscheidet die erste Rakete von weitem, sonst fliegen die beiden 20 bis 30 s gegeneinander (begrenzte Kurven, Schräglage, Leuchtfackeln, lenkende Raketen), dann trifft der Sieger von hinten mit Rakete oder Kanone. Wer gewinnt, steht am Anfang fest (`duelOdds`).
 - **Schiffe wehren sich** gegen anfliegende Raketen: ohne Ausrüstung mit der Kanone, mit «luft» mit eigenen Raketen, mit «laser» mit dem Laser. Die Abwehrrakete braucht Flugzeit, erst dann ist die andere weg. Vorbilder: [Phalanx](https://en.wikipedia.org/wiki/Phalanx_CIWS) und [SeaRAM](https://www.navy.mil/resources/fact-files/display-factfiles/article/2167555/searam-close-in-weapon-system-ciws-anti-ship-missile-defense-system/).
 - **Bomben und Raketen der Jäger** (27.12.2026, Szene 324): Der Jet lässt sie mindestens 12, 16 oder 20 Zehntelsekunden Flug vor dem Ziel los (`drop`), und sie fliegen etwa so schnell weiter wie er. Vorher liess er sie fast über dem Ziel los und sie hingen in der Luft.
 - **Tempo der Jäger** 0,56 statt 0,7 (`speed`), damit das Abfangen ruhig aussieht.
@@ -252,7 +256,7 @@ Lenno: «viele Fighter mit unterschiedlicher Reichweite, das alles Sinn macht».
 
 ## Der Krieg an Land (`src/04g_front.js`, Zahlen `G.FRONT`, Plan 8, Schritt 3)
 Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`) und die Dichte zählen hier nicht mehr.
-- **Gräben** (`p.gr`, Taste V, «Graben ziehen»): gezeichnet auf eigenem Land, 4 × 4 Felder pro Stück, 20 Sekunden bis fertig. Ein fertiger Graben kostet den Angreifer 1,6-mal mehr Verluste dazu und bremst ihn auf etwa ein Fünftel, das Feld daneben etwas weniger. Erlaubt sind 30 plus 0,8 pro Stadtstufe (`trenchRoom`), das Stück kostet 12 000 Gold und wird mit der Zahl teurer. «Grenze zu … sichern» zieht die Linie selber, zuerst bei den Städten (`trenchLine`). Wer den Boden erobert, ebnet den Graben ein.
+- **Gräben** (`p.gr`, Taste V, «Graben ziehen»): gezeichnet auf eigenem Land, 4 × 4 Felder pro Stück, 20 Sekunden bis fertig. Ein fertiger Graben kostet den Angreifer 1,6-mal mehr Verluste dazu und bremst ihn auf etwa ein Fünftel, das Feld daneben etwas weniger. Erlaubt sind 80 plus 2 pro Stadtstufe (seit 2.1.2027, vorher 30 plus 0,8) (`trenchRoom`), das Stück kostet 12 000 Gold und wird mit der Zahl teurer. «Grenze zu … sichern» zieht die Linie selber, zuerst bei den Städten (`trenchLine`). Wer den Boden erobert, ebnet den Graben ein.
 - **Gegen Gräben** helfen Haubitzen und Raketenwerfer (Forschung «Geschütze»), A-10, Panzer und Bomben (`trenchHit`; ein getroffener Graben flickt sich in etwa vier Minuten).
 - **Städte** ab Stufe 5 bremsen in einem Kreis um sich: je höher, desto länger (`townR`). Eine bombardierte Stadt hat weniger Stufen und fällt schneller.
 - **Form des Angriffs** (`warMul`): Keil und Stück Front sind normal. Die ganze Front kostet bis 90 % mehr Verluste und Zeit, ausser über die Hälfte der Armee geht mit. Ein Keil unterwegs bleibt nicht mehr stehen, solange er Truppen hat.
@@ -297,6 +301,17 @@ Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder �
 - **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten). Angriffe kosten nur Gold, keinen Stahl (seit 28.12.2026). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
 - **Reparieren:** von selbst für Gold (40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte); wer es ausschaltet (`p.autoRep` 0), klickt (`u.repWait`). Eine Stadt fällt unter konventionellen Treffern nie ganz, eine Stufe bleibt, und jede verlorene Stufe kostet Menschen (`cityDead`, 29.12.2026). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
 - **Preise der Raketen:** Kurzstrecke 30 bis 60 Mio, Atombombe 2 Mrd, Wasserstoffbombe 6 Mrd, MIRV 25 Mrd (`G.WELT.arms`). In der Schlussphase 1, 2,5 und 10 Mrd (`armsLate`), dann sind auch neue Modelle und Träger billiger (`G.STUFEN.mkLate`).
+- **Was eine Abwehr kostet und was ihr Knacken** (2.1.2027, Lenno: «Verteidigung ist meistens teurer, aber mit mehr Einsatz muss man durchkommen»). Im Schnitt, in Mio Gold, alles in einem Zug, mit Radar und mittlerer Forschung auf beiden Seiten; in Klammern die Zahl der Salven oder Flüge:
+
+  | Abwehr | kostet | Marschflugkörper | Jets mit JASSM | B-52 | B-21 |
+  | --- | --- | --- | --- | --- | --- |
+  | 1 × Stufe 1 | 120 | 90 (2) | 24 (1) | 120 (2) | 70 (1) |
+  | 1 × Stufe 4 | 360 | 110 (2) | 27 (2) | 260 (3) | 230 (1) |
+  | 1 × Stufe 10 | 1110 | 540 (12) | 105 (7) | 1190 (11) | 1630 (3) |
+  | 3 × Stufe 4 | 1440 | 610 (14) | 150 (9) | 1500 (15) | 1910 (5) |
+  | 3 × Stufe 10 | 6210 | 2100 (47) | 555 (35) | 4780 (43) | 16250 (23) |
+
+  Marschflugkörper und Jets mit «Fernangriff» sind der billige Weg, eine Abwehr Stufe um Stufe abzubauen, brauchen aber viele auf einmal, bevor sie nachlädt. Dann kommt der teure Bomber. Ein teurer Bomber direkt in eine volle Abwehr ist ein schlechtes Geschäft. Eine Abwehr der Stufe 1 schreckt eine B-21 nicht ab.
 - **Ende:** keine Uhr. Wer 25 % des Landes hat, gewinnt. Ist die Wirtschaft der Welt gross (`eraN` 52, gemessen am Reich in der Mitte), beginnt die Schlussphase (`game.endAt`), und der Anteil sinkt in 45 Minuten bis 8 % (`winAt`, `G.HANDEL.win`, `winEra`, `winLast`). Die Zahl steht über der Rangliste. Auf ein grosses Reich gehen alle los, zuerst ab 11 %, mit grosser Wirtschaft erst ab 24 % (`G.AI_WELT.top`, `topEra`).
 - **Vorbilder:** Konvois und Blockade aus Victoria 3 und Hearts of Iron, dort mit vielen Zahlen; hier ein Schiff vor dem Hafen und ein Balken. Kriegswirtschaft ist in Hearts of Iron ein Gesetz mit sechs Stufen, hier ein Schalter.
 
@@ -356,8 +371,9 @@ Siehe `aenderungen.md` (Eintrag vom 26.12.2026), mit `node --max-old-space-size=
 - **Keil:** mit rechts ins Land ziehen. Doppelt so viele Truppen machen ihn fast doppelt so schnell, ein Graben hält ihn etwa doppelt so lange auf.
 - Alles wird zuerst geplant (Dauer und Verluste stehen dran) und mit «Angreifen» gestartet. Esc verwirft.
 - **Tempo** nach Kräfteverhältnis (`paceAt`): bei 1:1 dauert ein Feld 4,2-mal so lange wie nach den alten Zahlen, bei 2:1 3-mal, ab 4:1 1,1-mal.
-- **Versorgung** (`supplyTick`): Der Vorrat reicht 60 Sekunden, danach zählt der nächste eigene Versorger: Gleis (1), Stadt (0,9), Hafen (0,7), Fabrik (0,5), voll bis 45 Felder (mal Massstab der Karte), dann weniger. Ganz ohne: 25 % mehr Verluste, 30 % langsamer. Eroberte Gebäude helfen erst nach 60 Sekunden. Ab 2,5:1 zählt sie weniger, ab 4:1 gar nicht. Inseln und Exklaven werden nicht geschwächt.
-- **Versorgung treffen:** Wer Gleis, Stadt oder Fabrik hinter dem Angriff trifft, schwächt ihn 40 Sekunden lang. Die Linie auf der Karte zeigt, woran er hängt.
+- **Nachschub über Schienen** (`supplyTick`, `supplyAt`, seit 2.1.2027): Der Vorrat reicht 60 Sekunden, danach zählen die eigenen Gleise im Umkreis von 110 Feldern (mal Massstab der Karte). Das Land wird in Quadrate von 7 Feldern geteilt: 10 Quadrate mit einem fahrenden Gleis sind alles, was ein Angriff brauchen kann. Mehrere Gleise im selben Quadrat zählen einmal. Nur Stadt, Hafen oder Fabrik ohne Gleis: 0,3. Ganz ohne: 35 % mehr Verluste, 35 % langsamer. Eroberte Gebäude helfen erst nach 60 Sekunden. Ab 2,5:1 zählt es weniger, ab 4:1 gar nicht. Inseln und Exklaven werden nicht geschwächt. Am Schild des Angriffs stehen fünf Striche dafür.
+- **Nachschub treffen:** Zerbombte Gleise fahren nicht und zählen so lange nicht. Ein Treffer nimmt dazu den mitgebrachten Vorrat für 40 Sekunden. Beim Angriff eines Gegners zeigt ein roter Ring das Gleis, das sich lohnt.
+- **Stadt auf einem Gleis** (`railInto`): Ein Bahnhof auf oder dicht an einem eigenen Gleis wird in die Strecke eingefügt.
 - **Städte** halten etwas weniger als vorher (`tLoss`, `tTime` in `G.FRONT`).
 
 ## Plan-Modus (2.1.2027, `src/04v_plan.js`, Zahlen `G.PLAN`, Szene 382)

@@ -101,19 +101,12 @@
     else if (!unis) go = '<p class="bmNo">Uni fehlt</p>';
     else if (c === 'can' && lab.length < unis) go = btn('tech:' + t.id, 'Erforschen' + (paid ? '' : ' · ' + fmt(cost)), !paid && h.gold < cost, 'go');
     else { const w = g.queueWhy(h, t.id); go = w ? '<p class="bmNo">' + esc(w) + '</p>' : btn('tqueue:' + t.id, 'Einreihen' + (paid ? '' : ' · ' + fmt(cost)), false, 'go'); }
-    let n = '';
-    if (G.isModel(t.line)) n = models(g, h, l, i);
-    return '<div class="bmBox bmInfo ' + c + '"><div class="bmPic">' + face(l, i, h, 96) + '</div><em>' + esc(l.name) + (l.steps.length > 1 ? ' · Stufe ' + t.lv + ' von ' + l.steps.length : '') + '</em><b class="bmBig">' + esc(t.name) + '</b><p>' + esc(t.what) + '</p>' + n +
+    const n = G.Werte ? G.Werte.html(g, h, l, i) : '';   // (src/07q_werte.js)
+    return '<div class="bmBox bmInfo ' + c + '"><div class="bmPic">' + face(l, i, h, 96) + '</div><em>' + esc(l.name) + (l.steps.length > 1 ? ' · Stufe ' + t.lv + ' von ' + l.steps.length : '') + '</em><b class="bmBig">' + esc(t.name) + '</b><p>' + esc(t.what) + '</p>' +
       (G.topOf(t.id) && c !== 'ok' ? '<div class="bmL"><span>Letzte Stufe</span><b>' + (function (o) { return o.length && !paid ? (1 + G.WEGE.twice * o.length) + ' × Preis, schon fertig: ' + o.map(function (k) { return k.name; }).join(', ') : 'viel stärker, weitere Arten teurer'; })(g.kindsDone(h, t.id)) + '</b></div>' : '') +
       (l.buy ? '<div class="bmL"><span>Danach kaufen</span><b>' + esc(l.buy) + '</b></div>' : '') +
       (c === 'ok' || c === 'gone' ? '' : '<div class="bmL"><span>Kostet</span><b>' + (paid ? 'schon bezahlt' : fmt(cost) + ' Gold') + ', ' + secs + ' min</b></div>' + (t.tier > 2 && !paid ? '<div class="bmL"><span>Preis</span><b>sinkt mit jedem Land</b></div>' : '')) +
-      (t.needs.length && c === 'lock' ? '<div class="bmL"><span>Braucht</span><b>' + t.needs.map(function (k) { return esc(G.TECH_BY[k].name) + (g.has(h, k) ? ' ✓' : ''); }).join(', ') + '</b></div>' : '') + go + '</div>';
-  }
-  // a model beside the one before: what it costs to buy
-  function models(g, h, l, i) {
-    const cls = ['zerst', 'schlacht', 'uboot', 'traeger'].indexOf(l.id), type = cls >= 0 ? G.UT.WARSHIP : { jaeger: 26, bomber: 23, tarnb: 24 }[l.id] || 'tank', c = g.modelBase(type, Math.max(0, cls)) * G.mkCost(i + 1, type, Math.max(0, cls), g.late());
-    const e = G.planeEye(type, i + 1);
-    return '<div class="bmL"><span>Ein Stück kostet</span><b>' + fmt(c) + ' Gold</b></div>' + (e ? '<div class="bmL"><span>Radar</span><b>' + e[0] + ' von 10</b></div><div class="bmL"><span>Tarnung</span><b>' + e[1] + ' von 10</b></div>' : '');
+      (t.needs.length && c === 'lock' ? '<div class="bmL"><span>Braucht</span><b>' + t.needs.map(function (k) { return esc(G.TECH_BY[k].name) + (g.has(h, k) ? ' ✓' : ''); }).join(', ') + '</b></div>' : '') + go + n + '</div>';
   }
   // what runs, and what waits
   function lane(g, h, run, unis) {
@@ -145,7 +138,7 @@
       '.bmTabs{display:flex;gap:4px;flex:1;height:100%;overflow-x:auto;scrollbar-width:none}.bmTabs button{position:relative;display:flex;align-items:center;gap:8px;padding:0 16px;border:0;background:none;color:var(--muted);font:600 17px var(--display);white-space:nowrap;cursor:pointer;border-bottom:3px solid transparent}.bmTabs button svg{fill:currentColor;flex:none}.bmTabs small{font:600 13px var(--display);opacity:.75}' +
       '.bmTabs button[aria-pressed=true]{color:#fff;border-color:var(--ac);background:linear-gradient(0deg,color-mix(in srgb,var(--ac) 26%,transparent),transparent)}.bmTabs button[aria-pressed=true] svg{fill:var(--ac)}.bmTabs .dot{position:absolute;top:12px;right:6px;width:8px;height:8px;border-radius:50%;background:#58b4ff}' +
       '.bmGold{display:flex;align-items:center;gap:6px;color:var(--accent);white-space:nowrap}.bmGold svg{fill:currentColor}.bmGold b{font:700 20px var(--display)}.bmGold small{color:var(--muted);font-size:13px}#techCard .bmX{position:absolute;right:10px;top:10px;width:40px;height:40px;z-index:3}' +
-      '.bmBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px}.bmTree{overflow:auto;padding:10px 14px 12px}.bmGrid{display:grid;grid-template-columns:repeat(var(--n),minmax(148px,1fr));grid-template-rows:26px repeat(var(--r),minmax(64px,1fr)) auto;gap:0;height:100%;position:relative}' +
+      '.bmBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}.bmTree{overflow:auto;padding:10px 14px 12px}.bmGrid{display:grid;grid-template-columns:repeat(var(--n),minmax(148px,1fr));grid-template-rows:26px repeat(var(--r),minmax(64px,1fr)) auto;gap:0;height:100%;position:relative}' +
       '.bmEra{border-left:1px solid rgba(190,215,240,.13);background:rgba(0,0,0,.16)}.bmEra.on{background:rgba(255,255,255,.028)}.bmEra span{display:block;padding:3px 9px;font:600 13px var(--display);color:var(--muted)}.bmEra.on span{color:var(--ac)}' +
       '.bmWires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.bmWires path{fill:none;stroke:rgba(190,215,240,.22);stroke-width:2;vector-effect:non-scaling-stroke}.bmWires path.can{stroke:rgba(244,183,64,.75)}.bmWires path.ok{stroke:var(--ac);stroke-width:3}' +
       '.bmN{position:relative;align-self:center;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;margin:4px 9px;min-height:50px;max-height:74px;height:calc(100% - 8px);padding:4px 8px 4px 5px;border:1.5px solid rgba(190,215,240,.2);border-radius:10px;background:#182635;color:var(--ink);text-align:left;cursor:pointer;overflow:visible}' +
@@ -160,7 +153,7 @@
       '.bmB{min-height:42px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.06);color:var(--ink);font:700 16px var(--display);cursor:pointer}.bmB.go{background:var(--accent);color:#1b1405;border:0}.bmB:disabled{opacity:.45;cursor:default}.bmB.thin{min-height:32px;font-size:14px;font-weight:600}.bmDone{color:var(--ac);font-weight:700!important}.bmNo{color:#ffb08a}.bmMut,.bmBox small{color:var(--muted);font-size:13px;line-height:1.3}' +
       '.bmHow{margin:0;padding-left:20px;font:500 14.5px/1.35 var(--body)}.bmRun{display:grid;grid-template-columns:1fr auto;gap:3px;border:0;background:none;color:inherit;text-align:left;padding:0;cursor:pointer;font:600 14.5px var(--display)}.bmRun u{grid-column:1/3;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;text-decoration:none}.bmRun u i{display:block;height:100%;background:#58b4ff}.bmIdle{padding:5px 9px;border:1px dashed var(--accent);border-radius:8px;color:var(--accent);font:600 14px var(--display)}' +
       '.bmQu,.bmFoes{display:flex;flex-wrap:wrap;gap:4px}.bmQu button,.bmFoes button,.bmVs button,.bmFund button{padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--ink);font:600 13px var(--display);cursor:pointer}.bmQu i{font-style:normal;color:var(--muted)}.bmFoes button[aria-pressed=true],.bmFund button[aria-pressed=true]{border-color:var(--accent);background:rgba(244,183,64,.18)}.bmFund{display:flex;gap:4px;align-items:center}.bmFund button{flex:1;padding:6px 0}' +
-      '@media(max-width:1180px){.bmBody{grid-template-columns:minmax(0,1fr) 270px}.bmTabs button{padding:0 10px;font-size:15px}.bmH{display:none}}' +
+      '@media(max-width:1180px){.bmBody{grid-template-columns:minmax(0,1fr) 320px}.bmTabs button{padding:0 10px;font-size:15px}.bmH{display:none}}' +
       '@media(max-width:760px){.bmTop{height:52px;padding:0 50px 0 4px;gap:4px}#techCard .bmX{top:6px;right:4px}.bmTabs button span{display:none}.bmTabs button[aria-pressed=true] span{display:inline;max-width:86px;overflow:hidden;text-overflow:ellipsis}.bmTabs small{display:none}.bmGold small{display:none}.bmBody{display:flex;flex-direction:column}.bmTree{flex:1;min-height:0;padding:6px}.bmGrid{grid-template-columns:repeat(var(--n),172px)}.bmSide{flex:none;max-height:42%;padding:8px 10px 12px;border-left:0;border-top:1px solid var(--line)}.bmPic{display:none}.bmWay{flex-direction:column;width:min(94vw,520px);position:sticky;left:0}.bmWh{width:auto}.bmOr{align-self:center}}';
     document.head.appendChild(e);
   }

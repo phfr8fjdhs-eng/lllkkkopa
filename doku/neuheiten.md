@@ -11,6 +11,13 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 392 | 2.1. | Rework: Flugabwehr schützt nur noch, was du auswählst | links Stufe 10 mit Radar, rechts Stufe 1: B-21, fünf Marschflugkörper und Jets fliegen auf beide |
+| 391 | 2.1. | Rework: Dünne Raketenspuren, kleinere Zeichen | Küstenabwehr, Schiffe und Marschflugkörper schiessen; herauszoomen für die Zeichen |
+| 390 | 2.1. | Rework: Forschung zeigt Werte statt Text | Forschung öffnen, Seite «Luft», F-22 und F-47 anklicken |
+| 389 | 2.1. | Rework: Schienen versorgen die Front | Stadt auf dem Gleis, Angriff mit fünf Strichen, Marschflugkörper auf die Gleise |
+| 388 | 2.1. | Rework: Luftkämpfe neu geflogen | F-47 gegen F-22 über der Meerenge, immer wieder |
+| 387 | 2.1. | Rework: Schiffe schiessen mit der Maschinenkanone | vier Schiffe, Bomber und Marschflugkörper: Kanone trifft und verfehlt |
+| 386 | 2.1. | Rework: Flugzeuge direkt auf der Karte befehlen | zwei Jäger gehen vom Flugplatz auf den Träger und zurück |
 | 385 | 2.1. | Rework: Zerbombt ist zerbombt | Fabrik verliert Stufen und behält sie so, die Stadt repariert sich, der Hafen ist nach dem Bomber weg |
 | 384 | 2.1. | Rework: Auch die zweite Rakete kommt an | Jäger auf ein angeschlagenes Schiff: Die zweite Rakete schlägt im Wrack ein |
 | 383 | 2.1. | Rework: Jeder Schuss trifft genau | Schiffe schiessen aufeinander, eigene A-10 kreisen nur, feindliche A-10 kommen |

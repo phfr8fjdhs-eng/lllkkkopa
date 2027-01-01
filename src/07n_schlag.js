@@ -14,7 +14,7 @@
   const ORDER = [UT.CRUISE, UT.WARSHIP, UT.FIGHTER, UT.BOMBER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV], MOST = 8;
   let bar = null, hand = 0, kind = 0, drawn = '', seen = 0;   // hand: the weapon held over the map; kind: the one looked at in the card
   S.takes = function (u) { return !!NAME[u] && u !== UT.WARSHIP; };
-  S.set = function (on) { S.on = on; S.show(); S.button(); G.ui.snd('tap'); };
+  S.set = function (on) { S.on = on; S.show(); S.button(); if (G.Einsatz) G.Einsatz.show(); G.ui.snd('tap'); };
   // the launcher under the pointer in the card gets the white ring on the map
   S.point = function (id) { const v = G.ui.view; if (v && (id || S.lit)) v.siloSel = id; S.lit = id; };
   // where it fires from: «Silo Stufe 5», «Ohio», «Flugplatz · B-2»
@@ -104,17 +104,17 @@
   // ---------- the bar ----------
   function make() {
     const st = document.createElement('style');
-    st.textContent = '#schlag{position:absolute;left:448px;bottom:122px;z-index:29;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px;max-width:min(620px,calc(100% - 460px));font:600 14px var(--body);--display:"Barlow Condensed","Arial Narrow",sans-serif}#schlag[hidden]{display:none}#schlag button{border:0;background:rgba(255,255,255,.07);color:var(--ink);font:600 14.5px var(--display);padding:8px 11px;cursor:pointer}#schlag button:hover{background:rgba(255,255,255,.14)}' +
-      '#schlag .plGo{background:var(--accent)!important;color:#1b1405!important}#schlag .slSw{display:flex;background:rgba(0,0,0,.28)}#schlag .slSw button{background:none;color:var(--muted)}#schlag .slSw button.on{background:var(--accent)!important;color:#1b1405!important}#schlag small{color:var(--muted);font:500 13px var(--body)}#schlag .slRow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%}#schlag .slRow>b{font:600 14px var(--display);color:#ffd666;width:58px}#schlag .slHit{display:flex;background:rgba(255,255,255,.07)}#schlag .slHit button{background:none;padding:7px 7px}#schlag .slHit button+button{color:var(--muted);padding-left:3px}#schlag .bad,#schlag .bad button{color:#ff9a80}#bPlanen{width:100%;margin-top:8px;padding-block:6px}#bPlanen[aria-pressed="true"]{border-color:#ffd666;color:#ffd666}@media (max-width:1000px){#schlag{left:8px;right:8px;bottom:auto;top:104px;max-width:none}}';
+    st.textContent = '#schlag{position:absolute;z-index:29;box-sizing:border-box;padding:7px 8px 8px;font:600 14px var(--body);--display:"Barlow Condensed","Arial Narrow",sans-serif}#schlag[hidden]{display:none}#schlag button{border:0;background:rgba(255,255,255,.07);color:var(--ink);font:600 14.5px var(--display);padding:8px 11px;cursor:pointer}#schlag button:hover{background:rgba(255,255,255,.14)}' +
+      '#schlag .plGo{background:var(--accent)!important;color:#1b1405!important}#schlag .slSw{display:flex;background:rgba(0,0,0,.28)}#schlag .slSw button{background:none;color:var(--muted)}#schlag .slSw button.on{background:var(--accent)!important;color:#1b1405!important}#schlag small{color:var(--muted);font:500 13px var(--body)}#schlag .slRow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%}#schlag .slRow>b{font:600 14px var(--display);color:#ffd666;width:58px}#schlag .slHit{display:flex;background:rgba(255,255,255,.07)}#schlag .slHit button{background:none;padding:7px 7px}#schlag .slHit button+button{color:var(--muted);padding-left:3px}#schlag .bad,#schlag .bad button{color:#ff9a80}#bPlanen{width:100%;margin-top:8px;padding-block:6px}#bPlanen[aria-pressed="true"]{border-color:#ffd666;color:#ffd666}#schlag .slTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#schlag .slTop>b{display:flex;align-items:center;gap:6px;font:700 17px/1 var(--display);color:#ffd666}#schlag svg{fill:currentColor;display:block}#schlag .slTop .r{display:flex;align-items:center;gap:5px;margin-left:auto}#schlag .slTop .plGo{padding:8px 20px;font-size:16px}#schlag .x{background:none!important;color:var(--muted)!important}#schlag .slCols{display:flex;gap:6px;margin-top:6px}#schlag .slRow{flex:1 1 0;min-width:150px;align-content:flex-start;padding:6px;background:rgba(0,0,0,.22);border-left:3px solid #ffd666}#schlag .slRow>b{width:100%!important}@media(max-width:560px){#schlag .slCols{flex-direction:column}}#ctRow{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}#ctRow .btn{width:auto!important;margin:0!important;padding:8px 3px!important;font-size:14px!important;white-space:nowrap}';
     document.head.appendChild(st);
     bar = document.createElement('div'); bar.id = 'schlag'; bar.className = 'panel'; bar.hidden = true; $('radial').parentNode.appendChild(bar);
-    bar.addEventListener('click', function (e) { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s.split(':'); if (a[0] === 'mode') S.set(a[1] === '1'); else if (a[0] === 'goals') G.ui.goalsGo(); else S.act(a, -1); });
+    bar.addEventListener('click', function (e) { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s.split(':'); if (a[0] === 'mode') S.set(a[1] === '1'); else S.act(a, -1); });
   }
   // the button in the panel on the left: the way in when no weapon is in hand
   S.button = function () {
     let b = $('bPlanen'); const g = G.ui && G.ui.game, go = $('bGo');
-    if (!b) { if (!g || !g.eco || !go) return; b = document.createElement('button'); b.id = 'bPlanen'; b.type = 'button'; b.className = 'btn ghost'; b.title = 'Nichts startet sofort: alles kommt zuerst in den Plan'; go.parentNode.insertBefore(b, go); b.addEventListener('click', function () { S.set(!S.on); }); }
-    b.hidden = !g || !g.eco || !!g.lv && !!g.lv.def && !g.lv.def.show; b.setAttribute('aria-pressed', S.on ? 'true' : 'false'); const s = S.on ? 'Angriff planen: an' : 'Angriff planen'; if (b.textContent !== s) b.textContent = s;
+    if (!b) { if (!g || !g.eco || !go) return; b = document.createElement('button'); b.id = 'bPlanen'; b.type = 'button'; b.className = 'btn ghost'; b.title = 'Nichts startet sofort: alles kommt zuerst in den Plan'; const row = document.createElement('div'); row.id = 'ctRow'; go.parentNode.insertBefore(row, go); for (const id of ['bDig', 'bPlan']) if ($(id)) row.appendChild($(id)); row.appendChild(b); if (!bar) make(); b.addEventListener('click', function () { S.set(!S.on); }); }
+    b.hidden = !g || !g.eco || !!g.lv && !!g.lv.def && !g.lv.def.show; b.setAttribute('aria-pressed', S.on ? 'true' : 'false'); const n = S.count(), s = n ? 'Plan · ' + n : S.on ? 'Planen an' : 'Planen'; if (b.textContent !== s) b.textContent = s;
   };
   const named = function (g, e, k) {
     const q = g.players[k === 's' ? g.owner[e.t] : e.tid], land = q && q !== g.human ? G.ui.esc(q.name) : 'freies Land';
@@ -128,23 +128,22 @@
     if (u !== undefined) hand = S.takes(u) ? u : 0;
     const U = G.ui, g = U && U.game; if (!g || !g.eco) { S.on = false; if (bar) bar.hidden = true; if ($('bPlanen')) $('bPlanen').hidden = true; return; }
     S.button();
-    const n = S.count(), only = U.arrows.length === n && !S.on, up = g.phase === 'play' && g.human && g.human.alive && (hand > 0 || S.on || (n > 0 && !only)) && !document.body.classList.contains('rmOn');   // the card has the same switch and list
+    const n = S.count(), only = U.arrows.length === n && !S.on, up = g.phase === 'play' && g.human && g.human.alive && (S.on || (n > 0 && !only)) && !document.body.classList.contains('rmOn');   // the card has the same switch and list
     if (!up) { if (bar) bar.hidden = true; return; }
     if (!bar) make();
     if (performance.now() - seen > 1000) { seen = performance.now(); S.look(); }
-    let s = '<span class="slSw"><button type="button" data-s="mode:0" class="' + (S.on ? '' : 'on') + '">Normal</button><button type="button" data-s="mode:1" class="' + (S.on ? 'on' : '') + '">Planen</button></span>';
-    const many = U.manyGoals, go = many ? U.goals : null;   // a bomber over several goals (src/04t_bomber.js)
-    if (many) s += '<small>' + (go ? '<b>' + go.n + '/' + go.max + '</b> Ziele · zerstört, Städte −' + go.lv + ' Stufen · ' + Math.round(100 * go.through) + ' % kommt durch' : 'Bis ' + many + ' Ziele anklicken') + '</small>' + (go ? '<button type="button" class="plGo" data-s="goals:go">' + (S.on ? 'In den Plan' : 'Los') + '</button>' : '');
-    else if (!S.count()) s += '<small>' + (S.on ? 'Nichts startet sofort: Angriff, Boot, Rakete oder Flugzeug wählen' : 'Klick feuert, das nächste schiesst') + '</small>';
+    const poor = sum > 0 && !g.opts.infiniteGold && sum > g.human.gold;
+    let s = '<div class="slTop"><b>' + U.svg('clock', 17) + 'Plan</b><small class="' + (poor ? 'bad' : '') + '">' + (!n ? 'Angriff, Boot, Rakete oder Flugzeug wählen: nichts startet sofort' : sum > 0 && !g.opts.infiniteGold ? 'Kostet ' + G.fmt(sum) + (poor ? ', zu wenig Gold' : '') : n === 1 ? '1 Auftrag' : n + ' Aufträge') + '</small><span class="r">' + (n ? '<button type="button" data-s="pl:clear">Leeren</button><button type="button" class="plGo" data-s="pl:go">Los</button>' : '') + '<button type="button" class="x" data-s="mode:0" title="Planen beenden, Aufträge starten wieder sofort">' + U.svg('close', 14) + '</button></span></div>';
     if (S.count()) {
-      s += '<button type="button" class="plGo" data-s="pl:go">Los</button>' + (sum > 0 && !g.opts.infiniteGold ? '<small class="' + (sum > g.human.gold ? 'bad' : '') + '">Kostet ' + G.fmt(sum) + (sum > g.human.gold ? ', zu wenig Gold' : '') + '</small>' : '') + '<button type="button" data-s="pl:clear">Leeren</button>';
       const row = ['', ''];
       for (const k in LIST) U[LIST[k]].forEach(function (e, i) {
         const st = stepOf(e, k), id = k + ':' + i;
         row[st] += '<span class="slHit' + (e.why ? ' bad' : '') + '"' + (e.why ? ' title="' + U.esc(e.why) + '"' : '') + '><button type="button" data-s="pl:move:' + id + '" title="' + (e.why ? U.esc(e.why) : st ? 'Nach «Zuerst» schieben' : 'Nach «Dann» schieben') + '">' + named(g, e, k) + '</button><button type="button" aria-label="Entfernen" data-s="pl:drop:' + id + '">×</button></span>';
       });
-      s += '<div class="slRow"><b>1 Zuerst</b>' + (row[0] || '<small>nichts, «Dann» startet sofort</small>') + '</div><div class="slRow"><b>2 Dann</b>' + (row[1] || '<small>nichts</small>') + '</div>';
+      s += '<div class="slCols"><div class="slRow"><b>1 Zuerst</b>' + (row[0] || '<small>nichts, «Dann» startet sofort</small>') + '</div><div class="slRow"><b>2 Dann</b>' + (row[1] || '<small>nichts</small>') + '</div></div>';
     }
-    if (s !== drawn) { drawn = s; bar.innerHTML = s; } bar.hidden = false;
+    if (s !== drawn) { drawn = s; bar.innerHTML = s; } bar.hidden = false; S.place();
   };
+  // over the bar with the planes, if that is open
+  S.place = function () { if (bar && !bar.hidden && G.Einsatz) G.Einsatz.place(bar, G.Einsatz.height()); };
 })(globalThis.G = globalThis.G || {});

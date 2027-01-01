@@ -6,7 +6,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), src = path.join(__dirname, '..', 'src');
 const UT = { SILO: 1, WARSHIP: 2, FIGHTER: 23, BOMBER: 24, STEALTH: 25, RECON: 26, CARGO: 27 };
-globalThis.G = { UT: UT, OBEN_FNS: [], PixWorld: { K: () => 10, placeOf: () => null } };
+globalThis.G = { within: (v, a, b) => Math.max(a, Math.min(b, v)), UT: UT, OBEN_FNS: [], PixWorld: { K: () => 10, placeOf: () => null } };
 for (const f of ['06n_oben.js', '06o_orte.js', '06q_flug.js']) (0, eval)(fs.readFileSync(path.join(src, f), 'utf8'));
 const F = G.Flug, bad = [], norm = (a) => { a %= 2 * Math.PI; return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a; };
 let q = 7; const rnd = () => (q = (q * 48271) % 2147483647) / 2147483647;
@@ -67,5 +67,17 @@ if (hunts < 8) bad.push('nur ' + hunts + ' Treffer');
 console.log(hunts + ' Jagden, grösste Drehung ' + (worstHunt * 57.3).toFixed(1) + '°, beim Treffer höchstens ' + far.toFixed(1) + ' Felder weg');
 { const u = { dist: 200, speed: 3 }; let l = 0; for (let p = 0; p <= 1.0001; p += 0.002) { const v = F.rise(u, p); if (v < l - 1e-9) { bad.push('Rakete fliegt rückwärts bei ' + p.toFixed(2)); break; } l = v; } if (Math.abs(l - 1) > 0.01 || F.rise(u, 0.02) > 0.01) bad.push('Rakete: Start ' + F.rise(u, 0.02) + ', Ende ' + l); }
 console.log(flights + ' Flüge, grösste Drehung in einem Bild ' + (worstTurn * 57.3).toFixed(1) + '°, auf dem Heimweg ' + (worstHome * 57.3).toFixed(1) + '°');
+{ // dogfights (2.1.2027): the winner ends up behind the loser and near, they stay about the place, a missile never turns on the spot and gets there
+  const R = []; let bend = 0;
+  for (let i = 0; i < 300; i++) {
+    const mk = (id, x, y) => ({ id, x, y, sx: x, sy: y, dx: 75, dy: 75, speed: 1.1, type: UT.FIGHTER, owner: { id } }), a = mk(i * 3 + 1, 60, 70), b = mk(i * 3 + 2, 90, 80), A = 1000 + i * 13, E = A + 200 + (i * 7) % 100; Object.assign(a, { dogA: A, dogE: E, dogO: b.id, dogW: i % 2, dogX: 75, dogY: 75 }); Object.assign(b, { dogA: A, dogE: E, dogO: a.id, dogW: 1 - i % 2, dogX: 75, dogY: 75 });
+    const d = F.dogOf({ S: 1, nukes: [a, b] }, a, 0), at = (w, t) => F.dogAt(d, w, t), l = at(0, d.T), w = at(1, d.T); let far = 0; for (let t = 0; t < d.T; t += 0.1) for (const k of [0, 1]) { const o = at(k, t); far = Math.max(far, Math.hypot(o.x - d.x, o.y - d.y)); }
+    for (const k of d.shots) for (let j = 2, P = k.P; j < k.n; j++) bend = Math.max(bend, Math.abs(norm(Math.atan2(P[2 * j + 1] - P[2 * j - 1], P[2 * j] - P[2 * j - 2]) - Math.atan2(P[2 * j - 1] - P[2 * j - 3], P[2 * j - 2] - P[2 * j - 4]))));
+    const h = d.shots.find((k) => k.hit); R.push({ gun: d.gun, want: d.seed % 5 < 2, D: Math.hypot(l.x - w.x, l.y - w.y), off: Math.abs(norm(Math.atan2(l.y - w.y, l.x - w.x) - w.h)), far, n: d.shots.filter((k) => !k.hit).length, k: h ? h.k : 1, miss: h ? h.miss : 0 });
+  }
+  const q = (f, p) => R.map(f).sort((a, b) => a - b)[Math.floor(p * 299)], show = (f) => [0, 0.5, 0.95, 1].map((p) => q(f, p).toFixed(2)).join(' / ');
+  console.log('300 Luftkämpfe: Abstand am Ende ' + show((r) => r.D) + ', daneben (rad) ' + show((r) => r.off) + ', vom Ort weg ' + show((r) => r.far) + ', Rakete Tempo ' + show((r) => r.k) + ', Rest ' + show((r) => r.miss) + ', Fehlschüsse ' + [2, 3, 4, 5].map((n) => R.filter((r) => r.n === n).length) + ', Kanone ' + R.filter((r) => r.gun).length + ' von ' + R.filter((r) => r.want).length + ', grösster Knick ' + Math.round(bend * 57.3) + '°');
+  if (R.some((r) => r.n < 1 || r.n > 4) || q((r) => r.D, 0.95) > 14 || q((r) => r.far, 0.95) > 26 || bend > 0.35 || q((r) => r.off, 0.9) > 0.8) bad.push('Luftkampf sieht nicht gut aus');
+}
 if (bad.length) { console.error('FEHLER (' + bad.length + '):\n' + bad.slice(0, 20).join('\n')); process.exit(1); }
 console.log('OK');

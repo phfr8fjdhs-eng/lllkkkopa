@@ -358,7 +358,7 @@
       for (let i = 6; i < e.path.length - 6; i++) { const t = e.path[i], dx = t % W - x, dy = (t / W | 0) - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; at = t; } }
       if (at < 0) continue;
       const p = e.a.owner;
-      e.cutUntil = T + H_.cut * (lv(this, p, 'repar') > 1 ? 1 / 3 : 1); e.hit = at;
+      e.cutUntil = T + H_.cut * (lv(this, p, 'repar') > 1 ? 1 / 3 : 1); e.hit = at; e.hitT = T;
       if (p === this.human && !told) { told = true; this.say('Gleise zerbombt: in ' + Math.round((e.cutUntil - T) / 10) + ' s fahren sie wieder', 'warn'); }
     }
   };

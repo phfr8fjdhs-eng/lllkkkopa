@@ -125,7 +125,7 @@
       }
       if (!best || bs < -30) continue;
       // missiles against a guarded place in a volley, so that some get through
-      const o = g.passOdds(p, type === UT.FIGHTER ? UT.CRUISE : type, from.x, from.y, best.x, best.y, 1), n = o.through > 0.6 ? 1 : type === UT.STEALTH ? 1 : Math.min(G.isPlane(type) ? 4 : 5, Math.ceil(0.9 / Math.max(0.15, o.through)));
+      const o = g.passOdds(p, type, from.x, from.y, best.x, best.y, 1), n = o.through > 0.6 ? 1 : type === UT.STEALTH ? 1 : Math.min(G.isPlane(type) ? 4 : 5, Math.ceil(0.9 / Math.max(0.15, o.through)));
       for (let k = 0; k < n; k++) if (g.build(p, type, best.tile, 0, false, from.id)) done++;
     }
     return done > 0;
@@ -220,7 +220,7 @@
       if (G.isField(u) && !room && g.airCount(u) < g.airSlots(u)) room = u;
     }
     const lv = function (l) { let n = 0; for (const u of l) n += u.level; return n; };
-    const low = function (l) { let b = null; for (const u of l) if (g.canUpgrade(p, u) && (!b || u.level < b.level)) b = u; return b; };
+    const low = function (l) { let b = null; for (const u of l) if (g.canUpgrade(p, u) && !(u.type === UT.SAM && u.level >= G.LUFT.top) && (!b || u.level < b.level)) b = u; return b; };
     // ---- the economy: cities, factories (in areas first), ports, in proportion, all at one price a level
     const sites = this.siteList(), spots = Math.max(2, Math.min(14, 2 + Math.floor(Math.sqrt(p.tiles) / 45)));
     let free = null;                                       // an own area without an own factory
@@ -258,7 +258,7 @@
       add(k, n / Math.max(1, nc / 3), g.ecoCost(p, type, cls), function () { if (fresh) { const t = place(); if (t >= 0 && g.build(p, type, t, cls)) return true; } return !!u && g.upgrade(p, u); });
     };
     const inner = function () { return self.tileOf(p, true); };
-    grow('flak', by.flak, Math.ceil(nc * 0.8), UT.SAM, 0, function () { return self.guardTile(by.flak); });
+    grow('flak', by.flak, Math.ceil(nc * 0.5), UT.SAM, 0, function () { return self.guardTile(by.flak); });
     if (min > 25 || g.threat(p).silo > 1) grow('abm', by.abm, Math.ceil(nc / 2), UT.SAM, 1, function () { return self.guardTile(by.abm); });
     if (g.lineLv(p, 'kanone') && nc > 1) grow('gun', by.gun, Math.ceil(nc / 2), UT.SAM, 3, function () { return self.guardTile(by.gun); });
     if (g.has(p, 'rak1')) grow('silo', by.silo, 2, UT.SILO, 0, inner);

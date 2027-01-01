@@ -60,7 +60,7 @@
   // this a ship on a bend went round in jerks and trembled between the pixels)
   function blitTo(ctx, e, x, y, U, dpr, a) {
     const c = Math.cos(a - (e.a || 0)) * dpr, s = Math.sin(a - (e.a || 0)) * dpr, w = e.w * U, h = e.h * U;
-    ctx.imageSmoothingEnabled = true; ctx.setTransform(c, s, -s, c, x * dpr, y * dpr); ctx.drawImage(e.cv, -w / 2, -h / 2, w, h); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.setTransform(c, s, -s, c, x * dpr, y * dpr); if (R.roll !== 1) { const q = e.a || 0; ctx.rotate(q); ctx.scale(1, R.roll); ctx.rotate(-q); } ctx.drawImage(e.cv, -w / 2, -h / 2, w, h); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   // ---------------------------------------------------------------- places: painted in workers
@@ -171,20 +171,21 @@
   W.model = 0; const farOf = function () { return W.model; };
   const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; PL[UT.CAS] = 'cas'; }
   // far out: the signs of src/06w_einheiten.js, al: how much of them (they fade into the pictures)
-  function sign(ctx, kind, p, x, y, a, dpr, al) { const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * al; G.UnitSign(ctx, kind, p, x, y, a, dpr); ctx.globalAlpha = g0; }
+  function sign(ctx, kind, p, x, y, a, dpr, al) { const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * al; G.UnitSign(ctx, kind, p, x, y, a, dpr, Math.sqrt(R.SMALL[kind] || 1)); ctx.globalAlpha = g0; }
 
   // ---------------------------------------------------------------- ships: what moves on them
   // The close-in guns (a Phalanx, a heavy machine gun): only shown, the hits are the game's. They turn to what comes
   // near, boats before all, and fire short bursts: rounds as bright dashes, a flicker at the muzzle, spray at the end
-  const CIWS = { war0: [[16.6, 0], [-14.8, 0]], war1: [[-27, -5], [-27, 5]], war4: [[-3.6, 0], [14, 0]] }, NEAR = 26;
+  const CIWS = { war0: [[16.6, 0], [-14.8, 0]], war1: [[-27, -5], [-27, 5]], war4: [[-3.6, 0], [14, 0]], war3: [[-60, 15], [58, -12]] }, NEAR = 26;
   function closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now) {
     const tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, dx = tg ? ((tg.vx === undefined ? tg.x : tg.vx) - u.vx) / g.S : 0, dy = tg ? ((tg.vy === undefined ? tg.y : tg.vy) - u.vy) / g.S : 0, d = Math.hypot(dx, dy), on = !!tg && d < NEAR && tg.type !== UT.CITY, S = state(u);
     CIWS[kind].forEach(function (q, i) {
-      const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
+      const air = S.ga && S.ga.i === i && now < S.ga.to ? S.ga : null;   // at something that flies (stream)
+      const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = air ? air.w : on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, air ? 0.5 : 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
       thing(ctx, 'ciws', x, y, b, 32, null, U * 0.7, dpr);
       // (1.1.2027, Lenno: «clean») every round has its own time: out of the muzzle, straight to the hull, a small splash of sparks where it lands.
       // A burst begins only when the barrel bears, and then it is fired to its end
-      const at = now + u.id * 517 + i * 2300, t = at % 4600, bn = Math.floor(at / 4600); if (!on || zz < 6 || t > 1500) return; if (!S.cb) S.cb = [];
+      const at = now + u.id * 517 + i * 2300, t = at % 4600, bn = Math.floor(at / 4600); if (air || !on || zz < 6 || t > 1500) return; if (!S.cb) S.cb = [];
       if (t < 150 && S.cb[i] !== bn && Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) < 0.1) S.cb[i] = bn; if (S.cb[i] !== bn) return;
       const c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha, mx = x + c * 6 * U, my = y + s * 6 * U, ex = X(0, 0) + dx * zz - mx, ey = Y(0, 0) + dy * zz - my, L = Math.hypot(ex, ey) || 1, F = G.within(L / zz * 26, 130, 520), l = Math.min(0.45, 6 * U / L);
       ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = 'rgba(255,226,160,.9)'; ctx.beginPath();
@@ -193,6 +194,27 @@
       for (let k = 0; k < 9; k++) { const q = (t - 150 - k * 80 - F) / 240; if (q < 0 || q >= 1) continue; const w = (rnd(k, bn) - 0.5) * 6 * U; puff(ctx, mx + ex - ey / L * w, my + ey + ex / L * w, 1.6 + 1.4 * q, 0.7 * (1 - q), q < 0.35 ? 3 : 0, U, dpr); }
       ctx.globalAlpha = g0;
     });
+  }
+  // (2.1.2027, Lenno: «flak of the ships does not hit right, a machine gun would be great to see») the same gun at a missile or
+  // a plane, as a Phalanx does it: one long stream, the first rounds beside the target, then it walks onto it and stays there
+  // until it goes down (t of T ms). One that misses stays beside it. The whole stream is led by where the target is seen now
+  function stream(ctx, x, y, X, Y, t, T, hit, id, zz, dpr) {
+    const dx = X - x, dy = Y - y, d = Math.hypot(dx, dy) || 1, FL = G.within(d / zz * 13, 110, 300), GAP = 26, n = Math.floor((T - FL) / GAP), g0 = ctx.globalAlpha, sd = id & 1 ? 1 : -1, l = Math.min(0.4, Math.max(5, zz * 1.1) / d);
+    const off = function (i) { const k = i / n; return ((hit ? Math.max(0, 1 - k / 0.5) * 2.2 : 0.9 + Math.max(0, 1 - k / 0.5) * 1.6) * sd * Math.cos(k * 7) + (rnd(i, id) - 0.5) * 0.35) * zz; };
+    ctx.lineCap = 'round';
+    for (const [w, c] of [[G.within(zz * 0.16, 1.4, 3.4), 'rgba(255,150,60,.35)'], [G.within(zz * 0.07, 0.8, 1.6), 'rgba(255,240,190,.95)']]) {
+      ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath();
+      for (let i = Math.max(0, Math.floor((t - FL * 1.3) / GAP)); i < n && i * GAP < t; i++) {
+        const q = (t - i * GAP) / FL, o = off(i), on = hit && Math.abs(o) < 0.5 * zz; if (q > (on ? 1 : 1.25)) continue; const a = Math.max(0, q - l), ex = dx - dy / d * o, ey = dy + dx / d * o;
+        ctx.moveTo(x + ex * a, y + ey * a); ctx.lineTo(x + ex * q, y + ey * q);
+      }
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    if (t < T - FL && (t / 30 & 1) === 0) G.Real.soft(ctx, 'glow', x + dx / d * 2, y + dy / d * 2, G.within(zz * 0.35, 2, 8), 0.9);
+    // sparks on its skin once the stream is on it
+    if (hit && t > T * 0.5 && t < T) { const k = Math.floor(t / 45); G.Real.soft(ctx, 'glow', X + (rnd(k, id) - 0.5) * zz * 0.5, Y + (rnd(id, k) - 0.5) * zz * 0.5, G.within(zz * 0.3, 2, 7), 0.95); }
+    ctx.globalAlpha = g0;
   }
   // what it is fitted out with (G.FIT), seen on its deck: [x, y, size]; the launchers and the laser turn to what they fire at
   const FITS = { war0: { luft: [-24, 0, 0.8], jagd: [-26, 0, 0.8], land: [-24, 0, 0.72], laser: [-24, 0, 0.95] }, war1: { land: [-16, 0, 0.9] } };
@@ -231,7 +253,7 @@
     if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); rolled(ctx, FIELD.get(u.id), X, Y, a, zz, dpr, now); }
     if (u.fit && FITS[kind] && FITS[kind][u.fit]) fitted(ctx, g, u, FITS[kind][u.fit], X, Y, a, U, dpr, now);
     if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
-    if (kind === 'war0' || kind === 'war1' || kind === 'war4') closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now);
+    if (kind === 'war0' || kind === 'war1' || kind === 'war3' || kind === 'war4') closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now);
     if (U > 0.42 && kind !== 'war2') banner(ctx, p, X(-l * 0.46, 0), Y(-l * 0.46, 0), U * 0.8, dpr, now + u.id * 311);
     ctx.imageSmoothingEnabled = true;
     return L;
@@ -420,7 +442,16 @@
     if (!w && !f.u && !f.w) { if (f.mo === undefined) f.mo = W.gunMouth(g, f); if (f.mo) { x += f.mo[0] * z; y += f.mo[1] * z; } }
     if (w && w.vx !== undefined && w.active) {
       const kd = R.kind(w), q = f.q || (f.q = gunOf(kd, w, f)), U = R.len(kd, zz) / O.UNITS[kd], a = w.va || 0, S = state(w); x += (w.vx - f.x) * z + (Math.cos(a) * q[0] - Math.sin(a) * q[1]) * U; y += (w.vy - f.y) * z + (Math.sin(a) * q[0] + Math.cos(a) * q[1]) * U;
-      S.fs = now; S.fw = Math.atan2(Y - y, X - x);
+      const l = CIWS[kd], T = f.gun || 0, left = f.w && f.hit ? Math.max(0, (f.d || 9) - (AB.tf - f.tf0)) * AB.ms : 0;
+      if (f.w) { S.fs = now; S.fw = Math.atan2(Y - y, X - x); }
+      // its missile is nearly there and the target close to the ship: the gun fires along with it
+      if (f.w && l && aimed && f.hit && !f.gs && left > 0 && left < 800 && Math.hypot(aimed.x - w.vx, aimed.y - w.vy) < 24 * (g.S || 1)) { f.gs = now; f.gT = left; }
+      if (l && ((T && now - f.t0 < T) || (f.gs && now - f.gs < f.gT))) {
+        const c = Math.cos(a), s = Math.sin(a), bx = x0 + (w.vx - f.x) * z, by = y0 + (w.vy - f.y) * z, tx = f.w ? x0 + (aimed ? aimed.x - f.x : f.tx - f.x) * z : X, ty = f.w ? y0 + (aimed ? aimed.y - f.y : f.ty - f.y) * z : Y; let i = f.gi;
+        if (i === undefined) { const b = Math.atan2(ty - by, tx - bx); i = 0; l.forEach(function (q2, j) { if (q2[0] * Math.cos(b - a) + q2[1] * Math.sin(b - a) > l[i][0] * Math.cos(b - a) + l[i][1] * Math.sin(b - a)) i = j; }); f.gi = i; }
+        const gx = bx + (c * l[i][0] - s * l[i][1]) * U, gy = by + (s * l[i][0] + c * l[i][1]) * U, b = Math.atan2(ty - gy, tx - gx); S.ga = { i: i, w: b, to: now + 250 };
+        stream(ctx, gx + Math.cos(b) * 6 * U, gy + Math.sin(b) * 6 * U, tx, ty, now - (f.gs || f.t0), f.gs ? f.gT : T, f.hit, f.n | 0, zz, dpr);
+      }
     }
     if (f.w) {   // a missile: to where the target is shown, as long as it is there
       const d = Math.max(0.3, (f.d || 9) / 10), tt = Math.max(0, AB.tf - f.tf0) / 10; if (tt >= d && !f.there) f.there = now; const t = f.there ? d + (now - f.there) / 1000 : tt;   // (in ticks: it arrives when the simulation says so, at every speed of the game)
@@ -432,6 +463,7 @@
       const AX = f.ax === undefined ? X : X + (f.ax - f.tx) * z, AY = f.ay === undefined ? Y : Y + (f.ay - f.ty) * z; if (f.X0 === undefined) { f.X0 = (x - X) / z; f.Y0 = (y - Y) / z; }
       R.guard(ctx, g.players[f.p], f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
     }
+    if (f.gun && w) return;   // (drawn above)
     const dx = X - x, dy = Y - y, d = Math.hypot(dx, dy) || 1;
     if (f.beam) {   // a laser: a thin still beam that comes up, stands and goes, and a spot that begins to glow (26.12.2026: calmer)
       const by = f.by || (f.by = w ? state(w) : LZ[f.x + ',' + f.y] || (LZ[f.x + ',' + f.y] = {})), up = by.lz === f; if (by.lz !== f && !f.lit) { by.lz = f; f.lit = 1; } else if (!up && !f.off) f.off = now;   // one beam at a time: the older one goes as the next comes up

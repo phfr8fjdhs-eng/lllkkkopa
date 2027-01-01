@@ -363,10 +363,11 @@
   R.stats = function () { return { made: made, kept: KEEP.size }; };
   R.pic = pic; R.ART = ART;
   // one picture at (x, y) (CSS pixels), len long, turned by a, on a context scaled by dpr
+  R.roll = 1;   // (a plane on its side in a turn: so much of its span is seen)
   let SQ = 1;   // a picture shortened along its axis (R.weapon)
   function put(ctx, img, scale, x, y, a, dpr) {
     const c = Math.cos(a) * scale * dpr, s = Math.sin(a) * scale * dpr;
-    ctx.setTransform(c * SQ, s * SQ, -s, c, x * dpr, y * dpr);
+    ctx.setTransform(c * SQ, s * SQ, -s * R.roll, c * R.roll, x * dpr, y * dpr);
     ctx.drawImage(img, -img.width / 2, -img.height / 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -421,7 +422,10 @@
   // battleship 270, a cruiser 173, a submarine 170, a destroyer 155, a radar ship 163, merchants 110, 190 and 300)
   const LEN = { boat: 1.7, trade0: 2.6, trade1: 3.5, trade2: 4.7, war0: 3.3, war1: 5.1, war2: 3.4, war3: 6, war4: 3.6, war5: 3.4 };
   const MIN = { boat: 9, trade0: 7, trade1: 8, trade2: 9.5, war0: 16, war1: 22, war2: 15, war3: 26, war4: 17, war5: 16 };   // (as long as the signs, src/06p_rework.js)
-  R.len = function (kind, zz) { return Math.max(MIN[kind] || 12, (LEN[kind] || 3) * zz); };
+  // «Rework», 2.1.2027 (Lenno: «merchants too large, the map looks so full»): boats and merchants a third smaller, tankers a little
+  // and all ships a little
+  const SMALL = R.SMALL = { boat: 0.6, trade0: 0.56, trade1: 0.6, trade2: 0.72, war0: 0.8, war1: 0.8, war2: 0.8, war3: 0.8, war4: 0.8, war5: 0.8 };
+  R.len = function (kind, zz) { return Math.max(MIN[kind] || 12, (LEN[kind] || 3) * zz) * (G.Rework && G.Rework.on && SMALL[kind] || 1); };
   R.kind = function (u) { return u.type === UT.WARSHIP ? 'war' + (u.cls || 0) : u.type === UT.TRADE ? 'trade' + (u.kind || 0) : 'boat'; };
   // The wake (25.12.2026, Lenno: «the steam behind them is a bit annoying»): no foam any more, only a calm light
   // streak behind the stern and the two thin waves of the bow, on the way the ship has come, fading out
@@ -504,7 +508,10 @@
     }
     if ((kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
     if (fl.dog) dogfight(ctx, fl, x, y, L, z, zz, dpr, now);
-    ctx.globalAlpha = 1; show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr);
+    ctx.globalAlpha = 1;
+    if (fl.bank && Math.abs(fl.bank) > 0.06) {   // in a hard turn it lies on its side: narrower from above
+      R.roll = 1 - 0.5 * fl.bank * fl.bank; show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr); R.roll = 1;
+    } else show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs (below)
     if ((kind === 'bomber' || kind === 'stealth' && G.PIX_STYLE.rework) && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now, n: kind === 'bomber' ? u.split ? 4 : BN : u.pay || u.mk < 2 ? 1 : 2, fat: kind === 'stealth' && G.PIX_STYLE.rework && !u.pay ? 1 : 0,  lag: u.pay ? 0 : LAG }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
     if (fl.shot) R.homing(ctx, u.owner, (fl.shot.x0 - fl.x) * z + x, (fl.shot.y0 - fl.y) * z + y, (fl.shot.x - fl.x) * z + x, (fl.shot.y - fl.y) * z + y, fl.shot.k, fl.shot.h, zz, dpr, now);
@@ -512,42 +519,49 @@
     if (near && ((now / 110) | 0) % 9 === 0) { ctx.globalAlpha = 0.9; disc(ctx, x - ca * L * 0.46, y - sa * L * 0.46, Math.max(0.8, L * 0.018), '#fff'); }
     ctx.globalAlpha = 1;
   };
-  // What two fighters throw at each other (G.Flug, dogOf): a first missile that the hunted one's flares lead astray, bursts of
-  // the gun as soon as one is behind the other, and at the end a second missile, or the gun, that hits
+  // What two fighters throw at each other (G.Flug, dogOf; 2.1.2027 flown anew): missiles on their own steered way, a trail of smoke
+  // that stays where they were, flares that lead them astray, the gun once the winner sits behind. Everything is read from tables
+  const TRAIL = new Float32Array(64);
   function dogfight(ctx, fl, x, y, L, z, zz, dpr, now) {
-    if (zz < 1.4) return; const g = fl.dog, d = g.d, t = g.t, T = d.T, X = function (p) { return x + (p.x - fl.x) * z; }, Y = function (p) { return y + (p.y - fl.y) * z; }, g0 = ctx.globalAlpha, S1 = 0.42 * T, last = 1, me = g.w ? d.win : d.los, o = me.owner;
-    // the way it has turned, in its owner's colour, so that one sees who is behind whom
-    ctx.lineCap = 'butt'; for (const pass of [0, 1]) { let ax = 0, ay = 0; ctx.strokeStyle = pass ? '#ffffff' : 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; for (let i = 0; i <= 20; i++) { const tt = t - 0.1 - i * 0.1; if (tt < 0) break; const p = g.at(d, g.w, tt), px = X(p), py = Y(p); if (i) { ctx.globalAlpha = (pass ? 0.5 : 0.55) * (1 - i / 21); ctx.lineWidth = Math.max(1, L * (pass ? 0.03 : 0.1)) * (1 + i * 0.03); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke(); } ax = px; ay = py; } }
-    if (!g.w) {   // the loser: flares, twice, and smoke once the gun has hit
-      for (const [tf, n] of [[S1 - 0.45, 5], [T - 1.1, d.gun ? 0 : 4]]) for (let i = 0; i < n; i++) {
-        const a = t - tf - i * 0.16, life = 1.9; if (a <= 0 || a >= life) continue; const p = g.at(d, 0, tf + i * 0.16), q = a / life, sd = (i % 2 ? 1 : -1) * L * (0.25 + 0.5 * q) * (0.6 + rnd(i, d.seed)), px = X(p) + Math.sin(d.seed + i) * sd, py = Y(p) + Math.cos(d.seed + i) * sd + L * 0.35 * q * q, r = Math.max(1.6, L * 0.07) * (1 - 0.5 * q);
-        soft(ctx, 'white' + i % 3, px - (i % 3 - 1) * L * 0.05, py - L * 0.05, r * 3 * (0.6 + q), 0.35 * (1 - q)); soft(ctx, 'glow', px, py, r * 3.4, 0.9 * (1 - q)); ctx.globalAlpha = 1 - q * q; disc(ctx, px, py, r, '#fff6d8');
+    if (zz < 1.4) return; const g = fl.dog, d = g.d, t = g.t, T = d.T, X = function (p) { return x + (p.x - fl.x) * z; }, Y = function (p) { return y + (p.y - fl.y) * z; }, g0 = ctx.globalAlpha, me = g.w ? d.win : d.los, o = me.owner;
+    // vapour off the wing tips, the more the harder it turns, and a thin line in its owner's colour: one sees who is behind whom
+    ctx.lineCap = 'butt'; for (const e of [0, 1, -1]) { let ax = 0, ay = 0; ctx.strokeStyle = e ? '#f4f8fb' : 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; for (let i = 0; i <= 18; i++) { const tt = t - 0.04 - i * (e ? 0.05 : 0.085); if (tt < 0) break; const p = g.at(d, g.w, tt), hard = e ? within((Math.abs(p.r) - 0.45) / 0.6, 0, 1) : 1, w = e * 0.3 * L * (1 - 0.4 * Math.min(1, Math.abs(p.r) / 1.25)), px = X(p) - Math.sin(p.h) * w - Math.cos(p.h) * L * 0.2, py = Y(p) + Math.cos(p.h) * w - Math.sin(p.h) * L * 0.2; if (i && hard > 0) { ctx.globalAlpha = (e ? 0.6 * hard : 0.5) * (1 - i / 19); ctx.lineWidth = e ? Math.max(0.7, L * 0.028) * (1 + i * 0.07) : Math.max(1, L * 0.06); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke(); } ax = px; ay = py; } }
+    const hurt = T - 0.62;   // (from here the rounds of the gun strike)
+    if (!g.w && d.gun && t > hurt) for (let i = 0; i < 16; i++) { const a = i * 0.06, tt = t - a; if (tt < hurt) break; const p = g.at(d, 0, tt); soft(ctx, (i % 2 ? 'dark' : 'ash') + i % 3, X(p), Y(p) - a * L * 0.1, L * (0.1 + 0.22 * a), 0.8 * (1 - i / 16)); }
+    for (let n = 0; n < d.shots.length; n++) {
+      const m = d.shots[n];
+      if (m.by !== g.w) {   // flares of the one it is for
+        if (!m.hit || zz > 3) for (let i = 0; i < (m.hit ? 3 : 6); i++) {
+          const a = t - m.tf - i * 0.13, life = 1.7; if (a <= 0 || a >= life) continue; const q = a / life, e = G.Flug.flareAt(d, m, i, a), px = X(e), py = Y(e), r = Math.max(1.5, L * 0.055) * (1 - 0.5 * q), f = G.Flug.flareAt(d, m, i, Math.max(0, a - 0.35)), fx = X(f), fy = Y(f);
+          ctx.globalAlpha = 0.5 * (1 - q); ctx.strokeStyle = '#e8ecf0'; ctx.lineWidth = r * 1.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(px, py); ctx.stroke(); soft(ctx, 'glow', px, py, r * 4.2 * (0.85 + 0.15 * Math.sin(now / 30 + i * 2)), 0.95 * (1 - q * q)); ctx.globalAlpha = 1 - q * q; disc(ctx, px, py, r, '#fffbe6');
+        }
+        continue;
       }
-      if (d.gun && t > 0.74 * T) for (let i = 0; i < 16; i++) { const a = i * 0.07, tt = t - a; if (tt < 0.74 * T) break; const p = g.at(d, 0, tt); soft(ctx, (i % 2 ? 'dark' : 'ash') + i % 3, X(p), Y(p) - a * L * 0.1, L * (0.1 + 0.2 * a), 0.75 * (1 - i / 16)); }
-      ctx.globalAlpha = g0; return;
+      if (t < m.t0 || t > m.t1 + 0.5) continue;
+      const k = m.k || 1, at = function (q) { const f = within((q - m.t0) / k / 0.05, 0, m.n - 1), i = Math.min(m.n - 2, Math.floor(f)), r = f - i; HM.x = m.P[2 * i] + (m.P[2 * i + 2] - m.P[2 * i]) * r; HM.y = m.P[2 * i + 1] + (m.P[2 * i + 3] - m.P[2 * i + 1]) * r; return HM; };
+      if (m.n < 2) continue; const te = Math.min(t, m.t1), len = Math.min(0.6, te - m.t0), N = 18, gone = Math.max(0, t - m.t1), l = Math.max(5, 0.62 * zz);
+      if (len > 0.04) { for (let i = 0; i < N; i++) { const p = at(te - len * (1 - i / (N - 1))); TRAIL[2 * i] = X(p); TRAIL[2 * i + 1] = Y(p); } ctx.globalAlpha = Math.max(0, 1 - gone / 0.45); R.ribbon(ctx, TRAIL, N, l * 0.3, l * 0.1, 0.75); }
+      if (gone) { if (!m.hit && gone < 0.5) { const p = at(m.t1); ctx.globalAlpha = 1; blast(ctx, X(p), Y(p), within(L * 0.24, 2.5, 18), gone / 0.5, d.seed + n, L > 20 ? 5 : 0, false); } continue; }
+      at(t); const px = X(HM), py = Y(HM); at(t + 0.04); const bx = HM.x, by = HM.y; at(t - 0.04); const h = Math.atan2(by - HM.y, bx - HM.x), on = Math.min(1, (t - m.t0) / 0.12);
+      ctx.globalAlpha = 1; soft(ctx, 'glow', px - Math.cos(h) * l * 0.5, py - Math.sin(h) * l * 0.5, l * 0.8 * on, 0.7); flame(ctx, px - Math.cos(h) * l * 0.45, py - Math.sin(h) * l * 0.45, h, l * 1.1 * on, l * 0.15, now, dpr); ctx.globalAlpha = 1; show(ctx, 'samm', o, px, py, l, h, dpr);
     }
+    if (!g.w) { ctx.globalAlpha = g0; return; }
     const foe = g.at(d, 0, t), fx = X(foe), fy = Y(foe), c = Math.cos(fl.a), s = Math.sin(fl.a);
-    const rocket = function (t0, dur, hit) {
-      const k = (t - t0) / dur; if (k < 0 || k > 1.35) return; const a = g.at(d, 1, t0), b = g.at(d, 1, t0 + 0.05), e = hit ? foe : g.at(d, 0, t0 + dur * 0.45), h = Math.atan2(b.y - a.y, b.x - a.x), ex = hit ? fx : X(e) + L * 0.5, ey = hit ? fy : Y(e) + L * 0.4;
-      if (k < 1) R.homing(ctx, d.win.owner, X(a) + Math.cos(h) * L * 0.35, Y(a) + Math.sin(h) * L * 0.35, ex, ey, k, h, zz, dpr, now); else if (!hit) blast(ctx, ex, ey, within(L * 0.2, 2.5, 16), (k - 1) / 0.35, d.seed, L > 20 ? 5 : 0, false);
-    };
-    rocket(S1 - 0.6, 1, false);   // (faster than the one that fired it, so that it leaves him forwards)
-    if (!d.gun) rocket(T - last, last, true);
     // the gun (1.1.2027, clean): each round leaves the nose where that was, and flies straight to where the other one is when it gets
-    // there. A burst that does not hit goes past beside him. Nothing is fired unless he is ahead of the nose
-    for (const tb of d.gun ? [0.74 * T, T - 0.74] : [0.66 * T]) {
-      const a = t - tb, F = 0.26, N = 9, gap = 0.055, hit = d.gun; if (a <= 0 || a > N * gap + F + 0.3) continue;
-      const p0 = g.at(d, 1, tb), p1 = g.at(d, 1, tb + 0.05), e0 = g.at(d, 0, tb + F), off = Math.atan2(e0.y - p0.y, e0.x - p0.x) - Math.atan2(p1.y - p0.y, p1.x - p0.x); if (Math.cos(off) < 0.82) continue;
-      if (a < N * gap) { ctx.globalAlpha = 1; flame(ctx, x + c * L * 0.5, y + s * L * 0.5, fl.a + Math.PI, L * 0.24, L * 0.05, now, dpr); }
+    // there. A burst that does not hit goes past beside him. Nothing is fired unless he is ahead of the nose and near
+    for (const tb of d.gun ? [T - 2.3, T - 0.84] : [T - 3.1]) {
+      const a = t - tb, hit = d.gun && tb > T - 1, F = 0.22, N = hit ? 15 : 9, gap = 0.045; if (a <= 0 || a > N * gap + F + 0.3) continue;
+      const p0 = g.at(d, 1, tb), e0 = g.at(d, 0, tb + F), off = Math.atan2(e0.y - p0.y, e0.x - p0.x) - p0.h; if (Math.cos(off) < (hit ? 0.5 : 0.92) || Math.hypot(e0.x - p0.x, e0.y - p0.y) > 13 * d.S) continue;
+      if (a < N * gap) { ctx.globalAlpha = 1; soft(ctx, 'glow', x + c * L * 0.52, y + s * L * 0.52, L * 0.22, 0.8); flame(ctx, x + c * L * 0.5, y + s * L * 0.5, fl.a + Math.PI, L * 0.26, L * 0.05, now, dpr); }
       ctx.globalAlpha = 0.95; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffe58a'; ctx.lineWidth = within(L * 0.035, 1, 2.6); ctx.beginPath(); const S0 = [];
       for (let i = 0; i < N; i++) {
         const t0 = tb + i * gap, q = (t - t0) / F; if (q <= 0 || q >= (hit ? 1.6 : 1.25)) continue;
-        const m = g.at(d, 1, t0), n = g.at(d, 1, t0 + 0.05), h = Math.atan2(n.y - m.y, n.x - m.x), e = g.at(d, 0, t0 + F), x0 = X(m) + Math.cos(h) * L * 0.45, y0 = Y(m) + Math.sin(h) * L * 0.45, D = Math.hypot(X(e) - x0, Y(e) - y0) || 1, o = (hit ? (rnd(i, d.seed) - 0.5) * 0.3 : 0.55 + 0.3 * rnd(i, d.seed)) * L, ex = X(e) - (Y(e) - y0) / D * o, ey = Y(e) + (X(e) - x0) / D * o;
+        const m = g.at(d, 1, t0), e = g.at(d, 0, t0 + F), x0 = X(m) + Math.cos(m.h) * L * 0.45, y0 = Y(m) + Math.sin(m.h) * L * 0.45, D = Math.hypot(X(e) - x0, Y(e) - y0) || 1, o = (hit ? (rnd(i, d.seed) - 0.5) * 0.3 : 0.55 + 0.3 * rnd(i, d.seed)) * L, ex = X(e) - (Y(e) - y0) / D * o, ey = Y(e) + (X(e) - x0) / D * o;
         if (hit && q >= 1) { S0.push((q - 1) / 0.6, fx + ex - X(e), fy + ey - Y(e)); continue; }   // (its spark stays on him)
-        const q0 = Math.max(0, q - Math.min(0.5, L * 0.35 / D)); ctx.moveTo(x0 + (ex - x0) * q0, y0 + (ey - y0) * q0); ctx.lineTo(x0 + (ex - x0) * q, y0 + (ey - y0) * q);
+        const q0 = Math.max(0, q - Math.min(0.5, L * 0.5 / D)); ctx.moveTo(x0 + (ex - x0) * q0, y0 + (ey - y0) * q0); ctx.lineTo(x0 + (ex - x0) * q, y0 + (ey - y0) * q);
       }
       ctx.stroke(); ctx.lineCap = 'butt';
-      for (let i = 0; i < S0.length; i += 3) { ctx.globalAlpha = 1 - S0[i]; disc(ctx, S0[i + 1], S0[i + 2], Math.max(1, L * 0.045), '#ffd27a'); }
+      for (let i = 0; i < S0.length; i += 3) { soft(ctx, 'glow', S0[i + 1], S0[i + 2], L * 0.14, 0.9 * (1 - S0[i])); ctx.globalAlpha = 1 - S0[i]; disc(ctx, S0[i + 1], S0[i + 2], Math.max(1, L * 0.045), '#ffd27a'); }
     }
     ctx.globalAlpha = g0;
   }
@@ -873,10 +887,10 @@
   // (small, flat out of its box), 'sm2', 'sm6' (large, thick smoke). (x, y) the launcher, (X, Y) the target, t of d seconds
   R.guard = function (ctx, p, kind, x, y, X, Y, t, d, hit, zz, dpr, now, seed) {
     soften(); ctx.imageSmoothingEnabled = true; const small = kind === 'ram', D = Math.hypot(X - x, Y - y) || 1, up = small ? 0 : Math.min(D * 0.45, zz * (kind === 'sm6' ? 5 : 3.6)), side = small ? D * 0.12 * (seed % 2 ? 1 : -1) : 0, nx = -(Y - y) / D, ny = (X - x) / D, L = Math.max(small ? 4 : 6, zz * (small ? 0.4 : kind === 'sm6' ? 0.85 : 0.62));
-    const at = function (q, o) { const r = 1 - q, cx = x + (X - x) * 0.18 + nx * side, cy = y + (Y - y) * 0.18 - up * 1.5 + ny * side; o.x = r * r * x + 2 * r * q * cx + q * q * X; o.y = r * r * y + 2 * r * q * cy + q * q * Y; }, k = t / d, e = Math.min(1, k * k * 0.6 + k * 0.4), old = Math.max(0, t - d), fade = 1 - old / 1.2; if (fade <= 0) return;
+    const at = function (q, o) { const r = 1 - q, cx = x + (X - x) * 0.18 + nx * side, cy = y + (Y - y) * 0.18 - up * 1.5 + ny * side; o.x = r * r * x + 2 * r * q * cx + q * q * X; o.y = r * r * y + 2 * r * q * cy + q * q * Y; }, k = t / d, e = Math.min(1, k * k * 0.6 + k * 0.4), old = Math.max(0, t - d), fade = Math.max(0, 1 - old / 0.45); if (old > 0.6) return;   // (2.1.2027: thin, gone soon after)
     if (t < 0.9) for (let i = 0; i < 4; i++) soft(ctx, 'white' + i % 3, x + (i - 1.5) * L * 0.35 * (1 + t), y - L * 0.3 * t, L * (0.4 + 0.8 * t), 0.6 * (1 - t / 0.9));
-    const n = 16; at(e, HM); let px = HM.x, py = HM.y; const hx = px, hy = py; ctx.strokeStyle = '#eef2f5'; ctx.lineCap = 'butt';
-    for (let i = 1; i <= n; i++) { at(e * (1 - i / n), HM); ctx.globalAlpha = 0.7 * fade * (1 - 0.65 * i / n); ctx.lineWidth = Math.max(1, L * (small ? 0.1 : 0.17) * (1 + 0.8 * i / n + old)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(HM.x, HM.y); ctx.stroke(); px = HM.x; py = HM.y; }
+    const n = 16; at(e, HM); let px = HM.x, py = HM.y; const hx = px, hy = py; ctx.strokeStyle = '#eef2f5'; ctx.lineCap = 'butt'; const back = Math.min(e, 5 * zz / (D + 2 * up));
+    if (fade > 0) for (let i = 1; i <= n; i++) { at(e - back * i / n, HM); ctx.globalAlpha = 0.6 * fade * (1 - i / (n + 1)); ctx.lineWidth = Math.max(0.8, L * (small ? 0.07 : 0.1) * (1 + 0.5 * i / n)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(HM.x, HM.y); ctx.stroke(); px = HM.x; py = HM.y; }
     if (k < 1) { at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || 0; soft(ctx, 'glow', hx, hy, L * 0.8, 0.7); flame(ctx, hx - Math.cos(a) * L * 0.4, hy - Math.sin(a) * L * 0.4, a, L * 0.9, L * 0.16, now, dpr); ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr); }
     else if (old < 0.6) blast(ctx, X, Y, within(L * (hit ? 0.7 : 0.4), 2.5, 20), old / 0.6, seed, hit && L > 10 ? 6 : 0, false);
     ctx.globalAlpha = 1;

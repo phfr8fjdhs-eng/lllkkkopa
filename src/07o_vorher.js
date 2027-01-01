@@ -28,7 +28,7 @@
     const c = like(u, { level: to }), gold = function () { row('Gold/min', 60 * g.ecoGuess(h, u.type, u.cls || 0, u.tile, lv, u), 60 * g.ecoGuess(h, u.type, u.cls || 0, u.tile, to, c)); };
     if (u.type === UT.SAM && u.cls === 2) ring('Radar', g.radarRange(u), g.radarRange(c));
     else if (u.type === UT.SAM) {
-      const t = u.cls === 1 ? UT.ATOM : UT.CRUISE; ring('Radius', g.samRange(u), g.samRange(c)); row(u.cls === 1 ? 'Trifft Atom' : 'Trifft', g.hitOdds(u, t, null), g.hitOdds(c, t, null), pct); row('Magazin', g.magMax(u), g.magMax(c));
+      const t = u.cls === 1 ? UT.ATOM : UT.CRUISE; ring('Radius', g.samRange(u), g.samRange(c)); row(u.cls === 1 ? 'Trifft Atom' : 'Trifft', g.hitOdds(u, t, null), g.hitOdds(c, t, null), pct); row('Magazin', g.magMax(u), g.magMax(c)); if (to > G.LUFT.top) row('Leben', lv, to, function (v) { return v + ' Stufen'; });
     } else if (G.isField(u)) { row('Plätze', W_.slots * lv, W_.slots * to); gold(); }
     else if (u.type === UT.SILO) { ring('Weite', g.siloReach(u, UT.CRUISE), g.siloReach(c, UT.CRUISE), 1); row('Rohre', G.siloTubes(lv), G.siloTubes(to)); row('Lädt in', g.siloLoad(u) / 10, g.siloLoad(c) / 10, sec, true); }
     else if (u.type === UT.CITY) { row('Truppen', W_.cityTroops * lv, W_.cityTroops * to, G.ui.fmtT); gold(); }
@@ -62,6 +62,7 @@
     s = '<path fill="rgba(255,210,87,.34)" fill-rule="evenodd" d="M-' + B + ' 0a' + B + ' ' + B + ' 0 1 0 ' + 2 * B + ' 0a' + B + ' ' + B + ' 0 1 0 -' + 2 * B + ' 0M-' + A + ' 0a' + A + ' ' + A + ' 0 1 0 ' + 2 * A + ' 0a' + A + ' ' + A + ' 0 1 0 -' + 2 * A + ' 0"/>' + s + ring(main[1], '#ffd257', 3) + ring(main[0], '#fff', 2);
     return '<div class="vvMap"><img alt="" src="' + ground(g, h, u.x, u.y, R) + '"><svg viewBox="-100 -100 200 200">' + s + '<circle r="4" fill="#16273b" stroke="#fff" stroke-width="2"/></svg>' + (had || more ? '<b>' + (main[2] ? 'Ziele ' : 'Schützt ') + had + (more ? '<i> +' + more + '</i>' : '') + '</b>' : '') + '</div>';
   }
+  V.picture = picture;   // (for src/07q_werte.js)
   V.css = function () {
     if (document.getElementById('vvCss')) return; const e = document.createElement('style'); e.id = 'vvCss';
     e.textContent = '.vv{display:flex;gap:12px;align-items:center;margin-top:8px}.vvNum{flex:1;min-width:0;display:grid;gap:7px}.vvNum>div{display:grid;grid-template-columns:1fr auto;gap:0 8px;font:600 14px var(--display);color:var(--muted)}.vvNum b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}.vvNum b i{font-style:normal;color:#ffd257}' +

@@ -8,10 +8,12 @@
 // Times of flight run in ticks (they fit at every speed of the game), a hit by a gun in milliseconds. Display only.
 (function () {
   'use strict';
-  const G = globalThis.G, A = G.Abschuss = { tf: 0, now: 0 }, SEEN = new Map(), HOLD = new Map(), DEAD = [], MET = new Map();
+  const G = globalThis.G, A = G.Abschuss = { tf: 0, now: 0, ms: 100 }, SEEN = new Map(), HOLD = new Map(), DEAD = [], MET = new Map();
   A.BEAM = 360; A.GUN = 400;   // how long a laser burns on its target, a burst of a gun flies, before it goes down
+  A.STREAM = [420, 1050];   // the rapid gun of a ship: how long its stream stands, by the time its target has left (A.ms: milliseconds a tick)
   A.frame = function (g, alpha, now) {
     if (A.g !== g) { A.g = g; SEEN.clear(); HOLD.clear(); DEAD.length = 0; MET.clear(); }
+    { const d = g.ticks + alpha - A.tf, m = now - A.now; if (d > 0 && m > 0 && m < 400) A.ms += (G.within(m / d, 10, 200) - A.ms) * 0.1; }
     A.tf = g.ticks + alpha; A.now = now; if (SEEN.size > 400) for (const [k, s] of SEEN) if (now - s.now > 1500) SEEN.delete(k); if (MET.size > 500) MET.clear(); if (HOLD.size > 200) HOLD.clear();
   };
   A.show = function (u, x, y, a, alpha) {
@@ -23,7 +25,9 @@
   A.met = function (id) { return MET.has(id); };
   A.metAt = function (id) { return MET.get(id); };   // where (its smoke runs right up to there, also at few pictures a second)
   A.note = function (f, now) {
-    if (f.k === 'burst') { f.tf0 = A.tf; if (f.hit && f.n && !f.w) HOLD.set(f.n, now + (f.beam ? A.BEAM : A.GUN)); return; }
+    if (f.k === 'burst') { f.tf0 = A.tf; let t = f.beam ? A.BEAM : A.GUN;
+      if (!f.w && !f.beam && f.u && A.g.units.some(function (u) { return u.id === f.u && u.type === G.UT.WARSHIP; })) { const s = A.at(f.n), u = s && s.u; t = f.gun = G.within(u && u.dist ? (1 - s.pe) * u.dist / u.speed * A.ms * 0.8 : 600, A.STREAM[0], A.STREAM[1]); }
+      if (f.hit && f.n && !f.w) HOLD.set(f.n, now + t); return; }
     if (f.by2) MET.set(f.by2, null);
     if ((f.k !== 'crash' && f.k !== 'pop') || !f.id) return;
     let s = A.at(f.miss ? f.by2 : f.id); const h = HOLD.get(f.id) || 0; if (!f.miss) HOLD.delete(f.id); if (!s) return;

@@ -18,10 +18,12 @@
     deep: 0.8, least: 14, most: 110, all: 60000,   // a piece: depth by its length, at least, at most (tiles x S); tiles at most
     wait: 80,                          // «Stücke 4×4»: a taken cell is paid off over at most so many ticks (a wedge: G.LANG.cellWait)
     snap: 26, gap: 3,                  // how near the border a point of a piece lies (tiles x S); gaps in the border it goes over
-    // supply: ticks an attack lives on what it brought; then the nearest track (weight 1), city, port or factory feeds it, wholly
-    // within `reach` tiles x S, not at all at twice that. Without any: losses, time. From odds[0] to odds[1] times his army
-    // it matters less and less. A captured one counts after `own` ticks; a blow within `near` tiles cuts it for `cut` ticks
-    sup: { stock: 600, w: { rail: 1, city: 0.9, port: 0.7, fab: 0.5 }, reach: 45, loss: 0.25, time: 0.3, odds: [2.5, 4], own: 600, near: 5, cut: 400, least: 20000, island: 4000 },
+    // supply: ticks an attack lives on what it brought; then the tracks near it feed it (2.1.2027, Lenno: «a level: how many rails
+    // are near; a limited value, a hundred towns are no better than two; then one can bomb the rails»). The land within `reach`
+    // tiles x S is looked at in squares of `cell`: `full` of them with an own track that runs are all it can use, several tracks in
+    // one square count once. An own town, port or factory near gives `town` alone. Without any: losses, time. From odds[0] to
+    // odds[1] times his army it matters less and less. A captured one counts after `own` ticks; `cut`: how long a blow is shown
+    sup: { stock: 600, town: 0.3, reach: 110, cell: 7, full: 10, steps: 5, loss: 0.35, time: 0.35, odds: [2.5, 4], own: 600, near: 5, cut: 400, least: 20000, island: 4000 },
     small: 0.35                        // an exclave: land that hangs together and is less than that share of the realm
   };
   const A_ = G.ANGRIFF;
@@ -82,21 +84,25 @@
   // ---------- supply ----------
   // (28.12.2026, instead of the depot behind the attack; Lenno: «rails above all, cities, factories a little; not so harsh, one
   // must only be able to weaken him a bit», «who has far more troops must be able to overrun»)
-  // What feeds an army of p at (x, y): { v: 0 to 1, tile: where from, or -1 }. Reads the game only
-  const S0 = { v: 0, tile: -1 };
+  // What feeds an army of p at (x, y): { v: 0 to 1 in steps, tile: the nearest track or town that does, or -1, n: squares with a
+  // track }. Reads the game only
+  const S0 = { v: 0, tile: -1, n: 0 }; let GR = new Uint8Array(0);
   Game.prototype.supplyAt = function (p, x, y) {
-    const C = A_.sup, W = this.W, R = C.reach * this.S, T = this.ticks; S0.v = 0; S0.tile = -1; let bd = 1e18;
-    const look = function (w, dx, dy, tile) { const d = Math.sqrt(dx * dx + dy * dy), v = w * within(2 - d / R, 0, 1); if (v > S0.v + 1e-9 || (v > 0 && v > S0.v - 1e-9 && d < bd)) { S0.v = v; S0.tile = tile; bd = d; } };
+    const C = A_.sup, W = this.W, R = C.reach * this.S, R2 = R * R, T = this.ticks, c = Math.max(1, C.cell * this.S), m = Math.ceil(2 * R / c) + 1; S0.v = 0; S0.tile = -1; S0.n = 0; let bd = 1e18, town = 0, n = 0;
     for (const u of p.units) {
       if (!u.built || !u.active || !G.isStation(u.type) || (u.capT && T - u.capT < C.own)) continue;
-      look(u.type === UT.CITY ? C.w.city : u.type === UT.PORT ? C.w.port : C.w.fab, u.x - x, u.y - y, u.tile);
+      const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y); if (d <= R2) { town = C.town; if (d < bd) { bd = d; S0.tile = u.tile; } }
     }
+    if (GR.length < m * m) GR = new Uint8Array(m * m); else GR.fill(0); let rd = 1e18;
     for (const e of this.rails || []) {
-      if ((e.a.owner !== p && e.b.owner !== p) || e.cutUntil > T || x < e.x0 - 2 * R || x > e.x1 + 2 * R || y < e.y0 - 2 * R || y > e.y1 + 2 * R) continue;
+      if ((e.a.owner !== p && e.b.owner !== p) || e.cutUntil > T || x < e.x0 - R || x > e.x1 + R || y < e.y0 - R || y > e.y1 + R) continue;
       if ((e.a.owner === p && e.a.capT && T - e.a.capT < C.own) || (e.b.owner === p && e.b.capT && T - e.b.capT < C.own)) continue;
-      for (let i = 0; i < e.path.length; i += 4) { const t = e.path[i]; if (this.owner[t] === p.id) { const tx = t % W; look(C.w.rail, tx - x, (t - tx) / W - y, t); } }
+      for (let i = 0; i < e.path.length; i += 2) {
+        const t = e.path[i], tx = t % W, dx = tx - x, dy = (t - tx) / W - y, d = dx * dx + dy * dy; if (d > R2 || this.owner[t] !== p.id) continue;
+        const k = Math.floor((dy + R) / c) * m + Math.floor((dx + R) / c); if (!GR[k]) { GR[k] = 1; n++; } if (d < rd) { rd = d; S0.tile = t; }
+      }
     }
-    return S0;
+    S0.n = n; const v = Math.max(town, Math.min(1, n / C.full)); S0.v = Math.round(v * 100) / 100; return S0;
   };
   const cap0 = Game.prototype.captureUnit;
   Game.prototype.captureUnit = function (u, np) { cap0.call(this, u, np); if (this.eco && u.owner === np && G.isStation(u.type)) u.capT = this.ticks; };
@@ -106,7 +112,7 @@
   // sinks and rises over some seconds), at.dep: the tile that feeds it, at.cutT: until then a blow has cut it
   Game.prototype.supplyTick = function (at, a, t) {
     const C = A_.sup, T = this.ticks, all = a.troops + a.out.reduce(function (s, o) { return s + (o.active && o.tid ? o.troops : 0); }, 0), v = a.vor || (a.vor = {});
-    const need = at.land !== undefined || at.troops < C.least || a.type === PT.BOT || this.opts.supply === false ? 0 :   // (option «Versorgung der Front», 29.12.2026)
+    const need = at.land !== undefined || at.troops < C.least || a.type === PT.BOT || this.opts.supply === false ? 0 :   // (option «Nachschub über Schienen»)
       G.supNeed(Math.max(at.od, all / Math.max(1, t.troops)));
     const e = v[at.tid] || (v[at.tid] = [0, T]); if (e[1] !== T) { e[0] = Math.max(0, e[0] - Math.max(0, T - e[1] - 10)) + 10; e[1] = T; }   // it fills up again while nobody fights
     at.st = Math.max(0, C.stock - e[0]);
@@ -127,20 +133,23 @@
       for (const f of at.front) { if (i++ % st || n > 9) continue; const x = f % this.W, r = this.supplyAt(a, x, (f - x) / this.W); n++; fed += r.v; if (r.tile >= 0) { const m = (by.get(r.tile) || 0) + 1; by.set(r.tile, m); if (m > bn || (m === bn && r.tile < at.dep)) { bn = m; at.dep = r.tile; } } }
       fed /= Math.max(1, n);
     }
-    const to = at.cutT > T ? 0 : at.st > 0 ? 1 : fed, now = at.sv === undefined ? 1 : at.sv;
-    at.sv = Math.round(100 * (to < now ? Math.max(to, now - (at.cutT > T ? 0.25 : 0.05)) : Math.min(to, now + 0.1))) / 100;
+    at.sf = Math.round(100 * fed) / 100;   // (what there is now: shown)
+    const to = at.st > 0 && !(at.cutT > T) ? 1 : fed, now = at.sv === undefined ? 1 : at.sv;
+    at.sv = Math.round(100 * (to < now ? Math.max(to, now - (at.cutT > T ? 0.15 : 0.05)) : Math.min(to, now + 0.1))) / 100;
     const k = need * (1 - at.sv); at.wl *= 1 + C.loss * k; at.wt *= 1 + C.time * k; if (at.spd) at.spd /= 1 + C.time * k;
     at.sk = Math.round(100 * k) / 100;
   };
-  // A blow of p at (x, y), r wide: whoever is fed from there goes without for a while
+  // A blow of p at (x, y), r wide, on what feeds an attack: its stock is no help for a while, it has the tracks that still run
+  // (those that were hit stand still: cutRails)
   Game.prototype.supplyHit = function (p, x, y, r) {
     const W = this.W, C = A_.sup, R = r + C.near * this.S; let n = 0;
     for (const at of this.attacks) {
       if (!at.active || !(at.dep >= 0) || at.a === p || this.friendly(at.a, p)) continue;
-      const dx = at.dep % W - x, dy = ((at.dep / W) | 0) - y; if (dx * dx + dy * dy > R * R) continue;
+      const Q = C.reach * this.S + r, dx = at.dep % W - x, dy = ((at.dep / W) | 0) - y, d2 = dx * dx + dy * dy; if (d2 > Q * Q) continue;   // (from what feeds it, not from the middle of a long front)
+      let hit = d2 <= R * R; if (!hit) for (const e of this.rails) if (e.hitT === this.ticks && (e.a.owner === at.a || e.b.owner === at.a)) { hit = true; break; } if (!hit) continue;
       const old = at.cutT > this.ticks; at.cutT = this.ticks + C.cut; n++; if (old) continue;
-      if (at.a === this.human) this.say('Versorgung gegen ' + this.players[at.tid].name + ' getroffen: dein Angriff ist ' + C.cut / 10 + ' s lang schwächer', 'bad');
-      else if (p === this.human) this.say('Versorgung von ' + at.a.name + ' getroffen: sein Angriff ist ' + C.cut / 10 + ' s lang schwächer', 'good');
+      if (at.a === this.human) this.say('Nachschub gegen ' + this.players[at.tid].name + ' getroffen: dein Angriff wird schwächer', 'bad');
+      else if (p === this.human) this.say('Nachschub von ' + at.a.name + ' getroffen: sein Angriff wird schwächer', 'good');
     }
     return n;
   };

@@ -233,12 +233,6 @@
     return '<div class="wbox"><div class="whd">' + sv('warship') + (port ? 'Schiffe in diesem Hafen' : 'Schiffe umrüsten') + ' <small>' + n + (n === 1 ? ' Schiff' : ' Schiffe') + '</small></div>' + l + (more ? '<small class="notes">und ' + more + ' weitere</small>' : '') + (n > 1 && !port ? '<div class="wbtns">' + btn('fitall', 'Alle umrüsten <small>' + fmt(sum) + '</small>', !g.opts.infiniteGold && h.gold < sum) + '</div>' : '') + '</div>';
   }
   let shipOn = 0;
-  // the nearest field that has a jet for carrier c and is in reach: [field, model]
-  function loadFrom(g, h, c) {
-    let best = null, bd = 1e9;
-    for (const f of h.units) if (f !== c && G.isField(f) && f.type === UT.SILO) { const l = g.planesAt(f, UT.FIGHTER); for (let m = 5; m > 0; m--) if (l[m] && !g.moveWhy(f, c, UT.FIGHTER, m)) { const d = Math.hypot(f.x - c.x, f.y - c.y); if (d < bd) { bd = d; best = [f, m]; } break; } }
-    return best;
-  }
   // the enemy ships near ship u that it may go for, the nearest first: [ship, distance]
   function shipGoals(g, h, u) {
     const r = Math.max(g.shipEye(u), g.gunR(u)) * 1.5, l = []; if (!G.SHIP_CLASS[u.cls || 0].range) return l;
@@ -248,15 +242,11 @@
     }
     return l.sort(function (a, b) { return a[1] - b[1]; }).slice(0, 4);
   }
-  // A ship's own menu (1.1.2027, plan 11 package 4): a carrier: every plane that can start; a submarine: boarding, torpedoes,
+  // A ship's own menu (1.1.2027, plan 11 package 4): a carrier's planes are in the bar at the bottom (src/07p_einsatz.js); a submarine: boarding, torpedoes,
   // missiles; whatever fires: the enemy ships near it. The orders are handled in ship() below
   function deeds(g, h, u) {
     const cls = u.cls || 0, T = function (act, pic, name, sub, o) { o = o || {}; return '<button type="button" class="shK' + (o.on ? ' on' : '') + '" data-act="' + act + '"' + (o.off ? ' disabled' : '') + (o.tip ? ' title="' + o.tip + '"' : '') + '>' + pic + '<b>' + name + '</b><small>' + sub + '</small></button>'; }, ic = function (n) { return G.ui.svg(n, 26); }; let s = '';
-    if (cls === 3) {
-      for (const k of G.AIR_KINDS) { const l = g.planesAt(u, k), n2 = G.modelLine(k); for (let m = 5; m > 0; m--) if (l[m]) s += T('fly:' + k + ':' + m, shot(n2 || 'cas', m, h, 40), l[m] + ' × ' + (n2 ? G.modelName(n2, m).split(' ')[0] : 'A-10'), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km'); }
-      const full = onIt(g, u) >= g.airSlots(u); s += T('deck', ic('jet'), 'Kaufen', onIt(g, u) + '/' + g.airSlots(u), { off: full }) + T('load', ic('airfield'), 'Herholen', full ? 'voll' : 'vom Land', { off: full || !loadFrom(g, h, u) });
-      if (u.airOut) s += T('allback', ic('port'), 'Zurück', u.airOut + ' in der Luft');
-    } else if (cls === 2) {
+    if (cls === 2) {
       const on = g.preyOn(u), can = g.preyCan(u), P = G.PREY, w = (can & (P.war | P.boat)), c = g.subCan(h, UT.CRUISE, u), a = g.subCan(h, UT.ATOM, u), n = u.ready ? u.ready.filter(function (t) { return t <= g.ticks; }).length : 0;
       s += T('prey:' + P.trade + ':' + (on & P.trade ? 0 : 1), ic('gold'), 'Kapern', 'Handelsschiffe', { on: on & P.trade, tip: 'Taucht dafür auf' }) + T('preys:' + w + ':' + (on & w ? 0 : 1), ic('sub'), 'Torpedo', can & P.war ? 'Kriegsschiffe' : 'Transporter', { on: on & w }) +
         T('fly:' + UT.CRUISE + ':0', ic('cruise'), 'Raketen', c ? n + ' bereit' : 'nicht an Bord', { off: !c || !n }) + (a ? T('fly:' + UT.ATOM + ':0', ic('atom'), 'Atom', n + ' bereit', { off: !n }) : '');
@@ -277,12 +267,9 @@
         const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.act.split(':'), me = G.ui.view.shipSel; G.ui.snd('tap');
         if (a[0] === 'mk') order({ k: 'refit', s: me, u: 0, say: a[1] ? 'Wird umgerüstet' : 'Fährt in den Hafen und rüstet um' });
         else if (a[0] === 'home') order({ k: 'dock', s: me, t: -1, say: 'Läuft in den Hafen ein' });
-        else if (a[0] === 'deck') { G.Hangar.shopAt(me); open('hangar'); }
         else if (a[0] === 'fly') { G.ui.view.shipSel = -1; G.ui.pickTool(+a[1], me, +a[2]); }
-        else if (a[0] === 'allback') order({ k: 'back', s: me, say: 'Alle kehren um' });
         else if (a[0] === 'jag') order({ k: 'jag', s: me, q: +a[1], u: +a[2], say: 'Nimmt die Verfolgung auf' });
         else if (a[0] === 'preys') for (const b2 of [1, 4]) { if (+a[1] & b2) order({ k: 'prey', l: [me], b: b2, y: +a[2] }); }
-        else if (a[0] === 'load') { const g2 = G.ui.game, c2 = g2.human.units.find(function (v) { return v.id === me; }), f = c2 && loadFrom(g2, g2.human, c2); if (f) order({ k: 'pmove', s: f[0].id, u: UT.FIGHTER, m: f[1], n: 1, to: me, say: G.modelName('jaeger', f[1]) + ' fliegt von ' + fieldName(g2.human, f[0]) + ' zum Träger' }); }
         else if (a[0] === 'prey') order({ k: 'prey', l: [me], b: +a[1], y: +a[2] });
         else if (a[0] === 'x') G.ui.view.shipSel = -1;
         setTimeout(function () { if (G.ui.game) ship(G.ui.game, G.ui.view); }, 200);

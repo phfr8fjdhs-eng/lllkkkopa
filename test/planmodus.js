@@ -27,7 +27,7 @@ let bad = 0; const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m +
   await p.evaluate(() => G.ui.pickTool(G.UT.BOMBER, 0)); await click(205, 84); await p.evaluate(() => { const g = G.ui.goals; if (g) G.ui.goalsGo(); }); await p.waitForTimeout(200); ok(/\b23/.test(await plan(p)), 'Bomber', await plan(p));
   await p.evaluate(() => G.ui.pickTool(G.UT.CAS, 0)); await click(156, 90); ok(await p.evaluate(() => G.Schlag.order().b.s.length) === 1, 'A-10, im zweiten Schritt', await plan(p));
   await p.evaluate(() => G.ui.pickTool(G.UT.CRUISE, 0)); await click(205, 84); await shot('karte');
-  const add = await p.$('#rmenu [data-rm^="pl:add"], #rmenu button[data-l]'); ok(!!add, 'Marschflugkörper: Liste, wer schiesst'); if (add) await add.click(); await p.waitForTimeout(200); await p.evaluate(() => G.Menu.close()); await p.evaluate(() => G.ui.pickTool(0, 0)).catch(() => 0); await p.keyboard.press('b').catch(() => 0);
+  ok(/\b17/.test((await plan(p)).split('|')[0]), 'Marschflugkörper: ein Klick, er steht im ersten Schritt', await plan(p)); await p.evaluate(() => { G.Menu.close(); G.ui.pickTool(0, 0); });
   ok(await quiet(p), 'noch ist nichts gestartet'); await p.waitForTimeout(700); await shot('plan');
   const n0 = await p.evaluate(() => G.Schlag.order().a.s.length); await p.click('#schlag [data-s^="pl:move:s:0"]'); await p.waitForTimeout(150); const n1 = await p.evaluate(() => G.Schlag.order().a.s.length); ok(n1 === n0 - 1, 'ein Klick schiebt in den anderen Schritt', n0 + ' -> ' + n1); await p.click('#schlag [data-s^="pl:move:s:0"]');
   const c0 = await p.evaluate(() => G.Schlag.count()); await p.click('#schlag [data-s="pl:drop:m:0"]'); ok(await p.evaluate(() => G.Schlag.count()) === c0 - 1, '× nimmt ihn weg');

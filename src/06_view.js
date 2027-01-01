@@ -73,6 +73,8 @@
     chev: 'M9.2 4.6L16.6 12l-7.4 7.4l-1.7-1.7l5.7-5.7l-5.7-5.7z',
     star: 'M12 2l2.9 6.6l7.1.7l-5.4 4.8l1.6 7L12 17.4L5.8 21.1l1.6-7L2 9.3l7.1-.7z',
     lock: 'M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10zm2.4 0h5.2V7a2.6 2.6 0 0 0-5.2 0z',
+    clock: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2.6a7.4 7.4 0 1 0 0 14.8 7.4 7.4 0 0 0 0-14.8zM10.8 7h2.4v4.5l3.4 2-1.2 2-4.6-2.7z',
+    undo: 'M9.5 3.5 3 9.5l6.5 6v-4H15a3.5 3.5 0 0 1 0 7H8v3h7a6.5 6.5 0 0 0 0-13H9.5z',
     target: 'M11 1h2v3.1a8 8 0 0 1 6.9 6.9H23v2h-3.1a8 8 0 0 1-6.9 6.9V23h-2v-3.1A8 8 0 0 1 4.1 13H1v-2h3.1A8 8 0 0 1 11 4.1zM12 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM12 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5z'
   };
   const STRUCT_ICON = ['city', 'defense', 'port', 'silo', 'sam', 'factory', 'cloak'];
@@ -2009,21 +2011,19 @@
       if (r) { ctx.setLineDash([9, 6]); ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,196,92,.9)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
     }
     // «Rework», the hangar: how far the chosen plane flies, and where planes can go
-    const isPl = g.eco && gh && G.isPlane(gh.type), fp = g.eco ? this.fieldPick : null;
-    if (isPl || fp) {
-      const ty2 = fp ? fp.u : gh.type, ring = (u, m, col) => {
+    const isPl = g.eco && gh && G.isPlane(gh.type), mv = isPl && this.airMove;   // (mv: a plane taken on a field, src/07p_einsatz.js: every other field says whether it has room)
+    if (isPl) {
+      const ty2 = gh.type, ring = (u, m, col) => {
         const r = g.modelReach(u, ty2, m), one = (v, k) => { ctx.beginPath(); ctx.arc((v.x + 0.5) * z + ox, (v.y + 0.5) * z + oy, k * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); };
-        if (fp) { one(u, r * G.WEITE.ferry); return; }
         one(u, r); if (gh.silo === u) for (const v of g.tankers(u, r)) one(v, r * G.WEITE.tank);   // round another own field a tanker lets it fly on (src/04s_weite.js)
       };
       ctx.setLineDash([9, 6]);
       for (const u of h.units) if (G.isField(u)) {
         const here = u.air && u.air[ty2] > 0;
-        if (fp) {
-          if (u.id === fp.s) { ring(u, fp.m, 'rgba(126,231,135,.75)'); continue; }
-          let n = u.airOut | 0; if (u.air) for (const k of G.AIR_KINDS) n += u.air[k] | 0; const from = h.units.find((v) => v.id === fp.s), away = from ? g.moveWhy(from, u, ty2, fp.m) : '', room = away ? 0 : g.airSlots(u) - n, col = room > 0 ? '#7ee787' : '#9aa4b2', x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = Math.max(16, z * 3.4);
+        if (mv && u.id !== mv.s) {
+          let n = u.airOut | 0; if (u.air) for (const k of G.AIR_KINDS) n += u.air[k] | 0; const from = h.units.find((v) => v.id === mv.s), away = from ? g.deckWhy(u, ty2) || g.moveWhy(from, u, ty2, mv.m) : '', room = away ? 0 : g.airSlots(u) - n, col = room > 0 ? '#7ee787' : '#9aa4b2', x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = Math.max(16, z * 3.4);
           ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.6)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
-          ctx.font = '800 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const s = away ? 'zu weit' : room > 0 ? room + ' frei' : 'voll'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b1016'; ctx.strokeText(s, x, y - r - 11); ctx.fillStyle = col; ctx.fillText(s, x, y - r - 11);
+          ctx.font = '800 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const s = away ? g.deckWhy(u, ty2) ? 'geht nicht' : 'zu weit' : room > 0 ? room + ' frei' : 'voll'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b1016'; ctx.strokeText(s, x, y - r - 11); ctx.fillStyle = col; ctx.fillText(s, x, y - r - 11);
           ctx.setLineDash([9, 6]);
         } else if (this.siloSel ? u.id === this.siloSel : here) ring(u, this.siloSel && this.siloMk || g.fieldMk(u, ty2), 'rgba(255,255,255,.75)');
       }
@@ -3993,7 +3993,9 @@
   // dots up to zoom 1.2 (30 %), then growing to full size at zoom 3, the same size on the screen up
   // to zoom 7, and from there growing slower than the map (28.11.2026: a bit smaller, 0.88, and
   // zoomed in only ^0.6 of the map's growth, they were too big)
-  function iconScaleAt(z) { return z <= 1.2 ? 0.3 : 0.88 * (z >= 7 ? Math.pow(z / 7, 0.6) : Math.min(1, z / 3)); }
+  // «Rework», 2.1.2027 (Lenno: «far out everything is too large»): a sign is a little larger than the thing itself on the map, never less than can be read
+  function iconScaleAt(z) { const k = iconScale0(z); return RL ? Math.min(k, Math.max(0.28, 0.17 * z)) : k; }
+  function iconScale0(z) { return z <= 1.2 ? 0.3 : 0.88 * (z >= 7 ? Math.pow(z / 7, 0.6) : Math.min(1, z / 3)); }
   // Pixel style: screen pixels per art pixel. Building picture A (34 art pixels wide) is as wide as
   // the building sign times 1.6 (iconScaleAt, so it shrinks with the signs); ships and everything else at the same scale (plan «Pixel-Stil» 5.4).
   // Never larger than the map allows (28.11.2026: pictures covered the land and each other): at most
@@ -4121,6 +4123,7 @@
     return MODEL;
   };
   View.prototype.drawStructures = function (ctx, g, z, ox, oy) {
+    if (G.UnitSign) G.UnitSign.far = RL ? within(0.62 + 0.05 * z * (g.S || 1), 0.72, 0.9) : 1;   // (ships, planes and rockets as well)
     if (PIXEL) {
       // during a fade both: the signs fading out, the models fading in
       if (MODEL < 1) { SYMA = SIGNA; ctx.globalAlpha = SYMA; this.drawStructuresSym(ctx, g, z, ox, oy); }
@@ -5323,11 +5326,12 @@
     t.hx = wx; t.hy = wy; t.seen = now; if (RL && G.Abschuss) G.Abschuss.show(u, wx, wy, t.ha, 0);
   }
   function lasts(w) { return RL ? 1 + 0.6 * Math.min(1, (w - 1) / 0.9) : w > 1 ? 1.6 : 1; }
+  // thin (2.1.2027, Lenno: «too thick, they stay too long, they go too far»): with «Rework»
   View.prototype.drawSamTrails = function (ctx, z, ox, oy, now) {
     if (!SAM_TRAIL.size) return;
     ctx.lineCap = RL ? 'butt' : 'round';   // (round ends lay over each other as a row of dots)
     for (const [u, t] of SAM_TRAIL) {
-      const life = t.big ? 2800 : 1700, p = t.p; let alive = t.seen === now;
+      const life = RL && this.game.eco ? t.big ? 900 : 520 : t.big ? 2800 : 1700, thin = RL && this.game.eco, p = t.p; let alive = t.seen === now;
       if (!alive && RL && G.Abschuss && !t.end) {   // its target is gone before it came: it flies on a little and blows itself up, it does not vanish
         if (G.Abschuss.met(u.id) || now - t.seen > 1000) { t.end = 1; const q = G.Abschuss.metAt(u.id); if (q && t.n) trailAdd(t, q.x, q.y, now); }
         else if (G.Abschuss.g && G.Abschuss.g.fx.some((f) => f.by2 === u.id)) { const q = G.Abschuss.at(u.id); if (q && q.mx !== undefined && t.n) trailAdd(t, q.mx, q.my, now); alive = false; t.end = 1; }   // (it hits in this very picture: its blast is drawn below)
@@ -5336,16 +5340,16 @@
       }
       while (t.s < t.n && now - p[t.s * 4 + 2] > life * lasts(p[t.s * 4 + 3])) t.s++;
       if (!alive && t.s >= t.n) { SAM_TRAIL.delete(u); t.o = null; TRAIL_FREE.push(t); continue; }
-      const w0 = within(z * 0.38, 1.2, 3) * (t.big ? 1.5 : 1);
+      const w0 = within(z * 0.38, 1.2, 3) * (t.big ? 1.5 : 1) * (thin ? 0.55 : 1);
       let px = 0, py = 0;
       for (let i = t.s; i < t.n; i++) {
-        const w = p[i * 4 + 3], age = now - p[i * 4 + 2], q = Math.min(1, age / (life * lasts(w)));
+        const w = p[i * 4 + 3], age = now - p[i * 4 + 2], q = Math.min(1, age / (life * (thin ? 1 : lasts(w))));
         // the smoke drifts off a little with the wind and rises
-        const sx = (p[i * 4] + age * 0.00045 + 0.5) * z + ox, sy = (p[i * 4 + 1] - age * 0.00022 + 0.5) * z + oy;
+        const sx = (p[i * 4] + (thin ? 0 : age * 0.00045) + 0.5) * z + ox, sy = (p[i * 4 + 1] - (thin ? 0 : age * 0.00022) + 0.5) * z + oy;   // (thin: it stays on the way the rocket flew)
         if (i > t.s && q < 1) {
           const a = (1 - q) * (1 - q);
           ctx.beginPath(); ctx.moveTo(px, py); if (RL) { const l = Math.hypot(sx - px, sy - py) || 1; ctx.lineTo(sx + (sx - px) / l * 0.6, sy + (sy - py) / l * 0.6); } else ctx.lineTo(sx, sy);
-          ctx.strokeStyle = SMOKE[Math.round(a * SMOKE_N)]; ctx.lineWidth = w0 * w * (1 + 2.8 * q); ctx.stroke();
+          ctx.strokeStyle = SMOKE[Math.round(a * SMOKE_N)]; ctx.lineWidth = w0 * w * (1 + (thin ? 0.8 : 2.8) * q); ctx.stroke();
         }
         px = sx; py = sy;
       }
@@ -6094,7 +6098,7 @@
     if (gh && gh.silo && G.Hangar && G.isPlane(gh.type) && gh.type !== UT.CAS && G.isField(gh.silo)) {
       const gx = gh.tile % g.W, gy = (gh.tile / g.W) | 0, s = within(z * 2.4 * (g.S || 1), 15, 26), c = s * 0.5; let on = null; ctx.setLineDash([]); ctx.beginPath();
       const box = function (x, y, a) { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x + i * a, y + j * (a - c)); ctx.lineTo(x + i * a, y + j * a); ctx.lineTo(x + i * (a - c), y + j * a); } };
-      for (const e of G.Hangar.marks(g, h, gh.silo, gh.type, this.siloMk || g.fieldMk(gh.silo, gh.type))) { const x = (e[0] + 0.5) * z + ox, y = (e[1] + 0.5) * z + oy; if (Math.abs(e[0] - gx) < 1.5 && Math.abs(e[1] - gy) < 1.5) { on = [x, y]; continue; } if (x > -s && y > -s && x < this.cw + s && y < this.ch + s) box(x, y, s); }
+      for (const e of G.Hangar.marks(g, h, gh.silo, gh.type, this.siloMk || g.fieldMk(gh.silo, gh.type))) { const x = (e[0] + 0.5) * z + ox, y = (e[1] + 0.5) * z + oy; if (Math.abs(e[3].x - gx) < 1.5 && Math.abs(e[3].y - gy) < 1.5) { on = [x, y]; continue; } if (x > -s && y > -s && x < this.cw + s && y < this.ch + s) box(x, y, s); }
       ctx.strokeStyle = 'rgba(20,10,10,0.6)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#ff9a80'; ctx.lineWidth = 2; ctx.stroke();
       if (on) { ctx.beginPath(); box(on[0], on[1], s * 1.6); ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.stroke(); }
     }
@@ -6170,7 +6174,7 @@
     if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(u.type), u.owner, x0, y0, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
     if (u.w === 4 && sec < 4) { F.shotAt(g, u, 0, o); launchPlume(ctx, X(o), Y(o), z, sec, 0.55, true, undefined, undefined); }
     if (u.w !== 2) {   // its smoke: thick from a booster, thin from a small engine, close over the water hardly any
-      const back = u.w === 4 ? 0.3 : u.w === 3 ? 0.22 : 0.12, n = 23, w = within(zz / 7, 0.7, 2.4) * (u.w === 4 ? 0.9 : 0.55);
+      const back = Math.min(p, u.w === 4 ? 0.3 : u.w === 3 ? 0.22 : 0.12, (u.w === 4 ? 9 : 5) * S / u.dist), n = 23, w = within(zz / 7, 0.7, 2.4) * (u.w === 4 ? 0.6 : 0.36);
       for (let i = 0; i < n; i++) { F.shotAt(g, u, p - back * (1 - i / (n - 1)), o); RIB[2 * i] = X(o); RIB[2 * i + 1] = Y(o); }
       RL.ribbon(ctx, RIB, n, 5 * w, 1.4 * w, u.w === 1 ? 0.22 : 0.42);
     }
@@ -6210,7 +6214,7 @@
       ctx.strokeStyle = 'rgba(' + col + ',0.5)'; ctx.lineWidth = 1; ctx.stroke();
     } else {
       if (RL) {   // one clean ribbon of smoke over the last part of its way, widening and gone at its end
-        const q0 = Math.max(0, prog - (low ? 0.4 : 0.5)), n = 23, w = within(z * (g.S || 1) / 7, 0.7, 2.6) * (ty === UT.HYDRO || ty === UT.MIRV ? 1.4 : ty === UT.ATOM ? 1.2 : 1);
+        const eco = g.eco && ty === UT.CRUISE, q0 = Math.max(0, prog - (eco ? Math.min(0.4, 9 * (g.S || 1) / u.dist) : low ? 0.4 : 0.5)), n = 23, w = (eco ? 0.5 : 1) * within(z * (g.S || 1) / 7, 0.7, 2.6) * (ty === UT.HYDRO || ty === UT.MIRV ? 1.4 : ty === UT.ATOM ? 1.2 : 1);
         for (let i = 0; i < n; i++) { const q = q0 + (prog - q0) * i / (n - 1); RIB[2 * i] = x = sx + (ex - sx) * q; RIB[2 * i + 1] = y = sy + (ey - sy) * q - arcShape(q, low) * liftMax * z; }
         RL.ribbon(ctx, RIB, n, 7 * w, 1.6 * w, 0.42); RL.ribbon(ctx, RIB, n, 3 * w, 1.1 * w, 0.6);
       }

@@ -60,13 +60,22 @@
     if (good.length) this.salvo(p, good);
     this.planOrders(p, e.list, e.r, e.k0, e.n);
   };
+  // The own bombs of the first step leave burnt land that is nobody's: then the nearest field beside it that is somebody's
+  Game.prototype.aimLand = function (p, t) {
+    const W = this.W, own = this.owner, H = this.H, m = this.zell ? G.CELL : 1; if (!this.map.land[t] || this.players[own[t]]) return t; const x = t % W, y = (t - x) / W;
+    for (let r = 1; r < 30; r++) for (let i = -r; i <= r; i++) for (const q of [[x + i, y - r], [x + i, y + r], [x - r, y + i], [x + r, y + i]]) {
+      if (q[0] < 0 || q[1] < 0 || q[0] >= W || q[1] >= this.H) continue; const e = q[1] * W + q[0], o = this.players[own[e]]; if (!o || o === p || !this.map.land[e] || this.friendly(p, o)) continue;
+      let all = true; for (const k of [-m, m, -m * W, m * W]) { const f = e + k; if (f < 0 || f >= W * H || own[f] !== own[e]) { all = false; break; } } if (all) return e;   // (well within his land: a whole cell of it)
+    }
+    return t;
+  };
   // orders k0 and on of n: each takes its part of what is left, so all get the same
   Game.prototype.planOrders = function (p, list, r, k0, n) {
     const T = this.ticks;
     for (let i = 0; i < list.length; i++) {
       const o = list[i], k = k0 + i, share = within(r / n / Math.max(1e-6, 1 - r * k / n), 0.001, 1); let why = '';
       if (o.w > 0) {
-        const tid = this.owner[o.t], at = this.map.land[o.t] && tid !== p.id ? this.attack(p, tid, p.troops * share, -1, o.t, o.w === 3 && !this.punkt ? 1 : o.w, o.s, o.e) : null;
+        const t = this.aimLand(p, o.t), tid = this.owner[t], at = this.map.land[t] && tid !== p.id ? this.attack(p, tid, p.troops * share, -1, t, o.w === 3 && !this.punkt ? 1 : o.w, o.s, o.e) : null;
         if (!at) why = 'ein Vorstoss konnte nicht starten'; else if (at.start === T && o.k > 0) { at.prep = o.k; if (at.mom !== undefined) at.mom *= 1 + G.LANG.prepMom * o.k; }
       } else {
         const a = this.actionsAt(p, o.t);

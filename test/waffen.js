@@ -44,7 +44,7 @@ const pct = (v) => Math.round(v * 100) + ' %';
     run(o.g, 1500, () => { for (const u of o.g.nukes) if (u.dogE) D.set(u.id, [u.dogA, u.dogE, u.dogO]); }); if (D.size) met++; for (const d of D.values()) long.push(d[1] - d[0]);
     const pairs = [...D.keys()].filter((k) => D.has(D.get(k)[2]) && k < D.get(k)[2]); both += pairs.length; one += (a.air[UT.FIGHTER] | 0) + (b.air[UT.FIGHTER] | 0) < 12 ? 1 : 0; }
   console.log('       Patrouillen zweier Plätze: Luftkampf in ' + met + ' von 6 Versuchen, ' + both + ' Paare, ' + Math.min(...long) / 10 + ' bis ' + Math.max(...long) / 10 + ' s');
-  ok(met >= 4 && both > 0 && one > 0, 'Patrouillen treffen sich und Jäger gehen verloren'); ok(Math.min(...long) >= 90 && Math.max(...long) <= 140, 'ein Luftkampf dauert 9 bis 14 Sekunden');
+  ok(met >= 4 && both > 0 && one > 0, 'Patrouillen treffen sich und Jäger gehen verloren'); ok(Math.min(...long) >= 200 && Math.max(...long) <= 300, 'ein Luftkampf dauert 20 bis 30 Sekunden');
 }
 { // ---------- control (Lenno, 26.12.2026): by themselves fighters only defend, never more than two at once
   const up = (g, f) => g.nukes.filter((u) => u.active && u.type === UT.FIGHTER && u.home === f.id).length;
@@ -90,9 +90,9 @@ const pct = (v) => Math.round(v * 100) + ' %';
   }
 }
 { // ---------- stealth
-  const st = (tech2, radar) => mean((seed) => { const o = start(seed, 'Ltarnb1', tech2), f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 162, 172, 5); if (radar) sam(o, o.foe, 140, 175, 1, 2);
+  const st = (tech2, radar) => mean((seed) => { const o = start(seed, 'Ltarnb1', tech2), f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 153, 167, 5); if (radar) sam(o, o.foe, 140, 175, 1, 2);
     const e = o.g.exec(o.me.id, { k: 'build', u: UT.STEALTH, t: t.tile }); if (e) throw new Error(e); let hit = 0; run(o.g, 900, () => { if (!t.active || t.level < 20) hit = 1; }); return hit; }, 4);
-  const a = st('', false), b = st('Lradar4', true), cap = mean((seed) => { const o = start(seed, 'Ltarnb1', ''), f = field(o, o.me, 150, 30, 0), h = field(o, o.foe, 130, 175, 2, 5); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 162, 172, 5); o.g.setPost(o.foe, h, 160 * o.g.W + 150); run(o.g, 150); o.g.exec(o.me.id, { k: 'build', u: UT.STEALTH, t: t.tile }); let hit = 0; run(o.g, 900, () => { if (!t.active || t.level < 20) hit = 1; }); return hit; }, 4); console.log('       mit einem F-47 auf Patrouille ' + pct(cap)); console.log('       Tarnbomber gegen Flugabwehr: ' + pct(a) + ', mit Satellit und Radar ' + pct(b)); ok(a > 0.6 && b < a - 0.15, 'der Satellit ist die Antwort auf Tarnung');
+  const a = st('', false), b = st('Lradar4', true), cap = mean((seed) => { const o = start(seed, 'Ltarnb1', ''), f = field(o, o.me, 150, 30, 0), h = field(o, o.foe, 130, 175, 2, 5); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 153, 167, 5); o.g.setPost(o.foe, h, 160 * o.g.W + 150); run(o.g, 150); o.g.exec(o.me.id, { k: 'build', u: UT.STEALTH, t: t.tile }); let hit = 0; run(o.g, 900, () => { if (!t.active || t.level < 20) hit = 1; }); return hit; }, 4); console.log('       mit einem F-47 auf Patrouille ' + pct(cap)); console.log('       Tarnbomber gegen Flugabwehr: ' + pct(a) + ', mit Satellit und Radar ' + pct(b)); ok(a > 0.6 && b < a - 0.15, 'der Satellit ist die Antwort auf Tarnung');
 }
 { // ---------- radar and stealth values: how near a plane has to come
   const o = start(4, '', ''), g = o.g, s = sam(o, o.foe, 150, 170, 5), n = (p, t, mk, x, y) => { const f = field(o, p, x, p === o.me ? 30 : 180, 1), u = g.newPlane(p, t, f, x, y); u.mk = mk; u.x = x; u.y = y; g.addUnit(u); return u; };

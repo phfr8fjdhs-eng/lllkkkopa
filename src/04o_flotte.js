@@ -150,8 +150,8 @@
   };
   // every foreign patrol on the way counts in what is shown before a strike
   const pass0 = Game.prototype.passOdds;
-  Game.prototype.passOdds = function (p, type, sx, sy, dx, dy, n, hide) {
-    const o = pass0.call(this, p, type, sx, sy, dx, dy, n, hide); if (!this.eco || !F_.jet.kind[type]) return o;
+  Game.prototype.passOdds = function (p, type, sx, sy, dx, dy, n, hide, leg) {
+    const o = pass0.call(this, p, type, sx, sy, dx, dy, n, hide, leg); if (!this.eco || !F_.jet.kind[type] || (type === UT.FIGHTER && !leg)) return o;   // (a strike: counted on the way of the jet already)
     const vx = dx - sx, vy = dy - sy, L = vx * vx + vy * vy, m = Math.max(1, n || 1), k0 = o.list.length;
     for (const u of this.nukes) {
       if (!onWatch(u) || u.owner === p || !this.hostile(u.owner, p) || (hide && hide(u))) continue;

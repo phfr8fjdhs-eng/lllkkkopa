@@ -24,7 +24,7 @@
     // on-board flak: every n ticks one shot, chance to hit, reach (tiles x S)
     flak: { luft: [12, 0.6, 62], aegis: [8, 0.65, 86], cv: [14, 0.55, 50] }, self: 0.2, verbR: 40, verb: 1.25,
     // fighters' missiles: reach by level of «Fernangriff» (tiles x S), share of the levels of a building, damage to a ship
-    agmR: [40, 70, 100, 135], asmR: [90, 110, 140, 180], asm: 380, asmK: [1, 1.4, 1.9, 2.5], shot: 1e6, pair: 2,   // shot: a fighter's missiles a sortie (29.12.2026, Lenno: «gekauft, dann viel billiger im Einsatz»: 1 instead of 3 Mio)
+    agmR: [40, 70, 100, 135], asmR: [90, 110, 140, 180], asm: 380, asmK: [1, 1.4, 1.9, 2.5], shot: 1e6, agmShot: [3e6, 10e6, 16e6, 24e6], pair: 2,   // shot: a fighter's missiles a sortie (29.12.2026, Lenno: «gekauft, dann viel billiger im Einsatz»: 1 instead of 3 Mio)
     // Every plane has a value for its radar and one for its stealth, 0 to 10, by model (28.12.2026, Lenno: «gib jedem einen
     // Radarwert … jedem einen Tarnwert, das gibt eine Nähe»). Stealth: air defence sees it at 10 % less of its reach per
     // point. Radar: in the air it finds enemy planes within eyeR x radar (tiles x S), stealth takes off half as much there.
@@ -44,7 +44,7 @@
     // the fighters as they are in reality (26.12.2026, Lenno: «different ranges, look what there is»): how far they fly from
     // their field: G.WEITE in src/04s_weite.js) and how well they turn in a dogfight, by model: F-4, F-16, F-15E, F-22, F-47
     jet: { turn: [0.9, 1.15, 0.95, 1.1, 1] },
-    dog: [90, 140], bvr: 0.3,                                      // ticks a dogfight lasts; how many end with the first missile from afar
+    dog: [200, 300], bvr: 0.3,                                      // ticks a dogfight lasts; how many end with the first missile from afar
     drop: [16, 16, 20],                                            // a fighter's missile (first, against ships, long range) is let go at least so many ticks of its own flight before the target, and flies as long: it leaves the plane at the plane's pace
     fly: 20,                                                       // a missile at one target is at least so many ticks under way, else nobody sees it
     guard: 2, guardR: 45,                                          // fighters of a field up by themselves at once; how near its field one goes for anything (tiles x S)
@@ -314,7 +314,7 @@
     u.prog += u.speed / u.dist;
     if (u.prog < 1) { u.x = u.sx + (u.dx - u.sx) * u.prog; u.y = u.sy + (u.dy - u.sy) * u.prog; return; }
     this.removeUnit(u);
-    if (tg.active && !this.friendly(tg.owner, u.owner)) this.structHitBy(tg, u.owner, u.agm / Math.max(1, tg.level));
+    if (tg.active && !this.friendly(tg.owner, u.owner)) this.structHitBy(tg, u.owner, u.agm * G.hardOf(tg) / Math.max(1, tg.level));
     this.fx.push({ k: 'boom', x: u.dx, y: u.dy, r: Math.max(2, Math.round(3 * this.S)), t: UT.CRUISE, bombs: true, w: u.w });
   };
   // A missile has hit a troop boat or a merchant: it goes down with what is on it
@@ -347,6 +347,9 @@
     if (tg.owner && !this.mayWar(p, tg.owner)) { res.ok = false; res.why = this.lockWhy(p); return; }
     res.raid = tg;
     if (res.silo && !res.buy) { const n = Math.min(A_.pair, res.silo.air[UT.FIGHTER] | 0); res.pair = n; }
+    if (!isShip(tg) && res.ok && !(p.type === PT.HUMAN && this.opts.infiniteGold)) {   // 2.1.2027: what it fires at a building costs something, a better missile more
+      res.cost += (res.pair || 1) * A_.agmShot[this.lineLv(p, 'agm')]; if (p.gold < res.cost) { res.ok = false; res.why = 'Zu wenig Gold'; }
+    }
   };
   const launch0 = Game.prototype.launchPlane;
   Game.prototype.launchPlane = function (p, type, field, tile, cls) {

@@ -91,7 +91,8 @@
   K.air = function (ctx, g, z, ox, oy, cw, ch, now, hid) {
     const h = g.human; if (!h || !g.nukes) return; const at = G.Flug && G.Flug.seen; ctx.lineCap = 'butt';
     for (const u of g.nukes) {
-      if (!u.active || u.type !== G.UT.FIGHTER || u.leg !== 0 || u.job) continue; const n = u.target; if (!n || !n.active) continue; const own = u.owner === h; if (!own && n.owner !== h || (hid && (hid(u) || hid(n)))) continue;
+      if (!u.active || u.type !== G.UT.FIGHTER || u.leg !== 0 || u.job) continue; const n = u.target; if (!n || !n.active || u.dogE) continue; const own = u.owner === h;   // (in a dogfight one sees it)
+      if (!own && n.owner !== h || (hid && (hid(u) || hid(n)))) continue;
       const a = at(u), b = at(n), x = (a.x + 0.5) * z + ox, y = (a.y + 0.5) * z + oy, X = (b.x + 0.5) * z + ox, Y = (b.y + 0.5) * z + oy; if (Math.max(x, X) < 0 || Math.max(y, Y) < 0 || Math.min(x, X) > cw || Math.min(y, Y) > ch) continue;
       const d = Math.hypot(X - x, Y - y) || 1, r = within(z * 1.6, 11, 26), c = own ? MINE : THEIRS, dx = (X - x) / d, dy = (Y - y) / d;
       if (d > 2.4 * r) {
@@ -116,25 +117,20 @@
     }
     ctx.globalAlpha = 1;
   }
-  // the supply of an attack (src/04l_angriff.js): a fine line from the track or city that feeds it to its front, and a ring
-  // there (red the enemy's: worth a missile); struck: grey and broken, with the seconds until it comes through again.
-  // Nothing while the odds make it matter little (at.dep -1)
-  function feeds(ctx, g, s, z, ox, oy, cw, ch) {
+  // the supply of an attack (src/04l_angriff.js) on top of its plate: five strokes, as many lit as the tracks near it feed
+  // (2.1.2027, Lenno: «a level, how many rails are near»), and what it costs when that is too little. r: the box of the plate
+  function feeds(ctx, g, s, r) {
+    let m = 0, sf = 0, sk = 0, cut = false; for (const at of s.list) { if (!at.active || at.sf === undefined || (at.dep < 0 && !at.sk)) continue; m += at.troops; sf += at.sf * at.troops; sk += (at.sk || 0) * at.troops; if (at.cutT > g.ticks) cut = true; }
+    if (!(m > 0)) return; const n = Math.round(sf / m * 5), weak = Math.round(sk / m * G.ANGRIFF.sup.loss * 100), w = r[2] - 12, c = s.inc ? '#ffb3a8' : n > 3 ? '#7ee787' : n > 1 ? '#ffd257' : '#ff6a55', e = (w - 8) / 5, x = r[0] + 6, y = r[1] - 8;
+    ctx.fillStyle = 'rgba(13,20,27,.93)'; ctx.fillRect(x - 2, y - 2, w + 4, 8); for (let i = 0; i < 5; i++) { ctx.fillStyle = i < n ? c : 'rgba(255,255,255,.22)'; ctx.fillRect(x + i * (e + 2), y, e, 4); }
+    if (weak < 3 && !cut) return; const t = (cut ? 'Nachschub getroffen' : n ? 'Wenig Schienen' : 'Keine Schienen') + (weak > 2 ? ' −' + weak + ' %' : '');
+    ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.85)'; ctx.strokeText(t, r[0] + r[2] / 2, y - 11); ctx.fillStyle = '#fff'; ctx.fillText(t, r[0] + r[2] / 2, y - 11);
+  }
+  // an enemy's attack: a ring on the track near it, worth a bomb
+  function depots(ctx, g, s, z, ox, oy, cw, ch) {
     for (const at of s.list) {
-      if (!at.active || at.cx === undefined) continue;
-      if (!(at.dep >= 0)) {   // nothing feeds it any more: said at its front
-        const X = (at.cx + 0.5) * z + ox, Y = (at.cy + 0.5) * z + oy; if (!(at.sk > 0.1) || z < 2.5 || X < 0 || Y < 0 || X > cw || Y > ch) continue;
-        ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.85)'; const t = 'keine Versorgung, −' + Math.round(at.sk * 25) + ' %'; ctx.strokeText(t, X, Y + 22); ctx.fillStyle = '#fff'; ctx.fillText(t, X, Y + 22); continue;
-      }
-      const x = (at.dep % g.W + 0.5) * z + ox, y = (((at.dep / g.W) | 0) + 0.5) * z + oy, X = (at.cx + 0.5) * z + ox, Y = (at.cy + 0.5) * z + oy;
-      if (Math.max(x, X) < -30 || Math.max(y, Y) < -30 || Math.min(x, X) > cw + 30 || Math.min(y, Y) > ch + 30) continue;
-      const cut = Math.max(0, (at.cutT || 0) - g.ticks), r = within(5 + z * 0.3, 6, 11), col = cut ? '#aab4bf' : s.inc ? '#ff6a55' : '#7ee787', d = Math.hypot(X - x, Y - y);
-      if (d > r * 2.5) { ctx.beginPath(); ctx.moveTo(x + (X - x) / d * r, y + (Y - y) / d * r); ctx.lineTo(X, Y); ctx.setLineDash(cut ? [3, 9] : []); ctx.lineCap = 'round'; ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(9,15,22,.45)'; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]); }
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(9,15,22,.6)'; ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke();
-      if (cut) { ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.lineWidth = 2.5; ctx.strokeStyle = s.inc ? '#7ee787' : '#ff6a55'; ctx.stroke(); }
-      const weak = Math.round((at.sk || 0) * 25); if (z < 2.5 && !cut && !weak) continue;
-      const t = cut ? 'Versorgung getroffen, ' + Math.ceil(cut / 10) + ' s' : weak > 3 ? 'Versorgung schwach, −' + weak + ' %' : 'Versorgung';
-      ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.85)'; ctx.strokeText(t, x, y + r + 11); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + r + 11);
+      if (!at.active || !(at.dep >= 0) || z < 1.2) continue; const x = (at.dep % g.W + 0.5) * z + ox, y = (((at.dep / g.W) | 0) + 0.5) * z + oy, r = within(5 + z * 0.3, 6, 11); if (x < -20 || y < -20 || x > cw + 20 || y > ch + 20) continue;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(9,15,22,.6)'; ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ff6a55'; ctx.stroke();
     }
   }
   K.draw = function (ctx, g, z, ox, oy, cw, ch, now, dpr) {
@@ -143,7 +139,7 @@
     if (now - at0 > LOOK || now < at0) { at0 = now; gather(g, h, z, now); }
     const dt = within((now - last) / 1000, 0, 0.1); last = now; let n = 0, m = 0;
     words(ctx, z, ox, oy, now);
-    if (g.eco) for (const s of sides.values()) if (s.live) feeds(ctx, g, s, z, ox, oy, cw, ch);
+    if (g.eco) for (const s of sides.values()) if (s.live && s.inc) depots(ctx, g, s, z, ox, oy, cw, ch);
     for (const s of sides.values()) {
       const seen = arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt); if (!s.live || !s.any) continue;
       // where the plate stands: the stretch it stood at, as long as that is well in the picture, else the one nearest the middle
@@ -157,7 +153,7 @@
         s.at = undefined; if (n++ < 8) sign(ctx, s, s.lx * z + ox, s.ly * z + oy, cw, ch, now, dpr, false); continue;
       }
       s.lx = undefined;
-      if (b) { s.at = b[2]; if (n++ < 8) sign(ctx, s, b[0], b[1], cw, ch, now, dpr, false); continue; }
+      if (b) { s.at = b[2]; if (n++ < 8) { const r = sign(ctx, s, b[0], b[1], cw, ch, now, dpr, false); if (g.eco) feeds(ctx, g, s, r); } continue; }
       s.at = undefined; if (!s.inc || m >= 4) continue;
       // outside: at the edge, where the line from the middle to it leaves the picture
       const x = (s.bx + 0.5) * z + ox, y = (s.by + 0.5) * z + oy, dx = x - cw / 2, dy = y - ch / 2, f = Math.min((cw / 2 - 26) / Math.max(1, Math.abs(dx)), (ch / 2 - 110) / Math.max(1, Math.abs(dy))); if (f >= 1) continue; m++;

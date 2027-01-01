@@ -42,16 +42,21 @@ show('Stück Front, 40 %', p1); show('Stück Front, 2:1', p2); show('Stück Fron
 // supply: struck again and again, against left alone; 4:1 it does not matter
 const sup = (o) => {
   const { g, me, foe } = make({ zellen: 1, near: 1 }); me.troops = M * o.q; foe.troops = M; const t0 = foe.tiles; g.attack(me, foe.id, me.troops * 0.98, -1, -1, 0);
-  let fed = 0, hits = 0; for (let i = 0; i < 900; i++) { g.tick(); const at = me.out.find((a) => a.active); if (!at) break; if (at.sv < 1) fed = Math.max(fed, 1 - at.sv); if (o.hit && i > 20 && at.dep >= 0 && !(at.cutT > g.ticks)) { hits += g.supplyHit(foe, at.dep % W, Math.floor(at.dep / W), 3); } }
+  let fed = 0, hits = 0; for (let i = 0; i < 900; i++) { g.tick(); const at = me.out.find((a) => a.active); if (!at) break; if (at.sv < 1) fed = Math.max(fed, 1 - at.sv); if (o.hit && i > 20 && at.dep >= 0 && !(at.cutT > g.ticks)) { const x = at.dep % W, y = Math.floor(at.dep / W); g.cutRails(x, y, 4); hits += g.supplyHit(foe, x, y, 3); } }
   const r = me.wst[foe.id]; return { won: t0 - foe.tiles, per: r.lost / (t0 - foe.tiles), hits: hits };
 };
 const S1 = [1, 2, 4].map((q) => { const a = sup({ q: q }), b = sup({ q: q, hit: 1 }); console.log('       ' + (q + ':1, 90 s').padEnd(26) + 'Land ' + a.won + ', Versorgung getroffen ' + b.won + ' (' + Math.round(100 * b.won / a.won) + ' %), Tote pro Feld ' + a.per.toFixed(1) + ' / ' + b.per.toFixed(1) + ', Treffer ' + b.hits); return [a, b]; });
 ok(S1[0][1].won < S1[0][0].won * 0.93 && S1[0][1].won > S1[0][0].won * 0.6, 'gleich stark: getroffene Versorgung schwächt spürbar, stoppt aber nicht');
 ok(S1[2][1].won > S1[2][0].won * 0.98, 'vierfache Übermacht: Versorgung ist egal');
 { // near a track or a city it is fed, far away not; a captured city counts after a minute; a cut track does not
-  const { g, me } = make({ zellen: 1 }), c = me.units.find((u) => u.type === UT.CITY), R = G.ANGRIFF.sup.reach * g.S, v = (x, y) => g.supplyAt(me, x, y).v, a = v(c.x + 3, c.y), rails = g.rails; g.rails = [];
+  const { g, me } = make({ zellen: 1 }), c = me.units.find((u) => u.type === UT.CITY), R = G.ANGRIFF.sup.reach * g.S, v = (x, y) => g.supplyAt(me, x, y).v, rails = g.rails; g.rails = [];
   const n = v(c.x + R * 0.8, c.y - 30 * 0), f = v(c.x + R * 3 + 200, c.y); c.capT = g.ticks; me.units.forEach((u) => { u.capT = g.ticks; }); const cap = v(c.x + 3, c.y); g.rails = rails;
-  ok(a >= 0.9 && n >= 0.8 && f === 0 && cap === 0, 'nahe an Stadt und Gleis versorgt, weit weg nicht, frisch erobert noch nicht');
+  ok(n > 0.2 && n < 0.5 && f === 0 && cap === 0, 'eine Stadt ohne Gleis versorgt ein wenig, weit weg nichts, frisch erobert noch nicht');
+  // tracks count by how much land they run through, up to a limit; several beside each other are one
+  const C = G.ANGRIFF.sup, t = (y, x0, x1) => { const l = []; for (let x = x0; x <= x1; x++) l.push(y * g.W + x); return { a: c, b: c, path: l, x0: x0, x1: x1, y0: y, y1: y }; }, X = c.x, Y = c.y, own = (l) => { for (const e of l) for (const q of e.path) g.owner[q] = me.id; g.rails = l; const r = v(X, Y); return r; }; c.capT = 0;
+  const a = Math.round(2.2 * C.cell * g.S), b = Math.round(3.2 * C.cell * g.S), far = Math.round(3 * C.cell * g.S);   // (squares grow with the scale of the map: one track of 4 to 5, long ones of 6 to 7)
+  const one = own([t(Y, X - a, X + a)]), five = own([0, 1].map((i) => t(Y - i, X - a, X + a))), long = own([t(Y, X - b, X + b), t(Y + far, X - b, X + b)]), cut = (g.rails[0].cutUntil = g.ticks + 100, v(X, Y)); g.rails = rails;
+  console.log('       Nachschub: ein Gleis ' + one + ', zwei nebeneinander ' + five + ', zwei lange ' + long + ', eines davon zerbombt ' + cut); ok(one > n && five <= one + 0.2 && long === 1 && cut < long, 'mehr Gleise bis zur Grenze, nebeneinander bringt nichts, zerbombt fehlt es');
 }
 ok(f4.secs < 110 && f2.secs > 110 && f2.secs < 260 && f1.secs > 300, 'ein ganzes Land: 4:1 unter 2 Minuten, 2:1 einige Minuten, 1:1 lange');
 ok(k2.secs < k5.secs * 0.75, 'ein Keil mit mehr Truppen ist schneller'); ok(kg.secs > k5.secs * 1.2 && kg.at.reached, 'ein Graben hält ihn auf, aber nicht für immer');

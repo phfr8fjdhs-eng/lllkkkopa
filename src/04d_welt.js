@@ -57,8 +57,9 @@
     oilBase: 0.06, oilShip: 0.025, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.025, oilSortie: 2.5e6, oilStart: 15e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
-    ship: [60e6, 160e6, 320e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [40e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
+    ship: [60e6, 160e6, 320e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [60e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 20: 60e6, 21: 150e6, 22: 24e6 },   // (a missile is a salvo of ten or so)
+    cruiseUp: [1, 1.25, 1.5, 2, 2.5],   // a newer cruise missile costs more (2.1.2027: else 60 Mio broke an air defence of 1.2 Bio)
     armsLate: { 13: 1e9, 14: 2.5e9, 15: 10e9 },   // in the last phase (game.late, src/04h_handel.js), as the newer models (G.STUFEN.mkLate)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6, 29: 90e6 }, tank: 20e6,   // (a tank is a company of them)
     tanks: false,                     // 30.12.2026 (Blackout): no tanks any more, not to buy, not from factories, not for nations
@@ -236,7 +237,7 @@
       case UT.MINE: return this.px(G.LANG.mineCost);
     }
     if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.buyMk(p, type), type, 0, this.late());
-    return (this.late() && W_.armsLate[type]) || W_.arms[type] || 0;
+    return ((this.late() && W_.armsLate[type]) || W_.arms[type] || 0) * (type === UT.CRUISE ? W_.cruiseUp[within(this.lineLv(p, 'cruise') - 1, 0, 4)] : 1);
   };
   // the material a thing is made of ('' none)
   G.matOf = function (type, cls) {

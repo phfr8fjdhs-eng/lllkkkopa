@@ -23,6 +23,7 @@
   const ALL = [UT.CITY, UT.DEFENSE, UT.PORT, UT.SILO, UT.SAM, UT.FACTORY, UT.WARSHIP, UT.ATOM, UT.HYDRO, UT.MIRV, UT.CRUISE, UT.CLUSTER];
   const none = { text: '', check: function () { return { ok: false, prog: 0, line: '' }; } };
   // two coasts, open sea between them
+  const PLAIN = { w: 240, h: 120, rough: 3, shapes: [rect(0, 0, 240, 120)] };
   const STRAIT = { w: 300, h: 200, rough: 4, shapes: [rect(0, 0, 300, 46), rect(0, 154, 300, 200)] };
   // the own cells (of the troop net) from column x0 on get weight v: the land there turns darker
   function thick(Q, x0, v) {
@@ -238,8 +239,107 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 392, date: '2.1.2027', title: 'Rework: Flugabwehr schützt nur noch, was du auswählst', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Die Kreise der Flugabwehr sind deutlich kleiner und sie kostet mehr. Stufe 1 hat 2 Raketen, jede Stufe bringt eine dazu, trifft besser, reicht weiter und sieht mehr von einem Tarnflugzeug. Ab Stufe 10 bringt eine Stufe nur noch Leben. Kommt mehr, als sie Raketen hat, geht der Rest durch. Links steht Stufe 10 mit Radar: Dort wird auch eine B-21 oft abgeschossen. Rechts steht Stufe 1: Dort kommt sie fast immer durch. Willst du eine starke Abwehr knacken, schiess sie zuerst mit Marschflugkörpern herunter, dann schick den teuren Bomber. Jets drehen vor dem Kreis um, und ihre Rakete ist schwer zu treffen.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 80, 24, 30], [UT.SAM, 80, 31, 10], [4.7, 87, 22, 1], [UT.CITY, 220, 24, 30], [UT.SAM, 220, 31, 1]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 80, 172, 20], [3.5, 220, 172, 20], [UT.SILO, 140, 170, 10], [UT.SILO, 160, 170, 10]] }],
+      allow: ALL, quest: none, cam: [150, 76, 4.4],
+      events: [[1, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; p.tech = {}; f.tech = {}; for (const k of ['Lradar1', 'Lradar2', 'Lradar3', 'Lradar4', 'Lflak1', 'Lflak2', 'Lflak3']) g.techDone(p, k); for (const k of ['Lcruise1', 'Ltarnb1', 'Ltarnb2', 'Ltarnb3', 'Lagm1', 'Lagm2']) g.techDone(f, k); g.declareWar(f, p); }]],
+      loop: [3, 15, function (Q, k) {
+        const g = Q.g, p = Q.foe[0], m = Q.me; for (const q of [p, m]) { q.gold = 5e9; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; } for (const u of m.units) if (u.type === UT.CITY) { u.level = 30; u.repLv = 0; }
+        for (const x of [80, 220]) {
+          const f = p.units.find(function (u) { return G.isField(u) && u.x === x; }), s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && (u.x < 150) === (x < 150); }), t = 24 * g.W + x; if (!f || !s) continue;
+          const e = [[UT.STEALTH, 1, 3], [UT.CRUISE, 5], [UT.FIGHTER, 2, 4]][k % 3];
+          if (e[0] === UT.CRUISE) for (let i = 0; i < e[1]; i++) { const u = g.launch(p, UT.CRUISE, s, t); if (u) u.delay = i * 5; }
+          else { g.hangar(f)[e[0]] = (f.air[e[0]] | 0) + e[1]; f.amk = { [e[0]]: e[2] }; G.withModel(e[2], function () { return g.launchPlane(p, e[0], f, t, 0); }); }
+        }
+      }]
+    },
+    {
+      n: 391, date: '2.1.2027', title: 'Rework: Dünne Raketenspuren, kleinere Zeichen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Der Rauch einer Rakete ist schmaler, endet genau an der Rakete oder am Einschlag und ist nach etwa einer halben Sekunde weg. Das gilt für Schiffe, ihre Abwehrraketen, die Flugabwehr am Boden und Marschflugkörper. Alle Schiffe sind etwas kleiner. Zoome heraus: Die Zeichen für Gebäude, Schiffe, Flugzeuge und Raketen sind nur noch wenig grösser als die Dinge selbst.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 150, 20, 12], [UT.PORT, 130, 43, 8], [UT.SAM, 142, 32, 8], [UT.SAM, 158, 32, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.SILO, 142, 170, 10], [UT.SILO, 158, 170, 10], [UT.CITY, 190, 176, 8]] }],
+      allow: ALL, quest: none, cam: [150, 58, 12],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; g.techDone(f, 'Lcruise1'); for (const k of ['Lwehr1', 'Lwehr2']) g.techDone(p, k); g.declareWar(f, p);
+        Q.ship(p, 132, 66, 1).calm = 1; const u = Q.ship(p, 168, 62, 0); u.fit = 'luft'; u.calm = 1; Q.ship(f, 136, 84, 1).calm = 1;
+      }]],
+      loop: [3, 6, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const u of q.units) if (u.type === UT.WARSHIP) u.hp = g.shipFull(u); else if (u.type === UT.CITY) { u.level = 12; u.repLv = 0; } }
+        Q.fire(f, UT.CRUISE, 150, 20);
+      }]
+    },
+    {
+      n: 390, date: '2.1.2027', title: 'Rework: Forschung zeigt Werte statt Text', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Rechts in der Forschung siehst du, was eine Stufe bringt: Radius in Kilometern, Schaden, Trefferchance, Tarnung, Radar, Preis, jeweils vorher und nachher, dazu der Kreis auf der Karte. Bei Jets, Bombern und Schiffen stehen alle Modelle nebeneinander, bei Jets auch, wie oft sie gegen jeden anderen gewinnen. So siehst du, ob der F-22 reicht oder ob du den F-47 brauchst.',
+      map: PLAIN,
+      me: { x: 60, y: 60, box: [0, 0, 110, 120], troops: 150000, gold: 100000000000, build: [[UT.CITY, 60, 60, 20], [UT.LAB, 74, 60], [UT.SAM, 46, 60, 8], [3.5, 60, 80, 12]] },
+      foes: [{ name: 'Ostmark', x: 200, y: 60, box: [110, 0, 240, 120], troops: 150000, gold: 1000000000, build: [[UT.CITY, 200, 60, 12]] }],
+      allow: ALL, quest: none, cam: [60, 62, 8],
+      events: [[1, function (Q) { const g = Q.g; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1']) g.techDone(Q.me, k); }]]
+    },
+    {
+      n: 389, date: '2.1.2027', title: 'Rework: Schienen versorgen die Front', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Ein Angriff lebt eine Minute von dem, was er mitbringt. Danach zählen die Schienen in der Nähe: fünf Striche an der Front zeigen, wie viel ankommt. Zwei verbundene Städte reichen fast, viele Gleise nebeneinander bringen nichts mehr. Ohne Schienen verlierst du mehr und kommst langsamer voran. Zerbombte Gleise zählen nicht: So schwächst du einen Angriff. Neu kannst du eine Stadt direkt auf ein Gleis bauen, es läuft dann durch sie hindurch. Und du darfst viel mehr Gräben ziehen. Handelsschiffe und Boote sind kleiner, damit die Karte nicht so voll ist.',
+      map: PLAIN,
+      me: { x: 40, y: 60, box: [0, 0, 110, 120], troops: 900000, gold: 1000000000, build: [[UT.CITY, 55, 40, 12], [UT.FACTORY, 92, 40, 8], [UT.CITY, 92, 78, 12]] },
+      foes: [{ name: 'Ostmark', x: 200, y: 60, box: [110, 0, 240, 120], troops: 900000, gold: 5000000000, build: [[UT.CITY, 200, 60, 12], [UT.SILO, 190, 40, 12]] }],
+      allow: ALL, quest: none, cam: [96, 58, 9],
+      events: [[1, function (Q) { Q.g.techDone(Q.foe[0], 'Lcruise1'); Q.g.declareWar(Q.me, Q.foe[0]); }], [5, function (Q) { Q.g.railDirty = true; const g = Q.g, e = g.rails.find(function (q) { return q.path.length > 20; }); if (e) { const t = e.path[e.path.length >> 1]; g.levelPlace(Q.me, UT.CITY, t % g.W, (t / g.W) | 0, 4); } }]],
+      loop: [14, 20, function (Q) {
+        const g = Q.g, h = Q.me; h.troops = Math.max(h.troops, 800000); Q.foe[0].troops = 900000; Q.foe[0].gold = 5e9; let at = h.out.find(function (a) { return a.active; }); if (!at) { g.attack(h, Q.foe[0].id, 420000, -1, -1, 0); at = h.out.find(function (a) { return a.active; }); } if (at) at.st = Math.min(at.st || 0, 60);
+        const e = g.rails.find(function (q) { return !(q.cutUntil > g.ticks); }); if (e) { const t = e.path[e.path.length >> 1]; Q.fire(Q.foe[0], UT.CRUISE, t % g.W, (t / g.W) | 0); }
+      }]
+    },
+    {
+      n: 388, date: '2.1.2027', title: 'Rework: Luftkämpfe neu geflogen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Zwei Jets kreisen jetzt wirklich umeinander: enge Kurven in Schräglage, Streifen an den Flügelspitzen, Leuchtfackeln gegen Raketen. Raketen fliegen einen Bogen und knicken nicht mehr ab. Am Schluss sitzt der Sieger hinter dem anderen und trifft mit Rakete oder Kanone. Ein Kampf dauert 20 bis 30 Sekunden. Fahre mit der Maus über einen Jet, eine Rakete oder ein Gebäude, auch beim Gegner: Eine Karte zeigt die Werte und im Kampf, wer wie oft gewinnt. Ein Klick auf einen Jet heftet sie an. Der bessere Jet gewinnt meistens: der F-47 gegen den F-22 in 7 von 10 Kämpfen, gegen die älteren noch öfter.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 9000000000, build: [[UT.CITY, 120, 24, 12], [3.5, 150, 30, 20]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 120, 172, 12], [3.5, 150, 172, 20]] }],
+      allow: ALL, quest: none, cam: [150, 100, 20],
+      events: [[1, function (Q) { const g = Q.g; for (const k of ['Ljaeger2', 'Ljaeger3', 'Ljaeger4', 'Ljaeger5']) { g.techDone(Q.me, k); if (k !== 'Ljaeger5') g.techDone(Q.foe[0], k); } g.declareWar(Q.foe[0], Q.me); }]],
+      loop: [2, 32, function (Q) {
+        const g = Q.g, put = function (p, y, mk) { const F = p.units.find(G.isField); if (!F) return null; const u = g.newPlane(p, UT.FIGHTER, F, 150, y); u.mk = mk; g.addUnit(u); return u; };
+        const a = put(Q.me, 100, 5), b = put(Q.foe[0], 100, 4); if (a && b) { a.x = 144; a.y = 92; b.x = 156; b.y = 98; a.target = b; a.air = 1; g.merge(a, b); }
+      }]
+    },
+    {
+      n: 387, date: '2.1.2027', title: 'Rework: Schiffe schiessen mit der Maschinenkanone', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Kommt eine Rakete oder ein Flugzeug nahe, dreht sich die Maschinenkanone am Schiff dorthin und schiesst einen langen Strahl Leuchtspur. Der Strahl wandert auf das Ziel und bleibt darauf, bis es fällt. Geht er daneben, siehst du das auch. Schiffe mit Abwehrraketen schiessen zuletzt oft mit der Kanone mit.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 150, 24, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[3.5, 150, 172, 20], [UT.SILO, 142, 170, 10], [UT.SILO, 158, 170, 10]] }],
+      allow: ALL, quest: none, cam: [150, 74, 12],
+      events: [[1, function (Q) { const g = Q.g, f = Q.foe[0]; for (const k of ['Lbomber1', 'Lcruise1']) g.techDone(f, k); g.techDone(Q.me, 'Lverb1'); g.declareWar(f, Q.me); [[147, 78, 0, ''], [153, 74, 0, ''], [149, 66, 1, ''], [162, 70, 0, 'luft']].forEach(function (e) { const u = Q.ship(Q.me, e[0], e[1], e[2]); u.fit = e[3]; u.calm = 1; }); }]],
+      loop: [3, 8, function (Q, k) {
+        const g = Q.g, f = Q.foe[0], F = f.units.find(G.isField); f.gold = 5e9; f.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; Q.me.gold = 5e9; Q.me.st = { oel: 5e8, stahl: 5e8, elek: 5e8 };
+        for (const u of Q.me.units) if (u.type === UT.CITY) { u.level = 12; u.repLv = 0; } else if (u.type === UT.WARSHIP) u.hp = g.shipFull(u);
+        if (F) { g.hangar(F)[UT.BOMBER] = 1; g.launchPlane(f, UT.BOMBER, F, 24 * g.W + 150, 0); } Q.fire(f, UT.CRUISE, 150, 24);
+      }]
+    },
+    {
+      n: 386, date: '2.1.2027', title: 'Rework: Flugzeuge direkt auf der Karte befehlen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Klick auf einen Flugplatz oder Träger: Unten erscheinen seine Flugzeuge. Tippe eines an, dann auf die Karte. Ein Gegner wird angegriffen, auf einen eigenen Flugplatz oder Träger wird es verlegt, mit dem Pfeil am Bild geht es zurück. Unter «Herholen» stehen Flugzeuge von anderen Plätzen. Nimmst du eine Rakete oder Bombe, siehst du dort auch, wer sie bringen kann: Silo, U-Boot oder Flugzeug. «Planen» sammelt alles, «Los» startet es zusammen.',
+      map: { w: 300, h: 180, seed: 1012, shapes: [rect(4, 4, 130, 170), rect(200, 4, 296, 170)] },
+      me: { x: 60, y: 80, box: [0, 0, 130, 180], troops: 600000, gold: 5000000000, build: [[UT.CITY, 40, 80, 14], [3.5, 100, 50, 10], [3.5, 90, 130, 10], [UT.SILO, 70, 95, 8], [UT.PORT, 128, 90, 6]] },
+      foes: [{ name: 'Varnholm', x: 250, y: 80, box: [200, 0, 300, 180], troops: 500000, gold: 60000000, build: [[UT.CITY, 260, 80, 20], [UT.FACTORY, 225, 60, 20], [UT.FACTORY, 225, 120, 20]] }],
+      allow: ALL, quest: none, cam: [150, 86, 4],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, l = p.units.filter(G.isField); p.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const k of ['Lbomber1', 'Lbomber2', 'Ltarnb1', 'Lagm1', 'Lcruise1', 'Latom1', 'Latom2', 'Latom3']) g.techDone(p, k); g.declareWar(p, Q.foe[0]);
+        for (const e of [[0, UT.FIGHTER, 1, 4], [0, UT.BOMBER, 1, 1], [0, UT.BOMBER, 2, 2], [1, UT.FIGHTER, 1, 2], [1, UT.STEALTH, 1, 1]]) for (let i = 0; i < e[3]; i++) g.putPlane(l[e[0]], e[1], e[2]); const c = Q.ship(p, 150, 90, 3); c.calm = 1;
+      }]],
+      loop: [4, 10, function (Q, k) {
+        const g = Q.g, p = Q.me, c = p.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === 3; }), F = p.units.find(G.isField); p.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; if (!c || !F) return;
+        const to = k % 2 === 0 ? [F, c] : [c, F]; g.exec(p.id, { k: 'pmove', s: to[0].id, u: UT.FIGHTER, m: 1, n: 2, to: to[1].id });
+      }]
+    },
+    {
       n: 385, date: '2.1.2027', title: 'Rework: Zerbombt ist zerbombt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Raketen und Bomben setzen Gebäude nicht mehr ausser Betrieb. Jeder Treffer nimmt Stufen weg, und die kommen nicht von selbst zurück. Sind keine mehr da, ist das Gebäude weg. Bomber zerstören ihr Ziel immer ganz. Nur Städte und Gleise reparieren sich selbst, eine Stadt behält mindestens eine Stufe. Bei Jets zählt jetzt die Stufe von «Fernangriff», nicht das Flugzeug.',
+      text: 'Raketen und Bomben setzen Gebäude nicht mehr ausser Betrieb. Jeder Treffer nimmt Stufen weg, und die kommen nicht von selbst zurück. Sind keine mehr da, ist das Gebäude weg. Je höher die Stufe der Waffe, desto mehr: ein B-47 nimmt 8, eine Tu-160 26. Nur Städte und Gleise reparieren sich selbst, eine Stadt behält mindestens eine Stufe. Bei Jets zählt jetzt die Stufe von «Fernangriff», nicht das Flugzeug.',
       map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 130)] },
       me: { x: 70, y: 70, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 70, 12], [3.5, 110, 50, 8], [UT.SILO, 120, 80, 8]] },
       foes: [{ name: 'Varnholm', x: 220, y: 70, box: [150, 0, 300, 160], troops: 500000, gold: 60000000, build: [[UT.CITY, 195, 45, 20], [UT.FACTORY, 200, 75, 20], [UT.PORT, 205, 128, 12]] }],
@@ -524,7 +624,7 @@
     },
     {
       n: 366, date: '31.12.2026', title: 'Rework: Bomben zerstören, und du siehst es vorher', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Jede Waffe nimmt eine feste Zahl Stufen: ein Marschflugkörper 4 bis 13, ein Jet 5 bis 12. Bomber zerstören ihr Ziel ganz (seit 2.1.). Zielst du, steht da «Fabrik Stufe 20 → 14» und wie sicher es durchkommt. Atombombe, Wasserstoffbombe und MIRV löschen alles in ihrem Kreis aus, auch Städte. Gegen Truppen gibt es eine einzige Waffe: die Frontrakete aus dem Silo, in vier Stufen. Klick mit rechts auf ein feindliches Gebäude: Da stehen alle Waffen, die es erreichen.',
+      text: 'Jede Waffe nimmt eine feste Zahl Stufen: ein Marschflugkörper 4 bis 13, ein Jet 5 bis 12, ein Bomber 8 bis 26, ein Tarnbomber 10 bis 31. Zielst du, steht da «Fabrik Stufe 20 → 5» und wie sicher es durchkommt. Atombombe, Wasserstoffbombe und MIRV löschen alles in ihrem Kreis aus, auch Städte. Gegen Truppen gibt es eine einzige Waffe: die Frontrakete aus dem Silo, in vier Stufen. Klick mit rechts auf ein feindliches Gebäude: Da stehen alle Waffen, die es erreichen.',
       map: { w: 300, h: 160, seed: 981, shapes: [rect(4, 4, 296, 156)] },
       me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 5000000000, build: [[UT.CITY, 60, 80, 12], [3.5, 100, 60, 8], [UT.SILO, 110, 90, 8]] },
       foes: [{ name: 'Ostland', x: 230, y: 80, box: [150, 0, 300, 160], troops: 900000, gold: 900000000, flag: 'fr', build: [[UT.CITY, 270, 80, 14], [UT.FACTORY, 196, 60, 20], [UT.CITY, 205, 120, 9], [UT.FACTORY, 214, 126, 12]] }],
@@ -776,7 +876,7 @@
       n: 342, date: '28.12.2026', title: 'Rework: Der Forschungsbaum ist kürzer', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Weg sind Harpoon, LRASM, Tiefenradar, Enttarnung und Grenzspäher. Jäger treffen Schiffe jetzt von Anfang an so gut wie früher mit Harpoon. Der Satellit kostet mehr, dafür sieht dein Radar mit ihm auch Tarnflugzeuge, und die Abwehr trifft sie wieder. Ein Radar meldet von selbst, wenn ein Nachbar Truppen sammelt. Streubomben gehören zu den Bombern. Hier fliegen Tarnbomber auf deine Fabrik, und mit Satellit und Radar holt die Abwehr sie herunter.',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.FACTORY, 150, 26, 10], [UT.CITY, 110, 26, 8], [4.7, 176, 28, 4], [UT.SAM, 138, 32, 8], [UT.SAM, 162, 32, 8]] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.FACTORY, 150, 26, 10], [UT.CITY, 110, 26, 8], [4.7, 176, 28, 4], [UT.SAM, 145, 32, 8], [UT.SAM, 155, 32, 8]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[3.5, 150, 176, 8], [UT.CITY, 200, 180, 8]] }],
       allow: ALL, quest: none, cam: [150, 46, 7],
       events: [[1, function (Q) { const g = Q.g; Q.me.tech = {}; for (const k of ['Lradar1', 'Lradar2', 'Lradar3', 'Lradar4']) g.techDone(Q.me, k); g.techDone(Q.foe[0], 'Ltarnb1'); g.declareWar(Q.foe[0], Q.me); }]],
@@ -976,7 +1076,7 @@
       n: 325, date: '27.12.2026', title: 'Rework: Krieg kostet laufend, und du kaufst auch ältere Jets', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Im Hangar kaufst du jedes Modell, das du erforscht hast: Der F-4 ist billig, auch im Unterhalt, der F-15 trägt Bomben tief ins Land, der F-117 kommt an der Flugabwehr vorbei. Krieg kostet jede Sekunde Geld, und jede Abfangrakete kostet auch. Das Geschütz schiesst am billigsten und holt einfache Raketen herunter, aber nicht alle, und Hyperschall nie. Auf Hügeln und Bergen reichen Flugabwehr und Radar weiter.',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 70, 32, 6], [UT.CITY, 110, 22, 12], [UT.CITY, 190, 24, 10], [UT.SAM, 200, 34, 4], [UT.SAM, 176, 36, 4]] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[3.5, 70, 32, 6], [UT.CITY, 110, 22, 12], [UT.CITY, 190, 24, 10], [UT.SAM, 193, 30, 6], [UT.SAM, 184, 30, 4]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[UT.SILO, 190, 164, 8], [UT.FACTORY, 120, 164, 14], [UT.CITY, 230, 180, 10]] }],
       allow: ALL, quest: none, cam: [150, 90, 5],
       events: [[1, function (Q) {
@@ -1337,7 +1437,7 @@
       n: 297, date: '26.12.2026', title: 'Rework: Flugabwehr fängt Marschflugkörper ab', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Eine Flugabwehr schiesst auf jeden Marschflugkörper, der durch ihren Kreis fliegt, solange sie Raketen hat. (Seit dem 31.12. trifft nicht jeder Schuss, siehe «Flugabwehr wie in echt».) Gegen Bomber hilft sie auch, gegen Atomraketen die Raketenabwehr. Wer trotzdem durchkommen will, muss viele auf einmal schicken. Hier fliegen Marschflugkörper auf deine Stadt.',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 20000000, build: [[UT.CITY, 150, 24, 6], [UT.CITY, 120, 22, 5], [UT.SAM, 132, 32, 12], [UT.SAM, 148, 32, 12]] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 20000000, build: [[UT.CITY, 150, 24, 6], [UT.CITY, 120, 22, 5], [UT.SAM, 122, 29, 12], [UT.SAM, 150, 31, 12]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.SILO, 150, 176, 8], [UT.CITY, 200, 180, 4]] }],
       allow: ALL, quest: none, cam: [150, 90, 4], events: [[1, function (Q) { Q.foe[0].tech = {}; Q.g.techDone(Q.foe[0], 'Lcruise1'); }]],
       loop: [2, 9, function (Q, k) { for (const u of Q.me.units) if (u.type === UT.CITY && u.level < 5) u.level = 5; Q.fire(Q.foe[0], UT.CRUISE, k % 2 ? 120 : 150, k % 2 ? 22 : 24); if (k % 3 === 2) Q.fire(Q.foe[0], UT.CRUISE, 150, 24); }]

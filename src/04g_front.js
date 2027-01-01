@@ -12,7 +12,7 @@
   //   warning   a nation gathers its troops before it strikes (p.gath); border scouts, radar or a spy see it
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within;
   const F_ = G.FRONT = {
-    cell: 4, ticks: 200, price: 300000, more: 40, room: 30, city: 0.8, back: 120,   // tiles of a side, digging, price (+100 % every `more`), how many, tiles behind the front
+    cell: 4, ticks: 200, price: 300000, more: 90, room: 80, city: 2, back: 120,   // tiles of a side, digging, price (+100 % every `more`), how many, tiles behind the front
     loss: 1.6, time: 4.6, near: 0.75,        // a finished trench: losses x (1 + loss), time x (1 + time); the cells beside it
     wire: 0.15, guns: 0.15, how: 0.25,       // research: barbed wire, guns in the trenches, howitzers against them
     heal: 0.04, bomb: 0.9,     // strength back every 10 s; a bomb takes so much
