@@ -29220,6 +29220,8 @@ void main() {
     return true;
   };
   // the Steam version draws its own landscape (src/06z_steam_boden.js): only what the buildings, roads and rails ask for
+  // from now on this game (the Steam version asks for its tracks before the first frame is drawn)
+  PW.take = function (g) { if (GAME !== g) { PW.clear(); GAME = g; } };
   PW.rest = function (g) { if (GAME !== g) { PW.clear(); GAME = g; } FRAME++; OVN = 0; if (LIVE.f) liveFree(); PW.lastDrawn = []; };
   // Draws the landscape, the tint and the borders for the camera (z CSS pixels per tile, ox, oy
   // the screen position of tile 0).
@@ -33652,6 +33654,7 @@ G.OBEN_FNS[1]();
   function ground(g, f, land, dx) {
     const S = g.S || 1;
     if (f.type === UT.WARSHIP) {
+      if (G.Steam && f.vx === undefined) return { x: f.x, y: f.y, h: f.va || 0, run: S };   // (a carrier not drawn yet: without a place the whole picture failed)
       const e = 6 * S / 144, k = 144 / 130, a = f.va || 0, c = Math.cos(a), s = Math.sin(a), q = land ? [-14 * k, -9.8 * k, -0.176, 32 * k] : [15 * k, -4.6 * k, 0.068, 47 * k];
       return { x: f.vx + (c * q[0] - s * q[1]) * e, y: f.vy + (s * q[0] + c * q[1]) * e, h: a + q[2], run: q[3] * e };
     }
@@ -41331,6 +41334,7 @@ G.OBEN_FNS[1]();
       const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
       if (x + r < -40 || y + r < -40 || x - r > this.cw + 40 || y - r > this.ch + 40) continue;
       if (RL && GREEN.has(u) && GREEN.get(u).seen === now) continue;   // it is being shot down: green (drawGreen)
+      if (G.Steam && G.Steam.twice && G.Steam.twice(g, u, now)) continue;
       const mine = u.owner === h, friend = !mine && g.friendly(u.owner, h);
       telegraph(ctx, x, y, b[0] * z, r, mine ? REL.self : friend ? REL.ally : REL.enemy, now);
       if (nuke) { G.Krater.aim(ctx, x, y, b[0] * z, mine ? REL.self : friend ? REL.ally : REL.enemy, (Math.max(0, (1 - Math.min(1, u.prog + alpha * u.speed / u.dist)) * u.dist / u.speed) + (u.delay || 0)) / 10, G.UNAME[u.type].replace('\u00AD', '')); continue; }
