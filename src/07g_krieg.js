@@ -239,21 +239,36 @@
   };
 
   // ---------------------------------------------------------------- over the map: A-10s, who gathers
-  // An A-10 over its place (u.job 'cas', its way in src/06q_flug.js): once a lap it fires, tracers run ahead of it and a line of
-  // dust goes over the ground
-  const RUNS = new WeakMap();
-  K.strafe = function (ctx, u, fl, z, ox, oy, now) {
+  // An A-10 over its place (u.job 'cas', its way in src/06q_flug.js): first it only circles and looks (1.1.2027, Lenno: «when there is
+  // no war they must not just shoot about»). From the second lap on, and only with an enemy below (fl.prey), it fires once a lap as
+  // it comes straight in: twelve rounds, each out of its nose at its own moment, each with its dust where and when it lands.
+  // Runs in the time of the game: paused, the rounds stand still; at 4x they fly faster
+  const RUNS = new WeakMap(), ROUNDS = 12;
+  // what A-10 u would go for: the nearest ground of a realm at war with him in its circle, else an attack there; `old`, what it
+  // had before, as long as that is still the enemy's
+  K.prey = function (g, u, old) {
+    const p = u.owner, x = u.dx, y = u.dy, r = g.casR(p), foe = [];
+    for (const q of g.players) if (q && q.alive && q !== p && !g.friendly(q, p) && g.atWar(p, q)) foe[q.id] = true;
+    if (!foe.length) return null; if (old && (old.at ? old.at.active && foe[old.at.a.id] : foe[g.owner[old.y * g.W + old.x]])) return old;
+    for (let i = 0; i < 90; i++) { const d = r * Math.sqrt(i / 90), w = i * 2.4, X = Math.round(x + Math.cos(w) * d), Y = Math.round(y + Math.sin(w) * d); if (X >= 0 && Y >= 0 && X < g.W && Y < g.H && foe[g.owner[Y * g.W + X]]) return { x: X, y: Y }; }
+    for (const at of g.attacks) if (at.active && at.tid && foe[at.a.id] && at.cx !== undefined && Math.hypot(at.cx - x, at.cy - y) <= r) return { x: at.cx, y: at.cy, at: at };
+    return null;
+  };
+  K.strafe = function (ctx, g, u, fl, z, ox, oy, now) {
     if (z < 2) return;
-    let r = RUNS.get(u); const m = Math.floor(fl.lap);
-    if (!r || r.m !== m) { if (fl.lap - m > 0.15) return; RUNS.set(u, r = { m: m, t: now, x: fl.x, y: fl.y, c: Math.cos(fl.a), s: Math.sin(fl.a) }); }
-    const f = (now - r.t) / 1000 - 0.1; if (f <= 0 || f > 3) return;
-    const g0 = ctx.globalAlpha, R = G.Real, L = Math.max(12, z * 1.7) * 0.5, x = (fl.x + 0.5) * z + ox + r.c * L, y = (fl.y + 0.5) * z + oy + r.s * L;
-    if (f < 0.9) {
-      ctx.strokeStyle = 'rgba(255,226,150,' + (0.9 * Math.min(1, f / 0.1, (0.9 - f) / 0.25)).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, z * 0.09); ctx.lineCap = 'round'; ctx.beginPath();
-      for (let j = 0; j < 4; j++) { const q = (f * 2.6 + j / 4) % 1, e = 6 + 5 * f / 0.9, gx = (r.x + r.c * e + 0.5) * z + ox - x, gy = (r.y + r.s * e + 0.5) * z + oy - y; ctx.moveTo(x + gx * q, y + gy * q); ctx.lineTo(x + gx * Math.min(1, q + 0.16), y + gy * Math.min(1, q + 0.16)); }
-      ctx.stroke(); ctx.lineCap = 'butt';
+    const m = Math.floor(fl.lap), tf = G.Abschuss.tf; let r = RUNS.get(u);
+    if (!r || r.m !== m) { r = { m: m, t: tf, x: fl.x, y: fl.y, a: fl.a, to: fl.lap - m < 0.06 ? fl.prey : null }; RUNS.set(u, r); }
+    if (!r.to) return; const f = (tf - r.t) / 10, S = g.S || 1, v = u.speed * 10, R = G.Real, far = Math.hypot(r.to.x - r.x, r.to.y - r.y);
+    const gap = Math.min(0.065, far * 0.55 / v / ROUNDS), F = 0.3, nose = R.planeLen(u.type, z * S, u.mk) * 0.42 / z, c = Math.cos(r.a), s = Math.sin(r.a), all = ROUNDS * gap + F + 1.5; if (f <= 0 || f > all) return;
+    const A = Math.atan2(r.to.y - r.y, r.to.x - r.x), C = Math.cos(A), Q = Math.sin(A), g0 = ctx.globalAlpha, X = function (q) { return (q + 0.5) * z + ox; }, Y = function (q) { return (q + 0.5) * z + oy; };
+    ctx.strokeStyle = 'rgba(255,226,150,.95)'; ctx.lineWidth = Math.max(1, z * 0.09); ctx.lineCap = 'round'; ctx.beginPath(); let live = false;
+    for (let j = 0; j < ROUNDS; j++) {
+      const t0 = j * gap, q = (f - t0) / F; if (q <= 0) break; const e = (j / (ROUNDS - 1) - 0.5) * 4 * S, o = (rnd(j, m) - 0.5) * 0.9 * S, tx = r.to.x + C * e - Q * o, ty = r.to.y + Q * e + C * o;
+      if (q < 1) { const sx = r.x + c * (v * t0 + nose), sy = r.y + s * (v * t0 + nose), q0 = Math.max(0, q - 0.22); live = true; ctx.moveTo(X(sx + (tx - sx) * q0), Y(sy + (ty - sy) * q0)); ctx.lineTo(X(sx + (tx - sx) * q), Y(sy + (ty - sy) * q)); continue; }
+      if (j % 2) continue; const k = (f - t0 - F) / 1.4; if (k < 1) R.soft(ctx, 'ash' + j % 3, X(tx), Y(ty) - z * 0.5 * k, z * (0.35 + 0.7 * Math.sqrt(k)), 0.75 * (1 - k));
     }
-    for (let j = 0; j < 7; j++) { const q = (f - 0.15 - j * 0.11) / 1.7; if (q <= 0 || q >= 1) continue; const e = 6 + 5 * j / 6, o = (rnd(j, m) - 0.5) * 0.7; R.soft(ctx, 'ash' + j % 3, (r.x + r.c * e - r.s * o + 0.5) * z + ox, (r.y + r.s * e + r.c * o + 0.5) * z + oy - z * 0.5 * q, z * (0.45 + 0.95 * Math.sqrt(q)), 0.8 * (1 - q)); }
+    ctx.globalAlpha = g0; if (live) ctx.stroke(); ctx.lineCap = 'butt';
+    if (f < ROUNDS * gap && (Math.floor(f * 30) & 1)) R.soft(ctx, 'glow', X(fl.x + Math.cos(fl.a) * nose), Y(fl.y + Math.sin(fl.a) * nose), Math.max(2, z * 0.5), 0.9);
     ctx.globalAlpha = g0;
   };
   K.above = function (ctx, g, z, ox, oy, v, now, dpr) {

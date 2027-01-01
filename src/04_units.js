@@ -1185,13 +1185,13 @@
     const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy), sp = Math.max(2, (u.missile ? 2.5 : 4) * this.pace0);
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
     this.removeUnit(u); if (tg.inc) tg.inc = Math.max(0, tg.inc - u.dmg);
-    this.shellHit(u.owner, tg, u.dmg, u.missile);
+    this.shellHit(u.owner, tg, u.dmg, u.missile, u.id);
   };
   // A shot or a missile of `by` strikes the ship tg
-  Game.prototype.shellHit = function (by, tg, dmg, missile) {
+  Game.prototype.shellHit = function (by, tg, dmg, missile, id) {   // id: of the shot; the picture shows the hit where that shot came down
     const h = this.human, was = tg.owner;
     if (was === by || this.friendly(was, by)) return;
-    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true, big: !!missile });
+    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true, big: !!missile, sv: tg.id, sh: id || 0 });
     if (tg.type === UT.WARSHIP) {
       tg.hp -= dmg || 250;
       if (tg.hp > 0) return;

@@ -140,7 +140,7 @@ Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf e
 - **Verband:** Ein Träger mit Begleitern ist viel stärker als allein, weil die Schiffe fremde Raketen mit abfangen (`shipFlak`, `guarded`).
 - **Tarnung gegen Radar:** Tarnbomber und Tarnjäger sieht nur, wer den Satelliten und ein Radar hat oder AWACS in der Nähe (bis 28.12.; seither gelten die Werte für Radar und Tarnung, siehe unten).
 - **Flugabwehrkanone** (Flugabwehr-Klasse 3, Vorbild Skyranger und Skynex von Rheinmetall): reicht nicht weit, steht in 6 Sekunden, lässt sich einsammeln. Mit «Iron Beam» schiesst sie mit Laser und holt auch Hyperschall.
-- **A-10 Warthog** (`UT.CAS`, Zahlen `cas` in `G.WAFFEN`, Szene 345): am Flugplatz kaufen (90 Mio), auf eine Stelle der Front klicken. Zwei fliegen hin, kreisen 45 s und schiessen alle 4 s auf Truppen, Panzer und Gräben im Kreis (`casR`, `casFire`). Sie sind langsam und tief: Kanonen in der Nähe holen sie herunter, Flugabwehr auch. Eine Forschung, keine Stufen. Panzer bleiben unsichtbar; man sieht nur die Zahl.
+- **A-10 Warthog** (`UT.CAS`, Zahlen `cas` in `G.WAFFEN`, Szene 345): am Flugplatz kaufen (90 Mio), auf eine Stelle der Front klicken. Zwei fliegen hin, kreisen 45 s und schiessen alle 4 s auf Truppen, Panzer und Gräben im Kreis (`casR`, `casFire`). Gezeigt: eine Runde lang kreisen sie nur, dann schiessen sie einmal pro Runde, aber nur, wenn im Kreis ein Gegner im Krieg ist (`G.Krieg.prey`); Gräben trifft die Kanone nur bei Gegnern. Sie sind langsam und tief: Kanonen in der Nähe holen sie herunter, Flugabwehr auch. Eine Forschung, keine Stufen. Panzer bleiben unsichtbar; man sieht nur die Zahl.
 
 | Gemessen (`test/waffen.js`) | Ergebnis |
 | --- | --- |

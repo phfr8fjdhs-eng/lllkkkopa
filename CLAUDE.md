@@ -183,6 +183,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`; Grösse der Bedienung und Bauleiste der Pixel-Version: `node test/bedienung.js [ordner]`; Forschungsbaum und «Uni bauen»: `node test/forschung.js [ordner]`
 - Pixel-Version, Flackern beim Zoomen: `node test/flackern.js [html] [cpu] [szene]`; Linien zwischen den Kacheln beim Zoomen: `node test/kachelnaht.js [html] [n] [szene]`; Info-Kästchen der Forschung wischen: `node test/forschung_wisch.js [ordner]` (beide nach dem Build)
 - «Rework», bricht ein Bild beim Zeichnen ab (jede Szene frisch, weit bis nah): `node test/bildfehler.js [von] [bis]` (nach dem Build)
+- «Rework», endet jeder Schuss dort, wo man das Ziel sieht (Schiffe, Jets, Flak, A-10, Absturz): `node test/treffer.js` (nach dem Build)
 - «Rework», trifft die Abwehrrakete dort, wo man das Ziel sieht: `node test/trefferort.js` (nach dem Build)
 - Etwas Bewegtes von nah ansehen (Start, Landung, Treffer) als Bildbogen: `node test/film.js <szene> <bild.png>` (nach dem Build, Schalter im Kopf der Datei)
 - Kreise der Flugabwehr gegen echtes Abfangen: `node test/abwehr.js`; Flaggen (jede Nation, eigene, Mehrspieler): `node test/flaggen.js` (nach dem Build)

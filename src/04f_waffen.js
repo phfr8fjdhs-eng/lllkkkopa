@@ -306,7 +306,7 @@
     if (isShip(tg) && tg.active) {   // it follows the ship
       const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy);
       if (d > u.speed) { u.x += dx / d * u.speed; u.y += dy / d * u.speed; u.sx = u.x; u.sy = u.y; u.dx = tg.x; u.dy = tg.y; u.prog = 0; u.dist = Math.max(1, d - u.speed); return; }
-      this.removeUnit(u); this.fx.push({ k: 'shiphit', x: tg.x, y: tg.y, dx: dx, dy: dy });
+      this.removeUnit(u); this.fx.push({ k: 'shiphit', x: tg.x, y: tg.y, dx: dx, dy: dy, sv: tg.id });
       if (tg.type === UT.WARSHIP) this.shellHit(u.owner, tg, u.dmg, true); else this.sink(u.owner, tg);
       return;
     }
@@ -538,7 +538,7 @@
   // one run of the gun of u at what is below
   Game.prototype.casFire = function (u) {
     const p = u.owner, x = u.dx, y = u.dy, two = this.lineLv(p, 'erdk') > 1, r = this.casR(p), K = A_.cas; let tanks = 0;
-    const n = this.clusterFall(p, x, y, K.load * (two ? K.more : 1), true, K.dig, two ? K.wide : 1);
+    const n = this.clusterFall(p, x, y, K.load * (two ? K.more : 1), true, K.dig, two ? K.wide : 1, undefined, p);
     for (const q of this.players) {   // tanks: those that go along with an attack here, or stand behind the front
       if (!q || !q.alive || q === p || !(q.tank > 0) || !this.atWar(p, q)) continue;
       let here = this.owner[Math.round(y) * this.W + Math.round(x)] === q.id;

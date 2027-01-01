@@ -122,10 +122,16 @@
     if (w.free) { q = flown(w, g.ticks + alpha - w.t0); if (w.dn && u.active) { s.seen = now; s.prog = u.prog; LAND.add(u); } }
     else { const D = Math.min(1, u.prog + alpha * u.speed / u.dist) * all; q = D < all / 2 && w.up ? late(D, Math.min(all * 0.3, all * u.speed / u.dist * 60), all) : D; }   // (26.12.2026: a longer run-up)
     let p = placeOn(g, w, q), h = headOf(g, w, q, p);
-    let lap = -1;
-    if (u.job === 'cap' && u.leg !== 1 && u.prog >= 1) { p = racetrack(w.b, u.speed * ((u.loit || 0) + alpha), CAP_R * S * (0.9 + 0.3 * own(u.id, 5)), CAP_L * S * (0.8 + 0.5 * own(u.id, 6)), u.id & 2 ? 1 : -1); h = p.h; }   // on patrol
-    else if (u.job === 'cas' && u.leg !== 1 && u.prog >= 1) {   // an A-10: tighter; once a lap it comes in over its place and fires (lap: which one and how far, G.Krieg.strafe)
-      const r = CAS_R * S * (0.9 + 0.25 * own(u.id, 5)), l = CAS_L * S, d = u.speed * ((u.loit || 0) + alpha); p = racetrack(w.b, d, r, l, 1); h = p.h; lap = d / (2 * l + 2 * Math.PI * r);
+    let lap = -1, back = null;   // back: the point k behind it while it circles (its trail bends with it)
+    if (u.job === 'cap' && u.leg !== 1 && u.prog >= 1) { const d = u.speed * ((u.loit || 0) + alpha), r = CAP_R * S * (0.9 + 0.3 * own(u.id, 5)), l = CAP_L * S * (0.8 + 0.5 * own(u.id, 6)), m = u.id & 2 ? 1 : -1; p = racetrack(w.b, d, r, l, m); h = p.h; back = function (k) { return k < d ? racetrack(w.b, d - k, r, l, m) : placeOn(g, w, q - k + d); }; }   // on patrol
+    else if (u.job === 'cas' && u.leg !== 1 && u.prog >= 1) {   // an A-10: tighter; once a lap it comes straight in over its place, and fires if there is an enemy (lap: which one and how far, G.Krieg.strafe)
+      const r = CAS_R * S * (0.9 + 0.25 * own(u.id, 5)), l = CAS_L * S, k = l * 0.62, o = ahead(w.b, -l * 0.62), d = u.speed * ((u.loit || 0) + alpha) + k;
+      lap = d / (2 * l + 2 * Math.PI * r); const m = Math.floor(lap), c = s.cas || (s.cas = { m: -1, to: null, x: 0, y: 0, t: g.ticks + alpha, hot: false });   // (a lap begins k before its place, on the straight: there it can aim)
+      // whom it goes for (G.Krieg.prey), looked at once a lap; its circle moves over there little by little. hot: it was there a whole lap ago already: now it fires
+      if (c.m !== m) { c.m = m; const q = G.Krieg ? G.Krieg.prey(g, u, c.to) : null; c.hot = !!q && q === c.to; c.to = q; }
+      const e = 1 - Math.exp(-Math.max(0, g.ticks + alpha - c.t) / 14); c.t = g.ticks + alpha; c.x += ((c.to ? c.to.x - u.dx : 0) - c.x) * e; c.y += ((c.to ? c.to.y - u.dy : 0) - c.y) * e;
+      o.x += c.x; o.y += c.y; p = racetrack(o, d, r, l, 1); h = p.h; back = function (b) { return b < d - k ? racetrack(o, d - b, r, l, 1) : placeOn(g, w, q - b + d - k); };
+     
     }
     if (s.dog && u.leg !== 1) {   // it has won its fight and goes on: back onto its way, gently
       if (!s.back) s.back = { x: s.x - p.x, y: s.y - p.y, t: now };
@@ -133,7 +139,7 @@
     }
     if (!s.dog) { p = steady(u, s, p, h, g.ticks + alpha, S); h = p.h; }
     s.h = h; s.x = p.x; s.y = p.y;
-    return { x: p.x, y: p.y, a: h, lap: lap, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: function (k) { return placeOn(g, w, q - k); } };
+    return { x: p.x, y: p.y, a: h, lap: lap, prey: lap >= 0 && s.cas.hot ? s.cas.to : null, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: back || function (k) { return placeOn(g, w, q - k); } };
   };
   // ---------- dogfights (26.12.2026, Lenno: «dogfights, real jets»; the rules: merge in src/04f_waffen.js) ----------
   // Both fly the same closed figure, a wide oval over the place where they met or a long flat eight (Lenno, 26.12.: «calmer,
@@ -216,7 +222,7 @@
       const off = X < 0 || Y < 0 || X > cw || Y > ch, out = off || Y < 110 || Y > ch - 150; if (off && ex !== ex) continue; const at = out && ex === ex, lx0 = at ? ex : X, ly = at ? ey : Y;   // a target outside the picture or under the bars: the words stand where the line leaves it
       const r = Math.max(8, Math.min(15, z * 1.4)); if (!off) { ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); for (let i = 0; i < 4; i++) { const a = Math.cos(i * TAU / 4), b = Math.sin(i * TAU / 4); ctx.moveTo(X + a * r * 0.55, Y + b * r * 0.55); ctx.lineTo(X + a * r * 1.45, Y + b * r * 1.45); }
       ctx.lineWidth = 4.5; ctx.strokeStyle = DARK; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); }
-      const sec = Math.max(1, Math.ceil(e.first / 10)), name = u.job === 'cap' ? 'Patrouille' : G.modelName(G.modelLine(u.type), u.mk) || 'Drohne', txt = (e.n > 1 ? e.n + ' × ' : '') + name + ' · ' + sec + ' s';
+      const sec = Math.max(1, Math.ceil(e.first / 10)), name = u.job === 'cap' ? 'Patrouille' : u.type === UT.CAS ? 'A-10' : G.modelName(G.modelLine(u.type), u.mk) || 'Drohne', txt = (e.n > 1 ? e.n + ' × ' : '') + name + ' · ' + sec + ' s';
       const w = ctx.measureText(txt).width + 12, lx = lx0 + r * 1.6 + 4 + w > cw ? lx0 - r * 1.6 - 4 - w : lx0 + r * 1.6 + 4; ctx.fillStyle = e.own ? 'rgba(13,20,27,.88)' : 'rgba(150,26,18,.92)'; ctx.beginPath(); ctx.roundRect(lx, ly - 10, w, 20, 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, lx + 6, ly + 0.5);
     }
     ctx.restore();

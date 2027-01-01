@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Jeder Schuss trifft genau, Warthogs kreisen zuerst (nur «Rework», Szene 383)
+- Lenno: «Animationen der Jets und der Luftabwehr sollen wirklich clean sein, auch wie Schiffe schiessen und Maschinengewehre; Warthogs sollen nicht einfach herumschiessen, sondern erst mal kreisen; einfach, dass die Rakete sauber trifft». Das Aussehen der Explosionen ist gleich geblieben.
+- **Gefundene Fehler:** Ein getroffenes Flugzeug begann seinen Absturz ein halbes Feld neben dem Treffer (`R.wreck`-Aufruf). Das Feuer am Schiff verschwand nach einem Bild (`f.off` war für zwei Dinge in Gebrauch, jetzt `f.hull`). Abwehrraketen von Schiffen und Jets folgten ihrem Ziel nicht, weil die Zeile dafür in einem Kommentar stand. Flak-Wolken flogen mit dem Flugzeug mit. Die Spur kreisender Flugzeuge blieb gerade hinter ihrem Ort stehen.
+- **Schiffe:** Jede Granate und Rakete hat ihren Punkt auf dem Rumpf (`hullAt`), dort ist auch das Feuer (`sv`, `sh` im Effekt `pop`). Maschinengewehre: jeder Schuss aus dem Lauf bis zum Ziel, mit kleinem Funken; eine Salve beginnt erst, wenn der Lauf zeigt.
+- **Flugabwehr:** Trifft die Kanone, laufen alle Schüsse im Flugzeug zusammen, und genau dann stürzt es ab. Daneben heisst sichtbar daneben, auch bei Raketen.
+- **Luftkampf:** Jeder Schuss fliegt aus der Nase dorthin, wo der andere dann ist. Raketen sind schneller als der Jet, der sie abschiesst.
+- **A-10:** Eine Runde lang nur kreisen. Ist im Kreis Land eines Gegners im Krieg oder sein Angriff (`G.Krieg.prey`), legt sich der Kreis darüber, und sie schiesst einmal pro Runde im geraden Anflug. Sonst kreist sie nur. Ihre Kanone beschädigt nur noch Gräben von Gegnern, nicht mehr eigene (Regel, `trenchHit`).
+- Geprüft mit `node test/treffer.js` (neu): misst alle Schüsse gegen das gezeigte Ziel.
+
 ## 2.1.2027: Plan-Modus für den ganzen Angriff (nur «Rework», Szene 382)
 - Lenno: «Angriff planen, dort sollten auch Vorstösse, alles drin sein». Knopf «Angriff planen» links: Nichts startet mehr sofort. Ganze Front, Keil, Stück Front, Boot, Raketen, Flugzeuge, A-10 und Raketen von Schiffen stehen in einer Liste mit zwei Schritten, «Zuerst» und «Dann». Regeln in `welt.md`, «Plan-Modus»; Befehl `op` in `src/04v_plan.js`, Anzeige in `src/07n_schlag.js`.
 - Bomber mit mehreren Zielen gehen jetzt auch im Plan.

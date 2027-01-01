@@ -182,11 +182,16 @@
     CIWS[kind].forEach(function (q, i) {
       const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
       thing(ctx, 'ciws', x, y, b, 32, null, U * 0.7, dpr);
-      const t = (now + u.id * 517 + i * 2300) % 4600; if (!on || t > 900 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
-      const L = d * zz, c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = 'rgba(255,226,160,' + (0.9 * Math.min(1, t / 120, (900 - t) / 250)).toFixed(3) + ')'; ctx.beginPath();
-      const m = Math.max(4, Math.min(9, Math.round(L / (26 * U)))); for (let k = 0; k < m; k++) { const f = (now / 620 + k / m) % 1, r0 = f * L, r1 = Math.min(L, r0 + 5 * U), w = (rnd(k, Math.floor(now / 620 + k / m)) - 0.5) * 0.03; ctx.moveTo(x + (c - s * w) * r0, y + (s + c * w) * r0); ctx.lineTo(x + (c - s * w) * r1, y + (s + c * w) * r1); } ctx.stroke(); ctx.lineCap = 'butt';
-      if (Math.floor(now / 90) & 1) puff(ctx, x + c * 6 * U, y + s * 6 * U, 2, 0.9, 3, U, dpr);
-      puff(ctx, x + c * L + (rnd(Math.floor(now / 230), 3) - 0.5) * 7 * U, y + s * L + (rnd(Math.floor(now / 230), 4) - 0.5) * 7 * U, 2.4, 0.4 * (1 - now % 230 / 230), 0, U, dpr); ctx.globalAlpha = g0;
+      // (1.1.2027, Lenno: «clean») every round has its own time: out of the muzzle, straight to the hull, a small splash of sparks where it lands.
+      // A burst begins only when the barrel bears, and then it is fired to its end
+      const at = now + u.id * 517 + i * 2300, t = at % 4600, bn = Math.floor(at / 4600); if (!on || zz < 6 || t > 1500) return; if (!S.cb) S.cb = [];
+      if (t < 150 && S.cb[i] !== bn && Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) < 0.1) S.cb[i] = bn; if (S.cb[i] !== bn) return;
+      const c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha, mx = x + c * 6 * U, my = y + s * 6 * U, ex = X(0, 0) + dx * zz - mx, ey = Y(0, 0) + dy * zz - my, L = Math.hypot(ex, ey) || 1, F = G.within(L / zz * 26, 130, 520), l = Math.min(0.45, 6 * U / L);
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = 'rgba(255,226,160,.9)'; ctx.beginPath();
+      for (let k = 0; k < 9; k++) { const q = (t - 150 - k * 80) / F; if (q <= 0 || q >= 1) continue; const w = (rnd(k, bn) - 0.5) * 6 * U, q0 = Math.max(0, q - l); ctx.moveTo(mx + (ex - ey / L * w) * q0, my + (ey + ex / L * w) * q0); ctx.lineTo(mx + (ex - ey / L * w) * q, my + (ey + ex / L * w) * q); } ctx.stroke(); ctx.lineCap = 'butt';
+      if (t > 150 && t < 820 && ((t - 150) / 40 & 1) === 0) puff(ctx, mx, my, 2, 0.9, 3, U, dpr);
+      for (let k = 0; k < 9; k++) { const q = (t - 150 - k * 80 - F) / 240; if (q < 0 || q >= 1) continue; const w = (rnd(k, bn) - 0.5) * 6 * U; puff(ctx, mx + ex - ey / L * w, my + ey + ex / L * w, 1.6 + 1.4 * q, 0.7 * (1 - q), q < 0.35 ? 3 : 0, U, dpr); }
+      ctx.globalAlpha = g0;
     });
   }
   // what it is fitted out with (G.FIT), seen on its deck: [x, y, size]; the launchers and the laser turn to what they fire at
@@ -410,7 +415,7 @@
     // from a ship: its launcher where the ship is drawn now
     if (f.u && f.ship === undefined) f.ship = g.units.find(function (e) { return e.id === f.u; }) || null;
     const AB = G.Abschuss, aimed = f.n ? AB.at(f.n) : null; if (aimed && !f.w) { f.tx = aimed.x; f.ty = aimed.y; }   // it follows what it is at, as that is seen
-    const X = x + (f.tx - f.x) * z, Y = y + (f.ty - f.y) * z, w = f.ship; if (zz < 0.8) return;
+    const x0 = x, y0 = y, X = x + (f.tx - f.x) * z, Y = y + (f.ty - f.y) * z, w = f.ship; if (zz < 0.8) return;
     if (!w && f.u) { if (!f.src) f.src = AB.at(f.u) || { x: f.x, y: f.y }; x += (f.src.x - f.x) * z; y += (f.src.y - f.y) * z; }   // out of a plane: from where it was seen when it fired
     if (!w && !f.u && !f.w) { if (f.mo === undefined) f.mo = W.gunMouth(g, f); if (f.mo) { x += f.mo[0] * z; y += f.mo[1] * z; } }
     if (w && w.vx !== undefined && w.active) {
@@ -418,8 +423,12 @@
       S.fs = now; S.fw = Math.atan2(Y - y, X - x);
     }
     if (f.w) {   // a missile: to where the target is shown, as long as it is there
-      const d = Math.max(0.3, (f.d || 9) / 10), tt = Math.max(0, AB.tf - f.tf0) / 10; if (tt >= d && !f.there) f.there = now; const t = f.there ? d + (now - f.there) / 1000 : tt;   // (in ticks: it arrives when the simulation says so, at every speed of the game) if (f.nu === undefined) f.nu = g.nukes.find(function (e) { return e.id === f.n; }) || null;
-      if (f.nu && f.nu.active && t < d && G.Flug.aim) { const q = G.Flug.aim(f.nu, 0.5, g); if (q) { f.ax = q.x; f.ay = q.y; } }
+      const d = Math.max(0.3, (f.d || 9) / 10), tt = Math.max(0, AB.tf - f.tf0) / 10; if (tt >= d && !f.there) f.there = now; const t = f.there ? d + (now - f.there) / 1000 : tt;   // (in ticks: it arrives when the simulation says so, at every speed of the game)
+      if (f.nu === undefined) f.nu = g.nukes.find(function (e) { return e.id === f.n; }) || null;
+      if (t < d || f.there === now) {   // it follows its target as that is seen; one that misses goes past beside it and blows itself up there
+        const q = aimed || (f.nu && f.nu.active && G.Flug.aim ? G.Flug.aim(f.nu, 0, g) : null);
+        if (q) { const e = f.hit ? 0 : 1.7 * (g.S || 1) * Math.min(1, t / d), vx = q.x - f.x, vy = q.y - f.y, D = Math.hypot(vx, vy) || 1, m = f.n & 1 ? 1 : -1; f.ax = q.x - vy / D * e * m; f.ay = q.y + vx / D * e * m; }
+      }
       const AX = f.ax === undefined ? X : X + (f.ax - f.tx) * z, AY = f.ay === undefined ? Y : Y + (f.ay - f.ty) * z; if (f.X0 === undefined) { f.X0 = (x - X) / z; f.Y0 = (y - Y) / z; }
       R.guard(ctx, g.players[f.p], f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
     }
@@ -430,11 +439,17 @@
       for (const [w, c, o] of [[0.42, '255,80,60', 0.2], [0.09, '255,214,196', 0.95]]) { ctx.strokeStyle = 'rgba(' + c + ',' + (o * al).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.8, Math.min(5, zz * w)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X, Y); ctx.stroke(); }
       ctx.restore(); G.Real.soft(ctx, 'glow', X, Y, Math.max(2.5, Math.min(13, zz * (0.3 + 0.35 * k))), al); G.Real.soft(ctx, 'glow', x, y, Math.max(1.5, Math.min(6, zz * 0.2)), 0.7 * al); ctx.globalAlpha = g0; return;
     }
-    // the gun: a few tracers one after the other, then soft clouds in the sky that stand and drift off
-    const n = 6, g0 = ctx.globalAlpha, l = Math.max(3, Math.min(20, zz * 0.9)) / d; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, Math.min(2.4, zz * 0.12)); ctx.strokeStyle = 'rgba(255,232,170,.85)'; ctx.beginPath();
-    for (let i = 0; i < n; i++) { const q = (now - f.t0 - i * 62) / AB.GUN; if (q <= 0.03 || q >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.05, a = Math.max(0.03, q - l); ctx.moveTo(x + dx * a - dy * o * a, y + dy * a + dx * o * a); ctx.lineTo(x + dx * q - dy * o * q, y + dy * q + dx * o * q); }
+    // the gun: six rounds one after the other, the last is there when the target goes down (AB.GUN). Hit: all run together on it;
+    // missed: past beside it. The clouds burst where the rounds were then and stay in the sky, they do not fly along
+    const n = 6, FL = 230, g0 = ctx.globalAlpha, l = G.within(zz * 0.9, 3, 20) / d, ms = now - f.t0, off = f.hit ? 0 : 1.5 * (g.S || 1) * z * (f.n & 1 ? 1 : -1), end = f.hit ? 1 : 1.12; if (!f.cl) f.cl = [];
+    ctx.lineCap = 'round'; ctx.lineWidth = G.within(zz * 0.12, 1, 2.4); ctx.strokeStyle = 'rgba(255,232,170,.9)'; ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const q = (ms - i * (AB.GUN - FL) / (n - 1)) / FL; if (q <= 0) continue; const o = off + (rnd(i, f.x) - 0.5) * zz * (f.hit ? 0.5 : 1.2), px = X - dy / d * o, py = Y + dx / d * o;
+      if (q >= 1) { if (!f.cl[i]) f.cl[i] = [(x + (px - x) * end - x0) / z, (y + (py - y) * end - y0) / z, now]; continue; }
+      const a = Math.max(0.02, q - l); ctx.moveTo(x + (px - x) * a * end, y + (py - y) * a * end); ctx.lineTo(x + (px - x) * q * end, y + (py - y) * q * end);
+    }
     ctx.stroke(); ctx.lineCap = 'butt';
-    for (let i = 0; i < 4; i++) { const v = (k - AB.GUN / 1900 - i * 0.05) / 0.4; if (v <= 0 || v >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.12, r = Math.max(2, Math.min(22, zz * 0.75)) * (0.7 + 0.9 * Math.sqrt(v)), px = X - dy * o + (rnd(i, 3) - 0.5) * r * 1.6 + r * v, py = Y + dx * o + (rnd(i, 4) - 0.5) * r * 1.6; if (v < 0.18) G.Real.soft(ctx, 'glow', px, py, r * 0.9, 0.8 * (1 - v / 0.18)); G.Real.soft(ctx, 'dark' + i % 3, px, py, r, 0.6 * (1 - v) * Math.min(1, v * 8)); }
+    for (let i = 2; i < n; i++) { const e = f.cl[i], v = e ? (now - e[2]) / 760 : 1; if (v >= 1) continue; const r = G.within(zz * 0.75, 2, 22) * (0.7 + 0.9 * Math.sqrt(v)) * (f.hit ? 0.7 : 1), px = x0 + e[0] * z + r * v, py = y0 + e[1] * z; if (v < 0.18) G.Real.soft(ctx, 'glow', px, py, r * 0.9, 0.8 * (1 - v / 0.18)); G.Real.soft(ctx, 'dark' + i % 3, px, py, r, 0.6 * (1 - v) * Math.min(1, v * 8)); }
     ctx.globalAlpha = g0;
   };
   W.ghost = function (ctx, u, x, y, unit, dpr, al) { const e = state(u).last; if (!e || !alive(e)) return; e.seen = FRAME; const g0 = ctx.globalAlpha; ctx.globalAlpha = al; blit(ctx, e, x, y, unit / O.SP, dpr); ctx.globalAlpha = g0; };

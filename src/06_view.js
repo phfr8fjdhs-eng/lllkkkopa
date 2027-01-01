@@ -4927,9 +4927,9 @@
             gunTip(g, sh, z, ox, oy, tg.x, tg.y, TIP);
             const ax = (u.sx + 0.5) * z + ox, ay = (u.sy + 0.5) * z + oy;
             sx = x + (TIP.x - ax) * w; sy = y + (TIP.y - ay) * w;
-          } else if (RL && tg.vx !== undefined && all > 0) { const p1 = shellAt(all, gone, Math.hypot(u.x - u.px, u.y - u.py)), q = within(2 * p1 - 1, 0, 1), on = p1 * all - gone; sx = x + ((tg.vx - tg.x) * q + (tg.x - u.sx) / all * on) * z; sy = y + ((tg.vy - tg.y) * q + (tg.y - u.sy) / all * on) * z; }   // («Rework»: to the hull as it is shown)
+          } else if (RL && tg.vx !== undefined && all > 0) { const p1 = shellAt(all, gone, Math.hypot(u.x - u.px, u.y - u.py)), q = within(2 * p1 - 1, 0, 1), on = p1 * all - gone; const hu = hullAt(tg, u.id, zz, z); sx = x + ((hu.x - tg.x) * q + (tg.x - u.sx) / all * on) * z; sy = y + ((hu.y - tg.y) * q + (tg.y - u.sy) / all * on) * z; }   // («Rework»: to the hull as it is shown)
         }
-        x = sx; y = sy;
+        x = sx; y = sy; if (RL && G.Abschuss && !u.missile) G.Abschuss.show(u, (x - ox) / z - 0.5, (y - oy) / z - 0.5, 0, 0);
         const dx = u.x - u.px, dy = u.y - u.py, d = Math.hypot(dx, dy) || 1;
         const px = shipPx(zz);
         if (RL) {
@@ -5191,7 +5191,7 @@
       if (sh && sh.active) { gunTip(g, sh, z, ox, oy, tg.x, tg.y, TIP); m.x = (TIP.x - ox) / z - 0.5; m.y = (TIP.y - oy) / z - 0.5; RL.fired(sh, now); }
     }
     const all = Math.hypot(tg.x - u.sx, tg.y - u.sy) || 1, pr = shellAt(all, Math.hypot(u.px + (u.x - u.px) * alpha - u.sx, u.py + (u.y - u.py) * alpha - u.sy), Math.hypot(u.x - u.px, u.y - u.py)), S = g.S || 1;
-    const tx = tg.vx === undefined ? tg.x : tg.vx, ty = tg.vy === undefined ? tg.y : tg.vy, dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, bow = Math.min(d * 0.05, 3 * S) * m.s, up = Math.min(d * 0.14, 7 * S);
+    const hu = hullAt(tg, u.id, z * S, z), tx = hu.x, ty = hu.y, dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, bow = Math.min(d * 0.05, 3 * S) * m.s, up = Math.min(d * 0.14, 7 * S);
     const e = pr * pr * (1.7 - 0.7 * pr), a = Math.sin(Math.PI * Math.pow(e, 0.7));
     samTrack(u, PAIRT, m, m.x + dx * e - dy / d * bow * a, m.y + dy * e + dx / d * bow * a - a * up);
     const k = (now - m.t) / 1000; if (k < 2.2 && z * S > 3) RL.plume(ctx, (m.x + 0.5) * z + ox, (m.y + 0.5) * z + oy, z * S * 0.3, k * 1.6, 1, false);
@@ -6027,7 +6027,7 @@
       if (u.type === UT.BOMBER || (u.type === UT.STEALTH && u.mk) || u.type === UT.CAS || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10, mk: u.mk }); }
       if (G.Abschuss) G.Abschuss.show(u, fl.x, fl.y, fl.a, alpha);
       if (u.job === 'cap' && u.loit > 0 && !u.dogE && G.Krieg) G.Krieg.support(ctx, g, u, fl, z, ox, oy, NOW, dpr);
-      if (fl.lap >= 0 && G.Krieg) G.Krieg.strafe(ctx, u, fl, z, ox, oy, NOW);
+      if (fl.lap >= 0 && G.Krieg) G.Krieg.strafe(ctx, g, u, fl, z, ox, oy, NOW);
       RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
       return;
     }
@@ -6411,8 +6411,9 @@
     }
     else if (f.k === 'pop') {
       if (f.hit && g.lang) {   // a hit on a ship: on its hull, and it stays there while the ship sails on
-        if (f.on === undefined) { f.on = null; let b = 2.5 * (g.S || 1); for (const w of g.units) if (w.active && w.vx !== undefined && (w.type === UT.WARSHIP || w.type === UT.TRADE || w.type === UT.BOAT)) { const d = Math.abs(w.x - f.x) + Math.abs(w.y - f.y); if (d < b) { b = d; f.on = w; } } if (f.on) f.off = (Math.abs(seed * 0.37) % 1 - 0.5) * R0L(f.on, zz) / z; }
-        const w = f.on; if (w && w.active) { x = (w.vx + Math.cos(w.va || 0) * f.off + 0.5) * z + ox0(x, f, z); y = (w.vy + Math.sin(w.va || 0) * f.off + 0.5) * z + oy0(y, f, z); }
+        if (f.on === undefined && f.sv) { f.on = null; for (const w of g.units) if (w.id === f.sv) { f.on = w.active && w.vx !== undefined ? w : null; break; } if (f.on) f.hull = hullOff(f.on, f.sh, zz, z); }
+        if (f.on === undefined) { f.on = null; let b = 2.5 * (g.S || 1); for (const w of g.units) if (w.active && w.vx !== undefined && (w.type === UT.WARSHIP || w.type === UT.TRADE || w.type === UT.BOAT)) { const d = Math.abs(w.x - f.x) + Math.abs(w.y - f.y); if (d < b) { b = d; f.on = w; } } if (f.on) f.hull = (Math.abs(seed * 0.37) % 1 - 0.5) * R0L(f.on, zz) / z; }
+        const w = f.on; if (w && w.active) { x = (w.vx + Math.cos(w.va || 0) * f.hull + 0.5) * z + ox0(x, f, z); y = (w.vy + Math.sin(w.va || 0) * f.hull + 0.5) * z + oy0(y, f, z); }
         if (zz > 0.9) RL.blast(ctx, x, y, f.big ? within(zz * 1.05, 3.5, 30) : within(zz * 0.5, 2, 13), k, seed, zz > 5 ? (f.big ? 11 : 5) : 0, false); return true;
       }
       if (f.hit || f.air !== undefined) { if (zz > 0.9) RL.blast(ctx, x, y, within(zz * 0.7, 2.5, 16), k, seed, zz > 6 ? 5 : 0, false); } else if (zz > 1.5) RL.splash(ctx, x, y, within(zz * 0.6, 2, 14), k); }
@@ -6426,7 +6427,7 @@
     } else if (f.k === 'crash') {
       if (!f.from) f.from = SEENAT.get(f.id) || { x: f.x, y: f.y, a: Math.atan2(f.dy, f.dx), v: 10 * g.S };
       if (zz < 1.2) RL.blast(ctx, x, y, 3, Math.min(1, k * 2), seed, 0, false);
-      else RL.wreck(ctx, f.t, g.players[f.p], f.from, ms / 1000, z, ox0(x, f, z) - 0.5 * z, oy0(y, f, z) - 0.5 * z, zz, this.dpr, f.id);
+      else RL.wreck(ctx, f.t, g.players[f.p], f.from, ms / 1000, z, ox0(x, f, z), oy0(y, f, z), zz, this.dpr, f.id);
     } else if (f.aam) {   // (a fighter's missile is shown before it hits: G.Flug, `shot`)
     } else if (f.k === 'tracer') {
       // rounds of a flak or a jet: a few short bright dashes running to the target, no line across the map
@@ -6443,9 +6444,14 @@
   };
   // the ship that stands where f struck, as long as it is there
   function shipAt(g, f) {
+    if (f.on === undefined && f.sv) for (const w of g.units) if (w.id === f.sv && w.vx !== undefined) { f.on = w; break; }
     if (f.on === undefined) { f.on = null; let b = 3 * (g.S || 1); for (const w of g.units) if (w.active && w.vx !== undefined && (w.type === UT.WARSHIP || w.type === UT.TRADE || w.type === UT.TRANSPORT)) { const d = Math.abs(w.x - f.x) + Math.abs(w.y - f.y); if (d < b) { b = d; f.on = w; } } }
     return f.on && f.on.active ? f.on : null;
   }
+  // where on the hull of ship w the shot `id` comes down: along it from its middle (fields), and that place as it is shown
+  function hullOff(w, id, zz, z) { return id ? ((id * 0.37) % 1 - 0.5) * 0.9 * R0L(w, zz) / z : 0; }
+  const HULL_AT = { x: 0, y: 0 };
+  function hullAt(w, id, zz, z) { if (w.vx === undefined) { HULL_AT.x = w.x; HULL_AT.y = w.y; return HULL_AT; } const o = hullOff(w, id, zz, z), a = w.va || 0; HULL_AT.x = w.vx + Math.cos(a) * o; HULL_AT.y = w.vy + Math.sin(a) * o; return HULL_AT; }
   function R0L(u, zz) { return RL.len(RL.kind(u), zz) * 0.55; }
   function ox0(x, f, z) { return x - (f.x + 0.5) * z; }
   function oy0(y, f, z) { return y - (f.y + 0.5) * z; }

@@ -35,7 +35,7 @@
     return [Math.round(sx / n), Math.round(sy / n)];
   };
   // They fall at (x, y): on every attack of an enemy of p whose front runs there, and on the troops at home below
-  Game.prototype.clusterFall = function (p, x, y, load, quiet, dig, wide, cap) {
+  Game.prototype.clusterFall = function (p, x, y, load, quiet, dig, wide, cap, own) {
     const C = B_.clu, r = this.cluR() * (wide || 1), r2 = r * r, W = this.W; let sum = 0;
     for (const q of this.players) {
       if (!q || !q.alive || q === p || this.friendly(q, p)) continue;
@@ -53,7 +53,7 @@
       }
       if (hit > 0) { sum += hit; { const w = this.warRec(p, q); if (w) w.kill += hit; const v = this.warRec(q, p); if (v) v.lost += hit; } if (q === this.human && hit > 500) this.say((quiet ? 'Bomben von ' : 'Frontrakete von ') + p.name + ' treffen ' + G.fmtTroops(hit) + ' deiner Truppen', 'bad'); }
     }
-    this.trenchHit(x, y, r, dig || 0.2);
+    this.trenchHit(x, y, r, dig || 0.2, own);
     if (quiet) return sum;
     const dep = this.supplyHit(p, x, y, r);
     this.fx.push({ k: 'boom', x: x, y: y, r: r, t: UT.CLUSTER, streu: 1 });

@@ -113,6 +113,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 - `node test/planwert.js`: Langes Spiel, dieselbe Armee als ganze Front, ein Pfeil, drei Pfeile, früh und spät: Land, Verluste, Gold; spät müssen drei vorbereitete Pfeile viel besser sein
 - `node --max-old-space-size=6144 test/spaet.js [minute] [startwert] [bots]`: Zeit pro Tick und Schritt spät im Spiel, Truppen, Gold und Land der grössten Reiche; `PROF=1` mit Profil, `ROOT=<worktree>` für einen anderen Stand
 - `node test/haenger.js [minute] [html]`: Browser, Erde bis Minute 40 vorgespult (etwa 8 Minuten): welche Funktionen die Seite am längsten aufhalten
+- `node test/treffer.js`: «Rework», enden Granaten, Raketen und Flak dort, wo das Ziel gezeigt ist, stürzt ein Flugzeug am Ort des Treffers ab, schiessen A-10 nur auf Gegner (nach dem Build, eine halbe Minute)
 - `node test/trefferort.js`: «Rework», trifft die Abwehrrakete ihr Ziel dort, wo beide gezeigt sind, und verschwindet keine (nach dem Build)
 - `node test/film.js <szene> <bild.png>`: Bildbogen von etwas, das sich bewegt, mit gestellter Uhr (Raketen, Landungen, Treffer von nah); Schalter im Kopf der Datei
 - `node test/partie.mjs <name> <sekunden> <tempo 1|2|4> <vorspulen bis minute> <adresse>`: Browser mit echter Grafikkarte: eine ganze Partie, die ganze Zeit gezeichnet, mit Zoomen, Ziehen, Bauen und Angreifen; alle 20 s Bilder/s, Prozessor (Hauptfaden, Worker, Grafikprozess), Grafikkarte und Speicher. Legt Ergebnis und Profilordner neben sich ab, darum zum Messen in einen Temp-Ordner kopieren

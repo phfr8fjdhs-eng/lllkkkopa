@@ -238,6 +238,24 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 383, date: '2.1.2027', title: 'Rework: Jeder Schuss trifft genau', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Granaten und Raketen schlagen dort am Schiff ein, wo du sie ankommen siehst, und das Feuer bleibt am Rumpf. Maschinengewehre schiessen Schuss für Schuss aus dem Lauf bis zum Ziel. Flugabwehr folgt dem Flugzeug, und es stürzt genau dort ab, wo es getroffen wurde. Warthogs kreisen zuerst nur und schiessen erst, wenn unter ihnen ein Gegner ist, mit dem jemand im Krieg steht: links über eigenem Land kreisen sie nur.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 5000000000, build: [[3.5, 90, 26, 8], [UT.CITY, 110, 24, 10], [UT.PORT, 120, 43, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 300000, gold: 5000000000, build: [[3.5, 150, 174, 8], [UT.CITY, 200, 176, 8], [UT.PORT, 170, 157, 8]] }],
+      allow: ALL, quest: none, cam: [150, 62, 7],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.tech = {}; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; g.techDone(q, 'Lerdk1'); } g.techDone(p, 'Lwehr1'); g.techDone(p, 'Lkanone1'); g.declareWar(f, p);
+        Q.ship(p, 142, 72, 0); Q.ship(p, 146, 84, 1); Q.ship(f, 160, 76, 0); Q.ship(f, 166, 86, 1); for (const q of [p, f]) for (const u of q.units) if (u.type === UT.WARSHIP) u.hp = 30 * g.shipFull(u);
+        for (const x of [146, 156]) { const k = g.build(p, UT.SAM, 30 * g.W + x, 3); if (k) { k.built = true; k.level = 8; } }
+      }]],
+      loop: [3, 30, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], F = p.units.find(G.isField), E = f.units.find(G.isField);
+        for (const q of [p, f]) { q.gold = 5e9; q.st = { oel: 5e8, stahl: 5e8, elek: 5e8 }; for (const u of q.units) if (u.type === UT.WARSHIP) u.hp = 30 * g.shipFull(u); }
+        if (F) { g.hangar(F)[UT.CAS] = 2; g.launchPlane(p, UT.CAS, F, 36 * g.W + 126, 0); } if (E) { g.hangar(E)[UT.CAS] = 2; g.launchPlane(f, UT.CAS, E, 38 * g.W + 168, 0); g.hangar(E)[UT.CAS] = 2; g.launchPlane(f, UT.CAS, E, 30 * g.W + 150, 0); }
+      }]
+    },
+    {
       n: 382, date: '2.1.2027', title: 'Rework: Ein Plan für den ganzen Angriff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Links auf «Angriff planen» klicken: Nichts startet mehr sofort. Keil ziehen, auf Varnholm klicken, Boot, Raketen, Bomber oder A-10 wählen: Alles kommt in die Liste unten. «Zuerst» fliegt los, und «Dann» startet, wenn es einschlägt. Ein Klick auf einen Eintrag schiebt ihn in den anderen Schritt, × nimmt ihn weg, «Los» startet alles.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 120), rect(40, 150, 80, 172), rect(200, 142, 260, 172)] },

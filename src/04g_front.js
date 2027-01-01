@@ -75,10 +75,10 @@
     return l.slice(0, max).map(function (e) { return e[1]; });
   };
   // Something hit the ground at (x, y): the trenches within r tiles lose `hit` of their strength
-  Game.prototype.trenchHit = function (x, y, r, hit) {
+  Game.prototype.trenchHit = function (x, y, r, hit, by) {   // by: only trenches of those at war with him
     const w = gridW(this), C = F_.cell, ps = this.players;
     for (let i = 1; i < ps.length; i++) {
-      const p = ps[i], a = p.gr; if (!p.alive || !a || !a.length) continue;
+      const p = ps[i], a = p.gr; if (!p.alive || !a || !a.length || (by && !this.atWar(by, p))) continue;
       let out = null;
       for (let k = 0; k < a.length; k += 3) { const dx = (a[k] % w) * C + 2 - x, dy = Math.floor(a[k] / w) * C + 2 - y; if (dx * dx + dy * dy <= r * r) { if (!out) out = a.slice(); out[k + 2] = Math.max(0.05, Math.round((a[k + 2] - hit) * 100) / 100); } }
       if (out) p.gr = out;
