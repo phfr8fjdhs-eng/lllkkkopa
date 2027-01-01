@@ -289,3 +289,18 @@ html.steam body.pix #modal[data-ende] p { font-size: 19px; color: #dbe0df; } htm
 html.steam body.pix #modal[data-ende] .btn { max-width: 420px; margin-inline: auto; }
 @media (prefers-reduced-motion: reduce) { html.steam *, html.steam *::before, html.steam *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 @media (max-width: 1800px) { html.steam body.pix .bmN:has(.st3) { grid-template-columns: 44px minmax(0, 1fr); gap: 7px; padding-right: 4px; } html.steam body.pix .bmN:has(.st3) .bmF { width: 44px; height: 44px; } html.steam body.pix .bmN .bmT b { font-size: 15px; letter-spacing: -.01em; } html.steam body.pix .bmN .bmT small { font-size: 13px; line-height: 1.15; } }
+
+/* the troop panel, compact: everything it says, in two thirds of the height */
+html.steam body.pix #ctrl { padding: 10px 13px 11px; display: flex; flex-wrap: wrap; column-gap: 7px; } html.steam body.pix #ctrl > * { flex: 1 1 100%; min-width: 0; } html.steam body.pix #ctrl > .btn { flex: 1 1 40%; min-height: 34px; margin-top: 7px; padding: 5px 8px; font-size: 15.5px; }
+html.steam body.pix .stat > span:not(#goldPop) { width: 32px; height: 32px; } html.steam body.pix .stat b { font-size: 23px; } html.steam body.pix .stat small { font-size: 12.5px; }
+html.steam body.pix #atkBox { margin-top: 8px; padding: 5px 10px; } html.steam body.pix #atkBox > div { display: flex; align-items: baseline; gap: 7px; min-width: 0; } html.steam body.pix #atkBox b { font-size: 20px; } html.steam body.pix #atkBox small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.steam body.pix .popRow { margin-top: 8px; } html.steam body.pix #popBar { height: 8px; } html.steam body.pix #incLine { margin-top: 3px; } html.steam body.pix #ctrl .ratio { margin-top: 5px; min-height: 28px; } html.steam body.pix #ctrl .modes { margin-top: 4px; } html.steam body.pix #commit:empty { display: none; }
+html.steam body.pix #nwBar { padding: 11px 14px; } html.steam body.pix #nwBar p { line-height: 1.32; }
+
+/* build bar: what is too dear or not researched stays readable */
+html.steam body.pix #hotbar .hk.poor svg { opacity: 1; color: #aeb8bc; fill: #aeb8bc; } html.steam body.pix #hotbar .hk.poor .hn { color: #d3dadc; } html.steam body.pix #hotbar .hk.zu { background: linear-gradient(180deg, #23292d, #171c1f); }
+html.steam body.pix #hotbar .hk svg.lk { position: absolute; right: 6px; bottom: 22px; top: auto; left: auto; width: 12px; height: 14px; fill: var(--stGold); opacity: 1; filter: drop-shadow(0 1px 1px #000); } html.steam body.pix #hotbar .hk { position: relative; }
+
+/* title: what is new stands small above the version */
+html.steam body.pix #stNews { position: absolute; right: calc(var(--e) * 62); bottom: calc(var(--e) * 62); padding: 4px 0; border: 0; background: none; box-shadow: none; font: 500 max(12.5px, calc(var(--e) * 16)) var(--body); color: #9fa9ac; cursor: pointer; } html.steam body.pix #stNews:is(:hover, :focus-visible) { color: #ffdf9c; text-decoration: underline; } .stStart[data-view=plan] #stNews { display: none; }
+html.steam body.pix #atkBox { grid-template-columns: auto auto; justify-content: space-between; gap: 12px; }

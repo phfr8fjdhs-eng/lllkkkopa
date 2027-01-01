@@ -136,6 +136,7 @@
     return (e.sh = { cv: cv, w: e.w, h: e.h, a: e.a, ox: e.ox, oy: e.oy });
   }
   const FLY = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1, cas: 1 }; for (const k in O.UNITS) if (/^(fighter|bomber|stealth)\d$/.test(k)) FLY[k] = 1;
+  const SEA = /^(war[0134]|war5|trade|tank\d|boat)/;
   let OIL = false;   // the merchant that is just being drawn has oil aboard: a tanker
   let GAME = null, MK = 0;   // the model of the warship that is just being drawn (u.mk), 0: the common picture
   function skin(ctx, kind, p, x, y, len, a, dpr, sh) {
@@ -143,6 +144,7 @@
     if (sh === 1) return true;   // on the water: in the picture
     const U = len / l, e = sprite(kind, dirOf(a, DIRS), DIRS, p, sizeOf(U * dpr), undefined, !!FLY[kind], U * dpr);
     if (!e) return false;
+    if (!sh && e.steam && G.Steam.rim && SEA.test(kind)) { const r = G.Steam.rim(e), g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * (0.5 + 0.1 * Math.sin(perf.now() / 900 + x * 0.01)); blitTo(ctx, r, x, y, U, dpr, a, R.sq); ctx.globalAlpha = g0; }
     blitTo(ctx, sh ? shadeOf(e) : e, x, y, U, dpr, a, e.steam ? R.sq : 1);
     return true;
   }
@@ -376,7 +378,8 @@
     const U = unit / O.SP, S = state(u); let e = want(g, u, kind, U, dpr, ty, wet);
     const hurt = W.ruin(g, u), kd = hurt ? 'ruin' : u.built ? kind : 'site';
     if (e) { S.last = e; S.by = u.owner; S.kd = kd; } else if (S.last && S.by === u.owner && KEEP.size && alive(S.last)) { e = S.last; e.seen = FRAME; } else return null;
-    blit(ctx, e, x, y, U, dpr);
+    if (G.Steam && e.tiny) { S.tiny = e; S.sharp = 0; }   // (the Steam version: first small and soft, then the sharp one comes up through it)
+    const up = G.Steam && S.tiny && !e.tiny ? Math.min(1, (now - (S.sharp || (S.sharp = now))) / 380) : 1; if (up < 1) { const g0 = ctx.globalAlpha; blit(ctx, S.tiny, x, y, U, dpr); ctx.globalAlpha = g0 * up * up * (3 - 2 * up); blit(ctx, e, x, y, U, dpr); ctx.globalAlpha = g0; } else { S.tiny = e.tiny ? e : null; blit(ctx, e, x, y, U, dpr); }
     if (e.meta && !hurt && S.kd === kd && (e.f <= 2 || kind === 'airfield' || kind === 'port')) { const g0 = ctx.globalAlpha; moving(ctx, g, u, kd, e.meta, x, y, U, dpr, now, S, e); ctx.globalAlpha = g0; }
     ctx.imageSmoothingEnabled = false;
     const q = kind === 'city' ? G.PixMap.cityR(st) * O.SP : e.h / 2 - 14; W.h = 2 * q * U;

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const G = globalThis.G, Z = G.Steam, O = G.Oben; if (!Z || !O) return;
-  const E = Z.paket.einheiten || {}, DIR = 'paket/einheiten/', TAU = Math.PI * 2, SHEET = new Map(), KEPT = new Map(), LIMIT = 260e6, FULL = 10;
+  const E = Z.paket.einheiten || {}, DIR = 'paket/einheiten/', TAU = Math.PI * 2, SHEET = new Map(), KEPT = new Map(), LIMIT = 260e6, FULL = 240e6;
   let T = 0, BYTES = 0, open = 0; const S = Z.unitStats = { made: 0, sheets: 0, mb: 0 };
   const has = function (n) { return Object.prototype.hasOwnProperty.call(E, n); };
   // its length in picture units (missiles have none in O.UNITS)
@@ -23,7 +23,7 @@
   function whole(name, s) {            // the sheet at its full size, for the nearest zooms; the longest unused one goes
     if (s.asked) return; s.asked = true; const e = E[name];
     Promise.all([image(e.f + '.webp'), e.own ? image(e.f + '.own.webp') : null]).then(function (q) { return Promise.all([createImageBitmap(q[0]), q[1] ? createImageBitmap(q[1]) : null]); }).then(function (q) {
-      s.full = q[0]; s.fown = q[1]; s.used = T; const l = Array.from(SHEET.values()).filter(function (v) { return v.full; }); if (l.length > FULL) { l.sort(function (a, b) { return a.used - b.used; }); const v = l[0]; v.full.close(); if (v.fown) v.fown.close(); v.full = v.fown = null; v.asked = false; }
+      s.full = q[0]; s.fown = q[1]; s.used = T; s.mem = e.w * e.h * (e.own ? 8 : 4); const l = Array.from(SHEET.values()).filter(function (v) { return v.full; }).sort(function (a, b) { return a.used - b.used; }); let m = 0; for (const v of l) m += v.mem; while (m > FULL && l.length > 2) { const v = l.shift(); m -= v.mem; v.full.close(); if (v.fown) v.fown.close(); v.full = v.fown = null; v.asked = false; }
     }).catch(function () { s.asked = false; });
   }
   // fetched one after the other in quiet moments, what is seen most first, so that nothing changes its look when it appears
@@ -33,12 +33,13 @@
 
   // ---------------------------------------------------------------- one direction, in the colours of its owner
   const canvas = function (w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  function cut(im, f, k, w, h) { const c = canvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, f[0] * k, f[1] * k, f[2] * k, f[3] * k, 0, 0, w, h); return c; }
+  function cut(im, f, k, w, h, light) { const c = canvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; if (light) x.filter = 'brightness(1.2) saturate(1.15)'; x.drawImage(im, f[0] * k, f[1] * k, f[2] * k, f[3] * k, 0, 0, w, h); return c; }
   function tint(cv, own, p) {
     const c = own.getContext('2d'), w = cv.width, h = cv.height, m = canvas(w, h), q = m.getContext('2d'), v = function (x) { return Math.min(255, Math.round(x * 1.35)); }; q.drawImage(own, 0, 0);
     c.globalCompositeOperation = 'multiply'; c.fillStyle = p ? 'rgb(' + v(p.r) + ',' + v(p.g) + ',' + v(p.b) + ')' : '#c8ccd2'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-in'; c.drawImage(m, 0, 0);
     const d = cv.getContext('2d'); d.drawImage(own, 0, 0);
   }
+  const AFLOAT = /^(war|trade|tank\d|boat|turret)/;   // (a little lighter: grey ships on deep blue water sank into it)
   // name towards a (0: to the right, clockwise on the screen), d device pixels per picture unit; arg 'full': standing by
   // itself, a ship with its turrets, a plane with its shadow on the ground. An entry as `sprite` gives it, with ox, oy: where
   // its upper left corner lies from the middle of the unit. null: the pack has none (or not yet)
@@ -49,7 +50,7 @@
     T++; if (m === 0) { s.used = T; if (!s.full) whole(name, s); }
     const key = name + ':' + i + ':' + m + (alone ? 'F' : '') + (p ? ':' + p.r + ',' + p.g + ',' + p.b : ''), old = KEPT.get(key); if (old) { old.used = T; return old; }
     const big = m === 0 && !!s.full, k = big ? 1 : 0.5, f = e.fr[i], r = e.k / (1 << m), w = Math.max(1, Math.ceil(f[2] / (1 << m))), h = Math.max(1, Math.ceil(f[3] / (1 << m))), at = i / e.n * TAU;
-    let cv = cut(big ? s.full : s.half, f, k, w, h); if (e.own) tint(cv, cut(big ? s.fown : s.own, f, k, w, h), p);
+    let cv = cut(big ? s.full : s.half, f, k, w, h, AFLOAT.test(name)); if (e.own) tint(cv, cut(big ? s.fown : s.own, f, k, w, h, AFLOAT.test(name)), p);
     if (alone) { const q = stand(name, e, cv, f, r, at, p, d); if (!q) return null; cv = q; }
     const n = { cv: cv, f: 1 << m, w: cv.width / r, h: cv.height / r, ox: f[4] / e.k, oy: f[5] / e.k, a: at, meta: null, used: T, seen: 0, bytes: cv.width * cv.height * 4, sh: null, steam: true, i: i, next: function (v) { return Z.unit(unit, (i + v) / e.n * TAU, p, d, arg); }, step: TAU / e.n };
     if (m === 0 && !s.full) return n;   // (still coarse: not kept, the fine one is on its way)
@@ -107,6 +108,31 @@
     if (!MIX || MIX.width < 2 * R) { MIX = canvas(2 * R + 64, 2 * R + 64); MX = MIX.getContext('2d'); } const c = MX, k = U * dpr; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, 2 * R, 2 * R); c.imageSmoothingEnabled = true;
     const put = function (q, al) { const s = a - q.a, co = Math.cos(s), si = Math.sin(s); c.globalAlpha = al; c.setTransform(co, si, -si, co, R, R); c.drawImage(q.cv, q.ox * k, q.oy * k, q.w * k, q.h * k); };
     put(e, 1 - w); c.globalCompositeOperation = 'lighter'; put(o, w); ctx.imageSmoothingEnabled = true; ctx.drawImage(MIX, 0, 0, 2 * R, 2 * R, x - R / dpr, y - R / dpr, 2 * R / dpr, 2 * R / dpr); return true;
+  };
+  // the soft line of foam around a hull lying in the water: its outline (not its shadow) grown by a few units, white, blurred
+  Z.rim = function (e) {
+    if (e.rim) return e.rim; const r = e.cv.width / e.w, q = Math.max(2, Math.round(7 * r)), k = Math.min(1, 220 / e.cv.width), w = Math.ceil((e.cv.width + 2 * q) * k), h = Math.ceil((e.cv.height + 2 * q) * k), a = canvas(w, h), x = a.getContext('2d'), c = canvas(w, h), y = c.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(e.cv, q * k, q * k, e.cv.width * k, e.cv.height * k); x.globalCompositeOperation = 'destination-in'; for (let i = 0; i < 3; i++) x.drawImage(a, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#e4f4f6'; x.fillRect(0, 0, w, h);
+    y.filter = 'blur(' + Math.max(0.6, 1.5 * r * k).toFixed(2) + 'px)'; const d = 1.5 * r * k; for (let i = 0; i < 8; i++) y.drawImage(a, Math.cos(i * 0.785) * d, Math.sin(i * 0.785) * d); y.filter = 'blur(' + Math.max(1, 3.4 * r * k).toFixed(2) + 'px)'; y.globalAlpha = 0.5; y.drawImage(a, 0, 0);
+    return (e.rim = { cv: c, w: w / k / r, h: h / k / r, ox: e.ox - q / r, oy: e.oy - q / r, a: e.a });
+  };
+  // where the name of p stands so that it covers no building: p.nmOx, p.nmOy (fields) glide to the nearest free place in its
+  // own land, p.nmDim (0 to 1) fades it where there is none. Looked for twice a second, half its width hw and its size fs in
+  // CSS pixels, its place without it (x, y), u CSS pixels per art pixel
+  const WIDE = new Map();
+  function sizeOf(kind, s) { const k = kind + '/' + s + '/'; let v = WIDE.get(k); if (v === undefined) { v = null; const B = Z.paket.bilder; for (const n in B) if (n.startsWith(k)) { v = [B[n].w, B[n].h]; break; } WIDE.set(k, v); } return v; }
+  Z.nameFree = function (g, p, hw, fs, x, y, z, ox, oy, u, dt) {
+    const now = performance.now(), U = u / O.SP; if (p.nmOx === undefined) { p.nmOx = p.nmOy = p.nmTx = p.nmTy = p.nmDim = p.nmTd = 0; p.nmTn = 0; }
+    if (now > p.nmTn) {
+      p.nmTn = now + 450 + p.id % 7 * 20; const L = [], hh = fs * 1.05;
+      for (const b of p.units) { if (!G.isStruct(b.type) || !b.active) continue; const X = (b.x + 0.5) * z + ox, Y = (b.y + 0.5) * z + oy; if (Math.abs(X - x) > 900 || Math.abs(Y - y) > 700) continue; const kind = G.PixDraw.kindOf(b); if (!kind) continue; const q = sizeOf(kind, kind === 'city' ? G.pixStage(b) : O.stage(b.level)) || [90, 90]; L.push(X, Y, q[0] / 2 * U * 0.9, q[1] / 2 * U * 0.9); }
+      const free = function (dx, dy) { const X = x + dx, Y = y + dy; for (let i = 0; i < L.length; i += 4) if (Math.abs(X - L[i]) < hw + L[i + 2] + 4 && Math.abs(Y - L[i + 1]) < hh + L[i + 3] + 3) return false; if (!dx && !dy) return true; const tx = Math.floor((X - ox) / z), ty = Math.floor((Y - oy) / z); return tx >= 0 && ty >= 0 && tx < g.W && ty < g.H && g.owner[ty * g.W + tx] === p.id; };
+      if (free(0, 0)) { p.nmTx = p.nmTy = p.nmTd = 0; } else if (!((p.nmTx || p.nmTy) && free(p.nmTx * z, p.nmTy * z))) {
+        let bd = Infinity, bx = 0, by = 0; for (let j = -16; j <= 16; j++) for (let i = -6; i <= 6; i++) { const dx = i * hw * 0.45, dy = j * fs * 0.8, d = Math.hypot(dx, dy * 1.2); if (d < bd && d < 340 && free(dx, dy)) { bd = d; bx = dx; by = dy; } }
+        p.nmTd = bd < Infinity ? 0 : 1; p.nmTx = bx / z; p.nmTy = by / z;
+      }
+    }
+    const k = 1 - Math.exp(-dt / 200); p.nmOx += (p.nmTx - p.nmOx) * k; p.nmOy += (p.nmTy - p.nmOy) * k; p.nmDim += (p.nmTd - p.nmDim) * k;
   };
   // a soft light, added to what is there: hot white in its middle, then its colour
   const GLOW = new Map();

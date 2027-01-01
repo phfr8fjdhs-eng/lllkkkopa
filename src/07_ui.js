@@ -79,6 +79,12 @@
     for (const t of GROUPS[gi].ts) { const b = BUILD.find(function (x) { return x.t === t; }); if (b && offered(t)) out.push({ b: b, key: GKEY[out.length] || '' }); }
     return out;
   }
+  // (the Steam version: a small lock on what needs research first; asked again every two seconds)
+  const LOCKS = new Map();
+  function locked(h, t) {
+    const T = performance.now(), o = LOCKS.get(t); if (o && T - o[0] < 2000) return o[1]; const r = real(t); let w = ''; try { w = game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why || ''; } catch (e) { /* no answer, no lock */ }
+    const v = /Forschung/.test(w); LOCKS.set(t, [T, v]); return v;
+  }
   function barItems() {
     if (!game.lang) return BUILD.filter(function (b) { return offered(b.t); }).map(function (b) { return { b: b, key: b.key }; });
     return groupItems(barGroup);
@@ -1270,9 +1276,9 @@
       const b = it.b, cost = costOf(h, b.t);
       const have = ownBadge(h, b.t), air = game.eco && G.isPlane(real(b.t).u) ? planeBar(h, real(b.t).u) : null;
       const mat = game.eco && G.Welt && !rich ? G.Welt.mat(game, h, real(b.t).u, real(b.t).cls, G.isPlane(real(b.t).u) && standing(h, real(b.t).u)) : null;
-      return { mat: mat, b: b, air: air, key: it.key, cost: cost || !mat ? fmt(cost) : '', poor: !rich && h.gold < cost, have: have, on: !!ghost && ghost.t === b.t };
+      return { mat: mat, b: b, air: air, key: it.key, cost: cost || !mat ? fmt(cost) : '', poor: !rich && h.gold < cost, lock: G.Steam ? locked(h, b.t) : false, have: have, on: !!ghost && ghost.t === b.t };
     });
-    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.air ? c.air[0] : '') + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : '') + (c.mat ? c.mat.k[0] + +c.mat.ok + fmt(c.mat.n) : ''); }).join('|');
+    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.air ? c.air[0] : '') + (c.poor ? '!' : '') + (c.lock ? 'L' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : '') + (c.mat ? c.mat.k[0] + +c.mat.ok + fmt(c.mat.n) : ''); }).join('|');
     if (sig === hotSig) return;
     hotSig = sig;
     // «Langes Spiel»: four tabs on top (key R goes to the next), the group's items below
@@ -1280,8 +1286,8 @@
     // flat signs (svg(icon)), never the 3D pixel models, which did not read as signs. New flat pixel
     // icons may replace them here and in the menu, pictures of the models may not.
     const items = cells.map(function (c) {
-      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + (c.air ? esc(c.air[1]) : plain(c.b.t) + ': ' + esc(noteOf(c.b))) + (c.mat ? '. Braucht ' + fmt(c.mat.n) + ' ' + G.GOOD[c.mat.k].name + (c.mat.ok ? '' : h.autoB ? ', wird dazugekauft' : ': nicht genug im Lager') : '') + '">' +
-        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(c.air ? c.air[0] : short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + (c.cost ? '<span>' + c.cost + '</span>' : '') + (c.mat ? '<em class="mat ' + (c.mat.ok ? 'ok' : 'no') + '"><i>' + G.Welt.icon(c.mat.k, 11) + '</i>' + fmt(c.mat.n) + '</em>' : '') + '</button>';
+      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + (c.lock ? ' zu' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + (c.air ? esc(c.air[1]) : plain(c.b.t) + ': ' + esc(noteOf(c.b))) + (c.mat ? '. Braucht ' + fmt(c.mat.n) + ' ' + G.GOOD[c.mat.k].name + (c.mat.ok ? '' : h.autoB ? ', wird dazugekauft' : ': nicht genug im Lager') : '') + '">' +
+        '<kbd>' + c.key.toUpperCase() + '</kbd>' + (c.lock ? '<svg class="lk" viewBox="0 0 12 14" aria-label="Braucht Forschung"><path d="M2.6 6V4.2a3.4 3.4 0 0 1 6.8 0V6h1.1v7.4h-9V6zm1.8 0h3.2V4.2a1.6 1.6 0 0 0-3.2 0z"/></svg>' : '') + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(c.air ? c.air[0] : short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + (c.cost ? '<span>' + c.cost + '</span>' : '') + (c.mat ? '<em class="mat ' + (c.mat.ok ? 'ok' : 'no') + '"><i>' + G.Welt.icon(c.mat.k, 11) + '</i>' + fmt(c.mat.n) + '</em>' : '') + '</button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air

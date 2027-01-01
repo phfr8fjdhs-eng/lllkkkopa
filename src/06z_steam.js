@@ -43,12 +43,24 @@
     }
     return cv;
   };
+  // until a picture is loaded: itself, 48 px wide and soft (it comes with the index); null while even that is being read
+  const TINY = PK.klein || {}, SMALL = new Map();
+  Z.klein = function (name, b) {
+    let e = SMALL.get(name); if (e) return e.cv ? e : null; if (!TINY[name]) return null;
+    e = { cv: null, f: 1, w: b.w, h: b.h, meta: null, used: 0, seen: 0, bytes: 0, sh: null, steam: true, tiny: true }; SMALL.set(name, e); const im = new Image();
+    im.onload = function () { const q = 5, c = document.createElement('canvas'); c.width = im.width * q; c.height = im.height * q; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'blur(2.2px)'; x.drawImage(im, 0, 0, c.width, c.height); e.cv = c; }; im.src = 'data:image/webp;base64,' + TINY[name]; return null;
+  };
+  // what a player builds first is fetched in quiet moments, one picture after the other, before it is asked for
+  setTimeout(function () {
+    const L = Object.keys(B).filter(function (n) { const m = /^(city|factory|port|defense|silo|sam\d?|airfield|radar|site)\/([0-3])\/0(\/d0)?#[01]$/.exec(n); return !!m; }).sort(function (a, c) { return (+a.split('/')[1]) - (+c.split('/')[1]); });
+    (function next() { while (L.length && Z.stats.open < 2) { const n = L.shift(); Z.image(B[n].f + '.webp'); if (B[n].own) Z.image(B[n].f + '.own.webp'); } if (L.length) setTimeout(next, 120); })();
+  }, 4000);
   // an entry as 06p_rework.js keeps them ({ cv, f, w, h, meta }), null: not in the pack or not loaded yet. d: device pixels per picture pixel
   Z.entry = function (name, p, lv, ready) {
     const b = name && B[name]; if (!b) return null;
     const key = name + '/' + lv + '/' + (p ? p.r + ',' + p.g + ',' + p.b : ''), e = KEPT.get(key); T++;
     if (e) { e.used = T; return e; }
-    const im = Z.image(b.f + '.webp'), own = b.own ? Z.image(b.f + '.own.webp') : null; if (!im || (b.own && !own)) return null;
+    const im = Z.image(b.f + '.webp'), own = b.own ? Z.image(b.f + '.own.webp') : null; if (!im || (b.own && !own)) return Z.klein(name, b);
     const k = b.k / (1 << Math.max(0, lv)), w = Math.max(1, Math.round(b.w * k)), h = Math.max(1, Math.round(b.h * k));
     if (b.meta && !b.done) { b.done = true; if (ready) ready(b.meta); }
     const n = { cv: Z.mix(im, own, p, w, h), f: 1 << Math.max(0, lv), w: b.w, h: b.h, meta: b.meta || null, used: T, seen: 0, bytes: w * h * 4, sh: null, steam: true };
@@ -57,5 +69,5 @@
     return n;
   };
   // for `place` in src/06p_rework.js; undefined: the pack has none, null: it is being loaded
-  Z.place = function (kind, s, o, p, lv, ready) { const n = Z.nameOf(kind, s, o); return n ? Z.entry(n, p, lv, ready) : undefined; };
+  Z.place = function (kind, s, o, p, lv, ready) { const n = Z.nameOf(kind, s, o); return n ? o.type < 0 ? Z.klein(n, B[n]) : Z.entry(n, p, lv, ready) : undefined; };
 })();
