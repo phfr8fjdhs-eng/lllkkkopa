@@ -41,21 +41,24 @@
   // Lays the strip S along the line L ({ x, y, at }: art pixels) into the layer A of a cell (its corner x0, y0; N pixels wide, r per
   // art pixel). o: from, to: only this part of the line; u0: where in the strip `from` lies; rev: along it backwards; sc: how
   // much larger than drawn; cap: round ends; rail: a second layer that takes the rails alone. The nearest line has the pixel.
+  // the slope of the mitre between the pieces of a line at its vertex i: tan of half the turn
+  function mitre(X, Y, i) { const ax = X[i] - X[i - 1], ay = Y[i] - Y[i - 1], bx = X[i + 1] - X[i], by = Y[i + 1] - Y[i]; if ((!ax && !ay) || (!bx && !by)) return 0; const a = Math.atan2(ax * by - ay * bx, ax * bx + ay * by); return Math.max(-1, Math.min(1, Math.tan(a / 2))); }
   function lay(A, S, L, x0, y0, N, r, o) {
     const X = L.x, Y = L.y, at = L.at, n = X.length, sc = o.sc || 1, hw = S.h / (2 * r) * sc, from = o.from === undefined ? -1e9 : o.from, to = o.to === undefined ? 1e9 : o.to, near = A.near, px = A.px, R = o.rail, hs = S.h / 2;
     for (let i = 1; i < n; i++) {
       const ax = X[i - 1] - x0, ay = Y[i - 1] - y0, bx = X[i] - x0, by = Y[i] - y0, dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy); if (l < 1e-6 || at[i] < from || at[i - 1] > to) continue;
       const cx = dx / l, cy = dy / l, xa = Math.max(0, Math.floor((Math.min(ax, bx) - hw) * r)), xb = Math.min(N - 1, Math.ceil((Math.max(ax, bx) + hw) * r)), ya = Math.max(0, Math.floor((Math.min(ay, by) - hw) * r)), yb = Math.min(N - 1, Math.ceil((Math.max(ay, by) + hw) * r)); if (xa > xb || ya > yb) continue;
-      let w = (Math.atan2(o.rev ? -cy : cy, o.rev ? -cx : cx) / TAU + 1) % 1 * S.n; let r0 = Math.floor(w), k1 = w - r0; if (k1 < 0.03) k1 = 0; else if (k1 > 0.97) { k1 = 0; r0++; } r0 %= S.n; const r1 = (r0 + 1) % S.n, ds = at[i] - at[i - 1], first = i === 1 && !o.cap, last = i === n - 1 && !o.cap;
+      let w = (Math.atan2(o.rev ? -cy : cy, o.rev ? -cx : cx) / TAU + 1) % 1 * S.n; let r0 = Math.floor(w), k1 = w - r0; if (k1 < 0.03) k1 = 0; else if (k1 > 0.97) { k1 = 0; r0++; } r0 %= S.n; const r1 = (r0 + 1) % S.n, ds = at[i] - at[i - 1], m0 = i > 1 ? mitre(X, Y, i - 1) : 0, m1 = i < n - 1 ? -mitre(X, Y, i) : 0, first = i === 1 && !o.cap, last = i === n - 1 && !o.cap;
       for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
         const qx = (x + 0.5) / r - ax, qy = (y + 0.5) / r - ay; let t = qx * cx + qy * cy; if ((t < 0 && first) || (t > l && last)) continue;
-        let d = qy * cx - qx * cy, m = d < 0 ? -d : d; if (t < 0 || t > l) { const e = t < 0 ? t : t - l; m = Math.sqrt(d * d + e * e); d = d < 0 ? -m : m; t = t < 0 ? 0 : l; }
-        if (m >= hw) continue; const s = at[i - 1] + t / l * ds; if (s < from || s > to) continue; const c = y * N + x, win = m < near[c] - 0.04; let g = 0;
+        let d = qy * cx - qx * cy, m = d < 0 ? -d : d, far = 0; const wide = l + d * (m1 - m0), tm = wide > 1e-6 ? (t - d * m0) / wide : -1;
+        if (tm >= -1e-3 && tm <= 1.001) t = tm * l; else { if (t >= 0 && t <= l) far = 0.5; if (t < 0 || t > l) { far = 0.5; const e = t < 0 ? t : t - l; m = Math.sqrt(d * d + e * e); d = d < 0 ? -m : m; t = t < 0 ? 0 : l; } }   // (between the mitres of both ends; outside of them only where nobody else is)
+        if (m >= hw) continue; const s = at[i - 1] + t / l * ds; if (s < from || s > to) continue; const c = y * N + x, mf = m + far, win = mf < near[c] - 0.04; let g = 0;
         if (R && (qx * cx + qy * cy > -0.12) && (qx * cx + qy * cy < l + 0.12)) { g = 1 - Math.abs(m - 0.68) / 0.3; g = g > 0.5 ? 1 : g > 0 ? g * 2 : 0; }
         if (!win && !g) continue;
         const u = ((o.rev ? to - s : s - (o.from || 0)) / sc + (o.u0 || 0)) * r, v = (o.rev ? -d : d) / sc * r + hs; S4[0] = S4[1] = S4[2] = S4[3] = 0; tap(S, r0, u, v, 1 - k1); if (k1) tap(S, r1, u, v, k1);
         const al = S4[3], q = c * 4, f = al > 0.5 ? 255 / al : 0;
-        if (win) { near[c] = m; px[q] = S4[0] * f; px[q + 1] = S4[1] * f; px[q + 2] = S4[2] * f; px[q + 3] = al; A.used = true; }
+        if (win) { near[c] = mf; px[q] = S4[0] * f; px[q + 1] = S4[1] * f; px[q + 2] = S4[2] * f; px[q + 3] = al; A.used = true; }
         if (g && g * al > R.px[q + 3]) { R.px[q] = S4[0] * f; R.px[q + 1] = S4[1] * f; R.px[q + 2] = S4[2] * f; R.px[q + 3] = g * al; R.used = true; }
       }
     }
@@ -211,6 +214,7 @@
   }
   const DUGL = new Map(), JOINT = new Map(); let dugGame = null, dugAt = 0, dugKey = '';
   // segs(p, hurt or full): called for every trench to be shown: fn(seg [x0, y0, x1, y1, ...], hurt)
+  Z.dugLines = DUGL;   // (for tests)
   Z.trenches = function (ctx, g, z, ox, oy, dpr, now, each) {
     if (!BN.graben || !strip('graben', 16) || (BN.grabenK && !strip('grabenK', 16)) || !G.PixWorld) return false; const K = G.PixWorld.K(g), k0 = z * dpr / K;
     if (g !== dugGame) { dugGame = g; DUG.clear(); DUGL.clear(); JOINT.clear(); dugAt = -1e9; dugKey = ''; }
@@ -225,9 +229,9 @@
           let long = 0; for (let i = 1; i < 6; i++) long += Math.hypot(X(Q[i]) - X(Q[i - 1]), Y(Q[i]) - Y(Q[i - 1])); put(X(Q[0]), Y(Q[0]));
           for (let i = 1; i < 5; i++) {   // round corners: the light turns with them
             const bx = X(Q[i]), by = Y(Q[i]), ax = X(Q[i - 1]) - bx, ay = Y(Q[i - 1]) - by, cx = X(Q[i + 1]) - bx, cy = Y(Q[i + 1]) - by, r = Math.min(0.4 * K, Math.hypot(ax, ay) * 0.48, Math.hypot(cx, cy) * 0.48), u = r / Math.hypot(ax, ay), v = r / Math.hypot(cx, cy);
-            for (let k = 0; k <= 7; k++) { const t = k / 7, m = (1 - t) * (1 - t) * u, n = t * t * v; put(bx + ax * m + cx * n, by + ay * m + cy * n); }
+            for (let k = 0; k <= 14; k++) { const t = k / 14, m = (1 - t) * (1 - t) * u, n = t * t * v; put(bx + ax * m + cx * n, by + ay * m + cy * n); }
           }
-          put(X(Q[5]), Y(Q[5]));
+          put(X(Q[5]), Y(Q[5])); const stretch = d * K / (at[at.length - 1] - s0); for (let i = 0; i < at.length; i++) at[i] = s0 + (at[i] - s0) * stretch;   // (round corners are shorter: ends where the next one begins)
           DUGL.set(id, L = { x: x, y: y, at: at, key: 't' + ++lineN, hurt: hurt, sc: K / 11.5 });
         }
         l.push(L); key += L.key;
