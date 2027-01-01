@@ -18,7 +18,7 @@
     const crust = function (x, y) { return within((look(NA, x, y) * 0.86 + look(NB, x, y) * 0.14 - 0.5) / 0.16, 0, 1); }, hi = function (x, y) { return look(NB, x, y) * 0.55 + look(NA, x * 2, y * 2) * 0.6 + 0.16 * crust(x, y); };
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
       const X = x * q, Y = y * q, i = 4 * (y * TILE + x), s = crust(X, Y), l = within(0.8 + 3.1 * (hi(X + 0.7, Y + 0.7) - hi(X - 0.7, Y - 0.7)), 0.35, 1.6), n = look(NB, X * 2 + 31, Y * 2 + 7), cr = Math.abs(look(NA, X * 2 + 90, Y * 2 + 50) - 0.5) < 0.012 ? 0.5 : 1, ring = s > 0.05 && s < 0.6 ? 0.25 : 0;
-      const A = [74 + 40 * n, 72 + 38 * n, 58 + 30 * n], C = [124 + 50 * n, 132 + 50 * n, 44 + 30 * n]; for (let j = 0; j < 3; j++) D[i + j] = within(((A[j] * (1 - s) + C[j] * s) * (1 - ring) + ring * [104, 92, 30][j]) * l * cr, 0, 255); D[i + 3] = 255 * within(0.8 + 0.4 * (n - 0.4), 0.5, 0.94);
+      const A = [74 + 40 * n, 72 + 38 * n, 58 + 30 * n], C = [138 + 56 * n, 146 + 56 * n, 36 + 30 * n]; for (let j = 0; j < 3; j++) D[i + j] = within(((A[j] * (1 - s) + C[j] * s) * (1 - ring) + ring * [104, 92, 30][j]) * l * cr, 0, 255); D[i + 3] = 255 * within(0.8 + 0.4 * (n - 0.4), 0.5, 0.94);
     }
     c.putImageData(im, 0, 0);
   }
@@ -31,7 +31,7 @@
     for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {   // (a field's middle lies half a step in)
       const fx = Math.max(0, x / k - 0.5), fy = Math.max(0, y / k - 0.5), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, a = j * (n + 1) + i, p = (B[a] * (1 - u) + B[a + 1] * u) * (1 - v) + (B[a + n + 1] * (1 - u) + B[a + n + 2] * u) * v; if (p < 0.05) continue;
       const tx = x0 + (x / k | 0), ty = y0 + (y / k | 0); if (tx < 0 || ty < 0 || tx >= W || ty >= g.H || !land[ty * W + tx]) continue; any++;
-      const t = 0.02 + 0.5 * (look(NA, (x0 + x / k) * 6, (y0 + y / k) * 6) * 0.72 + look(NB, (x0 + x / k) * 5, (y0 + y / k) * 5) * 0.28), d = Math.hypot(x0 + x / k - o.x, y0 + y / k - o.y) / o.R; D[4 * (y * w + x) + 3] = 255 * within((p - t) / 0.34, 0, 1) * (1 - 0.3 * d * d);
+      const t = -0.06 + 0.5 * (look(NA, (x0 + x / k) * 6, (y0 + y / k) * 6) * 0.72 + look(NB, (x0 + x / k) * 5, (y0 + y / k) * 5) * 0.28), d = Math.hypot(x0 + x / k - o.x, y0 + y / k - o.y) / o.R; D[4 * (y * w + x) + 3] = 255 * within((p - t) / 0.22, 0, 1) * (1 - 0.3 * d * d);
     }
     o.any = any > 0; if (!o.any) return; c.putImageData(im, 0, 0);
     const K = Math.min(26, 1100 / n), S = Math.ceil(n * K), cv = o.gift || (o.gift = document.createElement('canvas')); cv.width = cv.height = S; const q = cv.getContext('2d'), f = SPAN * K / TILE; q.imageSmoothingQuality = 'high';
