@@ -281,15 +281,18 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
   }
   const dry = function (x, y) { const g = game, X = Math.round(x), Y = Math.round(y); return !(g && g.map && g.map.land) || X < 0 || Y < 0 || X >= g.W || Y >= g.H || !!g.map.land[Y * g.W + X]; };
   // a crater of the radius r (with all that was thrown out: the hole itself is a third of it); kind: 0 a hole, 1 an atom bomb's, 2 only burnt.
-  // It stays for life seconds. The light must come from the upper left, so none is turned: there are enough of them, and half are mirrored
-  function scar(x, y, r, life, al, kind, wait) { if (!dry(x, y)) return; if (DEC.length > 240) { let j = 0; for (let i = 1; i < 60; i++) if (DEC[i].r < DEC[j].r) j = i; DEC.splice(j, 1); } DEC.push({ x: x + 0.5, y: y + 0.5, r: r, t: now + 1000 * (wait || 0), life: life * 1000, al: al || 1, a: rnd() < 0.5 ? 1 : 0, i: kind === 1 ? 5 + ((rnd() * 2) | 0) : kind === 2 ? 7 + ((rnd() * 2) | 0) : (rnd() * 5) | 0 }); }
+  // How long it stays: the rules of src/06t_krater.js, in ticks (a pause holds): small ones most of a minute, a nuclear one a
+  // quarter of an hour. `life` no longer counts. The light must come from the upper left, so none is turned: there are enough of them, and half are mirrored
+  function scar(x, y, r, life, al, kind, wait) { if (!dry(x, y)) return; if (DEC.length > 240) { let j = 0; for (let i = 1; i < 60; i++) if (DEC[i].r < DEC[j].r) j = i; DEC.splice(j, 1); } DEC.push({ x: x + 0.5, y: y + 0.5, r: r, t: now + 1000 * (wait || 0), T: game ? game.ticks : 0, nu: kind === 1, ck: false, al: al || 1, a: rnd() < 0.5 ? 1 : 0, i: kind === 1 ? 5 + ((rnd() * 2) | 0) : kind === 2 ? 7 + ((rnd() * 2) | 0) : (rnd() * 5) | 0 }); }
+  // never a pit with a building in it that is still there: the ground round it is only burnt
+  function pit(s) { s.ck = true; if (s.i > 6 || !game.structAt) return; const S = game.R.structDist / 6, h = s.r * (s.nu ? 0.2 : 0.36) + 1.3 * S; for (const u of game.structAt.values()) { const dx = u.x + 0.5 - s.x, dy = u.y + 0.5 - s.y; if (dx * dx + dy * dy < h * h) { s.i = 7 + (s.i & 1); return; } } }
   function drawScars(ctx, v) {
-    if (!DEC.length) return; const g0 = ctx.globalAlpha, s0 = ctx.imageSmoothingEnabled, dpr = v.dpr; ctx.imageSmoothingEnabled = true;
+    if (F.under) F.under(ctx, v, game, z, ox, oy, now); if (!DEC.length) return; const g0 = ctx.globalAlpha, s0 = ctx.imageSmoothingEnabled, dpr = v.dpr; ctx.imageSmoothingEnabled = true;
     // from afar a hole as large as its blast looked like a mountain: there it is small, in a burnt patch; near it has its full size
     const zA = z * dpr / (G.PixWorld ? G.PixWorld.K(game) : 6), u = within((zA - 0.8) / 3.2, 0, 1), nah = u * u * (3 - 2 * u);
     for (let i = DEC.length - 1; i >= 0; i--) {
-      const s = DEC[i], k = (now - s.t) / s.life; if (k >= 1) { DEC.splice(i, 1); continue; } const r = s.r * z, x = s.x * z + ox, y = s.y * z + oy; if (r < 1.5 || x < -r || y < -r || x > v.cw + r || y > v.ch + r) continue;
-      const d = s.a ? 0 : dpr, m = s.a ? dpr : 0, al = g0 * s.al * within((now - s.t) / 250, 0, 1) * within((1 - k) / 0.55, 0, 1); ctx.setTransform(d, m, m, d, x * dpr, y * dpr);
+      const s = DEC[i], left = (s.nu ? 9000 : 450) - (game.ticks - s.T); if (left <= 0) { DEC.splice(i, 1); continue; } if (!s.ck && now - s.t > 250) pit(s); const r = s.r * z, x = s.x * z + ox, y = s.y * z + oy; if (r < 1.5 || x < -r || y < -r || x > v.cw + r || y > v.ch + r) continue;
+      const d = s.a ? 0 : dpr, m = s.a ? dpr : 0, al = g0 * s.al * within((now - s.t) / 250, 0, 1) * within(left / (s.nu ? 600 : 150), 0, 1); ctx.setTransform(d, m, m, d, x * dpr, y * dpr);
       const put = function (n, r, a) { const l = SCORCH[n]; let q = 0; while (q < l.length - 1 && l[q + 1].width >= 2 * r * dpr) q++; ctx.globalAlpha = a; ctx.drawImage(l[q], -r, -r, 2 * r, 2 * r); };
       if (nah < 1 && s.i < 7) put(7 + (s.i & 1), r * 0.8, al * (1 - nah) * 0.7); put(s.i < 5 && r * dpr < 15 ? 7 + (s.i & 1) : s.i, s.i < 7 ? r * (0.42 + 0.58 * nah) : r, al);   // (mirrored over the diagonal the light comes from)
     }
@@ -417,7 +420,7 @@ void main(){ vec2 p=vU*2.-1.; p.y=-p.y; float r=length(p); if(r>=1.){ o=vec4(0.)
     P(3, SHOCK, 0.08, mini ? 1 : big ? 2.6 : 2, 0, 0, 0, 0, 0, R0 * 1.8, R0 * 1.8, 0, 0, 0, 1, 1, 1, 1, 0); P(0, SHOCK, 0.1, mini ? 1.8 : big ? 5 : 4, 0, 0, 0, 0, 0, R0 * 1.75, R0 * 1.75, 0, 0, 0.5, 0.75, dr, dg, db, 0);
     P(0, WALL, 0.12, mini ? 2.6 : big ? 9 : 7, 0, 0, 0, 0, 0, R0 * 1.7, R0 * 1.75, 0, 0, sea ? 0.4 : 1, 0.96, dr, dg, db, 0);
     if (sea) P(0, FOAM, 0.2, T * 0.7, 0, 0, 0, 0, 0, R0 * 0.3, R0 * 1.3, 0, 0, 1, 0.8, 0.88, 0.95, 0.98, 0);
-    else { P(0, STAIN, 0.3, T + 12, 0, 0, 0, 0, 0, R0 * 0.95, R0 * 1.05, 0, 0, 1.1, 0.7, 0.05, 0.04, 0.032, 0); P(0, EMBER, 0.4, T + 7, 0, 0, 0, 0, 0, R0 * 0.72, R0 * 0.78, 0, 0, 0, 1, 1, 1, 1, 0); scar(x, y, R0 * 1.12, mini ? 260 : 700, 1, 1); }
+    else { P(0, STAIN, 0.3, T + 12, 0, 0, 0, 0, 0, R0 * 0.95, R0 * 1.05, 0, 0, 1.1, 0.7, 0.05, 0.04, 0.032, 0); P(0, EMBER, 0.4, T + 7, 0, 0, 0, 0, 0, R0 * 0.72, R0 * 0.78, 0, 0, 0, 1, 1, 1, 1, 0); if (!fcur || !G.Krater) scar(x, y, R0 * 1.12, 0, 1, 1); }
     for (let i = cnt(30 * n); i > 0; i--) { const a = rnd() * TAU, v = R0 * rr(0.3, 1.2); P(0, PUFF, 0.4 + rnd() * 0.8, rr(0.6, 1) * T * 0.8, Math.cos(a) * R0 * 0.12, Math.sin(a) * R0 * 0.12, Math.cos(a) * v, Math.sin(a) * v, 1.25, R0 * 0.16, R0 * rr(0.36, 0.6), rnd() * TAU, rr(-0.2, 0.2), -1, 0.34, dr * rr(0.85, 1.1), dg, db, 0.15); }
     // the great shadow of the cloud: the higher it rises, the farther it falls to the lower right
     P(0, STAIN, 0.5, T - 0.5, R0 * 0.1, R0 * 0.09, R0 * 0.075, R0 * 0.062, 0.12, cap * 0.5, cap * 1.28, 0, 0, 0.35, 0.62, 0.02, 0.02, 0.055, 0);
