@@ -58,7 +58,7 @@
         l.steps.forEach(function (t, i) { const k = used[t.tier] | 0; used[t.tier] = k + 1; pos[t.id] = [at[t.tier - 1] + k, y]; });
       }
     });
-    let nodes = '', wires = '';
+    let nodes = '', wires = ''; const best = A.id === 'Wirtschaft' && unis && !g.opts.infiniteGold ? G.Info.best(g, h) : ''; G.Info.css();
     A.rows.forEach(function (r, y) {
       for (const id of r) {
         const l = G.LINE[id];
@@ -69,7 +69,7 @@
           if (!i) for (const k of l.n) { if (pos[k]) wires += wire(pos[k], pos[t.id], g.has(h, k) ? (c === 'ok' ? 'ok' : 'can') : '', 1); else if (!g.has(h, k)) out += '<span class="bmNeed">braucht ' + esc(G.TECH_BY[k].name) + '</span>'; }
           nodes += '<button type="button" class="bmN ' + c + (sel === t.id ? ' sel' : '') + (G.isModel(id) ? ' model' : '') + '" data-act="bm:s:' + t.id + '" style="grid-column:' + (x + 1) + ';grid-row:' + (y + 2) + '" title="' + esc(t.name + ': ' + t.what) + '"><span class="bmF">' + face(l, i, h, 46) + '</span><span class="bmT">' + (i ? '' : '<em>' + esc(l.name) + '</em>') + '<b>' + esc(t.name) + '</b>' +
             '<small>' + (out || (c === 'ok' ? 'erforscht' : rr ? 'noch ' + (rr[1] > 0 ? clk((g.techCost(t.id) - rr[0]) / rr[1]) : '–') : c === 'gone' ? 'ausgeschlossen' : fmt(g.techGold(h, t.id)))) + '</small></span>' +
-            (c === 'ok' ? '<i class="bmOk">✓</i>' : '') + (qi >= 0 ? '<i class="bmQ">' + (qi + 1) + '</i>' : '') + (rr ? '<u style="width:' + Math.floor(100 * rr[0] / g.techCost(t.id)) + '%"></u>' : '') + '</button>';
+            (c === 'ok' ? '<i class="bmOk">✓</i>' : '') + (t.id === best && !rr && qi < 0 ? '<i class="inS" title="Macht sich von allen am schnellsten bezahlt">lohnt sich jetzt</i>' : '') + (qi >= 0 ? '<i class="bmQ">' + (qi + 1) + '</i>' : '') + (rr ? '<u style="width:' + Math.floor(100 * rr[0] / g.techCost(t.id)) + '%"></u>' : '') + '</button>';
         });
       }
     });
@@ -102,11 +102,11 @@
     else if (c === 'can' && lab.length < unis) go = btn('tech:' + t.id, 'Erforschen' + (paid ? '' : ' · ' + fmt(cost)), !paid && h.gold < cost, 'go');
     else { const w = g.queueWhy(h, t.id); go = w ? '<p class="bmNo">' + esc(w) + '</p>' : btn('tqueue:' + t.id, 'Einreihen' + (paid ? '' : ' · ' + fmt(cost)), false, 'go'); }
     const n = G.Werte ? G.Werte.html(g, h, l, i) : '';   // (src/07q_werte.js)
-    return '<div class="bmBox bmInfo ' + c + '"><div class="bmPic">' + face(l, i, h, 96) + '</div><em>' + esc(l.name) + (l.steps.length > 1 ? ' · Stufe ' + t.lv + ' von ' + l.steps.length : '') + '</em><b class="bmBig">' + esc(t.name) + '</b><p>' + esc(t.what) + '</p>' +
+    return '<div class="bmBox bmInfo ' + c + '"><div class="bmPic">' + face(l, i, h, 96) + '</div><em>' + esc(l.name) + (l.steps.length > 1 ? ' · Stufe ' + t.lv + ' von ' + l.steps.length : '') + '</em><b class="bmBig">' + esc(t.name) + '</b><span class="inT">' + esc(G.Info.tag(t)) + '</span><p>' + esc(t.what) + '</p>' +
       (G.topOf(t.id) && c !== 'ok' ? '<div class="bmL"><span>Letzte Stufe</span><b>' + (function (o) { return o.length && !paid ? (1 + G.WEGE.twice * o.length) + ' × Preis, schon fertig: ' + o.map(function (k) { return k.name; }).join(', ') : 'viel stärker, weitere Arten teurer'; })(g.kindsDone(h, t.id)) + '</b></div>' : '') +
       (l.buy ? '<div class="bmL"><span>Danach kaufen</span><b>' + esc(l.buy) + '</b></div>' : '') +
       (c === 'ok' || c === 'gone' ? '' : '<div class="bmL"><span>Kostet</span><b>' + (paid ? 'schon bezahlt' : fmt(cost) + ' Gold') + ', ' + secs + ' min</b></div>' + (t.tier > 2 && !paid ? '<div class="bmL"><span>Preis</span><b>sinkt mit jedem Land</b></div>' : '')) +
-      (t.needs.length && c === 'lock' ? '<div class="bmL"><span>Braucht</span><b>' + t.needs.map(function (k) { return esc(G.TECH_BY[k].name) + (g.has(h, k) ? ' ✓' : ''); }).join(', ') + '</b></div>' : '') + go + n + '</div>';
+      (t.needs.length && c === 'lock' ? '<div class="bmL"><span>Braucht</span><b>' + t.needs.map(function (k) { return esc(G.TECH_BY[k].name) + (g.has(h, k) ? ' ✓' : ''); }).join(', ') + '</b></div>' : '') + go + G.Info.html(g, h, t, c === 'ok') + n + '</div>';
   }
   // what runs, and what waits
   function lane(g, h, run, unis) {
@@ -124,6 +124,7 @@
     if (a[1] === 'a') { area = a[2]; sel = ''; }
     else if (a[1] === 's') { const t = G.TECH_BY[a[2]]; if (sel === t.id && now() - selAt < 500) go = true; sel = t.id; selAt = now(); }
     else if (a[1] === 'g') { sel = a[2]; const A = AREAS.find(function (x) { return x.rows.some(function (r) { return r.indexOf(G.TECH_BY[sel].line) >= 0; }); }); if (A) area = A.id; }
+    else if (a[1] === 'i') G.Info.toggle();
     G.ui.showTech();
     if (a[1] === 'g') { const e = document.querySelector('.bmN.sel'); if (e) e.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     if (go) { const b = document.querySelector('.bmInfo .bmB.go:not(:disabled)'); if (b) b.click(); }

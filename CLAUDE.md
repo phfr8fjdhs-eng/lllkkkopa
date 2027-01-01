@@ -120,6 +120,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `07n_schlag.js` | 190 | «Rework»: «Normal» oder «Planen», der Plan-Modus (`G.Schlag`: `take`, `order`, `look`, Liste der Werfer in der Karte `rows`, Leiste `#schlag`) |
 | `07p_einsatz.js` | 200 | «Rework»: Leiste über der Bauleiste für Flugzeuge eines Platzes und für Waffen (`G.Einsatz`, `#einsatz`: `open`, `take`, `tool`, `move`, `show`) |
 | `07q_werte.js` | 130 | «Rework»: Werte und Bilder rechts in der Forschung (`G.Werte`: `html`, `rows` Zahlen einer Stufe, `duels`, `table`, `map`) |
+| `07r_info.js` | 210 | «Rework»: Info zu jeder Forschung in einfacher Sprache (`G.Info`: Texte `INFO`, Arten `KIND`, Gewinn der Wirtschaft `gain`, `best`) |
 | `07o_vorher.js` | 105 | «Rework»: was ein Ausbau bringt, als kleine Karte mit Kreisen und Balken vorher und nachher (`G.Vorher`: `of`, `html`), in der Karte eines Gebäudes und im Schiffsmenü |
 | `07d_markt.js` | 230 | nur Version «Rohstoffe», Modus «Markt» auf dem Bildschirm: `G.Markt` (Marktleiste `#mkBar`, Kurve `#mkPop`, Länderkarte in `#land`, Anlagen auf der Karte `draw`, Zeilen für «?» `helpHtml`); in `tools/build.py` unter `RES_PAGE` |
 | `template.html` | | Seitengerüst (HTML und CSS) |
@@ -158,6 +159,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Messung vom 25.12.2026: wer wie viel Land und Gold hat, mehr Bots, was die Partie kippt; Vorschläge, nichts gebaut (`test/land.js`) | `notizen-geld-land-bots.md` |
 | Plan Luft und See (Lennos Ideen vom 26.12.2026): Flugzeuge kaufen (Nighthawk, B-21), Bomber aus der Entfernung, Schiffe im Hafen gehen mit kaputt, Preise; noch nicht gebaut | `plan-luft-see.md` |
 | Plan 5: Leistung, das Lange Spiel rechnet in Zellen von 4 × 4 Feldern (Schalter `opts.zellen`), Pixel-Version auf die Grafikkarte, Messungen; Entwurf. Wer macht was: Tafel `plan-5-stand.md` (vor jeder Arbeit lesen) | `plan-5-leistung.md` |
+| Analyse vom 2.1.2027: welche Waffe, welches Gebäude und welche Forschung ihr Geld wert ist, Vorschläge (nichts davon gebaut) | `analyse-geld.md` |
 | Plan 7: erst aufbauen, dann Krieg; woher Truppen kommen (Messung Dänemark), Städte sollen sich lohnen; Entwurf, nicht gebaut | `plan-7-aufbau-truppen.md` |
 | Plan 8 (Auftrag vom 26.12.2026, nur «Rework»): Forschung auf dem ganzen Bildschirm, neue Waffen mit Gegenmitteln, Verteidigungslinien, Handel; Schritte und Stand (Abschnitt «Stand») | `plan-8-eskalation.md` |
 | Plan 9 (28.12.2026, nur «Rework»): Angriff mit Versorgung, Stück Front, Keile (gebaut); Luft ohne Abfangjäger, Radar und Tarnung (gebaut) | `plan-9-angriff-abwehr-luft.md` |
@@ -194,6 +196,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - «Rework», Waffen und Antworten: `node test/waffen.js`; Flugabwehr mit Munition, Radar, Bomben unter Flugzeugen, Träger: `node test/luft.js`; Bomber mit mehreren Zielen, Ortung: `node test/bomber.js`; was viele Einschläge zugleich kosten: `node test/bombenlast.js [html]` (nach dem Build); Schiffe, U-Boote, Patrouille: `node test/flotte.js`; Öl, Weltmarkt, letzte Stufen: `node test/oel.js`; Stützpunkte: `node test/pacht.js`; Krieg an Land (Gräben, Keile, Städte): `node test/graben.js`; Abwehr am Boden: `node test/boden.js`; die drei Angriffe und die Versorgung: `node test/angriff.js`; Handel, Anfragen, Druck, Reparieren: `node test/handel.js`
 - «Rework», Nationen geben ihr Gold klug aus: `node test/nationen.js`; ganze Partie `node --max-old-space-size=4096 test/land.js`
 - «Rework», Karte beim Überfahren mit der Maus (Jet im Luftkampf, Rakete, Gebäude): `node test/zeiger.js [ordner]` (nach dem Build)
+- «Rework», Info der Forschung (jede Stufe hat ihren Text, der Gewinn stimmt mit den Regeln): `node test/info.js [ordner]` (nach dem Build)
 - «Rework», Plan-Modus im Browser mit Worker: `node test/planmodus.js [ordner]` (nach dem Build)
 - Abfangjäger gegen Bomber, Schiffe folgen einem Schiff: `node test/verband.js`; wie Schiffe fahren: `node test/schiffe.js`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`

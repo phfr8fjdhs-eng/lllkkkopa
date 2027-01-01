@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Jede Forschung einfach erklärt (nur «Rework», Szene 394)
+- Wunsch: «Bei jeder Forschung, wenn man draufdrückt, steht noch Info, für jeden erklärt», «Flak-Zerstörer: ist das eine Aufrüstung?», «du zahlst immer wieder rein». Rechts steht jetzt ein Info mit fünf Fragen, oben ein Schild mit der Art (`src/07r_info.js`).
+- Wirtschaft: Gewinn pro Minute für genau dieses Reich, Zeit bis bezahlt, Schild «lohnt sich jetzt».
+- Szene 390 hatte keine Gebäude: `UT.LAB` gibt es nicht. Jetzt stehen sie, und die Stadt hat eine Uni.
+- Spielregeln und Preise sind gleich geblieben. Analyse dazu: `analyse-geld.md`.
+
 ## 2.1.2027: Bomben zerstören auch Städte (nur «Rework», Szene 393)
 - Lenno: «Eine Stadt der Stufe 1 geht vom Bomber nicht kaputt; alle Bomben einfach einen Fixwert herunter, Atomwaffen löschen direkt.» Eine Stadt behielt seit dem 29.12.2026 immer eine Stufe. Jetzt gilt für sie dasselbe wie für jedes Gebäude: Jede Waffe nimmt fix ihre Stufen ab (`G.BOMBEN.lv`), bei null ist die Stadt weg. Was übrig bleibt, repariert sich wie bisher. Atomwaffen löschen alles im Kreis, unabhängig von der Stufe (höchste Stufe 100).
 

@@ -133,6 +133,8 @@ Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tr
 
 **Werte** (`src/07q_werte.js`, 2.1.2027, Szene 390): Unter dem Preis steht, was die Stufe bringt, als Balken vorher und nachher, mit dem Kreis auf der Karte. Modelle stehen nebeneinander (bester Wert grün), bei Jets dazu die Chance gegen jeden anderen. «Abgeschossen» meint eine Flugabwehr der Stufe 8 ohne Forschung. Die Zahlen kommen aus den Regeln, gefragt mit einem Spieler, der genau diese Stufen hat.
 
+**Info** (`src/07r_info.js`, 2.1.2027, Szene 394): Unter dem Knopf steht für jede Stufe in einfachen Worten: was es ist, ob es von selbst wirkt, eine Aufrüstung ist oder gekauft werden muss (`KIND`), was danach zu tun ist, ob man weiter zahlt, wann es sich lohnt. Bei der Wirtschaft dazu, was die Stufe diesem Spieler jetzt pro Minute bringt (`gain`: Ertrag der Quelle mal der Zuwachs) und nach wie vielen Minuten sie bezahlt ist. «Lohnt sich jetzt» (`best`) trägt die Stufe, die sich am schnellsten bezahlt macht, höchstens 20 Minuten. Eine neue Linie in `G.LINES` braucht einen Eintrag in `INFO`, sonst meldet sich `node test/info.js`.
+
 Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf einen Blick sieht, was offen ist, mit wenigen echten Entscheidungen statt vieler kleiner Prozente ([Tuts+](https://code.tutsplus.com/lets-spec-into-talent-trees-a-primer-for-game-designers--gamedev-6691a)); Doktrinen als Entweder-oder in [Conflict of Nations](https://conflictofnations.wiki.gg/wiki/Doctrine).
 
 ## Waffen und Antworten (`src/04f_waffen.js`, Zahlen `G.WAFFEN`, Plan 8, Schritt 2)

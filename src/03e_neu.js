@@ -239,6 +239,15 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 394, date: '2.1.2027', title: 'Rework: Jede Forschung einfach erklärt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Drück in der Forschung auf ein Kästchen: Rechts steht unter «Info», was es ist, ob es von selbst wirkt oder ob du danach noch etwas kaufen musst, ob du immer wieder zahlst und wann es sich lohnt. Bei der Wirtschaft siehst du dazu, wie viel Gold es dir pro Minute bringt und nach wie vielen Minuten es bezahlt ist. Das grüne Schild «lohnt sich jetzt» zeigt die Forschung, die sich am schnellsten bezahlt macht.',
+      map: PLAIN,
+      me: { x: 60, y: 60, box: [0, 0, 110, 120], troops: 150000, gold: 900000000, build: [[UT.CITY, 60, 60, 20], [UT.CITY, 84, 40, 12], [UT.FACTORY, 40, 40, 10], [3.5, 60, 88, 6]] },
+      foes: [{ name: 'Ostmark', x: 200, y: 60, box: [110, 0, 240, 120], troops: 150000, gold: 1000000000, build: [[UT.CITY, 200, 60, 12]] }],
+      allow: ALL, quest: none, cam: [60, 62, 8], research: true,
+      events: [[1, function (Q) { for (const u of Q.me.units) if (u.type === UT.CITY) u.uni = 1; }]]
+    },
+    {
       n: 393, date: '2.1.2027', title: 'Rework: Bomben zerstören auch Städte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Jede Bombe nimmt auch einer Stadt eine feste Zahl Stufen weg, ein B-47 zum Beispiel 8. Sind keine mehr da, ist die Stadt weg, früher blieb immer eine Stufe. Links steht ein Dorf der Stufe 1: Ein Treffer, und es ist weg. Rechts steht eine Stadt der Stufe 20: Sie verliert 8 Stufen, steht noch und repariert sich. Atomwaffen löschen jede Stadt, egal wie gross.',
       map: STRAIT,
@@ -290,10 +299,10 @@
       n: 390, date: '2.1.2027', title: 'Rework: Forschung zeigt Werte statt Text', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Rechts in der Forschung siehst du, was eine Stufe bringt: Radius in Kilometern, Schaden, Trefferchance, Tarnung, Radar, Preis, jeweils vorher und nachher, dazu der Kreis auf der Karte. Bei Jets, Bombern und Schiffen stehen alle Modelle nebeneinander, bei Jets auch, wie oft sie gegen jeden anderen gewinnen. So siehst du, ob der F-22 reicht oder ob du den F-47 brauchst.',
       map: PLAIN,
-      me: { x: 60, y: 60, box: [0, 0, 110, 120], troops: 150000, gold: 100000000000, build: [[UT.CITY, 60, 60, 20], [UT.LAB, 74, 60], [UT.SAM, 46, 60, 8], [3.5, 60, 80, 12]] },
+      me: { x: 60, y: 60, box: [0, 0, 110, 120], troops: 150000, gold: 100000000000, build: [[UT.CITY, 60, 60, 20], [UT.SAM, 46, 60, 8], [3.5, 60, 80, 12]] },
       foes: [{ name: 'Ostmark', x: 200, y: 60, box: [110, 0, 240, 120], troops: 150000, gold: 1000000000, build: [[UT.CITY, 200, 60, 12]] }],
       allow: ALL, quest: none, cam: [60, 62, 8],
-      events: [[1, function (Q) { const g = Q.g; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1']) g.techDone(Q.me, k); }]]
+      events: [[1, function (Q) { const g = Q.g; for (const u of Q.me.units) if (u.type === UT.CITY) u.uni = 1; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1']) g.techDone(Q.me, k); }]]
     },
     {
       n: 389, date: '2.1.2027', title: 'Rework: Schienen versorgen die Front', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,

@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 394 | 2.1. | Rework: Jede Forschung einfach erklärt | Forschung öffnen, Seite «Wirtschaft»: Gewinn pro Minute, Schild «lohnt sich jetzt», rechts das Info |
 | 393 | 2.1. | Rework: Bomben zerstören auch Städte | ein B-47 nimmt 8 Stufen: das Dorf ist weg, die Stadt der Stufe 20 steht noch und repariert sich |
 | 392 | 2.1. | Rework: Flugabwehr schützt nur noch, was du auswählst | links Stufe 10 mit Radar, rechts Stufe 1: B-21, fünf Marschflugkörper und Jets fliegen auf beide |
 | 391 | 2.1. | Rework: Dünne Raketenspuren, kleinere Zeichen | Küstenabwehr, Schiffe und Marschflugkörper schiessen; herauszoomen für die Zeichen |

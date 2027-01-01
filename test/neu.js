@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  394: (g) => { const h = g.human; return h.units.some((u) => u.type === UT.FACTORY && u.make > 0) && h.finM && h.finM.city > 0; },   // (the page itself: test/info.js)
   393: (g, s) => { const c = (x) => g.units.find((u) => u.active && u.type === UT.CITY && u.x === x), a = c(120), b = c(180); if (a) s.a = 1; if (b && b.level === 12) s.b = 1; return !!s.a && !a && !!s.b; },
   392: (g, s) => { const a = g.units.filter((u) => u.type === UT.SAM && u.cls !== 2).sort((x, y) => x.x - y.x); if (a[1] && a[1].mag !== undefined) s.b = 1; if (a[0] && a[0].mag !== undefined) s.a = 1; return !!s.a && !!s.b && g.magMax(a[1]) < g.magMax(a[0]) / 3 && g.samRange(a[1]) < g.samRange(a[0]); },   // (both fire, the small one has far less)
   391: (g, s) => { for (const u of g.units) if (u.type === UT.SAMM) s.sam = 1; else if (u.type === UT.SHELL && u.missile) s.ship = 1; return !!s.sam && !!s.ship; },   // (the smoke itself: pictures; here only that both kinds fly)
