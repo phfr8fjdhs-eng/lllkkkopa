@@ -236,9 +236,10 @@ void main() {
   vec4 mk = texture(uMask, px * uMk.xy + uMk.zw), n1 = texture(uNo, A / 61.0), n2 = texture(uNo, A / 337.0 + 0.31), n3 = texture(uNo, f / 173.0 + 0.7);
   vec2 cs = coast(f, n1, n2); float d = cs.x; if (mk.a > 0.4) { float e = (mk.a - 0.7) / 0.35 + (n1.r - 0.5) * 0.45, h = max(0.9 - abs(e - d), 0.0) / 0.9; d = max(d, e) + h * h * 0.225; mk.a = 0.05; } float dA = d * uK, aa = 0.75 / uZ, land = smoothstep(-aa, aa, d), basin = 0.0;
   if (mk.b > 0.99) { float e = (mk.r - 0.583) / 0.35 + (n1.r - 0.5) * 0.7 + (n2.r - 0.5) * 0.5, h = max(1.3 - abs(e + d), 0.0) / 1.3; e = max(e, -d) + h * h * 0.325; basin = smoothstep(-aa, aa, e); mk.r = 0.0; d = min(d, -e); dA = d * uK; land = min(land, 1.0 - basin); }   // (a harbour's basin runs into the coast in a bend)
-  vec2 fw = f + ((n1.gb - 0.5) * 9.0 + (n2.gb - 0.5) * 22.0) / uK * smoothstep(0.015, 0.12, zA);   // (edges between kinds of land run unevenly)
+  vec2 fw = f + ((n1.gb - 0.5) * 9.0 + (n2.gb - 0.5) * 22.0) / uK * smoothstep(0.12, 0.5, zA);   // (edges between kinds of land run unevenly)
   vec4 t1 = at(uT1, fw), t2 = at(uT2, fw), t3 = at(uT3, f);
-  float te = t2.g * 80.0 - 40.0 + (n2.r - 0.5) * 3.0, el = t2.b * t2.b * 8850.0, ro = t2.a, yg = max(0.0, mk.g - 0.36) / 0.64, yard = smoothstep(0.30, 0.72, yg + ((n1.r - 0.5) * 0.9 + (n2.g - 0.5) * 0.5) * yg * (1.0 - yg) * 3.0);
+  if (zA < 0.7) { float b = smoothstep(0.7, 0.25, zA) * 0.85, lo = max(0.0, -log2(uZ * uQ)) + 2.6; vec2 q = fw / uQ / uWh; t1.a = mix(t1.a, textureLod(uT1, q, lo).a, b); t2.g = mix(t2.g, textureLod(uT2, q, lo).g, b); }   // (far: a snow line, not dots)
+  float te = t2.g * 80.0 - 40.0 + (n2.r - 0.5) * 3.0 * smoothstep(0.12, 0.5, zA), el = t2.b * t2.b * 8850.0, ro = t2.a, yg = max(0.0, mk.g - 0.36) / 0.64, yard = smoothstep(0.30, 0.72, yg + ((n1.r - 0.5) * 0.9 + (n2.g - 0.5) * 0.5) * yg * (1.0 - yg) * 3.0);
   vec2 rn = (t3.rg - 0.5) * 2.0; float nah = smoothstep(0.015, 0.12, zA), fine = ((n1.a - 0.5) * 0.5 + (n2.a - 0.5) * 0.9) * nah;   // (from far away the same patches would stand in rows)
   // the ranges: worn valleys in two sizes, where the land is rough
   vec3 berg = vec3(0.0); float bh = 0.5, high = smoothstep(900.0, 3200.0, el);
@@ -402,8 +403,8 @@ void main() {
   vec4 g = texture(uGr, px * uGm.xy + uGm.zw); vec3 c = g.rgb; float water = g.a, bas = 0.0;
   if (f.x < 0.0 || f.y < 0.0 || f.x > uWH.x || f.y > uWH.y) water = 1.0;
   if (water > 0.004) {
-    vec4 n1 = texture(uNo, A / 61.0), n2 = texture(uNo, A / 337.0 + 0.31), n3 = texture(uNo, f / 173.0 + 0.7), mk = texture(uMask, px * uMk.xy + uMk.zw); vec2 cs = coast(f, n1, n2); float fill = 1e3; if (mk.a > 0.4) { float e = (mk.a - 0.7) / 0.35 + (n1.r - 0.5) * 0.45, h = max(0.9 - abs(e - cs.x), 0.0) / 0.9; cs.x = max(cs.x, e) + h * h * 0.225; fill = max(0.0, -e * (1.0 + 9.0 * smoothstep(0.05, 0.8, -e))); mk.a = 0.05; }
-    float out_ = max(0.0, length(max(max(-f, f - uWH), 0.0)) - 0.0), dF = min(cs.y > 2.2 ? cs.y : max(0.0, -cs.x), fill) + out_, dA = dF * uK, sea = smoothstep(0.25, -0.1, cs.x), sh; if (out_ > 0.0) sea = 1.0; vec4 mf = texelFetch(uMask, ivec2((px * uMk.xy + uMk.zw) * vec2(textureSize(uMask, 0))), 0); float bR = 0.0; if (mf.b > 0.99 && mk.r > 0.02) { bR = smoothstep(0.30, 0.58, mk.r);  bas = 1.0; dA += max(0.0, mk.r - 0.583) / 0.35 * uK; sea = 1.0;   // (as deep as the sea before the coast, without a step where the coast was)
+    vec4 n1 = texture(uNo, A / 61.0), n2 = texture(uNo, A / 337.0 + 0.31), n3 = texture(uNo, f / 173.0 + 0.7), mk = texture(uMask, px * uMk.xy + uMk.zw); vec2 cs = coast(f, n1, n2); float fill = 1e3, d0 = cs.y > 2.2 ? cs.y : max(0.0, -cs.x); if (mk.a > 0.4) { float e = (mk.a - 0.7) / 0.35 + (n1.r - 0.5) * 0.45, h = max(0.9 - abs(e - cs.x), 0.0) / 0.9; cs.x = max(cs.x, e) + h * h * 0.225; fill = max(0.0, -e) / max(0.002, smoothstep(0.41, 0.66, mk.a)); mk.a = 0.05; }
+    float out_ = max(0.0, length(max(max(-f, f - uWH), 0.0)) - 0.0), dF = min(d0, fill) + out_, dA = dF * uK, sea = smoothstep(0.25, -0.1, cs.x), sh; if (out_ > 0.0) sea = 1.0; vec4 mf = texelFetch(uMask, ivec2((px * uMk.xy + uMk.zw) * vec2(textureSize(uMask, 0))), 0); float bR = 0.0; if (mf.b > 0.99 && mk.r > 0.02) { bR = smoothstep(0.30, 0.58, mk.r);  bas = 1.0; dA += max(0.0, mk.r - 0.583) / 0.35 * uK; sea = 1.0;   // (as deep as the sea before the coast, without a step where the coast was)
     }
     vec3 wv = wave(A, zA, sh); float calm = mix(0.42, 1.0, smoothstep(2.0, 60.0, dA)) * mix(0.55, 1.0, sea);
     // the swell: long crests that bend, lighter at their backs
@@ -437,8 +438,9 @@ void main() {
     foam = max(foam * (1.0 - 0.85 * bR), rf);
     wa = mix(wa, vec3(0.74, 0.84, 0.86), clamp(foam, 0.0, 0.86));
     if (out_ > 0.0) {   // the land of the far north runs on as pack ice that breaks up, not cut with a ruler
-      vec2 fe = clamp(f, vec2(0.5), uWH - 0.5); float cold = smoothstep(-2.0, -6.0, textureLod(uT2, fe / uQ / uWh, 0.0).g * 80.0 - 40.0) * smoothstep(-0.6, 0.6, (textureLod(uC, fe / uWH, 2.0).r - 0.5) * 5.0);
-      if (cold > 0.0) { vec4 i1 = textureLod(uNo, f / 71.0, 1.0), i2 = texture(uNo, f / 19.0); float e = out_ + (i1.r - 0.5) * 46.0 + (i2.g - 0.5) * 16.0, ice = smoothstep(30.0, 6.0, e) * cold * mix(1.0, smoothstep(0.34, 0.42, i2.r + 0.5 * smoothstep(20.0, 0.0, e)), 0.9); wa = mix(wa, vec3(0.62, 0.69, 0.77) * (0.8 + 0.4 * i1.b), ice); }
+      vec4 i1 = textureLod(uNo, f / 530.0 + 0.2, 2.0), i3 = textureLod(uNo, f / 190.0 + 0.6, 2.0), i2 = mix(vec4(0.5), texture(uNo, f / 37.0), smoothstep(0.4, 2.0, uZ));
+      vec2 fe = clamp(f + vec2((i3.g - 0.5) * 2.2 * min(out_, 30.0), 0.0), vec2(0.5), uWH - 0.5); float lv = clamp(log2(1.0 + out_), 1.0, 6.0), cold = smoothstep(-2.0, -6.0, textureLod(uT2, fe / uQ / uWh, 0.0).g * 80.0 - 40.0), la = clamp((textureLod(uC, fe / uWH, lv).r - 0.5) * 1.6 + 0.5, 0.0, 1.0);
+      if (cold > 0.0) { float e = out_ + (1.0 - la) * 75.0 + ((i1.r - 0.5) * 60.0 + (i3.r - 0.5) * 50.0) * smoothstep(0.0, 25.0, out_) + (i2.g - 0.5) * 16.0, ice = smoothstep(46.0, 30.0, e) * cold * mix(1.0, smoothstep(0.34, 0.42, i2.r + 0.5 * smoothstep(20.0, 0.0, e)), 0.9); wa = mix(wa, vec3(0.53, 0.60, 0.70) * (0.62 + 0.42 * i3.b + 0.36 * i2.b), ice); }
     }
     c = mix(c, sqrt(max(wa, 0.0)), water);
   }
@@ -460,7 +462,7 @@ void main() {
     if (b2 >= 0) { id = I[b]; vec2 dd = (D[b] - D[b2]) * 6.0 / 9.5; ds = (S[b] - o2) / max(length(dd), 0.12 * tot); }
   }
   if (id > 1u) {
-    own = int(id) - 1 == uMe; int pi = int(id) - 1; vec3 p = texelFetch(uPal, ivec2(pi & 1023, pi >> 10), 0).rgb; float lu = dot(p, vec3(0.3, 0.55, 0.15)); vec3 pv = clamp(lu + (p - lu) * 1.55, 0.0, 1.0); pv = mix(pv, pv / max(0.2, max(pv.r, max(pv.g, pv.b))), 0.6);
+    own = int(id) - 1 == uMe; int pi = int(id) - 1; vec3 p = texelFetch(uPal, ivec2(pi & 1023, pi >> 10), 0).rgb; float lu = dot(p, vec3(0.3, 0.55, 0.15)); vec3 pv = clamp(lu + (p - lu) * (own ? 1.75 : 1.5), 0.0, 1.0); pv = mix(pv, pv / max(0.2, max(pv.r, max(pv.g, pv.b))), own ? 0.25 : 0.5) * (own ? 0.96 : 1.0);
     float d = max(w, 1.0); d = mix(min(ds, 2.6), d, smoothstep(1.4, 3.0, w));
     float dp = d * uS * uZ / uDpr, big = smoothstep(1.0, 12.0, zA / uDpr), W = (own ? 2.1 : 1.7) + big * 0.9, edge = 0.9 + big * 0.4, glow = (own ? 9.0 : 8.0) + big * 7.0, y = dot(c, vec3(0.3, 0.55, 0.15));
     // the tint lets light and grain of the land through
@@ -660,6 +662,8 @@ void main() {
   }
   // the main streets of a town (its picture's meta) go on as country roads: to another town's street, or they wind on and lose themselves
   const ROAD = { st: new Float32Array(0), d: new Float32Array(0), ix: new Uint32Array(0), l: [], g: null };
+  // where the ground is white from cold alone the buildings are those of the snow too (the game's own test asks for ice on the map)
+  if (G.pixCityType) { const ask = G.pixCityType, COLD = new WeakMap(); G.pixCityType = function (u) { const v = ask(u); if (v !== 0 || !B.on || !MAP || !MAP.map.tempOf) return v; let c = COLD.get(u); if (c === undefined) COLD.set(u, c = MAP.map.tempOf(u.y * MAP.W + u.x) < -6.5 ? 2 : 0); return c; }; }
   // every building: its middle (art pixels), its size to the side, up and down, r: how far out it reaches, sea: where a harbour's water lies
   function standing(g, K) {
     const O = G.Oben, l = [];
@@ -677,7 +681,7 @@ void main() {
     if (!MAP.cells) { MAP.cells = new Map(); let c = 0; MAP.chain = new Int32Array(n); for (let i = 0; i < n; i++) { const o = i * 14; if (i && Math.hypot(V0[o] - V0[o - 14], V0[o + 1] - V0[o - 13]) > 0.75) c++; MAP.chain[i] = c; const k = Math.floor(V0[o + 1] / 8) * 4096 + Math.floor(V0[o] / 8), l = MAP.cells.get(k); if (l) l.push(i); else MAP.cells.set(k, [i]); } }
     const land = g.map.land, W = g.W, ch = MAP.chain;
     for (const c of standing(g, K)) {
-      if (c.port) continue; const X = c.x / K, Y = c.y / K, R = (c.r * (c.city ? 1.0 : 1.08) + 2.6) / K, far = R * 1.55, seen = new Map();
+      if (c.port) continue; const X = c.x / K, Y = c.y / K, R = (c.r * 1.08 + 3.2) / K, far = R * 1.75, seen = new Map();
       for (let j = Math.floor((Y - far) / 8); j <= Math.floor((Y + far) / 8); j++) for (let k = Math.floor((X - far) / 8); k <= Math.floor((X + far) / 8); k++) for (const i of MAP.cells.get(j * 4096 + k) || []) { const d = Math.hypot(V0[i * 14] - X, V0[i * 14 + 1] - Y); if (d > far) continue; const e = seen.get(ch[i]); if (!e) seen.set(ch[i], [i, i, d]); else { e[0] = Math.min(e[0], i); e[1] = Math.max(e[1], i); e[2] = Math.min(e[2], d); } }
       for (const [id, e] of seen) {
         if (e[2] > R * 0.97) continue; const a = e[0], b = e[1], m = b - a; if (m < 6) continue; if (!V) V = Float32Array.from(V0);
