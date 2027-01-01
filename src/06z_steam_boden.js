@@ -252,7 +252,7 @@ void main() {
   // the kinds of ground: 0 meadow, 1 steppe, 2 sand, 3 soil, 4 wood, 5 rock, 6 scree, 7 snow
   float w[8]; for (int i = 0; i < 8; i++) w[i] = 0.0;
   float dry = clamp(smoothstep(10.0, 24.0, te) * 0.66 + 0.02 + fine * 0.85 + (n3.r - 0.5) * 0.75 - t2.r, 0.0, 1.0), cold = smoothstep(3.0, -5.0, te + fine * 4.0);
-  float wood = smoothstep(0.30, 0.52, t1.r + fine * 0.42) * (1.0 - yard), sandy = smoothstep(0.3, 0.7, t1.g + fine * 0.5), snow = max(smoothstep(0.35 - 0.2 * (1.0 - nah), 0.65 + 0.2 * (1.0 - nah), t1.a + fine * 0.5), smoothstep(-3.0, -9.0, te + fine * 6.0 + (bh - 0.5) * 5.0)) * smoothstep(0.62, 0.36, slope + fine * 0.12) * (1.0 - 0.5 * yard);
+  float sfa = smoothstep(0.12, 0.6, zA), wood = smoothstep(0.30, 0.52, t1.r + fine * 0.42) * (1.0 - yard), sandy = smoothstep(0.3, 0.7, t1.g + fine * 0.5), snow = max(smoothstep(0.35 - 0.2 * (1.0 - nah), 0.65 + 0.2 * (1.0 - nah), t1.a + fine * 0.5 * sfa), smoothstep(-3.0, -9.0, te + (fine * 6.0 + (bh - 0.5) * 5.0) * sfa)) * smoothstep(0.62, 0.36, slope + fine * 0.12) * (1.0 - 0.5 * yard);
   float rock = smoothstep(0.1, 0.26, slope + high * 0.1 + fine * 0.06) * smoothstep(0.05, 0.3, ro + high * 0.4) * (1.0 - yard), rocky = smoothstep(0.06, 0.3, ro + high * 0.45), scree = smoothstep(0.04, 0.13, slope + high * 0.06 + fine * 0.05) * smoothstep(0.1, 0.4, ro + high * 0.4) * (1.0 - rock) * (1.0 - yard) + yard * rocky * 0.7;
   // fields
   float row, ped = 0.0; vec2 pid, pac; vec4 pc = vec4(0.0); float farm = 0.0, pfade = smoothstep(0.45, 1.3, zA);
