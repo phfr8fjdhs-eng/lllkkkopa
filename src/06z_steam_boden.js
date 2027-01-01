@@ -310,7 +310,7 @@ void main() { vec4 n = texture(uNo, vA / 23.0), m = texture(uNo, vA / 97.0 + 0.2
   const FS_STEG = HEAD + `uniform sampler2D uNo; uniform float uZ, uK, uFade; in vec2 vA; flat in vec4 vC; out vec4 o;
 void main() { float L = length(vC.zw), px = 0.75 * uK / uZ; vec2 e = vC.zw / L, q = vA - vC.xy, s = q - vec2(1.3, 1.5); vec2 p = vec2(dot(q, e), dot(q, vec2(-e.y, e.x))), t = vec2(dot(s, e), dot(s, vec2(-e.y, e.x)));
   float end = smoothstep(L - 1.3 - px, L - 1.3 + px, abs(p.x)), hw = 2.35 + 0.35 * end, deck = smoothstep(px, -px, abs(p.y) - hw) * smoothstep(px, -px, abs(p.x) - L);
-  float sh = smoothstep(0.9, -0.7, abs(t.y) - 2.1) * smoothstep(0.6, -1.4, abs(t.x) - L + 1.5) * 0.5;
+  float sh = smoothstep(0.9, -0.7, abs(t.y) - 2.1) * smoothstep(0.6, -1.4, abs(t.x) - L + 1.5) * 0.68;
   vec4 n = texture(uNo, vA / 19.0), m = texture(uNo, vA / 6.0 + 0.3); float wall = smoothstep(hw - 0.62 - px, hw - 0.62 + px, abs(p.y)), lit = dot(vec2(-e.y, e.x) * sign(p.y), vec2(-0.707));
   vec3 c = mix(vec3(0.53, 0.485, 0.41), vec3(0.62, 0.565, 0.465), smoothstep(0.55, 0.15, abs(abs(p.y) - 0.75))) * (0.86 + 0.28 * n.b); c *= 1.0 - 0.34 * smoothstep(1.0, 0.0, hw - 0.62 - abs(p.y)) * step(0.0, lit);   // (the wall towards the sun throws its shade on the road)
   float fuge = smoothstep(0.10 + px, 0.10, abs(fract(p.x / 1.15) - 0.5) * 1.15) * smoothstep(3.0, 6.0, uZ / uK); vec3 w = mix(vec3(0.70, 0.68, 0.62), vec3(0.78, 0.755, 0.69), end) * (0.86 + 0.26 * m.r) * (1.0 + 0.09 * lit) * (1.0 - 0.22 * fuge); w *= 1.0 - 0.3 * smoothstep(px * 2.0, 0.0, hw - abs(p.y));

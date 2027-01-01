@@ -54,7 +54,7 @@
         if (R && (qx * cx + qy * cy > -0.12) && (qx * cx + qy * cy < l + 0.12)) { g = 1 - Math.abs(m - 0.68) / 0.3; g = g > 0.5 ? 1 : g > 0 ? g * 2 : 0; }
         if (!win && !g) continue;
         const u = ((o.rev ? to - s : s - (o.from || 0)) / sc + (o.u0 || 0)) * r, v = (o.rev ? -d : d) / sc * r + hs; S4[0] = S4[1] = S4[2] = S4[3] = 0; tap(S, r0, u, v, 1 - k1); if (k1) tap(S, r1, u, v, k1);
-        if (o.soft && m > 2.2 && Math.max(S4[0], S4[1], S4[2]) < S4[3] * 0.07) { const e = Math.min(1, (s - from) / 2.5, (to - s) / 2.5, (hw - m) / 2.5), k = 0.5 * e * e * (3 - 2 * e) * Math.min(1, 1.5 - m * 0.16); S4[0] *= k; S4[1] *= k; S4[2] *= k; S4[3] *= k; }   // (a bridge's shadow on the water: the water shows through)
+        if (o.soft && m > 2.2 && Math.max(S4[0], S4[1], S4[2]) < S4[3] * 0.07) { const e = Math.min(1, (s - from) / 2.5, (to - s) / 2.5, (hw - m) / 2.5), k = 0.72 * e * e * (3 - 2 * e) * Math.min(1, 1.5 - m * 0.16); S4[0] *= k; S4[1] *= k; S4[2] *= k; S4[3] *= k; }   // (a bridge's shadow on the water: the water shows through)
         const al = S4[3], q = c * 4, f = al > 0.5 ? 255 / al : 0;
         if (win) { near[c] = m; px[q] = S4[0] * f; px[q + 1] = S4[1] * f; px[q + 2] = S4[2] * f; px[q + 3] = al; A.used = true; }
         if (g && g * al > R.px[q + 3]) { R.px[q] = S4[0] * f; R.px[q + 1] = S4[1] * f; R.px[q + 2] = S4[2] * f; R.px[q + 3] = g * al; R.used = true; }
