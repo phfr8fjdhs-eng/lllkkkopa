@@ -239,6 +239,18 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 398, date: '2.1.2027', title: 'Rework: Ernster Look (Test)', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Länder und Meer sind ruhiger und dunkler, die Zeichen auf der Karte schlicht mit dünnem Rand, und alle Knöpfe sehen gleich aus: flach, eine Form, eine Farbe für das Wichtige. Die Bilder der Gebäude, Schiffe und Explosionen sind dieselben. Zum Vergleichen: Menü oben rechts, «Ernster Look (Test)» aus- und einschalten.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3], [200, 24, 'gold', 2]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 20], [UT.FACTORY, 90, 28, 8], [UT.PORT, 170, 43, 8], [UT.SAM, 145, 26, 8], [3.5, 190, 18, 8]] },
+      foes: [
+        { name: 'Selvia', x: 70, y: 180, box: [0, 152, 130, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 80, 176, 8], [UT.PORT, 110, 157, 8]] },
+        { name: 'Varnholm', x: 220, y: 180, box: [131, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.SILO, 170, 174, 6]] }],
+      allow: ALL, quest: none, cam: [150, 90, 5],
+      tips: [{ text: 'Menü, «Ernster Look (Test)»: alt und neu vergleichen.', el: '#bMenu' }],
+      events: [[1, function (Q) { for (let i = 0; i < 3; i++) Q.ship(Q.me, 130 + i * 20, 80 + (i % 2) * 8, [0, 1, 3][i]); }]]
+    },
+    {
       n: 397, date: '2.1.2027', title: 'Rework: Abwehrraketen steigen aus dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Zoome nah an das Schiff heran: Feuer und Dampf schiessen aus einer Klappe im Deck, die Rakete schiebt sich mit der Spitze voran heraus, kippt und rast dann auf ihr Ziel los. Vorher war sie einfach da. Der Träger hat keine Katapulte mehr, seine Jets starten frei vom Deck.',
       map: STRAIT,

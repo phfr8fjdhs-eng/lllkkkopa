@@ -290,6 +290,9 @@
     if (PIX) { cfg.rework = true; cfg.fog = true; }
     try { const f = new URLSearchParams(location.search).get('fog'); if (f !== null) cfg.fog = f === '1'; } catch (e) { /* no address to read */ }
     try { const k = new URLSearchParams(location.search).get('rework'); if (k !== null) cfg.rework = k === '1'; } catch (e) { /* no address to read */ }
+    if (cfg.ernst === undefined) cfg.ernst = true;   // (2.1.2027: «Ernster Look», on until it is decided; menu, settings, ?ernst=0)
+    try { const k = new URLSearchParams(location.search).get('ernst'); if (k !== null) cfg.ernst = k === '1'; } catch (e) { /* no address to read */ }
+    if (G.Ernst) G.Ernst.want = !!cfg.ernst;
     if (G.Rework) G.Rework.set(cfg.rework);
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
@@ -1713,7 +1716,7 @@
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
-      (PIX ? '<h4>Grafik</h4>' + sharpHtml() : '') +
+      (PIX ? '<h4>Grafik</h4>' + ernstBox('sErnst') + sharpHtml() : '') +
       '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
       '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
@@ -1730,6 +1733,7 @@
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    ernstOn('sErnst');
     $('sWheel').addEventListener('change', function () { cfg.wheelInv = this.checked; saveCfg(); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
@@ -1741,6 +1745,9 @@
   const SHARP = [['spar', 'Sparsam', 'Wenig Speicher, grob: ein Punkt für bis zu 4 × 4 Felder.'],
     ['normal', 'Normal', 'Ein Punkt für höchstens 2 × 2 Felder, auf «Erde (leicht)» jedes Feld.'],
     ['fein', 'Fein', 'Jedes Feld einzeln. Braucht auf der grossen Erde etwa 190 MB, viermal so viel wie «Normal».']];
+  // «Ernster Look» (src/06z_ernst.js): the same box in the menu and in the settings
+  function ernstBox(id) { return PIX && G.Ernst && cfg.rework ? '<label class="check wide" for="' + id + '"><input id="' + id + '" type="checkbox"' + (cfg.ernst ? ' checked' : '') + '>Ernster Look (Test)</label>' : ''; }
+  function ernstOn(id) { if ($(id)) $(id).addEventListener('change', function () { cfg.ernst = this.checked; G.Ernst.set(cfg.ernst); saveCfg(); }); }
   function sharpHtml() {
     const cur = SHARP.find(function (k) { return k[0] === cfg.schaerfe; }) || SHARP[1];
     let now = '';
@@ -1787,6 +1794,7 @@
       '<button class="btn ghost" data-act="help" type="button">So wird gespielt</button>' +
       '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
       (PIX ? '<div class="uirow"><span>Grösse der Bedienung</span><button class="btn ghost" data-act="uiLess" type="button" aria-label="Kleiner">−</button><b id="mUi">' + cfg.ui + ' %</b><button class="btn ghost" data-act="uiMore" type="button" aria-label="Grösser">+</button></div>' : '') +
+      ernstBox('mErnst') +
       (PIX && G.Spur ? '<label class="check wide" for="mSpur"><input id="mSpur" type="checkbox"' + (G.Spur.show ? ' checked' : '') + '>Handelswege zeigen (Shift + B)</label>' : '') +
       (PIX && netOk() ? '<button class="btn ghost" data-act="net" type="button">Aufstellung: verdichten, ausdünnen' + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '' : ' (Taste N)') + '</button>' : '') +   // (16.12.2026: the only button for it in the pixel version)
       (PIX && !fsApp() ? '<button class="btn ghost" data-act="full" type="button">' + (fsEl() ? 'Vollbild verlassen' : 'Vollbild') + '</button>' : '') +
@@ -1797,6 +1805,7 @@
         : '<button class="btn ghost" data-act="quit" type="button">Spiel beenden</button>'), 'menu');
     $('mMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('mSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    ernstOn('mErnst');
     if ($('mSpur')) $('mSpur').addEventListener('change', function () { if (G.Spur.show !== this.checked) spurToggle(); });
   }
   function setSound(kind, v) {

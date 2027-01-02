@@ -31,7 +31,7 @@
     war3: [['w', -10, -0.6, 4, 1.2], ['w', -3.6, -0.6, 4, 1.2], ['w', 2.8, -0.6, 4, 1.2]], war4: [['w', -4.6, -0.7, 5.6, 1.4], ['w', -2.5, -2.2, 1.4, 4.4]], war5: [['w', -3, 0, 1.9], ['w', 1.6, -0.7, 3, 1.4]]
   };
   function picture(kind, p, d, dpr) {
-    const n = 2 * Math.ceil(18 * dpr), cv = document.createElement('canvas'), c = cv.getContext('2d'), h = HALF[kind];
+    const er = G.Ernst && G.Ernst.on, n = 2 * Math.ceil(18 * dpr), cv = document.createElement('canvas'), c = cv.getContext('2d'), h = HALF[kind];
     cv.width = cv.height = n;
     // a dark colour of an owner is lifted, so it stays a colour at this size
     const l = (p.r * 0.3 + p.g * 0.59 + p.b * 0.11) / 255, up = l < 0.4 ? 0.22 : 0, col = 'rgb(' + [p.r, p.g, p.b].map(function (v) { return Math.round(v + (255 - v) * up); }) + ')';
@@ -40,8 +40,8 @@
     for (let i = 0; i < h.length; i += 2) c.lineTo(h[i], h[i + 1]);
     for (let i = h.length - 2; i >= 0; i -= 2) c.lineTo(h[i], -h[i + 1]);
     c.closePath();
-    c.strokeStyle = 'rgba(11,18,27,.85)'; c.lineWidth = 4.6; c.stroke();
-    c.strokeStyle = '#fff'; c.lineWidth = 2.6; c.stroke();
+    c.strokeStyle = 'rgba(11,18,27,.85)'; c.lineWidth = er ? 3.4 : 4.6; c.stroke();
+    c.strokeStyle = er ? '#d5d9d4' : '#fff'; c.lineWidth = er ? 1.6 : 2.6; c.stroke();
     c.fillStyle = col; c.fill();
     for (const m of MARK[kind] || []) {
       c.fillStyle = m[0] === 'y' ? '#ffd23f' : m[0] === 'd' ? 'rgba(11,18,27,.45)' : '#fff';
@@ -52,7 +52,7 @@
   // kind: a name of HALF; p: the owner; a: where it heads; k: size, 1 as drawn
   G.UnitSign = function (ctx, kind, p, x, y, a, dpr, k) {
     if (!HALF[kind]) kind = kind.indexOf('trade') === 0 ? 'trade0' : 'war0';
-    const d = ((Math.round(a / TAU * DIRS) % DIRS) + DIRS) % DIRS, key = kind + d + '/' + dpr + '/' + p.r + ',' + p.g + ',' + p.b;
+    const d = ((Math.round(a / TAU * DIRS) % DIRS) + DIRS) % DIRS, key = kind + d + (G.Ernst && G.Ernst.on ? 'e/' : '/') + dpr + '/' + p.r + ',' + p.g + ',' + p.b;
     let cv = ON.get(key);
     if (!cv) { if (ON.size > 2500) ON.clear(); ON.set(key, cv = picture(kind, p, d, dpr)); }
     const w = cv.width / dpr * (k || 1) * (G.UnitSign.far || 1), sm = ctx.imageSmoothingEnabled;

@@ -135,7 +135,7 @@
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
   PW.clear = function () { STOCK.g = null; STOCK.list = []; STOCK.open.length = 0; STOCK.room = 0; liveFree(); CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // the switch «Rework» (src/06p_rework.js): other plans under the buildings, so every tile anew
-  PW.restyle = function () { PM.forget(); FOOT.clear(); if (WK) for (const s of WK) if (!s.dead) s.w.postMessage({ style: !!S.rework }); LAST.n = -1; PW.clear(); };
+  PW.restyle = function () { PM.forget(); FOOT.clear(); if (WK) for (const s of WK) if (!s.dead) s.w.postMessage({ style: !!S.rework, shallow: G.PIXMAP.shallowC }); LAST.n = -1; PW.clear(); };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -295,7 +295,7 @@
     let src = null;
     onmessage = function (e) {
       const m = e.data;
-      if (m.style !== undefined) { G.PIX_STYLE.rework = m.style; G.PixMap.forget(); return; }   // the switch «Rework»
+      if (m.style !== undefined) { G.PIX_STYLE.rework = m.style; if (m.shallow) G.PIXMAP.shallowC = m.shallow; G.PixMap.forget(); return; }   // the switch «Rework»
       if (m.map) {
         src = new G.PixMap.Source(m.map);
         // warm up (round 3): a few small pictures on land at the near stage, with a town on one, so
@@ -344,7 +344,7 @@
     if (off || typeof Worker === 'undefined' || typeof Blob === 'undefined' || !G.PIXMAP_SRC) return WK;
     try {
       const pre = 'globalThis.G = ' + JSON.stringify({ CLIMATE: G.CLIMATE, PIX_VIEW: G.PIX_VIEW, PIX_STYLE: G.PIX_STYLE, PIX_PAL: G.PIX_PAL, PIX_PAL_MAP: G.PIX_PAL_MAP }) + ';\n';
-      const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
+      const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\nG.PIXMAP.shallowC = ' + JSON.stringify(G.PIXMAP.shallowC) + ';\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
       const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
       // each worker holds a copy of the map: two at most on the full Earth, three on smaller maps
       const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = SPARK ? (big || cores < 4 || G.spar('n') ? 1 : 2) : Math.max(1, Math.min(big ? (DEVF > 1 ? Math.min(6, cores - 2) : cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones); 13.12.2026: up to six on a strong device
@@ -638,11 +638,13 @@
     PALF = FRAME;
     let ns = 0;
     for (let i = 1; i < P.length; i++) if (P[i] && P[i].spawned) ns++;
-    if (!PAL || PAL.length !== P.length || PALN !== ns || PALE !== (S.pale || 0)) {
-      const w = PALE = S.pale || 0, up = function (v) { return Math.round(v + (255 - v) * w); };
+    if (!PAL || PAL.length !== P.length || PALN !== ns || PALE !== (S.pale || 0) + 2 * (S.dull || 0)) {
+      const w = S.pale || 0, dl = S.dull || 0, up = function (v) { return Math.round(v + (255 - v) * w); };
       PAL = new Uint32Array(P.length); PALN = ns;
       for (let i = 1; i < P.length; i++) if (P[i]) PAL[i] = G.PixMap.calm((P[i].b << 16) | (P[i].g << 8) | P[i].r);   // (round 13, block 4: calmer colours on the map, G.PixMap.calm)
       apart(g, P, PAL);
+      PALE = w + 2 * dl;
+      if (dl) for (let i = 1; i < P.length; i++) { const c = PAL[i], r = c & 255, gg = (c >> 8) & 255, b = (c >> 16) & 255, l = 0.3 * r + 0.59 * gg + 0.11 * b, m = function (v) { return Math.round(v + (l - v) * dl); }; PAL[i] = (m(b) << 16) | (m(gg) << 8) | m(r); }   // («Ernster Look»: less strong)
       if (w) for (let i = 1; i < P.length; i++) { const c = PAL[i]; PAL[i] = (up((c >> 16) & 255) << 16) | (up((c >> 8) & 255) << 8) | up(c & 255); }   // («Rework»: paler, as on the far map)
     }
     return PAL;
@@ -867,7 +869,7 @@
     if (!workers().length) return OVW;   // the same code as the tile workers, without a map
     try {
       const pre = 'globalThis.G = ' + JSON.stringify({ CLIMATE: G.CLIMATE, PIX_VIEW: G.PIX_VIEW, PIX_STYLE: G.PIX_STYLE, PIX_PAL: G.PIX_PAL, PIX_PAL_MAP: G.PIX_PAL_MAP }) + ';\n';
-      const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
+      const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\nG.PIXMAP.shallowC = ' + JSON.stringify(G.PIXMAP.shallowC) + ';\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
       const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2, n = SPARK ? 1 : Math.max(1, Math.min(2, cores - 3));   // (beside the tile workers: two from 5 cores)
       const pool = [];
       for (let i = 0; i < n; i++) {

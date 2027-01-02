@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 398 | 2.1. | Rework: Ernster Look (Test) | eine Küste mit Städten, Zeichen und Schiffen; im Menü alt und neu vergleichen |
 | 397 | 2.1. | Rework: Abwehrraketen steigen aus dem Schiff | ein Flugabwehr-Zerstörer und ein Träger holen Marschflugkörper und Bomber herunter |
 | 396 | 2.1. | Rework: Was bringt Handel? | Knopf «Was bringt Handel?», Gold pro Minute bei jedem Vertrag, Linie einer Lieferung unter dem Schiff |
 | 395 | 2.1. | Rework: Neue Schiffe sind ihr Geld wert | 3 Bismarck gegen 5 Dreadnoughts für gleich viel Geld: die Bismarcks gewinnen |

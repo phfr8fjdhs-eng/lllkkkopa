@@ -301,6 +301,13 @@ Weg vom Pixelbild: Alles ausser Landschaft und Städten ist mit Formen gemalt (`
 - **Forschung:** Knopf «Forschung» unten rechts und das Feld «keine Uni / Punkte/s» im Truppenfeld öffnen den Forschungsbaum (vier Karten im Querformat, `doku/langes-spiel.md`, B2); kein Platz «Uni» mehr in der Bauleiste. Szenen 208, 209 und 215.
 - Die klassische Version und das normale Lange Spiel behalten ihre Bedienung; nur der Forschungsbaum ist in beiden gleich.
 
+## Ernster Look (2.1.2027, nur «Rework», `src/06z_ernst.js`)
+Schalter im Menü (`cfg.ernst`, `?ernst=0`), zum Testen. Nur Anzeige.
+- Nur die Farben ändern sich, keine Bilder. Neue Bedienung braucht keinen eigenen Zweig, solange sie `--panel`, `--line`, `--accent` und die Klassen `.btn`, `.panel` nutzt; eigene Blautöne in neuen Fenstern vermeiden.
+- Die Karte wird nicht im Shader gedämpft, sondern durch ein durchsichtiges Tuch (`E.VEIL`, ein `div` zwischen der Karte und dem Canvas mit allem Bewegten). Ohne Grafikkarte malt `E.paint` dasselbe. Die Bilder der Orte bringen Boden mit und bekommen darum dieselbe Farbe beigemischt (`calm` in `06p_rework.js`), sonst sähe man ihren Rand.
+- Eine Farbe für das Wichtige (Gold `#d0ab55`), Grün und Rot nur für gut und schlecht, sonst Graphit. Ecken 3 px, Ränder 1 px, keine Verläufe.
+- Zeichen auf der Karte: `E.sign` (dunkel, Rand in der Farbe des Besitzers), Waren `E.plate` und `E.ink`.
+
 ## Leben auf der Karte (26.12.2026, nur «Rework», `src/06y_leben.js`)
 Regel: Was sich bewegt, sagt etwas über den Ort. Nichts läuft nur zur Zierde überall gleich.
 

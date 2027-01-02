@@ -6631,6 +6631,18 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 398, date: '2.1.2027', title: 'Rework: Ernster Look (Test)', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Länder und Meer sind ruhiger und dunkler, die Zeichen auf der Karte schlicht mit dünnem Rand, und alle Knöpfe sehen gleich aus: flach, eine Form, eine Farbe für das Wichtige. Die Bilder der Gebäude, Schiffe und Explosionen sind dieselben. Zum Vergleichen: Menü oben rechts, «Ernster Look (Test)» aus- und einschalten.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3], [200, 24, 'gold', 2]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 20], [UT.FACTORY, 90, 28, 8], [UT.PORT, 170, 43, 8], [UT.SAM, 145, 26, 8], [3.5, 190, 18, 8]] },
+      foes: [
+        { name: 'Selvia', x: 70, y: 180, box: [0, 152, 130, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 80, 176, 8], [UT.PORT, 110, 157, 8]] },
+        { name: 'Varnholm', x: 220, y: 180, box: [131, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.SILO, 170, 174, 6]] }],
+      allow: ALL, quest: none, cam: [150, 90, 5],
+      tips: [{ text: 'Menü, «Ernster Look (Test)»: alt und neu vergleichen.', el: '#bMenu' }],
+      events: [[1, function (Q) { for (let i = 0; i < 3; i++) Q.ship(Q.me, 130 + i * 20, 80 + (i % 2) * 8, [0, 1, 3][i]); }]]
+    },
+    {
       n: 397, date: '2.1.2027', title: 'Rework: Abwehrraketen steigen aus dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Zoome nah an das Schiff heran: Feuer und Dampf schiessen aus einer Klappe im Deck, die Rakete schiebt sich mit der Spitze voran heraus, kippt und rast dann auf ihr Ziel los. Vorher war sie einfach da. Der Träger hat keine Katapulte mehr, seine Jets starten frei vom Deck.',
       map: STRAIT,
@@ -17344,6 +17356,7 @@ void main() {
     this.glm = null;
     // the pixel page (round 11, block 1): its landscape on a WebGL canvas of its own, under this one
     this.pixGL = !!(G.PixWorld && G.PixWorld.glInit && G.PixWorld.glInit(canvas));
+    if (G.Ernst) G.Ernst.sheet(canvas);
     this.ctx = canvas.getContext('2d', { alpha: this.glOn || this.pixGL });
     this.cam = { x: 0, y: 0, z: 1 };
     this.fly = null; this.map = null; this.game = null;
@@ -18380,7 +18393,8 @@ void main() {
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
     if (!(this.game && this.game.lang && G.PixWorld) && this.fogCv && this.fogCv.parentNode && !this.fogCv.hidden) this.fogCv.hidden = true;   // (no game of «Langes Spiel»: no fog layer)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.fogShow(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.fogShow(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }
+    if (G.Ernst && G.Ernst.on && !pc && !this.glm) G.Ernst.paint(ctx, this.cv.width, this.cv.height);   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
@@ -20844,6 +20858,13 @@ void main() {
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
+    if (G.Ernst && G.Ernst.on) {   // «Ernster Look»: dark, with a thin rim in the owner's colour
+      if (p.r !== undefined) G.Ernst.sign(p); const rm = Math.max(1.2, 2.4 * k);
+      shape(ctx, type, x, y, r); ctx.fillStyle = built && !grey ? p.erI : '#3a4043'; ctx.fill(); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = 'rgba(10,13,15,.8)'; ctx.stroke();
+      shape(ctx, type, x, y, r - rm); ctx.lineWidth = rm; ctx.strokeStyle = built && !grey ? p.erR : '#8b9292'; ctx.stroke();
+      if (sign) { ctx.fillStyle = '#e6e9e6'; glyph(ctx, signOf(type, 1), x, y + (type === UT.SILO ? r * 0.18 : 0), ICON_PX * k * (ICON_FILL[type] || 0.85) * 0.54); }
+      return side;
+    }
     shape(ctx, type, x, y, r);
     ctx.fillStyle = built ? (grey ? p.cssIg : p.cssI) : '#c6c6c6'; ctx.fill();
     shape(ctx, type, x, y, r - rim / 2);
@@ -25303,6 +25324,9 @@ void main() {
     if (PIX) { cfg.rework = true; cfg.fog = true; }
     try { const f = new URLSearchParams(location.search).get('fog'); if (f !== null) cfg.fog = f === '1'; } catch (e) { /* no address to read */ }
     try { const k = new URLSearchParams(location.search).get('rework'); if (k !== null) cfg.rework = k === '1'; } catch (e) { /* no address to read */ }
+    if (cfg.ernst === undefined) cfg.ernst = true;   // (2.1.2027: «Ernster Look», on until it is decided; menu, settings, ?ernst=0)
+    try { const k = new URLSearchParams(location.search).get('ernst'); if (k !== null) cfg.ernst = k === '1'; } catch (e) { /* no address to read */ }
+    if (G.Ernst) G.Ernst.want = !!cfg.ernst;
     if (G.Rework) G.Rework.set(cfg.rework);
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
@@ -26726,7 +26750,7 @@ void main() {
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
-      (PIX ? '<h4>Grafik</h4>' + sharpHtml() : '') +
+      (PIX ? '<h4>Grafik</h4>' + ernstBox('sErnst') + sharpHtml() : '') +
       '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
       '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
@@ -26743,6 +26767,7 @@ void main() {
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    ernstOn('sErnst');
     $('sWheel').addEventListener('change', function () { cfg.wheelInv = this.checked; saveCfg(); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
@@ -26754,6 +26779,9 @@ void main() {
   const SHARP = [['spar', 'Sparsam', 'Wenig Speicher, grob: ein Punkt für bis zu 4 × 4 Felder.'],
     ['normal', 'Normal', 'Ein Punkt für höchstens 2 × 2 Felder, auf «Erde (leicht)» jedes Feld.'],
     ['fein', 'Fein', 'Jedes Feld einzeln. Braucht auf der grossen Erde etwa 190 MB, viermal so viel wie «Normal».']];
+  // «Ernster Look» (src/06z_ernst.js): the same box in the menu and in the settings
+  function ernstBox(id) { return PIX && G.Ernst && cfg.rework ? '<label class="check wide" for="' + id + '"><input id="' + id + '" type="checkbox"' + (cfg.ernst ? ' checked' : '') + '>Ernster Look (Test)</label>' : ''; }
+  function ernstOn(id) { if ($(id)) $(id).addEventListener('change', function () { cfg.ernst = this.checked; G.Ernst.set(cfg.ernst); saveCfg(); }); }
   function sharpHtml() {
     const cur = SHARP.find(function (k) { return k[0] === cfg.schaerfe; }) || SHARP[1];
     let now = '';
@@ -26800,6 +26828,7 @@ void main() {
       '<button class="btn ghost" data-act="help" type="button">So wird gespielt</button>' +
       '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
       (PIX ? '<div class="uirow"><span>Grösse der Bedienung</span><button class="btn ghost" data-act="uiLess" type="button" aria-label="Kleiner">−</button><b id="mUi">' + cfg.ui + ' %</b><button class="btn ghost" data-act="uiMore" type="button" aria-label="Grösser">+</button></div>' : '') +
+      ernstBox('mErnst') +
       (PIX && G.Spur ? '<label class="check wide" for="mSpur"><input id="mSpur" type="checkbox"' + (G.Spur.show ? ' checked' : '') + '>Handelswege zeigen (Shift + B)</label>' : '') +
       (PIX && netOk() ? '<button class="btn ghost" data-act="net" type="button">Aufstellung: verdichten, ausdünnen' + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '' : ' (Taste N)') + '</button>' : '') +   // (16.12.2026: the only button for it in the pixel version)
       (PIX && !fsApp() ? '<button class="btn ghost" data-act="full" type="button">' + (fsEl() ? 'Vollbild verlassen' : 'Vollbild') + '</button>' : '') +
@@ -26810,6 +26839,7 @@ void main() {
         : '<button class="btn ghost" data-act="quit" type="button">Spiel beenden</button>'), 'menu');
     $('mMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('mSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    ernstOn('mErnst');
     if ($('mSpur')) $('mSpur').addEventListener('change', function () { if (G.Spur.show !== this.checked) spurToggle(); });
   }
   function setSound(kind, v) {

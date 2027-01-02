@@ -23,16 +23,18 @@
     ware: [['#8a6231', 'M3 7h18v14H3z'], ['#d3a866', 'M3 7l3-4h12l3 4zM10.500 7h3v5h-3z']]
   };
   const signOf = function (good) { return PICS[good] || G.RES_ICON[G.GOOD[good].icon] || CHIP; };
+  // «Ernster Look»: on its dark plate a good has one light tone (G.Ernst.ink)
+  const ink = function (good, col, i) { const c = ernst() && G.Ernst.ink[good]; return c ? c[Math.min(i, c.length - 1)] : col; };
   const icon = function (good, size) {
-    return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' + signOf(good).map(function (l) {
-      return '<path d="' + l[1] + '" fill="' + l[0] + '" stroke="rgba(10,16,24,.55)" stroke-width="1" stroke-linejoin="round" paint-order="stroke"/>'; }).join('') + '</svg>';
+    return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' + signOf(good).map(function (l, i) {
+      return '<path d="' + l[1] + '" fill="' + ink(good, l[0], i) + '" stroke="rgba(10,16,24,.55)" stroke-width="1" stroke-linejoin="round" paint-order="stroke"/>'; }).join('') + '</svg>';
   };
   const paths = new Map();
   const drawIcon = function (ctx, good, x, y, s) {
     let ps = paths.get(good);
     if (!ps) { ps = signOf(good).map(function (l) { return [l[0], new Path2D(l[1])]; }); paths.set(good, ps); }
     ctx.save(); ctx.translate(x - s / 2, y - s / 2); ctx.scale(s / 24, s / 24);
-    for (const l of ps) { ctx.fillStyle = l[0]; ctx.fill(l[1]); }
+    for (let i = 0; i < ps.length; i++) { ctx.fillStyle = ink(good, ps[i][0], i); ctx.fill(ps[i][1]); }
     ctx.restore();
   };
   const css = function () {
@@ -354,7 +356,10 @@
   // ---------- the areas on the map ----------
   // Far out a small dot in the colour of the good, nearer a badge with its sign and stars, the ring of the area while a
   // factory is placed (or with the badge under the mouse). Under the names, over the land.
-  const stars = function (ctx, x, y, n) { for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(x + (i - (n - 1) / 2) * 6, y, 2, 0, 6.2832); ctx.fillStyle = '#ffd75e'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(12,21,32,.8)'; ctx.stroke(); } };
+  const ernst = function () { return !!G.Ernst && G.Ernst.on; };   // «Ernster Look» (src/06z_ernst.js)
+  const stars = function (ctx, x, y, n) {
+    if (ernst()) { for (let i = 0; i < n; i++) { ctx.fillStyle = 'rgba(14,18,20,.85)'; ctx.fillRect(x + (i - n / 2) * 6, y - 2, 6, 4); ctx.fillStyle = '#d0ab55'; ctx.fillRect(x + (i - n / 2) * 6 + 1, y - 1, 4, 2); } return; }
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(x + (i - (n - 1) / 2) * 6, y, 2, 0, 6.2832); ctx.fillStyle = '#ffd75e'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(12,21,32,.8)'; ctx.stroke(); } };
   // ---------- deliveries on the map (1.1.2027): the way still ahead of every merchant that brings something to me, or that an
   // enemy waits for. A few thin lines, the sign of the good on the ship
   // (2.1.2027: `line` true: only the lines, drawn under the ships; false: only the signs, over them)
@@ -395,8 +400,11 @@
       if (x < -20 || y < -20 || x > cw + 20 || y > ch + 20) continue;
       if (used && !rings) continue;      // a factory works here already: it carries the sign itself (tag)
       ctx.globalAlpha = mine || rings ? 1 : 0.82;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = big ? '#f6f1e4' : d.col; ctx.fill();
-      ctx.lineWidth = mine ? 2.6 : 1.5; ctx.strokeStyle = mine ? '#35c46a' : big ? 'rgba(12,21,32,0.85)' : '#f6f1e4'; ctx.stroke();
+      if (big && ernst()) G.Ernst.plate(ctx, x, y, r, mine ? '#6fa67a' : 'rgba(14,18,20,.85)', mine ? 2 : 1.3);
+      else {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = big ? '#f6f1e4' : d.col; ctx.fill();
+        ctx.lineWidth = mine ? 2.6 : 1.5; ctx.strokeStyle = mine ? '#35c46a' : big ? 'rgba(12,21,32,0.85)' : '#f6f1e4'; ctx.stroke();
+      }
       if (big) { drawIcon(ctx, s.good, x, y, 15); stars(ctx, x, y + r + 4, s.rich); }
       ctx.globalAlpha = 1;
     }
@@ -405,7 +413,7 @@
       if (u.type !== UT.FACTORY || !(u.site >= 0) || !u.active) continue;
       const k = Math.max(9, Math.min(26, 7 * z)), x = (u.x + 0.5) * z + ox + k, y = (u.y + 0.5) * z + oy - k;
       if (x < -20 || y < -20 || x > cw + 20 || y > ch + 20 || (G.fogHides && g.lang && G.fogHides(g, u))) continue;
-      ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.2832); ctx.fillStyle = '#f6f1e4'; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = u.owner.css || '#333'; ctx.stroke();
+      if (ernst()) G.Ernst.plate(ctx, x, y, 8, u.owner.css || '#333', 1.4); else { ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.2832); ctx.fillStyle = '#f6f1e4'; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = u.owner.css || '#333'; ctx.stroke(); }
       drawIcon(ctx, g.map.sites[u.site].good, x, y, 11);
     }
     ctx.restore();
@@ -418,7 +426,7 @@
   }
   // the good on the road (Shift + B, src/06k_spur.js): a small badge at (x, y)
   function cargo(ctx, good, x, y) {
-    ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.2832); ctx.fillStyle = '#f6f1e4'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(12,21,32,.85)'; ctx.stroke();
+    if (ernst()) G.Ernst.plate(ctx, x, y, 8, 'rgba(14,18,20,.85)', 1.2); else { ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.2832); ctx.fillStyle = '#f6f1e4'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(12,21,32,.85)'; ctx.stroke(); }
     if (good && G.GOOD[good]) drawIcon(ctx, good, x, y, 11); else drawIcon(ctx, 'lux', x, y, 11);
   }
   // the card of an own building in the build menu: what belongs to it

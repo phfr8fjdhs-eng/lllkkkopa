@@ -20,15 +20,22 @@
   // the matt borders and stronger land colours of «Rework»; without it the numbers of 06c_pixel.js
   // (26.12.2026, Lenno: «the colours still don't match when zooming»: near and in the middle the lands lie in the same
   // pale colour over the ground as on the far map: pale, a share of white; fillMid, fillNear, how much covers the ground)
-  const LOOK = { coastA: 0.5, foeA: 0.5, ownBand: 8, ownSat: 1.1, satF: 1, pale: 0.3, fillMid: 0.7, fillNear: 0.56 }, PLAIN = {};
-  for (const k of ['pale', 'satF']) if (G.PIX_STYLE[k] === undefined) G.PIX_STYLE[k] = 0;
+  const LOOK = { coastA: 0.5, foeA: 0.5, ownBand: 8, ownSat: 1.1, satF: 1, pale: 0.3, dull: 0, fillMid: 0.7, fillNear: 0.56 }, PLAIN = {};
+  for (const k of ['pale', 'satF', 'dull']) if (G.PIX_STYLE[k] === undefined) G.PIX_STYLE[k] = 0;
   for (const k in LOOK) PLAIN[k] = G.PIX_STYLE[k];
   W.near = false;   // the landscape with its places is on the screen (set by src/06_view.js)
   W.set = function (on) {
     on = !!on; if (W.on === on) return;
-    W.on = on; R.skin = on ? skin : null; G.PIX_STYLE.rework = on; Object.assign(G.PIX_STYLE, on ? LOOK : PLAIN);
+    W.on = on; R.skin = on ? skin : null; G.PIX_STYLE.rework = on;
+    if (!(G.Ernst && G.Ernst.tune())) W.look();
+  };
+  // the numbers of the look put in place («Ernster Look»: its own over them, src/06z_ernst.js)
+  W.look = function () {
+    Object.assign(G.PIX_STYLE, W.on ? LOOK : PLAIN, G.Ernst && G.Ernst.on ? G.Ernst.LOOK : null);
     if (G.PixWorld && G.PixWorld.restyle) G.PixWorld.restyle();
   };
+  // the ground round a place as calm as the map under the sheet of «Ernster Look»: the same colour mixed in
+  const calm = function (px, v) { if (v) { const k = 1 - v[3], r = v[0] * v[3], g = v[1] * v[3], b = v[2] * v[3]; for (let i = 0; i < px.length; i += 4) { px[i] = px[i] * k + r; px[i + 1] = px[i + 1] * k + g; px[i + 2] = px[i + 2] * k + b; } } return px; };
 
   // ---------------------------------------------------------------- the canvases
   const KEEP = new Map(), STATE = new WeakMap();
@@ -67,13 +74,13 @@
   const OPEN = new Map(), ASK = new Map();   // what is being painted; what this frame would like
   let WK = null;
   function workMain() {
-    const O = G.Oben, KEPT = new Map();
+    const O = G.Oben, KEPT = new Map(), calm = G.calm;
     onmessage = function (e) {
       const m = e.data; let q = KEPT.get(m.base);
       try {
         if (!q) { q = O.build(m.kind, m.s, m.o, m.still); if (KEPT.size > 5) KEPT.delete(KEPT.keys().next().value); KEPT.set(m.base, q); }
         const px = O.shrink(q.p.finish(m.rgb, { fill: m.fill }), q.p.w, q.p.h, m.f);
-        createImageBitmap(new ImageData(new Uint8ClampedArray(px.px.buffer), px.w, px.h)).then(function (bm) { postMessage({ key: m.key, bm: bm, meta: q.meta }, [bm]); }, function () { postMessage({ key: m.key }); });
+        createImageBitmap(new ImageData(calm(new Uint8ClampedArray(px.px.buffer), m.veil), px.w, px.h)).then(function (bm) { postMessage({ key: m.key, bm: bm, meta: q.meta }, [bm]); }, function () { postMessage({ key: m.key }); });
       } catch (err) { postMessage({ key: m.key, err: String(err && err.stack || err) }); }
     };
   }
@@ -81,7 +88,7 @@
     if (WK) return WK;
     WK = [];
     try {
-      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: [] };\n(' + G.OBEN_FNS[0].toString() + ')();\n(' + G.OBEN_FNS[1].toString() + ')();\n(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
+      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: [] };\nG.calm = ' + calm.toString() + ';\n(' + G.OBEN_FNS[0].toString() + ')();\n(' + G.OBEN_FNS[1].toString() + ')();\n(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
       const n = (navigator.hardwareConcurrency || 2) >= 8 ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, n: 0 };
@@ -98,7 +105,7 @@
     const ws = workers().filter(function (s) { return !s.dead; });
     if (!ws.length) {   // no workers here: one a frame on the page
       const j = ASK.values().next().value, q = O.build(j.kind, j.s, j.o, j.still);
-      const px = O.shrink(q.p.finish(j.rgb, { fill: j.fill }), q.p.w, q.p.h, j.f); keep(j.key, canvasOf(px.px, px.w, px.h), j.f, ready(q.meta)); ASK.clear(); return;
+      const px = O.shrink(q.p.finish(j.rgb, { fill: j.fill }), q.p.w, q.p.h, j.f); keep(j.key, canvasOf(calm(px.px, j.veil), px.w, px.h), j.f, ready(q.meta)); ASK.clear(); return;
     }
     for (const j of ASK.values()) { let s = ws[0]; for (const q of ws) if (q.n < s.n) s = q; if (s.n >= 2) break; s.n++; OPEN.set(j.key, j); s.w.postMessage(j); }
     ASK.clear();
@@ -106,9 +113,9 @@
   // the ways of a town's cars get their lengths once
   function ready(M) { for (const c of (M.cars || []).concat(M.main || [])) { const q = c.way || c.loop, l = [0]; for (let i = 2; i < q.length; i += 2) l.push(l[l.length - 1] + Math.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1])); c.q = q; c.l = l; c.len = l[l.length - 1]; } return M; }
   function place(kind, s, o, ok, p, lv) {
-    const still = lv >= 2, base = kind + s + '/' + ok + (still ? 's' : ''), key = base + '/' + lv + '/' + (G.PIX_STYLE.fill ? 'F' : '') + ownKey(p), e = KEEP.get(key);
+    const still = lv >= 2, base = kind + s + '/' + ok + (still ? 's' : ''), key = base + '/' + lv + '/' + (G.PIX_STYLE.fill ? 'F' : '') + (G.Ernst && G.Ernst.on ? 'E' : '') + ownKey(p), e = KEEP.get(key);
     if (e) return touch(key, e);
-    if (!OPEN.has(key) && !ASK.has(key) && !BAD.has(key)) ASK.set(key, { key: key, base: base, kind: kind, s: s, o: o, still: still, f: 1 << lv, rgb: p ? [p.r, p.g, p.b] : null, fill: p && G.PIX_STYLE.fill ? G.PIX_STYLE.fillNear : 0 });
+    if (!OPEN.has(key) && !ASK.has(key) && !BAD.has(key)) ASK.set(key, { key: key, base: base, kind: kind, s: s, o: o, still: still, f: 1 << lv, rgb: p ? [p.r, p.g, p.b] : null, fill: p && G.PIX_STYLE.fill ? G.PIX_STYLE.fillNear : 0, veil: G.Ernst && G.Ernst.on ? G.Ernst.VEIL : null });
     return null;
   }
 

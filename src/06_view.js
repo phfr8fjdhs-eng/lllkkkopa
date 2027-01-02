@@ -540,6 +540,7 @@
     this.glm = null;
     // the pixel page (round 11, block 1): its landscape on a WebGL canvas of its own, under this one
     this.pixGL = !!(G.PixWorld && G.PixWorld.glInit && G.PixWorld.glInit(canvas));
+    if (G.Ernst) G.Ernst.sheet(canvas);
     this.ctx = canvas.getContext('2d', { alpha: this.glOn || this.pixGL });
     this.cam = { x: 0, y: 0, z: 1 };
     this.fly = null; this.map = null; this.game = null;
@@ -1576,7 +1577,8 @@
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
     if (!(this.game && this.game.lang && G.PixWorld) && this.fogCv && this.fogCv.parentNode && !this.fogCv.hidden) this.fogCv.hidden = true;   // (no game of «Langes Spiel»: no fog layer)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.fogShow(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.fogShow(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }
+    if (G.Ernst && G.Ernst.on && !pc && !this.glm) G.Ernst.paint(ctx, this.cv.width, this.cv.height);   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
@@ -4040,6 +4042,13 @@
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
+    if (G.Ernst && G.Ernst.on) {   // «Ernster Look»: dark, with a thin rim in the owner's colour
+      if (p.r !== undefined) G.Ernst.sign(p); const rm = Math.max(1.2, 2.4 * k);
+      shape(ctx, type, x, y, r); ctx.fillStyle = built && !grey ? p.erI : '#3a4043'; ctx.fill(); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = 'rgba(10,13,15,.8)'; ctx.stroke();
+      shape(ctx, type, x, y, r - rm); ctx.lineWidth = rm; ctx.strokeStyle = built && !grey ? p.erR : '#8b9292'; ctx.stroke();
+      if (sign) { ctx.fillStyle = '#e6e9e6'; glyph(ctx, signOf(type, 1), x, y + (type === UT.SILO ? r * 0.18 : 0), ICON_PX * k * (ICON_FILL[type] || 0.85) * 0.54); }
+      return side;
+    }
     shape(ctx, type, x, y, r);
     ctx.fillStyle = built ? (grey ? p.cssIg : p.cssI) : '#c6c6c6'; ctx.fill();
     shape(ctx, type, x, y, r - rim / 2);

@@ -98,6 +98,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `06t_treffer.js` | 130 | «Rework», Einschläge pro Gebäudeart: `G.Treffer` (`see`, `boom`, `draw`, `KIND`), Trümmer und Rauch; nur Anzeige |
 | `06t_krater.js` | 150 | «Rework»: flacher Fleck nach einem Einschlag (ein Bild für alle, kein Krater) und verseuchtes Land, `G.Krater` (`boom`, `ground`, `mark`, `poison`), Zielmarke einer Atomwaffe mit Sekunden `aim`; nur Anzeige |
 | `06y_leben.js` | 190 | «Rework», Leben auf der Karte, nur nah: `G.Leben` (`at` Übergang mit dem Zoom, `place` pro Ort in `PLACE`, `WORK` Bewegung jeder Fabrikart, `look` welche Art, `flag`, `hot`, `load` was eine Fabrik verlädt); nur Anzeige |
+| `06z_ernst.js` | 100 | «Rework», Schalter «Ernster Look (Test)» (`cfg.ernst`, `doku/stil.md`): `G.Ernst` (`set`, `tune`, Tuch über der Karte `sheet`, Zahlen `LOOK`, Zeichen `sign`, `plate`, `ink`, CSS unter `body.ernst`); nur Anzeige |
 | `06z_abschuss.js` | 60 | «Rework»: Treffer genau dort und dann, wo das Ziel gezeigt ist: `G.Abschuss` (`show`, `at`, `note`, `place`, `dead`, `off`, `BEAM`, `GUN`); nur Anzeige |
 | `06u_zeichen.js` | 190 | Pixel-Version, Zeichen der Gebäude in Bauleiste und Menü, schwarz-weiss (auf der Karte die alten): `G.Zeichen` (`layers`, `svg`, `draw`, `groundOf`) |
 | `06v_flaggen.js` | 100 | Pixel-Version, Flaggen: `G.Flaggen` (`MADE` Rezepte der Länder, `PATTERNS`, `SIGNS`, `pic`, `html`); Kürzel im Feld `flag`, geprüft mit `G.flagOk` (`00_util.js`); Auswahl beim Namen: `flagField` in `07_ui.js` |
@@ -189,6 +190,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - «Rework», bricht ein Bild beim Zeichnen ab (jede Szene frisch, weit bis nah): `node test/bildfehler.js [von] [bis]` (nach dem Build)
 - «Rework», endet jeder Schuss dort, wo man das Ziel sieht (Schiffe, Jets, Flak, A-10, Absturz): `node test/treffer.js` (nach dem Build)
 - «Rework», trifft die Abwehrrakete dort, wo man das Ziel sieht: `node test/trefferort.js` (nach dem Build)
+- «Rework», «Ernster Look» (an, aus, gespeichert, aus genau wie vorher, mit Worker): `node test/ernst.js [ordner]` (nach dem Build)
 - «Rework», bleibt die Abfangrakete auch von nah im Bild, bis sie trifft: `node test/nahtreffer.js` (nach dem Build)
 - Etwas Bewegtes von nah ansehen (Start, Landung, Treffer) als Bildbogen: `node test/film.js <szene> <bild.png>` (nach dem Build, Schalter im Kopf der Datei)
 - Kreise der Flugabwehr gegen echtes Abfangen: `node test/abwehr.js`; Flaggen (jede Nation, eigene, Mehrspieler): `node test/flaggen.js` (nach dem Build)
