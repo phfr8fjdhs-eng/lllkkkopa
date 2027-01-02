@@ -4,6 +4,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Was bringt Handel? (nur «Rework», Szene 396)
+- Auf den Seiten «Handel», «Chips» und «Länder» steht oben immer «Was bringt Handel?» mit dem Gold aller Verträge pro Minute, offen mit fünf kurzen Regeln. Jeder Vertrag und jede Anfrage zeigt, was sie bringt oder kostet. Die Regeln des Handels sind gleich geblieben (Messung in `welt.md`).
+- Die Linie einer Lieferung folgt dem gezeigten Weg des Schiffs samt Kurve und Spur, liegt unter den Schiffen und endet genau am Schiff. Vorher ging sie über die Ecken der Felder. Die Ansicht «Handelswege» (Shift + B) ist ebenso geglättet.
+
 ## 2.1.2027: Was ist sein Geld wert? Acht Punkte (nur «Rework», Szene 395)
 Aus der Analyse (`analyse-geld.md`). Leitidee: zuerst Meer und Luft, dann das Land.
 - **Schiffe:** jede Stufe × 1,6 im Preis (bisher rund × 2), Rumpf und Schaden je × 1,65 (`G.STUFEN.ship`), die letzte nochmals × 1,3 (bisher 1,6) für doppelten Preis. Bei gleichem Geld gewinnt die neuere, gegen ein Drittel mehr Geld verliert sie (`test/preise.js`). Bismarck 260, Iowa 650 Mio, Arsenalschiff 1,3 Mrd, Zumwalt 500 Mio; U-Boote ebenso.

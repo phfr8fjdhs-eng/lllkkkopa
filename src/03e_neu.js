@@ -239,6 +239,16 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 396, date: '2.1.2027', title: 'Rework: Was bringt Handel?', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Im Fenster «Wirtschaft», Seite «Handel», steht oben immer der Knopf «Was bringt Handel?»: Daneben, wie viel Gold dir alle Verträge zusammen pro Minute bringen oder kosten, und wenn du drückst, die Regeln in wenigen Worten. Jeder Vertrag zeigt sein Gold pro Minute, und schon vor der Anfrage steht, was er etwa bringt. Auf der Karte liegt die Linie einer Lieferung jetzt schön unter dem Schiff.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 10], [UT.FACTORY, 72, 26, 8], [UT.PORT, 190, 43, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 228, 174, 10], [UT.PORT, 110, 157, 8]] }],
+      allow: ALL, quest: none, cam: [150, 96, 5],
+      events: [[1, function (Q) { const f = Q.foe[0]; f.type = G.PT.NATION; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { p.st = { oel: 2e6, stahl: 2e6, elek: 0 }; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
+      loop: [4, 6, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; f.st.oel = 5e7; p.st.stahl = Math.max(p.st.stahl, 3e7); f.st.stahl = Math.min(f.st.stahl, 1e6); if (p.st.oel > 3e7) p.st.oel = 1e6; for (const e of [[f, p, 'oel'], [p, f, 'stahl']]) if (!g.deals.some(function (d) { return d.good === e[2]; })) g.addDeal(e[0], e[1], e[2]); }]
+    },
+    {
       n: 395, date: '2.1.2027', title: 'Rework: Neue Schiffe sind ihr Geld wert', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Bisher waren zwei alte Schiffe fast immer besser als ein neues. Jetzt kostet jede Stufe 1,6-mal so viel wie die davor und hat je rund 1,65-mal so viel Rumpf und Schaden. Hier fahren 3 Bismarck (780 Mio) gegen 5 Dreadnoughts (800 Mio): Gleich viel Geld, und die Bismarcks gewinnen. Neuere Schiffe treffen auch die Küste härter, der Nimitz trägt 7 Flugzeuge und der Ford 12, B-1B und B-2 sind billiger, und die Landziel-Raketen kommen viel früher.',
       map: STRAIT,

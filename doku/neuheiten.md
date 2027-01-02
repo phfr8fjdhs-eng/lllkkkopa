@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 30.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 396 | 2.1. | Rework: Was bringt Handel? | Knopf «Was bringt Handel?», Gold pro Minute bei jedem Vertrag, Linie einer Lieferung unter dem Schiff |
 | 395 | 2.1. | Rework: Neue Schiffe sind ihr Geld wert | 3 Bismarck gegen 5 Dreadnoughts für gleich viel Geld: die Bismarcks gewinnen |
 | 394 | 2.1. | Rework: Jede Forschung einfach erklärt | Forschung öffnen, Seite «Wirtschaft»: Gewinn pro Minute, Schild «lohnt sich jetzt», rechts das Info |
 | 393 | 2.1. | Rework: Bomben zerstören auch Städte | ein B-47 nimmt 8 Stufen: das Dorf ist weg, die Stadt der Stufe 20 steht noch und repariert sich |

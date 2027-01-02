@@ -5,13 +5,14 @@
   'use strict';
   const D = G.Handel = {}, UT = G.UT, PT = G.PT, STOCK = ['oel', 'stahl'], TAU = Math.PI * 2;
   const $ = function (id) { return document.getElementById(id); }, esc = function (s) { return G.ui.esc(s); }, fmt = function (v) { return G.fmt(Math.round(v)); };
-  let who = 0, tab = 'deal', sell = false, good = 'oel', whoC = false;
+  let info = false, who = 0, tab = 'deal', sell = false, good = 'oel', whoC = false;
   const btn = function (act, text, off, tip, cls) { return '<button type="button" class="wb ' + (cls || '') + '" data-act="we:' + act + '"' + (off ? ' disabled' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + text + '</button>'; };
   const pic = function (k, n) { return k === 'gold' ? G.ui.svg('gold', n) : '<span class="gi">' + G.Welt.icon(k, n) + '</span>'; };
   const css = function () {
     if ($('hdCss')) return;
     const e = document.createElement('style'); e.id = 'hdCss';
     e.textContent = '#weCard .wb.go{background:var(--accent);color:#1b1405;border-color:transparent}#weCard .wb.go small{color:#4a3a10}#weCard .hdWho{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 0 4px}#weCard .hdP{display:grid;grid-template-columns:12px 1fr;gap:0 8px;align-items:center;text-align:left;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.04);color:var(--ink);font:600 14.5px var(--display);cursor:pointer;min-width:0}' +
+      '#weCard .hdInf{margin:6px 0 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04)}#weCard .hdInf button{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;padding:6px 11px;border:0;background:none;color:var(--ink);font:600 14.5px var(--display);text-align:left;cursor:pointer;flex-wrap:wrap}#weCard .hdInf i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#1b1405;font:700 15px Georgia,serif}#weCard .hdInf span{margin-left:auto;color:var(--muted);font-weight:500;font-size:13px}#weCard .hdInf dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding:4px 12px 12px;font-size:13.5px;line-height:1.4}#weCard .hdInf dt{font-weight:700}#weCard .hdInf dd{margin:0;color:var(--muted)}#weCard .hdInf dd b{color:var(--ink)}#weCard small em.neg{color:#ff9a8c}#weCard small em.pos,#weCard .hdInf em.pos{color:#6fdc9c}#weCard .hdInf em.neg{color:#ff9a8c}' +
       '#weCard .hdP:hover{background:rgba(255,255,255,.09)}#weCard .hdP[aria-pressed=true]{border-color:var(--accent);background:rgba(244,183,64,.16)}#weCard .hdP i{width:12px;height:12px;border-radius:50%}#weCard .hdP b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#weCard .hdP small{grid-column:2;color:var(--muted);font-size:12px}' +
       '#weCard .hdW{margin-left:6px;opacity:.85}#weCard .hdW svg,#weCard .notes svg{fill:currentColor;vertical-align:-2px}#weCard .hdP small.war{color:#ff8a80}#weCard .hdP small.good{color:#63d391}' +
       '#weCard .hdTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0 10px}#weCard .hdTabs button{height:40px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.05);color:var(--ink);font:700 15px var(--display);cursor:pointer}#weCard .hdTabs button[aria-pressed=true]{border-color:var(--accent);background:rgba(244,183,64,.18)}' +
@@ -59,6 +60,17 @@
   const why = function (t, cls, pre) { return '<small class="' + (cls || 'no') + '" title="' + esc(t) + '">' + (pre || '') + esc(short(t)) + '</small>'; };
   const perMin = function (k, v) { return '<em class="' + (v < 0 ? 'neg' : 'pos') + '">' + (v < 0 ? '−' : '+') + N(k, Math.abs(v)) + '/min</em>'; };
   const asked = function (h, q, k, sl) { return (h.asks || []).find(function (e) { return e.q === q.id && e.good === k && e.sell === (sl ? 1 : 0); }); };
+  const gold = function (v) { return '<em class="' + (v < 0 ? 'neg' : 'pos') + '">' + (v < 0 ? '−' : '+') + fmt(Math.abs(v)) + ' Gold/min</em>'; };
+  // What trade is good for (2.1.2027, «nowhere does it say what it brings»): always a button, with what the contracts bring
+  // right now; open, the rules in a few words (doku/welt.md, «Was Verträge bringen»)
+  const INFO = [['Verkaufen', 'Du gibst Rohstoffe und bekommst <b>mehr Gold</b>: den vollen Preis, auf dem Weltmarkt nur 80 %.'], ['Kaufen', 'Du bekommst Rohstoffe und <b>zahlst Gold</b> dafür, ein Fünftel weniger als auf dem Weltmarkt. Es kommt so lange, bis dein Lager voll ist: Das kann am Anfang viel kosten.'],
+    ['Viele Verträge', 'Du verkaufst nie mehr, als du hast. Ein zweiter Käufer hilft nur, wenn bei dir viel übrig bleibt.'], ['Lange Verträge', 'Der Preis steigt langsam bis 15 %: gut für den Verkäufer.'], ['Vorsicht', 'Bei Krieg ist der Vertrag weg. Kapert jemand das Schiff, ist die Ladung weg.']];
+  function infoBox(g, h) {
+    let v = 0, n = 0; for (const d of g.deals) if (d.a === h.id || d.b === h.id) { v += g.dealGold(d, h); n++; }
+    return '<div class="hdInf"><button type="button" data-act="we:info" aria-expanded="' + info + '"><i>i</i><b>Was bringt Handel?</b><span>' + (n ? 'Deine Verträge: ' + gold(v) : 'Noch kein Vertrag') + '</span></button>' + (info ? '<dl>' + INFO.map(function (e) { return '<dt>' + e[0] + '</dt><dd>' + e[1] + '</dd>'; }).join('') + '</dl>' : '') + '</div>';
+  }
+  // what a contract would bring or cost, before one asks
+  const guess = function (g, h, q, k, sl, w, more) { const v = w ? g.dealGuess(sl ? h : q, sl ? q : h, k, w, more ? sl ? 0.8 : 1.25 : 0) : 0; return v < 1000 ? '' : '<small class="hdGs">' + (sl ? 'bringt etwa ' + gold(v) : 'kostet etwa ' + gold(-v)) + '</small>'; };
   // Questions of others that wait for an answer: about chips on the page «Chips», all others on «Handel»
   function inbox(g, h, chips) {
     let s = '';
@@ -76,7 +88,7 @@
     let s = '<h3>Verträge ' + l.length + (chips ? '' : ' / ' + g.dealMax(h)) + '</h3>';
     for (const d of l) {
       const sl = d.a === h.id, q = g.players[sl ? d.b : d.a], w = G.WAYS[d.way];
-      const how = d.way === '' ? why(g.noWay(h, q), 'no', 'Steht still: ') : '<small>' + (d.rate > 0 || d.sum > 0 ? N(d.good, d.rate) + '/min · bisher ' + N(d.good, d.sum) : 'unterwegs') + (d.free ? ' · umsonst, noch ' + Math.ceil((d.until - g.ticks) / 600) + ' min' : ' · ' + Math.round(100 * g.dealPay(d)) + ' % vom Weltpreis') + '</small>';
+      const how = d.way === '' ? why(g.noWay(h, q), 'no', 'Steht still: ') : '<small>' + (d.rate > 0 || d.sum > 0 ? (d.free && d.good !== 'gold' ? '' : gold(g.dealGold(d, h)) + ' · ') + (d.good === 'gold' ? '' : N(d.good, d.rate) + '/min · ') + 'bisher ' + N(d.good, d.sum) : 'unterwegs') + (d.free ? ' · umsonst, noch ' + Math.ceil((d.until - g.ticks) / 600) + ' min' : ' · ' + Math.round(100 * g.dealPay(d)) + ' % vom Weltpreis') + '</small>';
       s += '<div class="hdQ"><i style="background:' + q.css + '"></i><span><b class="hdN">' + pic(d.good, 15) + G.goodName(d.good) + (sl ? ' an ' : ' von ') + esc(q.name) + (w ? ' <span class="hdW">' + G.ui.svg(w[0], 14) + '</span>' : '') + '</b>' + how + '</span><span class="wbtns">' + btn('end:' + d.id, 'Beenden') + '</span></div>';
     }
     return s;
@@ -95,7 +107,7 @@
       const q = e[0]; if (e[2] && e[2] !== 'Läuft schon') { off++; if (!any) continue; } if (++n > (whoC ? 60 : 6)) continue;
       const w = way.get(q.id), a = e[4], run = e[2] === 'Läuft schon', st = q.st ? q.st[k] : 0;
       const txt = a && !a.ans ? '<small class="wt">Wartet auf Antwort</small>' : a && a.ans === 2 ? why(a.why, 'no', 'Nein: ') : run ? '<small class="ok">Vertrag läuft</small>' : e[2] ? why(e[2]) : e[3] ? why(e[3], 'no', 'Eher nein: ') : '<small class="ok">Sagt wohl ja</small>';
-      s += '<div class="hdQ"><i style="background:' + q.css + '"></i><span><b class="hdN">' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + (w ? '<span class="hdW" title="Verbindung: ' + G.WAYS[w][1] + '">' + G.ui.svg(G.WAYS[w][0], 14) + '</span>' : '') + '</b><small>' + N(k, st) + ' ' + perMin(k, e[1]) + '</small>' + txt + '</span><span class="wbtns">' +
+      s += '<div class="hdQ"><i style="background:' + q.css + '"></i><span><b class="hdN">' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + (w ? '<span class="hdW" title="Verbindung: ' + G.WAYS[w][1] + '">' + G.ui.svg(G.WAYS[w][0], 14) + '</span>' : '') + '</b><small>' + N(k, st) + ' ' + perMin(k, e[1]) + '</small>' + (run || e[2] ? '' : guess(g, h, q, k, sl, w, a && a.ans === 2)) + txt + '</span><span class="wbtns">' +
         (run ? '' : a && a.ans === 2 && !a.more ? btn('ask:' + q.id + ':' + k + ':' + (sl ? 1 : 0) + ':1', sl ? 'Billiger anbieten <small>−20 %</small>' : 'Mehr bieten <small>+25 %</small>', !!e[2], e[2], 'go') : btn('ask:' + q.id + ':' + k + ':' + (sl ? 1 : 0) + ':0', a && !a.ans ? 'Wartet' : 'Anfragen', !!e[2] || (a && !a.ans), e[2], e[2] || e[3] ? '' : 'go')) + '</span></div>';
     }
     if (!n) s = '<small class="notes">Kein Land mehr da</small>';
@@ -130,7 +142,7 @@
   // the page «Handel»: what runs, and one list of who buys or sells
   D.page = function (g, h) {
     css();
-    let s = inbox(g, h, false) + world(g, h);
+    let s = infoBox(g, h) + inbox(g, h, false) + world(g, h);
     if (h.sanK > 0.02) s += '<div class="kwTip" title="Frieden, Geschenke und Verbündete helfen">Sanktionen gegen dich: ' + Math.round(100 * h.sanK) + ' % der Welt · Einkauf +' + Math.round(100 * G.HANDEL.sank.buy * h.sanK) + ' %</div>';
     return s + running(g, h, false) + '<h3>Anfragen</h3><div class="hdAsk">' + pick('sellm', [[0, 'Kaufen'], [1, 'Verkaufen']], sell ? 1 : 0) + '<span style="width:10px"></span>' + pick('good', STOCK.map(function (k) { return [k, pic(k, 16) + G.GOOD[k].name]; }), good) +
       (G.Spur ? '<span style="flex:1"></span>' + btn('spur', G.ui.svg('port', 16) + 'Handelswege') : '') + '</div>' + partners(g, h, good, sell);
@@ -168,7 +180,7 @@
   const PLACE = ['schwacher Ort', 'Stahl nah', 'Gold nah', 'Stahl und Gold nah'];
   D.chips = function (g, h) {
     css(); const C = G.WELT.chip, have = h.st ? h.st.elek : 0, rich = g.opts.infiniteGold, P = g.mkP.elek, S = G.STUFEN, one = C * P;
-    let s = inbox(g, h, true) + '<div class="wbox">' + G.Welt.good(g, h, 'elek') + '</div>';
+    let s = infoBox(g, h) + inbox(g, h, true) + '<div class="wbox">' + G.Welt.good(g, h, 'elek') + '</div>';
     s += '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen</label><h3>Verbrauch pro Stück</h3><div class="gNeed">' +
       USE.filter(function (e) { return g.matOf(e[1], e[2]) === 'elek' && (!G.isPlane(e[1]) || !g.planeWhy(h, e[1])); }).map(function (e) { const n = g.matNeed(h, g.ecoBase(h, e[1], e[2]), 'elek'); return '<span class="' + (have >= n - 1 ? 'yes' : 'no') + '"><b>' + Math.round(n / C) + '</b>' + e[0] + '</span>'; }).join('') + '</div>';
     s += running(g, h, true) + '<h3>Anfrage</h3><div class="hdAsk">' + [[0, 'Chips kaufen'], [1, 'Chips verkaufen']].map(function (e) { return btn('sellm:' + e[0], e[1]).replace('<button', '<button aria-pressed="' + (sell === !!e[0]) + '"'); }).join('') + '</div>' + partners(g, h, 'elek', sell);
@@ -186,7 +198,7 @@
   };
   const line = function (k, name, small, buttons, more) { return '<div class="hdG">' + (k[0] === '!' ? G.ui.svg(k.slice(1), 22) : pic(k, 22)) + '<span><b>' + name + '</b><small>' + small + '</small>' + (more || '') + '</span><span class="wbtns">' + buttons + '</span></div>'; };
   function deal(g, h, q, w) {
-    const f = q.fl || {}, no0 = w ? '' : g.noWay(h, q); let s = '<div class="dpV">' + (w ? G.ui.svg(G.WAYS[w][0], 15) + G.WAYS[w][1] : why(no0)) + '</div>';
+    const f = q.fl || {}, no0 = w ? '' : g.noWay(h, q); let s = infoBox(g, h) + '<div class="dpV">' + (w ? G.ui.svg(G.WAYS[w][0], 15) + G.WAYS[w][1] : why(no0)) + '</div>';
     for (const k of g.chips() ? STOCK.concat(['elek']) : STOCK) {
       const own = Math.round((f[k] || 0) - (f['u' + k] || 0)); let say = '';
       s += line(k, G.GOOD[k].name, N(k, q.st ? q.st[k] : 0) + ' ' + perMin(k, own), [0, 1].map(function (sl) {
@@ -238,6 +250,7 @@
   D.act = function (a, order) {
     switch (a[1]) {
       case 'who': who = +a[2]; return true;
+      case 'info': info = !info; return true;
       case 'tab': tab = a[2]; return true;
       case 'do': G.ui.infoAct(who, a.slice(2).join(':')); return false;
       case 'fly': { const q = G.ui.game.players[+a[2]]; if (q) { G.ui.infoAct(q.id, 'show'); } return false; }

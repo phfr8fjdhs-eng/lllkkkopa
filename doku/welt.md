@@ -96,6 +96,13 @@ Leer (`dry`): Schiffe liegen still, Flugzeuge bleiben am Boden, Panzer bleiben z
 - **Ohne Öl und Stahl** (`OHNE=0|1 test/land.js`, jedes zweite Land bekommt aus solchen Gebieten nichts): Vorher hatten diese Länder nach 24 Minuten 24 bis 35 % weniger Einkommen, weil die andern rund 30 % ihres Geldes mit Öl- und Stahlverträgen machten. Jetzt sind es nach 20 bis 40 Minuten 10 bis 22 %, nach 80 Minuten leben von beiden Gruppen gleich viele. Der gespielte Spieler (`OHNE=ich`, Startwerte 7, 8, 9) kam mit und ohne gleich weit; wo er früh unterging, dann in beiden Fällen. Dazu kosten Verträge 80 statt 100 % des Weltpreises, und die Städte der Welt brauchen weniger Öl und Stahl (`civil`), damit der Preis im Frieden nahe bei 1 bleibt und eine Sperre ihn spürbar hebt.
 - `p.vorr` (1 viel, 0 etwas, −1 fehlt) ist nur Anzeige. `p.sup` gehört den Jägern in der Luft (`04f_waffen.js`).
 
+### Was Verträge bringen (2.1.2027, Szene 396)
+Frage: «Mit fünf Leuten Verträge, dann geben die mir nonstop Geld: voll OP?» Nachgerechnet und gemessen: nein.
+- **Verkaufen:** voller Weltpreis statt 80 % (`sell`), also ein Viertel mehr, mit den Jahren bis 15 % dazu (`dealPay`). Man verkauft nie mehr, als man herstellt und im Lager hat. Gemessen mit einer Fabrik Stufe 10 auf Öl, 10 Minuten: ein Käufer 73, fünf Käufer 92 Mio pro Minute, nicht das Fünffache; ohne Vertrag 29 Mio, der Rest liegt dann im Lager.
+- **Kaufen:** Weltpreis statt 125 % (`buy`). Es kostet Gold und fliesst, bis das Lager voll ist, auch wenn man viel weniger braucht. Höchstens ein Zehntel des Goldes pro Sekunde. Das kann mehr kosten, als man verdient.
+- Kaufen und weiterverkaufen lohnt sich nicht (Einkauf 100 %, Weltmarkt 80 %). Ausnahme: Öl zum halben Preis nach einer Hilfe im Ölkrieg (`04q_oel.js`).
+- Anzeige: `infoBox`, `guess` in `src/07h_handel.js`, Zahlen `dealGold`, `dealGuess` in `src/04h_handel.js` (ändern nichts am Spiel). Linien: `G.Fahrt.ahead`, gezeichnet vor den Schiffen (`G.Welt.lines`).
+
 ### Handel nur mit Verbindung
 Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht. Der **Flugplatz** (Szene 334) schickt Frachtflugzeuge zu fremden Flugplätzen und Städten in seinem blauen Kreis. Hängt er an der Bahn, bringt ihm die Fabrik mehr Fracht. **Öl und Stahl kommen nur mit Schiff oder Bahn, Flugzeuge bringen nur Technik** (wie in echt: Öl ist schwer, Elektronik leicht und teuer). Mit einem Menschen fährt die Ware wirklich auf einem Frachter (`dealSail`), zählt erst bei der Ankunft und gehört dem, der das Schiff kapert (`dealLand`). Für einen Vertrag per Flugzeug genügt **ein** Flugplatz, der einen Flugplatz oder eine Stadt des andern erreicht; die Ware fliegt sichtbar und zählt erst mit der Landung (Szene 344, `dealFly`).
 

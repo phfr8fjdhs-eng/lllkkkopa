@@ -44,6 +44,14 @@
   const range0 = Game.prototype.portRange;
   Game.prototype.portRange = function (lvl, kind) { return range0.call(this, lvl, kind) * (this.eco ? H_.portMul : 1); };
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
+  // What a contract would move from a to b, in gold a minute (only a look, for the page «Handel»): what the seller makes, a tenth of its
+  // store a minute if it makes less, no more than the buyer has room for and uses. px: as in addDeal
+  Game.prototype.dealGuess = function (a, b, k, way, px) {
+    const A = a.fl || {}, B = b.fl || {}, sa = a.st ? a.st[k] : 0, room = Math.max(0, this.storeOfGood(b, k) - (b.st ? b.st[k] : 0)), w = G.WAYS[way] ? G.WAYS[way][2] : 1;
+    return Math.min(Math.max(A[k] || 0, sa / 10), Math.max(B['u' + k] || 0, room / 10)) * w * this.mkP[k] * (px || G.WELT.deal);
+  };
+  // what a running contract brings (+) or costs (−) player p in gold a minute
+  Game.prototype.dealGold = function (d, p) { const v = (d.rate || 0) * (d.good === 'gold' ? 1 : this.mkP[d.good] * this.dealPay(d)); return d.a === p.id ? (d.good === 'gold' ? -v : v) : d.good === 'gold' ? v : -v; };
   G.goodName = function (k) { return k === 'gold' ? 'Gold' : k === 'tank' ? 'Panzer' : G.GOOD[k].name; };
 
   // ---------- sending ----------

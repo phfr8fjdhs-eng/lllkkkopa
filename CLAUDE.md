@@ -198,6 +198,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - «Rework», Karte beim Überfahren mit der Maus (Jet im Luftkampf, Rakete, Gebäude): `node test/zeiger.js [ordner]` (nach dem Build)
 - «Rework», ist es sein Geld wert (Schiffe für gleiches Geld, Küste, Träger, Bomber): `node test/preise.js`
 - «Rework», Info der Forschung (jede Stufe hat ihren Text, der Gewinn stimmt mit den Regeln): `node test/info.js [ordner]` (nach dem Build)
+- «Rework», Seite «Handel» (Info, Gold der Verträge stimmt, Linie unter dem Schiff): `node test/handel_ui.js [ordner]` (nach dem Build)
 - «Rework», Plan-Modus im Browser mit Worker: `node test/planmodus.js [ordner]` (nach dem Build)
 - Abfangjäger gegen Bomber, Schiffe folgen einem Schiff: `node test/verband.js`; wie Schiffe fahren: `node test/schiffe.js`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`
