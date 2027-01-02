@@ -115,6 +115,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 - `node test/haenger.js [minute] [html]`: Browser, Erde bis Minute 40 vorgespult (etwa 8 Minuten): welche Funktionen die Seite am längsten aufhalten
 - `node test/treffer.js`: «Rework», enden Granaten, Raketen und Flak dort, wo das Ziel gezeigt ist, stürzt ein Flugzeug am Ort des Treffers ab, verschwindet kein Geschoss ohne Einschlag (auch wenn das Ziel schon versenkt ist), schiessen A-10 nur auf Gegner (nach dem Build, eine halbe Minute)
 - `node test/trefferort.js`: «Rework», trifft die Abwehrrakete ihr Ziel dort, wo beide gezeigt sind, und verschwindet keine (nach dem Build)
+- `node test/ernst.js`: «Rework», Schalter «Ernster Look (Test)»: an, aus, gespeichert, aus genau wie vorher (nach dem Build)
 - `node test/film.js <szene> <bild.png>`: Bildbogen von etwas, das sich bewegt, mit gestellter Uhr (Raketen, Landungen, Treffer von nah); Schalter im Kopf der Datei
 - `node test/partie.mjs <name> <sekunden> <tempo 1|2|4> <vorspulen bis minute> <adresse>`: Browser mit echter Grafikkarte: eine ganze Partie, die ganze Zeit gezeichnet, mit Zoomen, Ziehen, Bauen und Angreifen; alle 20 s Bilder/s, Prozessor (Hauptfaden, Worker, Grafikprozess), Grafikkarte und Speicher. Legt Ergebnis und Profilordner neben sich ab, darum zum Messen in einen Temp-Ordner kopieren
 
