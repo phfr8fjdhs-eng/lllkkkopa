@@ -5,7 +5,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 ## 2.1.2027: Abwehrraketen steigen aus dem Schiff, Träger ohne Katapult (nur «Rework», Szene 394)
-- **Abwehrraketen der Schiffe** (`R.guard` in `src/06m_real.js`): Lenno: «Die kommen nicht so raus, sondern spawnen einfach als Bild.» Jetzt Feuer und Dampf aus der Klappe, die Rakete schiebt sich aus dem Deck (was noch drin ist, sieht man nicht), kippt und wird erst dann schnell. Sie war höchstens 0,9 s unterwegs, das war zu kurz; jetzt bis 2,2 s (`G.WAFFEN.kill`). Ob sie trifft, steht wie bisher beim Start fest, die Trefferchance ist gleich.
+- **Abwehrraketen der Schiffe** (`R.guard` in `src/06m_real.js`): Lenno: «Die kommen nicht so raus, sondern spawnen einfach als Bild.» Jetzt Feuer und Dampf aus der Klappe, die Rakete schiebt sich aus dem Deck (was noch drin ist, sieht man nicht), kippt und wird erst dann schnell. Gegen schnelle Marschflugkörper ist sie wie bisher 0,9 s unterwegs (sonst träfe sie erst weit hinter dem Kreis), gegen langsame Flugzeuge bis 2,2 s (`G.WAFFEN.kill`). Ob sie trifft, steht wie bisher beim Start fest, die Trefferchance ist gleich.
 - **Katapult weg:** kein Dampf, kein Schild und keine Schienen mehr auf dem Trägerdeck, die Forschung heisst «Langes Deck» (gleiche Wirkung).
 
 ## 2.1.2027: Bomben zerstören auch Städte (nur «Rework», Szene 393)

@@ -54,7 +54,7 @@
     bombs: { 23: [1, 1.15, 1.3, 1.45], 24: [0.6, 1.15, 1.3] },
     cap: { every: 350, stay: 220, once: 900, see: 24, sup: 44 },              // over a place (f.post): ticks between two pairs, over the place, how far they see, how far they help the front
     air: [0.3, 0.12, 0.12],                                        // a pair over an attack: trenches hold less, the attack is faster; over the own land: the attacker is slower
-    kill: 22                                                       // ticks a ship's missile needs at most to what it shoots down (9 until 2.1.2027: too quick to see it come out)
+    kill: [9, 22]                                                       // ticks a ship's missile needs to what it shoots down: at least, at most (what is slow: until it is across the circle)
   };
   const JET = A_.jet, jet = function (u, k) { return JET[k][within((u.mk || 1) - 1, 0, 4)]; };
   const jet0 = function (l, mk) { return l[within((mk || 1) - 1, 0, l.length - 1)]; };
@@ -229,7 +229,7 @@
       const hit = this.rng.next() < c;
       // what it defends itself with: every ship has a rapid gun for the last moment; one for air defence sends missiles, a
       // carrier small ones. A missile takes its time to get there, a gun does not
-      const w = !F ? '' : cv ? 'ram' : this.lineLv(p, 'aegis') > 1 ? 'sm6' : 'sm2', left = Math.max(1, Math.floor((1 - n.prog) * n.dist / n.speed)), t = w ? Math.min(A_.kill, left - 1) : 0;
+      const w = !F ? '' : cv ? 'ram' : this.lineLv(p, 'aegis') > 1 ? 'sm6' : 'sm2', left = Math.max(1, Math.floor((1 - n.prog) * n.dist / n.speed)), t = w ? Math.min(Math.max(A_.kill[0], Math.min(A_.kill[1], Math.round(1.6 * r / n.speed))), left - 1) : 0;
       this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: 0, hit: hit ? 1 : 0, p: p.id, u: u.id, w: w, n: n.id, d: t });
       if (hit && t > 0) { n.doomT = this.ticks + t; n.doomU = u.id; n.doomP = p.id; } else if (hit) this.knockDown(n, u, p);
       return;
