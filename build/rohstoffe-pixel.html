@@ -6643,6 +6643,25 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
     {
+      n: 405, date: '2.1.2027', title: 'Rework: Wer weiter schiesst, schiesst zuerst', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, abf: true,
+      text: 'Jeder neuere Jet schiesst jetzt deutlich weiter: vom F-4 bis zum F-47 fast dreimal so weit. Wer weiter schiesst, schiesst zuerst, der andere kann noch nicht antworten. Erst wenn das verfehlt, kommt es zum Luftkampf. Die Karte sagt, wer zuerst schiesst und wie oft das trifft. Abfangjäger sind nur noch ein wenig schneller als ein gleicher Jet auf Mission: Ein F-4 holt einen F-47 nie mehr von hinten ein. Wer auf dem Heimweg erwischt wird, dreht um und kämpft. Hier schiessen deine F-22 zuerst auf die F-4 aus Polen.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 100, 20, 8], [UT.PORT, 170, 43, 6], [3.5, 150, 30, 8], [4.7, 120, 34, 20]] },
+      foes: [{ name: 'Polen', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 110, 178, 8], [3.5, 150, 186, 8]] }],
+      allow: ALL, quest: none, cam: [150, 92, 4.2],
+      tips: [{ text: 'Klick einen Jet aus Polen an, dann «Abfangen».', el: null }],
+      events: [[1, function (Q) {
+        calm(Q); const g = Q.g, me = Q.me, foe = Q.foe[0]; g.declareWar(foe, me); for (const p of [me, foe]) { p.st = { oel: 1e9, stahl: 1e9, elek: 1e9 }; g.techDone(p, 'Lasm1'); } for (const t of ['Ljaeger2', 'Ljaeger3', 'Ljaeger4']) g.techDone(me, t);
+        for (const [p, mk] of [[me, 4], [foe, 1]]) { const f = p.units.find(G.isField); g.hangar(f)[UT.FIGHTER] = 12; f.amk = {}; f.amk[UT.FIGHTER] = mk; }
+        const a = Q.ship(me, 150, 62, 0), b = Q.ship(me, 138, 74, 0); a.hp = b.hp = 1e9; }]],
+      loop: [3, 1, function (Q, k) {   // every 34 s a strike; my jet goes up for it once it is under way
+        const g = Q.g, me = Q.me, f = Q.foe[0].units.find(G.isField), l = me.units.filter(function (u) { return u.type === UT.WARSHIP; }); if (!f || l.length < 2) return;
+        if (k % 34 === 1) { const s = l[(k / 34 | 0) % 2]; g.hangar(f)[UT.FIGHTER] = 12; for (const u of l) u.hp = 1e9; g.raid(Q.foe[0], f, s, 0); return; }
+        const n = g.nukes.find(function (u) { return u.owner === Q.foe[0] && u.job === 'sea' && !u.leg && !u.dogE && !u.doomT && u.prog * u.dist > 14; });
+        if (n && !g.nukes.some(function (u) { return u.duel && u.target === n; })) g.exec(me.id, { k: 'abf', q: n.owner.id, u: n.id });
+      }]
+    },
+    {
       n: 404, date: '2.1.2027', title: 'Rework: Jets losschicken, um abzufangen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, abf: true,
       text: 'Siehst du einen fremden Jet oder Bomber, klick ihn an. Die Karte sagt, welcher Jäger ihn am besten erwischt, ob noch vor dem Angriff oder erst auf dem Rückweg, und wie gut die Chance ist. «Abfangen» schickt ihn los. Die Mission geht vor: Wer vorher noch schiessen kann, schiesst und dreht erst dann um. Auch auf dem Heimweg holst du ihn ein, wenn dein Jet schneller oder näher ist oder weiter schiesst. Patrouillen greifen jetzt auch Heimkehrer an. Hier kommen F-4 aus Polen, der erste wird vor dem Schuss gestellt, der zweite erst danach.',
       map: STRAIT,
@@ -17701,7 +17720,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.catchOdds = function (u, type, p, n) {
     const J = F_.jet, k = J.kind[type]; if (!k) return 0;
     const mk = n ? n.mk || 1 : G.modelLine(type) ? this.bestMk(p, type) : 1;
-    if (type === UT.FIGHTER) return this.duelOdds(u, n || { type: type, mk: mk, owner: p });
+    if (type === UT.FIGHTER) return this.fightOdds(u, n || { type: type, mk: mk, owner: p });
     const e = G.planeEye(type, mk), r = G.planeEye(u.type, u.mk);
     return within((J.hit[0] + J.hit[1] * ((u.mk || 1) - 1)) * k * (e ? 1 - 0.1 * Math.max(0, e[1] - r[0] * J.see) : 1) * (type === UT.CRUISE && this.has(p, 'hyper') ? 0.5 : 1), 0.03, 0.95);
   };
@@ -18826,12 +18845,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 // «Rework», 2.1.2027 (Lenno: «wenn ich sehe, dass jemand meine Schiffe angreift, kann ich den auswählen und einen Jet
 // raufschicken … die Mission hat höchste Prio»): a jet sent after a foreign plane (doku/welt.md, «Abfangen»). Only with game.eco.
 //   order    { k: 'abf', q: whose, u: plane }: the field that catches it best sends one fighter (catchAsk: what the card shows)
-//   engine   u.duel 1: on an order, 2: from a patrol (it is up already and flies with its afterburner all the way). It flies
+//   engine   u.duel 1: on an order, 2: from a patrol (it is up already). It flies
 //            to where it will meet the plane (catchAt), not behind it. So whoever is faster, nearer or shoots farther wins
 //   mission  first: whoever can still drop before the missile arrives (dropIn) drops, and only then it is settled.
 //            After that the same sum for the way home: home first, or caught
-//   fight    fighter against fighter: some fights end with a missile from afar (BVR), he may turn away already and is hit all
-//            the same; else a dogfight. What cannot fight is shot at twice. The chance shown is the die
+//   fight    fighter against fighter: whose missile reaches farther shoots first (firstShot), the other cannot answer yet.
+//            Missed: once both reach each other some fights end with a missile (BVR), else a dogfight. Caught on his way home
+//            he turns round and fights. What cannot fight is shot at twice. The chance shown is the die (fightOdds)
 //   sight    only what radar, ships, jets and satellite find (planeFound); lost from sight for a while: it turns back
 // Nothing here may look at planeSeen: it remembers what this screen has asked for.
 (function (G) {
@@ -18839,7 +18859,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within, W_ = G.WELT, A_ = G.WAFFEN;
   const C_ = G.ABFANG = {
     up: 20,                       // ticks until it is off the ground
-    pace: 1.25, fast: 1.4,        // without bombs under its wings it is faster than one on a strike; afterburner near the enemy
+    pace: 1.1,                    // without bombs under its wings it is a little faster than one on a strike, so an old jet never catches a new one from behind
+    far: [1, 1.12, 1.34, 1.55, 1.88], first: 0.6, // its missile reaches so much farther, by model (F-4 to F-47: 7, 9, 12, 15, 20 tiles); the first shot of who reaches farther hits at most so often
     rocket: 2.5,                  // pace of a missile, x the jet's
     look: 900, step: 4,           // how far ahead the meeting is looked for, ticks
     fuel: 2.6, lost: 60, most: 2, // its way out and home, x its radius; ticks without sight; jets of one realm after one plane
@@ -18866,9 +18887,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let t = wait; t <= C_.look; t += C_.step) { if (!whereIn(this, n, t, f)) return null; if (Math.hypot(P.x - x, P.y - y) - r <= v * (t - wait)) return { t: t, x: P.x, y: P.y }; }
     return null;
   };
+  const aam0 = Game.prototype.aamR;
+  Game.prototype.aamR = function (p, mk) { return aam0.call(this, p, mk) * (this.eco ? C_.far[within((mk || 1) - 1, 0, 4)] : 1); };
+  // Who reaches farther shoots first: > 0: u does, and hits so often; < 0: n does; 0: both reach about as far
+  Game.prototype.firstShot = function (u, n) { const a = this.aamR(u.owner, u.mk), b = this.aamR(n.owner, n.mk); return a > b * 1.05 ? C_.first * (1 - b / a) : b > a * 1.05 ? -C_.first * (1 - a / b) : 0; };
+  // the chance of fighter u against fighter n from the first missile to the end
+  Game.prototype.fightOdds = function (u, n) { const f = this.firstShot(u, n), o = this.duelOdds(u, n); return f > 0 ? f + (1 - f) * o : (1 + f) * o; };
   const shotT = function (d, v) { return Math.max(2, Math.ceil(d / (v * C_.rocket))); };
   // the chance of a fighter (type, mk, owner) sent after n
-  Game.prototype.chaseOdds = function (u, n) { if (n.type === UT.FIGHTER) return this.duelOdds(u, n); const h = n.type === UT.RECON ? 0.8 : this.catchOdds(u, n.type, n.owner, n); return 1 - (1 - h) * (1 - h); };
+  Game.prototype.chaseOdds = function (u, n) { if (n.type === UT.FIGHTER) return this.fightOdds(u, n); const h = n.type === UT.RECON ? 0.8 : this.catchOdds(u, n.type, n.owner, n); return 1 - (1 - h) * (1 - h); };
   // how many jets of p are after n already
   const after = function (p, n) { let k = 0; for (const u of p.units) if (u.type === UT.FIGHTER && u.duel && u.target === n && u.active && !u.leg) k++; return k; };
   // What p can do about plane n: { ok, why, f: the field, mk, t: ticks until it has him, drop: he drops before that, odds, x, y }
@@ -18886,7 +18913,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const late = drop < Infinity && drop <= c.t + shotT(r, this.planeV(mk)), s = c.t + (late ? 1e5 : 0); if (s < bs) { bs = s; best = { ok: true, why: '', f: f, mk: mk, t: c.t, drop: late, x: c.x, y: c.y }; }
     }
     if (!best) return no(any ? 'Keiner deiner Jäger holt ihn noch ein' : 'Kein Jäger bereit');
-    best.odds = this.chaseOdds({ type: UT.FIGHTER, mk: best.mk, owner: p }, n);
+    const me = { type: UT.FIGHTER, mk: best.mk, owner: p }; best.odds = this.chaseOdds(me, n); best.first = n.type === UT.FIGHTER ? this.firstShot(me, n) : 0;
     if (!this.oilOk(p, this.oilFlight(UT.FIGHTER, Math.hypot(best.x - best.f.x, best.y - best.f.y)))) { best.ok = false; best.why = 'Zu wenig Öl'; }
     return best;
   };
@@ -18905,6 +18932,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.ecoFighter = function (u) {
     if (!u.duel || u.dogE || this.jagd) { fight0.call(this, u); return; }
     const n = u.target, p = u.owner, S = this.S; if (!n || !n.active) { home(this, u); return; }
+    if (u.turn) {   // caught on its way home it has turned round: towards the other one, who keeps the order of things, or home again
+      if (n.leg || n.target !== u || u.doomT) { u.turn = 0; home(this, u); return; }
+      const X = n.x - u.x, Y = n.y - u.y, D = Math.max(1e-6, Math.hypot(X, Y)), m = Math.min(u.speed, D); u.x += X / D * m; u.y += Y / D * m; return;
+    }
     if (u.wait > 0) { u.wait--; return; }
     if (n.doomT) { home(this, u); return; }   // another one has him
     if (n.dogE) {   // another one is fighting him: up to them, and round them until it is settled
@@ -18913,18 +18944,26 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     const now = (this.ticks + u.id) % 5 === 0;
     if (now) { if (this.planeFound(p, n, 1)) u.lost = 0; else if ((u.lost = (u.lost | 0) + 5) > C_.lost) { home(this, u, 'Dein Jäger hat ' + NAME(n) + ' von ' + n.owner.name + ' verloren: kein Radar sieht ihn mehr'); return; } }
-    const r = this.aamR(p, u.mk), d = Math.hypot(n.x - u.x, n.y - u.y), near = d <= r, v = u.speed * (near || u.duel === 2 ? C_.fast : C_.pace), drop = this.dropIn(n), left = n.leg === 1 ? (1 - n.prog) * n.dist / n.speed : Infinity;
+    const r = this.aamR(p, u.mk), d = Math.hypot(n.x - u.x, n.y - u.y), near = d <= r, v = u.speed * C_.pace, drop = this.dropIn(n), left = n.leg === 1 ? (1 - n.prog) * n.dist / n.speed : Infinity;
+    if (n.type === UT.FIGHTER && !u.firstT && d <= Math.max(r, this.aamR(n.owner, n.mk))) {   // whose missile reaches farther shoots first
+      const o = this.firstShot(u, n), a = o < 0 ? n : u, b = o < 0 ? u : n, t = shotT(d, a.speed);
+      if (drop > t && left > t) {
+        u.firstT = this.ticks + t;
+        if (o) { const hit = this.rng.next() < Math.abs(o); shot(this, a, b, t, hit); if (hit) { doom(this, b, a, t); home(this, u); return; } }
+      }
+    }
     if (near) {
       const t = shotT(d, u.speed), free = drop > t && left > t;   // (he still drops before the missile is there: then first that)
       if (free && n.type !== UT.FIGHTER) { const hit = this.rng.next() < this.chaseOdds(u, n); shot(this, u, n, t, hit); if (hit) doom(this, n, u, t); home(this, u, hit ? '' : 'Dein Jäger hat ' + NAME(n) + ' von ' + n.owner.name + ' verfehlt'); return; }
-      if (free && !u.shotT) {
+      if (free && n.leg === 1 && !n.turn) { n.turn = 1; n.leg = 0; n.duel = 2; n.job = ''; n.target = u; n.aim = null; n.way = 0; }
+      if (free && !u.shotT && this.ticks >= u.firstT && d <= this.aamR(n.owner, n.mk)) {   // now both reach each other
         u.shotT = this.ticks;
         if (this.rng.next() < A_.bvr) {   // settled from afar: the loser is hit, whether he turns away or not
           const win = this.rng.next() < this.duelOdds(u, n); if (win) { shot(this, u, n, t, true); doom(this, n, u, t); } else { shot(this, n, u, t, true); doom(this, u, n, t); }
           home(this, u); return;
         }
       }
-      if (n.type === UT.FIGHTER && d <= v + 3 * S && drop > shotT(3 * S, u.speed) + 3 && left > 5) { u.duel = 0; this.merge(u, n); return; }
+      if (n.type === UT.FIGHTER && d <= v + 3 * S && drop > shotT(3 * S, u.speed) + 3 && left > 5 && u.firstT && this.ticks >= u.firstT) { u.duel = n.duel = 0; n.turn = 0; this.merge(u, n); return; }
     }
     let x = n.x, y = n.y;
     if (!near) {
@@ -18940,7 +18979,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // A patrol goes for a foreign jet; false: it would not get him
   Game.prototype.patrolChase = function (u, n) {
-    const f = this.fieldBy(u.owner, u.home), c = this.catchAt(n, u.x, u.y, u.speed * C_.fast, this.aamR(u.owner, u.mk) * 0.9, 0);
+    const f = this.fieldBy(u.owner, u.home), c = this.catchAt(n, u.x, u.y, u.speed * C_.pace, this.aamR(u.owner, u.mk) * 0.9, 0);
     if (!c || (f && !this.flies(f, UT.FIGHTER, u.mk, c.x, c.y, 1.3))) return false;
     u.target = n; u.job = ''; u.duel = 2; u.wait = 0; u.way = Math.hypot(u.x - (f ? f.x : u.x), u.y - (f ? f.y : u.y)); u.aim = null; return true;
   };
@@ -49197,8 +49236,8 @@ G.OBEN_FNS[1]();
     if (pinned && foeAir(u) && h.alive) {   // send a jet after it: what will come of it, before it is sent (first on the card: the plane is quick)
       const a = chaseAsk(u), m = mineAfter(u), more = m ? 'Noch einen schicken' : 'Abfangen';
       if (m && m.dogE) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>ist im Luftkampf mit ihm</dd></dl>';
-      else if (m) s += '<dl class="abf"><dt>Dein Jäger</dt><dd class="good">' + esc(G.modelName(G.modelLine(UT.FIGHTER), m.mk)) + ' ist unterwegs</dd><dt>Chance</dt><dd>' + Math.round(100 * game.chaseOdds(m, u)) + ' %</dd></dl>';
-      else if (a.f) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>' + esc(G.modelName(G.modelLine(UT.FIGHTER), a.mk) + ', ' + buildName(a.f)) + '</dd><dt>Erwischt ihn</dt><dd class="' + (a.drop ? 'late' : 'good') + '">' + (a.drop ? 'erst nach dem Angriff' : u.leg === 1 ? 'auf dem Rückweg' : 'vor dem Angriff') + ', in ' + Math.ceil(a.t / 10) + ' s</dd><dt>Chance</dt><dd>' + Math.round(100 * a.odds) + ' %</dd></dl>';
+      else if (m) s += '<dl class="abf"><dt>Dein Jäger</dt><dd class="good">' + esc(G.modelName(G.modelLine(UT.FIGHTER), m.mk)) + ' ist unterwegs</dd><dt>Chance</dt><dd>' + Math.round(100 * (m.firstT && u.type === UT.FIGHTER ? game.duelOdds(m, u) : game.chaseOdds(m, u))) + ' %</dd></dl>';
+      else if (a.f) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>' + esc(G.modelName(G.modelLine(UT.FIGHTER), a.mk) + ', ' + buildName(a.f)) + '</dd><dt>Erwischt ihn</dt><dd class="' + (a.drop ? 'late' : 'good') + '">' + (a.drop ? 'erst nach dem Angriff' : u.leg === 1 ? 'auf dem Rückweg' : 'vor dem Angriff') + ', in ' + Math.ceil(a.t / 10) + ' s</dd>' + (a.first ? '<dt>Schiesst zuerst</dt><dd class="' + (a.first > 0 ? 'good">dein Jäger' : 'late">der Gegner') + ', trifft zu ' + Math.round(100 * Math.abs(a.first)) + ' %</dd>' : '') + '<dt>Chance</dt><dd>' + Math.round(100 * a.odds) + ' %</dd></dl>';
       if (!m || a.ok) s += '<div class="wbtns"><button type="button" class="wb" data-act="abf:' + u.id + '"' + (a.ok ? '' : ' disabled') + '>' + svg('jet', 16) + more + '</button></div>' + (a.ok ? '' : '<small class="notes">' + esc(a.why) + '</small>');
     }
     s += '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
@@ -53413,7 +53452,7 @@ G.OBEN_FNS[1]();
     if (AIR[id]) {
       const ty = AIR[id], e = G.planeEye(ty, k) || [0, 0], f = thing(p, UT.SILO, 1, 5, 1, home(h));
       add('Radius', g.modelReach(f, ty, k), 'km'); if (ty === UT.BOMBER) add('Ziele pro Flug', g.goalMax(ty, k)); add('Stufen pro Treffer', g.bombLv(p, ty, k), 'st');
-      add('Abgeschossen', g.hitOdds(thing({ tech: {}, type: h.type, units: [], allies: new Set() }, UT.SAM, 0, 8, 1, home(h)), ty, p, { mk: k }), 'pct', 1); add('Radar', e[0], 'ten'); add('Tarnung', e[1], 'ten'); if (ty === UT.FIGHTER) add('Tempo', g.planeV(k) / g.planeV(1), 'pct');
+      add('Abgeschossen', g.hitOdds(thing({ tech: {}, type: h.type, units: [], allies: new Set() }, UT.SAM, 0, 8, 1, home(h)), ty, p, { mk: k }), 'pct', 1); add('Radar', e[0], 'ten'); add('Tarnung', e[1], 'ten'); if (ty === UT.FIGHTER) { add('Tempo', g.planeV(k) / g.planeV(1), 'pct'); add('Raketen treffen ab', g.aamR(p, k), 'km'); }
       add('Preis', price(g, l, k), 'gold', 1);
     } else if (c >= 0) {
       const u = thing(p, UT.WARSHIP, c, 1, k), K = G.SHIP_CLASS[c]; u.path = [0, 0, 0]; u.pi = 0;
@@ -53460,7 +53499,7 @@ G.OBEN_FNS[1]();
   // jet k against every model, both with the same research: the picture of each, how often it wins under it
   function duels(g, h, k) {
     const me = { mk: k, owner: h, type: UT.FIGHTER, active: true }; let s = '<div class="wtDu"><b>Luftkampf, so oft gewinnt er</b><div>';
-    for (let m = 1; m <= 5; m++) { const foe = { mk: m, owner: h, type: UT.FIGHTER, active: true }, a = g.duelOdds(me, foe), v = (a + 1 - g.duelOdds(foe, me)) / 2, c = v > 0.6 ? '#7ee787' : v < 0.4 ? '#ff8a80' : '#ffd257', n = G.modelName('jaeger', m).split(' ')[0]; s += '<span title="' + n + '">' + pic('jaeger', m, null, 38) + '<u><i style="width:' + Math.round(100 * v) + '%;background:' + c + '"></i></u><em style="color:' + c + '">' + Math.round(100 * v) + ' %</em><small>' + n + '</small></span>'; }
+    for (let m = 1; m <= 5; m++) { const foe = { mk: m, owner: h, type: UT.FIGHTER, active: true }, a = g.fightOdds(me, foe), v = (a + 1 - g.fightOdds(foe, me)) / 2, c = v > 0.6 ? '#7ee787' : v < 0.4 ? '#ff8a80' : '#ffd257', n = G.modelName('jaeger', m).split(' ')[0]; s += '<span title="' + n + '">' + pic('jaeger', m, null, 38) + '<u><i style="width:' + Math.round(100 * v) + '%;background:' + c + '"></i></u><em style="color:' + c + '">' + Math.round(100 * v) + ' %</em><small>' + n + '</small></span>'; }
     return s + '</div></div>';
   }
   // every model beside the others

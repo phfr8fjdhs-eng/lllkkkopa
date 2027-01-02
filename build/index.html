@@ -5998,6 +5998,25 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
     {
+      n: 405, date: '2.1.2027', title: 'Rework: Wer weiter schiesst, schiesst zuerst', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, abf: true,
+      text: 'Jeder neuere Jet schiesst jetzt deutlich weiter: vom F-4 bis zum F-47 fast dreimal so weit. Wer weiter schiesst, schiesst zuerst, der andere kann noch nicht antworten. Erst wenn das verfehlt, kommt es zum Luftkampf. Die Karte sagt, wer zuerst schiesst und wie oft das trifft. Abfangjäger sind nur noch ein wenig schneller als ein gleicher Jet auf Mission: Ein F-4 holt einen F-47 nie mehr von hinten ein. Wer auf dem Heimweg erwischt wird, dreht um und kämpft. Hier schiessen deine F-22 zuerst auf die F-4 aus Polen.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 100, 20, 8], [UT.PORT, 170, 43, 6], [3.5, 150, 30, 8], [4.7, 120, 34, 20]] },
+      foes: [{ name: 'Polen', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 110, 178, 8], [3.5, 150, 186, 8]] }],
+      allow: ALL, quest: none, cam: [150, 92, 4.2],
+      tips: [{ text: 'Klick einen Jet aus Polen an, dann «Abfangen».', el: null }],
+      events: [[1, function (Q) {
+        calm(Q); const g = Q.g, me = Q.me, foe = Q.foe[0]; g.declareWar(foe, me); for (const p of [me, foe]) { p.st = { oel: 1e9, stahl: 1e9, elek: 1e9 }; g.techDone(p, 'Lasm1'); } for (const t of ['Ljaeger2', 'Ljaeger3', 'Ljaeger4']) g.techDone(me, t);
+        for (const [p, mk] of [[me, 4], [foe, 1]]) { const f = p.units.find(G.isField); g.hangar(f)[UT.FIGHTER] = 12; f.amk = {}; f.amk[UT.FIGHTER] = mk; }
+        const a = Q.ship(me, 150, 62, 0), b = Q.ship(me, 138, 74, 0); a.hp = b.hp = 1e9; }]],
+      loop: [3, 1, function (Q, k) {   // every 34 s a strike; my jet goes up for it once it is under way
+        const g = Q.g, me = Q.me, f = Q.foe[0].units.find(G.isField), l = me.units.filter(function (u) { return u.type === UT.WARSHIP; }); if (!f || l.length < 2) return;
+        if (k % 34 === 1) { const s = l[(k / 34 | 0) % 2]; g.hangar(f)[UT.FIGHTER] = 12; for (const u of l) u.hp = 1e9; g.raid(Q.foe[0], f, s, 0); return; }
+        const n = g.nukes.find(function (u) { return u.owner === Q.foe[0] && u.job === 'sea' && !u.leg && !u.dogE && !u.doomT && u.prog * u.dist > 14; });
+        if (n && !g.nukes.some(function (u) { return u.duel && u.target === n; })) g.exec(me.id, { k: 'abf', q: n.owner.id, u: n.id });
+      }]
+    },
+    {
       n: 404, date: '2.1.2027', title: 'Rework: Jets losschicken, um abzufangen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, abf: true,
       text: 'Siehst du einen fremden Jet oder Bomber, klick ihn an. Die Karte sagt, welcher Jäger ihn am besten erwischt, ob noch vor dem Angriff oder erst auf dem Rückweg, und wie gut die Chance ist. «Abfangen» schickt ihn los. Die Mission geht vor: Wer vorher noch schiessen kann, schiesst und dreht erst dann um. Auch auf dem Heimweg holst du ihn ein, wenn dein Jet schneller oder näher ist oder weiter schiesst. Patrouillen greifen jetzt auch Heimkehrer an. Hier kommen F-4 aus Polen, der erste wird vor dem Schuss gestellt, der zweite erst danach.',
       map: STRAIT,
@@ -27696,8 +27715,8 @@ void main() {
     if (pinned && foeAir(u) && h.alive) {   // send a jet after it: what will come of it, before it is sent (first on the card: the plane is quick)
       const a = chaseAsk(u), m = mineAfter(u), more = m ? 'Noch einen schicken' : 'Abfangen';
       if (m && m.dogE) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>ist im Luftkampf mit ihm</dd></dl>';
-      else if (m) s += '<dl class="abf"><dt>Dein Jäger</dt><dd class="good">' + esc(G.modelName(G.modelLine(UT.FIGHTER), m.mk)) + ' ist unterwegs</dd><dt>Chance</dt><dd>' + Math.round(100 * game.chaseOdds(m, u)) + ' %</dd></dl>';
-      else if (a.f) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>' + esc(G.modelName(G.modelLine(UT.FIGHTER), a.mk) + ', ' + buildName(a.f)) + '</dd><dt>Erwischt ihn</dt><dd class="' + (a.drop ? 'late' : 'good') + '">' + (a.drop ? 'erst nach dem Angriff' : u.leg === 1 ? 'auf dem Rückweg' : 'vor dem Angriff') + ', in ' + Math.ceil(a.t / 10) + ' s</dd><dt>Chance</dt><dd>' + Math.round(100 * a.odds) + ' %</dd></dl>';
+      else if (m) s += '<dl class="abf"><dt>Dein Jäger</dt><dd class="good">' + esc(G.modelName(G.modelLine(UT.FIGHTER), m.mk)) + ' ist unterwegs</dd><dt>Chance</dt><dd>' + Math.round(100 * (m.firstT && u.type === UT.FIGHTER ? game.duelOdds(m, u) : game.chaseOdds(m, u))) + ' %</dd></dl>';
+      else if (a.f) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>' + esc(G.modelName(G.modelLine(UT.FIGHTER), a.mk) + ', ' + buildName(a.f)) + '</dd><dt>Erwischt ihn</dt><dd class="' + (a.drop ? 'late' : 'good') + '">' + (a.drop ? 'erst nach dem Angriff' : u.leg === 1 ? 'auf dem Rückweg' : 'vor dem Angriff') + ', in ' + Math.ceil(a.t / 10) + ' s</dd>' + (a.first ? '<dt>Schiesst zuerst</dt><dd class="' + (a.first > 0 ? 'good">dein Jäger' : 'late">der Gegner') + ', trifft zu ' + Math.round(100 * Math.abs(a.first)) + ' %</dd>' : '') + '<dt>Chance</dt><dd>' + Math.round(100 * a.odds) + ' %</dd></dl>';
       if (!m || a.ok) s += '<div class="wbtns"><button type="button" class="wb" data-act="abf:' + u.id + '"' + (a.ok ? '' : ' disabled') + '>' + svg('jet', 16) + more + '</button></div>' + (a.ok ? '' : '<small class="notes">' + esc(a.why) + '</small>');
     }
     s += '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';

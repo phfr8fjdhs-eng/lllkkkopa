@@ -114,7 +114,7 @@
   Game.prototype.catchOdds = function (u, type, p, n) {
     const J = F_.jet, k = J.kind[type]; if (!k) return 0;
     const mk = n ? n.mk || 1 : G.modelLine(type) ? this.bestMk(p, type) : 1;
-    if (type === UT.FIGHTER) return this.duelOdds(u, n || { type: type, mk: mk, owner: p });
+    if (type === UT.FIGHTER) return this.fightOdds(u, n || { type: type, mk: mk, owner: p });
     const e = G.planeEye(type, mk), r = G.planeEye(u.type, u.mk);
     return within((J.hit[0] + J.hit[1] * ((u.mk || 1) - 1)) * k * (e ? 1 - 0.1 * Math.max(0, e[1] - r[0] * J.see) : 1) * (type === UT.CRUISE && this.has(p, 'hyper') ? 0.5 : 1), 0.03, 0.95);
   };

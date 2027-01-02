@@ -10,7 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  404: (g, s) => { for (const u of g.nukes) { if (u.duel && u.target && !u.leg) s.c = 1; if (u.owner === g.lv.foes[0] && (u.dogE || u.doomT)) s[u.leg === 1 ? 'b' : 'a'] = 1; } return !!(s.a && s.b && s.c); },
+  405: (g, s) => { const n = g.nukes.find((u) => u.duel === 1 && u.firstT); if (n && g.firstShot(n, n.target) > 0.2 && n.mk === 4) s.a = 1; return !!s.a; },
+  404: (g, s) => { for (const u of g.nukes) { if (u.duel && u.target && !u.leg) s.c = 1; if (u.owner === g.lv.foes[0] && (u.dogE || u.doomT)) s[u.leg === 1 || s.h === u.id ? 'b' : 'a'] = 1; if (u.owner === g.lv.foes[0] && u.leg === 1) s.h = u.id; } return !!(s.a && s.b && s.c); },
   403: (g) => g.topList().length === 1 && g.topList()[0].p === g.human && g.human.tc > 2 && (g.human.bitAsk || []).some((e) => e.g === 'chip'),
   402: (g) => { const b = g.human.bit || [], f = g.lv.foes; return b.some((e) => e.ans === 1 && e.q === f[1].id) && b.some((e) => e.ans === 2 && e.q === f[2].id && e.why) && g.atWar(f[1], f[0]); },
   401: (g, s) => { const e = g.eng && g.eng[0]; if (e && e.o === g.human.id && e.by[g.lv.foes[0].id] > 0) s.a = 1; if (e && e.took) s.b = 1; return !!(s.a && s.b); },

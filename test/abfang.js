@@ -22,13 +22,13 @@ const scene = (seed, o1) => {
 const fly = (o, T) => {   // one chase to its end: { ask, why, dropped: he fired, when, dog, down: who went down, when }
   const g = o.g, n = o.n, ask = g.catchAsk(o.me, n), r = { ask, why: g.exec(o.me.id, { k: 'abf', q: o.foe.id, u: n.id }), dropped: -1, dog: -1, legAtFight: -1, n: 0, u: 0 }; const u = g.nukes.find((v) => v.duel && v.owner === o.me); if (!u) return r;
   const shot0 = g.shotDown; g.shotDown = function (v) { if (v === n) r.n = g.ticks; if (v === u) r.u = g.ticks; return shot0.apply(this, arguments); };
-  const t0 = g.ticks; run(g, T || 900, () => { if (r.dropped < 0 && n.leg === 1) r.dropped = g.ticks; if (r.dog < 0 && (n.dogE || n.doomT || u.doomT)) { r.dog = g.ticks; r.legAtFight = n.leg; } }); r.t0 = t0; r.home = !u.active && !r.u; return r;
+  const t0 = g.ticks; run(g, T || 900, () => { if (r.dropped < 0 && n.leg === 1) r.dropped = g.ticks; if (r.dog < 0 && (n.dogE || n.doomT || u.doomT)) { r.dog = g.ticks; r.legAtFight = r.dropped >= 0 ? 1 : 0; } }); r.t0 = t0; r.home = !u.active && !r.u; return r;
 };
 { // ---------- the mission first
   let early = 0, late = 0, lateDrop = 0, earlyN = 0, lateN = 0, told = 0, all = 0;
   for (let i = 0; i < 24; i++) {
     const a = fly(scene(10 + i, { y: 60, fy: 24 })); if (a.ask.ok && a.dog >= 0) { earlyN++; if (a.legAtFight !== 1) early++; all++; if (a.ask.drop === (a.legAtFight === 1)) told++; }
-    const b = fly(scene(40 + i, { y: 100, fy: 38 })); if (b.ask.ok && b.dog >= 0) { lateN++; if (b.legAtFight === 1) late++; if (b.dropped >= 0 && b.dropped <= b.dog) lateDrop++; all++; if (b.ask.drop === (b.legAtFight === 1)) told++; }
+    const b = fly(scene(40 + i, { y: 100, fy: 38, m: 4 })); if (b.ask.ok && b.dog >= 0) { lateN++; if (b.legAtFight === 1) late++; if (b.dropped >= 0 && b.dropped <= b.dog) lateDrop++; all++; if (b.ask.drop === (b.legAtFight === 1)) told++; }
   }
   console.log('       weit im eigenen Meer: ' + early + ' von ' + earlyN + ' vor dem Schuss gestellt; nah bei ihm: ' + late + ' von ' + lateN + ' erst auf dem Rückweg');
   ok(earlyN > 15 && early === earlyN, 'wer vor dem Schuss erwischt wird, muss vorher kämpfen'); ok(lateN > 15 && late === lateN && lateDrop === lateN, 'wer vorher schiessen kann, schiesst zuerst'); ok(told >= all * 0.9, 'die Karte sagt vorher richtig, ob vor oder nach dem Schuss: ' + told + ' von ' + all);
@@ -36,7 +36,12 @@ const fly = (o, T) => {   // one chase to its end: { ask, why, dropped: he fired
 { // ---------- faster, farther
   const r = { same: 0, fast: 0 }; for (const [k, m, mk] of [['same', 1, 5], ['fast', 5, 1]]) for (let i = 0; i < 10; i++) { const o = scene(80 + i, { y: 90, fy: 22, m, mk, at: 12, radar: 2 }); if (fly(o).dog >= 0) r[k]++; }
   console.log('       F-4 gegen F-47 eingeholt: ' + r.same + ' von 10, F-47 gegen F-4: ' + r.fast + ' von 10'); ok(r.fast > r.same, 'der schnellere holt ihn eher ein');
-  const o = scene(1, { m: 1 }), v = o.g.aamR(o.me, 5), w = o.g.aamR(o.me, 1); ok(v > w * 1.3, 'ein neuer Jet schiesst weiter: ' + v.toFixed(0) + ' statt ' + w.toFixed(0) + ' Felder');
+  ok(r.same === 0, 'ein F-4 holt einen F-47 nie von hinten ein');
+  const o = scene(1, { m: 1 }), g = o.g, R = [1, 2, 3, 4, 5].map((m) => g.aamR(o.me, m)), V = (m) => g.planeV(m) * G.ABFANG.pace; ok(R.every((v, k) => !k || v > R[k - 1] * 1.15), 'jeder neuere Jet schiesst deutlich weiter: ' + R.map((v) => v.toFixed(0)).join(', ') + ' Felder'); ok(V(1) < g.planeV(3) && V(3) < g.planeV(5), 'auch ohne Bomben bleibt ein alter Jet langsamer');
+  const U = (p, mk) => ({ type: UT.FIGHTER, mk, owner: p }), a = g.firstShot(U(o.me, 5), U(o.foe, 1)); ok(a > 0.3 && g.firstShot(U(o.me, 1), U(o.foe, 5)) === -a && g.firstShot(U(o.me, 3), U(o.foe, 3)) === 0, 'der F-47 schiesst vor dem F-4 und trifft zu ' + pct(a));
+  console.log('       Chance, Zeile gegen Spalte (F-4 bis F-47): ' + [1, 2, 3, 4, 5].map((m) => [1, 2, 3, 4, 5].map((k) => Math.round(50 * (g.fightOdds(U(o.me, m), U(o.foe, k)) + 1 - g.fightOdds(U(o.foe, k), U(o.me, m))))).join(' ')).join(' | '));
+  let first = 0, both = 0; for (let i = 0; i < 12; i++) { const q = scene(500 + i, { y: 50, fy: 24, m: 2, mk: 4, radar: 2 }), h = q.g; q.g.exec(q.me.id, { k: 'abf', q: q.foe.id, u: q.n.id }); let who = null; run(h, 500, () => { if (!who) who = h.fx.find((f) => f.k === 'burst' && f.w === 'ram' && (f.p === q.me.id || f.p === q.foe.id)) || null; h.fx.length = 0; }); if (who) { both++; if (who.p === q.foe.id) first++; } }
+  ok(both > 3 && first === both, 'der F-22 schiesst vor dem F-16: ' + first + ' von ' + both);
 }
 { // ---------- shown = rolled
   for (const [name, c] of [['F-16 gegen F-16', { m: 2, mk: 2 }], ['F-22 gegen F-4', { m: 4, mk: 1 }], ['F-15 gegen B-47', { m: 3, type: UT.BOMBER, mk: 1, ty: 20, fy: 40 }], ['F-15 gegen F-117', { m: 3, type: UT.STEALTH, mk: 1, ty: 20, fy: 40, radar: 2 }]]) {

@@ -30,7 +30,7 @@
     if (AIR[id]) {
       const ty = AIR[id], e = G.planeEye(ty, k) || [0, 0], f = thing(p, UT.SILO, 1, 5, 1, home(h));
       add('Radius', g.modelReach(f, ty, k), 'km'); if (ty === UT.BOMBER) add('Ziele pro Flug', g.goalMax(ty, k)); add('Stufen pro Treffer', g.bombLv(p, ty, k), 'st');
-      add('Abgeschossen', g.hitOdds(thing({ tech: {}, type: h.type, units: [], allies: new Set() }, UT.SAM, 0, 8, 1, home(h)), ty, p, { mk: k }), 'pct', 1); add('Radar', e[0], 'ten'); add('Tarnung', e[1], 'ten'); if (ty === UT.FIGHTER) add('Tempo', g.planeV(k) / g.planeV(1), 'pct');
+      add('Abgeschossen', g.hitOdds(thing({ tech: {}, type: h.type, units: [], allies: new Set() }, UT.SAM, 0, 8, 1, home(h)), ty, p, { mk: k }), 'pct', 1); add('Radar', e[0], 'ten'); add('Tarnung', e[1], 'ten'); if (ty === UT.FIGHTER) { add('Tempo', g.planeV(k) / g.planeV(1), 'pct'); add('Raketen treffen ab', g.aamR(p, k), 'km'); }
       add('Preis', price(g, l, k), 'gold', 1);
     } else if (c >= 0) {
       const u = thing(p, UT.WARSHIP, c, 1, k), K = G.SHIP_CLASS[c]; u.path = [0, 0, 0]; u.pi = 0;
@@ -77,7 +77,7 @@
   // jet k against every model, both with the same research: the picture of each, how often it wins under it
   function duels(g, h, k) {
     const me = { mk: k, owner: h, type: UT.FIGHTER, active: true }; let s = '<div class="wtDu"><b>Luftkampf, so oft gewinnt er</b><div>';
-    for (let m = 1; m <= 5; m++) { const foe = { mk: m, owner: h, type: UT.FIGHTER, active: true }, a = g.duelOdds(me, foe), v = (a + 1 - g.duelOdds(foe, me)) / 2, c = v > 0.6 ? '#7ee787' : v < 0.4 ? '#ff8a80' : '#ffd257', n = G.modelName('jaeger', m).split(' ')[0]; s += '<span title="' + n + '">' + pic('jaeger', m, null, 38) + '<u><i style="width:' + Math.round(100 * v) + '%;background:' + c + '"></i></u><em style="color:' + c + '">' + Math.round(100 * v) + ' %</em><small>' + n + '</small></span>'; }
+    for (let m = 1; m <= 5; m++) { const foe = { mk: m, owner: h, type: UT.FIGHTER, active: true }, a = g.fightOdds(me, foe), v = (a + 1 - g.fightOdds(foe, me)) / 2, c = v > 0.6 ? '#7ee787' : v < 0.4 ? '#ff8a80' : '#ffd257', n = G.modelName('jaeger', m).split(' ')[0]; s += '<span title="' + n + '">' + pic('jaeger', m, null, 38) + '<u><i style="width:' + Math.round(100 * v) + '%;background:' + c + '"></i></u><em style="color:' + c + '">' + Math.round(100 * v) + ' %</em><small>' + n + '</small></span>'; }
     return s + '</div></div>';
   }
   // every model beside the others

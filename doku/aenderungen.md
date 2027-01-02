@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Wer weiter schiesst, schiesst zuerst (nur «Rework», Szene 405)
+- Lenno: «Jetzt ist der billigste Jet gleich schnell wie der F-47, das ist schon komisch.» Der Zuschlag beim Abfangen sinkt von 25 % (Patrouille und nah am Gegner 40 %) auf 10 %, überall gleich.
+- Dafür zählt das Modell bei der Reichweite: 7, 9, 12, 15, 20 Felder statt 7 bis 11. Wer weiter reicht, schiesst zuerst. Wer auf dem Heimweg erwischt wird, dreht um und kämpft. Regeln: `welt.md`, «Abfangen».
+- Karte mit «Schiesst zuerst», Forschung mit «Raketen treffen ab».
+
 ## 2.1.2027: Jets losschicken, um abzufangen (nur «Rework», Szene 404)
 - Lenno: «Wenn ich sehe, da fliegt jemand auf mein Schiff zu, dann kann ich den auswählen und einen Jet raufschicken. Die Mission hat höchste Prio.» Bisher konnte nur eine Patrouille abfangen, und zwar sofort, auch wenn der andere noch geschossen hätte, und nie auf dem Rückweg.
 - Fremden Jet oder Bomber anklicken (auch rechts, auch die Warnung), «Abfangen». Regeln: `welt.md`, «Abfangen», Zahlen `G.ABFANG`.
