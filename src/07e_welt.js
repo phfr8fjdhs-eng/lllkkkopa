@@ -250,7 +250,7 @@
       const on = g.preyOn(u), can = g.preyCan(u), P = G.PREY, w = (can & (P.war | P.boat)), c = g.subCan(h, UT.CRUISE, u), a = g.subCan(h, UT.ATOM, u), n = u.ready ? u.ready.filter(function (t) { return t <= g.ticks; }).length : 0;
       s += T('prey:' + P.trade + ':' + (on & P.trade ? 0 : 1), ic('gold'), 'Kapern', 'Handelsschiffe', { on: on & P.trade, tip: 'Taucht dafür auf' }) + T('preys:' + w + ':' + (on & w ? 0 : 1), ic('sub'), 'Torpedo', can & P.war ? 'Kriegsschiffe' : 'Transporter', { on: on & w }) +
         T('fly:' + UT.CRUISE + ':0', ic('cruise'), 'Raketen', c ? n + ' bereit' : 'nicht an Bord', { off: !c || !n }) + (a ? T('fly:' + UT.ATOM + ':0', ic('atom'), 'Atom', n + ' bereit', { off: !n }) : '');
-      if (can & P.coast) s += T('prey:' + P.coast + ':' + (on & P.coast ? 0 : 1), ic('target'), 'Küste', 'von selbst', { on: on & P.coast, tip: 'Jeder Schuss kostet ' + fmt(G.WAFFEN.land.cost) });
+      if (can & P.coast) s += T('prey:' + P.coast + ':' + (on & P.coast ? 0 : 1), ic('target'), 'Küste', 'von selbst', { on: on & P.coast, tip: 'Jeder Schuss kostet ' + fmt(g.landCost(u)) });
     }
     if (s) s = '<div class="shKs">' + s + '</div>';
     const l = shipGoals(g, h, u); if (l.length) s += '<div class="shGs">' + l.map(function (e) { const v = e[0], on = u.jag && u.jag[1] === v.id; return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="jag:' + v.owner.id + ':' + v.id + '">' + sv(v.type === UT.TRADE ? 'gold' : v.type === UT.TRANSPORT ? 'boat' : v.cls === 2 ? 'sub' : 'warship') + '<b>' + (v.type === UT.TRADE ? 'Handelsschiff' : v.type === UT.TRANSPORT ? 'Transporter' : G.modelLine(UT.WARSHIP, v.cls || 0) ? G.modelName(G.modelLine(UT.WARSHIP, v.cls || 0), v.mk || 1) : G.shipName(v)) + '</b><small>' + esc(v.owner.name) + ' · ' + Math.round(e[1] / g.perKm() / 10) * 10 + ' km</small></button>'; }).join('') + '</div>';
@@ -357,22 +357,27 @@
   const stars = function (ctx, x, y, n) { for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(x + (i - (n - 1) / 2) * 6, y, 2, 0, 6.2832); ctx.fillStyle = '#ffd75e'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(12,21,32,.8)'; ctx.stroke(); } };
   // ---------- deliveries on the map (1.1.2027): the way still ahead of every merchant that brings something to me, or that an
   // enemy waits for. A few thin lines, the sign of the good on the ship
-  function routes(ctx, g, z, ox, oy, v) {
+  // (2.1.2027: `line` true: only the lines, drawn under the ships; false: only the signs, over them)
+  function routes(ctx, g, z, ox, oy, v, line) {
     const h = g.human, W = g.W, cw = v.cw, ch = v.ch; if (!h || z < 0.5) return; let n = 0;
     for (const u of g.units) {
       if (u.type !== UT.TRADE || !u.active || !(u.load > 0) || !u.path) continue;
       const q = u.tid ? g.players[u.tid] : null, mine = u.captured ? u.owner === h : q === h || u.owner === h, foe = !mine && !u.captured && q && g.atWar(h, q);
       if ((!mine && !foe) || (foe && G.fogHides && g.lang && G.fogHides(g, u)) || ++n > 14) continue;
-      const p = u.path, e = p.length - 1, a = u.pi || 0, st = Math.max(1, Math.ceil((e - a) / 60)), X = (u.x + 0.5) * z + ox, Y = (u.y + 0.5) * z + oy;
+      const F = G.Fahrt, s = F && F.seen(u), p = u.path, e = p.length - 1, a = u.pi || 0, st = Math.max(1, Math.ceil((e - a) / 60)), X = ((s ? s.x : u.x) + 0.5) * z + ox, Y = ((s ? s.y : u.y) + 0.5) * z + oy;
+      if (!line) { if (X > -20 && Y > -20 && X < cw + 20 && Y < ch + 20) { ctx.globalAlpha = 1; cargo(ctx, u.good, X, Y - 15); } continue; }
+      if (F) {   // (along the way the ship is shown on, no longer over the corners of the fields)
+        ctx.save(); ctx.beginPath(); let first = true; F.ahead(g, u, Math.max(0.8, 5 / z), function (x, y) { x = (x + 0.5) * z + ox; y = (y + 0.5) * z + oy; if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); });
+        ctx.lineJoin = ctx.lineCap = 'round'; ctx.setLineDash([6, 8]); ctx.globalAlpha = 0.35; ctx.lineWidth = 4; ctx.strokeStyle = '#0c1520'; ctx.stroke(); ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.strokeStyle = foe ? '#ff6b57' : '#f4d58a'; ctx.stroke(); ctx.restore(); continue;
+      }
       ctx.save(); ctx.beginPath(); ctx.moveTo(X, Y);
       for (let i = a + st; i < e; i += st) ctx.lineTo((p[i] % W + 0.5) * z + ox, (((p[i] / W) | 0) + 0.5) * z + oy);
       ctx.lineTo((p[e] % W + 0.5) * z + ox, (((p[e] / W) | 0) + 0.5) * z + oy);
       ctx.setLineDash([7, 6]); ctx.lineWidth = 2; ctx.globalAlpha = 0.75; ctx.strokeStyle = foe ? '#ff6b57' : '#f4d58a'; ctx.stroke(); ctx.restore();
-      if (X > -20 && Y > -20 && X < cw + 20 && Y < ch + 20) { ctx.globalAlpha = 1; cargo(ctx, u.good, X, Y - 15); }
     }
   }
   function draw(ctx, g, z, ox, oy, v) {
-    if (g.eco && g.phase === 'play') routes(ctx, g, z, ox, oy, v);
+    if (g.eco && g.phase === 'play') routes(ctx, g, z, ox, oy, v, false);
     const L = g.map.sites, h = g.human, cw = v.cw, ch = v.ch; if (!g.eco || !L || g.phase !== 'play') return;
     const gh = v.ghost && v.ghost.type === UT.FACTORY ? v.ghost : null;
     const rings = !!gh;
@@ -449,5 +454,5 @@
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';
     return '';
   }
-  G.Welt = { good: goodBox, price: priceOf, mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
+  G.Welt = { lines: function (ctx, g, z, ox, oy, v) { if (g.eco && g.phase === 'play') routes(ctx, g, z, ox, oy, v, true); }, good: goodBox, price: priceOf, mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
 })(globalThis.G = globalThis.G || {});

@@ -65,7 +65,7 @@
     tanks: false,                     // 30.12.2026 (Blackout): no tanks any more, not to buy, not from factories, not for nations
     berth: 3,                        // warships per port level
     // ---------- air ----------
-    slots: 2, cvSlots: 4,            // planes per airfield level, on a carrier
+    slots: 2, cvSlots: [4, 7, 10],     // planes per airfield level, on a carrier by its model (the last one 2 more: G.WEGE)
     airR: 429,   // (30.12.2026, Blackout: all planes reach 30 % further, was 330)
     speed: { 23: 0.38, 24: 0.42, 25: 0.55, 26: 0.56, 29: 0.36 }, up: 30,   // reach, pace, ticks before a fighter is up
     civil: { oel: 300000, stahl: 250000, elek: 50000 },   // value of goods a level of a town uses in 10 s, on the world market only
@@ -715,7 +715,7 @@
   const AIR = [UT.FIGHTER, UT.CAS, UT.BOMBER, UT.STEALTH];
   G.AIR_KINDS = AIR;
   Game.prototype.hangar = function (u) { return u.air || (u.air = { 23: 0, 24: 0, 25: 0, 26: 0, 29: 0 }); };
-  Game.prototype.airSlots = function (u) { return u.type === UT.WARSHIP ? W_.cvSlots + (u.mk || 1) - 1 : W_.slots * u.level; };
+  Game.prototype.airSlots = function (u) { return u.type === UT.WARSHIP ? W_.cvSlots[within((u.mk || 1) - 1, 0, 2)] : W_.slots * u.level; };
   Game.prototype.airCount = function (u) { const a = this.hangar(u); let n = u.airOut | 0; for (const k of AIR) n += a[k]; return n; };
   Game.prototype.planeWhy = function (p, type) {
     if (AIR.indexOf(type) < 0) return 'Nicht möglich';

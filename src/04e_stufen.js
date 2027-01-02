@@ -14,9 +14,13 @@
     // the three lines every income hangs on (30.12.2026, the great investments are gone, what they gave is here now): what
     // each level adds, times the one before
     grow: [0.25, 0.4, 0.6, 0.8, 1.1],
-    room: 0.06, rail: 0.08, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
+    rail: [0.08, 0.16, 0.36, 0.65, 1.1],            // what the trains bring more with so many levels (1.1.2027: the last three were 0.24, 0.32, 0.4 and never paid)
+    room: 0.06, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
-    hp: 0.2, dmg: 0.15, speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
+    // a ship (1.1.2027, doku/analyse-geld.md): hull and damage of a model over the one before, each. Its price goes up 1.6-fold a
+    // model, so for the same gold the newer one is as good or a little better; before, two old ones beat a new one every time
+    ship: 1.65,
+    speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
     // Chips from a factory (30.12.2026: few, and not everywhere alike): the steel and gold it takes of its work, what comes
     // out: anywhere, with steel or gold at hand, with both (on its line, or an own area of each within `near` tiles x S).
     // Larger factories and richer economies make more, but less and less (lvUp; the root of what research gives)
@@ -31,7 +35,7 @@
   // Plan 8 (26.12.2026): the lines are the branches of one big tree now, five areas, each a screen of its own (src/07f_baum.js).
   const L_ = [
     ['indu', 'Wirtschaft', 'Industrie', 'factory', 1, 0, 1.5, [['Dampf', 'Fabriken bringen 25 % mehr'], ['Fliessband', 'Fabriken bringen nochmals 40 % mehr'], ['Rüstungswerke', 'Fabriken nochmals 60 % mehr, Waffen brauchen 25 % weniger Material', ['indu']], ['Roboter', 'Fabriken bringen nochmals 80 % mehr'], ['Künstliche Intelligenz', 'Fabriken bringen nochmals 110 % mehr']]],
-    ['bahn', 'Wirtschaft', 'Eisenbahn', 'net', 1, 0, 0.8, [['Stahlschienen', 'Züge bringen 8 % mehr'], ['Diesellok', 'Züge 8 % mehr, Truppen fahren auf Schienen schneller', ['heer2']], ['Güterzentrum', 'Züge bringen nochmals 8 % mehr'], ['Elektrolok', 'Züge bringen nochmals 8 % mehr'], ['Hochleistungsnetz', 'Züge bringen nochmals 8 % mehr']]],
+    ['bahn', 'Wirtschaft', 'Eisenbahn', 'net', 1, 0, 0.8, [['Stahlschienen', 'Züge bringen 8 % mehr'], ['Diesellok', 'Züge 8 % mehr, Truppen fahren auf Schienen schneller', ['heer2']], ['Güterzentrum', 'Züge bringen nochmals 17 % mehr'], ['Elektrolok', 'Züge bringen nochmals 21 % mehr'], ['Hochleistungsnetz', 'Züge bringen nochmals 27 % mehr']]],
     ['handel', 'Wirtschaft', 'Handel', 'port', 1, 0, 1.5, [['Handelsflotte', 'Häfen und Frachtflüge bringen 25 % mehr'], ['Container', 'Häfen und Frachtflüge nochmals 40 % mehr'], ['Freihandel', 'Häfen und Frachtflüge nochmals 60 % mehr'], ['Megafrachter', 'Häfen und Frachtflüge nochmals 80 % mehr'], ['Weltkonzern', 'Häfen und Frachtflüge nochmals 110 % mehr']]],
     ['stadt', 'Wirtschaft', 'Städte', 'city', 1, 0, 1.5, [['Strassennetz', 'Städte: 25 % mehr Steuern, 6 % mehr Platz für Truppen'], ['Infrastruktur', 'Nochmals 40 % mehr Steuern, 6 % mehr Platz, Städte versorgen im doppelten Umkreis', ['infra']], ['Hochhäuser', 'Nochmals 60 % mehr Steuern, 6 % mehr Platz'], ['Metropole', 'Nochmals 80 % mehr Steuern, 6 % mehr Platz'], ['Megacity', 'Nochmals 110 % mehr Steuern, 6 % mehr Platz']]],
     ['stoff', 'Wirtschaft', 'Rohstoffe', 'gold', 1, 0, 0.7, [['Grosse Lager', 'Doppelt so viel Platz in allen Lagern', ['lager']], ['Tiefbohrung', 'Fabriken in Gebieten bringen 8 % mehr'], ['Sparsame Motoren', 'Schiffe brauchen 25 % weniger Öl', ['sprit']], ['Recycling', 'Fabriken brauchen 25 % weniger Material'], ['Tiefseebergbau', 'Fabriken in Gebieten bringen nochmals 15 % mehr']]],
@@ -46,12 +50,12 @@
     ['zerst', 'See', 'Zerstörer', 'warship', 1, 1, 1, [['Fletcher', 'Der Zerstörer vom Start'], ['Forrest Sherman', 'Mit Sonar: findet U-Boote. Stärker und schneller'], ['Spruance', 'Nochmals stärker und schneller'], ['Arleigh Burke', 'Nochmals stärker und schneller'], ['Zumwalt', 'Der beste Zerstörer der Welt']], { late: 2 }],
     ['schlacht', 'See', 'Schlachtschiff', 'battleship', 1, 1, 1.1, [['Dreadnought', 'Das Schlachtschiff vom Start'], ['Bismarck', 'Mehr Panzer, härtere Granaten, schiesst weiter'], ['Yamato', 'Nochmals mehr Panzer, Kraft und Reichweite'], ['Iowa', 'Nochmals mehr Panzer, Kraft und Reichweite'], ['Arsenalschiff', 'Das stärkste Schiff der Welt']]],
     ['uboot', 'See', 'U-Boot', 'sub', 2, 0, 1, [['Typ VII', 'U-Boote bauen: unsichtbar, kapern Handelsschiffe', ['ub1']], ['Nautilus', 'Leiser: Sonar findet es erst ganz nah'], ['Los Angeles', 'Greift auch Kriegsschiffe an'], ['Ohio', 'Hält mehr aus, noch leiser und schneller']]],
-    ['traeger', 'See', 'Flugzeugträger', 'carrier', 3, 0, 1.3, [['Midway', 'Flugzeugträger bauen: ein Flugplatz auf See', ['traeger']], ['Nimitz', 'Hält mehr aus, Platz für ein Flugzeug mehr'], ['Gerald Ford', 'Hält nochmals mehr aus, nochmals ein Platz mehr']]],
+    ['traeger', 'See', 'Flugzeugträger', 'carrier', 3, 0, 1.3, [['Midway', 'Flugzeugträger bauen: ein Flugplatz auf See', ['traeger']], ['Nimitz', 'Hält mehr aus, Platz für 3 Flugzeuge mehr'], ['Gerald Ford', 'Hält nochmals mehr aus, nochmals 5 Plätze mehr']]],
     ['werft', 'See', 'Werften', 'port', 1, 0, 0.8, [['Trockendock', 'Kriegsschiffe kosten 15 % weniger', ['werft']], ['Landungsboote', 'Boote landen mit 1.25-mal so vielen Truppen', ['marinf']], ['Serienbau', 'Schiffe umrüsten kostet nur die Hälfte']]],
     ['cruise', 'Raketen', 'Marschflugkörper', 'cruise', 1, 0, 1, [['Tomahawk', 'Marschflugkörper abfeuern: ein Gebäude verliert 4 Stufen', ['rak1']], ['Tomahawk II', 'Fliegt 1.25-mal so weit, nimmt 6 Stufen', ['cruR']], ['Storm Shadow', 'Nimmt 8 Stufen, fliegt schneller', ['rakA1', 'cruS']], ['Taurus', 'Nimmt 10 Stufen', ['rakA2']], ['Hyperschall', 'Nimmt 13 Stufen und ist kaum abzufangen', ['hyper']]]],
     ['srbm', 'Raketen', 'Frontrakete', 'srbm', 1, 0, 0.8, [['HIMARS', 'Frontrakete aus dem Silo: trifft Truppen an der Front, Gebäude bleiben', ['rak4']], ['ATACMS', 'Fliegt 25 % weiter, trifft 15 % mehr Truppen in grösserem Umkreis'], ['Iskander', 'Fliegt nochmals 25 % weiter, trifft nochmals mehr'], ['Oreschnik', 'Doppelte Reichweite vom Anfang, trifft bis 60 % eines Angriffs']]],
-    ['atom', 'Raketen', 'Atomwaffen', 'atom', 4, 0, 1.3, [['Atombombe', 'Atombomben bauen', ['atom']], ['Schneller scharf', 'Atomwaffen sind 40 % schneller scharf', ['atomA']], ['Wasserstoffbombe', 'Wasserstoffbomben bauen', ['hydro']], ['MIRV', 'Viele Sprengköpfe auf einmal', ['mirv']]]],
-    ['flak', 'Raketen', 'Flugabwehr', 'sam', 1, 0, 1, [['Schneller Aufbau', 'Flugabwehr in der halben Zeit gebaut', ['abw1']], ['Doppelwerfer', '25 % mehr Raketen im Magazin', ['abw2']], ['Schnelle Raketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['samS']], ['Weitreichend', 'Schützt einen 1.2-mal so grossen Umkreis', ['abw3b']], ['Iron Dome', 'Lädt 30 % schneller nach, nochmals 25 % mehr Raketen', ['abw4', 'abw3a']]]],
+    ['atom', 'Raketen', 'Atomwaffen', 'atom', 4, 0, 1.3, [['Atombombe', 'Atombomben bauen', ['atom']], ['Schneller scharf', 'Atomwaffen sind 40 % schneller scharf', ['atomA'], 0.25], ['Wasserstoffbombe', 'Wasserstoffbomben bauen', ['hydro']], ['MIRV', 'Viele Sprengköpfe auf einmal', ['mirv']]]],
+    ['flak', 'Raketen', 'Flugabwehr', 'sam', 1, 0, 1, [['Schneller Aufbau', 'Flugabwehr in der halben Zeit gebaut', ['abw1']], ['Doppelwerfer', '25 % mehr Raketen im Magazin', ['abw2']], ['Schnelle Raketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['samS']], ['Weitreichend', 'Schützt einen 1.2-mal so grossen Umkreis', ['abw3b']], ['Iron Dome', 'Lädt 30 % schneller nach, nochmals 25 % mehr Raketen', ['abw4', 'abw3a'], 0.4]]],
     ['abm', 'Raketen', 'Raketenabwehr', 'abm', 3, 0, 1.2, [['Patriot', 'Reicht 1.25-mal so weit', ['abmR']], ['THAAD', 'Fängt auch Wasserstoffbomben ab', ['abm4']], ['Arrow', 'Fängt einzelne MIRV-Sprengköpfe ab', ['abm5']]]],
     ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 2, 0.8, [['Radar', 'Radar bauen: sieht weit, übers Meer fast doppelt, und die Flugabwehr darin reicht 15 % weiter und trifft Tarnflugzeuge besser. Meldet auch, wenn ein Nachbar Truppen gegen dich sammelt', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Du siehst jeden Raketenstart auf der Welt. Dein Radar sieht auch Tarnflugzeuge: die Abwehr trifft sie wieder', ['auf5', 'auf3'], 2]]],
     // ---------- plan 8: the side branches ----------
@@ -68,7 +72,7 @@
     ['tarnj', 'Luft', 'Tarnjäger', 'stealth', 4, 0, 1.2, [['Tarnkappe', 'Jäger ab der F-22 werden kaum gesehen']], { n: ['Ljaeger4'] }],
     ['aegis', 'See', 'Flugabwehr zur See', 'sam', 2, 0, 1, [['Flak-Zerstörer', 'Der Flugabwehr-Zerstörer: holt Flugzeuge und Raketen herunter und hat Maschinengewehre'], ['Aegis', 'Flugabwehr auf Schiffen reicht 40 % weiter und lädt schneller']], { n: ['Lzerst2'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['ujagd', 'See', 'U-Jagd', 'sub', 2, 0, 0.8, [['U-Jäger', 'Jeder normale Zerstörer jagt U-Boote: findet sie doppelt so weit, trifft doppelt']], { n: ['Lzerst2'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
-    ['seel', 'See', 'Angriff aufs Land', 'cruise', 3, 0, 1, [['Landziel-Raketen', 'Normale Zerstörer und Schlachtschiffe beschiessen Gebäude an der Küste: 4 und 6 Stufen'], ['Zielerkennung', 'Reichen 40 % weiter, nehmen 6 und 10 Stufen']], { n: ['Lcruise1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
+    ['seel', 'See', 'Angriff aufs Land', 'cruise', 2, 0, 1, [['Landziel-Raketen', 'Normale Zerstörer und Schlachtschiffe beschiessen Gebäude an der Küste: ab 4 und 6 Stufen, neuere Schiffe bis doppelt so viel'], ['Zielerkennung', 'Reichen 40 % weiter, nehmen ab 6 und 10 Stufen']], { n: ['Lcruise1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['ubk', 'See', 'Raketen-U-Boot', 'cruise', 3, 0, 1, [['Tomahawk-U-Boot', 'Neue U-Boote tragen Marschflugkörper. Alte rüstest du im Hafen nach']], { n: ['Luboot2', 'Lcruise1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['ubatom', 'See', 'Atom-U-Boot', 'atom', 4, 0, 1.2, [['Trident', 'Neue U-Boote tragen Atomraketen und kosten mehr. Alte rüstest du im Hafen nach']], { n: ['Lubk1', 'Latom1'], buy: 'Hafen oder Bauleiste, Gruppe «Schiffe»' }],
     ['torp', 'See', 'Torpedos', 'sub', 3, 0, 0.9, [['Schwere Torpedos', 'U-Boote machen 30 % mehr Schaden'], ['Leisefahrt', 'Nach einem Schuss nur halb so lange zu sehen']], { n: ['Luboot2'] }],
@@ -148,7 +152,7 @@
   // ---------- what the passive lines give ----------
   Game.prototype.growOf = function (p, id) { let m = 1; for (let i = this.lineLv(p, id); i-- > 0;) m *= 1 + S_.grow[i]; return m; };
   Game.prototype.fabMul = function (p) { return this.growOf(p, 'indu'); };
-  Game.prototype.railMul = function (p) { return 1 + S_.rail * this.lineLv(p, 'bahn'); };
+  Game.prototype.railMul = function (p) { const n = this.lineLv(p, 'bahn'); return 1 + (n ? S_.rail[n - 1] : 0); };
   Game.prototype.siteMul = function (p) { const n = this.lineLv(p, 'stoff'); return 1 + (n > 1 ? 0.08 : 0) + (n > 4 ? 0.15 : 0); };
   Game.prototype.seaMul = function (p) { return this.growOf(p, 'handel'); };
   Game.prototype.ecoMul = function (p) { return this.growOf(p, 'stadt'); };           // taxes of the cities
@@ -164,13 +168,13 @@
   // What a model costs in millions, as in reality (doku/welt.md, «Preise»): F-4 20, F-16 38, F-15 60, F-22 140, F-47 300;
   // B-52 120, B-1B 425; Arleigh Burke 2200, Ford 13 000. A ship by its class.
   S_.mk = {
-    23: [40, 120, 425, 500], 24: [120, 720, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
-    ship: [[60, 120, 270, 650, 1300], [160, 320, 700, 1500, 3200], [240, 600, 1400, 2600], [1100, 3500, 7500]]
+    23: [40, 120, 200, 500], 24: [120, 350, 800], 26: [20, 38, 60, 140, 300], tank: [20, 30, 50, 100, 170],
+    ship: [[60, 95, 155, 250, 500], [160, 260, 410, 650, 1300], [240, 385, 615, 1230], [1100, 2000, 3500]]
   };
   // In the last phase of a match (game.late, 30.12.2026) the large things are cheaper, so that it can escalate
   S_.mkLate = {
-    23: [40, 90, 180, 250], 24: [120, 300, 400], 26: [20, 35, 55, 90, 150], tank: [20, 28, 40, 60, 90],
-    ship: [[60, 120, 240, 480, 840], [160, 300, 600, 1100, 1800], [240, 400, 700, 1100], [1000, 2000, 3500]]
+    23: [40, 90, 150, 250], 24: [120, 260, 400], 26: [20, 35, 55, 90, 150], tank: [20, 28, 40, 60, 90],
+    ship: [[60, 90, 135, 205, 370], [160, 240, 360, 540, 970], [240, 360, 540, 970], [1000, 1700, 2700]]
   };
   // times the first model as it costs early on; late: in the last phase
   G.mkCost = function (mk, type, cls, late) { const of = function (m) { return type === UT.WARSHIP ? m.ship[cls || 0] : m[type]; }, l = of(S_.mk); return l ? of(late ? S_.mkLate : S_.mk)[Math.min(l.length, mk || 1) - 1] / l[0] : 1; };
@@ -223,9 +227,9 @@
   // can unit u do that: by its model with the new economy, else by the research of its owner
   Game.prototype.can = function (u, id) { return this.eco ? (u.mk || 1) >= ABLE[id] : this.has(u.owner, id); };
   const full0 = Game.prototype.shipFull, pace0 = Game.prototype.shipSpeed;
-  Game.prototype.shipFull = function (u) { return full0.call(this, u) * (this.eco ? 1 + S_.hp * ((u.mk || 1) - 1) : 1); };
+  Game.prototype.shipFull = function (u) { return full0.call(this, u) * (this.eco ? Math.pow(S_.ship, (u.mk || 1) - 1) : 1); };
   Game.prototype.shipSpeed = function (u) { return pace0.call(this, u) * (this.eco ? 1 + S_.speed * ((u.mk || 1) - 1) : 1); };
-  Game.prototype.mkMul = function (u, k) { return this.eco ? 1 + S_[k] * ((u.mk || 1) - 1) : 1; };
+  Game.prototype.mkMul = function (u, k) { return !this.eco ? 1 : k === 'dmg' ? Math.pow(S_.ship, (u.mk || 1) - 1) : 1 + S_[k] * ((u.mk || 1) - 1); };
   Game.prototype.modelBase = function (type, cls) { return type === 'tank' ? W_.tank : type === UT.WARSHIP ? W_.ship[cls || 0] : W_.plane[type]; };
   // Refit: what it costs to bring all of one kind on a field (or a ship, or all tanks) to the newest model: {n, from, to, cost}
   // (planes: all that are older; only those of one model with `only`)

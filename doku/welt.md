@@ -45,8 +45,8 @@ Was die zwanzig Projekte brachten, steckt jetzt in den Forschungslinien der Wirt
 | Im Spiel | Preis | In echt |
 | --- | --- | --- |
 | Jäger, fünf Modelle | 20, 38, 60, 140, 300 Mio | F-16 29 bis 38, F-15 56 bis 62, F-22 156 Mio [1] |
-| Bomber | 40, 120, 425, 500 Mio | B-52 120, B-1B 425 Mio [1] |
-| Tarnbomber | 120, 720, 800 Mio | B-21 rund 797 Mio, B-2 mit Entwicklung 2,3 Mrd [1] |
+| Bomber | 40, 120, 200, 500 Mio | B-52 120, B-1B 425 Mio [1] |
+| Tarnbomber | 120, 350, 800 Mio | B-21 rund 797 Mio, B-2 mit Entwicklung 2,3 Mrd [1] |
 | A-10 | 20 Mio | 19,7 Mio [1] |
 | Zerstörer | 100 Mio bis 4,5 Mrd | ein Schiff der US-Marine im Schnitt 2,5 bis 3 Mrd [4] |
 | Flugabwehr | 60 Mio, jede eigene Stufe im Land 10 Mio mehr (seit 2.1.2027, vorher 40 und 10) | Iron Dome 50 bis 100, NASAMS 250 bis 350 Mio [3] |
@@ -96,6 +96,13 @@ Leer (`dry`): Schiffe liegen still, Flugzeuge bleiben am Boden, Panzer bleiben z
 - **Ohne Öl und Stahl** (`OHNE=0|1 test/land.js`, jedes zweite Land bekommt aus solchen Gebieten nichts): Vorher hatten diese Länder nach 24 Minuten 24 bis 35 % weniger Einkommen, weil die andern rund 30 % ihres Geldes mit Öl- und Stahlverträgen machten. Jetzt sind es nach 20 bis 40 Minuten 10 bis 22 %, nach 80 Minuten leben von beiden Gruppen gleich viele. Der gespielte Spieler (`OHNE=ich`, Startwerte 7, 8, 9) kam mit und ohne gleich weit; wo er früh unterging, dann in beiden Fällen. Dazu kosten Verträge 80 statt 100 % des Weltpreises, und die Städte der Welt brauchen weniger Öl und Stahl (`civil`), damit der Preis im Frieden nahe bei 1 bleibt und eine Sperre ihn spürbar hebt.
 - `p.vorr` (1 viel, 0 etwas, −1 fehlt) ist nur Anzeige. `p.sup` gehört den Jägern in der Luft (`04f_waffen.js`).
 
+### Was Verträge bringen (2.1.2027, Szene 396)
+Frage: «Mit fünf Leuten Verträge, dann geben die mir nonstop Geld: voll OP?» Nachgerechnet und gemessen: nein.
+- **Verkaufen:** voller Weltpreis statt 80 % (`sell`), also ein Viertel mehr, mit den Jahren bis 15 % dazu (`dealPay`). Man verkauft nie mehr, als man herstellt und im Lager hat. Gemessen mit einer Fabrik Stufe 10 auf Öl, 10 Minuten: ein Käufer 73, fünf Käufer 92 Mio pro Minute, nicht das Fünffache; ohne Vertrag 29 Mio, der Rest liegt dann im Lager.
+- **Kaufen:** Weltpreis statt 125 % (`buy`). Es kostet Gold und fliesst, bis das Lager voll ist, auch wenn man viel weniger braucht. Höchstens ein Zehntel des Goldes pro Sekunde. Das kann mehr kosten, als man verdient.
+- Kaufen und weiterverkaufen lohnt sich nicht (Einkauf 100 %, Weltmarkt 80 %). Ausnahme: Öl zum halben Preis nach einer Hilfe im Ölkrieg (`04q_oel.js`).
+- Anzeige: `infoBox`, `guess` in `src/07h_handel.js`, Zahlen `dealGold`, `dealGuess` in `src/04h_handel.js` (ändern nichts am Spiel). Linien: `G.Fahrt.ahead`, gezeichnet vor den Schiffen (`G.Welt.lines`).
+
 ### Handel nur mit Verbindung
 Ein Vertrag geht nur mit Ländern, zu denen ein Hafen, ein Flugplatz oder die Bahn reicht. Der **Flugplatz** (Szene 334) schickt Frachtflugzeuge zu fremden Flugplätzen und Städten in seinem blauen Kreis. Hängt er an der Bahn, bringt ihm die Fabrik mehr Fracht. **Öl und Stahl kommen nur mit Schiff oder Bahn, Flugzeuge bringen nur Technik** (wie in echt: Öl ist schwer, Elektronik leicht und teuer). Mit einem Menschen fährt die Ware wirklich auf einem Frachter (`dealSail`), zählt erst bei der Ankunft und gehört dem, der das Schiff kapert (`dealLand`). Für einen Vertrag per Flugzeug genügt **ein** Flugplatz, der einen Flugplatz oder eine Stadt des andern erreicht; die Ware fliegt sichtbar und zählt erst mit der Landung (Szene 344, `dealFly`).
 
@@ -126,12 +133,14 @@ Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tr
 - **Preis** pro Stufe nach Zeitabschnitt: 0,25 / 1 / 4 / 12 / 35 Mio (`S_.gold`), mal das Gewicht der Linie. 8 % billiger pro Reich, das sie schon hat, höchstens 60 %.
 - **Modelle:** Panzer, Jäger, Bomber, Tarnbomber und die vier Schiffsarten haben Namen (F-4, F-16, F-15, F-22, F-47). Die Forschung schaltet ein Modell nur frei. Neu Gekauftes ist gleich das neuste Modell und kostet 35 % mehr pro Stufe.
 - **Umrüsten** (`refit`): Alte Flugzeuge am Flugplatz, Schiffe in der Nähe eines eigenen Hafens, Panzer in der Fabrik oder unter «Armee». Preis: der Unterschied mal 1,1. Auf einem Flugplatz stehen verschiedene Modelle nebeneinander.
-- **Was ein Modell bringt**, pro Stufe: Schiffe 20 % mehr Rumpf, 15 % mehr Schaden, 6 % schneller, Schlachtschiffe 8 % weiter. Jäger 12 % weitere Raketen, Bomber 15 % härter, Panzer 12 % stärker. Dazu kommt Neues an festen Stufen (`ABLE`): Sonar, Flugabwehr an Bord, Raketen-U-Boot, Störsender.
+- **Was ein Modell bringt**, pro Stufe: Schiffe je 1,65-mal so viel Rumpf und Schaden wie die Stufe davor (2.1.2027), 6 % schneller, Schlachtschiffe 8 % weiter. Jäger 12 % weitere Raketen, Bomber 15 % härter, Panzer 12 % stärker. Dazu kommt Neues an festen Stufen (`ABLE`): Sonar, Flugabwehr an Bord, Raketen-U-Boot, Störsender.
 
 ## Der Baum auf dem ganzen Bildschirm (`src/07f_baum.js`, Plan 8, Schritt 1)
 `G.Baum`: fünf Bereiche (Land, Luft, See, Raketen und Abwehr, Wirtschaft), Spalten sind Zeit (links früh, rechts spät). Eine Linie steht in einer Zeile, eine Verbindung zeigt, was sie voraussetzt (`n`). Zwei Wege pro Bereich (`or`): Wer einen beginnt, kann den anderen nicht mehr. Rechts steht zum gewählten Kästchen: was es tut, Preis, wogegen es hilft (`vs`) und wo man es kauft (`buy`). «Dein Gegner» vergleicht mit einem Land, mit dem man im Krieg ist, und zeigt Kästchen, die dagegen helfen. Immer gleich: erforschen, dann mit Gold und Rohstoffen kaufen, dann einsetzen.
 
 **Werte** (`src/07q_werte.js`, 2.1.2027, Szene 390): Unter dem Preis steht, was die Stufe bringt, als Balken vorher und nachher, mit dem Kreis auf der Karte. Modelle stehen nebeneinander (bester Wert grün), bei Jets dazu die Chance gegen jeden anderen. «Abgeschossen» meint eine Flugabwehr der Stufe 8 ohne Forschung. Die Zahlen kommen aus den Regeln, gefragt mit einem Spieler, der genau diese Stufen hat.
+
+**Info** (`src/07r_info.js`, 2.1.2027, Szene 394): Unter dem Knopf steht für jede Stufe in einfachen Worten: was es ist, ob es von selbst wirkt, eine Aufrüstung ist oder gekauft werden muss (`KIND`), was danach zu tun ist, ob man weiter zahlt, wann es sich lohnt. Bei der Wirtschaft dazu, was die Stufe diesem Spieler jetzt pro Minute bringt (`gain`: Ertrag der Quelle mal der Zuwachs) und nach wie vielen Minuten sie bezahlt ist. «Lohnt sich jetzt» (`best`) trägt die Stufe, die sich am schnellsten bezahlt macht, höchstens 20 Minuten. Eine neue Linie in `G.LINES` braucht einen Eintrag in `INFO`, sonst meldet sich `node test/info.js`.
 
 Recherche dazu (nur Zusammenfassungen gelesen): Talentbäume, in denen man auf einen Blick sieht, was offen ist, mit wenigen echten Entscheidungen statt vieler kleiner Prozente ([Tuts+](https://code.tutsplus.com/lets-spec-into-talent-trees-a-primer-for-game-designers--gamedev-6691a)); Doktrinen als Entweder-oder in [Conflict of Nations](https://conflictofnations.wiki.gg/wiki/Doctrine).
 

@@ -23,6 +23,7 @@ const TESTS = [
   ['waffen', ['test/waffen.js'], false],
   ['luft', ['test/luft.js'], false],
   ['bomber', ['test/bomber.js'], false],
+  ['preise', ['test/preise.js'], false],
   ['flotte', ['test/flotte.js'], false],
   ['oel', ['test/oel.js'], false],
   ['pacht', ['test/pacht.js'], false],

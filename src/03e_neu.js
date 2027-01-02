@@ -239,7 +239,7 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
-      n: 394, date: '2.1.2027', title: 'Rework: Abwehrraketen steigen aus dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      n: 397, date: '2.1.2027', title: 'Rework: Abwehrraketen steigen aus dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Zoome nah an das Schiff heran: Feuer und Dampf schiessen aus einer Klappe im Deck, die Rakete schiebt sich mit der Spitze voran heraus, kippt und rast dann auf ihr Ziel los. Vorher war sie einfach da. Der Träger hat keine Katapulte mehr, seine Jets starten frei vom Deck.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 150, 24, 30]] },
@@ -251,6 +251,39 @@
         for (const u of Q.me.units) if (u.type === UT.CITY) { u.level = 30; u.repLv = 0; } else if (u.type === UT.WARSHIP) u.hp = g.shipFull(u);
         if (k % 4 === 3 && F) { g.hangar(F)[UT.BOMBER] = 1; g.launchPlane(f, UT.BOMBER, F, 24 * g.W + 150, 0); } else Q.fire(f, UT.CRUISE, 150, 24);
       }]
+    },
+    {
+      n: 396, date: '2.1.2027', title: 'Rework: Was bringt Handel?', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Im Fenster «Wirtschaft», Seite «Handel», steht oben immer der Knopf «Was bringt Handel?»: Daneben, wie viel Gold dir alle Verträge zusammen pro Minute bringen oder kosten, und wenn du drückst, die Regeln in wenigen Worten. Jeder Vertrag zeigt sein Gold pro Minute, und schon vor der Anfrage steht, was er etwa bringt. Auf der Karte liegt die Linie einer Lieferung jetzt schön unter dem Schiff.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 10], [UT.FACTORY, 72, 26, 8], [UT.PORT, 190, 43, 8]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.FACTORY, 228, 174, 10], [UT.PORT, 110, 157, 8]] }],
+      allow: ALL, quest: none, cam: [150, 96, 5],
+      events: [[1, function (Q) { const f = Q.foe[0]; f.type = G.PT.NATION; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { p.st = { oel: 2e6, stahl: 2e6, elek: 0 }; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
+      loop: [4, 6, function (Q) { const g = Q.g, p = Q.me, f = Q.foe[0]; f.st.oel = 5e7; p.st.stahl = Math.max(p.st.stahl, 3e7); f.st.stahl = Math.min(f.st.stahl, 1e6); if (p.st.oel > 3e7) p.st.oel = 1e6; for (const e of [[f, p, 'oel'], [p, f, 'stahl']]) if (!g.deals.some(function (d) { return d.good === e[2]; })) g.addDeal(e[0], e[1], e[2]); }]
+    },
+    {
+      n: 395, date: '2.1.2027', title: 'Rework: Neue Schiffe sind ihr Geld wert', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Bisher waren zwei alte Schiffe fast immer besser als ein neues. Jetzt kostet jede Stufe 1,6-mal so viel wie die davor und hat je rund 1,65-mal so viel Rumpf und Schaden. Hier fahren 3 Bismarck (780 Mio) gegen 5 Dreadnoughts (800 Mio): Gleich viel Geld, und die Bismarcks gewinnen. Neuere Schiffe treffen auch die Küste härter, der Nimitz trägt 7 Flugzeuge und der Ford 12, B-1B und B-2 sind billiger, und die Landziel-Raketen kommen viel früher.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 20, 6]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 180, 6]] }],
+      allow: ALL, quest: none, cam: [150, 100, 4.6],
+      events: [[1, function (Q) { Q.g.declareWar(Q.foe[0], Q.me); }]],
+      loop: [3, 50, function (Q) {
+        const g = Q.g, put = function (p, n, mk, y) { for (let i = 0; i < n; i++) { const u = Q.ship(p, 150 + (i - (n - 1) / 2) * 7, y, 1); u.mk = mk; u.hp = g.shipFull(u); } };
+        for (const p of [Q.me, Q.foe[0]]) { p.gold = 5e9; p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; for (const u of p.units.slice()) if (u.type === UT.WARSHIP) g.removeUnit(u); }
+        put(Q.me, 3, 2, 88); put(Q.foe[0], 5, 1, 112);
+      }]
+    },
+    {
+      n: 394, date: '2.1.2027', title: 'Rework: Jede Forschung einfach erklärt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Drück in der Forschung auf ein Kästchen: Rechts steht unter «Info», was es ist, ob es von selbst wirkt oder ob du danach noch etwas kaufen musst, ob du immer wieder zahlst und wann es sich lohnt. Bei der Wirtschaft siehst du dazu, wie viel Gold es dir pro Minute bringt und nach wie vielen Minuten es bezahlt ist. Das grüne Schild «lohnt sich jetzt» zeigt die Forschung, die sich am schnellsten bezahlt macht.',
+      map: PLAIN,
+      me: { x: 60, y: 60, box: [0, 0, 110, 120], troops: 150000, gold: 900000000, build: [[UT.CITY, 60, 60, 20], [UT.CITY, 84, 40, 12], [UT.FACTORY, 40, 40, 10], [3.5, 60, 88, 6]] },
+      foes: [{ name: 'Ostmark', x: 200, y: 60, box: [110, 0, 240, 120], troops: 150000, gold: 1000000000, build: [[UT.CITY, 200, 60, 12]] }],
+      allow: ALL, quest: none, cam: [60, 62, 8], research: true,
+      events: [[1, function (Q) { for (const u of Q.me.units) if (u.type === UT.CITY) u.uni = 1; }]]
     },
     {
       n: 393, date: '2.1.2027', title: 'Rework: Bomben zerstören auch Städte', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
@@ -304,10 +337,10 @@
       n: 390, date: '2.1.2027', title: 'Rework: Forschung zeigt Werte statt Text', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Rechts in der Forschung siehst du, was eine Stufe bringt: Radius in Kilometern, Schaden, Trefferchance, Tarnung, Radar, Preis, jeweils vorher und nachher, dazu der Kreis auf der Karte. Bei Jets, Bombern und Schiffen stehen alle Modelle nebeneinander, bei Jets auch, wie oft sie gegen jeden anderen gewinnen. So siehst du, ob der F-22 reicht oder ob du den F-47 brauchst.',
       map: PLAIN,
-      me: { x: 60, y: 60, box: [0, 0, 110, 120], troops: 150000, gold: 100000000000, build: [[UT.CITY, 60, 60, 20], [UT.LAB, 74, 60], [UT.SAM, 46, 60, 8], [3.5, 60, 80, 12]] },
+      me: { x: 60, y: 60, box: [0, 0, 110, 120], troops: 150000, gold: 100000000000, build: [[UT.CITY, 60, 60, 20], [UT.SAM, 46, 60, 8], [3.5, 60, 80, 12]] },
       foes: [{ name: 'Ostmark', x: 200, y: 60, box: [110, 0, 240, 120], troops: 150000, gold: 1000000000, build: [[UT.CITY, 200, 60, 12]] }],
       allow: ALL, quest: none, cam: [60, 62, 8],
-      events: [[1, function (Q) { const g = Q.g; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1']) g.techDone(Q.me, k); }]]
+      events: [[1, function (Q) { const g = Q.g; for (const u of Q.me.units) if (u.type === UT.CITY) u.uni = 1; for (const k of ['Ljaeger2', 'Ljaeger3', 'Lbomber1']) g.techDone(Q.me, k); }]]
     },
     {
       n: 389, date: '2.1.2027', title: 'Rework: Schienen versorgen die Front', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,

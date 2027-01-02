@@ -152,8 +152,13 @@
       if (!r.path || (g.ticks - r.seen > 1200 && !sum(r, g.ticks))) continue;
       const p = r.path, np = p.length, b = boxOf(p, function (i) { return p[i] % W; }, function (i) { return (p[i] / W) | 0; }, np);
       if (b.x1 < x0 || b.y1 < y0 || b.x0 > x1 || b.y0 > y1) continue;
-      const step = Math.max(1, Math.ceil(np / 200));
       let n = 0;
+      const step = Math.max(1, Math.ceil(np / 200));
+      if (G.Fahrt) {   // evened out, as the ships are shown (2.1.2027)
+        const w = G.Fahrt.wayOn(g, p), m = w.length / 2, k = Math.max(1, Math.ceil(m / 300));
+        for (let i = 0; i < m - 1 && n < 510; i += k) { PXL[n] = (w[2 * i] + 0.5) * z + ox; PYL[n] = (w[2 * i + 1] + 0.5) * z + oy; n++; }
+        PXL[n] = (w[2 * m - 2] + 0.5) * z + ox; PYL[n] = (w[2 * m - 1] + 0.5) * z + oy; n++; route(ctx, n, 2 + 7 * Math.sqrt(sum(r, g.ticks) / most), 1, now); continue;
+      }
       for (let i = 0; i < np && n < 511; i += step) { PXL[n] = (p[i] % W + 0.5) * z + ox; PYL[n] = (((p[i] / W) | 0) + 0.5) * z + oy; n++; }
       PXL[n] = (p[np - 1] % W + 0.5) * z + ox; PYL[n] = (((p[np - 1] / W) | 0) + 0.5) * z + oy; n++;
       route(ctx, n, 2 + 7 * Math.sqrt(sum(r, g.ticks) / most), 1, now);

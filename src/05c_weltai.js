@@ -13,6 +13,7 @@
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
     arms: [0.1, 0.25, 0.4], war: 0.45, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
+    sea: 0.08, seaN: 2, seaWant: 2.5,   // a realm with a port saves so much more for arms until it has so many destroyers, and wants them so much more (1.1.2027: first the sea, then the land)
     kw: 0.3,                           // war economy: when the war costs so much of the income
     block: 600,                        // ticks between two looks at the enemy's ports
     gift: 0.08,                        // what it sends a realm that holds out against the giant
@@ -207,7 +208,8 @@
     if (this.lean === undefined) { this.lean = r.int(0, P_.lean.length); this.skip = {}; this.armsG = 0; this.planT = T; }
     const inc = (p.income || 0) * 60, min = this.age(), war = this.atWar(), lean = P_.lean[this.lean];
     const share = war ? P_.war : min < 8 ? P_.arms[0] : P_.arms[0] + (P_.arms[1] - P_.arms[0]) * within((min - 8) / 12, 0, 1) + (P_.arms[2] - P_.arms[1]) * within((min - 20) / 25, 0, 1);
-    this.armsG = Math.min(Math.max(p.gold, 0) * 0.9, this.armsG + inc * share * (T - this.planT) / 600); this.planT = T;
+    const navy = p.cnt[UT.PORT] > 0 && !war && p.cnt[UT.WARSHIP] < P_.seaN ? P_.sea : 0;
+    this.armsG = Math.min(Math.max(p.gold, 0) * 0.9, this.armsG + inc * (share + navy) * (T - this.planT) / 600); this.planT = T;
     const by = { city: [], fab: [], port: [], silo: [], field: [], flak: [], abm: [], radar: [], gun: [] }, sea = [], ships = [0, 0, 0, 0, 0, 0];
     let planes = [0, 0, 0, 0], room = null, afloat = 0;
     for (const u of p.units) {
@@ -251,7 +253,7 @@
     const opt = [], nc = by.city.length;
     const add = function (k, n, cost, go) {
       if (self.skip[k] > T) return;
-      opt.push({ k: k, cost: cost, go: go, s: P_.want[k] * (lean[k] || 1) / (n + 1) / Math.pow(Math.max(0.1, cost / W_.big), 0.28) });
+      opt.push({ k: k, cost: cost, go: go, s: P_.want[k] * (k === 'dest' && ships[0] < P_.seaN ? P_.seaWant : 1) * (lean[k] || 1) / (n + 1) / Math.pow(Math.max(0.1, cost / W_.big), 0.28) });
     };
     const grow = function (k, l, max, type, cls, place) {
       const n = lv(l), u = low(l), fresh = l.length < max && (!u || n >= l.length * 2);

@@ -70,6 +70,7 @@
   F.CALM = 9; F.TAUT = 5;
   function way(g, u) { const path = u.path; let p = WAYS.get(path); if (!p) { const S = g.S || 1, war = u.type === UT.WARSHIP; p = F.even(path, g.W, g.H, g.map && g.map.land, Math.max(3, Math.round((war && !G.Rework ? 4 : F.CALM) * S)), war && !G.Rework ? 0 : F.TAUT * S, g.eco && g.map ? g.map.mag : null); WAYS.set(path, p); } return p; }
   F.wayOf = way;
+  F.wayOn = function (g, path) { return way(g, { path: path, type: UT.TRADE }); };   // the same for a way alone (the trade routes view)
   const LANE = [0.9, 1.6, 2.5];   // merchants, by size: fields beside the middle of the way, so that they meet and overtake side by side
   // 27.12.2026, all new once more (Lenno: «leaving and entering the port they get stuck, teleport, turn far too slowly»). Until
   // then the shown ship was steered freely after the simulation's, near land on rails, and changed between the two. Now it
@@ -137,11 +138,28 @@
   const seaward = function (g, x, y) { const m = g.map && g.map.mag, L = g.map && g.map.land; if (!m) return 0; let X = 0, Y = 0; for (let k = 0; k < 16; k++) { const a = k * TAU / 16, q = Math.round(y + Math.sin(a) * 4) * g.W + Math.round(x + Math.cos(a) * 4), d = L[q] > 0 ? -2 : Math.min(8, m[q] || 0); X += Math.cos(a) * d; Y += Math.sin(a) * d; } return Math.atan2(Y, X); };
   // ships launched since the last picture (their number is higher than any seen so far): they come out of the port softly
   let top = Infinity, topN = Infinity; F.frame = function (g) { const u = g.units[g.units.length - 1]; if (F.g !== g) { F.g = g; top = topN = u ? u.id : -1; LIVE.clear(); return; } top = topN; if (u && u.id > topN) topN = u.id; };
+  let last = 0;
+  // The way a merchant still has to go, as it will be shown: from its quay back to the ship, every `step` fields, with its turn
+  // onto the way and its lane beside it. So the line of a delivery lies under the ship, and its dashes stay on the water
+  F.ahead = function (g, u, step, put) {
+    const s = ST.get(u), S = g.S || 1;
+    if (!s || !s.c || s.path !== u.path || last - s.t > 200) {   // not in sight just now: the middle of its way
+      const p = way(g, u), c = cumOf(p), T = c[c.length - 1], q = cumAt(c, u.pi || 0), d = Math.max(step, (T - q) / 300);
+      for (let k = T; k > q; k -= d) { onWay(p, c, k, A); put(A.x, A.y); } onWay(p, c, q, A); put(A.x, A.y); return;
+    }
+    const c = s.c, L = c.jl + c.w, d = Math.max(step, (L - s.d) / 300), lane = (LANE[u.kind || 0] || 0) * S, land = g.map && g.map.land;
+    for (let k = L; k > s.d + d * 0.3; k -= d) {
+      const h = bow(c, k, 0.6 * S), f = k - s.d; onCourse(c, k, A); let o = (s.lat + (lane - s.lat) * Math.min(1, f / (20 * S))) * Math.min(1, (L - k) / (14 * S)); const nx = -Math.sin(h), ny = Math.cos(h), b = Math.exp(-f / (4 * S));
+      if (land && land[Math.round(A.y + ny * o * 1.7) * g.W + Math.round(A.x + nx * o * 1.7)] > 0) o = 0; put(A.x + nx * o + s.ox * b, A.y + ny * o + s.oy * b);
+    }
+    put(s.x, s.y);
+  };
+  F.seen = function (u) { const s = ST.get(u); return s && last - s.t < 200 ? s : null; };   // where it is shown, or null
   const LIVE = new Map();   // the ships shown at present, so that one that has arrived is still seen to the quay
   const blank = function () { return { h: new Float32Array(2 * HN), hn: 0, hi: 0, x: 0, y: 0, a: 0, v: 0, tv: 0, rem: 0, t: 0, path: undefined, dir: 1, c: null, d: 0, go: 0, lat: 0, lv: 0, ox: 0, oy: 0, nav: 0, wnav: 0, sl: 1, wsl: 1, bornAt: 0, w: 0 }; };
   // sets u.vx, u.vy (fields) and u.va (its heading)
   F.pose = function (g, u, alpha, now) {
-    let s = ST.get(u); const fresh = !s; if (!s) { s = blank(); s.t = now; ST.set(u, s); if (u.id > top) s.bornAt = now; }
+    last = now; let s = ST.get(u); const fresh = !s; if (!s) { s = blank(); s.t = now; ST.set(u, s); if (u.id > top) s.bornAt = now; }
     const gap = Math.max(0, now - s.t) / 1000, dt = Math.min(gap, 0.4); s.t = now;
     const path = u.path, S = g.S || 1, war = u.type === UT.WARSHIP, cls = u.cls || 0, R = (war ? CIRCLE[cls] || 3.5 : u.type === UT.TRADE ? 3 : 1.6) * S; let x, y, rem = 0, run = false, p = null, q = 0, dir = 1;
     if (path && path.length > 1 && path[u.pi] === u.tile) {

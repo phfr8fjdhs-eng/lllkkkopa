@@ -4,9 +4,30 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## 2.1.2027: Abwehrraketen steigen aus dem Schiff, Träger ohne Katapult (nur «Rework», Szene 394)
+## 2.1.2027: Abwehrraketen steigen aus dem Schiff, Träger ohne Katapult (nur «Rework», Szene 397)
 - **Abwehrraketen der Schiffe** (`R.guard` in `src/06m_real.js`): Lenno: «Die kommen nicht so raus, sondern spawnen einfach als Bild.» Jetzt Feuer und Dampf aus der Klappe, die Rakete schiebt sich aus dem Deck (was noch drin ist, sieht man nicht), kippt und wird erst dann schnell. Gegen schnelle Marschflugkörper ist sie wie bisher 0,9 s unterwegs (sonst träfe sie erst weit hinter dem Kreis), gegen langsame Flugzeuge bis 2,2 s (`G.WAFFEN.kill`). Ob sie trifft, steht wie bisher beim Start fest, die Trefferchance ist gleich.
 - **Katapult weg:** kein Dampf, kein Schild und keine Schienen mehr auf dem Trägerdeck, die Forschung heisst «Langes Deck» (gleiche Wirkung).
+- **Raketenabwehr trifft von nah:** Lenno: «Dort trifft es nicht genau.» Gerechnet trafen sich beide. Nah herangezoomt verschwand die Abfangrakete aber mitten im Flug und platzte allein, weil ihr gerechneter Ort ausserhalb des Bilds lag (gezeigt wird sie auf der Höhe der Bombe, bis 20 Felder daneben). Jetzt wird sie immer gezeichnet; `test/nahtreffer.js` prüft es.
+
+## 2.1.2027: Was bringt Handel? (nur «Rework», Szene 396)
+- Auf den Seiten «Handel», «Chips» und «Länder» steht oben immer «Was bringt Handel?» mit dem Gold aller Verträge pro Minute, offen mit fünf kurzen Regeln. Jeder Vertrag und jede Anfrage zeigt, was sie bringt oder kostet. Die Regeln des Handels sind gleich geblieben (Messung in `welt.md`).
+- Die Linie einer Lieferung folgt dem gezeigten Weg des Schiffs samt Kurve und Spur, liegt unter den Schiffen und endet genau am Schiff. Vorher ging sie über die Ecken der Felder. Die Ansicht «Handelswege» (Shift + B) ist ebenso geglättet.
+
+## 2.1.2027: Was ist sein Geld wert? Acht Punkte (nur «Rework», Szene 395)
+Aus der Analyse (`analyse-geld.md`). Leitidee: zuerst Meer und Luft, dann das Land.
+- **Schiffe:** jede Stufe × 1,6 im Preis (bisher rund × 2), Rumpf und Schaden je × 1,65 (`G.STUFEN.ship`), die letzte nochmals × 1,3 (bisher 1,6) für doppelten Preis. Bei gleichem Geld gewinnt die neuere, gegen ein Drittel mehr Geld verliert sie (`test/preise.js`). Bismarck 260, Iowa 650 Mio, Arsenalschiff 1,3 Mrd, Zumwalt 500 Mio; U-Boote ebenso.
+- **Küste:** jede neuere Stufe eines Schiffs nimmt ein Viertel der Grundstufen mehr (`shipMk`), der Schuss kostet entsprechend mehr (`landCost`).
+- **Träger:** 4, 7, 12 Flugzeuge (bisher 4, 5, 8), 1,1, 2, 3,5 Mrd.
+- **Flugzeuge:** B-1B 200 (425), B-2 350 (720) Mio; ein neuerer Jet nimmt etwas mehr Gebäudestufen (`jetMk`).
+- **Forschung:** «Schneller scharf» ein Viertel, «Iron Dome» 40 % des alten Preises. Züge bringen mit den Stufen 8, 16, 36, 65, 110 % mehr (bisher je 8).
+- **Landziel-Raketen** eine Stufe früher: rund 40 statt 352 Mio.
+- **Nationen** mit Hafen sparen für die ersten zwei Zerstörer (`sea`, `seaN`, `seaWant`). Zwei Partien auf der Erde, Minute 10: 131 und 144 Zerstörer statt 57 und 57, Einkommen der mittleren Nation 248 und 245 statt 268 und 256 Mio pro Minute.
+
+## 2.1.2027: Jede Forschung einfach erklärt (nur «Rework», Szene 394)
+- Wunsch: «Bei jeder Forschung, wenn man draufdrückt, steht noch Info, für jeden erklärt», «Flak-Zerstörer: ist das eine Aufrüstung?», «du zahlst immer wieder rein». Rechts steht jetzt ein Info mit fünf Fragen, oben ein Schild mit der Art (`src/07r_info.js`).
+- Wirtschaft: Gewinn pro Minute für genau dieses Reich, Zeit bis bezahlt, Schild «lohnt sich jetzt».
+- Szene 390 hatte keine Gebäude: `UT.LAB` gibt es nicht. Jetzt stehen sie, und die Stadt hat eine Uni.
+- Spielregeln und Preise sind gleich geblieben. Analyse dazu: `analyse-geld.md`.
 
 ## 2.1.2027: Bomben zerstören auch Städte (nur «Rework», Szene 393)
 - Lenno: «Eine Stadt der Stufe 1 geht vom Bomber nicht kaputt; alle Bomben einfach einen Fixwert herunter, Atomwaffen löschen direkt.» Eine Stadt behielt seit dem 29.12.2026 immer eine Stufe. Jetzt gilt für sie dasselbe wie für jedes Gebäude: Jede Waffe nimmt fix ihre Stufen ab (`G.BOMBEN.lv`), bei null ist die Stadt weg. Was übrig bleibt, repariert sich wie bisher. Atomwaffen löschen alles im Kreis, unabhängig von der Stufe (höchste Stufe 100).
