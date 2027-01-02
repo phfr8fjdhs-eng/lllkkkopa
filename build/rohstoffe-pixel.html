@@ -20062,7 +20062,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- requests (src/04y_bitte.js) ----------
   // Now and then a nation at war asks: a friend to come along, or a realm that trades with the enemy to stop. Never a person
   // twice within B_.man
-  const B_ = { every: [1500, 1200], man: 3000, top: 3000, rich: 1.5 }, plan0 = A.plan;
+  const B_ = { every: [1500, 1200], man: 3000, top: 3000, rich: 1.5, fab: 8, race: 25 }, plan0 = A.plan;
   A.ask = function () {
     const g = this.g, p = this.p, T = g.ticks, r = g.rng; if (g.lv || T < (this.bitT || 0)) return; this.bitT = T + B_.every[0] + r.int(0, B_.every[1]);
     const foes = g.warsOf(p).filter(function (q) { return q.type !== PT.BOT && !q.white; }); if (!foes.length) return;
@@ -20093,6 +20093,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (mine || !l.length || (p.tc || 0) >= K.pack || p.gold < g.topPrice() * B_.rich) return;
     if (!(g.lineLv(p, 'tarnb') > 2) && !p.units.some(function (u) { return u.type === UT.SAM && (u.cls || 0) < 2 && u.level === G.LUFT.top - 1; })) return;
     for (const e of l) { if (e.p.type === PT.HUMAN && T < (e.p.bitMan || 0)) continue; if (!g.bittHard(p, e.p, 'chip', null) && !g.askBitt(p, e.p, 'chip', null)) { if (e.p.type === PT.HUMAN) e.p.bitMan = T + B_.top; break; } }
+  };
+  // the race for the works: realms with a large factory study chips early, as long as there is one to get (measured 2.1.2027:
+  // without this the first stood after 51 minutes, too late for a game of 60 to 70)
+  const need0 = G.Game.prototype.needLine;
+  G.Game.prototype.needLine = function (p) {
+    const n = need0.call(this, p); if (!this.topOn() || p.id % 2 || this.topList().length >= G.TOP.max) return n;
+    if (p.units.some(function (u) { return u.type === UT.FACTORY && u.level >= B_.fab; })) { const o = Object.assign({}, n); o.chip = (o.chip || 0) + B_.race; return o; }
+    return n;
   };
   A.plan = function () { plan0.call(this); if (this.g.eco) { this.ask(); this.topPlan(); } };
 })(globalThis.G = globalThis.G || {});
