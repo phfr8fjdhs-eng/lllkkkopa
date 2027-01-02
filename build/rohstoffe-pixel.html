@@ -6632,7 +6632,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.NEUES = [
     {
       n: 398, date: '2.1.2027', title: 'Rework: Ernster Look (Test)', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Länder und Meer sind ruhiger und dunkler, die Zeichen auf der Karte schlicht mit dünnem Rand, und alle Knöpfe sehen gleich aus: flach, eine Form, eine Farbe für das Wichtige. Die Bilder der Gebäude, Schiffe und Explosionen sind dieselben. Zum Vergleichen: Menü oben rechts, «Ernster Look (Test)» aus- und einschalten.',
+      text: 'Länder und Meer sind ruhiger und dunkler, die Zeichen auf der Karte schlicht mit dünnem Rand, Menüs, Leisten, Rangliste und Forschung wie Geräte aus Stahl, mit einer Farbe für das Wichtige. Kreise, Fadenkreuze, Wege und Pfeile auf der Karte sind feine Linien mit kleinen Schildern. Die Bilder der Gebäude, Schiffe und Explosionen sind dieselben. Zum Vergleichen: Menü oben rechts, «Ernster Look (Test)» aus- und einschalten.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3], [200, 24, 'gold', 2]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 20], [UT.FACTORY, 90, 28, 8], [UT.PORT, 170, 43, 8], [UT.SAM, 145, 26, 8], [3.5, 190, 18, 8]] },
       foes: [
@@ -34081,45 +34081,200 @@ G.OBEN_FNS[1]();
   E.ink = { oel: ['#e2e5e1', '#8f9997'], stahl: ['#b9c3c6', '#838e92'], lux: ['#d0ab55', '#ecd48f'], elek: ['#8272b8', '#a99bd2', '#22292c'] };
   // the shallow water, near by: two steps of the sea itself instead of turquoise (colours of the map's palette, G.PIXMAP.water)
   E.sea = function (P, on) { if (!P.shallow0) P.shallow0 = P.shallowC; P.shallowC = on ? [P.water[1], P.water[2]] : P.shallow0; };
+  // The controls (2.1.2027, second round, Lenno: «it looks like a browser game for children, more worth»): steel plates with a
+  // light edge and short gold marks in two corners, words in small capitals, thin numbers, one accent. What is chosen gets a
+  // gold edge, not a gold slab; only the one thing to do next is filled.
+  const CSS = `
+    &{--display:"Barlow Condensed","Arial Narrow",sans-serif;--panel:rgba(19,24,27,.95);--panel-solid:#161b1e;--line:rgba(198,208,206,.13);--ink:#e4e8e4;--muted:#8f9a97;--accent:#cfab5b;--accent-ink:#17130a;--good:#86b892;--bad:#d2695b;
+      --plate:linear-gradient(180deg,#2b3236,#21272a);--plateUp:linear-gradient(180deg,#353e42,#293034);--edge:rgba(200,212,208,.17);--gold:linear-gradient(180deg,#d8b76c,#b8933f);--pick:rgba(207,171,91,.13);
+      --fr:linear-gradient(#cfab5b,#cfab5b) 0 0/14px 1px no-repeat,linear-gradient(#cfab5b,#cfab5b) 0 0/1px 14px no-repeat,linear-gradient(#cfab5b,#cfab5b) 100% 100%/14px 1px no-repeat,linear-gradient(#cfab5b,#cfab5b) 100% 100%/1px 14px no-repeat;}
+    & :focus-visible{outline:1px solid var(--accent);outline-offset:1px;}
+    & .panel{background:var(--fr),linear-gradient(180deg,rgba(29,35,38,.96),rgba(18,22,25,.96))!important;border:1px solid rgba(198,208,206,.16)!important;border-radius:0!important;box-shadow:0 0 0 1px rgba(6,9,10,.55),0 6px 18px rgba(0,0,0,.35)!important;}
+    &(#modalCard|.sheetCard){background:var(--fr),linear-gradient(180deg,#1d2326,#14181b)!important;border:1px solid rgba(198,208,206,.18)!important;border-radius:0!important;box-shadow:0 0 0 1px #07090a,0 18px 60px rgba(0,0,0,.6)!important;padding-bottom:20px;}
+    & #modal:not(:has(.bmPage)){background:rgba(8,11,12,.62)!important;}
+    & #modalCard>h2,& .sheetHead h2{font:600 19px/1.2 var(--display);letter-spacing:.11em;text-transform:uppercase;color:#eef0ec;}
+    & #modalCard>h2{padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line);}
+    & #modalCard h1{font-weight:600;letter-spacing:.09em;text-transform:uppercase;font-size:32px;}
+    &(#modalCard h4|#modalCard .h3|#sheetBody h3|.field>label|.lab){font:600 11.5px var(--display);letter-spacing:.15em;text-transform:uppercase;color:var(--muted);}
+    & #modalCard h4{display:flex;align-items:center;gap:10px;margin:16px 0 8px;}& #modalCard h4::after{content:"";flex:1;height:1px;background:var(--line);}
+    &(.btn|.tbtn|.upbtn|#techFab|.br|.msg.ask button|#weCard .wb|.lbGroups button|#ctrl button|.bmB|#hov .wb|#rmenu .wb|#evac button|#thrustCard button|#digCard button|.keyb|.chipb){border:1px solid var(--edge)!important;border-radius:2px!important;background:var(--plate)!important;color:var(--ink)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35)!important;text-shadow:none!important;font-weight:600!important;letter-spacing:.055em;transition:background .1s,border-color .1s,color .1s;}
+    &(.btn|.tbtn|.br|.msg.ask button|#techFab|#ctrl button){text-transform:uppercase;}
+    & .btn{font-size:14px;padding-top:9px;padding-bottom:9px;}& #modalCard .btn:not(.ghost){min-height:42px;}
+    &(.btn|.tbtn|.upbtn|#techFab|.br|.msg.ask button|#weCard .wb|.lbGroups button|#ctrl button|.bmB|#hov .wb|#rmenu .wb|.keyb|.chipb):hover:not(:disabled){background:var(--plateUp)!important;border-color:rgba(207,171,91,.6)!important;filter:none!important;}
+    &(.btn|.tbtn|.upbtn|#techFab|.br|#weCard .wb|#ctrl button|.bmB):active:not(:disabled){background:#1a1f22!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)!important;transform:none!important;}
+    &(.btn:not(.ghost):not(.alt):not(.danger)|.tbtn|.upbtn|.msg.ask .yes|#weCard .wb.go|.bmB.go|.go.main){background:var(--gold)!important;border-color:#8d7132!important;color:var(--accent-ink)!important;box-shadow:inset 0 1px 0 rgba(255,246,214,.45),0 1px 2px rgba(0,0,0,.4)!important;}
+    &(.btn:not(.ghost):not(.alt):not(.danger)|.tbtn|.upbtn|.msg.ask .yes|#weCard .wb.go|.bmB.go):hover:not(:disabled){background:linear-gradient(180deg,#e4c67f,#c49f4a)!important;border-color:#a5863f!important;}
+    &(.upbtn .price|.upbtn small|#weCard .wb.go small|.bmB.go small){color:#3a2e10!important;}
+    &(.btn.danger|#evac button){background:linear-gradient(180deg,#5a2a24,#43201b)!important;border-color:rgba(210,105,91,.55)!important;color:#f0bdb4!important;}
+    &(#weCard .wb|.lbGroups button|#ctrl button|.chipb)[aria-pressed=true]{background:linear-gradient(0deg,var(--pick),var(--pick)),var(--plate)!important;border-color:var(--accent)!important;color:#ecd49a!important;}
+    & .seg:not(button){border:1px solid var(--edge);border-radius:0!important;background:#14191b;gap:0;}& .seg:not(button) button{background:none;text-transform:uppercase;font:600 13px var(--display);letter-spacing:.05em;color:var(--muted);border-color:var(--line);}
+    & .seg:not(button) button:hover{color:var(--ink);background:rgba(198,208,206,.05);}& .seg:not(button) button[aria-pressed=true]{background:linear-gradient(0deg,var(--accent) 2px,var(--pick) 2px)!important;color:#ecd49a;}
+    & #modalCard:has(#mErnst)>.btn.ghost{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin-top:5px;text-align:left;}& #modalCard:has(#mErnst)>.btn.ghost::after{content:"";width:6px;height:6px;border:solid var(--muted);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);}& #modalCard:has(#mErnst)>.btn.ghost:hover::after{border-color:var(--accent);}
+    & #modalCard input[type=text]{background:#12171a;border:1px solid var(--edge);border-radius:0;}
+    & input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:30px;height:16px;margin:0;border:1px solid rgba(200,212,208,.3);border-radius:0!important;background:#12171a;cursor:pointer;transition:background .12s,border-color .12s;}
+    & input[type=checkbox]::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;background:#7d8886;transition:transform .12s;}& input[type=checkbox]:checked{border-color:var(--accent);background:rgba(207,171,91,.22);}& input[type=checkbox]:checked::after{transform:translateX(14px);background:#dcbb70;}
+    & .check{gap:11px;}
+    & input[type=range]:not(#ratio){-webkit-appearance:none;appearance:none;height:22px;background:repeating-linear-gradient(90deg,rgba(200,212,208,.28) 0 1px,transparent 1px 10%) 0 15px/100% 4px no-repeat,linear-gradient(rgba(200,212,208,.28),rgba(200,212,208,.28)) 0 50%/100% 2px no-repeat;}
+    & input[type=range]:not(#ratio)::-webkit-slider-runnable-track{background:none;}
+    & input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:16px;border:1px solid #6f5a29;border-radius:0;background:var(--gold);box-shadow:0 1px 3px rgba(0,0,0,.6);}& #ratio::-webkit-slider-runnable-track{height:3px;border-radius:0;}& #ratio::-webkit-slider-thumb{width:8px;height:16px;border:1px solid #6f5a29;border-radius:0;background:var(--gold);margin-top:-6.5px;}& #ratio::-moz-range-thumb{width:7px;height:15px;border:1px solid #6f5a29;border-radius:0;background:#cfab5b;}
+    & input[type=range]::-moz-range-thumb{width:7px;height:15px;border:1px solid #6f5a29;border-radius:0;background:#cfab5b;box-shadow:none;}
+    & .setv b{font:600 13px var(--display);color:var(--ink);}& .sw{border-radius:0!important;border:1px solid rgba(0,0,0,.5);}& .sw[aria-pressed=true]{border-color:#0c0f10;box-shadow:0 0 0 1px #0c0f10,0 0 0 2.5px var(--accent);}
+    & kbd,&.showKeys [data-key]::after{border-radius:1px!important;border:1px solid rgba(200,212,208,.22)!important;background:#14191b!important;color:#aab4b1!important;font-weight:600;}
+    & #tools{padding:2px;}& .tb{width:34px;height:34px;color:#b9c2bf;}& .tb+.tb{border-left:1px solid var(--line);}& .tb:hover{background:rgba(207,171,91,.1);color:#ecd49a;}& .tb svg{width:18px;height:18px;}& #clock{font-weight:600;font-size:16px;letter-spacing:.05em;color:#eef0ec;padding:0 10px 0 9px;}& #bMenu{color:var(--accent);}
+    & .stat b{font-size:20px;font-weight:600;text-shadow:none;letter-spacing:.02em;}& .stat>span{width:30px;height:30px;background:none;border:1px solid var(--line);box-shadow:none;border-radius:0!important;}& .stat+.stat{border-left:1px solid var(--line);padding-left:14px;}& .stats{gap:12px;}
+    & #statTech b{color:#ecd49a;font-size:17px;}& .stat small,& #atkBox small{letter-spacing:.02em;}
+    & #atkBox{background:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:8px 0 7px;}& #atkBox b{font-size:23px;font-weight:600;}& #atkBox>div+div{border-left:1px solid var(--line);padding-left:12px;}
+    & #popBar{height:5px;border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#14191b calc(10% - 1px) 10%),rgba(200,212,208,.12);}& #popHome{background:#7fa9bb;}& #popOut{background:#cf9250;}& #popBar.full #popHome{background:#86b892;}
+    & #popBar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(16,20,22,.85) calc(10% - 1px) 10%);}
+    &(.popRow|.ratio|#lbHead){letter-spacing:.13em;}& .ratio b{font-weight:600;}& #commit:empty{display:none;}& .modes{background:#14191b;border-radius:0;padding:2px;}& .modes button.on{background:var(--pick)!important;}
+    & #lbHead{border-bottom:1px solid rgba(207,171,91,.35);padding:8px 10px 7px;color:#b9c2bf;}& .lbrow{padding:5px 10px;border-top-color:rgba(198,208,206,.07);}& .lbrow:hover{background:rgba(198,208,206,.06);}& .lbrow.me{background:linear-gradient(90deg,rgba(207,171,91,.2),rgba(207,171,91,.03));box-shadow:inset 2px 0 0 var(--accent);}& .lbrow i{font:600 12px var(--display);}& .lbrow b{font-weight:600;letter-spacing:.02em;}
+    &(.dot|.ldOwn i){border-radius:0;border-color:rgba(8,11,12,.8);}& img.flg{border-radius:0;box-shadow:0 0 0 1px rgba(200,212,208,.18);}
+    & #techFab{background:var(--plate)!important;border-color:rgba(207,171,91,.5)!important;height:40px;font-size:14px;}& #techFab svg{color:var(--accent);}
+    &(#hotbar button|#hotbar .hb|#einsatz button|#schlag button){background:var(--plate);border:1px solid rgba(200,212,208,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);border-radius:0!important;}&(#hotbar button|#einsatz button|#schlag button):hover:not(:disabled){background:var(--plateUp);border-color:rgba(207,171,91,.6);}
+    &(#hotbar button|#einsatz button|#schlag button)[aria-pressed=true],& .gtab[aria-selected=true],& .stab[aria-selected=true]{border-color:var(--accent)!important;background:linear-gradient(0deg,var(--accent) 2px,var(--pick) 2px),var(--plate)!important;}
+    & .hkrow{gap:3px;}& #hotbar .hk .hn{letter-spacing:.025em;font-weight:600;}& .hk kbd{left:0;top:0;border-width:0 1px 1px 0!important;min-width:15px;background:rgba(12,16,18,.7)!important;}& .hk span{font-weight:600;color:#d3b26a;}& .hk svg{opacity:.9;}
+    &(.hk .own|.own){border-radius:0!important;background:none;color:#aab4b1;}&(.hk .own.ammo|.own.ammo){background:var(--accent);color:var(--accent-ink);}&(.hk .own.ammo.empty|.own.ammo.empty){background:#8a352a;color:#f6dcd6;}
+    & .gtabs{align-self:stretch;gap:0;border-bottom:1px solid var(--line);}& #hotbar .gtab{flex:1;padding:5px 10px 6px;background:none!important;border:0!important;box-shadow:none!important;text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:var(--muted);}& #hotbar .gtab:hover:not(:disabled){color:var(--ink);}& #hotbar .gtab[aria-selected=true]{color:#ecd49a;background:linear-gradient(0deg,var(--accent) 2px,var(--pick) 2px)!important;}
+    & .msg{border-radius:0;border-left-width:2px;background:rgba(17,22,24,.92);}& .msg.chip button{border-radius:0;}& #toast{border-radius:0!important;border:1px solid var(--edge);border-left:2px solid var(--accent);background:rgba(17,22,24,.95);color:var(--ink);}
+    &(#weCard .gi|.hk .mat i|.upMat i|#weBar .gi|.ldRow svg){border-radius:0!important;background:none!important;}& #weBar{padding:2px;}& #weBar .gi{opacity:.95;}
+    &(#weShip .mpic|#weCard .mpic){border-radius:0;background:radial-gradient(circle,rgba(200,212,208,.14) .8px,transparent 1.2px) 0 0/10px 10px,linear-gradient(180deg,#465357,#2a3235);border:1px solid var(--line);}
+    & #rmenu .rb{border-radius:0;}& #weCard .wtabs{background:#14191b!important;border-radius:0!important;border-bottom:1px solid var(--line);}& #weCard .wtabs button{border-radius:0!important;}
+    &(.ic|.item|.scard|.price|#purse|.lvbar|.lvbar i|.pips i|.bar|.hub|.ldRow|.ldX|.ldDig|.sheetCard .item|#weCard .wbox|#weCard .wp|.lbLine|.lbStep|#weCard .hdInf|.modeRow|.segs|.rtSum div|#weCard .pw){border-radius:0!important;}& .hub{border-radius:50%!important;}
+    & .item{background:var(--plate);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);border-color:var(--edge);}& .ic{background:#171c1f;border:1px solid var(--line);color:#cdd6d3;}& .scard{background:rgba(207,171,91,.05);border-color:rgba(207,171,91,.35);}&(.item .price|#purse){background:none;}& .sinfo b{font-weight:600;letter-spacing:.03em;}
+    & .mapc{border-radius:0!important;border:1px solid var(--edge);background:var(--plate);}& .mapc canvas{filter:saturate(.55) brightness(.82);}& .mapc[aria-pressed=true]{border-color:var(--accent);background:linear-gradient(0deg,var(--accent) 2px,#2c2a20 2px);}& .mapc[aria-pressed=true] b{color:#ecd49a;}
+    & .seg.seg:is(button){background:#1d2326;border-radius:0!important;}& .seg:is(button):hover:not(:disabled){background:#2d363a;}& .hub.off{background:#22292c;}
+    &(.setsel select|#weCard select){background:#12171a;border:1px solid var(--edge);border-radius:0;}& #weCard .pos,& #weCard .gFour .pos b,& #weCard .gFour .good b{color:#8cc29a;}
+    & #modal:has(.bmPage){background:#101416;}
+    & #modalCard:has(>.bmPage){border:0!important;padding:0!important;background:radial-gradient(circle,rgba(200,212,208,.07) .8px,transparent 1.2px) 0 0/22px 22px,linear-gradient(180deg,#1a2023,#111517)!important;}
+    & .bmPage,& .bmTabs button{--ac:#9dbb9f!important;}& .bmTop{height:52px;background:linear-gradient(180deg,#22292c,#181d20);border-bottom:1px solid #060809;box-shadow:0 1px 0 var(--line);}& .bmH{font-weight:600;font-size:18px;letter-spacing:.13em;text-transform:uppercase;padding-right:10px;}
+    & .bmTabs{gap:0;}& .bmTabs button{font-size:14px;letter-spacing:.07em;text-transform:uppercase;border-bottom:0;border-left:1px solid var(--line);}& .bmTabs small{font-size:12px;letter-spacing:0;}& .bmTabs button:hover{color:var(--ink);}& .bmTabs button[aria-pressed=true]{color:#f0dcaa;background:linear-gradient(0deg,var(--accent) 2px,var(--pick) 2px);}& .bmTabs button[aria-pressed=true] svg{fill:var(--accent);}& .bmTabs .dot{border:0;border-radius:0;width:6px;height:6px;background:var(--accent);}
+    & .bmGold b{font-weight:600;font-size:18px;}& #techCard .bmX{background:none!important;border:0!important;box-shadow:none!important;top:6px;}
+    & .bmEra{background:none;border-left:1px solid rgba(198,208,206,.08);}& .bmEra.on{background:linear-gradient(180deg,rgba(207,171,91,.045),transparent 60%);}& .bmEra span{font-size:11.5px;letter-spacing:.15em;text-transform:uppercase;padding:5px 10px;border-bottom:1px solid var(--line);}& .bmEra.on span{color:#cbb47c;}
+    & .bmWires path{stroke:rgba(198,208,206,.26);stroke-width:1.25;}& .bmWires path.can{stroke:rgba(207,171,91,.8);}& .bmWires path.ok{stroke:#9dbb9f;stroke-width:1.75;}
+    &(.bmN|.bmW){border:1px solid rgba(198,208,206,.15)!important;border-left:2px solid rgba(198,208,206,.28)!important;border-radius:0!important;background:linear-gradient(180deg,#262d30,#1d2326)!important;box-shadow:0 2px 6px rgba(0,0,0,.3);}& .bmN{max-height:66px;gap:10px;padding-right:8px;}&(.bmN|.bmW):hover{border-color:rgba(207,171,91,.6)!important;}
+    &(.bmN|.bmW).ok{border-left-color:#9dbb9f!important;background:linear-gradient(90deg,rgba(157,187,159,.17),rgba(157,187,159,.04)),#1f2628!important;}&(.bmN|.bmW).can{border-color:rgba(207,171,91,.5)!important;border-left-color:var(--accent)!important;background:linear-gradient(90deg,rgba(207,171,91,.16),rgba(207,171,91,.03)),#212729!important;}& .bmN.run{border-left-color:#7fa9bb!important;background:linear-gradient(90deg,rgba(127,169,187,.2),rgba(127,169,187,.04)),#1f2628!important;}
+    &(.bmN.lock|.bmN.time){color:#8f9a97;box-shadow:none;}& .bmF{width:40px;height:40px;border-radius:0!important;background:#14191b;border:1px solid var(--line);}& .bmT b{font-size:15px;letter-spacing:.015em;overflow-wrap:break-word;hyphens:auto;}& .bmT em{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#9aa5a2;}& .bmT small{font-size:12.5px;}
+    &(.bmN|.bmW).sel{outline:1px solid #ecd49a;outline-offset:2px;}&(.bmOk|.bmQ|.bmHelp){border-radius:0;}& .bmOk{right:-1px;top:-1px;width:15px;height:15px;font-size:11px;line-height:15px;background:#9dbb9f;}& .bmQ{right:-1px;top:-1px;background:#7fa9bb;}& .bmN u{border-radius:0;height:2px;background:#7fa9bb;}
+    & .bmSide{background:rgba(10,13,14,.5);}& .bmBox{border-radius:0!important;border:1px solid var(--line);background:linear-gradient(180deg,rgba(40,47,50,.6),rgba(26,31,33,.6));}& .bmIdle,& .bmNone{border-radius:0!important;}& .bmBig{font-weight:600;letter-spacing:.03em;}&(.bmPic|.model .bmF){border-radius:0!important;background:radial-gradient(circle,rgba(200,212,208,.16) .8px,transparent 1.2px) 0 0/12px 12px,radial-gradient(circle,#4d5a5e,#262e31);}&(.bmQu button|.bmFoes button|.bmVs button|.bmFund button|.inT){border-radius:0;}& .bmRun u{border-radius:0;height:3px;}& .bmRun u i{background:#7fa9bb;}
+    &(#techCard .tuni|#techCard .tunirow|.tunibox){border-radius:0!important;}& .toprow,& #ctrl .forces{border-radius:0;}
+    &(#weCard *|#modalCard .opt|#rmenu *|#hov *|.msg *|#weShip *|#digBar button|#pacBar button|#weBar button):not(i):not(svg):not(em){border-radius:0!important;}
+    & #weCard .wtabs{padding:0 48px 0 0;gap:0;background:linear-gradient(180deg,#22292c,#181d20)!important;border-bottom:1px solid var(--line);}& #weCard .wtabs button{height:42px;padding:0 15px;background:none!important;border:0!important;border-right:1px solid var(--line)!important;box-shadow:none!important;color:var(--muted)!important;text-transform:uppercase;letter-spacing:.07em;}& #weCard .wtabs button:hover{color:var(--ink)!important;}& #weCard .wtabs button[aria-pressed=true]{color:#f0dcaa!important;background:linear-gradient(0deg,var(--accent) 2px,var(--pick) 2px)!important;}
+    & #alarm{box-shadow:inset 0 0 0 2px rgba(210,105,91,.75),inset 0 0 46px rgba(170,50,38,.32)!important;background:none!important;}
+    & .msg.chip .go{background:none!important;border:0!important;box-shadow:none!important;padding:0 4px;}& .msg.chip button{background:var(--plate);border:1px solid var(--edge);}
+  `;
   let made = false;
   function css() {
     if (made) return; made = true;
-    const B = 'body.ernst', st = document.createElement('style'), BT = [' .btn', ' .tbtn', ' .upbtn', ' #techFab', ' .br', ' .msg.ask button', ' #weCard .wb', ' .lbGroups button', ' #ctrl button'].map(function (s) { return B + s; }).join(',');
-    st.id = 'ernstCss';
-    st.textContent =
-      // one font, also for the numbers; graphite, thin lines, one accent
-      B + '{--display:"Barlow Condensed","Arial Narrow",sans-serif;--panel:rgba(20,25,28,.94);--panel-solid:#171c1f;--line:rgba(198,208,206,.15);--ink:#e6e9e6;--muted:#98a29f;--accent:#d0ab55;--accent-ink:#191509;--good:#7fb98a;--bad:#d9695c;}' +
-      B + ' .panel{border:1px solid rgba(198,208,206,.2)!important;border-radius:3px!important;box-shadow:0 2px 10px rgba(0,0,0,.35)!important;}' +
-      B + ' #modalCard,' + B + ' .sheetCard{background:#171c1f!important;border:1px solid rgba(198,208,206,.2)!important;border-radius:4px!important;box-shadow:0 10px 40px rgba(0,0,0,.5)!important;}' +
-      B + ' .stat b{text-shadow:none;letter-spacing:.01em;}' + B + ' .stat>span{background:rgba(198,208,206,.07);box-shadow:none;border-radius:3px!important;}' +
-      // the buttons: flat, one height of corner, one border; the main one in the accent
-      BT + '{border:1px solid rgba(198,208,206,.2)!important;border-radius:3px!important;background:#262d31!important;color:var(--ink)!important;box-shadow:none!important;text-shadow:none!important;letter-spacing:.02em;transition:background .1s,border-color .1s;}' +
-      BT.replace(/,|$/g, function (m) { return ':hover:not(:disabled)' + m; }) + '{background:#323b40!important;border-color:rgba(198,208,206,.38)!important;filter:none!important;}' +
-      BT.replace(/,|$/g, function (m) { return ':active:not(:disabled)' + m; }) + '{background:#1d2326!important;transform:none!important;}' +
-      [' .btn:not(.ghost):not(.alt):not(.danger)', ' .tbtn', ' .upbtn', ' .msg.ask .yes', ' #weCard .wb.go', ' .lbGroups button[aria-pressed=true]'].map(function (s) { return B + s; }).join(',') + '{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accent-ink)!important;}' +
-      [' .btn:not(.ghost):not(.alt):not(.danger)', ' .tbtn', ' .upbtn', ' .msg.ask .yes', ' #weCard .wb.go'].map(function (s) { return B + s + ':hover:not(:disabled)'; }).join(',') + '{background:#ddbb69!important;}' +
-      B + ' .btn.danger{border-color:rgba(217,105,92,.6)!important;color:#eb9a90!important;}' + B + ' #weCard .wb[aria-pressed=true],' + B + ' #ctrl button[aria-pressed=true]{border-color:var(--accent)!important;color:var(--accent)!important;}' +
-      B + ' #techFab{border-color:rgba(208,171,85,.55)!important;}' +
-      B + ' .seg button[aria-pressed=true]{background:var(--accent)!important;}' +
-      // the build bar: plain fields side by side
-      B + ' #hotbar button,' + B + ' #hotbar .hb{background:#22292c;border:1px solid rgba(198,208,206,.14);box-shadow:none;border-radius:3px!important;}' + B + ' #hotbar button:hover:not(:disabled){background:#2d363a;border-color:rgba(198,208,206,.34);}' +
-      B + ' #hotbar button[aria-pressed=true]{border-color:var(--accent);background:#37321f;}' +
-      B + ' .tb:hover{background:rgba(198,208,206,.1);}' + B + ' .msg{border-radius:3px;background:rgba(20,25,28,.92);}' + B + ' #toast{border-radius:3px;}' +
-      B + ' #weCard .gi,' + B + ' .hk .mat i,' + B + ' .upMat i,' + B + ' #weBar .gi{border-radius:3px!important;background:#2b3337!important;}' +
-      // windows: their blue grounds and their corners (the colours that say something stay: done, running, missing)
-      B + ' #rmenu.panel,' + B + ' #weCard .wtabs{background:#1c2225!important;}' +
-      B + ' #modal:has(.bmPage){background:#12171a;}' + B + ' #modalCard:has(>.bmPage){background:#151a1d!important;border:0!important;border-radius:0!important;}' +
-      B + ' .bmN:not(.ok):not(.can):not(.run),' + B + ' .bmW:not(.ok){background:#22292c;border-color:rgba(198,208,206,.16);}' + B + ' .bmN.lock,' + B + ' .bmN.time{color:#a7b0ad;}' +
-      [' .bmN', ' .bmF', ' .bmW', ' .bmBox', ' .bmPic', ' .bmB', ' .sheetCard .item', ' #weCard .wbox', ' #weCard .wp', ' .lbLine', ' .lbStep', ' #weCard .hdInf', ' .item', ' .modeRow', ' .segs', ' .mapc'].map(function (s) { return B + s; }).join(',') + '{border-radius:3px!important;}' +
-      B + ' .bmB.go,' + B + ' .go.main{background:var(--accent)!important;box-shadow:none!important;color:var(--accent-ink)!important;}' +
-      B + ' .model .bmF,' + B + ' .bmPic{background:radial-gradient(circle,#66767c,#333d41);}' + B + ' #techCard .bmX{background:none!important;border-color:transparent!important;}' +
-      B + ' .seg{background:#22292c;border-radius:3px!important;}' + B + ' .seg:hover:not(:disabled){background:#2d363a;}' + B + ' .hub.off{background:#22292c;}' +
-      B + ' #hov .wb{background:#2a3236;border-color:rgba(198,208,206,.28);}' + B + ' #hov .wb:hover{background:#353f44;}' + B + ' .setsel select,' + B + ' #weCard select{background:#22292c;border-color:rgba(198,208,206,.2);}' +
-      B + ' #statTech b{color:var(--accent);}' + B + ' .toprow,' + B + ' #ctrl .forces{border-radius:3px;}' +
-      B + ' #weCard .pos,' + B + ' #weCard .gFour .pos b,' + B + ' #weCard .gFour .good b{color:#8cc29a;}' +
-      B + ' input[type=checkbox]{border-radius:2px!important;}';
+    const st = document.createElement('style'); st.id = 'ernstCss';
+    // «&» stands for body.ernst; «&(a|b)» for the same rule on several things
+    let out = '', i = 0; for (let k; (k = CSS.indexOf('&(', i)) >= 0;) {
+      let e = k + 2, d = 1; while (d) { const c = CSS[e++]; d += c === '(' ? 1 : c === ')' ? -1 : 0; }
+      const rest = CSS.slice(e).match(/^[^,{]*/)[0]; out += CSS.slice(i, k) + CSS.slice(k + 2, e - 1).split('|').map(function (x) { return '& ' + x + rest; }).join(','); i = e + rest.length;
+    }
+    st.textContent = (out + CSS.slice(i)).replace(/&/g, 'body.ernst').replace(/\n\s*/g, '');
     document.head.appendChild(st);
   }
+})(globalThis.G = globalThis.G || {});
+
+// Pixel version, «Ernster Look» (2.1.2027, Lenno: «the crosshairs, the arrows of the ships and the bombs, the lines and the
+// circles look sloppy; arcade like a military simulation»; doku/stil.md): one language for everything that is drawn on the map
+// as an instrument. Fine unbroken lines over a dark under-line, marks like on a scale at circles, corners round a target,
+// small square plates for words. Only with G.Ernst.on; without it every caller draws as before.
+(function (G) {
+  'use strict';
+  const L = G.Linien = {}, TAU = 6.283185, DARK = 'rgba(9,13,15,', within = G.within;
+  // the tones, as «r,g,b»
+  const T = L.TONE = { own: '156,198,214', ally: '212,190,116', foe: '222,98,78', gold: '214,178,96', ok: '138,192,148', plain: '224,230,226', fire: '226,142,90', dim: '160,170,168' };
+  L.on = function () { return !!G.Ernst && G.Ernst.on; };
+  const col = function (c, a) { return 'rgba(' + (T[c] || c) + ',' + a + ')'; };
+  // any css colour «rgb(…)» or «#rrggbb» as «r,g,b»
+  L.rgb = function (c) { if (T[c]) return T[c]; if (c[0] === '#') { const n = parseInt(c.length === 4 ? c.replace(/[0-9a-f]/gi, '$&$&').slice(1) : c.slice(1), 16); return (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255); } return c.replace(/^rgba?\(|\)$/g, '').split(',').slice(0, 3).join(','); };
+  // the path that is open now: a dark under-line, then the fine line
+  L.rim = function (ctx, c, a, w) {
+    w = w || 1.3; ctx.setLineDash([]); ctx.lineWidth = w + 2; ctx.strokeStyle = DARK + (0.42 * a).toFixed(3) + ')'; ctx.stroke(); ctx.lineWidth = w; ctx.strokeStyle = col(c, a); ctx.stroke();
+  };
+  // A circle of reach. o: a strength, soft (a quiet one: no scale), fill, name (its plate), at (where, radians), turn (the scale wanders)
+  L.ring = function (ctx, x, y, r, c, o) {
+    o = o || {}; const a = o.a === undefined ? 0.85 : o.a; if (r < 3) return;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); if (o.fill) { ctx.fillStyle = col(c, o.fill); ctx.fill(); } L.rim(ctx, c, o.soft ? a * 0.6 : a, o.soft ? 1 : 1.3);
+    if (!o.soft && r > 16) L.scale(ctx, x, y, r, c, a, o.turn || 0);
+    if (o.name && r > 26) { const w = o.at === undefined ? -0.9 : o.at; L.tag(ctx, o.name, x + Math.cos(w) * r, y + Math.sin(w) * r, c, { left: Math.cos(w) < -0.2, mid: Math.abs(Math.cos(w)) <= 0.2 }); }
+  };
+  // the scale on the inside of a circle: every 30 degrees a mark, every 90 a long one, between them fine ones on a large circle
+  L.scale = function (ctx, x, y, r, c, a, turn) {
+    const n = r > 90 ? 72 : r > 40 ? 24 : 12, big = n / 4, s = within(r * 0.07, 3, 9);
+    ctx.beginPath(); for (let i = 0; i < n; i++) { const w = turn + i * TAU / n, e = i % big === 0 ? s * 1.5 : i % (n / 12) === 0 ? s : s * 0.45, u = Math.cos(w), v = Math.sin(w); ctx.moveTo(x + u * r, y + v * r); ctx.lineTo(x + u * (r - e), y + v * (r - e)); }
+    ctx.lineCap = 'butt'; ctx.lineWidth = 1; ctx.strokeStyle = col(c, a * 0.75); ctx.stroke();
+  };
+  // four corners round something picked or aimed at, s: half the side
+  L.box = function (ctx, x, y, s, c, a, w) {
+    const e = s * 0.42; ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const u = i & 1 ? 1 : -1, v = i & 2 ? 1 : -1; ctx.moveTo(x + u * s, y + v * (s - e)); ctx.lineTo(x + u * s, y + v * s); ctx.lineTo(x + u * (s - e), y + v * s); }
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; L.rim(ctx, c, a === undefined ? 0.95 : a, w || 1.5);
+  };
+  // a target: a thin circle broken by four marks that point in, a dot in the middle
+  L.aim = function (ctx, x, y, r, c, a) {
+    a = a === undefined ? 0.95 : a; ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const w = i * TAU / 4; ctx.moveTo(x + Math.cos(w + 0.3) * r, y + Math.sin(w + 0.3) * r); ctx.arc(x, y, r, w + 0.3, w + TAU / 4 - 0.3); ctx.moveTo(x + Math.cos(w) * r * 0.5, y + Math.sin(w) * r * 0.5); ctx.lineTo(x + Math.cos(w) * r * 1.35, y + Math.sin(w) * r * 1.35); }
+    ctx.lineCap = 'butt'; L.rim(ctx, c, a, 1.4); ctx.fillStyle = col(c, a); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5);
+  };
+  // a place to go to: a small open diamond
+  L.point = function (ctx, x, y, c, a) { const s = 5; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fillStyle = DARK + 0.75 * a + ')'; ctx.fill(); ctx.lineJoin = 'miter'; L.rim(ctx, c, a, 1.4); };
+  // A way (points [x, y]): a fine line, on it small heads that drift the way it goes. o: now (they move), gap, soft (no heads), bare (only the heads), cut
+  // (so much is left out at both ends, for what stands there)
+  L.way = function (ctx, pts, c, a, o) {
+    o = o || {}; if (pts.length < 2) return; ctx.beginPath(); ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+    let all = 0; for (let i = 1; i < pts.length; i++) all += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); const cut = o.cut && all > 3 * o.cut ? o.cut : 0;
+    const cutAt = function (i, j) { const d = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]), k = d > cut ? cut / d : 0; return [pts[i][0] + (pts[j][0] - pts[i][0]) * k, pts[i][1] + (pts[j][1] - pts[i][1]) * k]; }, n = pts.length, p0 = cutAt(0, 1), p1 = cutAt(n - 1, n - 2);
+    ctx.moveTo(p0[0], p0[1]); for (let i = 1; i < n - 1; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.lineTo(p1[0], p1[1]); if (!o.bare) L.rim(ctx, c, o.soft ? a * 0.55 : a * 0.8, o.w || (o.soft ? 1 : 1.3));
+    if (o.soft || all < 26) return; const gap = o.gap || 54, h = 4.2; let at = gap * (0.5 + (o.now ? (o.now / 2400) % 1 - 0.5 : 0)), run = 0; if (all > gap * 80) return;
+    ctx.beginPath(); for (let i = 1; i < n; i++) {
+      const q = pts[i - 1], e = pts[i], d = Math.hypot(e[0] - q[0], e[1] - q[1]); if (d < 1e-6) continue; const u = (e[0] - q[0]) / d, v = (e[1] - q[1]) / d;
+      for (; at <= run + d; at += gap) { if (at < cut + 6 || at > all - cut - 6) continue; const x = q[0] + u * (at - run), y = q[1] + v * (at - run); ctx.moveTo(x + u * h, y + v * h); ctx.lineTo(x - u * h * 0.8 - v * h * 0.75, y - v * h * 0.8 + u * h * 0.75); ctx.lineTo(x - u * h * 0.8 + v * h * 0.75, y - v * h * 0.8 - u * h * 0.75); ctx.closePath(); } run += d;
+    }
+    ctx.lineWidth = 2; ctx.strokeStyle = DARK + 0.5 * a + ')'; ctx.stroke(); ctx.fillStyle = col(c, a); ctx.fill();
+  };
+  // A plate with words: square, dark, a bar in its colour at the left. (x, y): the middle of its height; o: left (it ends at x),
+  // mid (x is its middle), cw (the width of the picture, it stays inside), big, sub (a second word, in the colour), bad. Returns its box
+  L.tag = function (ctx, s, x, y, c, o) {
+    o = o || {}; const fs = o.big ? 14 : 12, h = o.big ? 21 : 17, f = '"Barlow Condensed","Arial Narrow",sans-serif', ls = ctx.letterSpacing; ctx.font = '600 ' + fs + 'px ' + f; if (ls !== undefined) ctx.letterSpacing = '0.35px';
+    const w1 = ctx.measureText(s).width, w2 = o.sub ? ctx.measureText(o.sub).width + 7 : 0, w = Math.round(w1 + w2 + 15); let X = o.mid ? x - w / 2 : o.left ? x - w - 5 : x + 5; if (o.cw) X = within(X, 5, Math.max(5, o.cw - w - 5)); X = Math.round(X); const Y = Math.round(y - h / 2);
+    ctx.setLineDash([]); ctx.fillStyle = o.bad ? 'rgba(84,24,18,.94)' : 'rgba(15,20,22,.9)'; ctx.fillRect(X, Y, w, h); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(206,216,212,.22)'; ctx.strokeRect(X + 0.5, Y + 0.5, w - 1, h - 1); ctx.fillStyle = col(c, 1); ctx.fillRect(X, Y, 2.5, h);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#e9ece8'; ctx.fillText(s, X + 9, Y + h / 2 + 0.75); if (o.sub) { ctx.fillStyle = col(c, 1); ctx.fillText(o.sub, X + 16 + w1, Y + h / 2 + 0.75); } if (ls !== undefined) ctx.letterSpacing = ls;
+    return [X, Y, w, h];
+  };
+  // a number of a plan: a small square
+  L.num = function (ctx, n, x, y, c) { ctx.setLineDash([]); ctx.fillStyle = 'rgba(15,20,22,.92)'; ctx.fillRect(x - 8, y - 8, 16, 16); ctx.lineWidth = 1.3; ctx.strokeStyle = col(c, 0.95); ctx.strokeRect(x - 8, y - 8, 16, 16); ctx.font = '700 12px "Barlow Condensed","Arial Narrow",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#eef0ec'; ctx.fillText(String(n), x, y + 0.75); };
+  // where a bomb hits: the inner circle (nothing stands) lightly hatched by its tone, the outer one with its scale
+  L.blast = function (ctx, x, y, rin, rout, c, now) {
+    ctx.beginPath(); ctx.arc(x, y, rout, 0, TAU); ctx.fillStyle = col(c, 0.06); ctx.fill(); L.rim(ctx, c, 0.9, 1.3); if (rout > 16) L.scale(ctx, x, y, rout, c, 0.9, (now || 0) / 9000 % TAU);
+    if (rin > 3) { ctx.beginPath(); ctx.arc(x, y, rin, 0, TAU); ctx.fillStyle = col(c, 0.13); ctx.fill(); L.rim(ctx, c, 0.65, 1); }
+  };
+  // the seconds until a nuclear weapon lands, for everybody: the number in the middle, its name on a plate under it
+  L.count = function (ctx, x, y, r, c, sec, name) {
+    const fs = Math.round(within(r * 0.62, 16, 46)), n = Math.max(0, Math.ceil(sec - 0.05)), hot = sec < 4; r = Math.max(r, fs * 0.9); L.box(ctx, x, y, Math.max(fs * 0.82, 15), hot ? 'foe' : c, 0.95, 1.6);
+    ctx.font = '600 ' + fs + 'px "Barlow Condensed","Arial Narrow",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.5, fs * 0.1); ctx.strokeStyle = DARK + '.8)'; ctx.strokeText(String(n), x, y + fs * 0.05); ctx.fillStyle = hot ? '#f08a74' : '#f1f3ef'; ctx.fillText(String(n), x, y + fs * 0.05);
+    if (name) L.tag(ctx, name, x, y + Math.max(fs * 0.82, 15) + 14, c, { mid: true });
+  };
+  // Something that fills up round a sign: a dark track and a thin arc, in n pieces. parts: how full each piece is, 0 to 1
+  L.dial = function (ctx, x, y, r, c, parts, done) {
+    const n = parts.length, gap = n > 1 ? Math.min(0.16, 2.2 / n) : 0, seg = 6.2832 / n; ctx.setLineDash([]); ctx.lineCap = 'butt';
+    for (let i = 0; i < n; i++) {
+      const a = -1.5708 + i * seg + gap / 2, l = seg - gap, q = within(parts[i], 0, 1); ctx.beginPath(); ctx.arc(x, y, r, a, a + l); ctx.lineWidth = 3.6; ctx.strokeStyle = DARK + '.72)'; ctx.stroke();
+      if (q > 0) { ctx.beginPath(); ctx.arc(x, y, r, a, a + l * q); ctx.lineWidth = 1.7; ctx.strokeStyle = col(q >= 1 ? done || c : c, 0.95); ctx.stroke(); }
+    }
+  };
+  // An attack as an arrow on a staff map: one flat piece that fades in from its tail and ends in a slim head. pts: its way
+  L.arrow = function (ctx, pts, c, w, a) {
+    let all = 0; const n = pts.length; for (let i = 1; i < n; i++) all += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (n < 2 || all < 4) return;
+    const H = Math.min(Math.max(13, w * 1.9), all * 0.6), W = Math.max(7, w * 0.95), half = w * 0.3, B = [], end = pts[n - 1]; let run = 0, bx = pts[0][0], by = pts[0][1];
+    for (let i = 0; i < n; i++) { if (i) { const q = pts[i - 1], d = Math.hypot(pts[i][0] - q[0], pts[i][1] - q[1]); if (run + d >= all - H) { const f = (all - H - run) / Math.max(1e-6, d); bx = q[0] + (pts[i][0] - q[0]) * f; by = q[1] + (pts[i][1] - q[1]) * f; B.push([bx, by]); break; } run += d; } B.push(pts[i]); }
+    const h = Math.atan2(end[1] - by, end[0] - bx), A = [], R = []; for (let i = 0; i < B.length; i++) { const p = B[Math.max(0, i - 1)], q = B[Math.min(B.length - 1, i + 1)], g = i === B.length - 1 || (p[0] === q[0] && p[1] === q[1]) ? h : Math.atan2(q[1] - p[1], q[0] - p[0]), k = half * (0.55 + 0.45 * i / Math.max(1, B.length - 1)); A.push([B[i][0] - Math.sin(g) * k, B[i][1] + Math.cos(g) * k]); R.push([B[i][0] + Math.sin(g) * k, B[i][1] - Math.cos(g) * k]); }
+    ctx.globalAlpha = a; ctx.setLineDash([]); ctx.beginPath(); A.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.lineTo(bx - Math.sin(h) * W - Math.cos(h) * H * 0.16, by + Math.cos(h) * W - Math.sin(h) * H * 0.16); ctx.lineTo(end[0], end[1]); ctx.lineTo(bx + Math.sin(h) * W - Math.cos(h) * H * 0.16, by - Math.cos(h) * W - Math.sin(h) * H * 0.16); for (let i = R.length - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]); ctx.closePath();
+    const t = pts[0]; let f = col(c, 0.92); if (Math.hypot(end[0] - t[0], end[1] - t[1]) > 1) { f = ctx.createLinearGradient(t[0], t[1], end[0], end[1]); f.addColorStop(0, col(c, 0.18)); f.addColorStop(0.6, col(c, 0.8)); f.addColorStop(1, col(c, 0.95)); }
+    ctx.lineJoin = 'miter'; ctx.lineWidth = 2.6; ctx.strokeStyle = DARK + '.7)'; ctx.stroke(); ctx.fillStyle = f; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = 'rgba(240,244,240,.38)'; ctx.stroke(); ctx.globalAlpha = 1;
+  };
 })(globalThis.G = globalThis.G || {});
 
 // Pixel version, «Rework» (25.12.2026, Lenno): the switch, the canvases and everything that moves. The pictures
@@ -35046,15 +35201,21 @@ G.OBEN_FNS[1]();
       const f = F.plane(g, u, alpha, now), left = f.left, c = e.own ? BLUE : RED; if (!(left > 0) || left > 1e8) continue;
       const N = Math.max(8, Math.min(28, Math.ceil(left * z / 24))); let ex = NaN, ey = 0; ctx.beginPath();
       for (let i = 0; i <= N; i++) { const p = f.at(-left * i / N), x = (p.x + 0.5) * z + ox, y = (p.y + 0.5) * z + oy; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); if (x > 24 && y > 110 && x < cw - 24 && y < ch - 150) { ex = x; ey = y; } }   // the last point well in the picture
+      const E = G.Linien && G.Linien.on() ? G.Linien : null, tone = e.own ? 'own' : 'foe';
+      if (E) {   // «Ernster Look»: the same way as a fine line with small heads
+        const pts = []; for (let i = 0; i <= N; i++) { const p = f.at(-left * i / N); pts.push([(p.x + 0.5) * z + ox, (p.y + 0.5) * z + oy]); } if (!back && e.on) pts.push([X, Y]); if (!back && e.own && u.goals) for (const t of u.goals) pts.push([(t % g.W + 0.5) * z + ox, (((t / g.W) | 0) + 0.5) * z + oy]);
+        E.way(ctx, pts, tone, 0.9, { soft: back, now: now }); if (back) continue;
+      } else
       if (back) { ctx.setLineDash([1, 7]); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1; continue; }
-      if (e.on) ctx.lineTo(X, Y);   // (its missiles fly the rest)
+      if (!E) { if (e.on) ctx.lineTo(X, Y);   // (its missiles fly the rest)
       if (e.own && u.goals) for (const t of u.goals) ctx.lineTo((t % g.W + 0.5) * z + ox, (((t / g.W) | 0) + 0.5) * z + oy);   // a bomber's further goals
       ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = DARK; ctx.stroke();
-      ctx.setLineDash([9, 8]); ctx.lineDashOffset = -(now / 40) % 17; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      ctx.setLineDash([9, 8]); ctx.lineDashOffset = -(now / 40) % 17; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
       const off = X < 0 || Y < 0 || X > cw || Y > ch, out = off || Y < 110 || Y > ch - 150; if (off && ex !== ex) continue; const at = out && ex === ex, lx0 = at ? ex : X, ly = at ? ey : Y;   // a target outside the picture or under the bars: the words stand where the line leaves it
-      const r = Math.max(8, Math.min(15, z * 1.4)); if (!off) { ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); for (let i = 0; i < 4; i++) { const a = Math.cos(i * TAU / 4), b = Math.sin(i * TAU / 4); ctx.moveTo(X + a * r * 0.55, Y + b * r * 0.55); ctx.lineTo(X + a * r * 1.45, Y + b * r * 1.45); }
+      const r = Math.max(8, Math.min(15, z * 1.4)); if (!off && E) E.aim(ctx, X, Y, r, tone); else if (!off) { ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); for (let i = 0; i < 4; i++) { const a = Math.cos(i * TAU / 4), b = Math.sin(i * TAU / 4); ctx.moveTo(X + a * r * 0.55, Y + b * r * 0.55); ctx.lineTo(X + a * r * 1.45, Y + b * r * 1.45); }
       ctx.lineWidth = 4.5; ctx.strokeStyle = DARK; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); }
       const sec = Math.max(1, Math.ceil(e.first / 10)), name = u.job === 'cap' ? 'Patrouille' : u.type === UT.CAS ? 'A-10' : G.modelName(G.modelLine(u.type), u.mk) || 'Drohne', txt = (e.n > 1 ? e.n + ' × ' : '') + name + ' · ' + sec + ' s';
+      if (E) { const q = lx0 + r * 1.6 + 130 > cw; E.tag(ctx, (e.n > 1 ? e.n + ' × ' : '') + name, q ? lx0 - r * 1.6 : lx0 + r * 1.6, ly, tone, { left: q, sub: sec + ' s', bad: !e.own }); continue; }
       const w = ctx.measureText(txt).width + 12, lx = lx0 + r * 1.6 + 4 + w > cw ? lx0 - r * 1.6 - 4 - w : lx0 + r * 1.6 + 4; ctx.fillStyle = e.own ? 'rgba(13,20,27,.88)' : 'rgba(150,26,18,.92)'; ctx.beginPath(); ctx.roundRect(lx, ly - 10, w, 20, 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, lx + 6, ly + 0.5);
     }
     ctx.restore();
@@ -35929,6 +36090,7 @@ G.OBEN_FNS[1]();
 
   // ---------- where a nuclear weapon will land: a dark bowl and in it the seconds left, for everybody ----------
   H.aim = function (ctx, x, y, rin, rgb, sec, name) {
+    if (G.Linien && G.Linien.on()) { G.Linien.count(ctx, x, y, rin * 0.85, rgb === '70,230,120' ? 'ok' : rgb === '255,225,70' ? 'ally' : 'foe', sec, name); return; }
     const r = Math.max(rin * 0.85, 17), fs = within(r * 0.8, 17, 84); ctx.save();
     ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * TAU, q = r * (0.95 + 0.1 * hash(i % 28, 5, 3)); ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); }
     ctx.fillStyle = 'rgba(24,18,14,.46)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(' + rgb + ',.95)'; ctx.stroke();
@@ -35993,7 +36155,7 @@ G.OBEN_FNS[1]();
   const plate = function (s) { return { name: s.foe ? s.foe.name : '', num: G.fmtTroops(s.troops), more: !s.inc && s.want >= 1 ? '+' + G.fmtTroops(s.want) + ' unterwegs' : '' }; };
   function chevron(ctx, x, y, r) { ctx.moveTo(x - r * 0.55, y - r); ctx.lineTo(x + r * 0.45, y); ctx.lineTo(x - r * 0.55, y + r); }
   function arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt) {
-    const seen = [], e = 1 - Math.exp(-dt * 5), r = within(6 + z * 0.3, 6.5, 10), go = (now / 1500) % 1, p = h, col = s.inc ? '#ff4a3a' : 'rgb(' + [p.r, p.g, p.b].map(function (c) { return Math.round(c + (255 - c) * 0.55); }).join(',') + ')';
+    const E = !!G.Linien && G.Linien.on(), seen = [], e = 1 - Math.exp(-dt * 5), r = within(6 + z * 0.3, 6.5, 10) * (E ? 0.85 : 1), go = (now / 1500) % 1, p = h, col = s.inc ? '#ff4a3a' : 'rgb(' + [p.r, p.g, p.b].map(function (c) { return Math.round(c + (255 - c) * 0.55); }).join(',') + ')';
     for (const [k, q] of s.spots) {
       q.k += ((q.on ? 1 : 0) - q.k) * (1 - Math.exp(-dt * 4)); if (!q.on && q.k < 0.03) { s.spots.delete(k); continue; }
       q.x += (q.tx - q.x) * e; q.y += (q.ty - q.y) * e; q.a += Math.atan2(Math.sin(q.ta - q.a), Math.cos(q.ta - q.a)) * e;
@@ -36003,7 +36165,7 @@ G.OBEN_FNS[1]();
       ctx.save(); ctx.translate(x, y); ctx.rotate(q.a); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (let i = 0; i < 2; i++) {
         const f = (go + i * 0.5) % 1, X = (f - 0.5) * 3.6 * r, al = q.k * Math.min(1, 1.5 * Math.sin(Math.PI * f)); if (al < 0.03) continue;
-        ctx.globalAlpha = al; ctx.beginPath(); chevron(ctx, X, 0, r); ctx.lineWidth = r * 0.95; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.stroke();
+        ctx.globalAlpha = al; ctx.beginPath(); chevron(ctx, X, 0, r); if (E) { ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; G.Linien.rim(ctx, s.inc ? 'foe' : G.Linien.rgb(col), 1, 2); continue; } ctx.lineWidth = r * 0.95; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.stroke();
       }
       ctx.restore();
     }
@@ -36016,6 +36178,14 @@ G.OBEN_FNS[1]();
     ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const t1 = (edge ? L.name + ' greift an' : (s.inc || !L.name ? '' : '→ ') + L.name) + (L.name ? '  ' : ''), w1 = ctx.measureText(t1).width, w2 = ctx.measureText(L.num).width, w3 = L.more ? ctx.measureText(L.more).width + 8 : 0, w = 16 + fw + w1 + w2 + w3, hh = 22;
     const top = 58, rim = edge ? 28 : 6, px = within(x - w / 2, rim, Math.max(rim, cw - w - rim)), low = K.low, py = edge ? within(y - hh / 2, top + 24, low && px < low[0] + 8 ? Math.max(top + 24, low[1] - hh - 14) : ch - hh - 90) : Math.max(top, y - hh - 16), age = now - s.born, hot = s.inc && age < 6000 ? 0.5 + 0.5 * Math.cos(age / 260) : 0;
+    if (G.Linien && G.Linien.on()) {
+      const c = s.inc ? 'foe' : 'plain'; if (hot > 0) { ctx.beginPath(); ctx.rect(px - 3 - 2 * hot, py - 3 - 2 * hot, w + 6 + 4 * hot, hh + 6 + 4 * hot); G.Linien.rim(ctx, 'foe', 0.8 * hot, 1.3); }
+      ctx.fillStyle = s.inc ? 'rgba(84,24,18,.95)' : 'rgba(15,20,22,.92)'; if (!edge) { const X = within(x, px + 10, px + w - 10); ctx.beginPath(); ctx.moveTo(X - 4, py + hh - 0.5); ctx.lineTo(X, py + hh + 5); ctx.lineTo(X + 4, py + hh - 0.5); ctx.closePath(); ctx.fill(); }
+      ctx.fillRect(px, py, w, hh); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(206,216,212,.24)'; ctx.strokeRect(px + 0.5, py + 0.5, w - 1, hh - 1); ctx.fillStyle = 'rgb(' + G.Linien.TONE[c] + ')'; ctx.fillRect(px, py, 2.5, hh);
+      if (fl) ctx.drawImage(fl, px + 8, py + (hh - fl.height / dpr) / 2, fl.width / dpr, fl.height / dpr);
+      ctx.fillStyle = '#e9ece8'; ctx.fillText(t1, px + 8 + fw, py + hh / 2 + 0.5); ctx.fillStyle = s.inc ? '#efb3a8' : '#bcc8c5'; ctx.fillText(L.num, px + 8 + fw + w1, py + hh / 2 + 0.5); if (L.more) { ctx.fillStyle = '#d6b260'; ctx.fillText(L.more, px + 16 + fw + w1 + w2, py + hh / 2 + 0.5); }
+      return [px, py, w, hh];
+    }
     if (hot > 0) { ctx.beginPath(); ctx.roundRect(px - 4 - 3 * hot, py - 4 - 3 * hot, w + 8 + 6 * hot, hh + 8 + 6 * hot, 10); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,74,58,' + (0.75 * hot).toFixed(2) + ')'; ctx.stroke(); }
     ctx.fillStyle = s.inc ? 'rgba(150,26,18,.95)' : 'rgba(13,20,27,.93)';
     if (!edge) { const X = within(x, px + 10, px + w - 10); ctx.beginPath(); ctx.moveTo(X - 5, py + hh - 0.5); ctx.lineTo(X, py + hh + 6); ctx.lineTo(X + 5, py + hh - 0.5); ctx.closePath(); ctx.fill(); }
@@ -36036,6 +36206,7 @@ G.OBEN_FNS[1]();
       if (!own && n.owner !== h || (hid && (hid(u) || hid(n)))) continue;
       const a = at(u), b = at(n), x = (a.x + 0.5) * z + ox, y = (a.y + 0.5) * z + oy, X = (b.x + 0.5) * z + ox, Y = (b.y + 0.5) * z + oy; if (Math.max(x, X) < 0 || Math.max(y, Y) < 0 || Math.min(x, X) > cw || Math.min(y, Y) > ch) continue;
       const d = Math.hypot(X - x, Y - y) || 1, r = within(z * 1.6, 11, 26), c = own ? MINE : THEIRS, dx = (X - x) / d, dy = (Y - y) / d;
+      if (G.Linien && G.Linien.on()) { const t = own ? 'own' : 'foe'; if (d > 2.4 * r) G.Linien.way(ctx, [[x, y], [X, Y]], t, 0.85, { cut: r * 1.1, now: now }); if (own) G.Linien.ring(ctx, x, y, r, t, { soft: true, a: 1 }); G.Linien.box(ctx, X, Y, r, t); continue; }
       if (d > 2.4 * r) {
         ctx.setLineDash([7, 6]); ctx.lineDashOffset = -(now / 45) % 13; ctx.beginPath(); ctx.moveTo(x + dx * r, y + dy * r); ctx.lineTo(X - dx * r * 1.15, Y - dy * r * 1.15);
         ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.4)'; ctx.stroke(); ctx.lineWidth = 1.6; ctx.strokeStyle = c; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
@@ -36581,15 +36752,16 @@ G.OBEN_FNS[1]();
   // the flag as a picture h device pixels high, with a dark edge and a light fall of the cloth; kept
   const KEEP = new Map();
   F.pic = function (code, h) {
-    h = Math.max(6, Math.round(h)); const key = code + h; let e = KEEP.get(key); if (e) return e;
+    h = Math.max(6, Math.round(h)); const E = !!G.Ernst && G.Ernst.on, key = code + h + (E ? 'e' : ''); let e = KEEP.get(key); if (e) return e;
     const e1 = Math.max(1, Math.round(h / 11)), w = Math.round(h * 1.5), cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = w + 2 * e1; cv.height = h + 2 * e1;
-    c.fillStyle = '#0f1b28'; c.fillRect(0, 0, cv.width, cv.height); c.save(); c.translate(e1, e1); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.scale(w / 30, h / 20); draw(c, code);
-    const g = c.createLinearGradient(0, 0, 30, 5); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.3, 'rgba(0,0,0,.1)'); g.addColorStop(0.62, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); c.fillStyle = g; c.fillRect(0, 0, 30, 20); c.restore();
+    c.fillStyle = E ? '#101416' : '#0f1b28'; c.fillRect(0, 0, cv.width, cv.height); c.save(); c.translate(e1, e1); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.scale(w / 30, h / 20); draw(c, code);
+    if (E) { c.fillStyle = 'rgba(28,34,36,.16)'; c.fillRect(0, 0, 30, 20); c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(0, 0, 30, 20 / h); c.restore(); } else {   // flat, a little muted, one thin light edge
+    const g = c.createLinearGradient(0, 0, 30, 5); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.3, 'rgba(0,0,0,.1)'); g.addColorStop(0.62, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); c.fillStyle = g; c.fillRect(0, 0, 30, 20); c.restore(); }
     e = cv; KEEP.set(key, e); if (KEEP.size > 1200) for (const k of KEEP.keys()) { KEEP.delete(k); if (KEEP.size <= 900) break; }
     return e;
   };
   const URLS = new Map();
-  F.html = function (code, h) { if (!has(code)) return ''; h = h || 14; const key = code + h; let u = URLS.get(key); if (!u) { if (URLS.size > 500) URLS.clear(); URLS.set(key, u = F.pic(code, h * 2).toDataURL()); } return '<img class="flg" alt="" width="' + Math.round(h * 1.6) + '" height="' + Math.round(h * 1.1) + '" src="' + u + '">'; };
+  F.html = function (code, h) { if (!has(code)) return ''; h = h || 14; const key = code + h + (G.Ernst && G.Ernst.on ? 'e' : ''); let u = URLS.get(key); if (!u) { if (URLS.size > 500) URLS.clear(); URLS.set(key, u = F.pic(code, h * 2).toDataURL()); } return '<img class="flg" alt="" width="' + Math.round(h * 1.6) + '" height="' + Math.round(h * 1.1) + '" src="' + u + '">'; };
 })(globalThis.G = globalThis.G || {});
 
 // Pixel version with raw materials («Rohstoffe – Pixel», G.ROH, 25.12.2026): the plants on the deposits as
@@ -38574,7 +38746,9 @@ G.OBEN_FNS[1]();
   const REACH_ALL_ZOOM = 1.4;   // rings of all air defences / factories only from 1.4 times the zoom that shows the whole map
   // 13.12.2026 (pixel version): a ring of reach on the busy pixel land gets a dark rim under its
   // dashes and is a little stronger, so it reads on forest, fields and snow alike
+  const EL = function () { return !!G.Linien && G.Linien.on(); };   // «Ernster Look»: the lines on the map from src/06z_linien.js
   const ringStroke = function (ctx, main) {
+    if (EL()) { G.Linien.rim(ctx, G.Linien.rgb(ctx.strokeStyle), main ? 0.85 : 0.6, main ? 1.4 : 1.1); return; }
     if (PIXV) {
       const ss = ctx.strokeStyle, lw = ctx.lineWidth, a0 = ctx.globalAlpha;
       ctx.strokeStyle = 'rgba(10,16,24,0.45)'; ctx.lineWidth = lw + 2.4; ctx.stroke();
@@ -38657,7 +38831,8 @@ G.OBEN_FNS[1]();
     ctx.save();
     if (hovF) {
       const x = (hovF.x + 0.5) * z + ox, y = (hovF.y + 0.5) * z + oy, r = g.R.defense * z, p = hovF.owner;
-      if (r >= 4) {
+      if (r >= 4 && EL()) G.Linien.ring(ctx, x, y, r, p.r + ',' + p.g + ',' + p.b, { fill: 0.09 });
+      else if (r >= 4) {
         ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
         ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',0.12)'; ctx.fill();
         ctx.setLineDash([8, 6]); ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',0.95)'; ctx.stroke();
@@ -38687,14 +38862,14 @@ G.OBEN_FNS[1]();
       ctx.setLineDash(c.main ? [8, 6] : [6, 5]); ctx.lineWidth = c.main ? 1.9 : 1.9;   // the others a hair thicker (30.11.2026, was 1.6)
       ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : 0.55) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
-      if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ringStroke(ctx, c.main); continue; }
+      if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ringStroke(ctx, c.main); if (c.main && EL()) G.Linien.scale(ctx, c.x, c.y, c.r, c.col, 0.85, 0); continue; }
       if (!restArcs(ctx, c, near)) continue;
       ringStroke(ctx, false);
     }
     // «Rework»: how far an airfield's freighters fly, and with that who can be traded with (27.12.2026)
     { const f = !g.eco ? null : sel && sel.type === UT.SILO && sel.cls === 1 ? sel : gh && gh.type === 3.5 ? { x: gh.tile % g.W, y: (gh.tile / g.W) | 0 } : null; if (f) {
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, r = G.LANG.cargoR * g.S * (g.reach || 1) * z; ctx.setLineDash([12, 7]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,200,255,0.75)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ringStroke(ctx, true);
-      const a = r > ch / 2 ? Math.asin(within((ch * 0.5 - y) / r, -1, 1)) : -1.57, tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r; ctx.setLineDash([]); ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,18,30,.75)'; ctx.strokeText('Fracht bis hier', tx, ty - 6); ctx.fillStyle = '#bfe0ff'; ctx.fillText('Fracht bis hier', tx, ty - 6);
+      const a = r > ch / 2 ? Math.asin(within((ch * 0.5 - y) / r, -1, 1)) : -1.57, tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r; ctx.setLineDash([]); if (EL()) G.Linien.tag(ctx, 'Fracht bis hier', tx, ty, 'own', { mid: true }); else { ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,18,30,.75)'; ctx.strokeText('Fracht bis hier', tx, ty - 6); ctx.fillStyle = '#bfe0ff'; ctx.fillText('Fracht bis hier', tx, ty - 6); }
     } }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
     { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && (g.eco ? f.air && f.air[UT.FIGHTER] > 0 : f.level >= G.LANG.jagdFrom)) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, (g.eco ? g.jetRange(f) * G.WELT.hunt : g.airRange(f) * G.LANG.fighterR) * z, 0, 6.2832); ringStroke(ctx, true); } }
@@ -38708,6 +38883,7 @@ G.OBEN_FNS[1]();
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = g.R.defense * z;
       if (r < 6 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
       const p = u.owner;
+      if (EL()) { G.Linien.ring(ctx, x, y, r, p.r + ',' + p.g + ',' + p.b, { fill: 0.05, soft: true, a: 0.9 }); continue; }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',0.05)'; ctx.fill();
       ctx.setLineDash([7, 6]); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.stroke(); ctx.setLineDash([]);
@@ -38790,20 +38966,21 @@ G.OBEN_FNS[1]();
         ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.45)';
         // every own launcher that can fire it: silos, and submarines with the research for it
         const sub = g.subCan(h, ty);
-        for (const u of h.units) if ((u.type === UT.SILO && u.built && !u.cls) || (sub && u.type === UT.WARSHIP && u.cls === 2 && u.ready)) { ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, (g.eco ? g.siloReach(u, ty, h) : reach) * z, 0, 6.2832); ctx.stroke(); }
+        for (const u of h.units) if ((u.type === UT.SILO && u.built && !u.cls) || (sub && u.type === UT.WARSHIP && u.cls === 2 && u.ready)) { ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, (g.eco ? g.siloReach(u, ty, h) : reach) * z, 0, 6.2832); if (EL()) { G.Linien.rim(ctx, 'plain', 0.6, 1.1); ctx.setLineDash([6, 6]); } else ctx.stroke(); }
         ctx.setLineDash([]);
       }
     }
     // an atom or hydrogen bomb under a bomber: how far each field's bomber carries it (src/04m_luft.js)
     if (g.eco && gh && (gh.type === UT.ATOM || gh.type === UT.HYDRO)) for (const u of h.units) if (G.isField(u) && u.air) {
       let r = 0; for (const k of [UT.BOMBER, UT.STEALTH]) if (u.air[k] > 0) { const l = g.planesAt(u, k); for (let m = l.length - 1; m > 0; m--) if (l[m] > 0 && G.carries(k, m, gh.type)) r = Math.max(r, g.modelReach(u, k, m)); }
-      if (r) { ctx.setLineDash([9, 6]); ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,196,92,.9)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
+      if (r && EL()) G.Linien.ring(ctx, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, r * z, 'gold', { name: 'Bomber', at: -1.2 });
+      else if (r) { ctx.setLineDash([9, 6]); ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,196,92,.9)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
     }
     // «Rework», the hangar: how far the chosen plane flies, and where planes can go
     const isPl = g.eco && gh && G.isPlane(gh.type), mv = isPl && this.airMove;   // (mv: a plane taken on a field, src/07p_einsatz.js: every other field says whether it has room)
     if (isPl) {
       const ty2 = gh.type, ring = (u, m, col) => {
-        const r = g.modelReach(u, ty2, m), one = (v, k) => { ctx.beginPath(); ctx.arc((v.x + 0.5) * z + ox, (v.y + 0.5) * z + oy, k * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); };
+        const r = g.modelReach(u, ty2, m), one = (v, k) => { if (EL()) { G.Linien.ring(ctx, (v.x + 0.5) * z + ox, (v.y + 0.5) * z + oy, k * z, 'plain', { a: 0.75, soft: v !== u }); return; } ctx.beginPath(); ctx.arc((v.x + 0.5) * z + ox, (v.y + 0.5) * z + oy, k * z, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); };
         one(u, r); if (gh.silo === u) for (const v of g.tankers(u, r)) one(v, r * G.WEITE.tank);   // round another own field a tanker lets it fly on (src/04s_weite.js)
       };
       ctx.setLineDash([9, 6]);
@@ -38811,6 +38988,7 @@ G.OBEN_FNS[1]();
         const here = u.air && u.air[ty2] > 0;
         if (mv && u.id !== mv.s) {
           let n = u.airOut | 0; if (u.air) for (const k of G.AIR_KINDS) n += u.air[k] | 0; const from = h.units.find((v) => v.id === mv.s), away = from ? g.deckWhy(u, ty2) || g.moveWhy(from, u, ty2, mv.m) : '', room = away ? 0 : g.airSlots(u) - n, col = room > 0 ? '#7ee787' : '#9aa4b2', x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = Math.max(16, z * 3.4);
+          if (EL()) { const c = room > 0 ? 'ok' : 'dim'; G.Linien.box(ctx, x, y, r, c); G.Linien.tag(ctx, away ? g.deckWhy(u, ty2) ? 'geht nicht' : 'zu weit' : room > 0 ? room + ' frei' : 'voll', x, y - r - 12, c, { mid: true }); continue; }
           ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.strokeStyle = 'rgba(10,16,24,.6)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
           ctx.font = '800 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const s = away ? g.deckWhy(u, ty2) ? 'geht nicht' : 'zu weit' : room > 0 ? room + ' frei' : 'voll'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b1016'; ctx.strokeText(s, x, y - r - 11); ctx.fillStyle = col; ctx.fillText(s, x, y - r - 11);
           ctx.setLineDash([9, 6]);
@@ -38820,22 +38998,29 @@ G.OBEN_FNS[1]();
     }
     if (this.siloSel) {
       const s = h.units.find((u) => u.id === this.siloSel);
-      if (s) { ctx.beginPath(); ctx.arc((s.x + 0.5) * z + ox, (s.y + 0.5) * z + oy, Math.max(12, z * 3), 0, 6.2832); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); }
+      if (s && EL()) G.Linien.box(ctx, (s.x + 0.5) * z + ox, (s.y + 0.5) * z + oy, Math.max(12, z * 3), 'plain');
+      else if (s) { ctx.beginPath(); ctx.arc((s.x + 0.5) * z + ox, (s.y + 0.5) * z + oy, Math.max(12, z * 3), 0, 6.2832); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); }
     }
     // «Rework»: a bomber over several goals: its way, and a number at each (src/04t_bomber.js)
     const go = g.eco ? this.goals : null, gf = go && g.fieldBy(h, go.from);
     if (gf) {
       const way = g.goalWay(gf, go.list).list, X = (t) => (t % W + 0.5) * z + ox, Y = (t) => (((t / W) | 0) + 0.5) * z + oy;
-      ctx.beginPath(); ctx.moveTo((gf.x + 0.5) * z + ox, (gf.y + 0.5) * z + oy); for (const t of way) ctx.lineTo(X(t), Y(t));
+      if (EL()) { G.Linien.way(ctx, [[(gf.x + 0.5) * z + ox, (gf.y + 0.5) * z + oy]].concat(way.map((t) => [X(t), Y(t)])), 'gold', 0.95, { now: now }); way.forEach((t, i) => { G.Linien.aim(ctx, X(t), Y(t), 11, 'gold'); G.Linien.num(ctx, i + 1, X(t) + 21, Y(t) - 13, 'gold'); }); }
+      else { ctx.beginPath(); ctx.moveTo((gf.x + 0.5) * z + ox, (gf.y + 0.5) * z + oy); for (const t of way) ctx.lineTo(X(t), Y(t));
       ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,16,24,.5)'; ctx.stroke(); ctx.setLineDash([9, 7]); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd36e'; ctx.stroke(); ctx.setLineDash([]);
       ctx.font = '800 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      way.forEach((t, i) => { ctx.beginPath(); ctx.arc(X(t), Y(t), 11, 0, 6.2832); ctx.fillStyle = '#ffd36e'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1b1405'; ctx.stroke(); ctx.fillStyle = '#1b1405'; ctx.fillText(String(i + 1), X(t), Y(t) + 0.5); });
+      way.forEach((t, i) => { ctx.beginPath(); ctx.arc(X(t), Y(t), 11, 0, 6.2832); ctx.fillStyle = '#ffd36e'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1b1405'; ctx.stroke(); ctx.fillStyle = '#1b1405'; ctx.fillText(String(i + 1), X(t), Y(t) + 0.5); }); }
     }
     if (!list || !list.length) return;
     ctx.font = '800 13px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (let i = 0; i < list.length; i++) {
       const e = list[i], x = (e.t % W + 0.5) * z + ox, y = (((e.t / W) | 0) + 0.5) * z + oy, r = 10;
       const s = h.units.find((u) => u.id === e.s);
+      if (EL()) {
+        const c = e.late > 0 ? 'fire' : 'gold', at = [[x, y]]; if (e.l) for (const t of e.l) at.push([(t % W + 0.5) * z + ox, (((t / W) | 0) + 0.5) * z + oy]);
+        if (s) G.Linien.way(ctx, [[(s.x + 0.5) * z + ox, (s.y + 0.5) * z + oy], at[0]], c, 0.7, { cut: 13 }); G.Linien.way(ctx, at, c, 0.7, { cut: 13 }); for (const q of at) G.Linien.aim(ctx, q[0], q[1], q === at[0] ? r : 7, c);
+        G.Linien.tag(ctx, String(i + 1), x + r, y - r - 8, c, { sub: e.late > 0 ? '+' + Math.ceil(e.late / 10) + ' s' : '' }); continue;
+      }
       if (s) { ctx.beginPath(); ctx.moveTo((s.x + 0.5) * z + ox, (s.y + 0.5) * z + oy); ctx.lineTo(x, y); ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(255,220,120,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
       if (e.l) { let a = x, b = y; for (const t of e.l) { const X = (t % W + 0.5) * z + ox, Y = (((t / W) | 0) + 0.5) * z + oy; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(X, Y); ctx.moveTo(X + 7, Y); ctx.arc(X, Y, 7, 0, 6.2832); ctx.strokeStyle = 'rgba(255,220,120,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); a = X; b = Y; } }   // the further goals of a bomber
       // a target that lands later (its launcher has to reload first) is orange and says by how much
@@ -38867,7 +39052,8 @@ G.OBEN_FNS[1]();
       if (!bad && g.bahn !== undefined && (G.isStation(t) || (g.eco && t === UT.SILO && gh.cls === 1))) this.railPreview(ctx, g, z, ox, oy, gh);
       // what the building would cover: a defence post its stretch of border, an air defence its sky
       const reach = t === UT.DEFENSE ? R.defense : RL && (t === UT.SAM || t === 4.5 || t === 4.3) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : t === 4.3 ? 3 : 0, owner: h, tile: gh.tile }) : RL && t === 4.7 ? g.radarRange({ level: 1, owner: h, tile: gh.tile }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
-      if (reach && !bad) {
+      if (reach && !bad && EL()) G.Linien.ring(ctx, x, y, reach * z, t === UT.DEFENSE ? 'ok' : 'own', { fill: 0.07 });
+      else if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
         ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke();
@@ -38876,7 +39062,8 @@ G.OBEN_FNS[1]();
       // new city or port is tied to a factory in reach. Shown before the building is placed.
       if (t === UT.FACTORY || t === UT.CITY || t === UT.PORT) {
         const gx = gh.tile % W, gy = (gh.tile / W) | 0, rr = R.rail * R.rail;
-        if (t === UT.FACTORY) {
+        if (t === UT.FACTORY && EL()) G.Linien.ring(ctx, x, y, R.rail * z, 'gold', { fill: 0.05 });
+        else if (t === UT.FACTORY) {
           ctx.beginPath(); ctx.arc(x, y, R.rail * z, 0, 6.2832);
           ctx.fillStyle = 'rgba(255,214,120,.06)'; ctx.fill();
           ctx.setLineDash([8, 6]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.stroke(); ctx.setLineDash([]);
@@ -38887,6 +39074,7 @@ G.OBEN_FNS[1]();
         ctx.lineWidth = 2; ctx.strokeStyle = g.bahn && t !== UT.FACTORY ? 'rgba(99,211,145,.95)' : 'rgba(255,214,120,.9)';
         const link = function (u) {
           const ux = (u.x + 0.5) * z + ox, uy = (u.y + 0.5) * z + oy;
+          if (EL()) { G.Linien.way(ctx, [[x, y], [ux, uy]], 'ok', 0.9, { soft: true }); G.Linien.box(ctx, ux, uy, s / 2 + 2, 'ok'); return; }
           ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ux, uy); ctx.stroke(); ctx.setLineDash([]);
           ctx.beginPath(); ctx.arc(ux, uy, s / 2 + 2, 0, 6.2832); ctx.stroke();
         };
@@ -38906,16 +39094,17 @@ G.OBEN_FNS[1]();
       }
       // the room this building keeps free around itself
       ctx.beginPath(); ctx.arc(x, y, R.structDist * (g.eco && (t === UT.DEFENSE || (t > 3 && t < 5) || t === UT.SILO || t === UT.SAM) ? G.WEITE.room[2] : 1) * z, 0, 6.2832);
-      ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = bad ? 'rgba(255,120,110,.7)' : 'rgba(255,255,255,.55)'; ctx.stroke(); ctx.setLineDash([]);
+      if (EL()) G.Linien.rim(ctx, bad ? 'foe' : 'plain', 0.5, 1); else { ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = bad ? 'rgba(255,120,110,.7)' : 'rgba(255,255,255,.55)'; ctx.stroke(); ctx.setLineDash([]); }
     }
     // a dark rim first, so the marker stands out on any colour of land
     ctx.beginPath(); ctx.arc(x, y, s / 2 + 3, 0, 6.2832);
     ctx.fillStyle = 'rgba(13,20,27,.85)'; ctx.fill();
     shape(ctx, t <= UT.CLOAK ? t : UT.CITY, x, y, s / 2);
-    ctx.fillStyle = bad ? '#e02a20' : h.cssD; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = bad ? '#ffd0cb' : '#fff'; ctx.stroke();
+    ctx.fillStyle = EL() ? bad ? '#8c2f25' : '#22292c' : bad ? '#e02a20' : h.cssD; ctx.fill();
+    ctx.lineWidth = EL() ? 1.4 : 2; ctx.strokeStyle = bad ? '#ffd0cb' : '#fff'; ctx.stroke();
     ctx.fillStyle = '#fff';
     glyph(ctx, gh.icon, x, y, s * 0.62);
+    if (EL()) { const b = G.Linien.tag(ctx, gh.text, x, y + s / 2 + 18, bad ? 'foe' : 'plain', { mid: true, big: true, bad: bad }); if (gh.earn) G.Linien.tag(ctx, gh.earn, x, b[1] + b[3] + 14, 'gold', { mid: true, big: true }); return; }
     // the label on a pill: name and price, or the reason it cannot be built
     ctx.font = '700 13px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(gh.text).width + 16, ty = y + s / 2 + 18;
@@ -40860,11 +41049,11 @@ G.OBEN_FNS[1]();
     ctx.globalAlpha = a0;
   }
   function levelTag0(ctx, n, x, y, s, fsMin) {
-    const fs = Math.round(Math.max(fsMin || 9, s * 0.3)), ty = y - s * 0.45 - fs * 0.35;
-    ctx.font = '800 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const fs = Math.round(Math.max(fsMin || 9, s * 0.3)), ty = y - s * 0.45 - fs * 0.35, E = EL();
+    ctx.font = (E ? '600 ' : '800 ') + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(3, fs * 0.32); ctx.strokeStyle = '#0b1016'; ctx.strokeText(String(n), x, ty);
-    ctx.fillStyle = '#fff'; ctx.fillText(String(n), x, ty);
+    ctx.lineWidth = E ? Math.max(2, fs * 0.2) : Math.max(3, fs * 0.32); ctx.strokeStyle = E ? 'rgba(14,18,20,.9)' : '#0b1016'; ctx.strokeText(String(n), x, ty);
+    ctx.fillStyle = E ? '#e6e9e4' : '#fff'; ctx.fillText(String(n), x, ty);
   }
   // the level on the pixel landscape: small and quiet, a dark tag above the picture (plan «Songs of Conquest»)
   // a station on the pixel landscape: a small platform roof by the rails (art pixels), only near
@@ -41139,6 +41328,7 @@ G.OBEN_FNS[1]();
   function armHaul(ctx, u, x, y, z, T) {
     const a = u.arm, f = a.fab, q = within((T - a.from) / Math.max(1, a.at - a.from), 0, 1);
     const fx = x + (f.x - u.x) * z, fy = y + (f.y - u.y) * z;
+    if (EL()) { G.Linien.way(ctx, [[fx, fy], [x, y]], 'fire', 0.7, { soft: true }); G.Linien.point(ctx, fx + (x - fx) * q, fy + (y - fy) * q, 'fire', 1); return; }
     ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(x, y);
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,90,60,.55)'; ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(fx + (x - fx) * q, fy + (y - fy) * q, 4, 0, 6.2832);
@@ -41147,6 +41337,7 @@ G.OBEN_FNS[1]();
   // A city just taken (Paket 9): a grey track and a white arc that closes as it is taken over.
   function occRing(ctx, u, x, y, side, T) {
     const q = within((T - u.taken) / G.LANG.occTicks, 0, 1), r = side * 0.5 + 5;
+    if (EL()) { G.Linien.dial(ctx, x, y, r, 'plain', [q]); return; }
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
     ctx.strokeStyle = 'rgba(160,170,180,.45)'; ctx.lineWidth = 3; ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, r, -1.5708, -1.5708 + 6.2832 * q);
@@ -41155,6 +41346,7 @@ G.OBEN_FNS[1]();
   function armRing(ctx, u, x, y, side, T) {
     const a = u.arm, all = Math.max(1, a.at - a.from), q = within((T - a.from) / all, 0, 1);
     const r = side * 0.5 + 9, pulse = 0.55 + 0.45 * Math.sin(T * 0.6);
+    if (EL()) { G.Linien.dial(ctx, x, y, r, 'foe', [q]); G.Linien.tag(ctx, 'Scharf in ' + Math.max(0, Math.ceil((a.at - T) / 10)) + ' s', x, y - r - 13, 'foe', { mid: true }); return; }
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
     ctx.strokeStyle = 'rgba(255,60,40,' + (0.25 * pulse).toFixed(3) + ')'; ctx.lineWidth = 6; ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, r, -1.5708, -1.5708 + 6.2832 * q);
@@ -41185,6 +41377,7 @@ G.OBEN_FNS[1]();
     for (let i = 0; i < n; i++) if (rd[i] > T && rd[i] - T < wait) wait = rd[i] - T;
     if (wait === Infinity) return;
     const r = side * 0.5 + 4, gap = n > 1 ? 0.22 : 0, seg = 6.2832 / n, w = Math.max(3, side * 0.1);
+    if (EL()) { const q = []; for (let i = 0; i < n; i++) q.push(rd[i] > T ? 1 - (rd[i] - T) / G.SILO_RELOAD : 1); G.Linien.dial(ctx, x, y, r, 'fire', q, 'plain'); G.Linien.tag(ctx, Math.ceil(wait / 10) + ' s', x, y + r + 13, 'fire', { mid: true }); return; }
     ctx.lineCap = 'butt';
     for (let i = 0; i < n; i++) {
       const a0 = -1.5708 + i * seg + gap / 2, a1 = a0 + seg - gap;
@@ -41769,7 +41962,8 @@ G.OBEN_FNS[1]();
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
           if (u.id === this.shipSel || this.shipPick.has(u.id) || u.hp < full) PD.blit(ctx, PD.target(), null, hb.cx, hb.cy, pixU(zz), this.dpr, false, false);
-        } else if (u.id === this.shipSel || this.shipPick.has(u.id)) {
+        } else if ((u.id === this.shipSel || this.shipPick.has(u.id)) && EL()) G.Linien.box(ctx, x, y, s * 1.15, 'plain');
+        else if (u.id === this.shipSel || this.shipPick.has(u.id)) {
           // the ship you picked: a white ring; where it goes, a dashed line
           ctx.beginPath(); ctx.arc(x, y, s * 1.25, 0, 6.2832);
           ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,14,22,.7)'; ctx.stroke();
@@ -41777,8 +41971,8 @@ G.OBEN_FNS[1]();
         }
         if (u.storing && u.owner === g.human) {
           const sp = u.storing, px = (sp.x + 0.5) * z + ox, py = (sp.y + 0.5) * z + oy;
-          ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(px, py);
-          ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke(); ctx.setLineDash([]);
+          if (EL()) G.Linien.way(ctx, [[x, y], [px, py]], 'plain', 0.7, { soft: true }); else { ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(px, py);
+          ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke(); ctx.setLineDash([]); }
         }
         if (u.hp < full) {
           const k = u.hp / full;
@@ -42571,6 +42765,7 @@ G.OBEN_FNS[1]();
     const col = ty === UT.ATOM ? '255,86,64' : ty === UT.HYDRO ? '255,150,40' : ty === UT.CRUISE || G.LANG_WEAPON(ty) ? '110,215,255' : '206,120,255';
     const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
     if (x + r < -40 || y + r < -40 || x - r > this.cw + 40 || y - r > this.ch + 40) return;
+    if (EL()) { G.Linien.ring(ctx, x, y, r, 'fire', { soft: true, a: 1 }); return; }
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
     ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(' + col + ',0.75)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.setLineDash([]);
@@ -42621,6 +42816,7 @@ G.OBEN_FNS[1]();
       const left = (u.delay || 0) + Math.max(0, (1 - Math.min(1, u.prog + alpha * u.speed / u.dist)) * u.dist / u.speed);
       const sec = left / 10;                                        // ten ticks to the second
       const label = (sec >= 10 ? Math.round(sec) : sec.toFixed(1)) + ' s';
+      if (EL()) { G.Linien.aim(ctx, x, y, 9, 'foe'); G.Linien.tag(ctx, label, x + 10, y, 'foe', { bad: true }); continue; }
       ctx.font = '700 ' + fs.toFixed(1) + 'px ' + FONT;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
       ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,18,.85)'; ctx.strokeText(label, x, y);
@@ -42892,36 +43088,41 @@ G.OBEN_FNS[1]();
   // land missiles reaches and what it fires at
   View.prototype.drawTasks = function (ctx, g, h, sel, pick, z, ox, oy) {
     // a jet is aimed: the circle its radar will cover there, what flies into it is shot at (src/04o_flotte.js)
-    const gh = this.ghost; if (gh && gh.watch > 0) { ctx.beginPath(); ctx.arc((gh.tile % g.W + 0.5) * z + ox, (((gh.tile / g.W) | 0) + 0.5) * z + oy, gh.watch * z, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(150,215,255,0.8)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.1)'; ctx.fill(); }
+    const gh = this.ghost, E = EL() ? G.Linien : null; if (gh && gh.watch > 0 && E) E.ring(ctx, (gh.tile % g.W + 0.5) * z + ox, (((gh.tile / g.W) | 0) + 0.5) * z + oy, gh.watch * z, 'own', { fill: 0.08 });
+    else if (gh && gh.watch > 0) { ctx.beginPath(); ctx.arc((gh.tile % g.W + 0.5) * z + ox, (((gh.tile / g.W) | 0) + 0.5) * z + oy, gh.watch * z, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(150,215,255,0.8)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.1)'; ctx.fill(); }
     // a plane is aimed: what it can be sent at in reach, with corners round it; the one under the pointer in gold (src/07l_hangar.js)
     if (gh && gh.silo && G.Hangar && G.isPlane(gh.type) && gh.type !== UT.CAS && G.isField(gh.silo)) {
       const gx = gh.tile % g.W, gy = (gh.tile / g.W) | 0, s = within(z * 2.4 * (g.S || 1), 15, 26), c = s * 0.5; let on = null; ctx.setLineDash([]); ctx.beginPath();
       const box = function (x, y, a) { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x + i * a, y + j * (a - c)); ctx.lineTo(x + i * a, y + j * a); ctx.lineTo(x + i * (a - c), y + j * a); } };
       for (const e of G.Hangar.marks(g, h, gh.silo, gh.type, this.siloMk || g.fieldMk(gh.silo, gh.type))) { const x = (e[0] + 0.5) * z + ox, y = (e[1] + 0.5) * z + oy; if (Math.abs(e[3].x - gx) < 1.5 && Math.abs(e[3].y - gy) < 1.5) { on = [x, y]; continue; } if (x > -s && y > -s && x < this.cw + s && y < this.ch + s) box(x, y, s); }
-      ctx.strokeStyle = 'rgba(20,10,10,0.6)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#ff9a80'; ctx.lineWidth = 2; ctx.stroke();
-      if (on) { ctx.beginPath(); box(on[0], on[1], s * 1.6); ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.stroke(); }
+      if (E) { ctx.lineCap = 'butt'; E.rim(ctx, 'foe', 0.95, 1.5); } else { ctx.strokeStyle = 'rgba(20,10,10,0.6)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#ff9a80'; ctx.lineWidth = 2; ctx.stroke(); }
+      if (on && E) { E.box(ctx, on[0], on[1], s * 1.5, 'gold', 1, 1.8); E.aim(ctx, on[0], on[1], s * 0.8, 'gold'); }
+      else if (on) { ctx.beginPath(); box(on[0], on[1], s * 1.6); ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.stroke(); }
     }
     if (!g.jagd) for (const u of g.nukes) if (u.active && u.job === 'cap' && u.owner === h && !u.leg && !(u.delay > 0)) {   // a jet on patrol: how far its radar sees
       const r = g.radarOf(h, u.type, u.mk) * z, x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
+      if (E) { E.ring(ctx, x, y, r, 'own', { fill: 0.05, soft: true, a: 1 }); continue; }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.setLineDash([]); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(150,215,255,0.7)'; ctx.stroke(); ctx.fillStyle = 'rgba(150,215,255,0.07)'; ctx.fill();
     }
     let at = null; if (h.cnt[UT.CAS]) for (const u of g.nukes) if (u.active && u.type === UT.CAS && u.owner === h && !u.leg && !(u.delay > 0)) {   // A-10s: what they cover (a pair: one circle)
       if (at && at.dx === u.dx && at.dy === u.dy && !at.leg) continue; at = u;
       const r = g.casR(u.owner) * z, x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
+      if (E) { E.ring(ctx, x, y, r, 'gold', { a: u.loit > 0 ? 0.8 : 0.5 }); continue; }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.setLineDash(u.loit > 0 ? [] : [5, 6]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,196,92,.75)'; ctx.stroke();
     }
-    const dash = function (x0, y0, x1, y1, col) { ctx.beginPath(); ctx.moveTo((x0 + 0.5) * z + ox, (y0 + 0.5) * z + oy); ctx.lineTo((x1 + 0.5) * z + ox, (y1 + 0.5) * z + oy); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke(); };
+    const dash = function (x0, y0, x1, y1, col) { if (E) { const X = (x1 + 0.5) * z + ox, Y = (y1 + 0.5) * z + oy; E.way(ctx, [[(x0 + 0.5) * z + ox, (y0 + 0.5) * z + oy], [X, Y]], 'foe', 0.9, { cut: 14 }); E.aim(ctx, X, Y, 11, 'foe'); return; } ctx.beginPath(); ctx.moveTo((x0 + 0.5) * z + ox, (y0 + 0.5) * z + oy); ctx.lineTo((x1 + 0.5) * z + ox, (y1 + 0.5) * z + oy); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke(); };
     for (const u of h.units) {
       if (!u.active) continue;
       if (u.post >= 0 && G.isField(u)) {
         const x = u.post % g.W, y = (u.post / g.W) | 0, r = G.WAFFEN.cap.sup * g.S * g.reach; if (Math.abs((x + 0.5) * z + ox - this.cw / 2) > this.cw || Math.abs((y + 0.5) * z + oy - this.ch / 2) > this.ch) continue;
+        if (E) { E.ring(ctx, (x + 0.5) * z + ox, (y + 0.5) * z + oy, r * z, 'own', { a: g.inWar(h) ? 0.8 : 0.4 }); continue; }
         ctx.beginPath(); ctx.arc((x + 0.5) * z + ox, (y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.setLineDash([3, 7]); ctx.lineWidth = 1.6; ctx.strokeStyle = g.inWar(h) ? 'rgba(150,215,255,0.65)' : 'rgba(150,215,255,0.3)'; ctx.stroke();
       } else if (u.type === UT.WARSHIP && (u.id === sel || pick.has(u.id))) {   // its circles: sees, guns, missiles on land, is heard
-        const X = (u.x + 0.5) * z + ox, Y = (u.y + 0.5) * z + oy, T = [], ring = function (r, col, d, name) { r *= z; if (r < 8) return; ctx.beginPath(); ctx.arc(X, Y, r, 0, 6.2832); ctx.setLineDash(d); ctx.lineWidth = 1.8; ctx.strokeStyle = col; ctx.stroke(); T.push([r, col, name]); };
+        const X = (u.x + 0.5) * z + ox, Y = (u.y + 0.5) * z + oy, T = [], ring = function (r, col, d, name) { r *= z; if (r < 8) return; if (E) { E.ring(ctx, X, Y, r, E.rgb(name === 'sieht' ? 'own' : name === 'wird gehört' ? 'gold' : name === 'Landraketen' ? 'fire' : 'foe'), { soft: name === 'sieht', a: name === 'sieht' ? 1 : 0.85, name: name === 'sieht' ? 'Sicht' : name === 'wird gehört' ? 'hörbar' : name, at: -1.1 + 0.42 * T.length }); T.push(null); return; } ctx.beginPath(); ctx.arc(X, Y, r, 0, 6.2832); ctx.setLineDash(d); ctx.lineWidth = 1.8; ctx.strokeStyle = col; ctx.stroke(); T.push([r, col, name]); };
         ring(g.shipEye(u), 'rgba(150,215,255,0.65)', [3, 7], 'sieht'); if (G.SHIP_CLASS[u.cls || 0].range) ring(g.gunR(u), 'rgba(255,110,90,0.9)', [], u.cls === 2 ? 'Torpedos' : 'Geschütze');
         if (g.fitHas(u, 'land')) ring(g.landR(u), 'rgba(255,170,96,0.8)', [6, 6], 'Landraketen'); if (u.cls === 2) ring(g.heardR(u), 'rgba(255,226,120,0.9)', [2, 5], 'wird gehört');
         ctx.font = '600 12px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.setLineDash([]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(9,15,22,.75)';
-        T.forEach(function (e, i) { const a = -1.57 + (i - (T.length - 1) / 2) * 0.42, tx = X + Math.cos(a) * e[0], ty = Y + Math.sin(a) * e[0]; ctx.strokeText(e[2], tx, ty); ctx.fillStyle = e[1]; ctx.fillText(e[2], tx, ty); });
+        if (!E) T.forEach(function (e, i) { const a = -1.57 + (i - (T.length - 1) / 2) * 0.42, tx = X + Math.cos(a) * e[0], ty = Y + Math.sin(a) * e[0]; ctx.strokeText(e[2], tx, ty); ctx.fillStyle = e[1]; ctx.fillText(e[2], tx, ty); });
         const t = u.aim && g.structAt.get(u.aim); if (t && t.active) dash(u.x, u.y, t.x, t.y, 'rgba(255,120,90,0.9)');
       }
     }
@@ -43607,7 +43808,8 @@ G.OBEN_FNS[1]();
       // heap (as a city banner above the city in Civilization), so the core stays visible
       if (PW_U) { const up = pixNameLift(g, p); if (up) { x = up[0] * z + ox; y = up[1] * z + oy - fs * 0.95 - 3; } }
       let label = p.name;
-      if (p === leader && fs >= 10 && g.phase === 'play') label = '♛ ' + label;
+      const E = EL(); if (E) label = label.toUpperCase();
+      if (p === leader && fs >= 10 && g.phase === 'play') { if (!E) label = '♛ ' + label; }
       if (h && p !== h && h.allies.has(p.id)) {
         // allied: the tick and how long the alliance still lasts (m:ss), right at the name
         const left = Math.max(0, Math.ceil((h.allies.get(p.id).end - T) / 10));
@@ -43628,7 +43830,8 @@ G.OBEN_FNS[1]();
       if (PF) fs = big >= 0.5 ? 20 : 10;
       else if (RL) { const w = within(fs * 0.62, 11.5, 24); if (!(Math.abs(w - p.nmFs) < 0.9)) p.nmFs = Math.round(w); fs = p.nmFs; }
       if (PF) { x = Math.round(x); y = Math.round(y); }   // (whole pixels: the pixel font sharp and still while the map glides)
-      const font = PF ? fs + 'px GrenzlandPixelAll, ' + FONT : '700 ' + fs.toFixed(1) + 'px ' + FONT;
+      if (E && ctx.letterSpacing !== undefined) ctx.letterSpacing = (fs * 0.07).toFixed(1) + 'px';
+      const font = PF ? fs + 'px GrenzlandPixelAll, ' + FONT : (E ? '600 ' : '700 ') + fs.toFixed(1) + 'px ' + FONT;
       ctx.font = font;
       // the width of the label, measured again only when the text or the size changes
       if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = ctx.measureText(label).width; }
@@ -43647,9 +43850,9 @@ G.OBEN_FNS[1]();
       }
       const a0n = ctx.globalAlpha;
       const person = p.type === PT.HUMAN;
-      ctx.lineWidth = PF ? fs / 5 : Math.max(2, fs / 5.5);
-      ctx.strokeStyle = PW_U ? 'rgba(22,39,59,0.9)' : person ? 'rgba(255,255,255,0.82)' : p.type === PT.NATION ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.34)';
-      ctx.fillStyle = PW_U ? (foe ? '#e08a7a' : ally ? '#86a85a' : person ? '#f2f4fe' : p.type === PT.NATION ? '#dde5ee' : '#b1bdd0') : foe ? '#c8261c' : ally ? '#16733a' : person ? '#06090d' : p.type === PT.NATION ? '#33383e' : '#565c63';
+      ctx.lineWidth = PF ? fs / 5 : Math.max(2, fs / (E ? 7.5 : 5.5));
+      ctx.strokeStyle = PW_U && E ? 'rgba(15,20,22,0.78)' : PW_U ? 'rgba(22,39,59,0.9)' : person ? 'rgba(255,255,255,0.82)' : p.type === PT.NATION ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.34)';
+      ctx.fillStyle = PW_U ? (foe ? '#e08a7a' : ally ? '#86a85a' : E && p === leader && g.phase === 'play' ? '#ecd49a' : person ? '#f2f4fe' : p.type === PT.NATION ? '#dde5ee' : '#b1bdd0') : foe ? '#c8261c' : ally ? '#16733a' : person ? '#06090d' : p.type === PT.NATION ? '#33383e' : '#565c63';
       if (PF) ctx.lineJoin = 'miter';
       if (PF && big > 0 && big < 1) {
         // both sizes, each by its share (the troops only with the big one)
@@ -43677,6 +43880,7 @@ G.OBEN_FNS[1]();
       }
       ctx.globalAlpha = a0n;
     }
+    if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';
     // Round 14, part A point 7 (small players stand out): on the pixel page a nation or a person too
     // small for a name and whose land is small in the picture (under about 14 pixels across) keeps a mark from afar, a dot in its colour with a dark and a light rim, where
     // its name would stand; not over a name, at most 80
@@ -43690,6 +43894,7 @@ G.OBEN_FNS[1]();
       nm++;
       // 27.12.2026 (Blackout): from afar a dot again, no flag (too many flags on the map); the flag stays before the name
       const r = p.type === PT.HUMAN ? 4.5 : 3.5;
+      if (EL()) { const X = Math.round(x), Y = Math.round(y), q = r - 0.5; ctx.fillStyle = 'rgba(15,20,22,.9)'; ctx.fillRect(X - q - 1.5, Y - q - 1.5, 2 * q + 3, 2 * q + 3); ctx.fillStyle = p.css || 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')'; ctx.fillRect(X - q, Y - q, 2 * q, 2 * q); continue; }
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 2.5, 0, 6.2832); ctx.fillStyle = 'rgba(242,244,254,0.85)'; ctx.fill();
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 1.2, 0, 6.2832); ctx.fillStyle = '#16273b'; ctx.fill();
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r, 0, 6.2832); ctx.fillStyle = p.css || 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')'; ctx.fill();
@@ -43739,6 +43944,7 @@ G.OBEN_FNS[1]();
       const x = (at.vx + 0.5) * z + ox, y = (at.vy + 0.5) * z + oy;
       if (x < -30 || y < -30 || x > this.cw + 30 || y > this.ch + 30) continue;
       const r = 9 + 3 * k;
+      if (EL()) { G.Linien.box(ctx, x, y, 13 + 4 * k, 'foe', 1 - 0.5 * k); ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x + 8, y + 6); ctx.lineTo(x - 8, y + 6); ctx.closePath(); ctx.fillStyle = '#a8372a'; ctx.fill(); ctx.lineJoin = 'miter'; G.Linien.rim(ctx, '246,214,206', 0.95, 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(x - 0.9, y - 3.2, 1.8, 4.8); ctx.fillRect(x - 0.9, y + 2.7, 1.8, 1.8); continue; }
       ctx.beginPath(); ctx.arc(x, y, r + 5 + 9 * k, 0, 6.2832);
       ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,60,48,' + (0.55 * (1 - k)).toFixed(3) + ')'; ctx.stroke();
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
@@ -43798,6 +44004,7 @@ G.OBEN_FNS[1]();
   // preview a soft band as wide as the lane lies under it (`band`, in pixels).
   function wayArrow(ctx, pts, col, w, band, alpha) {
     if (pts.length < 2) return;
+    if (EL()) { G.Linien.arrow(ctx, pts, G.Linien.rgb(col), w, alpha === undefined ? 1 : alpha); return; }
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     if (band > 0) {
       ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
@@ -43957,8 +44164,9 @@ G.OBEN_FNS[1]();
       ctx.lineTo(x + b.dx * L - b.dx * 7 - px * 6, y + b.dy * L - b.dy * 7 - py * 6);
       ctx.stroke();
     };
-    line(6, 'rgba(10,16,24,.8)'); line(3, col);
-    if (label) {
+    line(EL() ? 4 : 6, 'rgba(10,16,24,.8)'); line(EL() ? 1.8 : 3, col);
+    if (label && EL()) G.Linien.num(ctx, label, x - b.dx * 16, y - b.dy * 16, 'plain');
+    else if (label) {
       const lx = x - b.dx * 16, ly = y - b.dy * 16;
       ctx.beginPath(); ctx.arc(lx, ly, 10, 0, 6.2832);
       ctx.fillStyle = 'rgba(10,16,24,.92)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -44027,6 +44235,7 @@ G.OBEN_FNS[1]();
       wayArrow(ctx, pts, ripe >= 1 ? 'rgb(255,214,102)' : 'rgb(255,255,255)', arrowWidth(q.troops, all), PIXP ? 0 : q.width * z, PIXP ? 0.8 : 0.5);
       ph.push({ id: i, pts: pts });
       const tip = pts[pts.length - 1];
+      if (EL()) { G.Linien.tag(ctx, String(i + 1), tip[0], tip[1] - 20, ripe >= 1 ? 'gold' : 'plain', { mid: true, sub: g.lang ? ripe >= 1 ? 'bereit' : Math.round(ripe * 100) + ' %' : '' }); continue; }
       ctx.beginPath(); ctx.arc(tip[0], tip[1] - 18, 10, 0, 6.2832);
       ctx.fillStyle = 'rgba(10,16,24,.92)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
@@ -44057,7 +44266,8 @@ G.OBEN_FNS[1]();
     } else if (pl && pl.band) {
       const x = (pl.band.o % W + 0.5) * z + ox, y = (((pl.band.o / W) | 0) + 0.5) * z + oy;
       bandMark(ctx, x, y, pl.band, z, pl.col, 0.9, '');
-      if (pl.label) {
+      if (pl.label && EL()) pill(ctx, pl.label, x, y - pl.band.half * z - 18, pl.col, this.cw);
+      else if (pl.label) {
         ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         const tw = ctx.measureText(pl.label).width + 16, lx = Math.min(x + 14, this.cw - tw - 6), ly = Math.max(16, y - pl.band.half * z - 16);
         ctx.beginPath();
@@ -44069,7 +44279,8 @@ G.OBEN_FNS[1]();
       const pts = thrustPoints(wayOf(g, pl.path), 0, W, z, ox, oy);
       if (PIXP) drawLane(ctx, g, pl.path, pl.width, pl.tid, pl.col, z, ox, oy, 1, this.dpr);
       wayArrow(ctx, pts, pl.col, arrowWidth(pl.troops, all), PIXP ? 0 : pl.width * z, PIXP ? 1 : 0.85);
-      if (pl.label) {
+      if (pl.label && EL()) pill(ctx, pl.label, pts[pts.length - 1][0] + 14, pts[pts.length - 1][1] - 24, pl.col, this.cw);
+      else if (pl.label) {
         const tip = pts[pts.length - 1];
         ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         const tw = ctx.measureText(pl.label).width + 16, x = Math.min(tip[0] + 14, this.cw - tw - 6), y = Math.max(16, tip[1] - 22);
@@ -44099,10 +44310,11 @@ G.OBEN_FNS[1]();
     ctx.globalAlpha = 0.2 * alpha; ctx.fillStyle = col; ctx.fill(s.fill);
     ctx.lineCap = 'square'; ctx.globalAlpha = 0.5 * alpha; ctx.lineWidth = 3 / z; ctx.strokeStyle = 'rgb(10,16,24)'; ctx.stroke(s.rim); ctx.globalAlpha = 0.9 * alpha; ctx.lineWidth = 1.3 / z; ctx.strokeStyle = col; ctx.stroke(s.rim);
     ctx.beginPath(); s.line.forEach(function (q, i) { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); if (s.line.length === 1) ctx.lineTo(s.line[0][0] + 0.01, s.line[0][1]);
-    ctx.lineCap = ctx.lineJoin = 'round'; for (const w of [[16, 0.18, own], [10, 0.3, own], [6.5, 0.85, 'rgb(10,16,24)'], [4, 1, own]]) { ctx.globalAlpha = w[1] * alpha; ctx.lineWidth = w[0] / z; ctx.strokeStyle = w[2]; ctx.stroke(); }
+    ctx.lineCap = ctx.lineJoin = 'round'; for (const w of EL() ? [[8, 0.2, own], [4.4, 0.75, 'rgb(10,16,24)'], [2.4, 1, own]] : [[16, 0.18, own], [10, 0.3, own], [6.5, 0.85, 'rgb(10,16,24)'], [4, 1, own]]) { ctx.globalAlpha = w[1] * alpha; ctx.lineWidth = w[0] / z; ctx.strokeStyle = w[2]; ctx.stroke(); }
     ctx.restore(); return [s.cx * z + ox, s.cy * z + oy];
   }
   function pill(ctx, s, x, y, col, cw) {
+    if (EL()) { G.Linien.tag(ctx, s, x, Math.max(16, y), G.Linien.rgb(col), { mid: true, big: true, cw: cw }); return; }
     ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(s).width + 16, lx = Math.max(6, Math.min(x - tw / 2, cw - tw - 6)), ly = Math.max(16, y);
     ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx, ly - 11, tw, 22, 11); else ctx.rect(lx, ly - 11, tw, 22);
@@ -44132,6 +44344,7 @@ G.OBEN_FNS[1]();
     const cw = this.cw, ch = this.ch, fmtT = G.fmtTroops;
     if (this.fronts && this.fronts.size > 64) this.fronts.clear();
     const plate = function (x, y, a, b, bad) {
+      if (EL()) { G.Linien.tag(ctx, a, x, y - 18, bad ? 'foe' : 'plain', { mid: true, big: true, cw: cw, sub: b, bad: bad }); return; }
       ctx.font = '700 12px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       const wa = ctx.measureText(a).width, wb = b ? ctx.measureText(b).width + 8 : 0, w = wa + wb + 16, hh = 20;
       const px = within(x - w / 2, 4, cw - w - 4), py = y - hh - 9;
@@ -44175,8 +44388,9 @@ G.OBEN_FNS[1]();
     if (b) {
       const x = Math.min(b.x0, b.x), y = Math.min(b.y0, b.y), w = Math.abs(b.x - b.x0), hh = Math.abs(b.y - b.y0);
       ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(x, y, w, hh);
+      if (EL()) { ctx.beginPath(); ctx.rect(x, y, w, hh); G.Linien.rim(ctx, 'plain', 0.9, 1.2); } else {
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.55)'; ctx.strokeRect(x, y, w, hh);
-      ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.strokeRect(x, y, w, hh); ctx.setLineDash([]);
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.strokeRect(x, y, w, hh); ctx.setLineDash([]); }
     }
     const pick = this.shipPick, orders = this.shipOrders;
     // «Langes Spiel»: who goes with whom: a dotted line from each follower to its leader, for a picked ship and
@@ -44186,7 +44400,9 @@ G.OBEN_FNS[1]();
       for (const u of h.units) {
         if (!u.fol || !u.active) continue; const all = sel === u.id || sel === u.fol || pick.has(u.id) || pick.has(u.fol); if (!all && !(fk > 0 && fs.id === u.fol)) continue;
         let L = null; for (const v of h.units) if (v.id === u.fol) { L = v; break; } if (!L) continue;
-        ctx.globalAlpha = all ? 0.9 : Math.min(0.9, fk * 2); ctx.beginPath(); ctx.moveTo(((u.vx !== undefined ? u.vx : u.x) + 0.5) * z + ox, ((u.vy !== undefined ? u.vy : u.y) + 0.5) * z + oy); ctx.lineTo(((L.vx !== undefined ? L.vx : L.x) + 0.5) * z + ox, ((L.vy !== undefined ? L.vy : L.y) + 0.5) * z + oy);
+        ctx.globalAlpha = all ? 0.9 : Math.min(0.9, fk * 2);
+        if (EL()) { const P = function (q) { return [((q.vx !== undefined ? q.vx : q.x) + 0.5) * z + ox, ((q.vy !== undefined ? q.vy : q.y) + 0.5) * z + oy]; }, b = P(L), zz = z * (g.S || 1); G.Linien.way(ctx, [P(u), b], 'own', 0.9, { cut: Math.max(12, warSize(zz, L.cls) * 0.9), now: now }); G.Linien.box(ctx, b[0], b[1], Math.max(10, warSize(zz, L.cls) * 1.15), 'own', 0.8); continue; }
+        ctx.beginPath(); ctx.moveTo(((u.vx !== undefined ? u.vx : u.x) + 0.5) * z + ox, ((u.vy !== undefined ? u.vy : u.y) + 0.5) * z + oy); ctx.lineTo(((L.vx !== undefined ? L.vx : L.x) + 0.5) * z + ox, ((L.vy !== undefined ? L.vy : L.y) + 0.5) * z + oy);
         ctx.setLineDash([2, 5]); ctx.lineCap = 'round'; ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(8,14,22,.45)'; ctx.stroke(); ctx.lineWidth = 1.8; ctx.strokeStyle = '#9fe6ff'; ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
       }
       ctx.globalAlpha = 1;
@@ -44199,13 +44415,14 @@ G.OBEN_FNS[1]();
     // the preview: where the picked ships would go
     if (pick.size && this.shipAim) {
       const a = this.shipAim;
+      if (EL()) { for (const id of pick) { const u = byId.get(id); if (!u) continue; const p = at(u); G.Linien.way(ctx, [[p.x, p.y], [a.x, a.y]], 'plain', 0.7, { cut: 12 }); } G.Linien.aim(ctx, a.x, a.y, 9, 'plain'); } else {
       ctx.setLineDash([4, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.55)';
       ctx.beginPath();
       for (const id of pick) { const u = byId.get(id); if (!u) continue; const p = at(u); ctx.moveTo(p.x, p.y); ctx.lineTo(a.x, a.y); }
       ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.arc(a.x, a.y, 9, 0, 6.2832);
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.5)'; ctx.stroke();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
     }
     // the orders: a dashed line from each ship to its goal, fading; gone when the ship is there
     const W = g.W;
@@ -44216,6 +44433,7 @@ G.OBEN_FNS[1]();
       const p = at(u);
       if (Math.hypot(p.x - tx, p.y - ty) < Math.max(4, z * 1.2)) { orders.splice(i, 1); continue; }
       ctx.globalAlpha = k;
+      if (EL()) { G.Linien.way(ctx, [[p.x, p.y], [tx, ty]], 'plain', 0.9, { now: now, cut: 9 }); G.Linien.point(ctx, tx, ty, 'plain', 1); continue; }
       ctx.lineDashOffset = -now / 60;
       ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty);
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.45)'; ctx.stroke();
@@ -44230,10 +44448,11 @@ G.OBEN_FNS[1]();
     if (h && h.spawned && g.phase === 'spawn' && h.spawnTile >= 0) {
       const x = (h.spawnTile % W + 0.5) * z + ox, y = (((h.spawnTile / W) | 0) + 0.5) * z + oy;
       const pulse = 0.5 + 0.5 * Math.sin(now / 260);
-      const r = Math.max(16, (g.R.spawn + 2) * z) + pulse * 8;
+      const r = Math.max(16, (g.R.spawn + 2) * z) + pulse * (EL() ? 3 : 8);
+      if (EL()) { G.Linien.ring(ctx, x, y, r, 'plain'); G.Linien.box(ctx, x, y, r + 7, 'gold'); } else {
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(16,22,29,0.55)'; ctx.stroke();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
     }
     // the target of a campaign level (src/03d_level.js): a slowly breathing golden ring
     if (g.lv && g.lv.goal >= 0 && !g.lv.over) {
@@ -44253,6 +44472,7 @@ G.OBEN_FNS[1]();
     }
     if (this.mark >= 0) {
       const x = (this.mark % W + 0.5) * z + ox, y = (((this.mark / W) | 0) + 0.5) * z + oy;
+      if (EL()) { G.Linien.box(ctx, x, y, 8, 'plain'); return; }
       ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.2832);
       ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(16,22,29,0.6)'; ctx.stroke();
       ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -44355,7 +44575,9 @@ G.OBEN_FNS[1]();
   // in three colours by whose it is (green yours, yellow an ally's, red an enemy's), a white
   // dashed flight path that turns red where air defence can reach it, and no heavy fills.
   const REL = { self: '70,230,120', ally: '255,225,70', enemy: '255,72,60', aim: '255,255,255' };
+  const TONED = { '70,230,120': 'ok', '255,225,70': 'ally', '255,72,60': 'foe', '255,255,255': 'plain' };   // REL in the tones of the lines
   function dashRing(ctx, x, y, r, rgb, alpha, now, speed, width) {
+    if (EL()) { G.Linien.ring(ctx, x, y, r, TONED[rgb] || rgb, { a: alpha }); return; }
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
     ctx.setLineDash([12, 6]); ctx.lineDashOffset = -now / 1000 * (speed || 14);
     ctx.lineWidth = (width || 1.5) + 2; ctx.strokeStyle = 'rgba(8,12,18,' + (alpha * 0.45).toFixed(3) + ')'; ctx.stroke();
@@ -44365,6 +44587,7 @@ G.OBEN_FNS[1]();
   // The two circles of a blast: the turning dashed outer ring (half the land inside is lost) and
   // the solid inner one (nothing survives), both breathing slightly.
   function telegraph(ctx, x, y, rin, rout, rgb, now) {
+    if (EL()) { G.Linien.blast(ctx, x, y, rin, rout, TONED[rgb] || rgb, now); return; }
     const al = 0.85 + 0.1 * Math.sin(now / 1000 * 3);
     ctx.beginPath(); ctx.arc(x, y, rout, 0, 6.2832);
     ctx.fillStyle = 'rgba(' + rgb + ',0.07)'; ctx.fill();
@@ -44403,6 +44626,7 @@ G.OBEN_FNS[1]();
         const c = cs[i], near = [];
         for (let j = 0; j < cs.length; j++) { const o = cs[j], d = Math.hypot(o.x - c.x, o.y - c.y); if (j !== i && d < o.r + c.r && (d > 1e-6 || j < i)) near.push(o); }
         if (!restArcs(ctx, c, near)) continue;
+        if (EL()) { G.Linien.rim(ctx, TONED[REL[rel]], 0.85, 1.3); continue; }
         ctx.setLineDash([12, 6]); ctx.lineDashOffset = -now / 1000 * 14;
         ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,18,.36)'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(' + REL[rel] + ',.8)'; ctx.stroke();
         ctx.setLineDash([]); ctx.lineDashOffset = 0;
@@ -44410,7 +44634,7 @@ G.OBEN_FNS[1]();
       if (cs.length < 30) { ctx.fillStyle = 'rgba(' + REL[rel] + ',0.95)'; for (const c of cs) {
         const y = c.y - within(5 + z * 3, 9, 22) * 0.95; glyph(ctx, 'sam', c.x, y, 12); if (!c.p) continue;
         // its chance to hit what is aimed, the very die it rolls (src/04m_luft.js, hitOdds)
-        const s = c.p < 0 ? 'leer' : Math.round(100 * c.p) + ' %'; ctx.font = '700 13px Barlow Condensed, Arial Narrow, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,18,.85)'; ctx.strokeText(s, c.x, y - 7); ctx.fillText(s, c.x, y - 7);
+        const s = c.p < 0 ? 'leer' : Math.round(100 * c.p) + ' %'; if (EL()) { G.Linien.tag(ctx, s, c.x, y - 16, TONED[REL[rel]], { mid: true }); ctx.fillStyle = 'rgba(' + REL[rel] + ',0.95)'; continue; } ctx.font = '700 13px Barlow Condensed, Arial Narrow, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,18,.85)'; ctx.strokeText(s, c.x, y - 7); ctx.fillText(s, c.x, y - 7);
       } }
     }
     return hostile;
@@ -44451,22 +44675,26 @@ G.OBEN_FNS[1]();
         ctx.lineWidth = 2.5; ctx.strokeStyle = red ? 'rgb(255,80,80)' : (a.ok ? '#fff' : 'rgb(190,200,210)'); ctx.stroke();
         ctx.setLineDash([]);
       };
-      stroke(false); stroke(true);
+      const E = EL() ? G.Linien : null;
+      if (E) { for (const red of [false, true]) { ctx.beginPath(); for (let i = 1, open = false; i <= n; i++) { if (hot[i] !== red) { open = false; continue; } if (!open) ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); open = true; ctx.lineTo(pts[i][0], pts[i][1]); } ctx.lineCap = 'butt'; E.rim(ctx, red ? 'foe' : a.ok ? 'plain' : 'dim', 0.95, red ? 1.8 : 1.4); } E.way(ctx, pts, a.ok ? 'plain' : 'dim', 0.9, { gap: 70, now: now, bare: true }); }
+      else { stroke(false); stroke(true); }
       // small circles where the bomb enters and leaves reach, a cross where it would first be met
       let first = -1;
       for (let i = 1; i <= n; i++) if (hot[i] !== hot[i - 1]) {
         if (first < 0 && hot[i]) first = i;
+        if (E) { E.point(ctx, pts[i][0], pts[i][1], hot[i] ? 'foe' : 'plain', 0.95); continue; }
         ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 4.5, 0, 6.2832);
         ctx.fillStyle = 'rgba(8,12,18,.8)'; ctx.fill();
         ctx.lineWidth = 1.5; ctx.strokeStyle = hot[i] ? 'rgb(255,80,80)' : '#fff'; ctx.stroke();
       }
       if (first >= 0) {
         const m = pts[Math.min(n, first + 2)], c = 6;
+        if (E) E.tag(ctx, 'Abwehr', m[0] + 6, m[1] - 14, 'foe'); else {
         ctx.beginPath(); ctx.moveTo(m[0] - c, m[1] - c); ctx.lineTo(m[0] + c, m[1] + c); ctx.moveTo(m[0] + c, m[1] - c); ctx.lineTo(m[0] - c, m[1] + c);
         ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,12,18,.7)'; ctx.stroke();
-        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgb(255,80,80)'; ctx.stroke();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgb(255,80,80)'; ctx.stroke(); }
       }
-      dashRing(ctx, sx, sy, 13, REL.self, 0.9, now, 14, 1.5);
+      if (E) E.box(ctx, sx, sy, 12, 'ok'); else dashRing(ctx, sx, sy, 13, REL.self, 0.9, now, 14, 1.5);
     }
     // the blast: white while you aim, yellow when it would hit an ally and break the alliance
     const b = g.eco && (a.type === UT.SRBM || a.type === UT.CAS) ? [(a.type === UT.CAS ? g.cluR() : g.frontR(h)) * 0.6, a.type === UT.CAS ? g.cluR() : g.frontR(h)] : blast(R, a.type) || [R.headIn, R.headOut];
@@ -44474,6 +44702,7 @@ G.OBEN_FNS[1]();
     if (h) { const o = g.owner[a.tile]; if (o && o !== h.id && h.allies.has(o)) rgb = REL.ally; }
     if (!a.ok) rgb = '200,208,216';
     telegraph(ctx, tx, ty, b[0] * z, b[1] * z, rgb, now);
+    if (EL()) { G.Linien.aim(ctx, tx, ty, 10, a.ok ? TONED[rgb] || rgb : 'dim'); return; }
     ctx.beginPath();
     ctx.moveTo(tx - 9, ty); ctx.lineTo(tx - 3, ty); ctx.moveTo(tx + 3, ty); ctx.lineTo(tx + 9, ty);
     ctx.moveTo(tx, ty - 9); ctx.lineTo(tx, ty - 3); ctx.moveTo(tx, ty + 3); ctx.lineTo(tx, ty + 9);
@@ -50483,6 +50712,7 @@ G.OBEN_FNS[1]();
       if (!line) { if (X > -20 && Y > -20 && X < cw + 20 && Y < ch + 20) { ctx.globalAlpha = 1; cargo(ctx, u.good, X, Y - 15); } continue; }
       if (F) {   // (along the way the ship is shown on, no longer over the corners of the fields)
         ctx.save(); ctx.beginPath(); let first = true; F.ahead(g, u, Math.max(0.8, 5 / z), function (x, y) { x = (x + 0.5) * z + ox; y = (y + 0.5) * z + oy; if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); });
+        if (ernst()) { G.Linien.rim(ctx, foe ? 'foe' : 'gold', 0.6, 1.2); ctx.restore(); continue; }
         ctx.lineJoin = ctx.lineCap = 'round'; ctx.setLineDash([6, 8]); ctx.globalAlpha = 0.35; ctx.lineWidth = 4; ctx.strokeStyle = '#0c1520'; ctx.stroke(); ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.strokeStyle = foe ? '#ff6b57' : '#f4d58a'; ctx.stroke(); ctx.restore(); continue;
       }
       ctx.save(); ctx.beginPath(); ctx.moveTo(X, Y);
@@ -51367,6 +51597,7 @@ G.OBEN_FNS[1]();
     if (!g.eco || !(D.spotsT > performance.now())) return; const R = Math.max(18, G.STUFEN.near * 0.8 * g.S * z);
     for (const o of g.chipSpots()) {
       const x = (o.x + 0.5) * z + ox, y = (o.y + 0.5) * z + oy; if (x < -R || y < -R || x > v.cw + R || y > v.ch + R) continue; const mine = g.owner[o.t] === g.human.id;
+      if (G.Linien && G.Linien.on()) { G.Linien.ring(ctx, x, y, R, mine ? 'plain' : '160,146,206', { fill: 0.12 }); G.Welt.cargo(ctx, 'elek', x, y); continue; }
       ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fillStyle = 'rgba(122,92,214,.2)'; ctx.fill(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = mine ? '#fff' : '#a08bf0'; ctx.stroke(); ctx.restore(); G.Welt.cargo(ctx, 'elek', x, y);
     }
   };
@@ -51850,6 +52081,7 @@ G.OBEN_FNS[1]();
   Q.hud = function () { if (Q.on) { if (lives()) paint(); else Q.stop(); } };
   function ring(ctx, e, z, ox, oy, col, name) {
     const x = e.x * z + ox, y = e.y * z + oy, r = e.r * z; if (r < 3) return;
+    if (G.Linien && G.Linien.on()) { G.Linien.ring(ctx, x, y, r, G.Linien.rgb(col), { fill: 0.1, name: r > 34 ? name : '', at: -1.57 }); return; }
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.globalAlpha = 0.13; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 0.6; ctx.lineWidth = 4; ctx.strokeStyle = '#10151d'; ctx.setLineDash([9, 6]); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
     if (name && r > 34) { ctx.setLineDash([]); ctx.font = '600 12px Barlow Semi Condensed, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#10151d'; ctx.strokeText(name, x, y - r - 6); ctx.fillStyle = '#fff'; ctx.fillText(name, x, y - r - 6); }
     ctx.restore();

@@ -240,7 +240,7 @@
   G.NEUES = [
     {
       n: 398, date: '2.1.2027', title: 'Rework: Ernster Look (Test)', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Länder und Meer sind ruhiger und dunkler, die Zeichen auf der Karte schlicht mit dünnem Rand, und alle Knöpfe sehen gleich aus: flach, eine Form, eine Farbe für das Wichtige. Die Bilder der Gebäude, Schiffe und Explosionen sind dieselben. Zum Vergleichen: Menü oben rechts, «Ernster Look (Test)» aus- und einschalten.',
+      text: 'Länder und Meer sind ruhiger und dunkler, die Zeichen auf der Karte schlicht mit dünnem Rand, Menüs, Leisten, Rangliste und Forschung wie Geräte aus Stahl, mit einer Farbe für das Wichtige. Kreise, Fadenkreuze, Wege und Pfeile auf der Karte sind feine Linien mit kleinen Schildern. Die Bilder der Gebäude, Schiffe und Explosionen sind dieselben. Zum Vergleichen: Menü oben rechts, «Ernster Look (Test)» aus- und einschalten.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3], [200, 24, 'gold', 2]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 900000000, build: [[UT.CITY, 120, 22, 20], [UT.FACTORY, 90, 28, 8], [UT.PORT, 170, 43, 8], [UT.SAM, 145, 26, 8], [3.5, 190, 18, 8]] },
       foes: [

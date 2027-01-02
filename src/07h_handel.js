@@ -279,6 +279,7 @@
     if (!g.eco || !(D.spotsT > performance.now())) return; const R = Math.max(18, G.STUFEN.near * 0.8 * g.S * z);
     for (const o of g.chipSpots()) {
       const x = (o.x + 0.5) * z + ox, y = (o.y + 0.5) * z + oy; if (x < -R || y < -R || x > v.cw + R || y > v.ch + R) continue; const mine = g.owner[o.t] === g.human.id;
+      if (G.Linien && G.Linien.on()) { G.Linien.ring(ctx, x, y, R, mine ? 'plain' : '160,146,206', { fill: 0.12 }); G.Welt.cargo(ctx, 'elek', x, y); continue; }
       ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fillStyle = 'rgba(122,92,214,.2)'; ctx.fill(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = mine ? '#fff' : '#a08bf0'; ctx.stroke(); ctx.restore(); G.Welt.cargo(ctx, 'elek', x, y);
     }
   };

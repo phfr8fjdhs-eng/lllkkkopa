@@ -91,13 +91,14 @@
   // the flag as a picture h device pixels high, with a dark edge and a light fall of the cloth; kept
   const KEEP = new Map();
   F.pic = function (code, h) {
-    h = Math.max(6, Math.round(h)); const key = code + h; let e = KEEP.get(key); if (e) return e;
+    h = Math.max(6, Math.round(h)); const E = !!G.Ernst && G.Ernst.on, key = code + h + (E ? 'e' : ''); let e = KEEP.get(key); if (e) return e;
     const e1 = Math.max(1, Math.round(h / 11)), w = Math.round(h * 1.5), cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = w + 2 * e1; cv.height = h + 2 * e1;
-    c.fillStyle = '#0f1b28'; c.fillRect(0, 0, cv.width, cv.height); c.save(); c.translate(e1, e1); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.scale(w / 30, h / 20); draw(c, code);
-    const g = c.createLinearGradient(0, 0, 30, 5); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.3, 'rgba(0,0,0,.1)'); g.addColorStop(0.62, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); c.fillStyle = g; c.fillRect(0, 0, 30, 20); c.restore();
+    c.fillStyle = E ? '#101416' : '#0f1b28'; c.fillRect(0, 0, cv.width, cv.height); c.save(); c.translate(e1, e1); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.scale(w / 30, h / 20); draw(c, code);
+    if (E) { c.fillStyle = 'rgba(28,34,36,.16)'; c.fillRect(0, 0, 30, 20); c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(0, 0, 30, 20 / h); c.restore(); } else {   // flat, a little muted, one thin light edge
+    const g = c.createLinearGradient(0, 0, 30, 5); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.3, 'rgba(0,0,0,.1)'); g.addColorStop(0.62, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); c.fillStyle = g; c.fillRect(0, 0, 30, 20); c.restore(); }
     e = cv; KEEP.set(key, e); if (KEEP.size > 1200) for (const k of KEEP.keys()) { KEEP.delete(k); if (KEEP.size <= 900) break; }
     return e;
   };
   const URLS = new Map();
-  F.html = function (code, h) { if (!has(code)) return ''; h = h || 14; const key = code + h; let u = URLS.get(key); if (!u) { if (URLS.size > 500) URLS.clear(); URLS.set(key, u = F.pic(code, h * 2).toDataURL()); } return '<img class="flg" alt="" width="' + Math.round(h * 1.6) + '" height="' + Math.round(h * 1.1) + '" src="' + u + '">'; };
+  F.html = function (code, h) { if (!has(code)) return ''; h = h || 14; const key = code + h + (G.Ernst && G.Ernst.on ? 'e' : ''); let u = URLS.get(key); if (!u) { if (URLS.size > 500) URLS.clear(); URLS.set(key, u = F.pic(code, h * 2).toDataURL()); } return '<img class="flg" alt="" width="' + Math.round(h * 1.6) + '" height="' + Math.round(h * 1.1) + '" src="' + u + '">'; };
 })(globalThis.G = globalThis.G || {});

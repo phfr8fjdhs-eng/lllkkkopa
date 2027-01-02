@@ -61,6 +61,7 @@
   Q.hud = function () { if (Q.on) { if (lives()) paint(); else Q.stop(); } };
   function ring(ctx, e, z, ox, oy, col, name) {
     const x = e.x * z + ox, y = e.y * z + oy, r = e.r * z; if (r < 3) return;
+    if (G.Linien && G.Linien.on()) { G.Linien.ring(ctx, x, y, r, G.Linien.rgb(col), { fill: 0.1, name: r > 34 ? name : '', at: -1.57 }); return; }
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.globalAlpha = 0.13; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 0.6; ctx.lineWidth = 4; ctx.strokeStyle = '#10151d'; ctx.setLineDash([9, 6]); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
     if (name && r > 34) { ctx.setLineDash([]); ctx.font = '600 12px Barlow Semi Condensed, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#10151d'; ctx.strokeText(name, x, y - r - 6); ctx.fillStyle = '#fff'; ctx.fillText(name, x, y - r - 6); }
     ctx.restore();

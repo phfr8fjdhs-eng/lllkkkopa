@@ -93,6 +93,7 @@
 
   // ---------- where a nuclear weapon will land: a dark bowl and in it the seconds left, for everybody ----------
   H.aim = function (ctx, x, y, rin, rgb, sec, name) {
+    if (G.Linien && G.Linien.on()) { G.Linien.count(ctx, x, y, rin * 0.85, rgb === '70,230,120' ? 'ok' : rgb === '255,225,70' ? 'ally' : 'foe', sec, name); return; }
     const r = Math.max(rin * 0.85, 17), fs = within(r * 0.8, 17, 84); ctx.save();
     ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * TAU, q = r * (0.95 + 0.1 * hash(i % 28, 5, 3)); ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); }
     ctx.fillStyle = 'rgba(24,18,14,.46)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(' + rgb + ',.95)'; ctx.stroke();

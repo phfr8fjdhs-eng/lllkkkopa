@@ -373,6 +373,7 @@
       if (!line) { if (X > -20 && Y > -20 && X < cw + 20 && Y < ch + 20) { ctx.globalAlpha = 1; cargo(ctx, u.good, X, Y - 15); } continue; }
       if (F) {   // (along the way the ship is shown on, no longer over the corners of the fields)
         ctx.save(); ctx.beginPath(); let first = true; F.ahead(g, u, Math.max(0.8, 5 / z), function (x, y) { x = (x + 0.5) * z + ox; y = (y + 0.5) * z + oy; if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); });
+        if (ernst()) { G.Linien.rim(ctx, foe ? 'foe' : 'gold', 0.6, 1.2); ctx.restore(); continue; }
         ctx.lineJoin = ctx.lineCap = 'round'; ctx.setLineDash([6, 8]); ctx.globalAlpha = 0.35; ctx.lineWidth = 4; ctx.strokeStyle = '#0c1520'; ctx.stroke(); ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.strokeStyle = foe ? '#ff6b57' : '#f4d58a'; ctx.stroke(); ctx.restore(); continue;
       }
       ctx.save(); ctx.beginPath(); ctx.moveTo(X, Y);

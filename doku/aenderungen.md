@@ -6,6 +6,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 ## 2.1.2027: Ernster Look, zum Testen mit Schalter (nur «Rework», Szene 398)
 - Lenno: «Etwas ernster, wie eine Militärsimulation, aber noch etwas OpenFront und Arcade.» Schalter «Ernster Look (Test)» im Menü und in den Einstellungen, zuerst an (`cfg.ernst`, `?ernst=0` aus). Aus sieht alles aus wie vorher. Alles in `src/06z_ernst.js`, Regeln in `stil.md`, «Ernster Look».
+- Zweite Runde (Lenno: «Sieht aus wie ein Poki-Game, muss hochwertiger sein, auch Fadenkreuze, Pfeile, Linien und Radien»): alle Menüs, Knöpfe, Reiter, Schalter, Regler, Rangliste, Flaggen und der Forschungsbaum neu (CSS in `06z_ernst.js`); alles, was über die Karte gezeichnet wird, in einer Sprache (neu `src/06z_linien.js`): Kreise mit Teilung, Ecken statt Kästen, feine Wege mit laufenden Spitzen, kleine dunkle Schilder. Grafikkarte: nichts Neues, kein Shader.
 - **Karte:** Ländern fehlt der Weissanteil, ein Tuch in Graphit (24 %) liegt über der Karte und nimmt Kraft, Helligkeit und Kontrast. Das Türkis an der Küste ist weg. Gebäude, Schiffe und Explosionen liegen darüber und bleiben.
 - **Zeichen:** dunkel mit dünnem Rand in der Farbe des Besitzers statt bunt mit schwarzem Rand, Rohstoffe als kleine dunkle Platten.
 - **Bedienung:** eine Schrift statt Pixelzahlen, Graphit statt Blau, alle Knöpfe flach mit gleicher Ecke, nur die Hauptaktion in Gold.

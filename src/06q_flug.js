@@ -257,15 +257,21 @@
       const f = F.plane(g, u, alpha, now), left = f.left, c = e.own ? BLUE : RED; if (!(left > 0) || left > 1e8) continue;
       const N = Math.max(8, Math.min(28, Math.ceil(left * z / 24))); let ex = NaN, ey = 0; ctx.beginPath();
       for (let i = 0; i <= N; i++) { const p = f.at(-left * i / N), x = (p.x + 0.5) * z + ox, y = (p.y + 0.5) * z + oy; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); if (x > 24 && y > 110 && x < cw - 24 && y < ch - 150) { ex = x; ey = y; } }   // the last point well in the picture
+      const E = G.Linien && G.Linien.on() ? G.Linien : null, tone = e.own ? 'own' : 'foe';
+      if (E) {   // «Ernster Look»: the same way as a fine line with small heads
+        const pts = []; for (let i = 0; i <= N; i++) { const p = f.at(-left * i / N); pts.push([(p.x + 0.5) * z + ox, (p.y + 0.5) * z + oy]); } if (!back && e.on) pts.push([X, Y]); if (!back && e.own && u.goals) for (const t of u.goals) pts.push([(t % g.W + 0.5) * z + ox, (((t / g.W) | 0) + 0.5) * z + oy]);
+        E.way(ctx, pts, tone, 0.9, { soft: back, now: now }); if (back) continue;
+      } else
       if (back) { ctx.setLineDash([1, 7]); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1; continue; }
-      if (e.on) ctx.lineTo(X, Y);   // (its missiles fly the rest)
+      if (!E) { if (e.on) ctx.lineTo(X, Y);   // (its missiles fly the rest)
       if (e.own && u.goals) for (const t of u.goals) ctx.lineTo((t % g.W + 0.5) * z + ox, (((t / g.W) | 0) + 0.5) * z + oy);   // a bomber's further goals
       ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = DARK; ctx.stroke();
-      ctx.setLineDash([9, 8]); ctx.lineDashOffset = -(now / 40) % 17; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      ctx.setLineDash([9, 8]); ctx.lineDashOffset = -(now / 40) % 17; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
       const off = X < 0 || Y < 0 || X > cw || Y > ch, out = off || Y < 110 || Y > ch - 150; if (off && ex !== ex) continue; const at = out && ex === ex, lx0 = at ? ex : X, ly = at ? ey : Y;   // a target outside the picture or under the bars: the words stand where the line leaves it
-      const r = Math.max(8, Math.min(15, z * 1.4)); if (!off) { ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); for (let i = 0; i < 4; i++) { const a = Math.cos(i * TAU / 4), b = Math.sin(i * TAU / 4); ctx.moveTo(X + a * r * 0.55, Y + b * r * 0.55); ctx.lineTo(X + a * r * 1.45, Y + b * r * 1.45); }
+      const r = Math.max(8, Math.min(15, z * 1.4)); if (!off && E) E.aim(ctx, X, Y, r, tone); else if (!off) { ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); for (let i = 0; i < 4; i++) { const a = Math.cos(i * TAU / 4), b = Math.sin(i * TAU / 4); ctx.moveTo(X + a * r * 0.55, Y + b * r * 0.55); ctx.lineTo(X + a * r * 1.45, Y + b * r * 1.45); }
       ctx.lineWidth = 4.5; ctx.strokeStyle = DARK; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); }
       const sec = Math.max(1, Math.ceil(e.first / 10)), name = u.job === 'cap' ? 'Patrouille' : u.type === UT.CAS ? 'A-10' : G.modelName(G.modelLine(u.type), u.mk) || 'Drohne', txt = (e.n > 1 ? e.n + ' × ' : '') + name + ' · ' + sec + ' s';
+      if (E) { const q = lx0 + r * 1.6 + 130 > cw; E.tag(ctx, (e.n > 1 ? e.n + ' × ' : '') + name, q ? lx0 - r * 1.6 : lx0 + r * 1.6, ly, tone, { left: q, sub: sec + ' s', bad: !e.own }); continue; }
       const w = ctx.measureText(txt).width + 12, lx = lx0 + r * 1.6 + 4 + w > cw ? lx0 - r * 1.6 - 4 - w : lx0 + r * 1.6 + 4; ctx.fillStyle = e.own ? 'rgba(13,20,27,.88)' : 'rgba(150,26,18,.92)'; ctx.beginPath(); ctx.roundRect(lx, ly - 10, w, 20, 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, lx + 6, ly + 0.5);
     }
     ctx.restore();

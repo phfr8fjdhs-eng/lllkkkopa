@@ -52,7 +52,7 @@
   const plate = function (s) { return { name: s.foe ? s.foe.name : '', num: G.fmtTroops(s.troops), more: !s.inc && s.want >= 1 ? '+' + G.fmtTroops(s.want) + ' unterwegs' : '' }; };
   function chevron(ctx, x, y, r) { ctx.moveTo(x - r * 0.55, y - r); ctx.lineTo(x + r * 0.45, y); ctx.lineTo(x - r * 0.55, y + r); }
   function arrows(ctx, s, h, z, ox, oy, cw, ch, now, dt) {
-    const seen = [], e = 1 - Math.exp(-dt * 5), r = within(6 + z * 0.3, 6.5, 10), go = (now / 1500) % 1, p = h, col = s.inc ? '#ff4a3a' : 'rgb(' + [p.r, p.g, p.b].map(function (c) { return Math.round(c + (255 - c) * 0.55); }).join(',') + ')';
+    const E = !!G.Linien && G.Linien.on(), seen = [], e = 1 - Math.exp(-dt * 5), r = within(6 + z * 0.3, 6.5, 10) * (E ? 0.85 : 1), go = (now / 1500) % 1, p = h, col = s.inc ? '#ff4a3a' : 'rgb(' + [p.r, p.g, p.b].map(function (c) { return Math.round(c + (255 - c) * 0.55); }).join(',') + ')';
     for (const [k, q] of s.spots) {
       q.k += ((q.on ? 1 : 0) - q.k) * (1 - Math.exp(-dt * 4)); if (!q.on && q.k < 0.03) { s.spots.delete(k); continue; }
       q.x += (q.tx - q.x) * e; q.y += (q.ty - q.y) * e; q.a += Math.atan2(Math.sin(q.ta - q.a), Math.cos(q.ta - q.a)) * e;
@@ -62,7 +62,7 @@
       ctx.save(); ctx.translate(x, y); ctx.rotate(q.a); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (let i = 0; i < 2; i++) {
         const f = (go + i * 0.5) % 1, X = (f - 0.5) * 3.6 * r, al = q.k * Math.min(1, 1.5 * Math.sin(Math.PI * f)); if (al < 0.03) continue;
-        ctx.globalAlpha = al; ctx.beginPath(); chevron(ctx, X, 0, r); ctx.lineWidth = r * 0.95; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.stroke();
+        ctx.globalAlpha = al; ctx.beginPath(); chevron(ctx, X, 0, r); if (E) { ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; G.Linien.rim(ctx, s.inc ? 'foe' : G.Linien.rgb(col), 1, 2); continue; } ctx.lineWidth = r * 0.95; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = r * 0.5; ctx.strokeStyle = col; ctx.stroke();
       }
       ctx.restore();
     }
@@ -75,6 +75,14 @@
     ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const t1 = (edge ? L.name + ' greift an' : (s.inc || !L.name ? '' : '→ ') + L.name) + (L.name ? '  ' : ''), w1 = ctx.measureText(t1).width, w2 = ctx.measureText(L.num).width, w3 = L.more ? ctx.measureText(L.more).width + 8 : 0, w = 16 + fw + w1 + w2 + w3, hh = 22;
     const top = 58, rim = edge ? 28 : 6, px = within(x - w / 2, rim, Math.max(rim, cw - w - rim)), low = K.low, py = edge ? within(y - hh / 2, top + 24, low && px < low[0] + 8 ? Math.max(top + 24, low[1] - hh - 14) : ch - hh - 90) : Math.max(top, y - hh - 16), age = now - s.born, hot = s.inc && age < 6000 ? 0.5 + 0.5 * Math.cos(age / 260) : 0;
+    if (G.Linien && G.Linien.on()) {
+      const c = s.inc ? 'foe' : 'plain'; if (hot > 0) { ctx.beginPath(); ctx.rect(px - 3 - 2 * hot, py - 3 - 2 * hot, w + 6 + 4 * hot, hh + 6 + 4 * hot); G.Linien.rim(ctx, 'foe', 0.8 * hot, 1.3); }
+      ctx.fillStyle = s.inc ? 'rgba(84,24,18,.95)' : 'rgba(15,20,22,.92)'; if (!edge) { const X = within(x, px + 10, px + w - 10); ctx.beginPath(); ctx.moveTo(X - 4, py + hh - 0.5); ctx.lineTo(X, py + hh + 5); ctx.lineTo(X + 4, py + hh - 0.5); ctx.closePath(); ctx.fill(); }
+      ctx.fillRect(px, py, w, hh); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(206,216,212,.24)'; ctx.strokeRect(px + 0.5, py + 0.5, w - 1, hh - 1); ctx.fillStyle = 'rgb(' + G.Linien.TONE[c] + ')'; ctx.fillRect(px, py, 2.5, hh);
+      if (fl) ctx.drawImage(fl, px + 8, py + (hh - fl.height / dpr) / 2, fl.width / dpr, fl.height / dpr);
+      ctx.fillStyle = '#e9ece8'; ctx.fillText(t1, px + 8 + fw, py + hh / 2 + 0.5); ctx.fillStyle = s.inc ? '#efb3a8' : '#bcc8c5'; ctx.fillText(L.num, px + 8 + fw + w1, py + hh / 2 + 0.5); if (L.more) { ctx.fillStyle = '#d6b260'; ctx.fillText(L.more, px + 16 + fw + w1 + w2, py + hh / 2 + 0.5); }
+      return [px, py, w, hh];
+    }
     if (hot > 0) { ctx.beginPath(); ctx.roundRect(px - 4 - 3 * hot, py - 4 - 3 * hot, w + 8 + 6 * hot, hh + 8 + 6 * hot, 10); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,74,58,' + (0.75 * hot).toFixed(2) + ')'; ctx.stroke(); }
     ctx.fillStyle = s.inc ? 'rgba(150,26,18,.95)' : 'rgba(13,20,27,.93)';
     if (!edge) { const X = within(x, px + 10, px + w - 10); ctx.beginPath(); ctx.moveTo(X - 5, py + hh - 0.5); ctx.lineTo(X, py + hh + 6); ctx.lineTo(X + 5, py + hh - 0.5); ctx.closePath(); ctx.fill(); }
@@ -95,6 +103,7 @@
       if (!own && n.owner !== h || (hid && (hid(u) || hid(n)))) continue;
       const a = at(u), b = at(n), x = (a.x + 0.5) * z + ox, y = (a.y + 0.5) * z + oy, X = (b.x + 0.5) * z + ox, Y = (b.y + 0.5) * z + oy; if (Math.max(x, X) < 0 || Math.max(y, Y) < 0 || Math.min(x, X) > cw || Math.min(y, Y) > ch) continue;
       const d = Math.hypot(X - x, Y - y) || 1, r = within(z * 1.6, 11, 26), c = own ? MINE : THEIRS, dx = (X - x) / d, dy = (Y - y) / d;
+      if (G.Linien && G.Linien.on()) { const t = own ? 'own' : 'foe'; if (d > 2.4 * r) G.Linien.way(ctx, [[x, y], [X, Y]], t, 0.85, { cut: r * 1.1, now: now }); if (own) G.Linien.ring(ctx, x, y, r, t, { soft: true, a: 1 }); G.Linien.box(ctx, X, Y, r, t); continue; }
       if (d > 2.4 * r) {
         ctx.setLineDash([7, 6]); ctx.lineDashOffset = -(now / 45) % 13; ctx.beginPath(); ctx.moveTo(x + dx * r, y + dy * r); ctx.lineTo(X - dx * r * 1.15, Y - dy * r * 1.15);
         ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(9,15,22,.4)'; ctx.stroke(); ctx.lineWidth = 1.6; ctx.strokeStyle = c; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
