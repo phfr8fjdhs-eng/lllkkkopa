@@ -239,6 +239,19 @@
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 398, date: '2.1.2027', title: 'Rework: Was ein Schuss aufs Land zerstört', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Ein neueres Schiff kostet mehr, zerstört aber auch mehr. Das steht jetzt überall: Klick ein Schiff an, und du siehst, wie viele Stufen ein Schuss einem Gebäude nimmt und was er kostet. Beim Umrüsten steht, was das neue Modell mehr nimmt, beim Kauf und in der Forschung ebenso. Links schiesst ein Fletcher auf die Stadt, rechts ein Zumwalt: Er nimmt doppelt so viel.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 60, 20, 12], [UT.PORT, 150, 43, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 110, 166, 40], [UT.CITY, 190, 166, 40]] }],
+      allow: ALL, quest: none, cam: [150, 124, 4.6],
+      events: [[1, function (Q) { const g = Q.g; g.techDone(Q.me, 'Lseel1'); g.declareWar(Q.me, Q.foe[0]); for (const e of [[110, 1], [190, 5]]) { const u = Q.ship(Q.me, e[0], 138, 0); u.mk = e[1]; u.hp = g.shipFull(u); } }]],
+      loop: [2, 12, function (Q) {
+        const g = Q.g; Q.me.gold = 5e9; for (const u of Q.foe[0].units) if (u.type === UT.CITY) { u.level = 40; u.repLv = 0; }
+        for (const u of Q.me.units) if (u.type === UT.WARSHIP) { const c = Q.foe[0].units.find(function (v) { return v.type === UT.CITY && (v.x < 150) === (u.x < 150); }); if (c) g.fireAt(Q.me, [u.id], c.tile); }
+      }]
+    },
+    {
       n: 397, date: '2.1.2027', title: 'Rework: Abwehrraketen steigen aus dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Zoome nah an das Schiff heran: Feuer und Dampf schiessen aus einer Klappe im Deck, die Rakete schiebt sich mit der Spitze voran heraus, kippt und rast dann auf ihr Ziel los. Vorher war sie einfach da. Der Träger hat keine Katapulte mehr, seine Jets starten frei vom Deck.',
       map: STRAIT,

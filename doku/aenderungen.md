@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Was ein Schuss aufs Land zerstört, steht im Spiel (nur «Rework», Szene 398)
+- Wunsch: «Dass man, wenn man spielt, weiss: neue Schiffe kosten mehr, zerstören aber auch mehr.» Stufen und Preis pro Schuss (`G.landShot`) stehen jetzt im Menü eines Schiffs (`land` in `07e_welt.js`), vorher und nachher beim Umrüsten (`07o_vorher.js`), beim Kauf in Hafen und Bauleiste (`noteOf`), in der Liste «Wer schiesst?» pro Schiff und in der Forschung (`07q_werte.js`, `07r_info.js`). Ohne «Angriff aufs Land» steht, welche Forschung fehlt.
+
 ## 2.1.2027: Abwehrraketen steigen aus dem Schiff, Träger ohne Katapult (nur «Rework», Szene 397)
 - **Abwehrraketen der Schiffe** (`R.guard` in `src/06m_real.js`): Lenno: «Die kommen nicht so raus, sondern spawnen einfach als Bild.» Jetzt Feuer und Dampf aus der Klappe, die Rakete schiebt sich aus dem Deck (was noch drin ist, sieht man nicht), kippt und wird erst dann schnell. Gegen schnelle Marschflugkörper ist sie wie bisher 0,9 s unterwegs (sonst träfe sie erst weit hinter dem Kreis), gegen langsame Flugzeuge bis 2,2 s (`G.WAFFEN.kill`). Ob sie trifft, steht wie bisher beim Start fest, die Trefferchance ist gleich.
 - **Katapult weg:** kein Dampf, kein Schild und keine Schienen mehr auf dem Trägerdeck, die Forschung heisst «Langes Deck» (gleiche Wirkung).

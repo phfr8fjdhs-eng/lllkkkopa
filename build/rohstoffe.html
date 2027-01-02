@@ -6631,6 +6631,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
   G.NEUES = [
     {
+      n: 398, date: '2.1.2027', title: 'Rework: Was ein Schuss aufs Land zerstört', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Ein neueres Schiff kostet mehr, zerstört aber auch mehr. Das steht jetzt überall: Klick ein Schiff an, und du siehst, wie viele Stufen ein Schuss einem Gebäude nimmt und was er kostet. Beim Umrüsten steht, was das neue Modell mehr nimmt, beim Kauf und in der Forschung ebenso. Links schiesst ein Fletcher auf die Stadt, rechts ein Zumwalt: Er nimmt doppelt so viel.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 60, 20, 12], [UT.PORT, 150, 43, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 110, 166, 40], [UT.CITY, 190, 166, 40]] }],
+      allow: ALL, quest: none, cam: [150, 124, 4.6],
+      events: [[1, function (Q) { const g = Q.g; g.techDone(Q.me, 'Lseel1'); g.declareWar(Q.me, Q.foe[0]); for (const e of [[110, 1], [190, 5]]) { const u = Q.ship(Q.me, e[0], 138, 0); u.mk = e[1]; u.hp = g.shipFull(u); } }]],
+      loop: [2, 12, function (Q) {
+        const g = Q.g; Q.me.gold = 5e9; for (const u of Q.foe[0].units) if (u.type === UT.CITY) { u.level = 40; u.repLv = 0; }
+        for (const u of Q.me.units) if (u.type === UT.WARSHIP) { const c = Q.foe[0].units.find(function (v) { return v.type === UT.CITY && (v.x < 150) === (u.x < 150); }); if (c) g.fireAt(Q.me, [u.id], c.tile); }
+      }]
+    },
+    {
       n: 397, date: '2.1.2027', title: 'Rework: Abwehrraketen steigen aus dem Schiff', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Zoome nah an das Schiff heran: Feuer und Dampf schiessen aus einer Klappe im Deck, die Rakete schiebt sich mit der Spitze voran heraus, kippt und rast dann auf ihr Ziel los. Vorher war sie einfach da. Der Träger hat keine Katapulte mehr, seine Jets starten frei vom Deck.',
       map: STRAIT,
@@ -25070,7 +25083,7 @@ void main() {
   const noteOf = function (b) {
     if (game && game.eco && b.t === UT.SRBM) return 'Trifft Truppen an der Front';
     if (game && game.eco && b.t === UT.CRUISE) return 'Ein Gebäude verliert ' + game.bombLv(game.human, UT.CRUISE) + ' Stufen';
-    if (game && game.eco) { const W = G.WELT; if (b.t === UT.CITY) return '+' + num(W.city) + ' Gold pro Minute, +' + fmtT(W.cityTroops) + ' Platz für Truppen'; if (b.t === UT.FACTORY) return 'Güter und Gold, am meisten in einem Gebiet'; if (b.t === UT.PORT) return 'Seehandel, +' + W.berth + ' Kriegsschiffe pro Stufe'; if (b.t === 3.5) return 'Fracht, +' + W.slots + ' Flugzeuge pro Stufe'; if (b.t === UT.SAM) return 'Gegen Marschflugkörper und Flugzeuge'; if (NOTE[b.t]) return NOTE[b.t]; }
+    if (game && game.eco) { const W = G.WELT; if (b.t === UT.CITY) return '+' + num(W.city) + ' Gold pro Minute, +' + fmtT(W.cityTroops) + ' Platz für Truppen'; if (b.t === UT.FACTORY) return 'Güter und Gold, am meisten in einem Gebiet'; if (b.t === UT.PORT) return 'Seehandel, +' + W.berth + ' Kriegsschiffe pro Stufe'; if (b.t === 3.5) return 'Fracht, +' + W.slots + ' Flugzeuge pro Stufe'; if (b.t === UT.SAM) return 'Gegen Marschflugkörper und Flugzeuge'; if (b.t === UT.WARSHIP || b.t === BS) { const c = real(b.t).cls, l = game.human && G.landShot(game, game.human, c, game.bestMk(game.human, UT.WARSHIP, c)); return NOTE[b.t] + (l ? '. Gegen Land: −' + l[0] + ' Stufen pro Schuss für ' + fmt(l[1]) : ''); } if (NOTE[b.t]) return NOTE[b.t]; }
     if (game && game.lang && b.t === UT.CITY) return '+' + num(G.LANG.cityGold * 600) + ' Gold pro Minute, +' + num(G.LANG.cityTroops / 10) + ' Truppen';
     if (!reOn() || !game || !game.lang || !game.human) return b.note;
     if (b.t === UT.SAM) return 'Fängt Marschflugkörper und Kurzstreckenraketen ab, keine Atombomben';
@@ -29705,7 +29718,7 @@ void main() {
       },
       nameShip: nameShip, groundName: groundName, clock: clock, plain: plain, fmtT: fmtT, openInfo: openInfo, strikeAt: strikeAt, passOf: passOf, goalName: goalName, get ratio() { return ratio; },
       infoAct: function (id, what) { infoId = id; onModalAct(what); },
-      shipTools: function () { return BUILD.filter(function (b) { return real(b.t).u === UT.WARSHIP && offered(b.t); }).map(function (b) { const r = real(b.t), h = game.human; return { t: b.t, icon: b.icon, name: plain(b.t), note: b.note, cost: costOf(h, b.t), why: (function (w) { return /Forschung/.test(w || '') ? w : ''; })(game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why) }; }); },
+      shipTools: function () { return BUILD.filter(function (b) { return real(b.t).u === UT.WARSHIP && offered(b.t); }).map(function (b) { const r = real(b.t), h = game.human; return { t: b.t, icon: b.icon, name: plain(b.t), note: game.eco ? noteOf(b) : b.note, cost: costOf(h, b.t), why: (function (w) { return /Forschung/.test(w || '') ? w : ''; })(game.buildCheck(h, r.u, h.cap >= 0 ? h.cap : 0, r.cls).why) }; }); },
       get goals() { return game && game.eco && view ? goalInfo() : null; }, get manyGoals() { return game && manyGoals() ? game.goalMax(UT.BOMBER, goalMk()) : 0; }, goalsGo: goalsGo, goalDrop: function (i) { goals.splice(i, 1); if (!goals.length) goalFrom = 0; goalsShow(); },
       passText: passText, get strikes() { return salvoList; }, get arrows() { return plans; }, get marches() { return marches; }, planClear: function () { plans.length = 0; marches.length = 0; salvoList.length = 0; }, strikesNew: function () { view.salvo = salvoList; syncPlans(); if (salvoList.length) salvoLate(); }, strikesGo: launchPlans,
       allFields: allFields, openCard: openBuild, drop: function () { setGhost(null); }, goalsNone: function () { goals.length = 0; goalFrom = 0; goalsShow(); }, aimFrom: function (s, mk) { siloSel = s; ghostMk = mk; view.siloSel = s; view.siloMk = mk; ghostKey = ''; }, spur: spurToggle, closeSheet: closeBuild, fleetDoing: fleetDoing,
