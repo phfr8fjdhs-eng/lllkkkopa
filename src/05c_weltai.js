@@ -104,7 +104,7 @@
   A.blows = function (q) {
     if (!this.g.eco) return blows0.call(this, q);
     const g = this.g, p = this.p, r = g.rng, goals = [];
-    if (!g.knows(p, q) && p.gold >= g.px(G.LANG.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.spyPrice(p, q) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     for (const u of q.units) if (u.built && u.type <= UT.CLOAK && u.type !== UT.DEFENSE) goals.push(u);
     if (!goals.length) return false;
     const kinds = [];

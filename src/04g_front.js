@@ -193,8 +193,8 @@
     return true;
   };
   Game.prototype.sees = function (p, q, x, y) {
-    if (this.knows && this.knows(p, q)) return true;
-    for (const u of p.units) if (G.isRadar(u)) return true;   // (28.12.2026: any radar of p tells, there are no scouts to study any more)
+    if (this.allySees(p, q)) return true;
+    for (const u of p.units) if (G.isRadar(u) && (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= Math.pow(this.radarRange(u), 2)) return true;   // (2.1.2027: a radar that has the place in its circle; no spy)
     return false;
   };
 

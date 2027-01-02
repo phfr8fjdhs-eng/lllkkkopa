@@ -127,7 +127,7 @@ ok(g.matOf(UT.WARSHIP, 1) === 'stahl' && g.matNeed(me, 1e8, 'stahl') > 1e7, 'ein
 { // ---------- growth comes with research: Industrie, Handel, Städte (30.12.2026, the great investments are gone)
   const { g, me } = start(); const set = (l, n) => { for (let i = 1; i <= n; i++) me.tech['L' + l + i] = 1; };
   const c0 = g.ecoMul(me), f0 = g.fabMul(me), s0 = g.seaMul(me); for (const l of ['stadt', 'indu', 'handel']) set(l, 5);
-  ok(g.ecoMul(me) / c0 > 9 && g.fabMul(me) / f0 > 9 && g.seaMul(me) / s0 > 9, 'ganz erforscht bringen Städte, Fabriken und Häfen rund zehnmal so viel: ' + (g.ecoMul(me) / c0).toFixed(1));
+  ok([g.ecoMul(me) / c0, g.fabMul(me) / f0, g.seaMul(me) / s0].every((v) => v > 2.2 && v < 3), 'ganz erforscht bringen Städte, Fabriken und Häfen gut doppelt so viel (2.1.2027: vorher zehnmal): ' + (g.ecoMul(me) / c0).toFixed(1));
   ok(g.exec(me.id, { k: 'inv', g: 'geld' }) !== '' && !G.INVEST, 'Investieren gibt es nicht mehr');
 }
 { // ---------- chips: few pieces, and with the switch off none at all (30.12.2026)
@@ -158,7 +158,7 @@ ok(g.matOf(UT.WARSHIP, 1) === 'stahl' && g.matNeed(me, 1e8, 'stahl') > 1e7, 'ein
   const { g, me } = start(), W = G.WELT, b = (t, c, i) => g.ecoBase(me, t, c, i);
   for (const [t, c, name] of [[UT.SILO, 0, 'Silo'], [UT.SILO, 1, 'Flugplatz'], [UT.SAM, 0, 'Flugabwehr'], [UT.SAM, 1, 'Raketenabwehr']]) ok(b(t, c, 60) > b(t, c, 20) && b(t, c, 20) > b(t, c, 8), name + ': wird immer teurer, auch nach Stufe 8: ' + G.fmt(b(t, c, 60)));
   me.gold = 1e12; for (let i = 1; i <= 3; i++) g.techDone(me, 'Ltraeger' + i); const six = () => [b(UT.ATOM), b(UT.HYDRO), b(UT.MIRV), b(UT.WARSHIP, 3), b(UT.SILO, 0), b(UT.CITY), b(UT.SAM, 0)], p0 = six(), sell = g.planeWorth(UT.FIGHTER, 5); g.endAt = g.ticks; const p1 = six();
-  ok(p0[0] === 2e9 && p0[1] === 6e9 && p1[0] === 1e9 && p1[1] === 2.5e9 && p1[2] < p0[2], 'Atombomben: bis zur Schlussphase wie bisher, dann billiger (' + p0.slice(0, 2).map(G.fmt) + ' → ' + p1.slice(0, 2).map(G.fmt) + ')');
+  ok(p0[0] === 2e9 && p0[1] === 6e9 && p1[0] === 1.5e9 && p1[1] === 4e9 && p1[2] < p0[2], 'Atombomben: bis zur Schlussphase wie bisher, dann billiger (' + p0.slice(0, 2).map(G.fmt) + ' → ' + p1.slice(0, 2).map(G.fmt) + ')');
   ok(p1[3] < p0[3] * 0.8, 'der neuste Träger auch: ' + G.fmt(p0[3]) + ' → ' + G.fmt(p1[3])); ok(p0.slice(4).every((v, k) => v === p1[4 + k]), 'Gebäude bleiben gleich teuer'); ok(g.planeWorth(UT.FIGHTER, 5) < sell && g.planeWorth(UT.FIGHTER, 5) * 2 <= W.plane[UT.FIGHTER] * G.mkCost(5, UT.FIGHTER, 0, true) + 1, 'Verkaufen bringt nie mehr als Kaufen kostet');
   g.endAt = undefined;
   const foe = g.players.find((p) => p && p.type === G.PT.NATION), q = Object.assign(Object.create(me), { tiles: 5000 }), ai = Object.create(G.AI.prototype); ai.g = g; ai.p = foe; foe.tech = {}; foe.gold = 1e12;

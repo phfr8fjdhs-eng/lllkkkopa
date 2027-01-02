@@ -46,7 +46,7 @@
     lo = Math.floor(lo); hi = Math.max(lo + 1, Math.ceil(hi));
     const X = function (t) { return L + (W - L - 8) * (t - t0) / (t1 - t0); }, Y = function (v) { return H - B - (H - B - 8) * (lg(v) - lo) / (hi - lo); };
     let s = '<svg class="ivC" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Verlauf deines Einkommens">';
-    for (let k = lo; k <= hi; k++) { const y = Y(Math.pow(10, k)).toFixed(1); s += '<path d="M' + L + ' ' + y + 'H' + (W - 8) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + ['1M', '10M', '100M', '1 Mrd', '10 Mrd', '100 Mrd', '1000 Mrd'][k - 6] + '</text>'; }
+    for (let k = lo; k <= hi; k++) { const y = Y(Math.pow(10, k)).toFixed(1); s += '<path d="M' + L + ' ' + y + 'H' + (W - 8) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + G.fmt(Math.pow(10, k)) + '</text>'; }
     const all = (t1 - t0) / 600, step = all > 40 ? 20 : all > 16 ? 10 : all > 6 ? 5 : 1;
     for (let m = step; m < all; m += step) s += '<text x="' + X(t0 + m * 600).toFixed(1) + '" y="' + (H - 3) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + m + ' min</text>';
     return '<h3>Dein Einkommen pro Minute</h3>' + s + '<polyline fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" points="' + log.map(function (e) { return X(e[0]).toFixed(1) + ',' + Y(e[1]).toFixed(1); }).join(' ') + '"/></svg>';

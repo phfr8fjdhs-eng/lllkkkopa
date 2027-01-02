@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 2.1.2027)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 407 | 2.1. | Rework: Neue Preise, kleinere Zahlen | dein Land mit kleinen Goldzahlen pro Minute, du sparst auf einen Zerstörer |
+| 406 | 2.1. | Rework: Der Spion sieht die Städte, das Radar die Waffen | oben ein Spion (nur Städte, Fabrik), unten dein Radarkreis (auch Flugabwehr und Silo) |
 | 405 | 2.1. | Rework: Wer weiter schiesst, schiesst zuerst | deine F-22 schiessen von weitem auf die F-4 aus Polen, erst danach gibt es den Luftkampf |
 | 404 | 2.1. | Rework: Jets losschicken, um abzufangen | der erste Jet aus Polen wird vor dem Schuss gestellt, der zweite erst danach |
 | 403 | 2.1. | Rework: Das Spitzen-Chipwerk | du baust das erste Werk der Welt, Italien fragt nach zwei Spitzen-Chips |

@@ -413,6 +413,7 @@
     // 26.12.2026: economy and war of «Rework» (src/04d_welt.js, doku/welt.md); levels and scenes only when they ask (eco)
     this.eco = this.rework && !!G.WELT && !this.res && !this.markt && (this.opts.eco !== undefined ? !!this.opts.eco : !this.opts.level);
     this.jagd = !!G.JAGD || !!this.opts.jagd;     // interceptors, off since 28.12.2026 (src/04d_welt.js)
+    G.goldU = this.eco ? G.WELT.show : 1;
     G.mrd = !!this.eco;                             // how G.fmt writes large sums
     if (this.eco) this.ecoInit();
     // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes
@@ -1544,7 +1545,7 @@
       if (inc.troops > troops) { inc.troops -= troops; return 0; }
       troops -= inc.troops;
       // a counter-attack catches our attack: both lose as many, one for one (as OpenFront)
-      if (t === this.human && t.alive) this.say('Dein Angriff auf ' + a.name + ' wurde vom Gegenangriff abgefangen (' + G.fmt(inc.troops) + ' gegen ' + G.fmt(inc.troops) + ')', 'warn');
+      if (t === this.human && t.alive) this.say('Dein Angriff auf ' + a.name + ' wurde vom Gegenangriff abgefangen (' + G.fmtN(inc.troops) + ' gegen ' + G.fmtN(inc.troops) + ')', 'warn');
       this.endAttack(inc, false);
     }
     return troops;

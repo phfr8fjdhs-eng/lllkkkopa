@@ -22,12 +22,13 @@ Lenno: «alle Hardcaps raus, kein Zeitlimit mehr», die Wirtschaft soll das Temp
 ## Geld
 **Seit dem 26.12.2026 (Lenno): Preise wie in echt.** Alles Geld ist 20-mal grösser als vorher (`G.WELT.unit`; `G.fmt` schreibt ab einer Milliarde «Mrd»), und Waffen kosten etwa das, was sie wirklich kosten. Jede Stufe einer Stadt, einer Fabrik oder eines Hafens zählt gleich, der Preis der nächsten steigt nicht nur gerade, sondern immer schneller. Mit $x = n/(4+6{,}5\sqrt{L})$, $n$ eigenen Stufen und $L$ Prozent der Welt:
 
-$$P = 4{,}5\,\text{Mio}\cdot\left(1+x+0{,}06\,x^2\right)$$
+$$P = 4{,}5\,\text{Mio}\cdot\left(1+x+0{,}25\,x^2\right)$$
 
 **Seit dem 29.12.2026 dreimal so viel** (`G.WELT.gain`): Die Zahlen der Tabelle sind die vom 26.12., im Spiel gelten sie ×3. Truppen im Krieg kosten zehnmal so viel Gold wie vorher (`G.WELT.warX`). Optionen der Startseite: «Technik als Material» (`opts.mat`) (zuerst aus) und «Nachschub über Schienen» (`opts.supply`, seit 2.1.2027 an).
 
 | Was | Pro Stufe und Minute | Dazu |
 | --- | --- | --- |
+| *(Auf dem Bildschirm steht ein Hunderttausendstel: 1,8 Mio sind 18 Gold, `G.WELT.show`)* | | |
 | Grundeinkommen | 3 Mio für jedes Reich | |
 | Stadt | 1,8 Mio | Platz für Truppen |
 | Fabrik | 2,4 Mio, in einem Gebiet das 1,6- bis 2-Fache | Verkauft mit Zügen; ohne Station in Reichweite nur die Hälfte |
@@ -130,7 +131,7 @@ Woher das kommt: In echten Kriegen entscheiden vor allem die Kräfte im Verhält
 Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tree gefällt mir gar nicht». Er wollte mehr Stufen, die Wahl direkt am Gebäude und weniger Aufwand als in Hearts of Iron. Beides ist ersetzt:
 
 - **Linien statt Baum** (`G.LINES`): 24 Linien mit zusammen 102 Stufen in fünf Gruppen (Wirtschaft, Land, Luft, See, Raketen und Abwehr). Eine Linie hat 2 bis 5 Stufen, eine nach der anderen. Es gibt keine Verbindungen quer und kein «entweder oder». Spezialisiert wird, weil Zeit und Gold nicht für alles reichen.
-- **Preis** pro Stufe nach Zeitabschnitt: 0,25 / 1 / 4 / 12 / 35 Mio (`S_.gold`), mal das Gewicht der Linie. 8 % billiger pro Reich, das sie schon hat, höchstens 60 %.
+- **Preis** pro Stufe nach Zeitabschnitt: 6 / 30 / 100 / 300 / 900 Mio (`S_.gold`), mal das Gewicht der Linie. 8 % billiger pro Reich, das sie schon hat, höchstens 60 %.
 - **Modelle:** Panzer, Jäger, Bomber, Tarnbomber und die vier Schiffsarten haben Namen (F-4, F-16, F-15, F-22, F-47). Die Forschung schaltet ein Modell nur frei. Neu Gekauftes ist gleich das neuste Modell und kostet 35 % mehr pro Stufe.
 - **Umrüsten** (`refit`): Alte Flugzeuge am Flugplatz, Schiffe in der Nähe eines eigenen Hafens, Panzer in der Fabrik oder unter «Armee». Preis: der Unterschied mal 1,1. Auf einem Flugplatz stehen verschiedene Modelle nebeneinander.
 - **Was ein Modell bringt**, pro Stufe: Schiffe je 1,65-mal so viel Rumpf und Schaden wie die Stufe davor (2.1.2027), 6 % schneller, Schlachtschiffe 8 % weiter. Jäger 12 % weitere Raketen, Bomber 15 % härter, Panzer 12 % stärker. Dazu kommt Neues an festen Stufen (`ABLE`): Sonar, Flugabwehr an Bord, Raketen-U-Boot, Störsender.
@@ -271,7 +272,8 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 - **Form des Angriffs** (`warMul`): Keil und Stück Front sind normal. Die ganze Front kostet bis 90 % mehr Verluste und Zeit, ausser über die Hälfte der Armee geht mit. Ein Keil unterwegs bleibt nicht mehr stehen, solange er Truppen hat.
 - **Weniger Tote:** auf beiden Seiten 45 % von vorher, dafür dauert der Angriff auf der ganzen Front länger.
 - **A-10**: helfen einem eigenen Angriff nur dort, wo man sie hinschickt (`casOver`).
-- **Truppen sammeln** (`gather`): Eine Nation wartet 25 bis 45 Sekunden, bevor sie einen neuen Krieg oder Angriff beginnt. Mit einem eigenen Radar oder Spion sieht man wo (`sees`).
+- **Truppen sammeln** (`gather`): Eine Nation wartet 25 bis 45 Sekunden, bevor sie einen neuen Krieg oder Angriff beginnt. Liegt die Stelle im Kreis eines eigenen Radars, sieht man wo (`sees`).
+- **Spion und Radar** (2.1.2027): Ein Spion zeigt Städte, Fabriken, Häfen, Gold, Forschung und die Anzahl der Waffen. Wo Truppen, Flugabwehr, Silos, Flugplätze und Posten stehen, zeigt nur ein Radar (live im Kreis), ein Aufklärer oder ein Jet. Höchstens 2 Spione zugleich, Preis 0,3 Minuten vom Einkommen des Ziels, mindestens 3 Mio (`spyPrice`, `spyWhy`). Die Flugabwehr funktioniert ohne Radar.
 - **Statistik** (`p.wst`, Fenster «Krieg»): Verluste beider Seiten mit Verlauf, Gold, Land, Wille, und ein Satz, was fehlt (`G.Krieg.tip`).
 
 | Gemessen (`test/graben.js`, zwei gleich starke Reiche, Keil mit halber Armee, 73 Felder weit) | Zeit bis ans Ziel |
@@ -309,7 +311,7 @@ Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder �
 - **Druck** (`pressOf`, 0 bis 100): verlorener Wille (halb), Bomben (Anteil der zerstörten Stufen, höchstens 45, alle 10 s 3 % weniger), versenkte und gekaperte Frachter, grössere Armee (höchstens 20). Ab 30 verkauft das Land wieder Öl, Stahl oder Technik, ab 55 liefert es zehn Minuten lang umsonst oder zahlt 15 % seiner Einnahmen. Damit ist der Krieg zwischen beiden vorbei. Einen Menschen kann man nur fragen.
 - **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten). Angriffe kosten nur Gold, keinen Stahl (seit 28.12.2026). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
 - **Reparieren:** von selbst für Gold (40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte); wer es ausschaltet (`p.autoRep` 0), klickt (`u.repWait`). Jede Bombe nimmt auch einer Stadt fix ihre Stufen ab; sind keine mehr da, ist sie weg (seit 2.1.2027, vorher blieb eine Stufe). Atomwaffen löschen jede Stadt. Jede verlorene Stufe kostet Menschen (`cityDead`, 29.12.2026). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
-- **Preise der Raketen:** Kurzstrecke 30 bis 60 Mio, Atombombe 2 Mrd, Wasserstoffbombe 6 Mrd, MIRV 25 Mrd (`G.WELT.arms`). In der Schlussphase 1, 2,5 und 10 Mrd (`armsLate`), dann sind auch neue Modelle und Träger billiger (`G.STUFEN.mkLate`).
+- **Preise der Raketen:** Kurzstrecke 30 bis 60 Mio, Atombombe 2 Mrd, Wasserstoffbombe 6 Mrd, MIRV 25 Mrd (`G.WELT.arms`). In der Schlussphase 1,5, 4 und 12 Mrd (`armsLate`), dann sind auch neue Modelle und Träger billiger (`G.STUFEN.mkLate`).
 - **Was eine Abwehr kostet und was ihr Knacken** (2.1.2027, Lenno: «Verteidigung ist meistens teurer, aber mit mehr Einsatz muss man durchkommen»). Im Schnitt, in Mio Gold, alles in einem Zug, mit Radar und mittlerer Forschung auf beiden Seiten; in Klammern die Zahl der Salven oder Flüge:
 
   | Abwehr | kostet | Marschflugkörper | Jets mit JASSM | B-52 | B-21 |
@@ -321,7 +323,7 @@ Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder �
   | 3 × Stufe 10 | 6210 | 2100 (47) | 555 (35) | 4780 (43) | 16250 (23) |
 
   Marschflugkörper und Jets mit «Fernangriff» sind der billige Weg, eine Abwehr Stufe um Stufe abzubauen, brauchen aber viele auf einmal, bevor sie nachlädt. Dann kommt der teure Bomber. Ein teurer Bomber direkt in eine volle Abwehr ist ein schlechtes Geschäft. Eine Abwehr der Stufe 1 schreckt eine B-21 nicht ab.
-- **Ende:** keine Uhr. Wer 25 % des Landes hat, gewinnt. Ist die Wirtschaft der Welt gross (`eraN` 52, gemessen am Reich in der Mitte), beginnt die Schlussphase (`game.endAt`), und der Anteil sinkt in 45 Minuten bis 8 % (`winAt`, `G.HANDEL.win`, `winEra`, `winLast`). Die Zahl steht über der Rangliste. Auf ein grosses Reich gehen alle los, zuerst ab 11 %, mit grosser Wirtschaft erst ab 24 % (`G.AI_WELT.top`, `topEra`).
+- **Ende:** Wer 25 % des Landes hat, gewinnt. Ist die Wirtschaft der Welt gross (`eraN` 40, gemessen am Reich in der Mitte, höchstens 4 Minuten hinter der Uhr: `eraLag`), beginnt die Schlussphase (`game.endAt`), und der Anteil sinkt in 30 Minuten bis 8 % (`winAt`, `G.HANDEL.win`, `winEra`, `winLast`). Die Zahl steht über der Rangliste. Auf ein grosses Reich gehen alle los, zuerst ab 11 %, mit grosser Wirtschaft erst ab 24 % (`G.AI_WELT.top`, `topEra`).
 - **Vorbilder:** Konvois und Blockade aus Victoria 3 und Hearts of Iron, dort mit vielen Zahlen; hier ein Schiff vor dem Hafen und ein Balken. Kriegswirtschaft ist in Hearts of Iron ein Gesetz mit sechs Stufen, hier ein Schalter.
 
 ## Was eine Fabrik herstellt (`G.PROD`)

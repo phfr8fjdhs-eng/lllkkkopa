@@ -159,7 +159,7 @@
   };
   const tile = function (act, icon, name, sub, o) { o = o || {}; return '<button type="button" class="dpT ' + (o.cls || '') + '" data-act="we:' + act + '"' + (o.off ? ' disabled' : '') + (o.tip ? ' title="' + esc(o.tip) + '"' : '') + '>' + G.ui.svg(icon, 20) + '<b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; };
   function one(g, h, q) {
-    const T = g.ticks, al = h.allies.get(q.id), war = g.atWar(h, q), t = state(g, h, q), man = q.type === PT.HUMAN, w = way.get(q.id), out = h.embargo.has(q.id), cost = g.px(G.LANG.spyCost), spy = g.spying(h, q);
+    const T = g.ticks, al = h.allies.get(q.id), war = g.atWar(h, q), t = state(g, h, q), man = q.type === PT.HUMAN, w = way.get(q.id), out = h.embargo.has(q.id), cost = g.spyPrice(h, q), spy = g.spying(h, q);
     const fact = function (n, v) { return '<span><b>' + v + '</b>' + n + '</span>'; }, foes = g.warsOf(q).filter(function (o) { return o !== h && o.type !== PT.BOT; });
     let s = '<div class="dpH"><i style="background:' + q.css + '"></i><b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + '</b><em class="' + t[1] + '">' + t[0] + (al ? ' · ' + G.ui.clock((al.end - T) / 10) : '') + '</em></div>' +
       '<div class="gNeed">' + fact('Truppen', G.troopsSeen(g, q)) + fact('Gold', fmt(q.gold)) + fact('Land', (100 * q.tiles / Math.max(1, g.map.landTiles - g.falloutCount)).toFixed(1).replace('.', ',') + ' %') + fact('Städte', q.cityLv || 0) + (war && q.will !== undefined ? fact('Wille', Math.round(q.will) + ' %') : '') + '</div>';
@@ -168,7 +168,7 @@
     if (war) s += tile('do:peace', 'flag', q.peace && q.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten', h.peace && h.peace[q.id] > T ? 'angeboten' : '', { cls: 'go' }) + tile('hunt:' + q.id, 'sub', 'Seewege sperren', 'Schiffe kapern') + tile('bitt:' + q.id + ':ruf:0', 'ally', 'Verbündete rufen', h.allies.size ? 'gegen ' + esc(q.name) : 'du hast keine', { off: !h.allies.size });
     else if (al) s += tile('do:renew', 'ally', 'Verlängern', '') + tile('do:break', 'close', 'Brechen', '', { cls: 'bad' });
     else s += tile('do:ally', 'ally', 'Bündnis', '', { off: !g.canRequestAlliance(h, q) });
-    s += tile('do:spy', 'recon', 'Spion', spy ? 'noch ' + Math.ceil((h.spy[q.id] - T) / 600) + ' min' : fmt(cost), { off: spy || (!g.opts.infiniteGold && h.gold < cost) });
+    s += tile('do:spy', 'recon', 'Spion', spy ? 'noch ' + Math.ceil((h.spy[q.id] - T) / 600) + ' min' : fmt(cost), { off: !!g.spyWhy(h, q) });
     if (!al) { const no = g.sanctionWhy(h, q); let n = 0, k = 0, all = 0; for (const o of g.players) if (o && o.alive && o.type !== PT.BOT && o !== q) { all += o.income || 0; if (g.sanctionJoin(o, h, q) || o === h) { n += o === h ? 0 : 1; k += o.income || 0; } }
       s += tile('sank:' + q.id, 'lock', 'Sanktionen', no ? esc(short(no)) : n + (n === 1 ? ' Land' : ' Länder') + (n ? ' · ' + Math.round(100 * k / Math.max(1, all)) + ' %' : '') + (q.sanK > 0.02 ? ' (jetzt ' + Math.round(100 * q.sanK) + ' %)' : ''), { off: !!no, tip: 'So viele Länder machen mit, so viel der Weltwirtschaft handelt dann nicht mehr mit ihm' }); }
     s += tile('emb:' + q.id + ':' + (out ? 0 : 1), 'port', out ? 'Handel erlauben' : 'Handel stoppen', '', { cls: out ? 'on' : '' }) + tile('fly:' + q.id, 'target', 'Zeigen', '') + '</div>';

@@ -22,11 +22,11 @@
     // n = levels owned of all three. Yields in gold a minute and level
     // All sums are real money (26.12.2026, Lenno: «so hoch wie in Real Life»; sources in doku/welt.md): a jet costs what
     // it costs. unit: how much gold of the old prices (src/03_game.js) one of these is; steep: the ladder bends upwards
-    unit: 20, big: 25e6,
+    eraLag: 4, unit: 20, big: 25e6, show: 1e5,   // show: so much is «1 Gold» on the screen (G.fmt)
     // gain (29.12.2026, Lenno: «dreimal so viel Geld von überall»): every yield below and the incomes of the era ladder
     // are gain times those of 26.12.; prices stay. warX: the troops in a war cost so many times the gold of before
     gain: 3, warX: 10,
-    base: 3e6, step: 4.5e6, steep: 0.06, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
+    base: 3e6, step: 4.5e6, steep: 0.25, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
     siteMul: 1.1, siteRich: 0.12,     // a factory in an area: x siteMul, + siteRich per star above one
     lux: 1.05,                       // a gold mine: what it makes is money at once
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
@@ -57,10 +57,10 @@
     oilBase: 0.06, oilShip: 0.025, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.025, oilSortie: 2.5e6, oilStart: 15e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
-    ship: [60e6, 160e6, 320e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [60e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
+    ship: [60e6, 160e6, 320e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [60e6, 10e6], abm: [800e6, 150e6], radar: 40e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 20: 60e6, 21: 150e6, 22: 24e6 },   // (a missile is a salvo of ten or so)
     cruiseUp: [1, 1.25, 1.5, 2, 2.5],   // a newer cruise missile costs more (2.1.2027: else 60 Mio broke an air defence of 1.2 Bio)
-    armsLate: { 13: 1e9, 14: 2.5e9, 15: 10e9 },   // in the last phase (game.late, src/04h_handel.js), as the newer models (G.STUFEN.mkLate)
+    armsLate: { 13: 1.5e9, 14: 4e9, 15: 12e9 },   // in the last phase (game.late, src/04h_handel.js), as the newer models (G.STUFEN.mkLate)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6, 29: 90e6 }, tank: 20e6,   // (a tank is a company of them)
     tanks: false,                     // 30.12.2026 (Blackout): no tanks any more, not to buy, not from factories, not for nations
     berth: 3,                        // warships per port level
@@ -76,7 +76,7 @@
     ready: 12e6,                   // a nation goes to war against realms once its economy carries it: income a minute
     // how far an economy is, as minutes of a usual match (measured with test/land.js): instead of the clock, which
     // decides nothing any more (Lenno, 26.12.2026)
-    era: [[0, 0], [15e6, 8], [65e6, 16], [150e6, 24], [270e6, 32], [590e6, 40], [980e6, 48], [1.6e9, 56], [2.4e9, 66], [3.5e9, 74], [6e9, 84], [12e9, 98]],
+    era: [[0, 0], [35e6, 4], [100e6, 8], [230e6, 16], [400e6, 24], [560e6, 32], [720e6, 40], [880e6, 48], [1.03e9, 56], [1.2e9, 66], [1.5e9, 80], [2.2e9, 98]],
     warShare: 0.6, warMin: 200, warBot: 0.5, incomeSecs: 90,
     guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10, guardSlim: 2.5,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
@@ -87,10 +87,9 @@
     // that has it already takes techLess off it, down to techMin
     techLess: 0.08, techMin: 0.4, techLead: 1.6
   };
-  // 29.12.2026 (Lenno): gain times every yield, so also the incomes of the era ladder; the troops of a war cost warX times
+  // 29.12.2026 (Lenno): gain times every yield; the troops of a war cost warX times
   // the gold of before (warShare is a share of the income, which is gain times larger already)
   for (const k of ['base', 'city', 'fab', 'port', 'field']) W_[k] *= W_.gain;
-  for (const e of W_.era) e[0] *= W_.gain;
   W_.warMin *= W_.warX; W_.warShare *= W_.warX / W_.gain;
   // The goods, in this order everywhere. mat: material for arms
   G.GOODS = ['oel', 'stahl', 'lux', 'elek'];
@@ -228,7 +227,7 @@
   // how far the world is: from the income of the realm in the middle, looked at every 10 s; it never goes back (30.12.2026;
   // before, the mean, which two or three very rich realms pulled far ahead)
   Game.prototype.era = function () { return this.eraN || 0; };
-  Game.prototype.eraTick = function () { const l = []; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) l.push((p.income || 0) * 60); if (l.length) { l.sort(function (a, b) { return a - b; }); this.eraN = Math.max(this.eraN || 0, G.eraOf(l[(l.length - 1) >> 1])); } };
+  Game.prototype.eraTick = function () { const l = []; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) l.push((p.income || 0) * 60); if (l.length) { l.sort(function (a, b) { return a - b; }); this.eraN = Math.max(this.eraN || 0, G.eraOf(l[(l.length - 1) >> 1]), this.lv ? 0 : (this.ticks - (this.playStart || 0)) / 600 - W_.eraLag); } };   // (2.1.2027: at most eraLag minutes behind the clock, so a world worn down by war comes to an end too)
   Game.prototype.ecoLevel = function (p, i) {
     const n = p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT] + (i || 0), L = 100 * p.tiles / Math.max(1, this.map.landTiles) * Math.min(1, this.map.landTiles / 2e6);
     const x = n / (W_.flat + W_.wide * Math.sqrt(L));

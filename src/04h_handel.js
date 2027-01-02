@@ -37,7 +37,7 @@
     cut: 600,                        // ticks a bombed track stands still
     // the share of the land that wins: at first, and at the end of the last phase. That begins once the economy of the realm in
     // the middle is large (eraN) and runs winLast ticks (30.12.2026: before, 12 % at once; a match is meant to take some 70 minutes)
-    win: [0.25, 0.08], winEra: 52, winLast: 27000
+    win: [0.25, 0.08], winEra: 40, winLast: 18000   // (2.1.2027: incomes level off now from minute 36 on, doku/welt.md)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   // how far the merchants of a port sail, for trade and contracts by sea (src/04_units.js): with «Rework» twice as far

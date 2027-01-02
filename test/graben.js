@@ -42,6 +42,6 @@ ok(open.r.gold > 0 && open.r.won > 0 && open.r.h.length >= 8, 'die Statistik zä
 { const { g, me, foe } = make({}), room = g.trenchRoom(me), gold = me.gold, l = []; for (let i = 0; i < room + 30; i++) l.push((12 + (i / 20 | 0)) * 90 + 10 + i % 20);
   g.trench(me, l); ok(me.gr.length / 3 === room && me.gold < gold, 'die Zahl der Gräben ist begrenzt (' + room + '), sie kosten Gold');
   g.trench(me, l, true); ok(!me.gr.length, 'zuschütten'); ok(g.trench(me, [20 * 90 + 60]) !== '', 'nur auf eigenem Land');
-  g.gather(foe, me); const blind = foe.gath && !foe.gath.by; { const r = g.levelPlace(me, G.UT.SAM, 30, 40, 1); r.cls = 2; } g.gather(foe, me); ok(blind && foe.gath.by === 1, 'ohne Radar sieht man das Sammeln nicht, mit schon');
+  g.gather(foe, me); const blind = foe.gath && !foe.gath.by; { const r = g.levelPlace(me, G.UT.SAM, 130, 90, 10); r.cls = 2; } g.gather(foe, me); ok(blind && foe.gath.by === 1, 'ohne Radar sieht man das Sammeln nicht, mit einem in Reichweite schon');
   for (const c of [{ k: 'gr' }, { k: 'gr', c: [-1, 1e9, NaN, 'x'] }, { k: 'grl', q: 99 }, { k: 'gr', c: [], x: 1 }]) g.exec(me.id, c); g.tick(); ok(me.gold === me.gold && Array.isArray(me.gr), 'unsinnige Befehle machen nichts kaputt'); }
 console.log(bad ? bad + ' nicht gut' : 'alles gut'); process.exitCode = bad ? 1 : 0;

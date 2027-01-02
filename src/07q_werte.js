@@ -12,7 +12,7 @@
   const num = function (v, d) { const k = Math.pow(10, d || 0); return (Math.round(v * k) / k).toLocaleString('de-CH'); };
   const FMT = {
     km: function (v, g) { const k = v / g.perKm(); return (k < 200 ? Math.round(k / 10) * 10 : Math.round(k / 50) * 50).toLocaleString('de-CH') + ' km'; },
-    n: function (v) { return v >= 10000 ? G.fmt(v) : num(v, v < 10 && v % 1 ? 1 : 0); }, pct: function (v) { return Math.round(100 * v) + ' %'; }, x: function (v) { return '× ' + num(v, 2); },
+    n: function (v) { return v >= 10000 ? G.fmtN(v) : num(v, v < 10 && v % 1 ? 1 : 0); }, pct: function (v) { return Math.round(100 * v) + ' %'; }, x: function (v) { return '× ' + num(v, 2); },
     gold: function (v) { return G.fmt(v); }, s: function (v) { return num(v, v < 10 ? 1 : 0) + ' s'; }, ten: function (v) { return v + '/10'; }, st: function (v) { return '−' + v; }, pt: function (v) { return v + (v === 1 ? ' Punkt' : ' Punkte'); }
   };
   const SHIP = { zerst: 0, schlacht: 1, uboot: 2, traeger: 3 }, AIR = { jaeger: UT.FIGHTER, bomber: UT.BOMBER, tarnb: UT.STEALTH };

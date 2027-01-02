@@ -35,6 +35,7 @@
     duel: 1.6, home: 1.15,                                         // every model beats the one before 1.6 to 1; who defends is a little better
     land: { r: 180, t: 260, aimT: 150, cost: 4e6 },     // ships against the coast: destroyer, battleship
     // the gun: price, reach, ticks between bursts, chance to hit
+    spy: { min: 3e6, part: 0.3, most: 2 },                          // price: so many minutes of the other's income, at least; spies of one realm at once
     radar: { ship: 150, lead: 1.15, sea: 1.8 },                     // radar ship: how far it sees (tiles x S); air defence in a radar's circle reaches so much farther; stations see so much farther over water
     gun: { price: [25e6, 5e6], r: 26, lv: 1.6, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 150000, back: 0.8, best: 0.5 },   // (best: against the newest cruise missiles)
     // 27.12.2026 (Lenno: «everything that is shot down costs, always»): what a ship's shot costs, by what it fires
@@ -85,6 +86,21 @@
       const l = []; for (const u of p.units) if (u.active && G.isRadar(u)) l.push([u.x, u.y, Math.pow(this.radarRange(u), 2)]);
       for (const u of p.units) if ((u.type === UT.SAM && u.cls !== 2) || u.type === UT.WARSHIP) { let k = 0; for (const r of l) if ((u.x - r[0]) * (u.x - r[0]) + (u.y - r[1]) * (u.y - r[1]) <= r[2]) { k = 1; break; } if ((u.rad | 0) !== k) u.rad = k; }
     }
+  };
+  // Spies (2.1.2027, Lenno: «ein Radar bringt nichts, weil man überall Spione machen kann»): a spy tells what a realm is worth
+  // (towns, factories, ports, gold, research, how many troops and arms), not where its arms and troops stand: that shows a
+  // radar, a jet, a recon plane. Two at once at most, and the price goes with the size of the realm spied on
+  const spy0 = Game.prototype.sendSpy;
+  Game.prototype.spyPrice = function (p, q) { return this.eco ? Math.round(Math.max(A_.spy.min, (q.income || 0) * 60 * A_.spy.part) * (this.has(p, 'spy2') ? 0.5 : 1) / 1e5) * 1e5 : this.px(G.LANG.spyCost) * (this.has(p, 'spy2') ? 0.5 : 1); };
+  Game.prototype.spyOut = function (p) { let n = 0; if (p.spy) for (const k in p.spy) { const q = this.players[k]; if (q && q.alive && p.spy[k] > this.ticks) n++; } return n; };
+  Game.prototype.spyWhy = function (p, q) { return !q.alive ? 'Nicht möglich' : this.spying(p, q) ? 'Dein Spion ist schon dort' : this.spyOut(p) >= A_.spy.most ? 'Du hast schon ' + A_.spy.most + ' Spione im Einsatz' : p.gold < this.spyPrice(p, q) && !this.opts.infiniteGold ? 'Zu wenig Gold' : ''; };
+  Game.prototype.sendSpy = function (p, q) {
+    if (!this.eco) return spy0.call(this, p, q);
+    const w = this.spyWhy(p, q), t = G.LANG.spyTicks * (this.has(p, 'spy2') ? 2 : 1); if (w) return w;
+    this.spend(p, 'arms', this.spyPrice(p, q)); (p.spy || (p.spy = {}))[q.id] = this.ticks + t;
+    if (p === this.human) this.say('Spion in ' + q.name + ': ' + Math.round(t / 600) + ' Minuten lang siehst du Städte, Wirtschaft und Forschung. Wo Truppen und Abwehr stehen, zeigt nur ein Radar oder ein Aufklärer', 'good');
+    if (q === this.human) this.say(p.name + ' spioniert dich aus', 'warn');
+    return '';
   };
   Game.prototype.samRange = function (u) {
     if (!this.eco) return range0.call(this, u);

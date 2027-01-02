@@ -122,7 +122,7 @@
     if (!g.lang || !FOG || !h || u.owner === h || g.friendly(u.owner, h)) return false;
     if (u.type === UT.SILO && g.ticks - (u.firedAt || -1e9) < 600) return false;   // a silo that fired gives itself away for a minute
     if (u.tid === h.id && u.type === UT.TRANSPORT) return false;                    // a boat bound for you
-    if (g.spying(h, u.owner)) return false;
+    if (g.spying(h, u.owner) && (!g.eco || u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT)) return false;   // («Rework»: a spy finds no arms, src/04f_waffen.js)
     if (g.eco && G.isPlane(u.type) && u.type !== UT.CARGO) return !g.planeSeen(h, u);
     if (g.eco && u.type === UT.WARSHIP && u.cls === 5 && !g.subSeen(u, h)) return true;   // a radar ship is found only from near
     // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military
@@ -244,7 +244,7 @@
           if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
     }
     // realms under a spy's eye: all their land
-    if (h.spy) for (const k in h.spy) { const p = g.players[k]; if (p && p.post && g.spying(h, p)) for (const id of p.post.cells.keys()) grid[id] = 1; }
+    if (h.spy && !g.eco) for (const k in h.spy) { const p = g.players[k]; if (p && p.post && g.spying(h, p)) for (const id of p.post.cells.keys()) grid[id] = 1; }
     FOG = grid; FOG_CW = CW;
     this.fogCW = CW;   // the pixel landscape draws its own fog (src/06j_pixworld.js)
     // round 3, only the pixel page: the veil follows the land round, not in the square steps of the
@@ -982,7 +982,7 @@
       // nations 24 % -> 8 %, changes per second 8 % -> 1 %.
       let av = A.get(i);
       if (!av) { av = new Map(); A.set(i, av); }
-      const hide = g.lang && p !== g.human && !(g.human && (g.friendly(p, g.human) || g.spying(g.human, p))) ? this.shadeNear : null;
+      const hide = g.lang && p !== g.human && !(g.human && (g.friendly(p, g.human) || (!g.eco && g.spying(g.human, p)))) ? this.shadeNear : null;
       for (const c of p.post.cells.values()) {
         const d = c.n > 0 && !(hide && !hide[c.id]) ? g.postDensSeen(p, c) : 1, l = Math.log2(Math.max(d, 1)), a0 = av.get(c.id);
         const a = a0 === undefined ? l : a0 + (l - a0) * SHADE_EASE;
@@ -4178,7 +4178,7 @@
     // others, their ports, factories and defences only from zz 2 on; your own and your allies' all
     const thin = PIXV && zz < 2 && h;
     for (const u of g.structAt.values()) {
-      if (thin && u.type !== UT.CITY && u.owner !== h && !h.allies.has(u.owner.id)) continue;
+      if (thin && u.type !== UT.CITY && u.owner !== h && !h.allies.has(u.owner.id) && !(g.eco && (u.type === UT.SAM || u.type === UT.SILO) && g.atWar(h, u.owner))) continue;   // (2.1.2027: what the radar finds of an enemy's arms is seen from afar too)
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full

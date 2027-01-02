@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Neue Preise, kleine Zahlen (nur «Rework», Szene 407)
+- Lenno: «Geldverhältnisse machen gar keinen Sinn, irgendwann sind 10 Mio gar nichts mehr. Die Preise einfach am gesündesten, scheiss auf IRL.» Gemessen: Das Einkommen wuchs von Minute 8 bis zum Ende 60-fach, die Preise blieben stehen.
+- Nicht die Preise wachsen mit, sondern das Einkommen wächst langsamer: Forschung für die Wirtschaft gibt `grow` 0,15 / 0,15 / 0,2 / 0,2 / 0,25 pro Stufe (vorher 0,25 bis 1,1, zusammen 2,4- statt 10,6-fach), jede weitere Stufe einer Stadt, Fabrik oder eines Hafens wird schneller teurer (`steep` 0,25 statt 0,06). Dafür kostet späte Forschung 6, 30, 100, 300, 900 statt 6, 40, 200, 750, 2500 Mio. `G.WELT.era` nachgeführt, Schlussphase ab «Alter» 40 (vorher 52, also etwa Minute 38 bis 44, das Alter hinkt höchstens 4 Minuten hinter der Uhr) und 30 statt 45 Minuten lang (`winLast`): Ziel ist ein Ende bei Minute 60 bis 75, Atomwaffen spät 1,5 / 4 / 12 Mrd.
+- **Nur die Anzeige:** 1 Gold auf dem Bildschirm sind 100 000 im Spiel (`G.WELT.show`, `G.fmt`). Gerechnet wird wie vorher, darum stehen in Code und Doku weiter Millionen. Was kein Gold ist (Truppen, Schaden), schreibt `G.fmtN`. Das Einkommen steht mit «Rework» pro Minute.
+- Auf breiten Bildschirmen wird die Bedienung eher eine Stufe kleiner, als dass die Bauleiste mitten auf der Karte steht.
+
+## 2.1.2027: Der Spion sieht die Städte, das Radar die Waffen (nur «Rework», Szene 406)
+- Lenno: «Ein Radar bringt nichts, weil man überall Spione machen kann.» Der Spion zeigt noch Städte, Fabriken, Häfen, Gold, Forschung und wie viel ein Land hat, nicht mehr wo Truppen und Waffen stehen. Höchstens zwei zugleich, Preis nach dem Einkommen des Ziels (`spy` in `G.WAFFEN`).
+- Das Radar zeigt das live in seinem Kreis und kostet 40 statt 60 Mio. Dass jemand Truppen sammelt, meldet es nur noch im Kreis. An der Flugabwehr ist nichts neu: Sie braucht kein Radar (so mit Lenno entschieden, sonst wird es zu kompliziert). Das Radarschiff bleibt, wie es war.
+
 ## 2.1.2027: Wer weiter schiesst, schiesst zuerst (nur «Rework», Szene 405)
 - Lenno: «Jetzt ist der billigste Jet gleich schnell wie der F-47, das ist schon komisch.» Der Zuschlag beim Abfangen sinkt von 25 % (Patrouille und nah am Gegner 40 %) auf 10 %, überall gleich.
 - Dafür zählt das Modell bei der Reichweite: 7, 9, 12, 15, 20 Felder statt 7 bis 11. Wer weiter reicht, schiesst zuerst. Wer auf dem Heimweg erwischt wird, dreht um und kämpft. Regeln: `welt.md`, «Abfangen».

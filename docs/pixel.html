@@ -1229,8 +1229,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Plan 5 (doku/plan-5-leistung.md): the «Langes Spiel» with the switch opts.zellen reckons in cells
   // of CELL x CELL tiles. Only this constant, nowhere a fixed 4 (a larger map may take 8).
   G.CELL = 4;
+  // «Rework» (2.1.2027, Lenno: «scheiss auf irl, die Preise einfach am gesündesten»): gold is shown in units of G.goldU, so
+  // that a town costs some hundred and not millions. Only the figure shown: the game reckons as before. G.fmtN: anything but gold
+  G.goldU = 1;
   G.fmt = function (n) {
-    n = Math.floor(n);
+    const v = n / G.goldU; if (G.goldU > 1 && v % 1 && Math.abs(v) < 10) { const r = Math.round(v * 10) / 10; return r || !n ? String(r) : n > 0 ? '0.1' : '-0.1'; }
+    return G.fmtN(v);
+  };
+  G.fmtN = function (n) {
+    n = Math.floor(n + (G.goldU > 1 ? 1e-6 : 0));
     const a = Math.abs(n);
     if (a >= 1e9 && G.mrd) return (n / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + ' Mrd';   // («Rework»: real prices, src/04d_welt.js)
     if (a >= 1e8 && G.mrd) return Math.floor(n / 1e6) + 'M';
@@ -1242,7 +1249,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     return String(n);
   };
   // Troops are stored tenfold internally, as fine-grained units.
-  G.fmtTroops = function (t) { return G.fmt(t / 10); };
+  G.fmtTroops = function (t) { return G.fmtN(t / 10); };
 
   // A player's flag: a country's two letters or one's own (src/06v_flaggen.js); from the network, so checked. Else ''.
   G.flagOk = function (f) { return typeof f === 'string' && /^([A-Z]{2}|~[a-z]{6})$/.test(f) ? f : ''; };
@@ -2625,6 +2632,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // 26.12.2026: economy and war of «Rework» (src/04d_welt.js, doku/welt.md); levels and scenes only when they ask (eco)
     this.eco = this.rework && !!G.WELT && !this.res && !this.markt && (this.opts.eco !== undefined ? !!this.opts.eco : !this.opts.level);
     this.jagd = !!G.JAGD || !!this.opts.jagd;     // interceptors, off since 28.12.2026 (src/04d_welt.js)
+    G.goldU = this.eco ? G.WELT.show : 1;
     G.mrd = !!this.eco;                             // how G.fmt writes large sums
     if (this.eco) this.ecoInit();
     // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes
@@ -3756,7 +3764,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (inc.troops > troops) { inc.troops -= troops; return 0; }
       troops -= inc.troops;
       // a counter-attack catches our attack: both lose as many, one for one (as OpenFront)
-      if (t === this.human && t.alive) this.say('Dein Angriff auf ' + a.name + ' wurde vom Gegenangriff abgefangen (' + G.fmt(inc.troops) + ' gegen ' + G.fmt(inc.troops) + ')', 'warn');
+      if (t === this.human && t.alive) this.say('Dein Angriff auf ' + a.name + ' wurde vom Gegenangriff abgefangen (' + G.fmtN(inc.troops) + ' gegen ' + G.fmtN(inc.troops) + ')', 'warn');
       this.endAttack(inc, false);
     }
     return troops;
@@ -6303,6 +6311,29 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
     {
+      n: 407, date: '2.1.2027', title: 'Rework: Neue Preise, kleinere Zahlen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, gold: true,
+      text: 'Gold hat jetzt kleine Zahlen: Eine Stadt kostet ein paar Hundert statt viele Millionen. Und es wächst viel langsamer, damit jeder Kauf bis zum Schluss zählt: Forschung für die Wirtschaft bringt weniger, jede weitere Stadt, Fabrik und jeder Hafen wird schneller teurer. Dafür ist späte Forschung viel billiger. Oben rechts steht, was pro Minute dazukommt. Hier siehst du, wie viele Minuten du auf einen Zerstörer sparst.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [110, 24, 'gold', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 60000000, build: [[UT.CITY, 120, 22, 8], [UT.FACTORY, 90, 24, 6], [UT.PORT, 170, 43, 6], [UT.CITY, 200, 20, 6]] },
+      foes: [{ name: 'Polen', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 60000000, build: [[UT.CITY, 110, 176, 8], [UT.PORT, 160, 157, 4]] }],
+      allow: ALL, quest: none, cam: [130, 40, 5],
+      tips: [{ text: 'Dein Gold, und was pro Minute dazukommt.', el: null }],
+      events: [[1, function (Q) { calm(Q); Q.g.declareWar(Q.me, Q.foe[0]); }]],
+      loop: [8, 12, function (Q) { const g = Q.g, p = Q.me, t = p.units.find(function (u) { return u.type === UT.PORT; }); if (t && p.gold > g.cost(p, UT.WARSHIP)) g.build(p, UT.WARSHIP, (t.y + 20) * g.W + t.x, 0); }]
+    },
+    {
+      n: 406, date: '2.1.2027', title: 'Rework: Der Spion sieht die Städte, das Radar die Waffen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: true, spion: true,
+      text: 'Ein Spion verrät noch Städte, Fabriken, Häfen, Gold, Forschung und wie viele Truppen und Waffen ein Land hat. Wo Truppen, Flugabwehr, Silos und Flugplätze stehen, zeigt er nicht mehr. Das siehst du live im Kreis eines Radars, oder kurz mit einem Aufklärer oder Jet. Höchstens zwei Spione zugleich, und bei einem reichen Land kostet er mehr. Hier steckt dein Spion in Polen (oben): nur Städte und Fabrik. Ungarn (unten) liegt in deinem Radarkreis: Dort siehst du auch Flugabwehr und Silo.',
+      map: PLAIN,
+      me: { x: 30, y: 60, box: [0, 0, 80, 120], troops: 200000, gold: 5000000000, build: [[UT.CITY, 30, 50, 8], [4.7, 66, 98, 2]] },
+      foes: [{ name: 'Polen', x: 180, y: 30, box: [81, 0, 240, 60], troops: 200000, gold: 5000000000, build: [[UT.CITY, 170, 16, 8], [UT.FACTORY, 205, 24, 5], [UT.SAM, 188, 30, 6], [UT.SILO, 222, 12, 3]] },
+        { name: 'Ungarn', x: 130, y: 90, box: [81, 61, 240, 120], troops: 200000, gold: 5000000000, build: [[UT.CITY, 120, 108, 8], [UT.SAM, 112, 88, 6], [UT.SILO, 132, 96, 3]] }],
+      allow: ALL, quest: none, cam: [140, 60, 5.4],
+      tips: [{ text: 'Oben sieht der Spion, unten das Radar.', el: null }],
+      events: [[1, function (Q) { calm(Q); for (const f of Q.foe) Q.g.declareWar(Q.me, f); }], [3, function (Q) { Q.g.exec(Q.me.id, { k: 'spy', p: Q.foe[0].id }); }]],
+      loop: [20, 20, function (Q) { if (!Q.g.spying(Q.me, Q.foe[0])) Q.g.exec(Q.me.id, { k: 'spy', p: Q.foe[0].id }); }]
+    },
+    {
       n: 405, date: '2.1.2027', title: 'Rework: Wer weiter schiesst, schiesst zuerst', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, abf: true,
       text: 'Jeder neuere Jet schiesst jetzt deutlich weiter: vom F-4 bis zum F-47 fast dreimal so weit. Wer weiter schiesst, schiesst zuerst, der andere kann noch nicht antworten. Erst wenn das verfehlt, kommt es zum Luftkampf. Die Karte sagt, wer zuerst schiesst und wie oft das trifft. Abfangjäger sind nur noch ein wenig schneller als ein gleicher Jet auf Mission: Ein F-4 holt einen F-47 nie mehr von hinten ein. Wer auf dem Heimweg erwischt wird, dreht um und kämpft. Hier schiessen deine F-22 zuerst auf die F-4 aus Polen.',
       map: STRAIT,
@@ -6438,7 +6469,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 395, date: '2.1.2027', title: 'Rework: Neue Schiffe sind ihr Geld wert', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Bisher waren zwei alte Schiffe fast immer besser als ein neues. Jetzt kostet jede Stufe 1,6-mal so viel wie die davor und hat je rund 1,65-mal so viel Rumpf und Schaden. Hier fahren 3 Bismarck (780 Mio) gegen 5 Dreadnoughts (800 Mio): Gleich viel Geld, und die Bismarcks gewinnen. Neuere Schiffe treffen auch die Küste härter, der Nimitz trägt 7 Flugzeuge und der Ford 12, B-1B und B-2 sind billiger, und die Landziel-Raketen kommen viel früher.',
+      text: 'Bisher waren zwei alte Schiffe fast immer besser als ein neues. Jetzt kostet jede Stufe 1,6-mal so viel wie die davor und hat je rund 1,65-mal so viel Rumpf und Schaden. Hier fahren 3 Bismarck (7800 Gold) gegen 5 Dreadnoughts (8000 Gold): Gleich viel Geld, und die Bismarcks gewinnen. Neuere Schiffe treffen auch die Küste härter, der Nimitz trägt 7 Flugzeuge und der Ford 12, B-1B und B-2 sind billiger, und die Landziel-Raketen kommen viel früher.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 20, 6]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 180, 6]] }],
@@ -6930,7 +6961,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 361, date: '30.12.2026', title: 'Rework: Am Schluss wird es gross', lang: true, rework: true, pixel: true, eco: true, fog: false, mat: false,
-      text: 'Sind die Länder reich, etwa ab Minute 35, beginnt die Schlussphase, und es kommt eine Meldung. Ab dann sind Atombomben, Träger und neue Modelle von Schiffen und Flugzeugen viel billiger, vorher kosten sie so viel wie bisher. Gebäude werden weiter mit jeder Stufe teurer. Zum Sieg braucht es immer weniger Land, in 45 Minuten sinkt es von 25 auf 8 %. Späte Forschung geht schneller, und andere Länder brauchen für Atombomben jetzt auch die Forschung. Hier: vier Träger mit Begleitung, und alle 20 Sekunden fällt eine Bombe.',
+      text: 'Sind die Länder reich, etwa ab Minute 40, beginnt die Schlussphase, und es kommt eine Meldung. Ab dann sind Atombomben, Träger und neue Modelle von Schiffen und Flugzeugen viel billiger, vorher kosten sie so viel wie bisher. Gebäude werden weiter mit jeder Stufe teurer. Zum Sieg braucht es immer weniger Land, in 30 Minuten sinkt es von 25 auf 8 %. Späte Forschung geht schneller, und andere Länder brauchen für Atombomben jetzt auch die Forschung. Hier: vier Träger mit Begleitung, und alle 20 Sekunden fällt eine Bombe.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 20000000000, build: [[UT.CITY, 100, 24, 14], [UT.PORT, 150, 45, 10], [UT.SILO, 190, 30, 8], [UT.FACTORY, 60, 26, 10]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 300000, gold: 900000000, build: [[UT.CITY, 110, 170, 14], [UT.CITY, 200, 176, 12], [UT.PORT, 160, 157, 6]] }],
@@ -7051,7 +7082,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 347, date: '29.12.2026', title: 'Rework: Dreimal so viel Geld, Krieg zehnmal teurer, zwei neue Optionen', lang: true, rework: true, pixel: true, eco: true, fog: false, mat: false, supply: false,
-      text: 'Städte, Fabriken, Häfen, Flugplätze und das Grundeinkommen bringen dreimal so viel Gold wie bisher, die Preise bleiben gleich. Dafür kosten Truppen im Krieg zehnmal so viel: Ein Angriff will gut überlegt sein. Ein gekaufter Jet kostet pro Einsatz nur noch 1 Mio für seine Raketen statt 3 Mio. Neu auf der Startseite unter «Optionen»: «Technik als Material» (aus: nichts braucht Technik, nur Gold) und «Versorgung der Front» (aus: ein Angriff wird ohne Gleise und Städte in der Nähe nicht schwächer). Beide sind zuerst aus, wie in dieser Szene.',
+      text: 'Städte, Fabriken, Häfen, Flugplätze und das Grundeinkommen bringen dreimal so viel Gold wie bisher, die Preise bleiben gleich. Dafür kosten Truppen im Krieg zehnmal so viel: Ein Angriff will gut überlegt sein. Ein gekaufter Jet kostet pro Einsatz nur noch 10 Gold für seine Raketen statt 30. Neu auf der Startseite unter «Optionen»: «Technik als Material» (aus: nichts braucht Technik, nur Gold) und «Versorgung der Front» (aus: ein Angriff wird ohne Gleise und Städte in der Nähe nicht schwächer). Beide sind zuerst aus, wie in dieser Szene.',
       map: { w: 300, h: 180, seed: 1005, rough: 3, shapes: [rect(8, 8, 292, 172)] },
       me: { x: 80, y: 90, box: [0, 0, 150, 180], troops: 700000, gold: 300000000, build: [[UT.CITY, 80, 90, 6], [UT.FACTORY, 60, 60, 4], [UT.CITY, 110, 130, 4]] },
       foes: [{ name: 'Varnholm', x: 220, y: 90, box: [150, 0, 300, 180], troops: 400000, gold: 60000000, build: [[UT.CITY, 220, 90, 6]] }],
@@ -13724,11 +13755,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // n = levels owned of all three. Yields in gold a minute and level
     // All sums are real money (26.12.2026, Lenno: «so hoch wie in Real Life»; sources in doku/welt.md): a jet costs what
     // it costs. unit: how much gold of the old prices (src/03_game.js) one of these is; steep: the ladder bends upwards
-    unit: 20, big: 25e6,
+    eraLag: 4, unit: 20, big: 25e6, show: 1e5,   // show: so much is «1 Gold» on the screen (G.fmt)
     // gain (29.12.2026, Lenno: «dreimal so viel Geld von überall»): every yield below and the incomes of the era ladder
     // are gain times those of 26.12.; prices stay. warX: the troops in a war cost so many times the gold of before
     gain: 3, warX: 10,
-    base: 3e6, step: 4.5e6, steep: 0.06, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
+    base: 3e6, step: 4.5e6, steep: 0.25, flat: 4, wide: 6.5, city: 1.8e6, fab: 2.4e6, port: 2.6e6, field: 1.2e6,
     siteMul: 1.1, siteRich: 0.12,     // a factory in an area: x siteMul, + siteRich per star above one
     lux: 1.05,                       // a gold mine: what it makes is money at once
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
@@ -13759,10 +13790,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     oilBase: 0.06, oilShip: 0.025, oilSub: 0.3, oilPort: 0.003, oilTank: 0.03, oilAir: 0.025, oilSortie: 2.5e6, oilStart: 15e6,
     // ---------- prices ----------
     // of the first model of each kind; the later ones cost their own price (G.STUFEN.mk)
-    ship: [60e6, 160e6, 320e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [60e6, 10e6], abm: [800e6, 150e6], radar: 60e6, post: [2e6, 1e6, 10e6],
+    ship: [60e6, 160e6, 320e6, 1100e6, 60e6, 160e6], silo: [200e6, 50e6], fieldP: [60e6, 20e6], sam: [60e6, 10e6], abm: [800e6, 150e6], radar: 40e6, post: [2e6, 1e6, 10e6],
     arms: { 13: 2e9, 14: 6e9, 15: 25e9, 17: 30e6, 20: 60e6, 21: 150e6, 22: 24e6 },   // (a missile is a salvo of ten or so)
     cruiseUp: [1, 1.25, 1.5, 2, 2.5],   // a newer cruise missile costs more (2.1.2027: else 60 Mio broke an air defence of 1.2 Bio)
-    armsLate: { 13: 1e9, 14: 2.5e9, 15: 10e9 },   // in the last phase (game.late, src/04h_handel.js), as the newer models (G.STUFEN.mkLate)
+    armsLate: { 13: 1.5e9, 14: 4e9, 15: 12e9 },   // in the last phase (game.late, src/04h_handel.js), as the newer models (G.STUFEN.mkLate)
     plane: { 23: 40e6, 24: 120e6, 25: 15e6, 26: 20e6, 29: 90e6 }, tank: 20e6,   // (a tank is a company of them)
     tanks: false,                     // 30.12.2026 (Blackout): no tanks any more, not to buy, not from factories, not for nations
     berth: 3,                        // warships per port level
@@ -13778,7 +13809,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ready: 12e6,                   // a nation goes to war against realms once its economy carries it: income a minute
     // how far an economy is, as minutes of a usual match (measured with test/land.js): instead of the clock, which
     // decides nothing any more (Lenno, 26.12.2026)
-    era: [[0, 0], [15e6, 8], [65e6, 16], [150e6, 24], [270e6, 32], [590e6, 40], [980e6, 48], [1.6e9, 56], [2.4e9, 66], [3.5e9, 74], [6e9, 84], [12e9, 98]],
+    era: [[0, 0], [35e6, 4], [100e6, 8], [230e6, 16], [400e6, 24], [560e6, 32], [720e6, 40], [880e6, 48], [1.03e9, 56], [1.2e9, 66], [1.5e9, 80], [2.2e9, 98]],
     warShare: 0.6, warMin: 200, warBot: 0.5, incomeSecs: 90,
     guard: 8, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10, guardSlim: 2.5,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
@@ -13789,10 +13820,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // that has it already takes techLess off it, down to techMin
     techLess: 0.08, techMin: 0.4, techLead: 1.6
   };
-  // 29.12.2026 (Lenno): gain times every yield, so also the incomes of the era ladder; the troops of a war cost warX times
+  // 29.12.2026 (Lenno): gain times every yield; the troops of a war cost warX times
   // the gold of before (warShare is a share of the income, which is gain times larger already)
   for (const k of ['base', 'city', 'fab', 'port', 'field']) W_[k] *= W_.gain;
-  for (const e of W_.era) e[0] *= W_.gain;
   W_.warMin *= W_.warX; W_.warShare *= W_.warX / W_.gain;
   // The goods, in this order everywhere. mat: material for arms
   G.GOODS = ['oel', 'stahl', 'lux', 'elek'];
@@ -13930,7 +13960,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // how far the world is: from the income of the realm in the middle, looked at every 10 s; it never goes back (30.12.2026;
   // before, the mean, which two or three very rich realms pulled far ahead)
   Game.prototype.era = function () { return this.eraN || 0; };
-  Game.prototype.eraTick = function () { const l = []; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) l.push((p.income || 0) * 60); if (l.length) { l.sort(function (a, b) { return a - b; }); this.eraN = Math.max(this.eraN || 0, G.eraOf(l[(l.length - 1) >> 1])); } };
+  Game.prototype.eraTick = function () { const l = []; for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) l.push((p.income || 0) * 60); if (l.length) { l.sort(function (a, b) { return a - b; }); this.eraN = Math.max(this.eraN || 0, G.eraOf(l[(l.length - 1) >> 1]), this.lv ? 0 : (this.ticks - (this.playStart || 0)) / 600 - W_.eraLag); } };   // (2.1.2027: at most eraLag minutes behind the clock, so a world worn down by war comes to an end too)
   Game.prototype.ecoLevel = function (p, i) {
     const n = p.cnt[UT.CITY] + p.cnt[UT.FACTORY] + p.cnt[UT.PORT] + (i || 0), L = 100 * p.tiles / Math.max(1, this.map.landTiles) * Math.min(1, this.map.landTiles / 2e6);
     const x = n / (W_.flat + W_.wide * Math.sqrt(L));
@@ -14622,12 +14652,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   products  a factory makes what its owner picks (u.prod), goods, Technik out of steel and gold, or tanks
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const S_ = G.STUFEN = {
-    gold: [6e6, 40e6, 200e6, 750e6, 2.5e9],      // the price of a level by its tier, times the line's w
+    gold: [6e6, 30e6, 100e6, 300e6, 900e6],      // the price of a level by its tier, times the line's w
     time: [80, 130, 190, 240, 300],                // points a level takes by its tier, times w (G.LANG.tierCost without «Rework»)
     refit: 1.1,                                    // refitting costs the difference between the two models x refit
     // the three lines every income hangs on (30.12.2026, the great investments are gone, what they gave is here now): what
     // each level adds, times the one before
-    grow: [0.25, 0.4, 0.6, 0.8, 1.1],
+    grow: [0.15, 0.15, 0.2, 0.2, 0.25],
     rail: [0.08, 0.16, 0.36, 0.65, 1.1],            // what the trains bring more with so many levels (1.1.2027: the last three were 0.24, 0.32, 0.4 and never paid)
     room: 0.06, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
@@ -14671,7 +14701,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ['atom', 'Raketen', 'Atomwaffen', 'atom', 4, 0, 1.3, [['Atombombe', 'Atombomben bauen', ['atom']], ['Schneller scharf', 'Atomwaffen sind 40 % schneller scharf', ['atomA'], 0.25], ['Wasserstoffbombe', 'Wasserstoffbomben bauen', ['hydro']], ['MIRV', 'Viele Sprengköpfe auf einmal', ['mirv']]]],
     ['flak', 'Raketen', 'Flugabwehr', 'sam', 1, 0, 1, [['Schneller Aufbau', 'Flugabwehr in der halben Zeit gebaut', ['abw1']], ['Doppelwerfer', '25 % mehr Raketen im Magazin', ['abw2']], ['Schnelle Raketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['samS']], ['Weitreichend', 'Schützt einen 1.2-mal so grossen Umkreis', ['abw3b']], ['Iron Dome', 'Lädt 30 % schneller nach, nochmals 25 % mehr Raketen', ['abw4', 'abw3a'], 0.4]]],
     ['abm', 'Raketen', 'Raketenabwehr', 'abm', 3, 0, 1.2, [['Patriot', 'Reicht 1.25-mal so weit', ['abmR']], ['THAAD', 'Fängt auch Wasserstoffbomben ab', ['abm4']], ['Arrow', 'Fängt einzelne MIRV-Sprengköpfe ab', ['abm5']]]],
-    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 2, 0.8, [['Radar', 'Radar bauen: sieht weit, übers Meer fast doppelt, und die Flugabwehr darin reicht 15 % weiter und trifft Tarnflugzeuge besser. Meldet auch, wenn ein Nachbar Truppen gegen dich sammelt', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Du siehst jeden Raketenstart auf der Welt. Dein Radar sieht auch Tarnflugzeuge: die Abwehr trifft sie wieder', ['auf5', 'auf3'], 2]]],
+    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 2, 0.8, [['Radar', 'Radar bauen: zeigt live, wo beim Gegner Truppen, Flugabwehr und Silos stehen, übers Meer fast doppelt so weit. Meldet, wenn in seinem Kreis jemand Truppen gegen dich sammelt', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Du siehst jeden Raketenstart auf der Welt. Dein Radar sieht auch Tarnflugzeuge: die Abwehr trifft sie wieder', ['auf5', 'auf3'], 2]]],
     // ---------- plan 8: the side branches ----------
     ['raff', 'Wirtschaft', 'Öl', 'gold', 2, 0, 0.7, [['Raffinerie', 'Fabriken in Ölgebieten bringen 25 % mehr'], ['Fracking', 'Nochmals 25 % mehr Öl']], { n: ['Lstoff1'] }],
     ['huette', 'Wirtschaft', 'Stahl', 'gold', 2, 0, 0.7, [['Hochofen', 'Fabriken in Stahlgebieten bringen 25 % mehr'], ['Elektrostahl', 'Nochmals 25 % mehr Stahl']], { n: ['Lindu1'] }],
@@ -15060,6 +15090,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     duel: 1.6, home: 1.15,                                         // every model beats the one before 1.6 to 1; who defends is a little better
     land: { r: 180, t: 260, aimT: 150, cost: 4e6 },     // ships against the coast: destroyer, battleship
     // the gun: price, reach, ticks between bursts, chance to hit
+    spy: { min: 3e6, part: 0.3, most: 2 },                          // price: so many minutes of the other's income, at least; spies of one realm at once
     radar: { ship: 150, lead: 1.15, sea: 1.8 },                     // radar ship: how far it sees (tiles x S); air defence in a radar's circle reaches so much farther; stations see so much farther over water
     gun: { price: [25e6, 5e6], r: 26, lv: 1.6, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 150000, back: 0.8, best: 0.5 },   // (best: against the newest cruise missiles)
     // 27.12.2026 (Lenno: «everything that is shot down costs, always»): what a ship's shot costs, by what it fires
@@ -15110,6 +15141,21 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const l = []; for (const u of p.units) if (u.active && G.isRadar(u)) l.push([u.x, u.y, Math.pow(this.radarRange(u), 2)]);
       for (const u of p.units) if ((u.type === UT.SAM && u.cls !== 2) || u.type === UT.WARSHIP) { let k = 0; for (const r of l) if ((u.x - r[0]) * (u.x - r[0]) + (u.y - r[1]) * (u.y - r[1]) <= r[2]) { k = 1; break; } if ((u.rad | 0) !== k) u.rad = k; }
     }
+  };
+  // Spies (2.1.2027, Lenno: «ein Radar bringt nichts, weil man überall Spione machen kann»): a spy tells what a realm is worth
+  // (towns, factories, ports, gold, research, how many troops and arms), not where its arms and troops stand: that shows a
+  // radar, a jet, a recon plane. Two at once at most, and the price goes with the size of the realm spied on
+  const spy0 = Game.prototype.sendSpy;
+  Game.prototype.spyPrice = function (p, q) { return this.eco ? Math.round(Math.max(A_.spy.min, (q.income || 0) * 60 * A_.spy.part) * (this.has(p, 'spy2') ? 0.5 : 1) / 1e5) * 1e5 : this.px(G.LANG.spyCost) * (this.has(p, 'spy2') ? 0.5 : 1); };
+  Game.prototype.spyOut = function (p) { let n = 0; if (p.spy) for (const k in p.spy) { const q = this.players[k]; if (q && q.alive && p.spy[k] > this.ticks) n++; } return n; };
+  Game.prototype.spyWhy = function (p, q) { return !q.alive ? 'Nicht möglich' : this.spying(p, q) ? 'Dein Spion ist schon dort' : this.spyOut(p) >= A_.spy.most ? 'Du hast schon ' + A_.spy.most + ' Spione im Einsatz' : p.gold < this.spyPrice(p, q) && !this.opts.infiniteGold ? 'Zu wenig Gold' : ''; };
+  Game.prototype.sendSpy = function (p, q) {
+    if (!this.eco) return spy0.call(this, p, q);
+    const w = this.spyWhy(p, q), t = G.LANG.spyTicks * (this.has(p, 'spy2') ? 2 : 1); if (w) return w;
+    this.spend(p, 'arms', this.spyPrice(p, q)); (p.spy || (p.spy = {}))[q.id] = this.ticks + t;
+    if (p === this.human) this.say('Spion in ' + q.name + ': ' + Math.round(t / 600) + ' Minuten lang siehst du Städte, Wirtschaft und Forschung. Wo Truppen und Abwehr stehen, zeigt nur ein Radar oder ein Aufklärer', 'good');
+    if (q === this.human) this.say(p.name + ' spioniert dich aus', 'warn');
+    return '';
   };
   Game.prototype.samRange = function (u) {
     if (!this.eco) return range0.call(this, u);
@@ -15802,8 +15848,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     return true;
   };
   Game.prototype.sees = function (p, q, x, y) {
-    if (this.knows && this.knows(p, q)) return true;
-    for (const u of p.units) if (G.isRadar(u)) return true;   // (28.12.2026: any radar of p tells, there are no scouts to study any more)
+    if (this.allySees(p, q)) return true;
+    for (const u of p.units) if (G.isRadar(u) && (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= Math.pow(this.radarRange(u), 2)) return true;   // (2.1.2027: a radar that has the place in its circle; no spy)
     return false;
   };
 
@@ -15860,7 +15906,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     cut: 600,                        // ticks a bombed track stands still
     // the share of the land that wins: at first, and at the end of the last phase. That begins once the economy of the realm in
     // the middle is large (eraN) and runs winLast ticks (30.12.2026: before, 12 % at once; a match is meant to take some 70 minutes)
-    win: [0.25, 0.08], winEra: 52, winLast: 27000
+    win: [0.25, 0.08], winEra: 40, winLast: 18000   // (2.1.2027: incomes level off now from minute 36 on, doku/welt.md)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   // how far the merchants of a port sail, for trade and contracts by sea (src/04_units.js): with «Rework» twice as far
@@ -19615,7 +19661,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   A.blows = function (q) {
     if (!this.g.eco) return blows0.call(this, q);
     const g = this.g, p = this.p, r = g.rng, goals = [];
-    if (!g.knows(p, q) && p.gold >= g.px(G.LANG.spyCost) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (!g.knows(p, q) && p.gold >= g.spyPrice(p, q) * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     for (const u of q.units) if (u.built && u.type <= UT.CLOAK && u.type !== UT.DEFENSE) goals.push(u);
     if (!goals.length) return false;
     const kinds = [];
@@ -37584,7 +37630,7 @@ G.OBEN_FNS[1]();
     if (!g.lang || !FOG || !h || u.owner === h || g.friendly(u.owner, h)) return false;
     if (u.type === UT.SILO && g.ticks - (u.firedAt || -1e9) < 600) return false;   // a silo that fired gives itself away for a minute
     if (u.tid === h.id && u.type === UT.TRANSPORT) return false;                    // a boat bound for you
-    if (g.spying(h, u.owner)) return false;
+    if (g.spying(h, u.owner) && (!g.eco || u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT)) return false;   // («Rework»: a spy finds no arms, src/04f_waffen.js)
     if (g.eco && G.isPlane(u.type) && u.type !== UT.CARGO) return !g.planeSeen(h, u);
     if (g.eco && u.type === UT.WARSHIP && u.cls === 5 && !g.subSeen(u, h)) return true;   // a radar ship is found only from near
     // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military
@@ -37706,7 +37752,7 @@ G.OBEN_FNS[1]();
           if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
     }
     // realms under a spy's eye: all their land
-    if (h.spy) for (const k in h.spy) { const p = g.players[k]; if (p && p.post && g.spying(h, p)) for (const id of p.post.cells.keys()) grid[id] = 1; }
+    if (h.spy && !g.eco) for (const k in h.spy) { const p = g.players[k]; if (p && p.post && g.spying(h, p)) for (const id of p.post.cells.keys()) grid[id] = 1; }
     FOG = grid; FOG_CW = CW;
     this.fogCW = CW;   // the pixel landscape draws its own fog (src/06j_pixworld.js)
     // round 3, only the pixel page: the veil follows the land round, not in the square steps of the
@@ -38444,7 +38490,7 @@ G.OBEN_FNS[1]();
       // nations 24 % -> 8 %, changes per second 8 % -> 1 %.
       let av = A.get(i);
       if (!av) { av = new Map(); A.set(i, av); }
-      const hide = g.lang && p !== g.human && !(g.human && (g.friendly(p, g.human) || g.spying(g.human, p))) ? this.shadeNear : null;
+      const hide = g.lang && p !== g.human && !(g.human && (g.friendly(p, g.human) || (!g.eco && g.spying(g.human, p)))) ? this.shadeNear : null;
       for (const c of p.post.cells.values()) {
         const d = c.n > 0 && !(hide && !hide[c.id]) ? g.postDensSeen(p, c) : 1, l = Math.log2(Math.max(d, 1)), a0 = av.get(c.id);
         const a = a0 === undefined ? l : a0 + (l - a0) * SHADE_EASE;
@@ -41640,7 +41686,7 @@ G.OBEN_FNS[1]();
     // others, their ports, factories and defences only from zz 2 on; your own and your allies' all
     const thin = PIXV && zz < 2 && h;
     for (const u of g.structAt.values()) {
-      if (thin && u.type !== UT.CITY && u.owner !== h && !h.allies.has(u.owner.id)) continue;
+      if (thin && u.type !== UT.CITY && u.owner !== h && !h.allies.has(u.owner.id) && !(g.eco && (u.type === UT.SAM || u.type === UT.SILO) && g.atWar(h, u.owner))) continue;   // (2.1.2027: what the radar finds of an enemy's arms is seen from afar too)
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
@@ -45802,12 +45848,14 @@ G.OBEN_FNS[1]();
   ];
   // (27.12.2026: in the pixel version the air defences say what they really stop, with today's research)
   const reOn = function () { return !!G.Rework && G.Rework.on; };   // the switch «Rework»
+  // how G.fmt writes gold: the game itself may run in a worker, so the page sets it too
+  const goldUnit = function () { G.mrd = !!(game && game.eco); G.goldU = G.mrd ? G.WELT.show : 1; };
   const num = function (v) { return Math.round(v).toLocaleString('de-CH'); };   // the whole number, 50’000
   const NOTE = { 7.3: 'Abwehr für die Flotte', 7.4: 'Sieht weit', 7.9: 'Versenkt Boote und Frachter' }; NOTE[UT.WARSHIP] = 'Schnell, kapert Frachter'; NOTE[7.5] = 'Gross, viele Raketen'; NOTE[7.2] = 'Unsichtbar, Torpedos'; NOTE[UT.BOMBER] = 'Bomben auf Truppen und Gebäude'; NOTE[UT.STEALTH] = 'Kaum zu sehen'; NOTE[UT.FIGHTER] = 'Greift an oder kreist'; NOTE[UT.CAS] = 'Truppen, Panzer, Gräben';   // «Rework»
   const noteOf = function (b) {
     if (game && game.eco && b.t === UT.SRBM) return 'Trifft Truppen an der Front';
     if (game && game.eco && b.t === UT.CRUISE) return 'Ein Gebäude verliert ' + game.bombLv(game.human, UT.CRUISE) + ' Stufen';
-    if (game && game.eco) { const W = G.WELT; if (b.t === UT.CITY) return '+' + num(W.city) + ' Gold pro Minute, +' + fmtT(W.cityTroops) + ' Platz für Truppen'; if (b.t === UT.FACTORY) return 'Güter und Gold, am meisten in einem Gebiet'; if (b.t === UT.PORT) return 'Seehandel, +' + W.berth + ' Kriegsschiffe pro Stufe'; if (b.t === 3.5) return 'Fracht, +' + W.slots + ' Flugzeuge pro Stufe'; if (b.t === UT.SAM) return 'Gegen Marschflugkörper und Flugzeuge'; if (b.t === UT.WARSHIP || b.t === BS) { const c = real(b.t).cls, l = game.human && G.landShot(game, game.human, c, game.bestMk(game.human, UT.WARSHIP, c)); return NOTE[b.t] + (l ? '. Gegen Land: −' + l[0] + ' Stufen pro Schuss für ' + fmt(l[1]) : ''); } if (NOTE[b.t]) return NOTE[b.t]; }
+    if (game && game.eco) { const W = G.WELT; if (b.t === UT.CITY) return '+' + fmt(W.city) + ' Gold pro Minute, +' + fmtT(W.cityTroops) + ' Platz für Truppen'; if (b.t === UT.FACTORY) return 'Güter und Gold, am meisten in einem Gebiet'; if (b.t === UT.PORT) return 'Seehandel, +' + W.berth + ' Kriegsschiffe pro Stufe'; if (b.t === 3.5) return 'Fracht, +' + W.slots + ' Flugzeuge pro Stufe'; if (b.t === UT.SAM) return 'Gegen Marschflugkörper und Flugzeuge'; if (b.t === UT.WARSHIP || b.t === BS) { const c = real(b.t).cls, l = game.human && G.landShot(game, game.human, c, game.bestMk(game.human, UT.WARSHIP, c)); return NOTE[b.t] + (l ? '. Gegen Land: −' + l[0] + ' Stufen pro Schuss für ' + fmt(l[1]) : ''); } if (NOTE[b.t]) return NOTE[b.t]; }
     if (game && game.lang && b.t === UT.CITY) return '+' + num(G.LANG.cityGold * 600) + ' Gold pro Minute, +' + num(G.LANG.cityTroops / 10) + ' Truppen';
     if (!reOn() || !game || !game.lang || !game.human) return b.note;
     if (b.t === UT.SAM) return 'Fängt Marschflugkörper und Kurzstreckenraketen ab, keine Atombomben';
@@ -46689,7 +46737,7 @@ G.OBEN_FNS[1]();
     h.ready(function () { if (host === h) shown(map, opts); });
   }
   function shown(map, opts) {
-    game = host.game;
+    game = host.game; goldUnit();
     if (G.sparRun) G.sparRun(true);   // (phones: src/06b_gl.js)
     view.setMap(map); view.setGame(game); view.fit(false); view.reachKind = -1; view.hoverUnit = null;
     landC = 0; view.resSel = 0; view.resSigns = true; renderLand(); closeDigCard();
@@ -47107,10 +47155,10 @@ G.OBEN_FNS[1]();
       const war = game.lang ? showWar(h) : 0;
       if (game.lang) showAtk(h, out); else $('atkBox').hidden = true;
       const net = (game.eco ? h.income || 0 : game.goldRate(h) * 10) - (game.markt ? h.mkBuy | 0 : 0) - war;
-      $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
+      $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net) * (game.eco ? 60 : 1)) + (game.eco ? '/min' : '/s');
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
       $('ratioTroops').textContent = fmtT(h.troops * ratio);
-      if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (PIX && pinU && hoverX < 0) shipCard(); if (game.res) { renderLand(); drawDigCard(true); } }
+      if (T - commitAt >= 3) { commitAt = T; goldUnit(); showCommit(); showPeek(); if (PIX && pinU && hoverX < 0) shipCard(); if (game.res) { renderLand(); drawDigCard(true); } }
       if (T - incAt >= 50) { incAt = T; showIncome(); }
     } else if (!$('ctrl').hidden || !$('techFab').hidden || !$('brushBtns').hidden) {
       // out of the game, watching (16.12.2026): nothing of one's own to steer, and not the last numbers
@@ -47167,11 +47215,12 @@ G.OBEN_FNS[1]();
     const box = $('atkBox'), on = out >= 1, free = game.opts.infiniteGold;
     let lost = 0;
     for (const a of h.out) if (a.active && a.sum > a.troops) lost += a.sum - a.troops;
+    const PER = game.eco ? '/min' : '/s';
     const rate = on ? atkRate(h) : free ? 0 : game.eco ? G.WELT.warShare * (h.income || 0) * h.troops * ratio / Math.max(1, game.maxTroops(h)) : Math.max(0, h.troops * ratio) * G.LANG.warGold / 1000;
     const dry = on && game.ticks - (h.warDry || -1e9) <= 20;
-    const t = fmtT(on ? out : 0), g = (rate >= 1 ? '−' : '') + fmt(rate);
+    const t = fmtT(on ? out : 0), g = (rate >= 1 ? '−' : '') + fmt(rate * (game.eco ? 60 : 1));
     const ts = 'im Angriff' + (lost >= 10 ? ' · ' + fmtT(lost) + ' gefallen' : '');
-    const gs = dry ? 'kein Gold, Angriff schrumpft' : on ? (rate >= 1 ? 'Gold/s kostet der Angriff' : 'Gold/s, kostet nichts') : 'Gold/s würden ' + fmtT(h.troops * ratio) + ' kosten';
+    const gs = dry ? 'kein Gold, Angriff schrumpft' : on ? (rate >= 1 ? 'Gold' + PER + ' kostet der Angriff' : 'Gold' + PER + ', kostet nichts') : 'Gold' + PER + ' würden ' + fmtT(h.troops * ratio) + ' kosten';
     const key = t + '|' + g + '|' + ts + '|' + gs;
     box.hidden = false;
     if (key === atkShown) return;
@@ -47186,7 +47235,7 @@ G.OBEN_FNS[1]();
     const T = game.ticks, rate = warRate(h), sum = h.warSum || 0;
     if (!(sum > 0) && !(rate > 0)) { if (!box.hidden) { box.hidden = true; warShown = ''; } return rate; }
     const on = T - (h.warLast || 0) <= G.LANG.warReset, dry = T - (h.warDry || -1e9) <= 20;
-    const now = on ? (dry ? 'Kein Gold: der Angriff schrumpft' : 'Krieg −' + fmt(h.warNow || 0) + (rate > 0 ? ' · −' + fmt(rate) + '/s' : '')) : '';
+    const now = on ? (dry ? 'Kein Gold: der Angriff schrumpft' : 'Krieg −' + fmt(h.warNow || 0) + (rate > 0 ? ' · −' + fmt(rate * (game.eco ? 60 : 1)) + (game.eco ? '/min' : '/s') : '')) : '';
     const tot = 'Kriegskosten gesamt ' + fmt(sum) + (game.eco ? ' · mehr' : '');
     const key = now + '|' + tot;
     if (key !== warShown) {
@@ -47201,7 +47250,7 @@ G.OBEN_FNS[1]();
   function warHint(q) {
     if (!game.lang || game.opts.infiniteGold || !q) return '';
     const c = G.warCost(game.human.troops * ratio, q, game, game.human);
-    return c >= 1 ? 'kostet ' + fmt(c) + ' Gold/s' : '';
+    return c >= 1 ? 'kostet ' + fmt(c * (game.eco ? 60 : 1)) + (game.eco ? ' Gold/min' : ' Gold/s') : '';
   }
 
   // ---------- end of game ----------
@@ -47269,9 +47318,9 @@ G.OBEN_FNS[1]();
         // «Rework»: how many can go, and how many have room there
         const rm = game.eco ? game.roomFor(p) : 0;
         s += (game.eco ? '<p class="notes">Truppen schicken: du hast ' + fmtT(h.troops) + ', bei ' + esc(p.name) + ' ist Platz für ' + fmtT(rm) + '</p><div class="acts">' + [10, 25, 50, 100].map(function (k) { return '<button class="btn ghost" data-act="troops' + k + '" type="button"' + (rm < 10 ? ' disabled' : '') + '>' + k + ' % (' + fmtT(Math.min(h.troops * k / 100, rm)) + ')</button>'; }).join('') : '<div class="acts"><button class="btn ghost" data-act="troops" type="button">Truppen spenden (' + fmtT(h.troops * ratio) + ')</button>') +
-          (game.lang ? '</div><p class="notes">Gold schicken</p><div class="acts">' + [10, 25, 50].map(function (k) { return '<button class="btn ghost" data-act="gold' + k + '" type="button">' + k + ' % (' + fmt(Math.min(h.gold, 1e9) * k / 100) + ')</button>'; }).join('') + '</div>' +
+          (game.lang ? '</div><p class="notes">Gold schicken</p><div class="acts">' + [10, 25, 50].map(function (k) { return '<button class="btn ghost" data-act="gold' + k + '" type="button">' + k + ' % (' + fmt((game.eco ? h.gold : Math.min(h.gold, 1e9)) * k / 100) + ')</button>'; }).join('') + '</div>' +
             '<p class="notes">Waffen liefern: du bezahlst, der Verbündete feuert sie gratis ab</p><div class="acts">' + G.GIFT.filter(function (u) { return !G.langCut(u); }).map(function (u) { const c = game.cost(h, u); return '<button class="btn ghost" data-act="arms' + u + '" type="button"' + (h.gold < c ? ' disabled' : '') + '>' + esc(plain(u)) + ' (' + fmt(c) + ')</button>'; }).join('') + '</div>'
-            : '<button class="btn ghost" data-act="gold" type="button">Gold spenden (' + fmt(Math.min(h.gold, 1e9) * 0.1) + ')</button></div>');
+            : '<button class="btn ghost" data-act="gold" type="button">Gold spenden (' + fmt((game.eco ? h.gold : Math.min(h.gold, 1e9)) * 0.1) + ')</button></div>');
         s += '<button class="btn ghost" data-act="renew" type="button">Allianz verlängern</button>';
         s += '<button class="btn danger" data-act="break" type="button">Allianz brechen</button>';
       } else {
@@ -47281,7 +47330,7 @@ G.OBEN_FNS[1]();
       s += '<button class="btn ghost" data-act="embargo" type="button">' + (h.embargo.has(p.id) ? 'Handel wieder erlauben' : 'Handel stoppen') + '</button>';
       // «Langes Spiel»: a spy, and leave for an ally to build bases in your land
       if (game.lang) {
-        s += '<button class="btn ghost" data-act="spy" type="button">' + (game.spying(h, p) ? 'Spion ist dort · ' + Math.ceil((h.spy[p.id] - T) / 600) + ' min' : 'Spion schicken (' + fmt(game.px(G.LANG.spyCost)) + ')') + '</button>';
+        s += '<button class="btn ghost" data-act="spy" type="button">' + (game.spying(h, p) ? 'Spion ist dort · ' + Math.ceil((h.spy[p.id] - T) / 600) + ' min' : 'Spion schicken (' + fmt(game.spyPrice(h, p)) + ')') + '</button>';
         if (al && p.type === PT.HUMAN && !game.eco) s += '<button class="btn ghost" data-act="host" type="button">' + (h.hostOk && h.hostOk[p.id] ? 'Stützpunkte verbieten' : 'Stützpunkte erlauben') + '</button>';
         // research is seen by neighbours, allies and spies (a hydrogen bomb in the works warns everyone)
         const rs = game.researching(p);
@@ -47424,6 +47473,7 @@ G.OBEN_FNS[1]();
         for (let a = 0; a < R[i].length; a++) for (let b = a + 1; b < R[i].length; b++) if (meet(R[i][a], R[i][b])) bad[i] = true;
         // squeezed: on a narrow screen a panel keeps the screen's width, its content wraps or overlaps
         if (i === 2 && squeezed()) bad[i] = true;
+        if (i === 2 && W >= 1100 && st.getPropertyValue('--hbB') !== '8px') bad[i] = true;   // (rather a step smaller than the build bar above the panel, in the middle of the map)
         for (let j = i + 1; j < 3; j++) for (const a of R[i]) for (const b of R[j]) if (meet(a, b)) { if (lv[i] >= lv[j]) bad[i] = true; if (lv[j] >= lv[i]) bad[j] = true; }
       }
       let moved = false;
@@ -48411,7 +48461,7 @@ G.OBEN_FNS[1]();
     }
     if (!one) return type === UT.PORT ? 'Noch kein Handel: kein fremder Hafen in Reichweite' : 'Noch kein Handel: kein Ziel in Reichweite';
     let v = one - (up ? levelGold(type, cls, tile, lv, up) : 0);
-    v = Math.max(0, v); return 'ca. +' + fmt(v * 60) + ' Gold/min (' + fmt(v) + '/s)';
+    v = Math.max(0, v); return 'ca. +' + fmt(v * 60) + ' Gold/min' + (game.eco ? '' : ' (' + fmt(v) + '/s)');
   }
   // gold a second of one building of level lv at this place (Game.goldGuess); u: the building, if it stands
   function levelGold(type, cls, tile, lv, u) { return game.goldGuess(game.human, type, cls, tile, lv, u); }
@@ -48862,7 +48912,7 @@ G.OBEN_FNS[1]();
       kind = (game.eco && G.modelLine(UT.WARSHIP, u.cls || 0) ? G.modelName(G.modelLine(UT.WARSHIP, u.cls || 0), u.mk) + ', ' : '') + C.name; icon = ['warship', 'battleship', 'sub', 'carrier', 'abm', 'radar'][u.cls || 0];
       hp = Math.max(0, Math.min(100, Math.round(100 * u.hp / (game.lang ? game.shipFull(u) : C.hp))));
       rows.push(['Auftrag', fleetDoing(u)]);
-      if (C.dmg) rows.push(['Feuerkraft', fmt(C.dmg) + ' · Reichweite ' + Math.round(game.eco ? game.gunR(u) : C.range)]); if (game.eco && mine) rows.push(['Sieht', Math.round(game.shipEye(u)) + ' Felder weit' + (u.cls === 2 ? ', wird gehört ab ' + Math.round(game.heardR(u)) : '')]);
+      if (C.dmg) rows.push(['Feuerkraft', G.fmtN(C.dmg) + ' · Reichweite ' + Math.round(game.eco ? game.gunR(u) : C.range)]); if (game.eco && mine) rows.push(['Sieht', Math.round(game.shipEye(u)) + ' Felder weit' + (u.cls === 2 ? ', wird gehört ab ' + Math.round(game.heardR(u)) : '')]);
       rows.push(['Tempo', (Math.round((game.lang ? game.shipSpeed(u) : C.speed) * 100) / 100).toLocaleString('de-CH') + '×']);
     } else if (ty === UT.TRADE) {
       kind = game.hafen && G.HAFEN.ships[u.kind || 0] ? G.HAFEN.ships[u.kind || 0].name : 'Handelsschiff'; icon = 'boat';
@@ -49008,7 +49058,7 @@ G.OBEN_FNS[1]();
 
   // ---------- version «Rohstoffe»: the card of a country, the income sheet ----------
   let landC = 0;
-  const perSec = function (v) { return '+' + fmt(v * 10) + '/s'; };
+  const perSec = function (v) { return '+' + fmt(v * (game.eco ? 600 : 10)) + (game.eco ? '/min' : '/s'); };
   function setLand(tile) {
     const k = game && game.res && tile >= 0 && game.map.land[tile] ? G.countryAt(game.map, tile) : null;
     landC = k ? k.id : 0;
@@ -50414,13 +50464,13 @@ G.OBEN_FNS[1]();
     let n = 0;
     for (const u of game.units) if (u.active && u.type === UT.TRAIN && edges.indexOf(u.edge) >= 0) n++;
     return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) : st.type === UT.SILO ? 'Flugplatz' : G.UNAME[st.type].replace('\u00AD', '')) + ' · Stufe ' + st.level : 'Bahnstrecke') + '</b></div>' +
-      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + (st && st.type === UT.CITY ? num(inc) + ' pro Minute' : fmt(Math.round(inc)) + ' in der letzten Minute') + '</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>' + nextLine(st);
+      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + (st && st.type === UT.CITY ? (game.eco ? fmt(inc) : num(inc)) + ' pro Minute' : fmt(Math.round(inc)) + ' in der letzten Minute') + '</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>' + nextLine(st);
   }
   // under the pointer over an own building (26.12.2026): what the next level costs and brings
   function nextLine(u) {
     if (!u || !game.lang || u.level >= G.maxLevel(u.type)) return '';
     const more = (levelGold(u.type, u.cls || 0, u.tile, u.level + 1, u) - levelGold(u.type, u.cls || 0, u.tile, u.level, u)) * 60;
-    return '<div class="pkNum"><span>Stufe ' + (u.level + 1) + ' kostet ' + fmt(game.upCost(game.human, u)) + ', bringt ' + (u.type === UT.CITY ? '+' + num(more) : 'ca. +' + fmt(Math.round(more))) + ' pro Minute</span></div>';
+    return '<div class="pkNum"><span>Stufe ' + (u.level + 1) + ' kostet ' + fmt(game.upCost(game.human, u)) + ', bringt ' + (u.type === UT.CITY ? '+' + (game.eco ? fmt(more) : num(more)) : 'ca. +' + fmt(Math.round(more))) + ' pro Minute</span></div>';
   }
   G.onFx = function (f, seen) {
     if (f.k === 'boom') { if (f.big) snd('hydro', 0.3); else if (seen || !f.head) snd(f.head ? 'head' : 'boom', 0.12); }
@@ -51860,7 +51910,7 @@ G.OBEN_FNS[1]();
       const q = g.players[id], r = m[id], live = wars.indexOf(q) >= 0, top = r ? Math.max(1, r.lost, r.kill) : 1, mins = r ? Math.max(0.5, (r.at - r.t) / 600) : 1, tip = live ? K.tip(g, h, q, r) : null;
       const land = r ? Math.round(1000 * (r.won - r.gone) / Math.max(1, g.map.landTiles)) / 10 : 0;
       s += '<div class="wbox kwBox"><div class="whd">' + G.ui.svg('sword', 16) + esc(q.name) + ' <small>' + (!q.alive ? 'besiegt' : live ? 'Krieg' + (r ? ' seit ' + clock(g.ticks - r.t) : '') : 'vorbei') + '</small></div>';
-      if (r) s += '<div class="kwBars"><span>Du verloren</span><i style="--c:#ff8a80;width:' + (100 * r.lost / top).toFixed(1) + '%"></i><b>' + fmt(r.lost) + '</b><span>Er verloren</span><i style="--c:#63d391;width:' + (100 * r.kill / top).toFixed(1) + '%"></i><b>' + fmt(r.kill) + '</b></div>' + chart(r) +
+      if (r) s += '<div class="kwBars"><span>Du verloren</span><i style="--c:#ff8a80;width:' + (100 * r.lost / top).toFixed(1) + '%"></i><b>' + G.fmtTroops(r.lost) + '</b><span>Er verloren</span><i style="--c:#63d391;width:' + (100 * r.kill / top).toFixed(1) + '%"></i><b>' + G.fmtTroops(r.kill) + '</b></div>' + chart(r) +
         '<div class="kwNum"><span><b>' + fmt(r.gold / mins) + '</b>Gold pro Minute</span><span><b>' + fmt(r.gold) + '</b>Gold bisher</span><span><b class="' + (land < 0 ? 'neg' : 'pos') + '">' + (land > 0 ? '+' : land < 0 ? '−' : '') + String(Math.abs(land)).replace('.', ',') + ' %</b>Land der Welt</span>' + (live && q.will !== undefined ? '<span><b>' + Math.round(q.will) + ' %</b>sein Wille</span>' : '') + '</div>';
       if (tip) s += '<div class="kwTip">' + tip[0] + '</div>' + (tip[1] ? '<div class="wbtns"><button type="button" class="wb" data-act="we:line:' + q.id + '">Grenze zu ' + esc(q.name) + ' sichern <small>' + fmt(g.trenchCost(h, Math.min(20, g.trenchRoom(h)))) + ' für 20</small></button></div>' : '');
       s += '</div>';
@@ -52030,7 +52080,7 @@ G.OBEN_FNS[1]();
   };
   const tile = function (act, icon, name, sub, o) { o = o || {}; return '<button type="button" class="dpT ' + (o.cls || '') + '" data-act="we:' + act + '"' + (o.off ? ' disabled' : '') + (o.tip ? ' title="' + esc(o.tip) + '"' : '') + '>' + G.ui.svg(icon, 20) + '<b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; };
   function one(g, h, q) {
-    const T = g.ticks, al = h.allies.get(q.id), war = g.atWar(h, q), t = state(g, h, q), man = q.type === PT.HUMAN, w = way.get(q.id), out = h.embargo.has(q.id), cost = g.px(G.LANG.spyCost), spy = g.spying(h, q);
+    const T = g.ticks, al = h.allies.get(q.id), war = g.atWar(h, q), t = state(g, h, q), man = q.type === PT.HUMAN, w = way.get(q.id), out = h.embargo.has(q.id), cost = g.spyPrice(h, q), spy = g.spying(h, q);
     const fact = function (n, v) { return '<span><b>' + v + '</b>' + n + '</span>'; }, foes = g.warsOf(q).filter(function (o) { return o !== h && o.type !== PT.BOT; });
     let s = '<div class="dpH"><i style="background:' + q.css + '"></i><b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + '</b><em class="' + t[1] + '">' + t[0] + (al ? ' · ' + G.ui.clock((al.end - T) / 10) : '') + '</em></div>' +
       '<div class="gNeed">' + fact('Truppen', G.troopsSeen(g, q)) + fact('Gold', fmt(q.gold)) + fact('Land', (100 * q.tiles / Math.max(1, g.map.landTiles - g.falloutCount)).toFixed(1).replace('.', ',') + ' %') + fact('Städte', q.cityLv || 0) + (war && q.will !== undefined ? fact('Wille', Math.round(q.will) + ' %') : '') + '</div>';
@@ -52039,7 +52089,7 @@ G.OBEN_FNS[1]();
     if (war) s += tile('do:peace', 'flag', q.peace && q.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten', h.peace && h.peace[q.id] > T ? 'angeboten' : '', { cls: 'go' }) + tile('hunt:' + q.id, 'sub', 'Seewege sperren', 'Schiffe kapern') + tile('bitt:' + q.id + ':ruf:0', 'ally', 'Verbündete rufen', h.allies.size ? 'gegen ' + esc(q.name) : 'du hast keine', { off: !h.allies.size });
     else if (al) s += tile('do:renew', 'ally', 'Verlängern', '') + tile('do:break', 'close', 'Brechen', '', { cls: 'bad' });
     else s += tile('do:ally', 'ally', 'Bündnis', '', { off: !g.canRequestAlliance(h, q) });
-    s += tile('do:spy', 'recon', 'Spion', spy ? 'noch ' + Math.ceil((h.spy[q.id] - T) / 600) + ' min' : fmt(cost), { off: spy || (!g.opts.infiniteGold && h.gold < cost) });
+    s += tile('do:spy', 'recon', 'Spion', spy ? 'noch ' + Math.ceil((h.spy[q.id] - T) / 600) + ' min' : fmt(cost), { off: !!g.spyWhy(h, q) });
     if (!al) { const no = g.sanctionWhy(h, q); let n = 0, k = 0, all = 0; for (const o of g.players) if (o && o.alive && o.type !== PT.BOT && o !== q) { all += o.income || 0; if (g.sanctionJoin(o, h, q) || o === h) { n += o === h ? 0 : 1; k += o.income || 0; } }
       s += tile('sank:' + q.id, 'lock', 'Sanktionen', no ? esc(short(no)) : n + (n === 1 ? ' Land' : ' Länder') + (n ? ' · ' + Math.round(100 * k / Math.max(1, all)) + ' %' : '') + (q.sanK > 0.02 ? ' (jetzt ' + Math.round(100 * q.sanK) + ' %)' : ''), { off: !!no, tip: 'So viele Länder machen mit, so viel der Weltwirtschaft handelt dann nicht mehr mit ihm' }); }
     s += tile('emb:' + q.id + ':' + (out ? 0 : 1), 'port', out ? 'Handel erlauben' : 'Handel stoppen', '', { cls: out ? 'on' : '' }) + tile('fly:' + q.id, 'target', 'Zeigen', '') + '</div>';
@@ -52207,7 +52257,7 @@ G.OBEN_FNS[1]();
     lo = Math.floor(lo); hi = Math.max(lo + 1, Math.ceil(hi));
     const X = function (t) { return L + (W - L - 8) * (t - t0) / (t1 - t0); }, Y = function (v) { return H - B - (H - B - 8) * (lg(v) - lo) / (hi - lo); };
     let s = '<svg class="ivC" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Verlauf deines Einkommens">';
-    for (let k = lo; k <= hi; k++) { const y = Y(Math.pow(10, k)).toFixed(1); s += '<path d="M' + L + ' ' + y + 'H' + (W - 8) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + ['1M', '10M', '100M', '1 Mrd', '10 Mrd', '100 Mrd', '1000 Mrd'][k - 6] + '</text>'; }
+    for (let k = lo; k <= hi; k++) { const y = Y(Math.pow(10, k)).toFixed(1); s += '<path d="M' + L + ' ' + y + 'H' + (W - 8) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + G.fmt(Math.pow(10, k)) + '</text>'; }
     const all = (t1 - t0) / 600, step = all > 40 ? 20 : all > 16 ? 10 : all > 6 ? 5 : 1;
     for (let m = step; m < all; m += step) s += '<text x="' + X(t0 + m * 600).toFixed(1) + '" y="' + (H - 3) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + m + ' min</text>';
     return '<h3>Dein Einkommen pro Minute</h3>' + s + '<polyline fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" points="' + log.map(function (e) { return X(e[0]).toFixed(1) + ',' + Y(e[1]).toFixed(1); }).join(' ') + '"/></svg>';
@@ -53094,7 +53144,7 @@ G.OBEN_FNS[1]();
   const num = function (v, d) { const k = Math.pow(10, d || 0); return (Math.round(v * k) / k).toLocaleString('de-CH'); };
   const FMT = {
     km: function (v, g) { const k = v / g.perKm(); return (k < 200 ? Math.round(k / 10) * 10 : Math.round(k / 50) * 50).toLocaleString('de-CH') + ' km'; },
-    n: function (v) { return v >= 10000 ? G.fmt(v) : num(v, v < 10 && v % 1 ? 1 : 0); }, pct: function (v) { return Math.round(100 * v) + ' %'; }, x: function (v) { return '× ' + num(v, 2); },
+    n: function (v) { return v >= 10000 ? G.fmtN(v) : num(v, v < 10 && v % 1 ? 1 : 0); }, pct: function (v) { return Math.round(100 * v) + ' %'; }, x: function (v) { return '× ' + num(v, 2); },
     gold: function (v) { return G.fmt(v); }, s: function (v) { return num(v, v < 10 ? 1 : 0) + ' s'; }, ten: function (v) { return v + '/10'; }, st: function (v) { return '−' + v; }, pt: function (v) { return v + (v === 1 ? ' Punkt' : ' Punkte'); }
   };
   const SHIP = { zerst: 0, schlacht: 1, uboot: 2, traeger: 3 }, AIR = { jaeger: UT.FIGHTER, bomber: UT.BOMBER, tarnb: UT.STEALTH };
@@ -53256,7 +53306,7 @@ G.OBEN_FNS[1]();
     flak: { k: 'up', o: ['Die Flugabwehr schiesst Flugzeuge und Raketen über deinem Land ab. Neue Stellungen sind jetzt doppelt so schnell gebaut.', 'Jede Stellung hat mehr Raketen und ist nicht so schnell leer.', 'Die Abfangraketen fliegen schneller zum Ziel.', 'Jede Stellung schützt einen grösseren Kreis.', 'Jede Stellung lädt schneller nach und hat nochmals mehr Raketen.'], d: 'Die Stellungen selber baust du in der Bauleiste unter «Gebäude». Dafür brauchst du keine Forschung.', c: 'Die Forschung zahlst du einmal. Jede Abfangrakete kostet etwas Gold.', w: 'Wenn der Gegner mit Bombern oder Raketen kommt. Schütze zuerst, was dir am wichtigsten ist.' },
     abm: { k: 'up', o: ['Die Raketenabwehr ist ein Gebäude, das Atombomben abschiesst. Sie reicht jetzt weiter.', 'Deine Raketenabwehr kann jetzt auch Wasserstoffbomben treffen.', 'Deine Raketenabwehr kann jetzt auch einzelne Sprengköpfe einer MIRV treffen.'], d: 'Die Raketenabwehr selber baust du in der Bauleiste unter «Gebäude». Dafür brauchst du keine Forschung.', c: 'Die Forschung zahlst du einmal. Jede Abfangrakete kostet Gold.', w: 'Sobald jemand Atomwaffen hat.' },
     kanone: { k: ['neu', 'up', 'up', 'up'], o: 'Die Flugabwehrkanone schützt einen kleinen Kreis vor Marschflugkörpern und tiefen Flugzeugen. Gegen Bomber weit oben hilft sie nicht.', d: ['In der Bauleiste unter «Gebäude» bauen.', 'Nichts. Alle deine Kanonen können es sofort.'], c: ['Die Forschung zahlst du einmal, dazu jede Kanone. Ein Schuss ist billig.', 'Die Forschung zahlst du einmal. Ein Schuss ist billig.', 'Die Forschung zahlst du einmal. Ein Schuss ist billig.', 'Du zahlst nur einmal die Forschung. Jeder Schuss ist danach gratis.'], w: 'Um einzelne wichtige Gebäude gegen viele billige Raketen zu schützen.' },
-    radar: { k: 'up', o: ['Ein Radar zeigt dir, was weit weg fliegt und fährt, und hilft der Flugabwehr beim Treffen.', 'Radare sehen weiter. Dazu gibt es das Radarschiff.', 'Anfliegende Raketen siehst du viel früher.', 'Du siehst jeden Raketenstart auf der Welt, und deine Abwehr trifft Tarnflugzeuge besser.'], d: 'Das Radar selber baust du in der Bauleiste unter «Gebäude».', c: ONCE, w: 'Wenn du überrascht wirst oder der Gegner Tarnflugzeuge hat.' }
+    radar: { k: 'up', o: ['Ein Radar zeigt dir live, wo beim Gegner Truppen, Flugabwehr und Silos stehen und was fliegt. Ein Spion verrät das nicht, nur Städte, Wirtschaft und Forschung.', 'Radare sehen weiter. Dazu gibt es das Radarschiff.', 'Anfliegende Raketen siehst du viel früher.', 'Du siehst jeden Raketenstart auf der Welt, und deine Abwehr trifft Tarnflugzeuge besser.'], d: 'Das Radar selber baust du in der Bauleiste unter «Gebäude».', c: ONCE, w: 'Bevor du angreifst, oder wenn der Gegner Tarnflugzeuge hat.' }
   };
   I.lines = INFO; I.kinds = KIND;
   // the entry of a step: one text for all, or the one of its level (the last, when there are fewer)

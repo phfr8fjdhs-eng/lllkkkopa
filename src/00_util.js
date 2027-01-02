@@ -110,8 +110,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Plan 5 (doku/plan-5-leistung.md): the «Langes Spiel» with the switch opts.zellen reckons in cells
   // of CELL x CELL tiles. Only this constant, nowhere a fixed 4 (a larger map may take 8).
   G.CELL = 4;
+  // «Rework» (2.1.2027, Lenno: «scheiss auf irl, die Preise einfach am gesündesten»): gold is shown in units of G.goldU, so
+  // that a town costs some hundred and not millions. Only the figure shown: the game reckons as before. G.fmtN: anything but gold
+  G.goldU = 1;
   G.fmt = function (n) {
-    n = Math.floor(n);
+    const v = n / G.goldU; if (G.goldU > 1 && v % 1 && Math.abs(v) < 10) { const r = Math.round(v * 10) / 10; return r || !n ? String(r) : n > 0 ? '0.1' : '-0.1'; }
+    return G.fmtN(v);
+  };
+  G.fmtN = function (n) {
+    n = Math.floor(n + (G.goldU > 1 ? 1e-6 : 0));
     const a = Math.abs(n);
     if (a >= 1e9 && G.mrd) return (n / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + ' Mrd';   // («Rework»: real prices, src/04d_welt.js)
     if (a >= 1e8 && G.mrd) return Math.floor(n / 1e6) + 'M';
@@ -123,7 +130,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     return String(n);
   };
   // Troops are stored tenfold internally, as fine-grained units.
-  G.fmtTroops = function (t) { return G.fmt(t / 10); };
+  G.fmtTroops = function (t) { return G.fmtN(t / 10); };
 
   // A player's flag: a country's two letters or one's own (src/06v_flaggen.js); from the network, so checked. Else ''.
   G.flagOk = function (f) { return typeof f === 'string' && /^([A-Z]{2}|~[a-z]{6})$/.test(f) ? f : ''; };
