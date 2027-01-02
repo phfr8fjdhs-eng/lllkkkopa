@@ -1810,7 +1810,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       W: W, H: H, N: N, land: land, mag: mag, shore: shore, wcomp: wcomp, wsize: wsize, landTiles: landTiles,
       cover: cover, feat: feat, snow: snow, hgt: hgt, hw: W >> 1, hh: H >> 1,
       S: G.within(Math.sqrt(N / 2e6), 0.4, 1),
-      id: def.id, name: def.name, nations: G.earthNations(def), credit: def.credit || '', isle: isle
+      id: def.id, name: def.name, nations: G.earthNations(def), credit: def.credit || '', isle: isle, lat: def.lat || [-57.5, 79.5]
     }, G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }));
   };
   // ---------- plan 5, step 1.1: the cell layer (doku/plan-5-leistung.md) ----------
@@ -4711,7 +4711,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'op': case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'op': case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': case 'krieg': case 'bitt': case 'bittans': case 'ruf': case 'top': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -5892,7 +5892,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [], oneBank: !!(def.eco && def.zellen) });
     if (def.markt && G.marktFake) G.marktFake(map, def.markt);   // a scene of the mode «Markt» (src/03e_neu.js)
     if (def.roh && G.resFake) G.resFake(map, def.roh);           // a scene with deposits (src/03c_res.js)
-    if (def.eco && G.fakeSites) G.fakeSites(map, def.sites);     // a scene with the economy of «Rework» (src/04d_welt.js)
+    if (def.eco && G.fakeSites) { G.fakeSites(map, def.sites); G.fakeStraits(map, def.straits); }     // a scene with the economy of «Rework» (src/04d_welt.js)
     if (m.paint) m.paint(map);   // a scene that sets height, cover and rivers itself (src/03e_neu.js, scene 163)
     return map;
   };
@@ -6629,7 +6629,63 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = y * W + x; if (!map.land[t]) continue; map.mag[t] = Math.max(1, Math.round(1 + fbm(x / 9, y / 9, 3) * 2)); map.cover[t] = C.DESERT; const a = at(x), b = at(x + 1); if (y >= Math.min(a, b) && y <= Math.max(a, b)) map.feat[t] |= G.FEAT.RIVER; }
   }
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
+  // a merchant of p with freight for q, straight across the strait (down: 0, up: 1; plan 12)
+  const merchant = function (Q, p, q, x, up, at) {
+    const g = Q.g, a = p.units.find(function (u) { return u.type === UT.PORT; }), b = q.units.find(function (u) { return u.type === UT.PORT; }); if (!a || !b) return; const l = [];
+    for (let y = 48; y <= 152; y++) l.push((up ? 200 - y : y) * g.W + x); l.push(b.water);
+    const s = g.newUnit(UT.TRADE, p, l[0]); s.path = Int32Array.from(l); s.pi = 0; s.home = a.tile; s.dstPort = b; s.gold = 400000; s.kind = 0; s.hits = 1; s.captured = false; g.addUnit(s);
+    if (at) { s.pi = at; s.tile = l[at]; s.x = s.tile % g.W; s.y = (s.tile / g.W) | 0; }   // (already on its way)
+  };
+  // peace and a clean slate between all realms of a scene (plan 12)
+  const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
+    {
+      n: 403, date: '2.1.2027', title: 'Rework: Das Spitzen-Chipwerk', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true, top: true,
+      text: 'Chips kauft weiterhin jeder auf dem Weltmarkt. Die allerbesten kommen nur aus einem Spitzen-Chipwerk, und davon gibt es höchstens zwei auf der Welt. Du baust dafür eine Chipfabrik auf Stufe 15 aus. Nur mit Spitzen-Chips gibt es den B-21 und die letzte Stufe der Flugabwehr. Andere fragen dich danach: Ja bringt viel Gold, macht sie aber stärker. Wer keines hat, bittet den Besitzer, erobert das Werk oder zerbombt es. Hier baust du das erste, das violette Zeichen zeigt es allen.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [110, 24, 'gold', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 90, 24, 15], [UT.PORT, 170, 43, 6], [UT.SAM, 145, 26, 9], [3.5, 190, 18, 6]] },
+      foes: [{ name: 'Italien', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 110, 176, 12], [UT.PORT, 160, 157, 6]] }],
+      allow: ALL, quest: none, cam: [84, 44, 6],
+      tips: [{ text: '«Chips» oben: Wer hat ein Werk, und was kostet es?', el: '#weBar' }],
+      events: [[1, function (Q) { calm(Q); const g = Q.g, p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }); p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; for (const t of ['Lchip1', 'Lchip2', 'Ltarnb1', 'Ltarnb2', 'Ltarnb3']) g.techDone(p, t); f.prod = 'elek'; }],
+        [4, function (Q) { const f = Q.me.units.find(function (u) { return u.type === UT.FACTORY; }); Q.g.exec(Q.me.id, { k: 'top', s: f.id }); Q.me.tc = 4; }],
+        [9, function (Q) { Q.g.askBitt(Q.foe[0], Q.me, 'chip', null); }]]
+    },
+    {
+      n: 402, date: '2.1.2027', title: 'Rework: Länder um etwas bitten', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, bitt: true,
+      text: 'Rechtsklick auf ein Land, «Um etwas bitten»: Hilf mir gegen Polen, greif mit mir an, oder verkauf Polen nichts mehr. Das Land sagt Ja oder Nein und warum, und schon vor der Frage steht, was es wohl sagt. Im Krieg ruft «Verbündete rufen» alle deine Verbündeten auf einmal. Auch andere bitten dich. Wer ein Bündnis bricht, dem hilft und verkauft lange niemand mehr etwas. Hier sagt Italien Ja und zieht mit gegen Polen, Ungarn sagt Nein.',
+      map: PLAIN,
+      me: { x: 40, y: 60, box: [0, 0, 79, 120], troops: 200000, gold: 900000000, build: [[UT.CITY, 40, 60, 8]] },
+      foes: [{ name: 'Polen', x: 120, y: 30, box: [80, 0, 159, 60], troops: 200000, gold: 900000000, build: [[UT.CITY, 120, 30, 8]] },
+        { name: 'Italien', x: 200, y: 30, box: [160, 0, 240, 60], troops: 200000, gold: 900000000, build: [[UT.CITY, 200, 30, 8]] },
+        { name: 'Ungarn', x: 160, y: 90, box: [80, 61, 240, 120], troops: 200000, gold: 900000000, build: [[UT.CITY, 160, 90, 8]] }],
+      allow: ALL, quest: none, cam: [92, 78, 4.5],
+      tips: [{ text: 'Rechtsklick auf Ungarn, dann «Um etwas bitten».', el: null }],
+      events: [[1, function (Q) { calm(Q); const g = Q.g; g.relate(Q.foe[1], Q.me, 100); g.declareWar(Q.me, Q.foe[0]); }],
+        [4, function (Q) { Q.g.exec(Q.me.id, { k: 'bitt', p: Q.foe[1].id, g: 'hilf', z: Q.foe[0].id }); }], [7, function (Q) { Q.g.exec(Q.me.id, { k: 'bitt', p: Q.foe[2].id, g: 'hilf', z: Q.foe[0].id }); }]]
+    },
+    {
+      n: 401, date: '2.1.2027', title: 'Rework: Meerengen und Krieg per Rechtsklick', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Auf der Erde gibt es sechs Meerengen, durch die viele Frachter müssen: Suez, Gibraltar, Panama, Hormus, Malakka und der Bosporus. Stell ein Kriegsschiff hin, und du hältst sie: Wer mit dir im Krieg ist, verliert dort jeden Frachter. Klick die Enge an, dann siehst du, wer durchfährt, und erklärst ihm gleich dort den Krieg. Das geht auch mit Rechtsklick auf ein Land oder einen Frachter. Aufmachen kann man sie nur mit eigenen Schiffen. Öl kommt jetzt aus wenigen grossen Feldern.',
+      map: STRAIT, straits: [[150, 100, 'Strasse von Hormus']],
+      me: { x: 50, y: 20, box: [0, 0, 110, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 60, 22, 8], [UT.PORT, 90, 43, 8]] },
+      foes: [{ name: 'Polen', x: 200, y: 20, box: [111, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 200, 22, 8], [UT.PORT, 150, 43, 20]] },
+        { name: 'Italien', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[UT.CITY, 150, 178, 8], [UT.PORT, 150, 157, 20]] }],
+      allow: ALL, quest: none, cam: [122, 124, 4.6],
+      events: [[1, function (Q) { calm(Q); Q.ship(Q.me, 140, 100, 0); for (let k = 0; k < 16; k++) merchant(Q, Q.foe[k % 2], Q.foe[1 - k % 2], 146 + k % 3 * 4, k % 2, 4 + k * 6); }], [20, function (Q) { Q.g.exec(Q.me.id, { k: 'krieg', p: Q.foe[0].id }); }]],
+      loop: [2, 5, function (Q, k) { merchant(Q, Q.foe[k % 2], Q.foe[1 - k % 2], 146 + k % 3 * 4, k % 2); }]
+    },
+    {
+      n: 400, date: '2.1.2027', title: 'Rework: Warum mehr oder weniger Geld kommt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Neben dem Gold steht jetzt, was pro Minute übrig bleibt. Ändert es sich stark, stehen darunter die Gründe, der grösste zuerst: wer deine Schiffe kapert, wer nicht mehr kauft, was teurer wurde. Ein Klick darauf zeigt den Ort. Über einem gekaperten Schiff steht, wie viel Gold weg ist, und nach einem gescheiterten Angriff sagt ein Satz, woran es lag. Hier kapert Polen deine Frachter nach Italien: Nach einer Minute steht oben, wer schuld ist.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 120, 22, 4], [UT.PORT, 150, 43, 20]] },
+      foes: [{ name: 'Polen', x: 70, y: 180, box: [0, 154, 100, 200], troops: 200000, gold: 900000000, build: [[UT.CITY, 60, 178, 8], [UT.PORT, 90, 157, 8]] },
+        { name: 'Italien', x: 200, y: 180, box: [101, 154, 300, 200], troops: 200000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.PORT, 150, 157, 20]] }],
+      allow: ALL, quest: none, cam: [122, 110, 4.6],
+      events: [[1, function (Q) { calm(Q); for (let k = 0; k < 24; k++) merchant(Q, Q.me, Q.foe[1], 146 + k % 3 * 4, 0, k * 4); }], [48, function (Q) { Q.g.declareWar(Q.foe[0], Q.me); Q.ship(Q.foe[0], 140, 96, 0); Q.ship(Q.foe[0], 158, 104, 0); }]],
+      loop: [1, 2, function (Q, k) { merchant(Q, Q.me, Q.foe[1], 146 + k % 3 * 4, 0); }]
+    },
     {
       n: 399, date: '2.1.2027', title: 'Rework: Ernster Look (Test)', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Länder und Meer sind ruhiger und dunkler, die Zeichen auf der Karte schlicht mit dünnem Rand, Menüs, Leisten, Rangliste und Forschung wie Geräte aus Stahl, mit einer Farbe für das Wichtige. Kreise, Fadenkreuze, Wege und Pfeile auf der Karte sind feine Linien mit kleinen Schildern. Die Bilder der Gebäude, Schiffe und Explosionen sind dieselben. Zum Vergleichen: Menü oben rechts, «Ernster Look (Test)» aus- und einschalten.',
@@ -13985,7 +14041,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // 1.1.2027 (Lenno, plan 11: «Öl und Stahl gibt es an weniger Orten, auf dem Weltmarkt sind sie viel billiger; Stahl ist das
     // Normale, davon macht man selber etwas»): the usual world price of a good, how much more an area of it yields (few, but
     // large), and the steel every factory without an area makes beside its goods
-    level: { oel: 0.5, stahl: 0.5, elek: 1.3 }, yield: { oel: 2.2, stahl: 1.8 }, ownSteel: 0.15, steelStart: 30e6,
+    level: { oel: 0.5, stahl: 0.5, elek: 1.3 }, yield: { oel: 2.2, stahl: 1.8 }, bigOil: 1.5, ownSteel: 0.15, steelStart: 30e6,
     // Chips (elek, only with the switch «Chips», G.Game.chips; 30.12.2026, Lenno: «eine Kanone soll nicht Millionen von
     // Chips kosten»): few pieces, each worth much. chip: gold value of one; chipUse: a thing that costs x million needs
     // chipUse[0] x x^chipUse[1] of them, at most chipUse[2] of its price; what lies in the store at the start, its room
@@ -14069,7 +14125,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const put = function (map, t, raw, land, rich, fix) {
     const L = map.sites; raw = areaOf(raw, hash(t));
     if ((raw === 'oel' || raw === 'eisen') && rich < 3 && !fix) rich = 3;
-    L.push({ id: L.length, t: t, x: t % map.W, y: (t / map.W) | 0, raw: raw, good: RAW_GOOD[raw], rich: rich, r: siteR(map, rich), land: land });
+    return L[L.push({ id: L.length, t: t, x: t % map.W, y: (t / map.W) | 0, raw: raw, good: RAW_GOOD[raw], rich: rich, r: siteR(map, rich), land: land }) - 1];
   };
   // the areas of a scene: [x, y, raw, stars] each (src/03e_neu.js, def.sites)
   G.fakeSites = function (map, list) { map.sites = []; for (const e of list || []) put(map, e[1] * map.W + e[0], e[2], '', e[3] || 2, true); };
@@ -14080,7 +14136,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // On the Earth: every country gets its raw materials (one to eight areas by size), def and cells as in
   // attachCountries. On every other map a loose net of areas in turn. The same on every device: hashes and whole numbers.
+  G.OILFIELDS = [['Persischer Golf', 48.5, 29.2, 5], ['Arabische Wüste', 49.5, 24.5, 5], ['Westsibirien', 73, 61.5, 5], ['Texas', -99.5, 31.5, 5], ['Alberta', -113, 56.5, 4], ['Venezuela', -65, 8.8, 5],
+    ['Nordsee', 6.2, 60.2, 4], ['Libysche Wüste', 20, 29, 4], ['Nigerdelta', 6.5, 5.6, 4], ['Kaspisches Meer', 53.5, 46.5, 4], ['Mandschurei', 125, 46.5, 4], ['Brasilien', -41.5, -20.5, 4], ['Sumatra', 101.8, 0.2, 3]];
   G.attachSites = function (map, def, cells) {
+    if (G.attachStraits && !map.straits) G.attachStraits(map);
     const W = map.W, H = map.H, land = map.land;
     map.sites = [];
     const spot = function (list, raw, name, rich, must) {
@@ -14102,6 +14161,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (h > best[k]) { best[k] = h; at[k] = t; }
       }
       let all = 0; for (let c = 1; c <= n; c++) all += area[c];
+      // oil (2.1.2027, Lenno: «wenige grosse Felder statt viele kleine»): the large fields of the real world, whoever owns them
+      if (map.lat && G.earthTile) for (const e of G.OILFIELDS) {
+        const t0 = G.earthTile(map, e[1], e[2]); let t = -1, bd = Infinity; const x0 = t0 % W, y0 = (t0 / W) | 0, R = Math.round(40 * map.S);
+        for (let y = Math.max(0, y0 - R); y <= Math.min(H - 1, y0 + R); y++) for (let x = Math.max(0, x0 - R); x <= Math.min(W - 1, x0 + R); x++) { const q = (x - x0) * (x - x0) + (y - y0) * (y - y0); if (q < bd && ok(y * W + x)) { bd = q; t = y * W + x; } }
+        if (t >= 0) { const s = put(map, t, 'oel', '', e[3], true); s.n = e[0]; s.big = 1; }
+      }
       const order = []; for (let c = 1; c <= n; c++) if (area[c]) order.push(c);
       order.sort(function (a, b) { return area[b] - area[a] || a - b; });
       for (const c of order) {
@@ -14109,7 +14174,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         for (let j = 0; j < SL; j++) if (at[c * SL + j] >= 0) list.push(at[c * SL + j]);
         const share = area[c] / all, num = within(Math.round(Math.sqrt(share * 900)), 1, 9);
         // few places (1.1.2027): one area of oil, one of steel, two in a huge country; small countries often have no steel
-        let wells = share > 0.03 ? 2 : 1, mines = share > 0.03 ? 2 : share > 0.015 || hash(c * 7) % 5 < 2 ? 1 : 0;
+        let wells = map.lat ? 0 : share > 0.03 ? 2 : 1, mines = share > 0.03 ? 2 : share > 0.015 || hash(c * 7) % 5 < 2 ? 1 : 0;
         for (let i = 0; i < num; i++) {
           let raw = areaOf(i < raws.length ? raws[i] : i % 3 === 2 ? REST[(c + i) % REST.length] : raws[i % raws.length], hash(c * 13 + i));
           if (raw === 'eisen') { if (mines-- <= 0) raw = ''; } else if (raw === 'oel') { if (wells-- <= 0) raw = i % 2 ? 'gold' : ''; }
@@ -14140,6 +14205,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- start ----------
   Game.prototype.ecoInit = function () {
     if (!this.map.sites) G.attachSites(this.map, null, null);
+    if (G.fakeStraits && !this.map.straits) G.fakeStraits(this.map, null);
     this.mkP = { oel: W_.level.oel, stahl: W_.level.stahl, elek: W_.level.elek };   // world prices (usual: W_.level)
     this.mkD = { oel: 0, stahl: 0, elek: 0 }; this.mkS = { oel: 0, stahl: 0, elek: 0 };
     this.mkH = { oel: [], stahl: [], elek: [] };    // price every 20 s, for the curve
@@ -14281,7 +14347,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         }
         v *= big / u.level * W_.fab * mul * fm * this.siteMul(p) * (u.site >= 0 ? this.goodMul(p, this.map.sites[u.site].good) : 1);
         u.make = v * 60;                                    // gold value a minute, shown on the page
-        if (u.site >= 0) v *= W_.yield[this.map.sites[u.site].good] || 1;   // (cheap on the market, so an area gives more of it)
+        if (u.site >= 0) v *= (W_.yield[this.map.sites[u.site].good] || 1) * (this.map.sites[u.site].big ? W_.bigOil : 1);   // (cheap on the market, so an area gives more of it)
         u.acc = Math.min((u.acc || 0) + v, v * 300);
         if (!this.railAny(u)) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, u.site >= 0 ? this.map.sites[u.site].good : '', n, u); }
       } else if (u.type === UT.PORT) { const v = big * W_.port * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
@@ -14483,7 +14549,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
       if (T % 50 === 6 || d.way === undefined) d.way = d.good === 'gold' ? 'bank' : this.dealWay(a, b);
       if (!d.way) { d.rate = 0; continue; }                // no link (the port or the airfield is gone): it waits
-      if (d.good === 'gold') { const n = Math.min(Math.max(0, a.gold), (a.income || 0) * G.HANDEL.tribute); this.spend(a, 'deal', n); this.earn(b, 'deal', n); d.sum += n; d.rate += (n * 60 - d.rate) * 0.05; continue; }
+      if (d.good === 'gold') { const n = Math.min(Math.max(0, a.gold), (a.income || 0) * G.HANDEL.tribute); this.spend(a, 'deal', n); this.earn(b, 'deal', n, a); d.sum += n; d.rate += (n * 60 - d.rate) * 0.05; continue; }
       const sa = bag(a), sb = bag(b), k = d.good, cb = this.storeOfGood(b, k);
       // as much a second as the seller makes, from what lies in its store; long partners pay a little more
       let n = Math.min(sa[k] * 0.02, Math.max(1000 * W_.unit, flow(a)[k] / 30), (cb - sb[k]) * 0.2) * (G.WAYS[d.way] ? G.WAYS[d.way][2] : 1);
@@ -14497,7 +14563,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         sa[k] -= n; d.load = (d.load || 0) + n;
         if (d.flyT === undefined) d.flyT = T + 60;   // (the first one waits for a load worth the way)
         if (!(d.flyT > T) && (d.way === 'luft' ? this.dealFly(d, a, b) : this.dealSail(d, a, b))) d.flyT = T + (d.way === 'luft' ? G.HANDEL.airEvery : G.HANDEL.seaEvery);
-      } else { sa[k] -= n; sb[k] += n; this.spend(b, 'buy', n * price); this.earn(a, 'deal', n * price); }
+      } else { sa[k] -= n; sb[k] += n; this.spend(b, 'buy', n * price); this.earn(a, 'deal', n * price, b); }
       d.sum += n; d.rate += (n * 60 - d.rate) * 0.05;
     }
   };
@@ -16242,7 +16308,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     to.st[k] += n; if (a && a !== to && u.load > n && a.st) a.st[k] += u.load - n;
     if (!a) { if (to === h) this.say('Beute: ' + G.goodT(k, n) + ' ' + G.goodName(k), 'good'); return; }
     if (a === to || !u.pr || !(n > 0)) return;
-    const pay = Math.min(Math.max(0, to.gold), n * this.mkP[k] * u.pr); this.spend(to, 'buy', pay); this.earn(a, 'deal', pay);
+    const pay = Math.min(Math.max(0, to.gold), n * this.mkP[k] * u.pr); this.spend(to, 'buy', pay); this.earn(a, 'deal', pay, to);
     if (h && (a === h || to === h)) this.fx.push({ k: 'coin', x: u.x, y: u.y, gx: u.x, gy: u.y, t: this.ticks, mine: true, amt: Math.round(pay) });
   };
   const trade0 = Game.prototype.tickTrade, take0 = Game.prototype.captureTrade;
@@ -18271,6 +18337,464 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
 (function (G) {
   'use strict';
+  // «Rework», plan 12, step 1 (2.1.2027, Lenno: «irgendwie checkt man nicht, warum es gut oder schlecht läuft, es kommt einfach
+  // weniger Geld»; doku/welt.md, «Warum»). It changes no rule, it only notes for every person
+  //   p.wy      gold a minute by who it comes from: { 'sea:7': [rate, x, y] } trade by sea with realm 7, 'deal:7' contracts with it,
+  //             'cut:7' what 7 captured, 'lost:7' what was lost of the trade with 7 (so a loss is told once, by its captor);
+  //             x, y: where it happened last. Smoothed as p.finM (src/04d_welt.js). Shown by src/07s_warum.js
+  //   verdict   one sentence when an attack of a person has failed: why
+  // And the order «krieg»: war from the card at the pointer, on a merchant with the nearest ship sent after it.
+  const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT;
+  const Y_ = G.WARUM = { soft: 0.025, drop: 2e4, big: 0.02 };
+  const real = function (p) { return !!p && p.type === PT.HUMAN; };
+  Game.prototype.wyNote = function (p, key, n, x, y) {
+    if (!this.eco || !real(p) || !(n > 0)) return;
+    const m = p.wyN || (p.wyN = {}), e = m[key] || (m[key] = [0, 0, 0]);
+    e[0] += n; e[1] = Math.round(x); e[2] = Math.round(y);
+  };
+  // once a second: what has gathered goes into the smoothed rates
+  const home0 = Game.prototype.homeTick;
+  Game.prototype.homeTick = function () {
+    home0.call(this);
+    for (const p of this.players) {
+      if (!real(p) || !p.alive) continue;
+      const m = p.wy || (p.wy = {}), n = p.wyN || {};
+      for (const k in n) if (!m[k]) m[k] = [0, n[k][1], n[k][2]];
+      for (const k in m) {
+        const e = m[k], a = n[k]; e[0] += ((a ? a[0] * 60 : 0) - e[0]) * Y_.soft; if (a) { e[1] = a[1]; e[2] = a[2]; }
+        if (!a && e[0] < Y_.drop) delete m[k];
+      }
+      p.wyN = {};
+    }
+  };
+  // ---------- the sea ----------
+  const trade0 = Game.prototype.tickTrade;
+  Game.prototype.tickTrade = function (u) {
+    const d = u.dstPort, a = u.owner, b = d && d.owner;
+    if (!this.eco || u.captured || u.load || !b || !(u.gold > 0) || !(real(a) || real(b)) || !u.path || u.pi < u.path.length - 1) { trade0.call(this, u); return; }
+    const n = this.tradePaid || 0; trade0.call(this, u);
+    if ((this.tradePaid || 0) <= n) return;
+    this.wyNote(a, 'sea:' + b.id, u.gold, d.x, d.y); this.wyNote(b, 'sea:' + a.id, u.gold * G.WELT.partner, d.x, d.y);
+  };
+  // what a captured ship costs both sides; the sign over it (fx) shows it: amt, of: whose it was
+  const take0 = Game.prototype.captureTrade;
+  Game.prototype.captureTrade = function (w, ts) {
+    if (!this.eco) { take0.call(this, w, ts); return; }
+    const o = ts.owner, np = w.owner, d = ts.dstPort && ts.dstPort.owner, x = ts.x, y = ts.y, n = ts.load ? ts.load * (ts.pr || 1) * (this.mkP[ts.good] || 1) : ts.gold || 0;
+    if (d && d !== o) {
+      // (freight the buyer has paid for already, u.ord, is the buyer's loss; freight of a contract the seller's)
+      if (ts.load) this.wyNote(ts.ord ? d : o, 'cut:' + np.id, n, x, y);
+      else for (const e of [[o, d, n], [d, o, n * G.WELT.partner]]) { this.wyNote(e[0], 'cut:' + np.id, e[2], x, y); this.wyNote(e[0], 'lost:' + e[1].id, e[2], x, y); }
+    }
+    const loser = ts.ord && d ? d : o; take0.call(this, w, ts);
+    for (let i = this.fx.length; i-- > 0;) { const f = this.fx[i]; if (f.k !== 'flag') continue; if (f.x === x && f.y === y) { f.amt = Math.round(n); f.of = loser.id; f.by = np.id; } break; }
+  };
+  // ---------- contracts ----------
+  const earn0 = Game.prototype.earn;
+  Game.prototype.earn = function (p, k, n, q) { earn0.call(this, p, k, n); if (q && k === 'deal' && p.type === PT.HUMAN) this.wyNote(p, 'deal:' + q.id, n, (q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2); };
+
+  // ---------- an attack is over ----------
+  // at.wy: how it stood at its worst while it ran, [times as many troops at home, share of trenches, how much supply was missing, no oil]
+  const front0 = Game.prototype.ecoFront;
+  Game.prototype.ecoFront = function (at) {
+    front0.call(this, at);
+    if (!real(at.a) || !at.active) return;
+    const t = this.players[at.tid]; if (!t || !t.alive) return;
+    const w = at.wy || (at.wy = [0, 0, 0, 0, 0]); let n = 0, k = 0; const st = Math.max(1, Math.floor(at.front.size / 12));
+    for (const f of at.front) { if (n++ % st) continue; if (this.trenchAt(t, f) > 0.4) k++; }
+    w[0] = t.troops / Math.max(1, at.sum || at.troops); w[1] += (k / Math.max(1, Math.ceil(n / st)) - w[1]) * 0.3; w[2] += ((at.sk || 0) - w[2]) * 0.3; w[3] = this.dry(at.a) ? 1 : 0; w[4] += ((at.air || 0) - w[4]) * 0.3;
+  };
+  // the sentence: the two strongest reasons
+  Game.prototype.verdict = function (at) {
+    const w = at.wy, l = []; if (!w) return '';
+    const r = w[0];
+    if (r >= 1.3) l.push([r / 2, 'Er hatte ' + (r >= 1.8 ? (r >= 9.5 ? 'über 9' : Math.round(r)) + '-mal' : 'mehr als') + (r >= 1.8 ? ' so viele Truppen' : ' deine Truppen')]);
+    if (w[1] > 0.3) l.push([w[1] * 2, 'Gräben']);
+    if (w[2] > 0.15) l.push([w[2] * 2.5, 'dein Nachschub kam nicht an']);
+    if (w[3]) l.push([1.2, 'dir fehlte Öl']);
+    if (w[4] < -0.3) l.push([-w[4] * 1.5, 'seine Jäger waren über der Front']);
+    l.sort(function (a, b) { return b[0] - a[0]; });
+    const s = l.slice(0, 2).map(function (e) { return e[1]; });
+    return s.length ? s.map(function (e, i) { return i ? e : e.charAt(0).toUpperCase() + e.slice(1); }).join(' und ') : 'Zu wenig Truppen geschickt';
+  };
+  const end0 = Game.prototype.endAttack, guard0 = Game.prototype.homeGuard;
+  Game.prototype.homeGuard = function (at, a, t) { const on = at.active, r = guard0.call(this, at, a, t); if (r && on) at.said = 1; return r; };
+  Game.prototype.endAttack = function (at, refund) {
+    const on = at.active, t = at.tid ? this.players[at.tid] : null; end0.call(this, at, refund);
+    if (!this.eco || !on || refund || at.said || at.a !== this.human || !at.a.alive || !t || !t.alive || t.type === PT.BOT || !at.wy) return;
+    if ((at.sum || 0) < at.a.troops * Y_.big) return;   // (a handful of soldiers)
+    this.say('Angriff auf ' + t.name + ' gescheitert: ' + this.verdict(at) + '.', 'warn');
+  };
+
+  // ---------- war from the card at the pointer ----------
+  // c.s: a merchant of q to go after, with the nearest own ship that may take it
+  Game.prototype.warCard = function (p, q, id) {
+    if (!q || q === p || !q.alive || q.type === PT.BOT) return 'Nicht möglich';
+    if (this.friendly(p, q)) return 'Ihr seid verbündet';
+    if (!this.mayWar(p, q)) return this.lockWhy(p);
+    const u = id ? this.taker(p, q, id) : null; if (!this.atWar(p, q)) this.declareWar(p, q);
+    if (u) return this.jagShip(p, u.id, q, id);
+    return '';
+  };
+  // the nearest free ship of p that can take the merchant `id` of q
+  Game.prototype.taker = function (p, q, id) {
+    let v = null; for (const e of q.units) if (e.id === id && e.type === UT.TRADE) v = e; if (!v) return null;
+    const c = this.map.wcomp; let b = null, bd = Infinity;
+    for (const u of p.units) { if (u.type !== UT.WARSHIP || !u.active || (u.cls && u.cls !== 2) || u.storing || u.repair || u.docked || c[u.tile] !== c[v.tile]) continue; const d = (u.x - v.x) * (u.x - v.x) + (u.y - v.y) * (u.y - v.y); if (d < bd) { bd = d; b = u; } }
+    return b && this.portNear(p, b.tile) ? b : null;
+  };
+  const exec0 = Game.prototype.ecoExec;
+  Game.prototype.ecoExec = function (p, c, q) { return c.k === 'krieg' ? this.warCard(p, q, c.s | 0) : exec0.call(this, p, c, q); };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
+  // «Rework», plan 12, step 2 (2.1.2027, Lenno: «Orte, die alle wollen: Meerengen, Öl wichtiger», «ich will nicht Knöpfe für
+  // Sperren, wie in OpenFront einfach sein, dass man Schiffe dort platziert»; doku/welt.md, «Meerengen»).
+  //   straits   a few places on the Earth where the sea is narrow (map.straits). Whoever has a warship there, and no enemy has
+  //             one, holds it (game.eng): no merchant of a realm he is at war with gets through, it is captured. Nobody presses
+  //             a button for that; to open the strait one sinks those ships or sends one's own
+  //   passers   who sails there, ships a minute (e.by): one sees whom it would hurt, and can declare war right there
+  //             (src/07t_enge.js)
+  //   oil       ten large fields of the real world instead of one in every second country (G.OILFIELDS, src/04d_welt.js)
+  const Math = G.M, Game = G.Game, UT = G.UT, within = G.within;
+  const E_ = G.ENGE = { r: 34, every: 5, soft: 0.02, home: 220, seen: 0.15, send: 900 };
+  // name, where (longitude, latitude)
+  G.STRAITS = [['Gibraltar', -5.6, 35.95], ['Suezkanal', 32.4, 30.4], ['Bosporus', 29.05, 41.1], ['Strasse von Hormus', 56.45, 26.58], ['Strasse von Malakka', 101.6, 2.2], ['Panamakanal', -79.75, 9.1]];
+  // the tile of the Earth at a place, or -1 (map.lat: its southern and northern edge)
+  G.earthTile = function (map, lon, lat) {
+    if (!map.lat) return -1;
+    const L = map.latRows || (map.latRows = G.rowLats(map.H, { proj: 'pat', lat: map.lat })); let y = 0; while (y < map.H - 1 && L[y] > lat) y++;
+    return y * map.W + within(Math.floor(((lon < G.EARTH_LON0 ? lon + 360 : lon) - G.EARTH_LON0) / 360 * map.W), 0, map.W - 1);
+  };
+  // the nearest tile to t that is land (or open sea)
+  G.nearTile = function (map, t, land, R) {
+    const W = map.W, x = t % W, y = (t / W) | 0; let b = -1, bd = Infinity;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= map.H) continue; const d = dx * dx + dy * dy; if (d >= bd || !!map.land[Y * W + X] !== land) continue;
+      bd = d; b = Y * W + X;
+    }
+    return b;
+  };
+  const strait = function (map, name, t) { map.straits.push({ id: map.straits.length, n: name, t: t, x: t % map.W, y: (t / map.W) | 0, r: Math.max(10, Math.round(E_.r * map.S)) }); };
+  G.attachStraits = function (map) {
+    map.straits = []; if (!map.lat) return;
+    for (const e of G.STRAITS) { const t = G.nearTile(map, G.earthTile(map, e[1], e[2]), false, 8); if (t >= 0) strait(map, e[0], t); }
+    delete map.latRows;
+  };
+  // the straits of a scene: [x, y, name] each (def.straits)
+  G.fakeStraits = function (map, list) { map.straits = []; for (const e of list || []) strait(map, e[2], e[1] * map.W + e[0]); };
+
+  // who can hold a strait: what shoots and floats there in the open; it counts where it is posted, not where it just sails by
+  const guard = function (g, u, s) {
+    if (!u.active || u.type !== UT.WARSHIP || u.cls === 2 || u.docked || u.storing || !G.SHIP_CLASS[u.cls || 0].range) return false;
+    const dx = u.patrol % g.W - s.x, dy = ((u.patrol / g.W) | 0) - s.y, r = s.r * 1.3; return dx * dx + dy * dy <= r * r && (u.x - s.x) * (u.x - s.x) + (u.y - s.y) * (u.y - s.y) <= r * r * 2.2;
+  };
+  Game.prototype.straitTick = function () {
+    const L = this.map.straits; if (!L || !L.length) return;
+    const l = this.eng || (this.eng = L.map(function (s) { return { id: s.id, o: 0, x: 0, by: {} }; })), h = this.human, slow = this.ticks % 10 === 3;
+    for (const e of l) {
+      const s = L[e.id], own = [], trade = [];
+      for (const u of this.seaNear(s.x, s.y, s.r * 2)) {
+        if (u.type === UT.TRADE) { if (u.active && (u.x - s.x) * (u.x - s.x) + (u.y - s.y) * (u.y - s.y) <= s.r * s.r) trade.push(u); } else if (guard(this, u, s)) own.push(u);
+      }
+      // the one who holds it stays as long as it has a ship there and nobody against it has one
+      const ids = []; for (const u of own) if (ids.indexOf(u.owner.id) < 0) ids.push(u.owner.id);
+      const g = this, free = ids.filter(function (i) { return !ids.some(function (j) { return j !== i && g.atWar(g.players[i], g.players[j]); }); });
+      const o = free.indexOf(e.o) >= 0 ? e.o : free.length ? free[0] : 0, was = e.o; e.x = !o && ids.length > 1 ? 1 : 0;
+      if (o !== was) {
+        e.o = o;
+        if (h && h.alive) {
+          const q = this.players[o || was];
+          if (o === h.id) this.say('Du hältst jetzt: ' + s.n + '. Wer mit dir im Krieg ist, kommt nicht mehr durch.', 'good');
+          else if (was === h.id) this.say(s.n + ' gehört nicht mehr dir' + (o ? ', sondern ' + q.name : ''), 'warn');
+          else if (o && this.atWar(q, h)) this.say(q.name + ' sperrt dir den Weg: ' + s.n, 'bad');
+        }
+      }
+      // who passes, and who does not get through
+      for (const u of trade) {
+        if (u.eng !== s.id + 1) { u.eng = s.id + 1; if (!u.captured) { const c = e.n || (e.n = {}); c[u.owner.id] = (c[u.owner.id] || 0) + 1; } }
+        if (!o || u.captured || u.owner.id === o || !this.atWar(this.players[o], u.owner)) continue;
+        let w = null, bd = Infinity; for (const v of own) if (v.owner.id === o) { const d = (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y); if (d < bd) { bd = d; w = v; } }
+        if (w) { const q = u.owner; this.captureTrade(w, u); e.took = this.ticks; if (q.id === (h && h.id)) e.me = this.ticks; }
+      }
+      if (slow) { const n = e.n || {}; for (const k in n) if (!e.by[k]) e.by[k] = 0; for (const k in e.by) { e.by[k] += ((n[k] || 0) * 60 - e.by[k]) * E_.soft; e.by[k] = Math.round(e.by[k] * 1000) / 1000; if (!n[k] && e.by[k] < 0.02) delete e.by[k]; } e.n = null; }
+    }
+  };
+  const tick0 = Game.prototype.ecoTick;
+  Game.prototype.ecoTick = function () { tick0.call(this); if (this.ticks % E_.every === 3) this.straitTick(); };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
+  // «Rework», plan 12, step 3 (2.1.2027, Lenno: «Hilferuf finde ich gut, allgemein so, man soll anfragen können»; doku/welt.md,
+  // «Bitten»). One way to ask somebody for something, yes or no comes back with the reason:
+  //   hilf   «Hilf mir gegen Polen»: it goes to war with him            mit    «Greif Polen mit mir an»: both go to war with him
+  //   sperr  «Verkauf Polen nichts mehr»: it stops all trade with him    chip   two top chips for gold (src/04z_chipwerk.js)
+  //   ruf    the call for help: hilf to all allies at once. A nation that is attacked calls its allies by itself, a person among
+  //          them too. Who joins a war because of a call starts no further call, so no war eats the whole world
+  // p.bit: what p asked [{ id, q, g, z, at, ans (0 open, 1 yes, 2 no), why }], q.bitAsk: what waits for person q
+  // [{ id, p, g, z, at }]. A nation says yes when it likes the asker better than the other, has its hands free and the other is not
+  // too strong; a favour is not done twice in a row (q.fav). Whoever breaks an alliance gets nothing for a long time (p.betT):
+  // no favour, no contract.
+  const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT;
+  const Q_ = G.BITTE = { think: [20, 30], wait: 900, fav: 3000, again: 600, bet: 6000, need: { hilf: 30, mit: 30, sperr: 10 }, ally: 45, strong: 1.6, max: 6, keep: 900, run: 4800, calls: 1, no: 25 };
+  const KIND = { hilf: 1, mit: 1, sperr: 1, chip: 1 };
+  const real = function (q) { return !!q && q.alive && q.type !== PT.BOT; };
+  // has p broken its word lately?
+  Game.prototype.betrayer = function (p) { return p.betT > this.ticks; };
+  const betWhy = function (g, p) { const o = g.players[p.betQ]; return (p === g.human ? 'Du hast ' : p.name + ' hat ') + (o ? o.name : 'einen Verbündeten') + ' verraten, noch ' + Math.ceil((p.betT - g.ticks) / 600) + ' min traut dir niemand'; };
+  // What cannot work at all: '' or why
+  Game.prototype.bittHard = function (p, q, k, z) {
+    if (!this.eco || !KIND[k] || !real(q) || q === p) return 'Nicht möglich';
+    if (this.atWar(p, q)) return 'Ihr seid im Krieg';
+    if (k === 'chip') return this.topHard(p, q);
+    if (!real(z) || z === p || z === q) return 'Nicht möglich';
+    if (this.friendly(p, z)) return z.name + ' ist dein Verbündeter';
+    if (this.friendly(q, z)) return q.name + ' ist mit ' + z.name + ' verbündet';
+    if (k === 'sperr') return q.embargo.has(z.id) || this.atWar(q, z) ? q.name + ' handelt schon nicht mit ' + z.name : '';
+    if (this.atWar(q, z)) return q.name + ' ist schon im Krieg mit ' + z.name;
+    if (k === 'hilf' && !this.atWar(p, z)) return 'Du bist nicht im Krieg mit ' + z.name;
+    return this.mayWar(q, z) && (k === 'hilf' || this.mayWar(p, z)) ? '' : 'Noch zu früh für Kriege';
+  };
+  // can q reach z at all: a common border, or ports of q on a sea where z has a coast
+  Game.prototype.canReach = function (q, z) {
+    if (this.neighbors(q).ids.has(z.id)) return true;
+    const c = this.map.wcomp, l = []; for (const u of q.units) if (u.type === UT.PORT && u.built) l.push(c[u.water]);
+    return l.length > 0 && z.units.some(function (u) { return u.type === UT.PORT && l.indexOf(c[u.water]) >= 0; });
+  };
+  // What nation q thinks of it: '' yes, or why not
+  Game.prototype.bittMind = function (p, q, k, z) {
+    if (k === 'chip') return this.topMind(p, q);
+    const T = this.ticks, ally = q.allies.has(p.id);
+    if (this.betrayer(p)) return betWhy(this, p);
+    if (q.fav && q.fav[p.id] > T) return q.name + ' hat dir gerade erst geholfen';
+    const like = this.relation(q, p) + (ally ? Q_.ally : 0) - 0.5 * this.relation(q, z);
+    if (k === 'sperr') {
+      let n = 0; for (const d of this.deals) if ((d.a === q.id && d.b === z.id) || (d.b === q.id && d.a === z.id)) n++;
+      if (like < Q_.need.sperr + 15 * n) return n ? q.name + ' verdient an ' + z.name : q.name + ' kennt dich kaum: ein Geschenk hilft';
+      return '';
+    }
+    if (like < Q_.need[k]) return this.relation(q, z) > 20 ? q.name + ' mag ' + z.name + ' mehr als dich' : q.name + ' will deswegen keinen Krieg: ein Geschenk oder ein Bündnis hilft';
+    const w = this.warsOf(q).filter(function (o) { return o.type !== PT.BOT; }); if (w.length) return q.name + ' hat selbst Krieg mit ' + w[0].name;
+    if (z.troops > Q_.strong * (q.troops + 0.7 * p.troops)) return z.name + ' ist ' + q.name + ' zu stark';
+    if (!this.canReach(q, z)) return q.name + ' kommt nicht nach ' + z.name;
+    return '';
+  };
+  Game.prototype.askBitt = function (p, q, k, z, call) {
+    const no = this.bittHard(p, q, k, z); if (no) return no;
+    const l = p.bit || (p.bit = []), T = this.ticks, zi = z ? z.id : 0;
+    for (const e of l) if (e.q === q.id && e.g === k && e.z === zi) { if (!e.ans) return q.name + ' überlegt noch'; if (e.ans === 2 && T - e.at < Q_.again && !call) return q.name + ' hat eben Nein gesagt'; }
+    for (let i = l.length; i-- > 0;) if (l[i].q === q.id && l[i].g === k && l[i].z === zi) l.splice(i, 1);
+    while (l.length >= Q_.max) l.shift();
+    const e = { id: ++this.dealN, q: q.id, g: k, z: zi, at: T, ans: 0, why: '', call: call ? 1 : 0 }; l.push(e);
+    if (q.type === PT.HUMAN) { const a = q.bitAsk || (q.bitAsk = []); if (a.length > 3) a.shift(); a.push({ id: e.id, p: p.id, g: k, z: zi, at: T, c: k === 'chip' ? this.topPrice() : 0 }); if (q === this.human) this.emit({ k: 'bitt', p: p.id, g: k, z: zi }); }
+    return '';
+  };
+  // the call for help against z to all allies
+  Game.prototype.callAllies = function (p, z) {
+    if (!real(z)) return 'Nicht möglich'; if (!this.atWar(p, z)) return 'Du bist nicht im Krieg mit ' + z.name;
+    if (!p.allies.size) return 'Du hast keine Verbündeten. Bitte einzelne Länder unter «Länder»';
+    let n = 0, why = ''; for (const id of p.allies.keys()) { const no = this.askBitt(p, this.players[id], 'hilf', z, true); if (no) why = no; else n++; }
+    if (n && p === this.human) this.say('Hilferuf gegen ' + z.name + ' an ' + n + (n === 1 ? ' Verbündeten' : ' Verbündete'), 'info');
+    return n ? '' : why;
+  };
+  // yes: what then happens
+  Game.prototype.bittDo = function (p, q, k, z) {
+    const T = this.ticks;
+    if (k === 'chip') return this.topSell(p, q);
+    (q.fav || (q.fav = {}))[p.id] = T + Q_.fav;
+    if (k === 'sperr') { q.embargo.add(z.id); if (q.type === PT.NATION) (q.sank || (q.sank = {}))[z.id] = T + Q_.run; this.relate(z, q, -25); this.sankTick(); return ''; }
+    this.joining = true; this.relate(z, q, -50);
+    if (k === 'mit' && !this.atWar(p, z)) this.declareWar(p, z);
+    this.declareWar(q, z); this.joining = false;
+    return '';
+  };
+  const SAY = { hilf: ['hilft dir gegen ', 'hilft dir nicht gegen '], mit: ['greift mit dir an: ', 'greift nicht mit dir an: '], sperr: ['verkauft nichts mehr an ', 'handelt weiter mit '] };
+  Game.prototype.bittAnswer = function (p, e, why) {
+    const q = this.players[e.q], z = e.z ? this.players[e.z] : null, h = this.human;
+    if (!why) why = this.bittHard(p, q, e.g, z) || this.bittDo(p, q, e.g, z) || '';
+    e.ans = why ? 2 : 1; e.why = why; e.at = this.ticks;
+    if (!h || (p !== h && !(e.call && h.allies.has(p.id)) && z !== h)) return;
+    if (p === h) { if (e.g === 'chip') this.say(why ? q.name + ' verkauft dir keine Spitzen-Chips: ' + why : q.name + ' liefert dir ' + G.TOP.pack + ' Spitzen-Chips', why ? 'warn' : 'good'); else this.say(q.name + ' ' + SAY[e.g][why ? 1 : 0] + z.name + (why ? '. ' + why : ''), why ? 'warn' : 'good'); } else if (!why && e.g !== 'chip' && q !== h) this.say(q.name + (z === h ? (e.g === 'sperr' ? ' verkauft dir nichts mehr, ' + p.name + ' hat darum gebeten' : ' hilft ' + p.name + ' gegen dich') : ' hilft ' + p.name + ' gegen ' + z.name), z === h ? 'bad' : 'info');
+  };
+  // once a second
+  Game.prototype.bittTick = function () {
+    const T = this.ticks;
+    for (const p of this.players) {
+      if (!p || p.type === PT.BOT) continue;
+      if (p.bitAsk) for (let i = p.bitAsk.length; i-- > 0;) { const o = this.players[p.bitAsk[i].p]; if (!o.alive || !p.alive || T - p.bitAsk[i].at > Q_.wait) p.bitAsk.splice(i, 1); }
+      if (!p.bit) continue;
+      for (let i = p.bit.length; i-- > 0;) {
+        const e = p.bit[i], q = this.players[e.q];
+        if (!p.alive) { p.bit.splice(i, 1); continue; }
+        if (e.ans) { if (T - e.at > Q_.keep) p.bit.splice(i, 1); continue; }
+        if (!q.alive) { e.ans = 2; e.at = T; e.why = 'Das Land gibt es nicht mehr'; continue; }
+        if (q.type === PT.HUMAN) { if (T - e.at > Q_.wait) this.bittAnswer(p, e, 'Keine Antwort'); continue; }
+        if (T - e.at < Q_.think[0] + (e.id * 7) % Q_.think[1]) continue;
+        const z = e.z ? this.players[e.z] : null; this.bittAnswer(p, e, this.bittHard(p, q, e.g, z) || this.bittMind(p, q, e.g, z));
+      }
+    }
+  };
+  // a person says yes or no
+  Game.prototype.bittReply = function (q, id, yes) {
+    const l = q.bitAsk || [], i = l.findIndex(function (e) { return e.id === id; }); if (i < 0) return 'Nicht möglich';
+    const a = l[i], p = this.players[a.p], e = p.bit && p.bit.find(function (o) { return o.id === id; }); l.splice(i, 1);
+    if (!e || e.ans) return 'Zu spät';
+    this.bittAnswer(p, e, yes ? '' : q.name + ' will nicht');
+    if (e.ans === 1) { this.relate(p, q, 40); return ''; }
+    this.relate(p, q, e.g === 'chip' ? -5 : -Q_.no); return yes ? e.why : '';
+  };
+  // ---------- war: the one who is attacked calls ----------
+  const war0 = Game.prototype.declareWar;
+  Game.prototype.declareWar = function (a, b, quiet) {
+    const fresh = this.eco && a && b && !this.atWar(a, b); war0.call(this, a, b, quiet);
+    if (!fresh || !this.atWar(a, b) || this.joining || this.lv || b.type !== PT.NATION || !b.allies.size) return;
+    let n = 0; for (const id of b.allies.keys()) { if (n >= Q_.calls) break; if (!this.askBitt(b, this.players[id], 'hilf', a, true)) n++; }
+  };
+  // ---------- betrayal ----------
+  const break0 = Game.prototype.breakAlliance;
+  Game.prototype.breakAlliance = function (a, b) {
+    const ok = break0.call(this, a, b); if (!ok || !this.eco || this.isTraitor(b)) return ok;
+    a.betT = this.ticks + Q_.bet; a.betQ = b.id; let n = 0;
+    for (const d of this.deals.slice()) if (d.a === a.id || d.b === a.id) { const q = this.players[d.a === a.id ? d.b : d.a]; if (q.type === PT.NATION && !q.allies.has(a.id)) { this.endDeal(q, d.id); n++; } }
+    if (a === this.human) this.say('Du hast ' + b.name + ' verraten: ' + Math.round(Q_.bet / 600) + ' Minuten lang schliesst niemand mehr Verträge mit dir' + (n ? ', ' + n + (n === 1 ? ' Vertrag ist' : ' Verträge sind') + ' geplatzt' : ''), 'warn');
+    return ok;
+  };
+  const mind0 = Game.prototype.dealMind;
+  Game.prototype.dealMind = function (p, q, good, sell, more) { return q.type === PT.NATION && this.betrayer(p) && !q.allies.has(p.id) ? betWhy(this, p) : mind0.call(this, p, q, good, sell, more); };
+
+  const exec0 = Game.prototype.ecoExec, tick0 = Game.prototype.ecoTick;
+  Game.prototype.ecoExec = function (p, c, q) {
+    switch (c.k) {
+      case 'bitt': return this.askBitt(p, q, String(c.g), this.players[c.z | 0] || null);
+      case 'bittans': return this.bittReply(p, c.id | 0, !!c.y);
+      case 'ruf': return this.callAllies(p, q);
+    }
+    return exec0.call(this, p, c, q);
+  };
+  Game.prototype.ecoTick = function () { tick0.call(this); if (this.ticks % 10 === 7) this.bittTick(); };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
+  // «Rework», plan 12, step 4 (2.1.2027, Lenno: «Chips hat vielleicht nur jemand, also jeder kann auf dem Weltmarkt, aber exklusive
+  // Deals nicht; man soll seine Fabrik auch upgraden können, und dann hat vielleicht jemand das zweite in der Runde»;
+  // doku/welt.md, «Spitzen-Chipwerk»). Chips as before are made and sold by everybody. The very best ones come out of a top
+  // work only: a factory for chips of level T_.level whose owner has the last research on chips, for gold (order «top»). There
+  // are at most two in the world, the second earliest T_.second ticks after the first.
+  //   u.top   since when this factory is one; p.tc  top chips in the store (pieces, not a good of the market)
+  //   use     a B-21 takes two, the last level that makes an air defence better one (G.LUFT.top)
+  //   others  buy a pack from the holder (src/04y_bitte.js, kind «chip»): it says yes or no, nobody has to
+  //   lost    bombed below T_.keep levels it is gone for everybody, conquered it works for whoever has it now
+  // Off with the option «Chips», and in scenes unless def.top says so.
+  const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT;
+  const T_ = G.TOP = { level: 15, keep: 8, cost: 1.2e9, max: 2, second: 6000, rate: 2, store: 12, pack: 2, price: 120e6, plane: 2, sam: 1, big: 1.6, pause: 1200 };
+  Game.prototype.topOn = function () { return !!this.eco && this.chips() && (!this.lv || !!this.lv.def.top); };
+  const free = function (g, p) { return p.type === PT.HUMAN && !!g.opts.infiniteGold; };
+  // the top works there are: [{ u, p }]
+  Game.prototype.topList = function () {
+    const l = []; if (!this.topOn() || !this.topN) return l;
+    for (const p of this.players) if (p && p.alive && p.type !== PT.BOT) for (const u of p.units) if (u.type === UT.FACTORY && u.top && u.active) l.push({ u: u, p: p });
+    return l;
+  };
+  // why factory u cannot become one now: '' it can
+  Game.prototype.topWhy = function (p, u) {
+    if (!this.topOn()) return 'Nicht möglich';
+    if (!u || u.owner !== p || u.type !== UT.FACTORY || !u.built) return 'Nicht möglich';
+    if (u.top) return 'Ist schon eines';
+    const l = this.topList(); if (l.length >= T_.max) return 'Es gibt schon ' + T_.max + ' auf der Welt';
+    if (l.length && this.ticks < (this.topT || 0) + T_.second) return 'Das zweite erst in ' + Math.ceil((this.topT + T_.second - this.ticks) / 600) + ' min';
+    if (!this.has(p, 'Lchip2')) return 'Braucht Forschung: ' + G.TECH_BY.Lchip2.name;
+    if (this.prodOf(u) !== 'elek') return 'Diese Fabrik macht keine Chips';
+    if (u.level < T_.level) return 'Ab Stufe ' + T_.level + ', jetzt ' + u.level;
+    return p.gold < T_.cost && !free(this, p) ? 'Kostet ' + G.fmt(T_.cost) + ' Gold' : '';
+  };
+  Game.prototype.topBuild = function (p, id) {
+    let u = null; for (const v of p.units) if (v.id === id) u = v; const no = this.topWhy(p, u); if (no) return no;
+    const n = this.topList().length; if (!free(this, p)) this.spend(p, 'build', T_.cost);
+    u.top = this.ticks; this.topN = 1; this.topT = this.ticks; const h = this.human;
+    if (h) this.say((p === h ? 'Du hast' : p.name + ' hat') + ' das ' + (n ? 'zweite' : 'erste') + ' Spitzen-Chipwerk der Welt' + (p === h ? ': B-21 und die letzte Stufe der Flugabwehr gibt es nur damit' : ''), p === h ? 'good' : 'info');
+    return '';
+  };
+  // once a second: what they make, and whether they still stand
+  Game.prototype.topTick = function () {
+    if (!this.topN || !this.topOn()) return; const h = this.human;
+    for (const e of this.topList()) {
+      const u = e.u, p = e.p;
+      if (u.level < T_.keep) { u.top = 0; if (h) this.say('Das Spitzen-Chipwerk ' + (p === h ? 'in deinem Land' : 'von ' + p.name) + ' ist zerstört', p === h ? 'bad' : 'info'); continue; }
+      if (!u.built || u.still > this.ticks || this.dry(p)) continue;
+      p.tc = Math.min(T_.store, Math.round(((p.tc || 0) + T_.rate / 60) * 1e4) / 1e4);
+    }
+  };
+  const take0 = Game.prototype.captureUnit;
+  Game.prototype.captureUnit = function (u, np) {
+    const o = u.owner, top = u.top && u.built && this.topOn(); take0.call(this, u, np); if (!top || u.owner !== np) return;
+    if (np.type === PT.BOT) { u.top = 0; return; }
+    if (u.level < T_.keep) { np.cnt[u.type] += T_.keep - u.level; u.level = T_.keep; }
+    const h = this.human; if (h) this.say((np === h ? 'Du hast' : np.name + ' hat') + ' das Spitzen-Chipwerk von ' + (o === h ? 'dir' : o.name) + ' erobert', np === h ? 'good' : o === h ? 'bad' : 'info');
+  };
+  // ---------- what needs them ----------
+  const has = function (g, p, n) { return (p.tc || 0) >= n || free(g, p) || p.tcT === g.ticks; };   // (tcT: paid for in this very tick)
+  Game.prototype.topNeed = function (type, mk) { return type === UT.STEALTH && mk >= 3 && this.topOn() ? T_.plane : 0; };
+  const buy0 = Game.prototype.buyMk, ask0 = Game.prototype.refitAsk, pay0 = Game.prototype.ecoTake, refit0 = Game.prototype.refit;
+  Game.prototype.buyMk = function (p, type) { const m = buy0.call(this, p, type), n = this.topNeed(type, m); return n && !has(this, p, n) ? 2 : m; };
+  Game.prototype.ecoTake = function (p, type, cls, i) {
+    const n = G.isPlane(type) ? this.topNeed(type, this.buyMk(p, type)) : 0; pay0.call(this, p, type, cls, i);
+    if (n && !free(this, p)) { p.tc = (p.tc || 0) - n; p.tcT = this.ticks; }
+  };
+  // refitting a Spirit to a Raider: only as many chips as there are (the model below needs none)
+  Game.prototype.refitAsk = function (p, u, type, only) {
+    if (type !== UT.STEALTH || !this.topOn() || free(this, p) || this.bestMk(p, type) < 3) return ask0.call(this, p, u, type, only);
+    const l = this.planesAt(u, type); let n = 0; for (let i = 1; i < 3; i++) if (!only || only === i) n += l[i];
+    if (n && (p.tc || 0) >= n * T_.plane) { const a = ask0.call(this, p, u, type, only); if (a) a.tc = n * T_.plane; return a; }
+    return null;
+  };
+  Game.prototype.refit = function (p, id, type, only) {
+    let n = 0; if (type === UT.STEALTH) for (const v of p.units) if (v.id === id && v.air) { const a = this.refitAsk(p, v, type, only); n = a && a.tc || 0; }
+    const why = refit0.call(this, p, id, type, only); if (!why && n) p.tc -= n; return why;
+  };
+  // the last level of an air defence
+  const last = function (g, u, lv) { return u.type === UT.SAM && (u.cls || 0) < 2 && lv === G.LUFT.top - 1 && g.topOn(); };
+  const why0 = Game.prototype.upWhy, up0 = Game.prototype.upgrade, plan0 = Game.prototype.upgradePlan, can0 = Game.prototype.canUpgrade;
+  Game.prototype.upWhy = function (p, u) { return this.eco && u && last(this, u, u.level) && !has(this, p, T_.sam) ? 'Stufe ' + G.LUFT.top + ' braucht ' + T_.sam + ' Spitzen-Chip: «Wirtschaft», «Chips»' : why0.call(this, p, u); };
+  Game.prototype.canUpgrade = function (p, u) { return can0.call(this, p, u) && !(p.type === PT.NATION && this.eco && last(this, u, u.level) && !has(this, p, T_.sam)); };
+  Game.prototype.upgrade = function (p, u) { const l = this.eco && u && last(this, u, u.level), ok = up0.call(this, p, u); if (ok && l && !free(this, p)) p.tc = (p.tc || 0) - T_.sam; return ok; };
+  Game.prototype.upgradePlan = function (p, u, want) { if (this.eco && u && u.type === UT.SAM && (u.cls || 0) < 2 && u.level < G.LUFT.top && this.topOn() && !has(this, p, T_.sam)) want = Math.min(want, G.LUFT.top - 1 - u.level); return plan0.call(this, p, u, want); };
+  // ---------- buying them from the holder ----------
+  Game.prototype.topPrice = function () { return T_.price * T_.pack; };
+  Game.prototype.topHard = function (p, q) {
+    if (!this.topOn()) return 'Nicht möglich';
+    if (!q.units.some(function (u) { return u.top > 0; }) && (q.tc || 0) < T_.pack) return q.name + ' hat kein Spitzen-Chipwerk';
+    if ((p.tc || 0) + T_.pack > T_.store) return 'Dein Lager ist voll';
+    return p.gold < this.topPrice() && !free(this, p) ? 'Kostet ' + G.fmt(this.topPrice()) + ' Gold' : '';
+  };
+  Game.prototype.topMind = function (p, q) {
+    if (this.betrayer(p)) return p.name + ' hat einen Verbündeten verraten';
+    if ((q.tc || 0) < T_.pack) return q.name + ' hat gerade keine übrig';
+    if (q.topS && q.topS[p.id] > this.ticks) return q.name + ' hat dir eben welche verkauft';
+    const ally = q.allies.has(p.id); if (ally) return '';
+    for (const id of q.allies.keys()) if (this.atWar(p, this.players[id])) return 'Du bist im Krieg mit ' + this.players[id].name + ', einem Verbündeten von ' + q.name;
+    if (this.relation(q, p) < -10) return q.name + ' traut dir nicht: ein Geschenk hilft';
+    return p.tiles > q.tiles * T_.big ? q.name + ' will dich nicht noch stärker machen: nur ein Bündnis hilft' : '';
+  };
+  Game.prototype.topSell = function (p, q) {
+    if ((q.tc || 0) < T_.pack) return q.name + ' hat gerade keine übrig';
+    const c = this.topPrice(); if (!free(this, p)) { if (p.gold < c) return 'Zu wenig Gold'; this.spend(p, 'buy', c); }
+    q.tc -= T_.pack; p.tc = (p.tc || 0) + T_.pack; this.earn(q, 'deal', c, p); (q.topS || (q.topS = {}))[p.id] = this.ticks + T_.pause; this.relate(q, p, 5); this.relate(p, q, 10);
+    return '';
+  };
+  const exec0 = Game.prototype.ecoExec, tick0 = Game.prototype.ecoTick;
+  Game.prototype.ecoExec = function (p, c, q) {
+    if (c.k === 'top') return this.topBuild(p, c.s | 0);
+    if (c.k === 'pbuy' && c.u === UT.STEALTH && (c.m | 0) === 3 && this.topNeed(c.u, this.bestMk(p, c.u)) && !has(this, p, T_.plane)) return 'Braucht ' + T_.plane + ' Spitzen-Chips: «Wirtschaft», «Chips»';
+    return exec0.call(this, p, c, q);
+  };
+  Game.prototype.ecoTick = function () { tick0.call(this); if (this.ticks % 10 === 8) this.topTick(); };
+})(globalThis.G = globalThis.G || {});
+
+(function (G) {
+  'use strict';
   const Math = G.M;   // same results on every device, see 00_util.js
   G.AI_REACT = 40;    // ticks before a nation answers an attack on it (strikeBack)
   const PT = G.PT, UT = G.UT;
@@ -19509,6 +20033,70 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
 })(globalThis.G = globalThis.G || {});
 
+(function (G) {
+  'use strict';
+  // «Rework», plan 12 (2.1.2027): what nations make of the straits, the requests and the top chip works (src/04x_enge.js,
+  // 04y_bitte.js, 04z_chipwerk.js). Only with game.eco.
+  const Math = G.M, UT = G.UT, PT = G.PT, E_ = G.ENGE, A = G.AI.prototype;
+  // ---------- straits (src/04x_enge.js) ----------
+  // With a war and destroyers at hand one goes to the strait where most of the enemy's ships pass; in peace a realm with a
+  // port close by keeps a ship there
+  const fleet0 = A.fleet;
+  A.fleet = function () {
+    fleet0.call(this);
+    const g = this.g, p = this.p, T = g.ticks, L = g.map.straits; if (!g.eco || !g.eng || !L || !L.length || p.cnt[UT.WARSHIP] < 2 || T < (this.engT || 0)) return;
+    this.engT = T + 600 + g.rng.int(0, 200); const foes = g.warsOf(p), c = g.map.wcomp, free = p.units.filter(function (u) { return u.type === UT.WARSHIP && u.active && !u.cls && !u.storing && !u.repair && !(u.lie > T) && !u.jag; }); if (!free.length) return;
+    let best = null, bs = 0;
+    for (const e of g.eng) {
+      const s = L[e.id]; if (e.o === p.id) continue; let v = 0;
+      for (const q of foes) v += e.by[q.id] || 0;
+      if (v < E_.seen) { v = 0; if (!e.o && !e.x) for (const u of p.units) if (u.type === UT.PORT && u.built && c[u.water] === c[s.t] && Math.hypot(u.x - s.x, u.y - s.y) < E_.home * g.S) v = 0.1; }
+      else if (e.o && g.friendly(g.players[e.o], p)) v = 0;
+      if (v > bs && free.some(function (u) { return c[u.tile] === c[s.t]; })) { bs = v; best = s; }
+    }
+    if (!best) return;
+    let b = null, bd = Infinity; for (const u of free) { if (c[u.tile] !== c[best.t]) continue; const d = (u.x - best.x) * (u.x - best.x) + (u.y - best.y) * (u.y - best.y); if (d < bd) { bd = d; b = u; } }
+    if (b && b.fol) b.fol = 0;
+    if (b && g.moveWarship(p, best.t, b.id)) b.lie = T + E_.send * 4;   // (lie: the fleet leaves it there, src/05_ai.js)
+  };
+  // ---------- requests (src/04y_bitte.js) ----------
+  // Now and then a nation at war asks: a friend to come along, or a realm that trades with the enemy to stop. Never a person
+  // twice within B_.man
+  const B_ = { every: [1500, 1200], man: 3000, top: 3000, rich: 1.5 }, plan0 = A.plan;
+  A.ask = function () {
+    const g = this.g, p = this.p, T = g.ticks, r = g.rng; if (g.lv || T < (this.bitT || 0)) return; this.bitT = T + B_.every[0] + r.int(0, B_.every[1]);
+    const foes = g.warsOf(p).filter(function (q) { return q.type !== PT.BOT && !q.white; }); if (!foes.length) return;
+    let z = foes[0]; for (const q of foes) if (q.troops > z.troops) z = q;
+    const hard = z.troops > p.troops * 0.9; let best = null, bs = -15, kind = 'sperr';
+    for (const q of g.players) {
+      if (!q || !q.alive || q === p || q === z || q.type === PT.BOT || g.atWar(p, q)) continue;
+      if (q.type === PT.HUMAN && T < (q.bitMan || 0)) continue;
+      const k = hard && (p.allies.has(q.id) || g.relation(p, q) > 20) ? 'hilf' : 'sperr', s = g.relation(p, q) + g.relation(q, p) + (p.allies.has(q.id) ? 50 : 0) - g.relation(q, z) + (q.type === PT.HUMAN ? 10 : 0);
+      if (s > bs && !g.bittHard(p, q, k, z)) { bs = s; best = q; kind = k; }
+    }
+    if (best && !g.askBitt(p, best, kind, z) && best.type === PT.HUMAN) best.bitMan = T + B_.man;
+  };
+  // ---------- top chip works (src/04z_chipwerk.js) ----------
+  // The first rich nations with the research bring one factory up to the level and make it one; the others buy from the holder
+  A.topPlan = function () {
+    const g = this.g, p = this.p, T = g.ticks, K = G.TOP; if (!g.topOn() || T < (this.topAt || 0)) return; this.topAt = T + 400 + g.rng.int(0, 200);
+    const l = g.topList(), mine = l.some(function (e) { return e.p === p; });
+    if (!mine && l.length < K.max && !(l.length && T < g.topT + K.second) && g.has(p, 'Lchip2')) {
+      let u = null; for (const v of p.units) if (v.type === UT.FACTORY && v.built && !(v.still > T) && g.prodOf(v) !== 'raw' && (!u || v.level > u.level)) u = v;
+      if (u && p.gold > K.cost * (u.level >= K.level ? 1 : 0.4)) {
+        if (g.prodOf(u) !== 'elek') g.setProd(p, u.id, 'elek');
+        for (let i = 0; i < 4 && u.level < K.level; i++) if (!g.upgrade(p, u)) break;
+        if (u.level >= K.level) g.topBuild(p, u.id); else this.topAt = T + 100;
+      }
+      return;
+    }
+    if (mine || !l.length || (p.tc || 0) >= K.pack || p.gold < g.topPrice() * B_.rich) return;
+    if (!(g.lineLv(p, 'tarnb') > 2) && !p.units.some(function (u) { return u.type === UT.SAM && (u.cls || 0) < 2 && u.level === G.LUFT.top - 1; })) return;
+    for (const e of l) { if (e.p.type === PT.HUMAN && T < (e.p.bitMan || 0)) continue; if (!g.bittHard(p, e.p, 'chip', null) && !g.askBitt(p, e.p, 'chip', null)) { if (e.p.type === PT.HUMAN) e.p.bitMan = T + B_.top; break; } }
+  };
+  A.plan = function () { plan0.call(this); if (this.g.eco) { this.ask(); this.topPlan(); } };
+})(globalThis.G = globalThis.G || {});
+
 // The simulation in its own thread (doku/leistung.md, 24.11.2026).
 //
 // The game runs in a Web Worker; the page keeps a read-only copy of it, the mirror, that the
@@ -19537,10 +20125,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'facts', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['sup', 'supT', 'tw', 'twT', 'lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN', 'techG']);
+  const SKIP_PLAYER = new Set(['sup', 'supT', 'tw', 'twT', 'lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN', 'techG', 'wyN']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
-  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'finM']));
+  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'finM', 'wy']));
   const SKIP_ATTACK = new Set(['heap', 'front', 'taken', 'dist', 'lane', 'next']);
   const SKIP_UNIT = new Set(['acc']);     // a unit goes whole (acc: what has gathered in a building, src/04d_welt.js)
   const SKIP_EDGE = new Set(['geo']);     // a rail: its drawn shape is the page's own
@@ -38603,7 +39191,7 @@ G.OBEN_FNS[1]();
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
-    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.above(ctx, g, z, ox, oy, this); }
+    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); if (G.Enge) { G.Enge.draw(ctx, g, z, ox, oy, this); G.Bitte.draw(ctx, g, z, ox, oy, this); } G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.above(ctx, g, z, ox, oy, this); }
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (PIXP && G.PlanView) G.PlanView.over(ctx, g, z, ox, oy, this.cw, this.ch);
@@ -43460,6 +44048,10 @@ G.OBEN_FNS[1]();
     } else if (f.k === 'flag') {   // taken: a calm white ring instead of an orange one
       if (zz < 1.2) return true;
       ctx.beginPath(); ctx.arc(x, y, within(zz, 3, 16) * (0.4 + k), 0, 6.2832); ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
+      if (f.amt && g.human && (f.of === g.human.id || f.by === g.human.id)) {   // what it cost, or brings (src/04w_warum.js)
+        const bad = f.of === g.human.id, s = (bad ? '−' : '+') + G.fmt(f.amt); ctx.globalAlpha = Math.min(1, 2.5 * (1 - k)); ctx.font = '700 ' + within(zz * 2 + 9, 13, 20).toFixed(0) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(13,20,27,.8)'; ctx.strokeText(s, x, y - 12 - 16 * k); ctx.fillStyle = bad ? '#ff8a73' : '#ffd95a'; ctx.fillText(s, x, y - 12 - 16 * k); ctx.globalAlpha = 1;
+      }
     }
     return true;
   };
@@ -43553,7 +44145,7 @@ G.OBEN_FNS[1]();
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i]; if (f.t0 > now) continue; if (f.rec) G.Abschuss.place(f);   // (the shot is still on its way; then where it is seen)
-      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 3900 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 3900 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' || f.amt && f.k === 'flag' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);
@@ -46434,8 +47026,9 @@ G.OBEN_FNS[1]();
       }
     }
     for (const e of chips) if (!seen.has(e[0])) { e[1].remove(); chips.delete(e[0]); }
+    if (game.eco) G.Bitte.live(game, h, addAsk, dropAsk, Array.from(asks.keys()));   // «Rework»: requests (src/07u_bitte.js)
     for (const e of asks) {
-      const key = e[0];
+      const key = e[0]; if (key[0] === 'b') continue;
       if (key[0] === 'q') {
         const id = +key.slice(1);
         if (!game.requests.some(function (r) { return r.id === id; })) dropAsk(key);
@@ -47145,8 +47738,10 @@ G.OBEN_FNS[1]();
     const h = game.human;
     if (game.eco && G.Menu) {   // «Rework»: a card with what makes sense there (src/07k_menu.js); an own building shows its own
       if (tile < 0) return; closeRadial(); if (!$('sheet').hidden) closeBuild();
+      const en = h.alive ? G.Enge.hit(game, tile) : null; if (en) { G.Menu.open(en.t, sx, sy); return; }   // the sign of a strait
       const sh = h.alive ? shipNear(sx, sy) : null; if (sh) { G.Menu.open(tile, sx, sy, sh); return; }
       const o = h.alive ? ownHere(tile) : null; if (o) { openBuild(o.tile); return; }
+      if (h.alive && !game.map.land[tile]) { const m = hovShip(tile, 26); if (m && m.type === UT.TRADE && m.owner !== h) { G.Menu.open(tile, sx, sy, m); return; } }   // (a merchant: war and capture right there, src/07t_enge.js)
       const f = h.alive ? foeAt(tile) : null;
       G.Menu.open(f ? f.tile : tile, sx, sy, f && !game.friendly(f.owner, h) ? f : null); return;
     }
@@ -49063,6 +49658,7 @@ G.OBEN_FNS[1]();
       return;
     }
     if (aim) { aim.tile = tile; refreshAim(); snd('tap'); return; }
+    if (game.eco && !menu && game.phase === 'play' && h.alive && !(view.shipPick && view.shipPick.size) && !(view.shipSel >= 0) && G.Enge.hit(game, tile)) { openRadial(tile, sx, sy); return; }   // a strait
     if (PIX && game.phase === 'play' && !menu) {
       const had = pinU;
       if (planeTap(tile)) return;
@@ -50453,17 +51049,17 @@ G.OBEN_FNS[1]();
     }
     const h = g.human;
     el.hidden = !g.eco || !h || !h.alive || g.phase !== 'play';
-    if (el.hidden) return;
-    G.Kurve.note(g, h);
+    if (el.hidden) { G.Warum.hide(); return; }
+    G.Kurve.note(g, h); G.Warum.note(g, h);
     const st = h.st || {}, fl = h.fl || {}, ask = h.dealAsk && h.dealAsk.length, wait = (h.asks || []).filter(function (e) { return !e.ans; }).length;
-    let s = '<button type="button" data-we="fin" title="Gold, Einnahmen pro Minute">' + G.ui.svg('gold', 17) + '<b>' + fmt(h.gold) + '</b><small>+' + fmt((h.income || 0) * 60) + '</small></button>';
+    let s = '<button type="button" data-we="fin" title="Gold, und was pro Minute übrig bleibt (ohne was du baust)">' + G.ui.svg('gold', 17) + '<b>' + fmt(h.gold) + '</b><small>' + G.Warum.mio(G.Warum.net(h)) + '</small></button>';
     for (const k of STOCK) {
       const use = k === 'oel' ? g.oilNeed(h).all : fl['u' + k] || 0, make = fl[k] || 0, up = g.supOf(h, k);
       s += '<button type="button" data-we="gut" class="' + (up < 0 ? 'low' : up > 0 ? 'well' : '') + '" title="' + G.GOOD[k].name + (k === 'oel' ? (up < 0 ? ': leer' : ': −' + fmt(g.oilNeed(h).all) + '/min, dazu jeder Flug') : '') + '"><span class="gi">' + icon(k, 16) + '</span><b>' + fmt(st[k] || 0) + '</b><small>' + (make >= use ? '+' : '−') + fmt(Math.abs(make - use)) + '</small><i class="lv"><i style="width:' + Math.min(100, 100 * (st[k] || 0) / g.storeOfGood(h, k)).toFixed(0) + '%"></i></i></button>';
     }
     if (g.chips()) { const n = Math.floor((st.elek || 0) / G.WELT.chip); s += '<button type="button" data-we="chips" class="' + (n < 2 ? 'low' : '') + '" title="Chips: Vorrat, Handel, Herstellung"><span class="gi">' + icon('elek', 16) + '</span><b>' + n + '</b><small>Chips</small></button>'; }
     if (ask || wait) s += '<button type="button" data-we="handel" class="' + (ask ? 'ask' : '') + '" title="' + (ask ? 'Jemand fragt dich' : 'Wartet auf Antwort') + '">' + G.ui.svg('port', 17) + '<b>' + (ask ? '!' : '…') + '</b></button>';
-    G.ui.put(el, s);
+    G.ui.put(el, s); G.Warum.bar(g, h);
   }
 
   // ---------- the pages ----------
@@ -50471,6 +51067,7 @@ G.OBEN_FNS[1]();
   const sv = function (n) { return G.ui.svg(n, 16); };
   const btn = function (act, text, off, tip) { return '<button type="button" class="wb" data-act="we:' + act + '"' + (off ? ' disabled' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + text + '</button>'; };
   const count = function (h, t, cls) { let n = 0, l = 0; for (const u of h.units) if (u.type === t && (cls === undefined || (u.cls || 0) === cls)) { n++; l += u.level; } return [n, l]; };
+  const W_net = function (h) { return G.Warum.net(h); };
   function fin(g, h) {
     const f = h.finM || {}, W = G.WELT, v = function (k) { return Math.round(f[k] || 0); }, air = count(h, UT.SILO, 1);
     let sites = 0, idle = 0; for (const u of h.units) { if (u.type === UT.FACTORY && u.site >= 0) sites++; if (u.still > g.ticks) idle++; }
@@ -50485,7 +51082,7 @@ G.OBEN_FNS[1]();
     let a = 0, b = 0, s = '', t = '';
     for (const e of inc) { const n = v(e[0]); a += n; if (n > 1e4 || e[0] === 'base' || e[0] === 'city') s += row(sv(e[1]), e[2], n, e[3]); }
     for (const e of out) { const n = v(e[0]); b += n; if (n < -1e4) t += row(sv(e[1]), e[2], n, e[3]); }
-    return '<p class="big">' + mio((h.income || 0) * 60) + ' <small>Einnahmen pro Minute</small></p>' + (idle ? '<p class="notes">' + idle + (idle === 1 ? ' erobertes Gebäude steht still' : ' eroberte Gebäude stehen still') + '</p>' : '') +
+    return '<p class="big">' + mio((h.income || 0) * 60) + ' <small>Einnahmen pro Minute, davon bleiben ' + fmt(Math.round(W_net(h))) + '</small></p>' + G.Warum.html(g, h) + (idle ? '<p class="notes">' + idle + (idle === 1 ? ' erobertes Gebäude steht still' : ' eroberte Gebäude stehen still') + '</p>' : '') +
       (g.homeMul(h) < 0.97 ? '<p class="notes">Städte zahlen ' + Math.round(100 * g.homeMul(h)) + ' % · ' + [h.kw ? 'Kriegswirtschaft' : '', h.tireN > 4 ? 'kriegsmüde' : ''].filter(Boolean).join(', ') + '</p>' : '') + G.Kurve.curve(g) + '<h3>Einnahmen</h3>' + s + '<h3>Ausgaben</h3>' + (t || '<div class="wr"><span>keine</span></div>') + '<div class="wr sum"><span>Bleibt übrig</span><b class="' + (a + b < 0 ? 'neg' : 'pos') + '">' + mio(a + b) + '</b></div>';
   }
   function curve(list) {
@@ -50664,7 +51261,7 @@ G.OBEN_FNS[1]();
     s += '</div>';
     if (now !== 'raw') s += '<div class="wbtns">' + (u.level < S.opt ? '' :
       [['', 'Normal'], ['band', 'Fliessband <small>+25 %, mehr Material</small>'], ['spar', 'Sparsam <small>−45 % Material</small>']].map(function (o) { return btn('opt:' + u.id + ':' + o[0], o[1]).replace('<button', '<button aria-pressed="' + ((u.opt || '') === o[0]) + '"'); }).join('')) + '</div>';
-    return s + (now === 'elek' ? '<div class="wbtns">' + btn('open:chips', 'Chips') + '</div>' : '');
+    return s + (now === 'elek' ? '<div class="wbtns">' + btn('open:chips', 'Chips') + '</div>' + G.Bitte.top(g, h, u, btn) : '');
   }
   const VIEW = { fin: fin, gut: gut, handel: function (g, h) { return G.Handel.page(g, h); }, land: function (g, h) { return G.Handel.lands(g, h); }, armee: armee, hangar: function (g, h) { return G.Hangar.page(g, h); }, krieg: function (g, h) { return G.Krieg.page(g, h); }, chips: function (g, h) { return G.Handel.chips(g, h); } };
   function html(g) {
@@ -50692,6 +51289,7 @@ G.OBEN_FNS[1]();
     if (G.Hangar.act(a, order, function (now) { if (now) refresh(true); else soon(); })) return;
     if (a[1] === 'mkt') { order({ k: 'mkt', g: a[2], r: +a[3], say: G.goodName(a[2]) + (+a[3] > 0 ? ' bestellt' : ' verkauft') }); soon(); return; }
     switch (a[1]) {
+      case 'why': G.Warum.go(a.slice(2).join(':')); return;
       case 'dig': G.ui.closeModal(); G.Krieg.tool(true); return;
       case 'line': order({ k: 'grl', q: +a[2], say: 'Die Grenze wird gesichert' }); break;
       case 'page': page = a[2]; G.Hangar.reset(); refresh(true); $('modalCard').scrollTop = 0; return;
@@ -50823,7 +51421,7 @@ G.OBEN_FNS[1]();
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';
     return '';
   }
-  G.Welt = { lines: function (ctx, g, z, ox, oy, v) { if (g.eco && g.phase === 'play') routes(ctx, g, z, ox, oy, v, true); }, good: goodBox, price: priceOf, mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
+  G.Welt = { lines: function (ctx, g, z, ox, oy, v) { if (g.eco && g.phase === 'play') routes(ctx, g, z, ox, oy, v, true); }, good: goodBox, price: priceOf, mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; G.Warum.hide(); } };
 })(globalThis.G = globalThis.G || {});
 
 // «Rework»: the research on the whole screen (plan 8, doku/plan-8-eskalation.md, 26.12.2026). Five areas, each a screen
@@ -51390,7 +51988,7 @@ G.OBEN_FNS[1]();
     if (mine.see.length + mine.fab.length + mine.luft.length) for (const o of l) way.set(o.id, g.dealWay(h, o, mine));
   };
   const linked = function (l) { let n = 0; for (const o of l) if (way.get(o.id)) n++; return n ? 'Du erreichst ' + n + (n === 1 ? ' Land.' : ' Länder.') : 'Du erreichst noch niemanden: bau einen Hafen oder Flugplatz.'; };
-  D.pick = function (id) { who = id; tab = 'deal'; };
+  D.pick = function (id, t) { who = id; tab = t || 'deal'; };
   const N = function (k, v) { return G.goodT(k, v); };
   // a reason in a word or two; the whole of it is the title
   const SHORT = [[/im Krieg/, 'Krieg'], [/Bau einen Hafen$/, 'Hafen fehlt'], [/Bau einen Flugplatz, /, 'Flugplatz fehlt'], [/Reichweite/, 'Ausser Reichweite'], [/gestoppt/, 'Handel gestoppt'], [/handelt nicht/, 'Handelt nicht mit dir'], [/Verträge/, 'Zu viele Verträge'],
@@ -51504,15 +52102,15 @@ G.OBEN_FNS[1]();
       '<div class="gNeed">' + fact('Truppen', G.troopsSeen(g, q)) + fact('Gold', fmt(q.gold)) + fact('Land', (100 * q.tiles / Math.max(1, g.map.landTiles - g.falloutCount)).toFixed(1).replace('.', ',') + ' %') + fact('Städte', q.cityLv || 0) + (war && q.will !== undefined ? fact('Wille', Math.round(q.will) + ' %') : '') + '</div>';
     if (foes.length) s += '<small class="dpW">' + G.ui.svg('sword', 13) + foes.slice(0, 4).map(function (o) { return esc(o.name); }).join(', ') + '</small>';
     s += '<div class="dpTs">';
-    if (war) s += tile('do:peace', 'flag', q.peace && q.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten', h.peace && h.peace[q.id] > T ? 'angeboten' : '', { cls: 'go' }) + tile('hunt:' + q.id, 'sub', 'Seewege sperren', 'Schiffe kapern');
+    if (war) s += tile('do:peace', 'flag', q.peace && q.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten', h.peace && h.peace[q.id] > T ? 'angeboten' : '', { cls: 'go' }) + tile('hunt:' + q.id, 'sub', 'Seewege sperren', 'Schiffe kapern') + tile('bitt:' + q.id + ':ruf:0', 'ally', 'Verbündete rufen', h.allies.size ? 'gegen ' + esc(q.name) : 'du hast keine', { off: !h.allies.size });
     else if (al) s += tile('do:renew', 'ally', 'Verlängern', '') + tile('do:break', 'close', 'Brechen', '', { cls: 'bad' });
     else s += tile('do:ally', 'ally', 'Bündnis', '', { off: !g.canRequestAlliance(h, q) });
     s += tile('do:spy', 'recon', 'Spion', spy ? 'noch ' + Math.ceil((h.spy[q.id] - T) / 600) + ' min' : fmt(cost), { off: spy || (!g.opts.infiniteGold && h.gold < cost) });
     if (!al) { const no = g.sanctionWhy(h, q); let n = 0, k = 0, all = 0; for (const o of g.players) if (o && o.alive && o.type !== PT.BOT && o !== q) { all += o.income || 0; if (g.sanctionJoin(o, h, q) || o === h) { n += o === h ? 0 : 1; k += o.income || 0; } }
       s += tile('sank:' + q.id, 'lock', 'Sanktionen', no ? esc(short(no)) : n + (n === 1 ? ' Land' : ' Länder') + (n ? ' · ' + Math.round(100 * k / Math.max(1, all)) + ' %' : '') + (q.sanK > 0.02 ? ' (jetzt ' + Math.round(100 * q.sanK) + ' %)' : ''), { off: !!no, tip: 'So viele Länder machen mit, so viel der Weltwirtschaft handelt dann nicht mehr mit ihm' }); }
     s += tile('emb:' + q.id + ':' + (out ? 0 : 1), 'port', out ? 'Handel erlauben' : 'Handel stoppen', '', { cls: out ? 'on' : '' }) + tile('fly:' + q.id, 'target', 'Zeigen', '') + '</div>';
-    const tabs = (war ? [] : [['deal', 'Handeln'], ['send', 'Schicken']]).concat(al ? [] : [['press', 'Druck machen']]), at = tabs.some(function (e) { return e[0] === tab; }) ? tab : tabs[0][0];
-    return s + (war ? '<h3>Druck machen</h3>' : '<div class="hdTabs" style="grid-template-columns:repeat(' + tabs.length + ',1fr)">' + tabs.map(function (e) { return '<button type="button" data-act="we:tab:' + e[0] + '" aria-pressed="' + (at === e[0]) + '">' + e[1] + '</button>'; }).join('') + '</div>') + (at === 'deal' ? deal(g, h, q, w) : at === 'send' ? send(g, h, q, al) : press(g, h, q, man));
+    const tabs = (war ? [] : [['deal', 'Handeln'], ['send', 'Schicken'], ['bitt', 'Bitten']]).concat(al ? [] : [['press', 'Druck machen']]), at = tabs.some(function (e) { return e[0] === tab; }) ? tab : tabs[0][0];
+    return s + (war ? '<h3>Druck machen</h3>' : '<div class="hdTabs" style="grid-template-columns:repeat(' + tabs.length + ',1fr)">' + tabs.map(function (e) { return '<button type="button" data-act="we:tab:' + e[0] + '" aria-pressed="' + (at === e[0]) + '">' + e[1] + '</button>'; }).join('') + '</div>') + (at === 'bitt' ? G.Bitte.page(g, h, q, btn) : at === 'deal' ? deal(g, h, q, w) : at === 'send' ? send(g, h, q, al) : press(g, h, q, man));
   }
   // ---------- chips: everything about them, and nowhere else (30.12.2026) ----------
   const USE = [['Flugabwehrkanone', UT.SAM, 3], ['Flugabwehr', UT.SAM, 0], ['Radar', UT.SAM, 2], ['Flugplatz', UT.SILO, 1], ['Silo', UT.SILO, 0], ['Jet', UT.FIGHTER], ['Bomber', UT.BOMBER], ['Tarnflugzeug', UT.STEALTH], ['Marschflugkörper', UT.CRUISE], ['Atombombe', UT.ATOM], ['Wasserstoffbombe', UT.HYDROGEN], ['MIRV', UT.MIRV]];
@@ -51522,7 +52120,7 @@ G.OBEN_FNS[1]();
     let s = infoBox(g, h) + inbox(g, h, true) + '<div class="wbox">' + G.Welt.good(g, h, 'elek') + '</div>';
     s += '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen</label><h3>Verbrauch pro Stück</h3><div class="gNeed">' +
       USE.filter(function (e) { return g.matOf(e[1], e[2]) === 'elek' && (!G.isPlane(e[1]) || !g.planeWhy(h, e[1])); }).map(function (e) { const n = g.matNeed(h, g.ecoBase(h, e[1], e[2]), 'elek'); return '<span class="' + (have >= n - 1 ? 'yes' : 'no') + '"><b>' + Math.round(n / C) + '</b>' + e[0] + '</span>'; }).join('') + '</div>';
-    s += running(g, h, true) + '<h3>Anfrage</h3><div class="hdAsk">' + [[0, 'Chips kaufen'], [1, 'Chips verkaufen']].map(function (e) { return btn('sellm:' + e[0], e[1]).replace('<button', '<button aria-pressed="' + (sell === !!e[0]) + '"'); }).join('') + '</div>' + partners(g, h, 'elek', sell);
+    s += G.Bitte.topPage(g, h, btn) + running(g, h, true) + '<h3>Anfrage</h3><div class="hdAsk">' + [[0, 'Chips kaufen'], [1, 'Chips verkaufen']].map(function (e) { return btn('sellm:' + e[0], e[1]).replace('<button', '<button aria-pressed="' + (sell === !!e[0]) + '"'); }).join('') + '</div>' + partners(g, h, 'elek', sell);
     // the own factories: the best places first
     const fs = h.units.filter(function (u) { return u.type === UT.FACTORY && u.built; }).map(function (u) { const lk = g.chipPlace(u), m = g.fabMul(h) * g.railMul(h); return [u, lk, g.prodPlan(h, 'elek', Math.max(u.level, S.prodLv), u.opt, m, lk).out]; }).sort(function (a, b) { return (g.prodOf(b[0]) === 'elek') - (g.prodOf(a[0]) === 'elek') || b[2] - a[2]; });
     s += '<h3>Herstellen</h3><div class="wbtns">' + btn('spots', 'Beste Orte zeigen <small>bis ' + String(Math.round(10 * S.out[2] / S.out[0]) / 10).replace('.', ',') + ' ×</small>', false, 'Wo ein Stahl- und ein Goldgebiet nahe beieinander liegen') + '</div>';
@@ -51602,6 +52200,9 @@ G.OBEN_FNS[1]();
       case 'chipT': order({ k: 'research', id: a[2], say: 'Wird erforscht' }); break;
       case 'send': order({ k: 'send', p: +a[2], g: a[3], r: +a[4], say: G.goodName(a[3]) + ' geschickt' }); break;
       case 'want': order({ k: 'want', p: +a[2], g: a[3], free: +a[4] }); break;
+      case 'bitt': G.Bitte.send(G.ui.game.players[+a[2]], a[3], +a[4]); break;
+      case 'top': order({ k: 'top', s: +a[2] }); break;
+      case 'at': G.ui.closeModal(); G.ui.view.flyTo(+a[2], +a[3], Math.max(G.ui.view.cam.z, 3)); return true;
       case 'hunt': order({ k: 'hunt', p: +a[2] }); break;
       case 'sank': order({ k: 'sank', p: +a[2] }); break;
       case 'emb': order({ k: 'emb', p: +a[2], on: +a[3] }); break;
@@ -51737,8 +52338,9 @@ G.OBEN_FNS[1]();
       head = '<b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + U.esc(q.name) + '</b><small class="' + (al ? 'ok' : war ? 'no' : '') + '">' + (al ? 'Verbündet, noch ' + U.clock((al.end - T) / 10) : war ? 'Im Krieg' : bot ? 'Stamm' : 'Neutral') + ' · ' + G.troopsSeen(g, q) + ' Truppen</small>';
       if (al) body = ally(g, h, q);
       else {
-        if (at.u || at.w) { const t = at.u ? U.goalName(at.u).split(' von ')[0] + (sea ? '' : ' Stufe ' + at.u.level) : 'Ziel'; body = '<div class="rmGoal"><span>' + t + '</span>' + (sea ? '' : mode()) + '</div>' + (!sea && G.Schlag && G.Schlag.on ? G.Schlag.rows(g, h, at.tile, at.w || 0, line, btn) : M.arms(g, h, at.u)); }
-        if (!at.w) body += foe(g, h, q, a);
+        if (at.u || at.w) { const t = at.u ? U.goalName(at.u).split(' von ')[0] + (sea ? '' : ' Stufe ' + at.u.level) : 'Ziel'; body = '<div class="rmGoal"><span>' + t + '</span>' + (sea ? '' : mode()) + '</div>' + (!sea && G.Schlag && G.Schlag.on ? G.Schlag.rows(g, h, at.tile, at.w || 0, line, btn) : (at.u && at.u.type === UT.TRADE ? G.Enge.ship(g, h, q, at.u, line) + M.arms(g, h, at.u).replace(/^<p class="rmNo">.*$/, '') : M.arms(g, h, at.u))); }
+        if (!at.w && !(at.u && at.u.type === UT.TRADE)) body += foe(g, h, q, a);
+        if (!(at.u && at.u.type === UT.TRADE)) body += G.Enge.warLine(g, h, q, line); body += G.Bitte.rows(g, h, q, line, sub);
       }
       if (!al && !bot) foot += war ? btn('do:peace', q.peace && q.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden') : btn('do:ally', 'Bündnis', { off: !g.canRequestAlliance(h, q) });
       if (al) foot += btn('do:renew', 'Verlängern');
@@ -51746,6 +52348,7 @@ G.OBEN_FNS[1]();
       foot += btn('info', 'Mehr'); if (al) foot += btn('do:break', 'Brechen', { cls: 'danger' });
     } else if (q === h) { head = '<b>Dein Land</b><small>' + U.groundName(at.tile).split(' · ')[0] + '</small>'; body = line('dig', 'defense', 'Graben ziehen') + line('eco', 'gold', 'Wirtschaft') + line('info', 'troops', 'Mein Land'); }
     else if (a.land) { head = '<b>' + (g.fallout[at.tile] ? 'Verstrahltes Land' : 'Freies Land') + '</b><small>' + U.groundName(at.tile) + '</small>'; body = foe(g, h, null, a); }
+    else if (G.Enge.at(g, at.tile)) { const s = G.Enge.at(g, at.tile); head = '<b>' + s.n + '</b><small>Meerenge</small>'; body = G.Enge.card(g, h, s, line, sub); }
     else { head = '<b>Meer</b>'; body = h.cnt[UT.WARSHIP] > 0 ? line('ship', 'warship', 'Schiff hierher', 'das nächste freie') : '<p class="rmNo">Noch kein Kriegsschiff</p>'; }
     return '<div class="rmHead"><div>' + head + '</div>' + btn('close', U.svg('close', 14), { cls: 'x', tip: 'Schliessen' }) + '</div>' + body + (foot ? '<div class="rmFoot">' + foot + '</div>' : '');
   }
@@ -51796,6 +52399,11 @@ G.OBEN_FNS[1]();
       case 'attack': U.strikeAt(t); break;
       case 'boat': U.strikeAt(t, { sea: 1, say: 'Boot läuft aus' }); break;
       case 'ship': o({ k: 'ship', t: t, say: 'Kriegsschiff nimmt Kurs' }); break;
+      case 'krieg': o({ k: 'krieg', p: q.id, s: +a[1] || undefined, say: g.atWar(h, q) ? 'Schiff unterwegs' : '' }); break;
+      case 'kriegm': if (sub !== what) { sub = what; M.refresh(true); return; } o({ k: 'krieg', p: +a[1] }); sub = ''; return;       // (the card of the strait stays open)
+      case 'enge': o({ k: 'ship', t: g.map.straits[+a[1]].t, say: 'Kriegsschiff nimmt Kurs' }); break;
+      case 'bitt': G.Bitte.act(a, q); if (a[1] === 'ruf') break; return;       // (it stays open: the answer is written there)
+      case 'bittp': M.close(); G.Handel.pick(q.id, 'bitt'); G.Welt.open('land'); return;
       case 'tech': M.close(); U.showTech(); return;
       case 'dig': M.close(); G.Krieg.tool(true); return;
       case 'eco': M.close(); G.Welt.open(a[1] || 'fin'); return;
@@ -51939,7 +52547,7 @@ G.OBEN_FNS[1]();
       if (g.deckWhy(u, k)) continue; if (g.planeWhy(h, k)) { none += (none ? ', ' : '') + KIND[k]; continue; }
       for (let m = G.modelLine(k) ? g.bestMk(h, k) : 1; m > 0; m--) {
         const c = G.withModel(m, function () { return g.ecoCost(h, k); }), mt = G.withModel(m, function () { const o = g.matOf(k); return rich || !o || o === 'elek' ? '' : ' + ' + fmt(g.matNeed(h, g.ecoBase(h, k), o)) + ' ' + G.GOOD[o].name; });
-        s += '<button type="button" class="hgT" data-act="we:buy:' + u.id + ':' + k + ':' + m + '"' + (full || (!rich && h.gold < c) ? ' disabled' : '') + '>' + pic(k, m, h, 48) + '<span><b class="nm">' + nameOf(k, m) + '</b><em>' + fmt(c) + mt + '</em></span><small>' + GOOD[k][m - 1] + '</small><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km') + eyes(k, m) + chip('Öl', fmt(g.keepOf(k, m)), 'pro Minute') + '</span></button>';
+        s += '<button type="button" class="hgT" data-act="we:buy:' + u.id + ':' + k + ':' + m + '"' + (full || (!rich && (h.gold < c || (h.tc || 0) < g.topNeed(k, m))) ? ' disabled' : '') + '>' + pic(k, m, h, 48) + '<span><b class="nm">' + nameOf(k, m) + '</b><em>' + fmt(c) + mt + (g.topNeed(k, m) && !rich ? ' + ' + g.topNeed(k, m) + ' Spitzen-Chips (du hast ' + Math.floor(h.tc || 0) + ')' : '') + '</em></span><small>' + GOOD[k][m - 1] + '</small><span class="hgCh">' + chip('Weite', Math.round(g.modelReach(u, k, m)), Math.round(g.modelReach(u, k, m) / g.perKm() / 50) * 50 + ' km') + eyes(k, m) + chip('Öl', fmt(g.keepOf(k, m)), 'pro Minute') + '</span></button>';
       }
     }
     return '<h4>Kaufen</h4><div class="hgShop">' + s + '</div>' + (u.type === UT.WARSHIP ? (g.deckWhy(u, UT.BOMBER) ? '<p class="hgNone">Bomber: Forschung «Langes Deck»</p>' : '') : none ? '<p class="hgNone">Forschung fehlt: ' + none + '</p>' : '');
@@ -52796,6 +53404,269 @@ G.OBEN_FNS[1]();
     document.head.appendChild(e);
   }
   I.css = css;
+})(globalThis.G = globalThis.G || {});
+
+// «Rework», plan 12, step 1 (2.1.2027, Lenno: «man checkt nicht, warum es gut oder schlecht läuft»; doku/welt.md, «Warum»): what
+// has changed in the last minutes and by whom, beside the gold. Every ten seconds one picture of what comes in and goes out
+// (h.finM and h.wy, src/04d_welt.js and 04w_warum.js) is kept on the page; now against W.back ago gives the reasons, the
+// largest first, at most three: who captured ships, who buys or sells no more, what got dearer. A tap goes to the place.
+//   net(h)   what is left a minute, without buying things (building, arms, research, presents)
+//   bar      the line under the bar of the goods: only when it went down a lot, or somebody else made it go up
+//   html     the same on the page «Finanzen», always
+// Reads the game and never changes it.
+(function (G) {
+  'use strict';
+  const W = G.Warum = { back: 1500, low: 0.08, from: 300 }, UT = G.UT, fmt = G.fmt, $ = function (id) { return document.getElementById(id); };
+  const IN = ['base', 'city', 'fab', 'site', 'sea', 'air', 'sale', 'deal', 'rentI', 'prod'], OUT = ['rentO', 'war', 'mob', 'shot', 'buy'];
+  const mio = W.mio = function (v) { return (v < 0 ? '−' : '+') + fmt(Math.abs(Math.round(v))); };
+  let log = [], of = '', cur = null, calm = null;
+  W.net = function (h) { const f = h.finM || {}; let n = 0; for (const k of IN) n += f[k] || 0; for (const k of OUT) n += f[k] || 0; return n; };
+  // the picture, its sums smoothed a little more, so that a single ship does not tell a story
+  W.note = function (g, h) {
+    const id = g.opts.seed + ':' + h.id, T = g.ticks; if (of !== id || (cur && cur.t > T)) { of = id; log = []; cur = null; calm = null; }
+    if (cur && T - cur.t < 20) return;
+    if (T - (g.playStart || 0) < W.from) return;   // (the rates start at nothing and need a while: before that every reason would be wrong)
+    const f = h.finM || {}, y = h.wy || {}, k = cur ? Math.min(1, (T - cur.t) * 0.004) : 1, c = cur || (cur = { f: {}, y: {} }); c.t = T;
+    for (const e of IN.concat(OUT)) c.f[e] = (c.f[e] || 0) + ((f[e] || 0) - (c.f[e] || 0)) * k;
+    for (const e in c.y) if (!y[e]) { c.y[e][0] *= 1 - k; if (c.y[e][0] < 1e4) delete c.y[e]; }
+    for (const e in y) { const o = c.y[e] || (c.y[e] = [0, 0, 0]); o[0] += (y[e][0] - o[0]) * k; o[1] = y[e][1]; o[2] = y[e][2]; }
+    let dead = 0; for (const u of h.units) if (u.still > T) dead++;
+    Object.assign(c, { tech: h.tech ? h.tech.size || Object.keys(h.tech).length : 0, lv: h.cityLv || 0, fab: h.cnt[UT.FACTORY], port: h.cnt[UT.PORT], dry: g.dry(h) ? 1 : 0, home: g.homeMul(h), tired: h.tireN || 0, kw: h.kw ? 1 : 0, oil: g.mkP.oel, still: dead, ships: h.cnt[UT.WARSHIP] });
+    if (!log.length || T - log[log.length - 1].t >= 100) { log.push(copy(c)); if (log.length > 40) log.shift(); }
+  };
+  const copy = function (c) { const o = Object.assign({}, c); o.f = Object.assign({}, c.f); o.y = {}; for (const k in c.y) o.y[k] = c.y[k].slice(); return o; };
+  const sum = function (c) { let n = 0; for (const k in c.f) n += c.f[k]; return n; };
+  // What is different from W.back ticks ago: { a, b: before and now, l: [[gold, sentence, where to go], …] largest first }
+  W.why = function (g, h) {
+    if (!cur || log.length < 4) return null;
+    let o = log[0]; for (const e of log) if (cur.t - e.t >= W.back) o = e;
+    if (cur.t - o.t < 300) return null;
+    const l = [], d = function (k) { return (cur.f[k] || 0) - (o.f[k] || 0); }, add = function (v, s, go) { if (Math.abs(v) > 2e4) l.push([v, s, go || '']); }, name = function (id) { const q = g.players[id]; return q ? G.ui.esc(q.name) : '?'; };
+    // the towns: what each of their reasons makes (shares of the logarithms, so they add up)
+    const dc = d('city'); if (Math.abs(dc) > 2e4) {
+      const F = [[Math.log(Math.max(1, cur.lv) / Math.max(1, o.lv)), cur.lv < o.lv ? o.lv - cur.lv + ' Stadtstufen verloren' : 'Städte gewachsen', 'city'], [Math.log((cur.dry ? 0.5 : 1) / (o.dry ? 0.5 : 1)), cur.dry ? 'Dein Öl ist leer, alles arbeitet halb' : 'Öl ist wieder da', 'we:open:gut'], [Math.log(Math.max(0.1, cur.home) / Math.max(0.1, o.home)), cur.home < o.home ? cur.kw && !o.kw ? 'Kriegswirtschaft' : 'Krieg macht dein Volk müde' : 'Dein Volk erholt sich', 'we:open:krieg']];
+      let n = 0; for (const e of F) n += e[0]; const all = Math.log(Math.max(1e5, cur.f.city) / Math.max(1e5, o.f.city)); F.push([all - n, all > n ? cur.tech > o.tech ? 'Forschung: Städte bringen mehr' : 'Städte bringen mehr' : 'Städte bringen weniger', 'we:open:fin']);
+      let w = 0; for (const e of F) w += Math.abs(e[0]); const same = F.filter(function (e) { return e[0] * dc > 0; }); let s = 0; for (const e of same) s += e[0];
+      if (w > 0 && s) for (const e of same) add(dc * e[0] / s, e[1], e[2]);
+    }
+    // the sea: by who is at the other end; a captured ship is told once, by who took it
+    let sea = d('sea'); const ids = new Set(), v = function (c, k) { return c.y[k] ? c.y[k][0] : 0; }, at = function (k) { const e = cur.y[k] || o.y[k]; return e ? 'at:' + e[1] + ':' + e[2] : ''; };
+    for (const c of [cur, o]) for (const k in c.y) ids.add(k);
+    for (const k of ids) if (k.startsWith('cut:')) { const n = v(o, k) - v(cur, k), id = k.slice(4); if (Math.abs(n) > 2e4) { add(n, n < 0 ? name(id) + ' kapert deine Schiffe' : name(id) + ' kapert weniger', at(k)); sea -= n; } }
+    for (const k of ids) if (k.startsWith('sea:')) {
+      const id = +k.slice(4), q = g.players[id], raw = v(cur, k) - v(o, k); let n = raw + v(cur, 'lost:' + id) - v(o, 'lost:' + id); if (n > 0) n = Math.max(0, Math.min(n, raw)); if (Math.abs(n) < 2e4 || !q) continue;
+      add(n, n > 0 ? 'Handel mit ' + name(id) : !q.alive ? name(id) + ' gibt es nicht mehr' : g.atWar(h, q) ? 'Kein Handel mit ' + name(id) + ': Krieg' : q.embargo && q.embargo.has(h.id) ? name(id) + ' handelt nicht mehr mit dir' : 'Weniger Schiffe nach ' + name(id), g.owner && q.alive ? at(k) : ''); sea -= n;
+    }
+    if (sea > 0) sea = Math.max(0, Math.min(sea, d('sea')));   // (captured ships that never brought anything before are no gain elsewhere)
+    add(sea, sea > 0 ? cur.port > o.port ? 'Mehr Häfen' : 'Mehr Seehandel' : cur.port < o.port ? 'Häfen verloren' : 'Weniger Seehandel', 'we:open:handel');
+    let deal = d('deal'); for (const k of ids) if (k.startsWith('deal:')) { const n = v(cur, k) - v(o, k), id = k.slice(5); if (Math.abs(n) > 2e4) { add(n, n > 0 ? name(id) + ' kauft bei dir' : name(id) + ' kauft weniger', 'we:open:handel:' + id); deal -= n; } }
+    add(deal, deal > 0 ? 'Verträge' : 'Abgaben und Verträge', 'we:open:handel');
+    const fab = d('fab') + d('site') + d('prod'); add(fab, fab > 0 ? cur.fab > o.fab ? 'Fabriken ausgebaut' : 'Fabriken bringen mehr' : cur.still > o.still ? 'Gebäude stehen still' : cur.fab < o.fab ? 'Fabriken verloren' : cur.dry && !o.dry ? 'Fabriken ohne Öl' : 'Fabriken liefern weniger', 'we:open:gut');
+    add(d('air'), d('air') > 0 ? 'Mehr Luftfracht' : 'Weniger Luftfracht', 'we:open:hangar'); add(d('sale'), d('sale') > 0 ? 'Du verkaufst mehr auf dem Weltmarkt' : 'Du verkaufst weniger auf dem Weltmarkt', 'we:open:gut');
+    add(d('rentI') + d('rentO'), 'Pacht', 'we:open:fin');
+    const buy = d('buy'); add(buy, buy > 0 ? 'Du kaufst weniger ein' : cur.oil > o.oil * 1.12 ? 'Öl ist teurer: ' + Math.round(100 * cur.oil / G.WELT.level.oel) + ' %' : cur.ships > o.ships ? 'Mehr Schiffe brauchen Öl' : 'Du kaufst mehr Öl und Stahl', 'we:open:gut');
+    const war = d('war') + d('mob') + d('shot'); add(war, war > 0 ? 'Der Krieg kostet weniger' : 'Der Krieg kostet Geld', 'we:open:krieg');
+    l.sort(function (a, b) { return Math.abs(b[0]) - Math.abs(a[0]); });
+    return { a: sum(o), b: sum(cur), l: l, t: Math.round((cur.t - o.t) / 600) };
+  };
+  const chip = function (e) { return '<button type="button"' + (e[2] ? ' data-why="' + e[2] + '"' : ' disabled') + '><b class="' + (e[0] < 0 ? 'neg' : 'pos') + '">' + mio(e[0]) + '</b>' + e[1] + '</button>'; };
+  // the reasons worth telling: same direction first, nothing below a tenth of the largest
+  const top = function (r, n) { const m = r.l.length ? Math.abs(r.l[0][0]) : 0; return r.l.filter(function (e) { return Math.abs(e[0]) > m * 0.1; }).slice(0, n); };   // (r.l: the largest first)
+  W.go = function (w) {
+    const a = w.split(':'), g = G.ui.game;
+    if (a[0] === 'we') { G.Welt.act(w); return; }
+    if (a[0] === 'at') { G.ui.closeModal(); G.ui.view.flyTo(+a[1], +a[2], Math.max(G.ui.view.cam.z, 2.2)); return; }
+    if (a[0] === 'city') { let b = null; for (const u of g.human.units) if (u.type === UT.CITY && (!b || u.level > b.level)) b = u; if (b) { G.ui.closeModal(); G.ui.view.flyTo(b.x, b.y, Math.max(G.ui.view.cam.z, 2.2)); } }
+  };
+  function css() {
+    if ($('wyCss')) return; const e = document.createElement('style'); e.id = 'wyCss';
+    e.textContent = '#whyBar{position:absolute;z-index:4;display:flex;flex-wrap:wrap;gap:2px;max-width:min(620px,calc(100vw - 16px));padding:3px;font:600 13px var(--display)}#whyBar[hidden]{display:none}#whyBar button,.whyL button{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink);font:600 13px var(--display);cursor:pointer;padding:4px 8px;text-align:left}' +
+      '#whyBar button:disabled,.whyL button:disabled{cursor:default}#whyBar button:hover:not(:disabled),.whyL button:hover:not(:disabled){background:rgba(255,255,255,.1)}#whyBar .neg,.whyL .neg{color:#ff9a80}#whyBar .pos,.whyL .pos{color:#7fd6a0}.whyL{display:grid;margin:2px 0 10px;border-left:3px solid var(--line)}.whyL button{min-height:34px;font-size:15px}.whyL button b{min-width:64px;font-size:16px}@media(max-width:640px){#whyBar button:nth-child(n+2){display:none}}';
+    document.head.appendChild(e);
+  }
+  // under the bar of the goods
+  W.bar = function (g, h) {
+    css(); let e = $('whyBar'); const at = $('weBar');
+    if (!e) { e = document.createElement('div'); e.id = 'whyBar'; e.className = 'panel'; e.hidden = true; at.parentNode.insertBefore(e, at); e.addEventListener('click', function (v) { const b = v.target.closest('[data-why]'); if (b) W.go(b.dataset.why); }); }
+    const r = at.hidden ? null : W.why(g, h), m = r ? r.b - r.a : 0, big = r && Math.abs(m) > W.low * Math.max(3e6, Math.abs(r.a)); let s = '';
+    // (somebody takes a lot away while the rest grows: that counts as well)
+    const hit = r && r.l.some(function (e) { return e[0] < -2 * W.low * Math.max(3e6, Math.abs(r.a)); });
+    if (big || hit) { const l = top(r, 3); if (m < 0 || hit || (l.length && /^Handel mit|kauft bei dir$/.test(l[0][1]))) s = l.map(chip).join(''); }
+    // (it stays while it holds, and for some seconds more, so that it does not blink)
+    if (s) calm = { s: s, t: g.ticks }; else if (calm && g.ticks - calm.t < 150 && !at.hidden) s = calm.s; else calm = null;
+    if (e.hidden !== !s) e.hidden = !s; if (!s) return;
+    G.ui.put(e, s);
+    const a = at.getBoundingClientRect(), p = at.offsetParent ? at.offsetParent.getBoundingClientRect() : { left: 0, top: 0 }; e.style.top = Math.round(a.bottom - p.top + 3) + 'px'; e.style.left = Math.round(Math.max(8, Math.min(a.left - p.left, innerWidth - p.left - e.offsetWidth - 8))) + 'px';
+  };
+  W.hide = function () { const e = $('whyBar'); if (e) e.hidden = true; };
+  // on the page «Finanzen»
+  W.html = function (g, h) {
+    css(); const r = W.why(g, h); if (!r) return '';
+    const l = top(r, 3); if (!l.length) return '';
+    return '<h3>Was sich geändert hat <small>' + (r.t < 2 ? 'letzte Minute' : 'letzte ' + r.t + ' Minuten') + ': ' + fmt(Math.round(r.a)) + ' → ' + fmt(Math.round(r.b)) + '</small></h3><div class="whyL">' + l.map(function (e) { return chip(e).replace('data-why="', 'data-act="we:why:'); }).join('') + '</div>';
+  };
+})(globalThis.G = globalThis.G || {});
+
+// «Rework», plan 12, steps 1 and 2 (2.1.2027, Lenno: «man muss über das Rechtsklick-Menü Krieg erklären, damit das schneller geht
+// mit dem Kapern; ich muss einfach sehen, welche Schiffe, und dann dort Krieg erklären können»): the straits on the map and their
+// card (src/04x_enge.js), and the lines «Krieg erklären» in the card at the pointer (src/07k_menu.js).
+//   draw    a sign at each strait, its frame in the colour of who holds it; near: the circle in which nobody hostile gets through
+//   at      the strait under a point on the map, or null
+//   card    who holds it, who sails there, war with any of them
+//   war     the line for a realm, the lines for one of its merchants
+// Reads the game and never changes it; orders go through G.ui.order.
+(function (G) {
+  'use strict';
+  const E = G.Enge = {}, UT = G.UT, PT = G.PT, fmt = G.fmt;
+  let anchor = null;
+  const FREE = '#aeb8bd';
+  E.draw = function (ctx, g, z, ox, oy, v) {
+    const L = g.map.straits; if (!g.eco || !L || !L.length || g.phase !== 'play') return;
+    if (!anchor) anchor = new Path2D(G.ICON.port);
+    const hot = v.hovTile >= 0 ? E.at(g, v.hovTile) : null, lin = G.Linien && G.Linien.on();
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const s of L) {
+      const x = (s.x + 0.5) * z + ox, y0 = (s.y + 0.5) * z + oy, R = s.r * z; if (x < -R - 90 || y0 < -R - 20 || x > v.cw + R + 90 || y0 > v.ch + R + 20) continue;
+      const e = g.eng && g.eng[s.id], q = e && e.o ? g.players[e.o] : null, foe = q && g.human && g.atWar(q, g.human), c = q ? q.css : e && e.x ? '#ff8a5c' : FREE, near = R > 26;
+      if (near) { if (lin) G.Linien.ring(ctx, x, y0, R, G.Linien.rgb(c), { a: q ? 0.8 : 0.45 }); else { ctx.beginPath(); ctx.arc(x, y0, R, 0, 6.2832); ctx.globalAlpha = q ? 0.9 : 0.5; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } }
+      const r = near || hot === s ? 12 : 9, y = near ? y0 - R : y0;   // (near: on the edge of the ring, so that it covers no ship)
+      ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(16,24,32,.88)'; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.lineWidth = q ? 2.4 : 1.2; ctx.strokeStyle = c; ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
+      ctx.save(); ctx.translate(x - r * 0.72, y - r * 0.72); ctx.scale(r * 1.44 / 24, r * 1.44 / 24); ctx.fillStyle = foe ? '#ff9a80' : '#eef1ef'; ctx.fill(anchor); ctx.restore();
+      if (z > 0.55 || hot === s) { ctx.font = '600 12.5px "Barlow Condensed","Arial Narrow",sans-serif'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,18,24,.8)'; ctx.fillStyle = '#eef1ef'; const t = s.n + (q ? ' · ' + q.name : e && e.x ? ' · umkämpft' : ''); ctx.strokeText(t, x, y + r + 9); ctx.fillText(t, x, y + r + 9); }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  };
+  E.at = function (g, tile) {
+    const L = g.map.straits; if (!L || tile < 0) return null; const z = G.ui.view.cam.z, x = tile % g.W, y = (tile / g.W) | 0; let b = null, bd = 1;
+    for (const s of L) { const R = Math.max(14 / z, s.r), d = ((s.x - x) * (s.x - x) + (s.y - y) * (s.y - y)) / (R * R); if (d < bd) { bd = d; b = s; } }
+    return b;
+  };
+  // right on the sign (a plain click)
+  E.hit = function (g, tile) { const z = G.ui.view.cam.z, x = tile % g.W, y = (tile / g.W) | 0; if (g.eco) for (const s of g.map.straits || []) if (Math.hypot(s.x - x, s.y - (s.r * z > 26 ? s.r : 0) - y) < 15 / z) return s; return null; };
+  const flag = function (q) { return q.flag ? G.flagOf(q.flag) + ' ' : ''; };
+  // the line to go to war with q; ship: the merchant to take with it
+  E.warLine = function (g, h, q, line, ship) {
+    if (!q || q === h || q.type === PT.BOT || !q.alive || h.allies.has(q.id)) return '';
+    const war = g.atWar(h, q), no = war ? '' : g.mayWar(h, q) ? '' : g.lockWhy(h);
+    if (!ship) return war ? '' : line('krieg:0', 'warship', 'Krieg erklären', no ? G.ui.esc(no) : 'deine Schiffe kapern dann seine Frachter', '', { off: !!no });
+    const w = ship.captured ? null : g.taker(h, q, ship.id);
+    return line('krieg:' + ship.id, 'warship', war ? 'Kapern' : 'Krieg erklären und kapern', no ? G.ui.esc(no) : w ? 'dein nächstes Schiff fährt hin' : 'dir fehlt ein Zerstörer oder U-Boot mit Hafen an diesem Meer', '', { cls: war ? 'go' : '', off: !!no || (war && !w) });
+  };
+  // a merchant: what it is, where it goes
+  E.ship = function (g, h, q, u, line) {
+    const d = u.dstPort && u.dstPort.owner, o = d && d !== q ? G.ui.esc(d.name) : '';
+    return '<p class="rmNo">' + (u.load ? G.goodT(u.good, u.load) + ' ' + G.goodName(u.good) : fmt(u.gold || 0) + ' Gold') + ' an Bord' + (u.captured ? ', gekapert' : o ? ', nach ' + o : '') + '</p>' + (d === h ? '<p class="rmNo">Bringt auch dir Geld</p>' : '') + E.warLine(g, h, q, line, u);
+  };
+  E.card = function (g, h, s, line, asked) {   // asked: the realm a second click declares war on
+    const e = g.eng && g.eng[s.id] || { o: 0, by: {} }, q = e.o ? g.players[e.o] : null, rest = [];
+    let t = '<p class="rmNo">' + (q ? '<b class="' + (q === h ? 'ok' : g.atWar(q, h) ? 'no' : '') + '">' + (q === h ? 'Du hältst sie' : flag(q) + G.ui.esc(q.name) + ' hält sie') + '</b>: wer im Krieg mit ' + (q === h ? 'dir' : 'ihm') + ' ist, verliert hier jeden Frachter' : e.x ? 'Umkämpft: Kriegsschiffe beider Seiten sind da' : 'Frei. Stell ein Kriegsschiff hierher, dann kommt kein Feind mehr durch') + '</p>';
+    t += line('enge:' + s.id, 'warship', q === h ? 'Noch ein Schiff hierher' : 'Kriegsschiff hierher', h.cnt[UT.WARSHIP] ? 'das nächste freie' : 'Noch kein Kriegsschiff', '', { off: !h.cnt[UT.WARSHIP], cls: q === h ? '' : 'go' });
+    for (const k in e.by) { const o = g.players[k]; if (o && o.alive && e.by[k] >= 0.05) rest.push([o, e.by[k]]); }
+    rest.sort(function (a, b) { return b[1] - a[1]; });
+    if (rest.length) t += '<div class="rmGoal"><span>Hier fahren Frachter von</span><span>pro Minute</span></div>';
+    for (const r of rest.slice(0, 7).sort(function (a, b) { return a[0].id - b[0].id; })) {   // (always in the same order: nobody hits the wrong one)
+      const o = r[0], n = r[1] < 0.95 ? r[1].toFixed(1).replace('.', ',') : Math.round(r[1]), war = g.atWar(h, o), no = o !== h && !war && !g.friendly(o, h) && (o.type === PT.BOT || !g.mayWar(h, o));
+      t += line('kriegm:' + o.id, war ? 'sword' : o === h || h.allies.has(o.id) ? 'ally' : 'port', flag(o) + G.ui.esc(o.name), o === h ? 'das bist du' : war ? 'im Krieg mit dir: wird gekapert, wenn du die Enge hältst' : h.allies.has(o.id) ? 'verbündet' : asked === 'kriegm:' + o.id ? 'nochmals antippen: Krieg!' : 'antippen: Krieg erklären', n, { off: o === h || war || h.allies.has(o.id) || no });
+    }
+    return t;
+  };
+})(globalThis.G = globalThis.G || {});
+
+// «Rework», plan 12, steps 3 and 4 (2.1.2027): asking on the screen (src/04y_bitte.js) and the top chip works (src/04z_chipwerk.js).
+//   rows   the lines in the card at the pointer: an enemy: «Verbündete rufen»; anybody else: «Um etwas bitten»
+//   page   the same with every possible target on the page «Länder», tab «Bitten»
+//   live   a request to me: a question with yes and no at the edge, with what a yes means
+//   top    the line in the card of a factory, topPage the part of the page «Chips», draw its sign on the map
+// Reads the game and never changes it; orders go through G.ui.order.
+(function (G) {
+  'use strict';
+  const B = G.Bitte = {}, UT = G.UT, PT = G.PT, fmt = G.fmt, esc = function (t) { return G.ui.esc(t); };
+  const real = function (q) { return q && q.alive && q.type !== PT.BOT; };
+  const KIND = [['hilf', 'sword', 'Hilf mir gegen '], ['mit', 'sword', 'Greif mit mir an: '], ['sperr', 'lock', 'Verkauf nichts mehr an ']];
+  const mine = function (h, q, k, z) { return (h.bit || []).find(function (e) { return e.q === q.id && e.g === k && e.z === (z ? z.id : 0); }); };
+  // [class, words]: how it stands with this request, or how q would answer now
+  B.says = function (g, h, q, k, z) {
+    const e = mine(h, q, k, z), no = g.bittHard(h, q, k, z);
+    if (e && !e.ans) return ['', 'überlegt noch', true]; if (no) return ['no', no, true];
+    if (e && e.ans === 2 && g.ticks - e.at < G.BITTE.again) return ['no', 'Nein: ' + e.why, true];
+    if (q.type === PT.HUMAN) return ['', 'entscheidet selbst', false];
+    const m = g.bittMind(h, q, k, z); return m ? ['no', 'Eher nein: ' + m, false] : ['ok', 'Sagt wohl ja', false];
+  };
+  const foes = function (g, h) { return g.warsOf(h).filter(real).sort(function (a, b) { return b.troops - a.troops || a.id - b.id; }); };
+  const holds = function (q) { return (q.tc || 0) >= 1 || q.units.some(function (u) { return u.top > 0; }); };
+  B.rows = function (g, h, q, line, open) {
+    if (!real(q) || g.lv && !g.lv.def.bitt) return '';
+    if (g.atWar(h, q)) { const n = h.allies.size; return line('bitt:ruf', 'ally', 'Verbündete rufen', n ? 'alle ' + n + ' um Hilfe bitten' : 'du hast keine', '', { off: !n }); }
+    const l = foes(g, h).slice(0, 2), chip = g.topOn() && holds(q); if (!l.length && !chip) return line('bittp', 'ally', 'Um etwas bitten');
+    let s = line('sub:bitt', 'ally', 'Um etwas bitten', '', open === 'bitt' ? '▴' : '▾'); if (open !== 'bitt') return s;
+    s += '<div class="in">'; const row = function (k, ic, t, z) { const a = B.says(g, h, q, k, z); return line('bitt:' + k + ':' + (z ? z.id : 0), ic, t, esc(a[1]), k === 'chip' ? fmt(g.topPrice()) : '', { off: a[2], col: a[0] }); };
+    for (const z of l) s += row('hilf', 'sword', 'Hilf mir gegen ' + esc(z.name), z) + row('sperr', 'lock', 'Verkauf ' + esc(z.name) + ' nichts mehr', z);
+    if (chip) s += row('chip', 'flask', G.TOP.pack + ' Spitzen-Chips', null);
+    return s + line('bittp', 'ally', 'Gegen ein anderes Land …') + '</div>';
+  };
+  const ask = function (q, k, z) { G.ui.order(k === 'ruf' ? { k: 'ruf', p: q.id } : { k: 'bitt', p: q.id, g: k, z: z || 0, say: q.name + ' wird gefragt' }); };
+  B.act = function (a, q) { ask(q, a[1], +a[2]); };
+  // ---------- the page «Länder» ----------
+  let goal = 0;
+  B.pick = function (id) { goal = id; };
+  B.page = function (g, h, q, btn) {
+    const war = foes(g, h), near = g.neighbors(h).ids, l = g.players.filter(function (z) { return real(z) && z !== h && z !== q && !g.friendly(h, z); }).sort(function (a, b) { return (g.atWar(h, b) ? 1 : 0) - (g.atWar(h, a) ? 1 : 0) || (near.has(b.id) ? 1 : 0) - (near.has(a.id) ? 1 : 0) || b.tiles - a.tiles || a.id - b.id; });
+    let s = ''; if (!l.some(function (z) { return z.id === goal; })) goal = war.length && war[0] !== q ? war[0].id : l.length ? l[0].id : 0;
+    const z = g.players[goal]; if (g.betrayer(h)) s += '<div class="kwTip">Du hast ' + esc(g.players[h.betQ].name) + ' verraten: noch ' + Math.ceil((h.betT - g.ticks) / 600) + ' min hilft dir niemand</div>';
+    if (z) {
+      s += '<div class="hdAsk"><label>Gegen <select data-bitt="1">' + l.slice(0, 60).map(function (o) { return '<option value="' + o.id + '"' + (o === z ? ' selected' : '') + '>' + esc(o.name) + (g.atWar(h, o) ? ' (Krieg)' : '') + '</option>'; }).join('') + '</select></label></div>';
+      for (const k of KIND) { if (k[0] === (g.atWar(h, z) ? 'mit' : 'hilf')) continue; s += line(btn, g, h, q, k[0], k[1], k[2] + esc(z.name), z); }
+    }
+    return s + (g.topOn() && holds(q) ? line(btn, g, h, q, 'chip', 'flask', G.TOP.pack + ' Spitzen-Chips kaufen', null) : '');
+  };
+  const line = function (btn, g, h, q, k, ic, t, z) {
+    const a = B.says(g, h, q, k, z), e = mine(h, q, k, z);
+    return '<div class="hdG">' + G.ui.svg(ic, 22) + '<span><b>' + t + '</b><small class="' + a[0] + '">' + esc(a[1]) + '</small></span><span class="wbtns">' + btn('bitt:' + q.id + ':' + k + ':' + (z ? z.id : 0), e && !e.ans ? 'Wartet' : k === 'chip' ? 'Fragen <small>' + fmt(g.topPrice()) + '</small>' : 'Fragen', a[2], a[1], 'go') + '</span></div>';
+  };
+  B.send = function (q, k, z) { ask(q, k, z); };
+  // ---------- asked by others ----------
+  let seen = new Set(), of = '';
+  B.live = function (g, h, add, drop, keys) {
+    const id = g.opts.seed + ':' + h.id; if (of !== id) { of = id; seen = new Set(); }
+    const l = h.bitAsk || [];
+    for (const e of l) {
+      if (seen.has(e.id)) continue; seen.add(e.id); const p = g.players[e.p], z = e.z ? g.players[e.z] : null; if (!p) continue;
+      const t = e.g === 'chip' ? p.name + ' will ' + G.TOP.pack + ' Spitzen-Chips für ' + fmt(e.c) + ' Gold. Ja: viel Gold, aber ' + p.name + ' wird stärker' :
+        e.g === 'sperr' ? p.name + ' bittet: Verkauf ' + z.name + ' nichts mehr. Ja: kein Handel mehr mit ' + z.name + ', ' + p.name + ' mag dich' :
+          p.name + (e.g === 'hilf' ? ' ruft um Hilfe gegen ' : ' will mit dir angreifen: ') + z.name + '. Ja: du bist im Krieg mit ' + z.name + (h.allies.has(p.id) ? '. Nein: ' + p.name + ' ist enttäuscht' : '');
+      add('b' + e.id, t, 'Ja', 'Nein', function () { G.ui.order({ k: 'bittans', id: e.id, y: 1 }); }, function () { G.ui.order({ k: 'bittans', id: e.id, y: 0 }); }, p);
+    }
+    for (const k of keys) if (k[0] === 'b' && !l.some(function (e) { return 'b' + e.id === k; })) drop(k);
+  };
+  document.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.bitt) { goal = +e.target.value; G.Welt.act('we:tab:bitt'); } });
+  // ---------- top chip works ----------
+  const N1 = function (v) { return Math.floor(v || 0); };
+  B.top = function (g, h, u, btn) {
+    if (!g.topOn() || g.prodOf(u) !== 'elek') return '';
+    if (u.top) return '<div class="kwTip">Spitzen-Chipwerk: ' + G.TOP.rate + ' Spitzen-Chips pro Minute, im Lager ' + N1(h.tc) + ' von ' + G.TOP.store + '</div>';
+    const no = g.topWhy(h, u); return '<h3>Spitzen-Chipwerk</h3><div class="wbtns">' + btn('top:' + u.id, 'Ausbauen <small>' + fmt(G.TOP.cost) + '</small>', !!no, no) + '</div><small class="notes">' + (no ? esc(no) : 'Nur ' + G.TOP.max + ' auf der ganzen Welt') + '</small>';
+  };
+  B.topPage = function (g, h, btn) {
+    if (!g.topOn()) return ''; const l = g.topList(), T = G.TOP;
+    let s = '<h3>Spitzen-Chips</h3><div class="gNeed"><span class="' + ((h.tc || 0) >= T.plane ? 'yes' : 'no') + '"><b>' + N1(h.tc) + '</b>im Lager</span><span><b>' + T.plane + '</b>pro B-21</span><span><b>' + T.sam + '</b>für Stufe ' + G.LUFT.top + ' der Flugabwehr</span></div>';
+    for (const e of l) s += '<div class="hdQ"><i style="background:' + e.p.css + '"></i><span><b>' + (e.p === h ? 'Dein Werk' : esc(e.p.name)) + '</b><small>' + (e.p === h ? T.rate + ' pro Minute' : N1(e.p.tc) + ' im Lager') + '</small></span><span class="wbtns">' + btn('at:' + u2(e.u), 'Zeigen') + '</span></div>' + (e.p === h ? '' : g.atWar(h, e.p) ? '<small class="notes">Im Krieg verkauft er dir nichts: erobern oder zerstören</small>' : line(btn, g, h, e.p, 'chip', 'flask', T.pack + ' davon kaufen', null));
+    if (l.length < T.max) {
+      let u = null, why = l.some(function (e) { return e.p === h; }) ? 'Braucht eine weitere Chipfabrik' : 'Du hast noch keine Chipfabrik'; for (const v of h.units) if (v.type === UT.FACTORY && v.built && !v.top && g.prodOf(v) === 'elek' && (!u || v.level > u.level)) u = v;
+      if (u) why = g.topWhy(h, u);
+      s += '<div class="hdG">' + G.ui.svg('factory', 22) + '<span><b>' + (l.length ? 'Das zweite der Welt' : 'Das erste der Welt') + '</b><small class="' + (why ? 'no' : 'ok') + '">' + (why ? esc(why) : 'Bereit') + '</small></span><span class="wbtns">' + btn('top:' + (u ? u.id : 0), 'Ausbauen <small>' + fmt(T.cost) + '</small>', !!why, why, 'go') + '</span></div>';
+    }
+    return s;
+  };
+  const u2 = function (u) { return Math.round(u.x) + ':' + Math.round(u.y); };
+  B.draw = function (ctx, g, z, ox, oy, v) {
+    if (!g.eco || !g.topN || g.phase !== 'play' || !g.topOn()) return; if (B.lT !== g.ticks) { B.lT = g.ticks; B.l = g.topList(); }
+    for (const e of B.l) {
+      const x = (e.u.x + 0.5) * z + ox, y = (e.u.y + 0.5) * z + oy - (z > 1.2 ? 15 * Math.min(2.4, z / 1.5) : 0); if (x < -40 || y < -40 || x > v.cw + 40 || y > v.ch + 40) continue;
+      const r = z > 1.2 ? 11 : 9; ctx.save(); ctx.fillStyle = 'rgba(24,18,44,.94)'; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.lineWidth = 2; ctx.strokeStyle = e.p.css; ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
+      ctx.strokeStyle = '#c3b2ff'; ctx.lineWidth = 1.4; ctx.strokeRect(x - r * 0.42, y - r * 0.42, r * 0.84, r * 0.84); ctx.beginPath(); for (const k of [-0.22, 0.22]) for (const s of [-1, 1]) { ctx.moveTo(x + k * r, y + s * r * 0.42); ctx.lineTo(x + k * r, y + s * r * 0.72); ctx.moveTo(x + s * r * 0.42, y + k * r); ctx.lineTo(x + s * r * 0.72, y + k * r); } ctx.stroke(); ctx.restore();
+    }
+  };
 })(globalThis.G = globalThis.G || {});
 
 // Mode «Markt» of the version «Rohstoffe» on the screen (doku/markt.md): the market bar at the top

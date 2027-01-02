@@ -51,6 +51,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 | `posture.js` | Aufstellung: Buchhaltung, Marsch, Befehl, Stoss, Rückzug, Schienen im Umkreis, Gleichlauf |
 | `schiene.js [ordner]` | «Rework», Schienen (`src/06s_schiene.js`), im Browser auf der Erde (nach dem Build): Vorschau gleich wie gebaut, Gleis auf dem Weg des Spiels, kein Sprung und kein Knick, Brücke über jedem Wasser |
 | `welt.js` | «Rework», Wirtschaft und Krieg (`doku/welt.md`): Preise, Güter, Verträge, Heimatabwehr, Panzer, Kapitulation, Flugzeuge, Flugabwehr, Ausrüstung; 10 s. Dazu `det.js welt` (Gleichlauf) und `fuzz.js welt` (unsinnige Befehle) |
+| `warum.js` | «Rework», Plan 12: Gründe für das Geld, Meerengen, Bitten, Verrat, Spitzen-Chipwerk; 10 s |
 | `nationen.js` | «Rework»: geben Nationen ihr Gold klug aus (viele Arten statt viele gleiche, Ausbau, kein Horten, Träger, Flotte zusammen, im Frieden keine Schläge), 2 s |
 | `luft.js` | «Rework»: Flugabwehr mit Munition (leer, nachladen, überlasten), Radar gegen Tarnung, Atom- und Streubomben unter Flugzeugen, Schaden nach Stufe, Jets auf Träger; 10 s |
 | `bomber.js` | «Rework»: Bomber mit mehreren Zielen, B-21, Abwehr mitten darüber und am Rand, wer ein Flugzeug sieht, Radarschiff; 2 s |

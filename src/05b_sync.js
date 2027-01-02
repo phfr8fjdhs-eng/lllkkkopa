@@ -26,10 +26,10 @@
     'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'facts', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['sup', 'supT', 'tw', 'twT', 'lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN', 'techG']);
+  const SKIP_PLAYER = new Set(['sup', 'supT', 'tw', 'twT', 'lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN', 'techG', 'wyN']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
-  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'finM']));
+  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'finM', 'wy']));
   const SKIP_ATTACK = new Set(['heap', 'front', 'taken', 'dist', 'lane', 'next']);
   const SKIP_UNIT = new Set(['acc']);     // a unit goes whole (acc: what has gathered in a building, src/04d_welt.js)
   const SKIP_EDGE = new Set(['geo']);     // a rail: its drawn shape is the page's own

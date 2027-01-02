@@ -186,7 +186,7 @@
     to.st[k] += n; if (a && a !== to && u.load > n && a.st) a.st[k] += u.load - n;
     if (!a) { if (to === h) this.say('Beute: ' + G.goodT(k, n) + ' ' + G.goodName(k), 'good'); return; }
     if (a === to || !u.pr || !(n > 0)) return;
-    const pay = Math.min(Math.max(0, to.gold), n * this.mkP[k] * u.pr); this.spend(to, 'buy', pay); this.earn(a, 'deal', pay);
+    const pay = Math.min(Math.max(0, to.gold), n * this.mkP[k] * u.pr); this.spend(to, 'buy', pay); this.earn(a, 'deal', pay, to);
     if (h && (a === h || to === h)) this.fx.push({ k: 'coin', x: u.x, y: u.y, gx: u.x, gy: u.y, t: this.ticks, mine: true, amt: Math.round(pay) });
   };
   const trade0 = Game.prototype.tickTrade, take0 = Game.prototype.captureTrade;

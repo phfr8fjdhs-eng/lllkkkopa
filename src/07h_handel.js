@@ -51,7 +51,7 @@
     if (mine.see.length + mine.fab.length + mine.luft.length) for (const o of l) way.set(o.id, g.dealWay(h, o, mine));
   };
   const linked = function (l) { let n = 0; for (const o of l) if (way.get(o.id)) n++; return n ? 'Du erreichst ' + n + (n === 1 ? ' Land.' : ' Länder.') : 'Du erreichst noch niemanden: bau einen Hafen oder Flugplatz.'; };
-  D.pick = function (id) { who = id; tab = 'deal'; };
+  D.pick = function (id, t) { who = id; tab = t || 'deal'; };
   const N = function (k, v) { return G.goodT(k, v); };
   // a reason in a word or two; the whole of it is the title
   const SHORT = [[/im Krieg/, 'Krieg'], [/Bau einen Hafen$/, 'Hafen fehlt'], [/Bau einen Flugplatz, /, 'Flugplatz fehlt'], [/Reichweite/, 'Ausser Reichweite'], [/gestoppt/, 'Handel gestoppt'], [/handelt nicht/, 'Handelt nicht mit dir'], [/Verträge/, 'Zu viele Verträge'],
@@ -165,15 +165,15 @@
       '<div class="gNeed">' + fact('Truppen', G.troopsSeen(g, q)) + fact('Gold', fmt(q.gold)) + fact('Land', (100 * q.tiles / Math.max(1, g.map.landTiles - g.falloutCount)).toFixed(1).replace('.', ',') + ' %') + fact('Städte', q.cityLv || 0) + (war && q.will !== undefined ? fact('Wille', Math.round(q.will) + ' %') : '') + '</div>';
     if (foes.length) s += '<small class="dpW">' + G.ui.svg('sword', 13) + foes.slice(0, 4).map(function (o) { return esc(o.name); }).join(', ') + '</small>';
     s += '<div class="dpTs">';
-    if (war) s += tile('do:peace', 'flag', q.peace && q.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten', h.peace && h.peace[q.id] > T ? 'angeboten' : '', { cls: 'go' }) + tile('hunt:' + q.id, 'sub', 'Seewege sperren', 'Schiffe kapern');
+    if (war) s += tile('do:peace', 'flag', q.peace && q.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten', h.peace && h.peace[q.id] > T ? 'angeboten' : '', { cls: 'go' }) + tile('hunt:' + q.id, 'sub', 'Seewege sperren', 'Schiffe kapern') + tile('bitt:' + q.id + ':ruf:0', 'ally', 'Verbündete rufen', h.allies.size ? 'gegen ' + esc(q.name) : 'du hast keine', { off: !h.allies.size });
     else if (al) s += tile('do:renew', 'ally', 'Verlängern', '') + tile('do:break', 'close', 'Brechen', '', { cls: 'bad' });
     else s += tile('do:ally', 'ally', 'Bündnis', '', { off: !g.canRequestAlliance(h, q) });
     s += tile('do:spy', 'recon', 'Spion', spy ? 'noch ' + Math.ceil((h.spy[q.id] - T) / 600) + ' min' : fmt(cost), { off: spy || (!g.opts.infiniteGold && h.gold < cost) });
     if (!al) { const no = g.sanctionWhy(h, q); let n = 0, k = 0, all = 0; for (const o of g.players) if (o && o.alive && o.type !== PT.BOT && o !== q) { all += o.income || 0; if (g.sanctionJoin(o, h, q) || o === h) { n += o === h ? 0 : 1; k += o.income || 0; } }
       s += tile('sank:' + q.id, 'lock', 'Sanktionen', no ? esc(short(no)) : n + (n === 1 ? ' Land' : ' Länder') + (n ? ' · ' + Math.round(100 * k / Math.max(1, all)) + ' %' : '') + (q.sanK > 0.02 ? ' (jetzt ' + Math.round(100 * q.sanK) + ' %)' : ''), { off: !!no, tip: 'So viele Länder machen mit, so viel der Weltwirtschaft handelt dann nicht mehr mit ihm' }); }
     s += tile('emb:' + q.id + ':' + (out ? 0 : 1), 'port', out ? 'Handel erlauben' : 'Handel stoppen', '', { cls: out ? 'on' : '' }) + tile('fly:' + q.id, 'target', 'Zeigen', '') + '</div>';
-    const tabs = (war ? [] : [['deal', 'Handeln'], ['send', 'Schicken']]).concat(al ? [] : [['press', 'Druck machen']]), at = tabs.some(function (e) { return e[0] === tab; }) ? tab : tabs[0][0];
-    return s + (war ? '<h3>Druck machen</h3>' : '<div class="hdTabs" style="grid-template-columns:repeat(' + tabs.length + ',1fr)">' + tabs.map(function (e) { return '<button type="button" data-act="we:tab:' + e[0] + '" aria-pressed="' + (at === e[0]) + '">' + e[1] + '</button>'; }).join('') + '</div>') + (at === 'deal' ? deal(g, h, q, w) : at === 'send' ? send(g, h, q, al) : press(g, h, q, man));
+    const tabs = (war ? [] : [['deal', 'Handeln'], ['send', 'Schicken'], ['bitt', 'Bitten']]).concat(al ? [] : [['press', 'Druck machen']]), at = tabs.some(function (e) { return e[0] === tab; }) ? tab : tabs[0][0];
+    return s + (war ? '<h3>Druck machen</h3>' : '<div class="hdTabs" style="grid-template-columns:repeat(' + tabs.length + ',1fr)">' + tabs.map(function (e) { return '<button type="button" data-act="we:tab:' + e[0] + '" aria-pressed="' + (at === e[0]) + '">' + e[1] + '</button>'; }).join('') + '</div>') + (at === 'bitt' ? G.Bitte.page(g, h, q, btn) : at === 'deal' ? deal(g, h, q, w) : at === 'send' ? send(g, h, q, al) : press(g, h, q, man));
   }
   // ---------- chips: everything about them, and nowhere else (30.12.2026) ----------
   const USE = [['Flugabwehrkanone', UT.SAM, 3], ['Flugabwehr', UT.SAM, 0], ['Radar', UT.SAM, 2], ['Flugplatz', UT.SILO, 1], ['Silo', UT.SILO, 0], ['Jet', UT.FIGHTER], ['Bomber', UT.BOMBER], ['Tarnflugzeug', UT.STEALTH], ['Marschflugkörper', UT.CRUISE], ['Atombombe', UT.ATOM], ['Wasserstoffbombe', UT.HYDROGEN], ['MIRV', UT.MIRV]];
@@ -183,7 +183,7 @@
     let s = infoBox(g, h) + inbox(g, h, true) + '<div class="wbox">' + G.Welt.good(g, h, 'elek') + '</div>';
     s += '<label class="gAuto"><input type="checkbox" data-auto="1"' + (h.autoB ? ' checked' : '') + '>Was fehlt, von selbst kaufen</label><h3>Verbrauch pro Stück</h3><div class="gNeed">' +
       USE.filter(function (e) { return g.matOf(e[1], e[2]) === 'elek' && (!G.isPlane(e[1]) || !g.planeWhy(h, e[1])); }).map(function (e) { const n = g.matNeed(h, g.ecoBase(h, e[1], e[2]), 'elek'); return '<span class="' + (have >= n - 1 ? 'yes' : 'no') + '"><b>' + Math.round(n / C) + '</b>' + e[0] + '</span>'; }).join('') + '</div>';
-    s += running(g, h, true) + '<h3>Anfrage</h3><div class="hdAsk">' + [[0, 'Chips kaufen'], [1, 'Chips verkaufen']].map(function (e) { return btn('sellm:' + e[0], e[1]).replace('<button', '<button aria-pressed="' + (sell === !!e[0]) + '"'); }).join('') + '</div>' + partners(g, h, 'elek', sell);
+    s += G.Bitte.topPage(g, h, btn) + running(g, h, true) + '<h3>Anfrage</h3><div class="hdAsk">' + [[0, 'Chips kaufen'], [1, 'Chips verkaufen']].map(function (e) { return btn('sellm:' + e[0], e[1]).replace('<button', '<button aria-pressed="' + (sell === !!e[0]) + '"'); }).join('') + '</div>' + partners(g, h, 'elek', sell);
     // the own factories: the best places first
     const fs = h.units.filter(function (u) { return u.type === UT.FACTORY && u.built; }).map(function (u) { const lk = g.chipPlace(u), m = g.fabMul(h) * g.railMul(h); return [u, lk, g.prodPlan(h, 'elek', Math.max(u.level, S.prodLv), u.opt, m, lk).out]; }).sort(function (a, b) { return (g.prodOf(b[0]) === 'elek') - (g.prodOf(a[0]) === 'elek') || b[2] - a[2]; });
     s += '<h3>Herstellen</h3><div class="wbtns">' + btn('spots', 'Beste Orte zeigen <small>bis ' + String(Math.round(10 * S.out[2] / S.out[0]) / 10).replace('.', ',') + ' ×</small>', false, 'Wo ein Stahl- und ein Goldgebiet nahe beieinander liegen') + '</div>';
@@ -263,6 +263,9 @@
       case 'chipT': order({ k: 'research', id: a[2], say: 'Wird erforscht' }); break;
       case 'send': order({ k: 'send', p: +a[2], g: a[3], r: +a[4], say: G.goodName(a[3]) + ' geschickt' }); break;
       case 'want': order({ k: 'want', p: +a[2], g: a[3], free: +a[4] }); break;
+      case 'bitt': G.Bitte.send(G.ui.game.players[+a[2]], a[3], +a[4]); break;
+      case 'top': order({ k: 'top', s: +a[2] }); break;
+      case 'at': G.ui.closeModal(); G.ui.view.flyTo(+a[2], +a[3], Math.max(G.ui.view.cam.z, 3)); return true;
       case 'hunt': order({ k: 'hunt', p: +a[2] }); break;
       case 'sank': order({ k: 'sank', p: +a[2] }); break;
       case 'emb': order({ k: 'emb', p: +a[2], on: +a[3] }); break;

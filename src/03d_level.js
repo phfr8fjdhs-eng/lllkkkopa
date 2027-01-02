@@ -39,7 +39,7 @@
     const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [], oneBank: !!(def.eco && def.zellen) });
     if (def.markt && G.marktFake) G.marktFake(map, def.markt);   // a scene of the mode «Markt» (src/03e_neu.js)
     if (def.roh && G.resFake) G.resFake(map, def.roh);           // a scene with deposits (src/03c_res.js)
-    if (def.eco && G.fakeSites) G.fakeSites(map, def.sites);     // a scene with the economy of «Rework» (src/04d_welt.js)
+    if (def.eco && G.fakeSites) { G.fakeSites(map, def.sites); G.fakeStraits(map, def.straits); }     // a scene with the economy of «Rework» (src/04d_welt.js)
     if (m.paint) m.paint(map);   // a scene that sets height, cover and rivers itself (src/03e_neu.js, scene 163)
     return map;
   };

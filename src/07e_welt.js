@@ -99,17 +99,17 @@
     }
     const h = g.human;
     el.hidden = !g.eco || !h || !h.alive || g.phase !== 'play';
-    if (el.hidden) return;
-    G.Kurve.note(g, h);
+    if (el.hidden) { G.Warum.hide(); return; }
+    G.Kurve.note(g, h); G.Warum.note(g, h);
     const st = h.st || {}, fl = h.fl || {}, ask = h.dealAsk && h.dealAsk.length, wait = (h.asks || []).filter(function (e) { return !e.ans; }).length;
-    let s = '<button type="button" data-we="fin" title="Gold, Einnahmen pro Minute">' + G.ui.svg('gold', 17) + '<b>' + fmt(h.gold) + '</b><small>+' + fmt((h.income || 0) * 60) + '</small></button>';
+    let s = '<button type="button" data-we="fin" title="Gold, und was pro Minute übrig bleibt (ohne was du baust)">' + G.ui.svg('gold', 17) + '<b>' + fmt(h.gold) + '</b><small>' + G.Warum.mio(G.Warum.net(h)) + '</small></button>';
     for (const k of STOCK) {
       const use = k === 'oel' ? g.oilNeed(h).all : fl['u' + k] || 0, make = fl[k] || 0, up = g.supOf(h, k);
       s += '<button type="button" data-we="gut" class="' + (up < 0 ? 'low' : up > 0 ? 'well' : '') + '" title="' + G.GOOD[k].name + (k === 'oel' ? (up < 0 ? ': leer' : ': −' + fmt(g.oilNeed(h).all) + '/min, dazu jeder Flug') : '') + '"><span class="gi">' + icon(k, 16) + '</span><b>' + fmt(st[k] || 0) + '</b><small>' + (make >= use ? '+' : '−') + fmt(Math.abs(make - use)) + '</small><i class="lv"><i style="width:' + Math.min(100, 100 * (st[k] || 0) / g.storeOfGood(h, k)).toFixed(0) + '%"></i></i></button>';
     }
     if (g.chips()) { const n = Math.floor((st.elek || 0) / G.WELT.chip); s += '<button type="button" data-we="chips" class="' + (n < 2 ? 'low' : '') + '" title="Chips: Vorrat, Handel, Herstellung"><span class="gi">' + icon('elek', 16) + '</span><b>' + n + '</b><small>Chips</small></button>'; }
     if (ask || wait) s += '<button type="button" data-we="handel" class="' + (ask ? 'ask' : '') + '" title="' + (ask ? 'Jemand fragt dich' : 'Wartet auf Antwort') + '">' + G.ui.svg('port', 17) + '<b>' + (ask ? '!' : '…') + '</b></button>';
-    G.ui.put(el, s);
+    G.ui.put(el, s); G.Warum.bar(g, h);
   }
 
   // ---------- the pages ----------
@@ -117,6 +117,7 @@
   const sv = function (n) { return G.ui.svg(n, 16); };
   const btn = function (act, text, off, tip) { return '<button type="button" class="wb" data-act="we:' + act + '"' + (off ? ' disabled' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + text + '</button>'; };
   const count = function (h, t, cls) { let n = 0, l = 0; for (const u of h.units) if (u.type === t && (cls === undefined || (u.cls || 0) === cls)) { n++; l += u.level; } return [n, l]; };
+  const W_net = function (h) { return G.Warum.net(h); };
   function fin(g, h) {
     const f = h.finM || {}, W = G.WELT, v = function (k) { return Math.round(f[k] || 0); }, air = count(h, UT.SILO, 1);
     let sites = 0, idle = 0; for (const u of h.units) { if (u.type === UT.FACTORY && u.site >= 0) sites++; if (u.still > g.ticks) idle++; }
@@ -131,7 +132,7 @@
     let a = 0, b = 0, s = '', t = '';
     for (const e of inc) { const n = v(e[0]); a += n; if (n > 1e4 || e[0] === 'base' || e[0] === 'city') s += row(sv(e[1]), e[2], n, e[3]); }
     for (const e of out) { const n = v(e[0]); b += n; if (n < -1e4) t += row(sv(e[1]), e[2], n, e[3]); }
-    return '<p class="big">' + mio((h.income || 0) * 60) + ' <small>Einnahmen pro Minute</small></p>' + (idle ? '<p class="notes">' + idle + (idle === 1 ? ' erobertes Gebäude steht still' : ' eroberte Gebäude stehen still') + '</p>' : '') +
+    return '<p class="big">' + mio((h.income || 0) * 60) + ' <small>Einnahmen pro Minute, davon bleiben ' + fmt(Math.round(W_net(h))) + '</small></p>' + G.Warum.html(g, h) + (idle ? '<p class="notes">' + idle + (idle === 1 ? ' erobertes Gebäude steht still' : ' eroberte Gebäude stehen still') + '</p>' : '') +
       (g.homeMul(h) < 0.97 ? '<p class="notes">Städte zahlen ' + Math.round(100 * g.homeMul(h)) + ' % · ' + [h.kw ? 'Kriegswirtschaft' : '', h.tireN > 4 ? 'kriegsmüde' : ''].filter(Boolean).join(', ') + '</p>' : '') + G.Kurve.curve(g) + '<h3>Einnahmen</h3>' + s + '<h3>Ausgaben</h3>' + (t || '<div class="wr"><span>keine</span></div>') + '<div class="wr sum"><span>Bleibt übrig</span><b class="' + (a + b < 0 ? 'neg' : 'pos') + '">' + mio(a + b) + '</b></div>';
   }
   function curve(list) {
@@ -310,7 +311,7 @@
     s += '</div>';
     if (now !== 'raw') s += '<div class="wbtns">' + (u.level < S.opt ? '' :
       [['', 'Normal'], ['band', 'Fliessband <small>+25 %, mehr Material</small>'], ['spar', 'Sparsam <small>−45 % Material</small>']].map(function (o) { return btn('opt:' + u.id + ':' + o[0], o[1]).replace('<button', '<button aria-pressed="' + ((u.opt || '') === o[0]) + '"'); }).join('')) + '</div>';
-    return s + (now === 'elek' ? '<div class="wbtns">' + btn('open:chips', 'Chips') + '</div>' : '');
+    return s + (now === 'elek' ? '<div class="wbtns">' + btn('open:chips', 'Chips') + '</div>' + G.Bitte.top(g, h, u, btn) : '');
   }
   const VIEW = { fin: fin, gut: gut, handel: function (g, h) { return G.Handel.page(g, h); }, land: function (g, h) { return G.Handel.lands(g, h); }, armee: armee, hangar: function (g, h) { return G.Hangar.page(g, h); }, krieg: function (g, h) { return G.Krieg.page(g, h); }, chips: function (g, h) { return G.Handel.chips(g, h); } };
   function html(g) {
@@ -338,6 +339,7 @@
     if (G.Hangar.act(a, order, function (now) { if (now) refresh(true); else soon(); })) return;
     if (a[1] === 'mkt') { order({ k: 'mkt', g: a[2], r: +a[3], say: G.goodName(a[2]) + (+a[3] > 0 ? ' bestellt' : ' verkauft') }); soon(); return; }
     switch (a[1]) {
+      case 'why': G.Warum.go(a.slice(2).join(':')); return;
       case 'dig': G.ui.closeModal(); G.Krieg.tool(true); return;
       case 'line': order({ k: 'grl', q: +a[2], say: 'Die Grenze wird gesichert' }); break;
       case 'page': page = a[2]; G.Hangar.reset(); refresh(true); $('modalCard').scrollTop = 0; return;
@@ -469,5 +471,5 @@
     if (u.type === UT.SAM && u.cls === 3) return '<div class="wbtns">' + btn('take:' + u.id, 'Einsammeln und woanders aufstellen', !u.built) + '</div>';
     return '';
   }
-  G.Welt = { lines: function (ctx, g, z, ox, oy, v) { if (g.eco && g.phase === 'play') routes(ctx, g, z, ox, oy, v, true); }, good: goodBox, price: priceOf, mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; } };
+  G.Welt = { lines: function (ctx, g, z, ox, oy, v) { if (g.eco && g.phase === 'play') routes(ctx, g, z, ox, oy, v, true); }, good: goodBox, price: priceOf, mat: matNow, ship: ship, icon: icon, hud: hud, open: open, act: act, refresh: refresh, draw: draw, card: function (g, h, u) { css(); const s = card(g, h, u); return s ? '<div id="weCard" class="wein">' + s + '</div>' : ''; }, siteLine: siteLine, cargo: cargo, hide: function () { const e = $('weBar'); if (e) e.hidden = true; G.Warum.hide(); } };
 })(globalThis.G = globalThis.G || {});

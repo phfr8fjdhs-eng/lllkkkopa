@@ -1186,8 +1186,9 @@
       }
     }
     for (const e of chips) if (!seen.has(e[0])) { e[1].remove(); chips.delete(e[0]); }
+    if (game.eco) G.Bitte.live(game, h, addAsk, dropAsk, Array.from(asks.keys()));   // «Rework»: requests (src/07u_bitte.js)
     for (const e of asks) {
-      const key = e[0];
+      const key = e[0]; if (key[0] === 'b') continue;
       if (key[0] === 'q') {
         const id = +key.slice(1);
         if (!game.requests.some(function (r) { return r.id === id; })) dropAsk(key);
@@ -1897,8 +1898,10 @@
     const h = game.human;
     if (game.eco && G.Menu) {   // «Rework»: a card with what makes sense there (src/07k_menu.js); an own building shows its own
       if (tile < 0) return; closeRadial(); if (!$('sheet').hidden) closeBuild();
+      const en = h.alive ? G.Enge.hit(game, tile) : null; if (en) { G.Menu.open(en.t, sx, sy); return; }   // the sign of a strait
       const sh = h.alive ? shipNear(sx, sy) : null; if (sh) { G.Menu.open(tile, sx, sy, sh); return; }
       const o = h.alive ? ownHere(tile) : null; if (o) { openBuild(o.tile); return; }
+      if (h.alive && !game.map.land[tile]) { const m = hovShip(tile, 26); if (m && m.type === UT.TRADE && m.owner !== h) { G.Menu.open(tile, sx, sy, m); return; } }   // (a merchant: war and capture right there, src/07t_enge.js)
       const f = h.alive ? foeAt(tile) : null;
       G.Menu.open(f ? f.tile : tile, sx, sy, f && !game.friendly(f.owner, h) ? f : null); return;
     }
@@ -3815,6 +3818,7 @@
       return;
     }
     if (aim) { aim.tile = tile; refreshAim(); snd('tap'); return; }
+    if (game.eco && !menu && game.phase === 'play' && h.alive && !(view.shipPick && view.shipPick.size) && !(view.shipSel >= 0) && G.Enge.hit(game, tile)) { openRadial(tile, sx, sy); return; }   // a strait
     if (PIX && game.phase === 'play' && !menu) {
       const had = pinU;
       if (planeTap(tile)) return;

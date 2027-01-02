@@ -56,8 +56,9 @@
       head = '<b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + U.esc(q.name) + '</b><small class="' + (al ? 'ok' : war ? 'no' : '') + '">' + (al ? 'Verbündet, noch ' + U.clock((al.end - T) / 10) : war ? 'Im Krieg' : bot ? 'Stamm' : 'Neutral') + ' · ' + G.troopsSeen(g, q) + ' Truppen</small>';
       if (al) body = ally(g, h, q);
       else {
-        if (at.u || at.w) { const t = at.u ? U.goalName(at.u).split(' von ')[0] + (sea ? '' : ' Stufe ' + at.u.level) : 'Ziel'; body = '<div class="rmGoal"><span>' + t + '</span>' + (sea ? '' : mode()) + '</div>' + (!sea && G.Schlag && G.Schlag.on ? G.Schlag.rows(g, h, at.tile, at.w || 0, line, btn) : M.arms(g, h, at.u)); }
-        if (!at.w) body += foe(g, h, q, a);
+        if (at.u || at.w) { const t = at.u ? U.goalName(at.u).split(' von ')[0] + (sea ? '' : ' Stufe ' + at.u.level) : 'Ziel'; body = '<div class="rmGoal"><span>' + t + '</span>' + (sea ? '' : mode()) + '</div>' + (!sea && G.Schlag && G.Schlag.on ? G.Schlag.rows(g, h, at.tile, at.w || 0, line, btn) : (at.u && at.u.type === UT.TRADE ? G.Enge.ship(g, h, q, at.u, line) + M.arms(g, h, at.u).replace(/^<p class="rmNo">.*$/, '') : M.arms(g, h, at.u))); }
+        if (!at.w && !(at.u && at.u.type === UT.TRADE)) body += foe(g, h, q, a);
+        if (!(at.u && at.u.type === UT.TRADE)) body += G.Enge.warLine(g, h, q, line); body += G.Bitte.rows(g, h, q, line, sub);
       }
       if (!al && !bot) foot += war ? btn('do:peace', q.peace && q.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden') : btn('do:ally', 'Bündnis', { off: !g.canRequestAlliance(h, q) });
       if (al) foot += btn('do:renew', 'Verlängern');
@@ -65,6 +66,7 @@
       foot += btn('info', 'Mehr'); if (al) foot += btn('do:break', 'Brechen', { cls: 'danger' });
     } else if (q === h) { head = '<b>Dein Land</b><small>' + U.groundName(at.tile).split(' · ')[0] + '</small>'; body = line('dig', 'defense', 'Graben ziehen') + line('eco', 'gold', 'Wirtschaft') + line('info', 'troops', 'Mein Land'); }
     else if (a.land) { head = '<b>' + (g.fallout[at.tile] ? 'Verstrahltes Land' : 'Freies Land') + '</b><small>' + U.groundName(at.tile) + '</small>'; body = foe(g, h, null, a); }
+    else if (G.Enge.at(g, at.tile)) { const s = G.Enge.at(g, at.tile); head = '<b>' + s.n + '</b><small>Meerenge</small>'; body = G.Enge.card(g, h, s, line, sub); }
     else { head = '<b>Meer</b>'; body = h.cnt[UT.WARSHIP] > 0 ? line('ship', 'warship', 'Schiff hierher', 'das nächste freie') : '<p class="rmNo">Noch kein Kriegsschiff</p>'; }
     return '<div class="rmHead"><div>' + head + '</div>' + btn('close', U.svg('close', 14), { cls: 'x', tip: 'Schliessen' }) + '</div>' + body + (foot ? '<div class="rmFoot">' + foot + '</div>' : '');
   }
@@ -115,6 +117,11 @@
       case 'attack': U.strikeAt(t); break;
       case 'boat': U.strikeAt(t, { sea: 1, say: 'Boot läuft aus' }); break;
       case 'ship': o({ k: 'ship', t: t, say: 'Kriegsschiff nimmt Kurs' }); break;
+      case 'krieg': o({ k: 'krieg', p: q.id, s: +a[1] || undefined, say: g.atWar(h, q) ? 'Schiff unterwegs' : '' }); break;
+      case 'kriegm': if (sub !== what) { sub = what; M.refresh(true); return; } o({ k: 'krieg', p: +a[1] }); sub = ''; return;       // (the card of the strait stays open)
+      case 'enge': o({ k: 'ship', t: g.map.straits[+a[1]].t, say: 'Kriegsschiff nimmt Kurs' }); break;
+      case 'bitt': G.Bitte.act(a, q); if (a[1] === 'ruf') break; return;       // (it stays open: the answer is written there)
+      case 'bittp': M.close(); G.Handel.pick(q.id, 'bitt'); G.Welt.open('land'); return;
       case 'tech': M.close(); U.showTech(); return;
       case 'dig': M.close(); G.Krieg.tool(true); return;
       case 'eco': M.close(); G.Welt.open(a[1] || 'fin'); return;

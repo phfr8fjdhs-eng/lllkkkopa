@@ -1630,7 +1630,7 @@
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
-    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.above(ctx, g, z, ox, oy, this); }
+    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); if (G.Enge) { G.Enge.draw(ctx, g, z, ox, oy, this); G.Bitte.draw(ctx, g, z, ox, oy, this); } G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.above(ctx, g, z, ox, oy, this); }
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (PIXP && G.PlanView) G.PlanView.over(ctx, g, z, ox, oy, this.cw, this.ch);
@@ -6487,6 +6487,10 @@
     } else if (f.k === 'flag') {   // taken: a calm white ring instead of an orange one
       if (zz < 1.2) return true;
       ctx.beginPath(); ctx.arc(x, y, within(zz, 3, 16) * (0.4 + k), 0, 6.2832); ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
+      if (f.amt && g.human && (f.of === g.human.id || f.by === g.human.id)) {   // what it cost, or brings (src/04w_warum.js)
+        const bad = f.of === g.human.id, s = (bad ? '−' : '+') + G.fmt(f.amt); ctx.globalAlpha = Math.min(1, 2.5 * (1 - k)); ctx.font = '700 ' + within(zz * 2 + 9, 13, 20).toFixed(0) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(13,20,27,.8)'; ctx.strokeText(s, x, y - 12 - 16 * k); ctx.fillStyle = bad ? '#ff8a73' : '#ffd95a'; ctx.fillText(s, x, y - 12 - 16 * k); ctx.globalAlpha = 1;
+      }
     }
     return true;
   };
@@ -6580,7 +6584,7 @@
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i]; if (f.t0 > now) continue; if (f.rec) G.Abschuss.place(f);   // (the shot is still on its way; then where it is seen)
-      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 3900 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 3900 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' || f.amt && f.k === 'flag' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);

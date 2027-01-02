@@ -1809,7 +1809,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       W: W, H: H, N: N, land: land, mag: mag, shore: shore, wcomp: wcomp, wsize: wsize, landTiles: landTiles,
       cover: cover, feat: feat, snow: snow, hgt: hgt, hw: W >> 1, hh: H >> 1,
       S: G.within(Math.sqrt(N / 2e6), 0.4, 1),
-      id: def.id, name: def.name, nations: G.earthNations(def), credit: def.credit || '', isle: isle
+      id: def.id, name: def.name, nations: G.earthNations(def), credit: def.credit || '', isle: isle, lat: def.lat || [-57.5, 79.5]
     }, G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }));
   };
   // ---------- plan 5, step 1.1: the cell layer (doku/plan-5-leistung.md) ----------
@@ -4710,7 +4710,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'op': case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'op': case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': case 'krieg': case 'bitt': case 'bittans': case 'ruf': case 'top': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -5247,7 +5247,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [], oneBank: !!(def.eco && def.zellen) });
     if (def.markt && G.marktFake) G.marktFake(map, def.markt);   // a scene of the mode «Markt» (src/03e_neu.js)
     if (def.roh && G.resFake) G.resFake(map, def.roh);           // a scene with deposits (src/03c_res.js)
-    if (def.eco && G.fakeSites) G.fakeSites(map, def.sites);     // a scene with the economy of «Rework» (src/04d_welt.js)
+    if (def.eco && G.fakeSites) { G.fakeSites(map, def.sites); G.fakeStraits(map, def.straits); }     // a scene with the economy of «Rework» (src/04d_welt.js)
     if (m.paint) m.paint(map);   // a scene that sets height, cover and rivers itself (src/03e_neu.js, scene 163)
     return map;
   };
@@ -5984,7 +5984,63 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = y * W + x; if (!map.land[t]) continue; map.mag[t] = Math.max(1, Math.round(1 + fbm(x / 9, y / 9, 3) * 2)); map.cover[t] = C.DESERT; const a = at(x), b = at(x + 1); if (y >= Math.min(a, b) && y <= Math.max(a, b)) map.feat[t] |= G.FEAT.RIVER; }
   }
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
+  // a merchant of p with freight for q, straight across the strait (down: 0, up: 1; plan 12)
+  const merchant = function (Q, p, q, x, up, at) {
+    const g = Q.g, a = p.units.find(function (u) { return u.type === UT.PORT; }), b = q.units.find(function (u) { return u.type === UT.PORT; }); if (!a || !b) return; const l = [];
+    for (let y = 48; y <= 152; y++) l.push((up ? 200 - y : y) * g.W + x); l.push(b.water);
+    const s = g.newUnit(UT.TRADE, p, l[0]); s.path = Int32Array.from(l); s.pi = 0; s.home = a.tile; s.dstPort = b; s.gold = 400000; s.kind = 0; s.hits = 1; s.captured = false; g.addUnit(s);
+    if (at) { s.pi = at; s.tile = l[at]; s.x = s.tile % g.W; s.y = (s.tile / g.W) | 0; }   // (already on its way)
+  };
+  // peace and a clean slate between all realms of a scene (plan 12)
+  const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
+    {
+      n: 403, date: '2.1.2027', title: 'Rework: Das Spitzen-Chipwerk', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true, top: true,
+      text: 'Chips kauft weiterhin jeder auf dem Weltmarkt. Die allerbesten kommen nur aus einem Spitzen-Chipwerk, und davon gibt es höchstens zwei auf der Welt. Du baust dafür eine Chipfabrik auf Stufe 15 aus. Nur mit Spitzen-Chips gibt es den B-21 und die letzte Stufe der Flugabwehr. Andere fragen dich danach: Ja bringt viel Gold, macht sie aber stärker. Wer keines hat, bittet den Besitzer, erobert das Werk oder zerbombt es. Hier baust du das erste, das violette Zeichen zeigt es allen.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [110, 24, 'gold', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 90, 24, 15], [UT.PORT, 170, 43, 6], [UT.SAM, 145, 26, 9], [3.5, 190, 18, 6]] },
+      foes: [{ name: 'Italien', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 110, 176, 12], [UT.PORT, 160, 157, 6]] }],
+      allow: ALL, quest: none, cam: [84, 44, 6],
+      tips: [{ text: '«Chips» oben: Wer hat ein Werk, und was kostet es?', el: '#weBar' }],
+      events: [[1, function (Q) { calm(Q); const g = Q.g, p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }); p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; for (const t of ['Lchip1', 'Lchip2', 'Ltarnb1', 'Ltarnb2', 'Ltarnb3']) g.techDone(p, t); f.prod = 'elek'; }],
+        [4, function (Q) { const f = Q.me.units.find(function (u) { return u.type === UT.FACTORY; }); Q.g.exec(Q.me.id, { k: 'top', s: f.id }); Q.me.tc = 4; }],
+        [9, function (Q) { Q.g.askBitt(Q.foe[0], Q.me, 'chip', null); }]]
+    },
+    {
+      n: 402, date: '2.1.2027', title: 'Rework: Länder um etwas bitten', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, bitt: true,
+      text: 'Rechtsklick auf ein Land, «Um etwas bitten»: Hilf mir gegen Polen, greif mit mir an, oder verkauf Polen nichts mehr. Das Land sagt Ja oder Nein und warum, und schon vor der Frage steht, was es wohl sagt. Im Krieg ruft «Verbündete rufen» alle deine Verbündeten auf einmal. Auch andere bitten dich. Wer ein Bündnis bricht, dem hilft und verkauft lange niemand mehr etwas. Hier sagt Italien Ja und zieht mit gegen Polen, Ungarn sagt Nein.',
+      map: PLAIN,
+      me: { x: 40, y: 60, box: [0, 0, 79, 120], troops: 200000, gold: 900000000, build: [[UT.CITY, 40, 60, 8]] },
+      foes: [{ name: 'Polen', x: 120, y: 30, box: [80, 0, 159, 60], troops: 200000, gold: 900000000, build: [[UT.CITY, 120, 30, 8]] },
+        { name: 'Italien', x: 200, y: 30, box: [160, 0, 240, 60], troops: 200000, gold: 900000000, build: [[UT.CITY, 200, 30, 8]] },
+        { name: 'Ungarn', x: 160, y: 90, box: [80, 61, 240, 120], troops: 200000, gold: 900000000, build: [[UT.CITY, 160, 90, 8]] }],
+      allow: ALL, quest: none, cam: [92, 78, 4.5],
+      tips: [{ text: 'Rechtsklick auf Ungarn, dann «Um etwas bitten».', el: null }],
+      events: [[1, function (Q) { calm(Q); const g = Q.g; g.relate(Q.foe[1], Q.me, 100); g.declareWar(Q.me, Q.foe[0]); }],
+        [4, function (Q) { Q.g.exec(Q.me.id, { k: 'bitt', p: Q.foe[1].id, g: 'hilf', z: Q.foe[0].id }); }], [7, function (Q) { Q.g.exec(Q.me.id, { k: 'bitt', p: Q.foe[2].id, g: 'hilf', z: Q.foe[0].id }); }]]
+    },
+    {
+      n: 401, date: '2.1.2027', title: 'Rework: Meerengen und Krieg per Rechtsklick', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Auf der Erde gibt es sechs Meerengen, durch die viele Frachter müssen: Suez, Gibraltar, Panama, Hormus, Malakka und der Bosporus. Stell ein Kriegsschiff hin, und du hältst sie: Wer mit dir im Krieg ist, verliert dort jeden Frachter. Klick die Enge an, dann siehst du, wer durchfährt, und erklärst ihm gleich dort den Krieg. Das geht auch mit Rechtsklick auf ein Land oder einen Frachter. Aufmachen kann man sie nur mit eigenen Schiffen. Öl kommt jetzt aus wenigen grossen Feldern.',
+      map: STRAIT, straits: [[150, 100, 'Strasse von Hormus']],
+      me: { x: 50, y: 20, box: [0, 0, 110, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 60, 22, 8], [UT.PORT, 90, 43, 8]] },
+      foes: [{ name: 'Polen', x: 200, y: 20, box: [111, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 200, 22, 8], [UT.PORT, 150, 43, 20]] },
+        { name: 'Italien', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[UT.CITY, 150, 178, 8], [UT.PORT, 150, 157, 20]] }],
+      allow: ALL, quest: none, cam: [122, 124, 4.6],
+      events: [[1, function (Q) { calm(Q); Q.ship(Q.me, 140, 100, 0); for (let k = 0; k < 16; k++) merchant(Q, Q.foe[k % 2], Q.foe[1 - k % 2], 146 + k % 3 * 4, k % 2, 4 + k * 6); }], [20, function (Q) { Q.g.exec(Q.me.id, { k: 'krieg', p: Q.foe[0].id }); }]],
+      loop: [2, 5, function (Q, k) { merchant(Q, Q.foe[k % 2], Q.foe[1 - k % 2], 146 + k % 3 * 4, k % 2); }]
+    },
+    {
+      n: 400, date: '2.1.2027', title: 'Rework: Warum mehr oder weniger Geld kommt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Neben dem Gold steht jetzt, was pro Minute übrig bleibt. Ändert es sich stark, stehen darunter die Gründe, der grösste zuerst: wer deine Schiffe kapert, wer nicht mehr kauft, was teurer wurde. Ein Klick darauf zeigt den Ort. Über einem gekaperten Schiff steht, wie viel Gold weg ist, und nach einem gescheiterten Angriff sagt ein Satz, woran es lag. Hier kapert Polen deine Frachter nach Italien: Nach einer Minute steht oben, wer schuld ist.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 120, 22, 4], [UT.PORT, 150, 43, 20]] },
+      foes: [{ name: 'Polen', x: 70, y: 180, box: [0, 154, 100, 200], troops: 200000, gold: 900000000, build: [[UT.CITY, 60, 178, 8], [UT.PORT, 90, 157, 8]] },
+        { name: 'Italien', x: 200, y: 180, box: [101, 154, 300, 200], troops: 200000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.PORT, 150, 157, 20]] }],
+      allow: ALL, quest: none, cam: [122, 110, 4.6],
+      events: [[1, function (Q) { calm(Q); for (let k = 0; k < 24; k++) merchant(Q, Q.me, Q.foe[1], 146 + k % 3 * 4, 0, k * 4); }], [48, function (Q) { Q.g.declareWar(Q.foe[0], Q.me); Q.ship(Q.foe[0], 140, 96, 0); Q.ship(Q.foe[0], 158, 104, 0); }]],
+      loop: [1, 2, function (Q, k) { merchant(Q, Q.me, Q.foe[1], 146 + k % 3 * 4, 0); }]
+    },
     {
       n: 399, date: '2.1.2027', title: 'Rework: Ernster Look (Test)', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Länder und Meer sind ruhiger und dunkler, die Zeichen auf der Karte schlicht mit dünnem Rand, Menüs, Leisten, Rangliste und Forschung wie Geräte aus Stahl, mit einer Farbe für das Wichtige. Kreise, Fadenkreuze, Wege und Pfeile auf der Karte sind feine Linien mit kleinen Schildern. Die Bilder der Gebäude, Schiffe und Explosionen sind dieselben. Zum Vergleichen: Menü oben rechts, «Ernster Look (Test)» aus- und einschalten.',
@@ -14164,10 +14220,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'facts', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['sup', 'supT', 'tw', 'twT', 'lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN', 'techG']);
+  const SKIP_PLAYER = new Set(['sup', 'supT', 'tw', 'twT', 'lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN', 'techG', 'wyN']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
-  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'finM']));
+  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'finM', 'wy']));
   const SKIP_ATTACK = new Set(['heap', 'front', 'taken', 'dist', 'lane', 'next']);
   const SKIP_UNIT = new Set(['acc']);     // a unit goes whole (acc: what has gathered in a building, src/04d_welt.js)
   const SKIP_EDGE = new Set(['geo']);     // a rail: its drawn shape is the page's own
@@ -17814,7 +17870,7 @@ void main() {
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
-    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.above(ctx, g, z, ox, oy, this); }
+    if (g.eco && G.Krieg) { if (G.Pacht) G.Pacht.draw(ctx, g, z, ox, oy); if (G.Enge) { G.Enge.draw(ctx, g, z, ox, oy, this); G.Bitte.draw(ctx, g, z, ox, oy, this); } G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.above(ctx, g, z, ox, oy, this); }
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (PIXP && G.PlanView) G.PlanView.over(ctx, g, z, ox, oy, this.cw, this.ch);
@@ -22671,6 +22727,10 @@ void main() {
     } else if (f.k === 'flag') {   // taken: a calm white ring instead of an orange one
       if (zz < 1.2) return true;
       ctx.beginPath(); ctx.arc(x, y, within(zz, 3, 16) * (0.4 + k), 0, 6.2832); ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
+      if (f.amt && g.human && (f.of === g.human.id || f.by === g.human.id)) {   // what it cost, or brings (src/04w_warum.js)
+        const bad = f.of === g.human.id, s = (bad ? '−' : '+') + G.fmt(f.amt); ctx.globalAlpha = Math.min(1, 2.5 * (1 - k)); ctx.font = '700 ' + within(zz * 2 + 9, 13, 20).toFixed(0) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(13,20,27,.8)'; ctx.strokeText(s, x, y - 12 - 16 * k); ctx.fillStyle = bad ? '#ff8a73' : '#ffd95a'; ctx.fillText(s, x, y - 12 - 16 * k); ctx.globalAlpha = 1;
+      }
     }
     return true;
   };
@@ -22764,7 +22824,7 @@ void main() {
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i]; if (f.t0 > now) continue; if (f.rec) G.Abschuss.place(f);   // (the shot is still on its way; then where it is seen)
-      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 3900 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 3900 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' || f.amt && f.k === 'flag' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);
@@ -25645,8 +25705,9 @@ void main() {
       }
     }
     for (const e of chips) if (!seen.has(e[0])) { e[1].remove(); chips.delete(e[0]); }
+    if (game.eco) G.Bitte.live(game, h, addAsk, dropAsk, Array.from(asks.keys()));   // «Rework»: requests (src/07u_bitte.js)
     for (const e of asks) {
-      const key = e[0];
+      const key = e[0]; if (key[0] === 'b') continue;
       if (key[0] === 'q') {
         const id = +key.slice(1);
         if (!game.requests.some(function (r) { return r.id === id; })) dropAsk(key);
@@ -26356,8 +26417,10 @@ void main() {
     const h = game.human;
     if (game.eco && G.Menu) {   // «Rework»: a card with what makes sense there (src/07k_menu.js); an own building shows its own
       if (tile < 0) return; closeRadial(); if (!$('sheet').hidden) closeBuild();
+      const en = h.alive ? G.Enge.hit(game, tile) : null; if (en) { G.Menu.open(en.t, sx, sy); return; }   // the sign of a strait
       const sh = h.alive ? shipNear(sx, sy) : null; if (sh) { G.Menu.open(tile, sx, sy, sh); return; }
       const o = h.alive ? ownHere(tile) : null; if (o) { openBuild(o.tile); return; }
+      if (h.alive && !game.map.land[tile]) { const m = hovShip(tile, 26); if (m && m.type === UT.TRADE && m.owner !== h) { G.Menu.open(tile, sx, sy, m); return; } }   // (a merchant: war and capture right there, src/07t_enge.js)
       const f = h.alive ? foeAt(tile) : null;
       G.Menu.open(f ? f.tile : tile, sx, sy, f && !game.friendly(f.owner, h) ? f : null); return;
     }
@@ -28274,6 +28337,7 @@ void main() {
       return;
     }
     if (aim) { aim.tile = tile; refreshAim(); snd('tap'); return; }
+    if (game.eco && !menu && game.phase === 'play' && h.alive && !(view.shipPick && view.shipPick.size) && !(view.shipSel >= 0) && G.Enge.hit(game, tile)) { openRadial(tile, sx, sy); return; }   // a strait
     if (PIX && game.phase === 'play' && !menu) {
       const had = pinU;
       if (planeTap(tile)) return;

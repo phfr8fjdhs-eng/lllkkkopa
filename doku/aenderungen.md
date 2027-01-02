@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Gründe, Meerengen, Bitten, Spitzen-Chips (Plan 12, nur «Rework», Szenen 400 bis 403)
+- Lenno: «Man checkt nicht, warum es gut oder schlecht läuft, es kommt einfach weniger Geld», «es soll mehr Dinge geben, die sich so ergeben, ich will nicht Knöpfe für Sperren». Auftrag und Stand: `plan-12-gruende-bitten.md`, Regeln: `welt.md`.
+- **Gründe:** Neben dem Gold steht, was pro Minute übrig bleibt, darunter höchstens drei Gründe, warum es sich geändert hat. Ein Klick geht zum Ort. Gekaperte Schiffe zeigen das verlorene Gold, ein gescheiterter Angriff sagt in einem Satz, woran es lag.
+- **Krieg per Rechtsklick:** auf ein Land, einen Frachter («Krieg erklären und kapern») oder eine Meerenge, wo steht, wer durchfährt.
+- **Meerengen:** sechs auf der Erde. Wer dort ein Kriegsschiff hat und kein Feind, hält sie: Feindliche Frachter werden gekapert. Kein Knopf.
+- **Öl:** 13 grosse Felder der echten Welt statt eines in jedem zweiten Land, jedes bringt 1,5-mal so viel.
+- **Bitten:** «Hilf mir», «Greif mit an», «Verkauf ihm nichts mehr», Antwort mit Grund. Hilferuf an alle Verbündeten, auch Nationen rufen. Verrat: 10 Minuten lang keine Hilfe und keine Verträge.
+- **Spitzen-Chipwerk:** höchstens zwei auf der Welt, nötig für den B-21 und die letzte Stufe der Flugabwehr. Normale Chips kauft weiter jeder.
+
 ## 2.1.2027: Ernster Look, zum Testen mit Schalter (nur «Rework», Szene 399)
 - Lenno: «Etwas ernster, wie eine Militärsimulation, aber noch etwas OpenFront und Arcade.» Schalter «Ernster Look (Test)» im Menü und in den Einstellungen, zuerst an (`cfg.ernst`, `?ernst=0` aus). Aus sieht alles aus wie vorher. Alles in `src/06z_ernst.js`, Regeln in `stil.md`, «Ernster Look».
 - Zweite Runde (Lenno: «Sieht aus wie ein Poki-Game, muss hochwertiger sein, auch Fadenkreuze, Pfeile, Linien und Radien»): alle Menüs, Knöpfe, Reiter, Schalter, Regler, Rangliste, Flaggen und der Forschungsbaum neu (CSS in `06z_ernst.js`); alles, was über die Karte gezeichnet wird, in einer Sprache (neu `src/06z_linien.js`): Kreise mit Teilung, Ecken statt Kästen, feine Wege mit laufenden Spitzen, kleine dunkle Schilder. Grafikkarte: nichts Neues, kein Shader.

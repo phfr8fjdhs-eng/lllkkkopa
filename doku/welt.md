@@ -412,3 +412,30 @@ Zahlen in `G.PACHT` (`src/04r_pacht.js`). Ein Stützpunkt ist ein Kreis im Land 
 - **Fairer Preis:** 5 % vom Einkommen des Gastgebers einer Minute, dazu 60 % davon mal der Anteil am Land. Mag er dich, geht es bis zur Hälfte billiger, mag er dich nicht, bis zur Hälfte teurer.
 - **Bauen:** Hafen, Flugplatz, Silo, Flugabwehr, Radar. Keine Stadt, keine Fabrik.
 - **Truppen:** nur die des Gastgebers. Wird sein Land erobert, fallen auch deine Gebäude dort.
+
+## Warum (2.1.2027, `src/04w_warum.js`, `src/07s_warum.js`, Zahlen `G.WARUM`, Szene 400)
+- Die Zahl neben dem Gold ist, was pro Minute übrig bleibt, ohne das, was man selbst baut, kauft, forscht und verschenkt.
+- Alle zehn Sekunden merkt sich die Seite, woher das Geld kommt. Sie vergleicht jetzt mit vor zweieinhalb Minuten und zeigt höchstens drei Gründe, der grösste zuerst. Bei kleinen Änderungen (unter 8 %) bleibt die Zeile weg; auf der Seite «Finanzen» steht sie immer.
+- Die Simulation merkt sich pro Gegenüber, was Seehandel und Verträge bringen und was gekapert wurde (`p.wy`: Betrag pro Minute und Ort). Das ändert keine Regel.
+- Ein gescheiterter Angriff sagt, woran es lag: mehr Truppen beim Gegner, Gräben, fehlender Nachschub, kein Öl, Jäger über der Front (`verdict`).
+
+## Meerengen (2.1.2027, `src/04x_enge.js`, `src/07t_enge.js`, Zahlen `G.ENGE`, Szene 401)
+- Suezkanal, Gibraltar, Panamakanal, Strasse von Hormus, Strasse von Malakka, Bosporus (`G.STRAITS`). Auf anderen Karten gibt es keine.
+- Wer dort ein Kriegsschiff auf Posten hat, und kein Feind von ihm hat eines dort, hält die Enge. Jeder Frachter eines Landes, mit dem er im Krieg ist, wird dort gekapert. U-Boote zählen nicht. Im Frieden fährt jeder durch.
+- Es gibt keinen Knopf zum Sperren: Es ergibt sich aus Schiffen und Krieg. Aufmachen heisst Schiffe versenken oder eigene schicken.
+- Ein Klick auf die Enge zeigt, wer pro Minute durchfährt. Ein Klick auf ein Land fragt nach, der zweite erklärt den Krieg. Dasselbe per Rechtsklick auf ein Land oder einen Frachter (Befehl `krieg`).
+- Nationen im Krieg schicken einen freien Zerstörer an die Enge, durch die am meisten Frachter des Gegners fahren (`src/05d_planai.js`).
+- **Grosse Ölfelder** (`G.OILFIELDS`): 13 Orte der echten Welt, andere Länder haben kein Öl und kaufen es auf dem Weltmarkt oder über Verträge. Ertrag 1,5-mal (`W_.bigOil`).
+
+## Bitten (2.1.2027, `src/04y_bitte.js`, `src/07u_bitte.js`, Zahlen `G.BITTE`, Szene 402)
+- Drei Bitten: «Hilf mir gegen X» (nur im Krieg mit X), «Greif mit mir X an» (danach sind beide im Krieg), «Verkauf X nichts mehr» (Embargo, 8 Minuten). Die Antwort kommt nach zwei bis fünf Sekunden mit Grund. Vor der Frage steht, was sie wohl sein wird.
+- Ja sagt ein Land, das den Fragenden genug mag (Bündnis zählt viel, Freundschaft mit X dagegen), selbst keinen Krieg hat, X erreicht und X nicht zu stark findet. Nach einem Ja hilft es demselben fünf Minuten lang nicht nochmals.
+- «Verbündete rufen» fragt alle Verbündeten auf einmal. Eine angegriffene Nation ruft einen ihrer Verbündeten. Wer so in den Krieg kommt, löst keinen weiteren Hilferuf aus.
+- Menschen werden mit Ja und Nein gefragt, mit einem Satz zur Folge. Ein Nein kostet etwas Ansehen.
+- Wer ein Bündnis bricht, gilt 10 Minuten als Verräter: keine Hilfe, keine neuen Verträge, laufende mit Nationen enden.
+
+## Spitzen-Chipwerk (2.1.2027, `src/04z_chipwerk.js`, Zahlen `G.TOP`, Szene 403)
+- Normale Chips kauft und verkauft weiterhin jeder. Spitzen-Chips (ganze Stücke, `p.tc`) kommen nur aus einem Spitzen-Chipwerk: eine Chipfabrik ab Stufe 15, dazu die Forschung «Nanochips» und 1,2 Mrd Gold. Höchstens zwei auf der Welt, das zweite frühestens 10 Minuten nach dem ersten.
+- Ein Werk macht zwei pro Minute, das Lager fasst 12. Ein B-21 braucht zwei, Stufe 10 der Flugabwehr einen. Ohne sie bleiben B-2 und Stufe 9.
+- Wer keines hat, fragt den Besitzer: zwei Stück für 240 Mio. Er sagt Nein bei Krieg, schlechtem Ruf, leerem Lager oder wenn der Käufer viel grösser und nicht verbündet ist.
+- Erobert arbeitet es für den Eroberer, unter Stufe 8 zerbombt ist es für alle weg. Ohne die Option «Chips» gibt es das alles nicht.

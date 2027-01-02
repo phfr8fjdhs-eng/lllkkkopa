@@ -8,9 +8,13 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 30.12.2026)
+## Die Szenen (Stand 2.1.2027)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 403 | 2.1. | Rework: Das Spitzen-Chipwerk | du baust das erste Werk der Welt, Italien fragt nach zwei Spitzen-Chips |
+| 402 | 2.1. | Rework: Länder um etwas bitten | Italien hilft gegen Polen, Ungarn sagt Nein mit Grund |
+| 401 | 2.1. | Rework: Meerengen und Krieg per Rechtsklick | dein Zerstörer hält die Enge; nach der Kriegserklärung verliert Polen dort seine Frachter |
+| 400 | 2.1. | Rework: Warum mehr oder weniger Geld kommt | Polen kapert deine Frachter; nach einer Minute steht oben, wer schuld ist |
 | 399 | 2.1. | Rework: Ernster Look (Test) | eine Küste mit Städten, Zeichen und Schiffen; im Menü alt und neu vergleichen |
 | 398 | 2.1. | Rework: Was ein Schuss aufs Land zerstört | Fletcher und Zumwalt schiessen auf je eine Stadt; im Schiffsmenü, beim Umrüsten, Kauf und in der Forschung stehen Stufen und Preis |
 | 397 | 2.1. | Rework: Abwehrraketen steigen aus dem Schiff | ein Flugabwehr-Zerstörer und ein Träger holen Marschflugkörper und Bomber herunter |

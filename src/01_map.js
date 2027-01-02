@@ -547,7 +547,7 @@
       W: W, H: H, N: N, land: land, mag: mag, shore: shore, wcomp: wcomp, wsize: wsize, landTiles: landTiles,
       cover: cover, feat: feat, snow: snow, hgt: hgt, hw: W >> 1, hh: H >> 1,
       S: G.within(Math.sqrt(N / 2e6), 0.4, 1),
-      id: def.id, name: def.name, nations: G.earthNations(def), credit: def.credit || '', isle: isle
+      id: def.id, name: def.name, nations: G.earthNations(def), credit: def.credit || '', isle: isle, lat: def.lat || [-57.5, 79.5]
     }, G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }));
   };
   // ---------- plan 5, step 1.1: the cell layer (doku/plan-5-leistung.md) ----------

@@ -11,7 +11,7 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 1. Nur `src/` ändern, nie `build/index.html` oder `docs/index.html` von Hand.
 2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe», mit dem Modus «Markt»), `build/pixel.html` (Version «Langes Spiel – Pixel»), `build/rohstoffe-pixel.html` («Rohstoffe» in der Pixel-Version) und `build/pixel-test.html`; danach nach `docs/index.html`, `docs/rohstoffe/index.html`, `docs/pixel.html`, `docs/rohstoffe/pixel.html` und `docs/pixel-test.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten. Die Prüfung auf GitHub (`.github/workflows/tests.yml`) meldet, wenn `build/` oder `docs/` nicht zu `src/` passen.
 3. Jede Änderung, die man im Spiel sieht, bekommt eine Szene in «Änderungen» (`src/03e_neu.js`, zuoberst in `G.NEUES`; Anleitung in `doku/neuheiten.md`), geprüft mit `node test/neu.js`.
-4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 29 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
+4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 30 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
 
 ## Öffentliches Repo `grenzland` (seit 15.12.2026)
 - Dieses Repo (`lllkkkopa`) wird privat: Code, Doku, Tests. Gespielt wird aus dem öffentlichen Repo `phfr8fjdhs-eng/grenzland`: https://phfr8fjdhs-eng.github.io/grenzland/pixel.html
@@ -71,8 +71,13 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `04s_weite.js` | 130 | «Rework»: Massstab (`G.WEITE`): Radius der Flugzeuge in km `modelReach`, Tankflugzeug `tankers`, `flies`, Öl nach Strecke `oilFlight`, Platz zwischen Gebäuden `crowded`, wer ein Ziel erreicht `launchers` |
 | `04t_bomber.js` | 124 | «Rework»: Bomber und Ortung (`G.BOMBER`): mehrere Ziele in einem Flug `goalMax`, `goalShare`, `goalWay`, `passWay`, `overGoal` (`u.goals`, `u.split`), wer ein fremdes Flugzeug sieht `planeSeen`, Radarschiff erst aus der Nähe; Anzeige: `goalClick`, `goalsGo` in `07_ui.js`, `drawSalvo` in `06_view.js` |
 | `04v_plan.js` | 135 | «Rework»: Plan-Modus (`G.PLAN`, Befehl `op`): zwei Schritte `planGo`, `planStep`, `planOrders`, `aimLand`, Schlag mit Modell und weiteren Zielen `asked`; Anzeige: `take`, `order`, `look` in `07n_schlag.js` |
+| `04w_warum.js` | 110 | «Rework», Plan 12: warum sich das Geld ändert (`p.wy`, `wyNote`), woran ein Angriff scheiterte `verdict`, Befehl `krieg` (`warCard`, `taker`) |
+| `04x_enge.js` | 80 | «Rework», Plan 12: Meerengen (`G.ENGE`, `G.STRAITS`, `map.straits`, Zustand `game.eng`): `straitTick`; grosse Ölfelder `G.OILFIELDS` in `04d_welt.js` |
+| `04y_bitte.js` | 150 | «Rework», Plan 12: Bitten (`G.BITTE`, `p.bit`, `q.bitAsk`): `askBitt`, `bittHard`, `bittMind`, `bittDo`, Hilferuf `callAllies`, Verrat `betrayer` |
+| `04z_chipwerk.js` | 116 | «Rework», Plan 12: Spitzen-Chipwerk (`G.TOP`, `u.top`, `p.tc`): `topWhy`, `topBuild`, `topNeed`, `topMind`, `topSell` |
 | `05_ai.js` | 520 | Bots und Nationen: `AI.nukeTarget`; mit «Rework» Plan der Ausgaben (`G.AI_PLAN`, `plan`, `fleet`, `blows`) |
 | `05c_weltai.js` | 260 | «Rework»: wie Nationen mit der neuen Wirtschaft umgehen (`G.AI_WELT`): wen sie angreifen (`choose`, `giant`), Ausgaben `plan`, Schläge `blows`, Verträge `deals`, Antworten auf den Gegner `threat`, `needLine`, `fitOut`, Druck `press`, Blockade `fleet` |
+| `05d_planai.js` | 80 | «Rework», Plan 12: was Nationen mit Meerengen, Bitten und Spitzen-Chipwerken tun (`ask`, `topPlan`) |
 | `05b_sync.js` | 550 | Simulation im Worker: Änderungen pro Tick (`G.SyncOut`), Spiegel auf der Seite (`G.SyncIn`), Felder, die nicht hinüber gehen (`SKIP_GAME`, `SKIP_PLAYER`, `SKIP_ATTACK`), Karte kopieren (`G.mapPack`), Worker-Schleife (`G.simWorker`), Vergleich für Tests (`G.syncDump`) |
 | `06a_audio.js` | 190 | Ton und Musik aus dem Browser: `G.Audio` |
 | `06a_front.js` | 290 | «Stücke 4×4»: die Front Feld für Feld, laufend (`Front.BEAT`; Zahl der Schritte nach Gerät: `liveFrame` in `06j_pixworld.js`), Kanten genau den Feldern entlang (1×1), auf der Grafikkarte, für die weite Karte und die Landschaft: `G.Front` (`mark`, `step`, `render`, `Front.GLSL` mit `frontAt`); Überlagerung der Kacheln daraus in `06j_pixworld.js` (`LIVE`, `liveOv`, `FS_OVER`, gleiche Regeln wie `G.PixMap.overlay`: immer beide ändern), `?live=0` alter Weg |
@@ -124,6 +129,9 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `07q_werte.js` | 130 | «Rework»: Werte und Bilder rechts in der Forschung (`G.Werte`: `html`, `rows` Zahlen einer Stufe, `duels`, `table`, `map`) |
 | `07r_info.js` | 210 | «Rework»: Info zu jeder Forschung in einfacher Sprache (`G.Info`: Texte `INFO`, Arten `KIND`, Gewinn der Wirtschaft `gain`, `best`) |
 | `07o_vorher.js` | 105 | «Rework»: was ein Ausbau bringt, als kleine Karte mit Kreisen und Balken vorher und nachher (`G.Vorher`: `of`, `html`), in der Karte eines Gebäudes und im Schiffsmenü |
+| `07s_warum.js` | 120 | «Rework»: Gründe neben dem Gold (`G.Warum`: `note`, `why`, `bar`, `html`, `net`) |
+| `07t_enge.js` | 80 | «Rework»: Meerengen auf der Karte, ihre Karte und «Krieg erklären» im Rechtsklick (`G.Enge`: `draw`, `card`, `warLine`, `ship`) |
+| `07u_bitte.js` | 130 | «Rework»: Bitten im Rechtsklick, auf «Länder» und als Frage an mich, Spitzen-Chipwerk auf Seite, Karte und Landkarte (`G.Bitte`) |
 | `07d_markt.js` | 230 | nur Version «Rohstoffe», Modus «Markt» auf dem Bildschirm: `G.Markt` (Marktleiste `#mkBar`, Kurve `#mkPop`, Länderkarte in `#land`, Anlagen auf der Karte `draw`, Zeilen für «?» `helpHtml`); in `tools/build.py` unter `RES_PAGE` |
 | `template.html` | | Seitengerüst (HTML und CSS) |
 
@@ -166,6 +174,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Plan 8 (Auftrag vom 26.12.2026, nur «Rework»): Forschung auf dem ganzen Bildschirm, neue Waffen mit Gegenmitteln, Verteidigungslinien, Handel; Schritte und Stand (Abschnitt «Stand») | `plan-8-eskalation.md` |
 | Plan 9 (28.12.2026, nur «Rework»): Angriff mit Versorgung, Stück Front, Keile (gebaut); Luft ohne Abfangjäger, Radar und Tarnung (gebaut) | `plan-9-angriff-abwehr-luft.md` |
 | Plan 11 (1.1.2027, nur «Rework»): Ruckeln, Animationen, Bomber und Abwehr, Schiffe, Fenster, Wirtschaft; Auftrag und Stand | `plan-11-runde.md` |
+| Plan 12 (2.1.2027, nur «Rework»): Gründe zeigen, Meerengen, Bitten, Spitzen-Chipwerk; Auftrag, Entscheide, Messung | `plan-12-gruende-bitten.md` |
 | Playtest 14.12.2026: Plan in 6 Phasen (Ping-Pong, Balancing, Nebel, HUD, Forschung, Grafik), Befund zu Phase 1 | `plan-playtest-14-12.md` |
 
 ## Welcher Test
@@ -196,6 +205,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Etwas Bewegtes von nah ansehen (Start, Landung, Treffer) als Bildbogen: `node test/film.js <szene> <bild.png>` (nach dem Build, Schalter im Kopf der Datei)
 - Kreise der Flugabwehr gegen echtes Abfangen: `node test/abwehr.js`; Flaggen (jede Nation, eigene, Mehrspieler): `node test/flaggen.js` (nach dem Build)
 - «Rework», Wirtschaft und Krieg: `node test/welt.js`, Gleichlauf `node test/det.js welt`, Unsinn `node test/fuzz.js welt`, ganze Partien `node --max-old-space-size=4096 test/land.js 60 <startwert>`
+- «Rework», Gründe, Meerengen, Bitten, Spitzen-Chipwerk: `node test/warum.js`
 - «Rework», Geld über ganze Partien: `KURVE=/tmp/a.json node --max-old-space-size=4096 test/land.js 100 5` (halbe Stunde), dann `node test/geldkurve.js <bild.png> /tmp/a.json` (prüft und malt die Kurve); schlägt der Stärkere den Schwächeren: `node test/staerker.js`
 - «Rework», Waffen und Antworten: `node test/waffen.js`; Flugabwehr mit Munition, Radar, Bomben unter Flugzeugen, Träger: `node test/luft.js`; Bomber mit mehreren Zielen, Ortung: `node test/bomber.js`; was viele Einschläge zugleich kosten: `node test/bombenlast.js [html]` (nach dem Build); Schiffe, U-Boote, Patrouille: `node test/flotte.js`; Öl, Weltmarkt, letzte Stufen: `node test/oel.js`; Stützpunkte: `node test/pacht.js`; Krieg an Land (Gräben, Keile, Städte): `node test/graben.js`; Abwehr am Boden: `node test/boden.js`; die drei Angriffe und die Versorgung: `node test/angriff.js`; Handel, Anfragen, Druck, Reparieren: `node test/handel.js`
 - «Rework», Nationen geben ihr Gold klug aus: `node test/nationen.js`; ganze Partie `node --max-old-space-size=4096 test/land.js`

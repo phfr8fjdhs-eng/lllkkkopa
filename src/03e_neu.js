@@ -237,7 +237,63 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = y * W + x; if (!map.land[t]) continue; map.mag[t] = Math.max(1, Math.round(1 + fbm(x / 9, y / 9, 3) * 2)); map.cover[t] = C.DESERT; const a = at(x), b = at(x + 1); if (y >= Math.min(a, b) && y <= Math.max(a, b)) map.feat[t] |= G.FEAT.RIVER; }
   }
   const ISLE = function (x, y, r) { return [circ(x, y, r), circ(x + r * 0.7, y - r * 0.4, r * 0.7), circ(x - r * 0.6, y + r * 0.6, r * 0.6)]; };   // a small island (scene 356)
+  // a merchant of p with freight for q, straight across the strait (down: 0, up: 1; plan 12)
+  const merchant = function (Q, p, q, x, up, at) {
+    const g = Q.g, a = p.units.find(function (u) { return u.type === UT.PORT; }), b = q.units.find(function (u) { return u.type === UT.PORT; }); if (!a || !b) return; const l = [];
+    for (let y = 48; y <= 152; y++) l.push((up ? 200 - y : y) * g.W + x); l.push(b.water);
+    const s = g.newUnit(UT.TRADE, p, l[0]); s.path = Int32Array.from(l); s.pi = 0; s.home = a.tile; s.dstPort = b; s.gold = 400000; s.kind = 0; s.hits = 1; s.captured = false; g.addUnit(s);
+    if (at) { s.pi = at; s.tile = l[at]; s.x = s.tile % g.W; s.y = (s.tile / g.W) | 0; }   // (already on its way)
+  };
+  // peace and a clean slate between all realms of a scene (plan 12)
+  const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
+    {
+      n: 403, date: '2.1.2027', title: 'Rework: Das Spitzen-Chipwerk', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true, top: true,
+      text: 'Chips kauft weiterhin jeder auf dem Weltmarkt. Die allerbesten kommen nur aus einem Spitzen-Chipwerk, und davon gibt es höchstens zwei auf der Welt. Du baust dafür eine Chipfabrik auf Stufe 15 aus. Nur mit Spitzen-Chips gibt es den B-21 und die letzte Stufe der Flugabwehr. Andere fragen dich danach: Ja bringt viel Gold, macht sie aber stärker. Wer keines hat, bittet den Besitzer, erobert das Werk oder zerbombt es. Hier baust du das erste, das violette Zeichen zeigt es allen.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [110, 24, 'gold', 3]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 120, 22, 12], [UT.FACTORY, 90, 24, 15], [UT.PORT, 170, 43, 6], [UT.SAM, 145, 26, 9], [3.5, 190, 18, 6]] },
+      foes: [{ name: 'Italien', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 110, 176, 12], [UT.PORT, 160, 157, 6]] }],
+      allow: ALL, quest: none, cam: [84, 44, 6],
+      tips: [{ text: '«Chips» oben: Wer hat ein Werk, und was kostet es?', el: '#weBar' }],
+      events: [[1, function (Q) { calm(Q); const g = Q.g, p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }); p.st = { oel: 5e7, stahl: 5e7, elek: 5e7 }; for (const t of ['Lchip1', 'Lchip2', 'Ltarnb1', 'Ltarnb2', 'Ltarnb3']) g.techDone(p, t); f.prod = 'elek'; }],
+        [4, function (Q) { const f = Q.me.units.find(function (u) { return u.type === UT.FACTORY; }); Q.g.exec(Q.me.id, { k: 'top', s: f.id }); Q.me.tc = 4; }],
+        [9, function (Q) { Q.g.askBitt(Q.foe[0], Q.me, 'chip', null); }]]
+    },
+    {
+      n: 402, date: '2.1.2027', title: 'Rework: Länder um etwas bitten', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, bitt: true,
+      text: 'Rechtsklick auf ein Land, «Um etwas bitten»: Hilf mir gegen Polen, greif mit mir an, oder verkauf Polen nichts mehr. Das Land sagt Ja oder Nein und warum, und schon vor der Frage steht, was es wohl sagt. Im Krieg ruft «Verbündete rufen» alle deine Verbündeten auf einmal. Auch andere bitten dich. Wer ein Bündnis bricht, dem hilft und verkauft lange niemand mehr etwas. Hier sagt Italien Ja und zieht mit gegen Polen, Ungarn sagt Nein.',
+      map: PLAIN,
+      me: { x: 40, y: 60, box: [0, 0, 79, 120], troops: 200000, gold: 900000000, build: [[UT.CITY, 40, 60, 8]] },
+      foes: [{ name: 'Polen', x: 120, y: 30, box: [80, 0, 159, 60], troops: 200000, gold: 900000000, build: [[UT.CITY, 120, 30, 8]] },
+        { name: 'Italien', x: 200, y: 30, box: [160, 0, 240, 60], troops: 200000, gold: 900000000, build: [[UT.CITY, 200, 30, 8]] },
+        { name: 'Ungarn', x: 160, y: 90, box: [80, 61, 240, 120], troops: 200000, gold: 900000000, build: [[UT.CITY, 160, 90, 8]] }],
+      allow: ALL, quest: none, cam: [92, 78, 4.5],
+      tips: [{ text: 'Rechtsklick auf Ungarn, dann «Um etwas bitten».', el: null }],
+      events: [[1, function (Q) { calm(Q); const g = Q.g; g.relate(Q.foe[1], Q.me, 100); g.declareWar(Q.me, Q.foe[0]); }],
+        [4, function (Q) { Q.g.exec(Q.me.id, { k: 'bitt', p: Q.foe[1].id, g: 'hilf', z: Q.foe[0].id }); }], [7, function (Q) { Q.g.exec(Q.me.id, { k: 'bitt', p: Q.foe[2].id, g: 'hilf', z: Q.foe[0].id }); }]]
+    },
+    {
+      n: 401, date: '2.1.2027', title: 'Rework: Meerengen und Krieg per Rechtsklick', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Auf der Erde gibt es sechs Meerengen, durch die viele Frachter müssen: Suez, Gibraltar, Panama, Hormus, Malakka und der Bosporus. Stell ein Kriegsschiff hin, und du hältst sie: Wer mit dir im Krieg ist, verliert dort jeden Frachter. Klick die Enge an, dann siehst du, wer durchfährt, und erklärst ihm gleich dort den Krieg. Das geht auch mit Rechtsklick auf ein Land oder einen Frachter. Aufmachen kann man sie nur mit eigenen Schiffen. Öl kommt jetzt aus wenigen grossen Feldern.',
+      map: STRAIT, straits: [[150, 100, 'Strasse von Hormus']],
+      me: { x: 50, y: 20, box: [0, 0, 110, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 60, 22, 8], [UT.PORT, 90, 43, 8]] },
+      foes: [{ name: 'Polen', x: 200, y: 20, box: [111, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 200, 22, 8], [UT.PORT, 150, 43, 20]] },
+        { name: 'Italien', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[UT.CITY, 150, 178, 8], [UT.PORT, 150, 157, 20]] }],
+      allow: ALL, quest: none, cam: [122, 124, 4.6],
+      events: [[1, function (Q) { calm(Q); Q.ship(Q.me, 140, 100, 0); for (let k = 0; k < 16; k++) merchant(Q, Q.foe[k % 2], Q.foe[1 - k % 2], 146 + k % 3 * 4, k % 2, 4 + k * 6); }], [20, function (Q) { Q.g.exec(Q.me.id, { k: 'krieg', p: Q.foe[0].id }); }]],
+      loop: [2, 5, function (Q, k) { merchant(Q, Q.foe[k % 2], Q.foe[1 - k % 2], 146 + k % 3 * 4, k % 2); }]
+    },
+    {
+      n: 400, date: '2.1.2027', title: 'Rework: Warum mehr oder weniger Geld kommt', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
+      text: 'Neben dem Gold steht jetzt, was pro Minute übrig bleibt. Ändert es sich stark, stehen darunter die Gründe, der grösste zuerst: wer deine Schiffe kapert, wer nicht mehr kauft, was teurer wurde. Ein Klick darauf zeigt den Ort. Über einem gekaperten Schiff steht, wie viel Gold weg ist, und nach einem gescheiterten Angriff sagt ein Satz, woran es lag. Hier kapert Polen deine Frachter nach Italien: Nach einer Minute steht oben, wer schuld ist.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.CITY, 120, 22, 4], [UT.PORT, 150, 43, 20]] },
+      foes: [{ name: 'Polen', x: 70, y: 180, box: [0, 154, 100, 200], troops: 200000, gold: 900000000, build: [[UT.CITY, 60, 178, 8], [UT.PORT, 90, 157, 8]] },
+        { name: 'Italien', x: 200, y: 180, box: [101, 154, 300, 200], troops: 200000, gold: 900000000, build: [[UT.CITY, 200, 178, 8], [UT.PORT, 150, 157, 20]] }],
+      allow: ALL, quest: none, cam: [122, 110, 4.6],
+      events: [[1, function (Q) { calm(Q); for (let k = 0; k < 24; k++) merchant(Q, Q.me, Q.foe[1], 146 + k % 3 * 4, 0, k * 4); }], [48, function (Q) { Q.g.declareWar(Q.foe[0], Q.me); Q.ship(Q.foe[0], 140, 96, 0); Q.ship(Q.foe[0], 158, 104, 0); }]],
+      loop: [1, 2, function (Q, k) { merchant(Q, Q.me, Q.foe[1], 146 + k % 3 * 4, 0); }]
+    },
     {
       n: 399, date: '2.1.2027', title: 'Rework: Ernster Look (Test)', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
       text: 'Länder und Meer sind ruhiger und dunkler, die Zeichen auf der Karte schlicht mit dünnem Rand, Menüs, Leisten, Rangliste und Forschung wie Geräte aus Stahl, mit einer Farbe für das Wichtige. Kreise, Fadenkreuze, Wege und Pfeile auf der Karte sind feine Linien mit kleinen Schildern. Die Bilder der Gebäude, Schiffe und Explosionen sind dieselben. Zum Vergleichen: Menü oben rechts, «Ernster Look (Test)» aus- und einschalten.',
