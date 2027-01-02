@@ -1230,7 +1230,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // of CELL x CELL tiles. Only this constant, nowhere a fixed 4 (a larger map may take 8).
   G.CELL = 4;
   // «Rework» (2.1.2027, Lenno: «scheiss auf irl, die Preise einfach am gesündesten»): gold is shown in units of G.goldU, so
-  // that a town costs some hundred and not millions. Only the figure shown: the game reckons as before. G.fmtN: anything but gold
+  // that a destroyer costs some ten millions and no milliards (first 1e5, a town 90: «sehr komisch», so 10). Only the figure shown: the game reckons as before. G.fmtN: anything but gold
   G.goldU = 1;
   G.fmt = function (n) {
     const v = n / G.goldU; if (G.goldU > 1 && v % 1 && Math.abs(v) < 10) { const r = Math.round(v * 10) / 10; return r || !n ? String(r) : n > 0 ? '0.1' : '-0.1'; }
@@ -1239,6 +1239,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.fmtN = function (n) {
     n = Math.floor(n + (G.goldU > 1 ? 1e-6 : 0));
     const a = Math.abs(n);
+    if (G.goldU > 1 && a >= 1e6 && a < 1e9 && a % 1e6 === 0) return n / 1e6 + 'M';   // (a round price: 1M, not 1.00M)
     if (a >= 1e9 && G.mrd) return (n / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + ' Mrd';   // («Rework»: real prices, src/04d_welt.js)
     if (a >= 1e8 && G.mrd) return Math.floor(n / 1e6) + 'M';
     if (a >= 1e7) return (n / 1e6).toFixed(1) + 'M';
@@ -6311,8 +6312,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
     {
-      n: 407, date: '2.1.2027', title: 'Rework: Neue Preise, kleinere Zahlen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, gold: true,
-      text: 'Gold hat jetzt kleine Zahlen: Eine Stadt kostet ein paar Hundert statt viele Millionen. Und es wächst viel langsamer, damit jeder Kauf bis zum Schluss zählt: Forschung für die Wirtschaft bringt weniger, jede weitere Stadt, Fabrik und jeder Hafen wird schneller teurer. Dafür ist späte Forschung viel billiger. Oben rechts steht, was pro Minute dazukommt. Hier siehst du, wie viele Minuten du auf einen Zerstörer sparst.',
+      n: 407, date: '2.1.2027', title: 'Rework: Neue Preise', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, gold: true,
+      text: 'Alle Preise sind neu: Ein Zerstörer kostet jetzt rund 10 Mio statt 100 Mio, ein Träger 110 Mio. Dein Gold wächst viel langsamer, damit jeder Kauf bis zum Schluss zählt: Forschung für die Wirtschaft bringt weniger, jede weitere Stadt, Fabrik und jeder Hafen wird schneller teurer. Dafür ist späte Forschung viel billiger. Oben rechts steht, was pro Minute dazukommt. Hier siehst du, wie viele Minuten du auf einen Zerstörer sparst.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [110, 24, 'gold', 3]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 60000000, build: [[UT.CITY, 120, 22, 8], [UT.FACTORY, 90, 24, 6], [UT.PORT, 170, 43, 6], [UT.CITY, 200, 20, 6]] },
       foes: [{ name: 'Polen', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 60000000, build: [[UT.CITY, 110, 176, 8], [UT.PORT, 160, 157, 4]] }],
@@ -6322,8 +6323,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       loop: [8, 12, function (Q) { const g = Q.g, p = Q.me, t = p.units.find(function (u) { return u.type === UT.PORT; }); if (t && p.gold > g.cost(p, UT.WARSHIP)) g.build(p, UT.WARSHIP, (t.y + 20) * g.W + t.x, 0); }]
     },
     {
-      n: 406, date: '2.1.2027', title: 'Rework: Der Spion sieht die Städte, das Radar die Waffen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: true, spion: true,
-      text: 'Ein Spion verrät noch Städte, Fabriken, Häfen, Gold, Forschung und wie viele Truppen und Waffen ein Land hat. Wo Truppen, Flugabwehr, Silos und Flugplätze stehen, zeigt er nicht mehr. Das siehst du live im Kreis eines Radars, oder kurz mit einem Aufklärer oder Jet. Höchstens zwei Spione zugleich, und bei einem reichen Land kostet er mehr. Hier steckt dein Spion in Polen (oben): nur Städte und Fabrik. Ungarn (unten) liegt in deinem Radarkreis: Dort siehst du auch Flugabwehr und Silo.',
+      n: 406, date: '2.1.2027', title: 'Rework: Der Spion sieht Gebäude, das Radar auch Truppen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: true, spion: true,
+      text: 'Ein Spion zeigt dir für ein paar Minuten alle Gebäude eines Landes, auch Flugabwehr und Silos, dazu Gold und Forschung. Was sich bewegt, Truppen und Flugzeuge, zeigt er nicht mehr. Das siehst du live im Kreis eines Radars, und das bleibt. Höchstens zwei Spione zugleich, und bei einem reichen Land kostet er mehr. Hier steckt dein Spion in Polen (oben): Du siehst die Gebäude, aber keine Truppen. Ungarn (unten) liegt in deinem Radarkreis: Dort siehst du beides.',
       map: PLAIN,
       me: { x: 30, y: 60, box: [0, 0, 80, 120], troops: 200000, gold: 5000000000, build: [[UT.CITY, 30, 50, 8], [4.7, 66, 98, 2]] },
       foes: [{ name: 'Polen', x: 180, y: 30, box: [81, 0, 240, 60], troops: 200000, gold: 5000000000, build: [[UT.CITY, 170, 16, 8], [UT.FACTORY, 205, 24, 5], [UT.SAM, 188, 30, 6], [UT.SILO, 222, 12, 3]] },
@@ -6469,7 +6470,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 395, date: '2.1.2027', title: 'Rework: Neue Schiffe sind ihr Geld wert', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Bisher waren zwei alte Schiffe fast immer besser als ein neues. Jetzt kostet jede Stufe 1,6-mal so viel wie die davor und hat je rund 1,65-mal so viel Rumpf und Schaden. Hier fahren 3 Bismarck (7800 Gold) gegen 5 Dreadnoughts (8000 Gold): Gleich viel Geld, und die Bismarcks gewinnen. Neuere Schiffe treffen auch die Küste härter, der Nimitz trägt 7 Flugzeuge und der Ford 12, B-1B und B-2 sind billiger, und die Landziel-Raketen kommen viel früher.',
+      text: 'Bisher waren zwei alte Schiffe fast immer besser als ein neues. Jetzt kostet jede Stufe 1,6-mal so viel wie die davor und hat je rund 1,65-mal so viel Rumpf und Schaden. Hier fahren 3 Bismarck (78 Mio) gegen 5 Dreadnoughts (80 Mio): Gleich viel Geld, und die Bismarcks gewinnen. Neuere Schiffe treffen auch die Küste härter, der Nimitz trägt 7 Flugzeuge und der Ford 12, B-1B und B-2 sind billiger, und die Landziel-Raketen kommen viel früher.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 20, 6]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 180, 6]] }],
@@ -7082,7 +7083,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 347, date: '29.12.2026', title: 'Rework: Dreimal so viel Geld, Krieg zehnmal teurer, zwei neue Optionen', lang: true, rework: true, pixel: true, eco: true, fog: false, mat: false, supply: false,
-      text: 'Städte, Fabriken, Häfen, Flugplätze und das Grundeinkommen bringen dreimal so viel Gold wie bisher, die Preise bleiben gleich. Dafür kosten Truppen im Krieg zehnmal so viel: Ein Angriff will gut überlegt sein. Ein gekaufter Jet kostet pro Einsatz nur noch 10 Gold für seine Raketen statt 30. Neu auf der Startseite unter «Optionen»: «Technik als Material» (aus: nichts braucht Technik, nur Gold) und «Versorgung der Front» (aus: ein Angriff wird ohne Gleise und Städte in der Nähe nicht schwächer). Beide sind zuerst aus, wie in dieser Szene.',
+      text: 'Städte, Fabriken, Häfen, Flugplätze und das Grundeinkommen bringen dreimal so viel Gold wie bisher, die Preise bleiben gleich. Dafür kosten Truppen im Krieg zehnmal so viel: Ein Angriff will gut überlegt sein. Ein gekaufter Jet kostet pro Einsatz nur noch 100 000 Gold für seine Raketen statt 300 000. Neu auf der Startseite unter «Optionen»: «Technik als Material» (aus: nichts braucht Technik, nur Gold) und «Versorgung der Front» (aus: ein Angriff wird ohne Gleise und Städte in der Nähe nicht schwächer). Beide sind zuerst aus, wie in dieser Szene.',
       map: { w: 300, h: 180, seed: 1005, rough: 3, shapes: [rect(8, 8, 292, 172)] },
       me: { x: 80, y: 90, box: [0, 0, 150, 180], troops: 700000, gold: 300000000, build: [[UT.CITY, 80, 90, 6], [UT.FACTORY, 60, 60, 4], [UT.CITY, 110, 130, 4]] },
       foes: [{ name: 'Varnholm', x: 220, y: 90, box: [150, 0, 300, 180], troops: 400000, gold: 60000000, build: [[UT.CITY, 220, 90, 6]] }],
@@ -13755,7 +13756,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // n = levels owned of all three. Yields in gold a minute and level
     // All sums are real money (26.12.2026, Lenno: «so hoch wie in Real Life»; sources in doku/welt.md): a jet costs what
     // it costs. unit: how much gold of the old prices (src/03_game.js) one of these is; steep: the ladder bends upwards
-    eraLag: 4, unit: 20, big: 25e6, show: 1e5,   // show: so much is «1 Gold» on the screen (G.fmt)
+    eraLag: 4, unit: 20, big: 25e6, show: 10,   // show: so much is «1 Gold» on the screen (G.fmt)
     // gain (29.12.2026, Lenno: «dreimal so viel Geld von überall»): every yield below and the incomes of the era ladder
     // are gain times those of 26.12.; prices stay. warX: the troops in a war cost so many times the gold of before
     gain: 3, warX: 10,
@@ -14701,7 +14702,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ['atom', 'Raketen', 'Atomwaffen', 'atom', 4, 0, 1.3, [['Atombombe', 'Atombomben bauen', ['atom']], ['Schneller scharf', 'Atomwaffen sind 40 % schneller scharf', ['atomA'], 0.25], ['Wasserstoffbombe', 'Wasserstoffbomben bauen', ['hydro']], ['MIRV', 'Viele Sprengköpfe auf einmal', ['mirv']]]],
     ['flak', 'Raketen', 'Flugabwehr', 'sam', 1, 0, 1, [['Schneller Aufbau', 'Flugabwehr in der halben Zeit gebaut', ['abw1']], ['Doppelwerfer', '25 % mehr Raketen im Magazin', ['abw2']], ['Schnelle Raketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['samS']], ['Weitreichend', 'Schützt einen 1.2-mal so grossen Umkreis', ['abw3b']], ['Iron Dome', 'Lädt 30 % schneller nach, nochmals 25 % mehr Raketen', ['abw4', 'abw3a'], 0.4]]],
     ['abm', 'Raketen', 'Raketenabwehr', 'abm', 3, 0, 1.2, [['Patriot', 'Reicht 1.25-mal so weit', ['abmR']], ['THAAD', 'Fängt auch Wasserstoffbomben ab', ['abm4']], ['Arrow', 'Fängt einzelne MIRV-Sprengköpfe ab', ['abm5']]]],
-    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 2, 0.8, [['Radar', 'Radar bauen: zeigt live, wo beim Gegner Truppen, Flugabwehr und Silos stehen, übers Meer fast doppelt so weit. Meldet, wenn in seinem Kreis jemand Truppen gegen dich sammelt', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Du siehst jeden Raketenstart auf der Welt. Dein Radar sieht auch Tarnflugzeuge: die Abwehr trifft sie wieder', ['auf5', 'auf3'], 2]]],
+    ['radar', 'Raketen', 'Aufklärung', 'radar', 1, 2, 0.8, [['Radar', 'Radar bauen: zeigt live Truppen, Flugzeuge und Gebäude des Gegners in seinem Kreis, übers Meer fast doppelt so weit. Meldet, wenn in seinem Kreis jemand Truppen gegen dich sammelt', ['auf1']], ['Grosser Schirm', 'Radare sehen 1.5-mal so weit. Neu: das Radarschiff, es schaut vom Meer ins Land. Spione bleiben doppelt so lange', ['auf2', 'radB', 'spy2']], ['Frühwarnung', 'Raketen siehst du im dreifachen Radarkreis', ['auf4']], ['Satellit', 'Du siehst jeden Raketenstart auf der Welt. Dein Radar sieht auch Tarnflugzeuge: die Abwehr trifft sie wieder', ['auf5', 'auf3'], 2]]],
     // ---------- plan 8: the side branches ----------
     ['raff', 'Wirtschaft', 'Öl', 'gold', 2, 0, 0.7, [['Raffinerie', 'Fabriken in Ölgebieten bringen 25 % mehr'], ['Fracking', 'Nochmals 25 % mehr Öl']], { n: ['Lstoff1'] }],
     ['huette', 'Wirtschaft', 'Stahl', 'gold', 2, 0, 0.7, [['Hochofen', 'Fabriken in Stahlgebieten bringen 25 % mehr'], ['Elektrostahl', 'Nochmals 25 % mehr Stahl']], { n: ['Lindu1'] }],
@@ -15143,8 +15144,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
   };
   // Spies (2.1.2027, Lenno: «ein Radar bringt nichts, weil man überall Spione machen kann»): a spy tells what a realm is worth
-  // (towns, factories, ports, gold, research, how many troops and arms), not where its arms and troops stand: that shows a
-  // radar, a jet, a recon plane. Two at once at most, and the price goes with the size of the realm spied on
+  // and where its buildings stand, air defence too (3.1.2027, Lenno: «die Luftabwehr ist das Einzige, was man sehen will»), for
+  // a while. What moves (troops, planes, ships) shows a radar, for good, or a jet or recon plane. Two at once at most, and the price goes with the size of the realm spied on
   const spy0 = Game.prototype.sendSpy;
   Game.prototype.spyPrice = function (p, q) { return this.eco ? Math.round(Math.max(A_.spy.min, (q.income || 0) * 60 * A_.spy.part) * (this.has(p, 'spy2') ? 0.5 : 1) / 1e5) * 1e5 : this.px(G.LANG.spyCost) * (this.has(p, 'spy2') ? 0.5 : 1); };
   Game.prototype.spyOut = function (p) { let n = 0; if (p.spy) for (const k in p.spy) { const q = this.players[k]; if (q && q.alive && p.spy[k] > this.ticks) n++; } return n; };
@@ -15153,7 +15154,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!this.eco) return spy0.call(this, p, q);
     const w = this.spyWhy(p, q), t = G.LANG.spyTicks * (this.has(p, 'spy2') ? 2 : 1); if (w) return w;
     this.spend(p, 'arms', this.spyPrice(p, q)); (p.spy || (p.spy = {}))[q.id] = this.ticks + t;
-    if (p === this.human) this.say('Spion in ' + q.name + ': ' + Math.round(t / 600) + ' Minuten lang siehst du Städte, Wirtschaft und Forschung. Wo Truppen und Abwehr stehen, zeigt nur ein Radar oder ein Aufklärer', 'good');
+    if (p === this.human) this.say('Spion in ' + q.name + ': ' + Math.round(t / 600) + ' Minuten lang siehst du alle Gebäude, auch die Flugabwehr, dazu Wirtschaft und Forschung. Truppen und Flugzeuge zeigt nur ein Radar oder ein Aufklärer', 'good');
     if (q === this.human) this.say(p.name + ' spioniert dich aus', 'warn');
     return '';
   };
@@ -37630,7 +37631,7 @@ G.OBEN_FNS[1]();
     if (!g.lang || !FOG || !h || u.owner === h || g.friendly(u.owner, h)) return false;
     if (u.type === UT.SILO && g.ticks - (u.firedAt || -1e9) < 600) return false;   // a silo that fired gives itself away for a minute
     if (u.tid === h.id && u.type === UT.TRANSPORT) return false;                    // a boat bound for you
-    if (g.spying(h, u.owner) && (!g.eco || u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT)) return false;   // («Rework»: a spy finds no arms, src/04f_waffen.js)
+    if (g.spying(h, u.owner)) return false;   // (every building, air defence too; «Rework»: nothing that moves, src/04f_waffen.js)
     if (g.eco && G.isPlane(u.type) && u.type !== UT.CARGO) return !g.planeSeen(h, u);
     if (g.eco && u.type === UT.WARSHIP && u.cls === 5 && !g.subSeen(u, h)) return true;   // a radar ship is found only from near
     // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military
@@ -53306,7 +53307,7 @@ G.OBEN_FNS[1]();
     flak: { k: 'up', o: ['Die Flugabwehr schiesst Flugzeuge und Raketen über deinem Land ab. Neue Stellungen sind jetzt doppelt so schnell gebaut.', 'Jede Stellung hat mehr Raketen und ist nicht so schnell leer.', 'Die Abfangraketen fliegen schneller zum Ziel.', 'Jede Stellung schützt einen grösseren Kreis.', 'Jede Stellung lädt schneller nach und hat nochmals mehr Raketen.'], d: 'Die Stellungen selber baust du in der Bauleiste unter «Gebäude». Dafür brauchst du keine Forschung.', c: 'Die Forschung zahlst du einmal. Jede Abfangrakete kostet etwas Gold.', w: 'Wenn der Gegner mit Bombern oder Raketen kommt. Schütze zuerst, was dir am wichtigsten ist.' },
     abm: { k: 'up', o: ['Die Raketenabwehr ist ein Gebäude, das Atombomben abschiesst. Sie reicht jetzt weiter.', 'Deine Raketenabwehr kann jetzt auch Wasserstoffbomben treffen.', 'Deine Raketenabwehr kann jetzt auch einzelne Sprengköpfe einer MIRV treffen.'], d: 'Die Raketenabwehr selber baust du in der Bauleiste unter «Gebäude». Dafür brauchst du keine Forschung.', c: 'Die Forschung zahlst du einmal. Jede Abfangrakete kostet Gold.', w: 'Sobald jemand Atomwaffen hat.' },
     kanone: { k: ['neu', 'up', 'up', 'up'], o: 'Die Flugabwehrkanone schützt einen kleinen Kreis vor Marschflugkörpern und tiefen Flugzeugen. Gegen Bomber weit oben hilft sie nicht.', d: ['In der Bauleiste unter «Gebäude» bauen.', 'Nichts. Alle deine Kanonen können es sofort.'], c: ['Die Forschung zahlst du einmal, dazu jede Kanone. Ein Schuss ist billig.', 'Die Forschung zahlst du einmal. Ein Schuss ist billig.', 'Die Forschung zahlst du einmal. Ein Schuss ist billig.', 'Du zahlst nur einmal die Forschung. Jeder Schuss ist danach gratis.'], w: 'Um einzelne wichtige Gebäude gegen viele billige Raketen zu schützen.' },
-    radar: { k: 'up', o: ['Ein Radar zeigt dir live, wo beim Gegner Truppen, Flugabwehr und Silos stehen und was fliegt. Ein Spion verrät das nicht, nur Städte, Wirtschaft und Forschung.', 'Radare sehen weiter. Dazu gibt es das Radarschiff.', 'Anfliegende Raketen siehst du viel früher.', 'Du siehst jeden Raketenstart auf der Welt, und deine Abwehr trifft Tarnflugzeuge besser.'], d: 'Das Radar selber baust du in der Bauleiste unter «Gebäude».', c: ONCE, w: 'Bevor du angreifst, oder wenn der Gegner Tarnflugzeuge hat.' }
+    radar: { k: 'up', o: ['Ein Radar zeigt dir live, was sich beim Gegner bewegt: Truppen, Flugzeuge, Raketen. Dazu alle Gebäude in seinem Kreis, für immer. Ein Spion zeigt nur die Gebäude, und nur für ein paar Minuten.', 'Radare sehen weiter. Dazu gibt es das Radarschiff.', 'Anfliegende Raketen siehst du viel früher.', 'Du siehst jeden Raketenstart auf der Welt, und deine Abwehr trifft Tarnflugzeuge besser.'], d: 'Das Radar selber baust du in der Bauleiste unter «Gebäude».', c: ONCE, w: 'Bevor du angreifst, oder wenn der Gegner Tarnflugzeuge hat.' }
   };
   I.lines = INFO; I.kinds = KIND;
   // the entry of a step: one text for all, or the one of its level (the last, when there are fewer)

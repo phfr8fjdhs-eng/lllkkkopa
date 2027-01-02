@@ -28,7 +28,7 @@ $$P = 4{,}5\,\text{Mio}\cdot\left(1+x+0{,}25\,x^2\right)$$
 
 | Was | Pro Stufe und Minute | Dazu |
 | --- | --- | --- |
-| *(Auf dem Bildschirm steht ein Hunderttausendstel: 1,8 Mio sind 18 Gold, `G.WELT.show`)* | | |
+| *(Auf dem Bildschirm steht ein Zehntel: 100 Mio sind 10 Mio Gold, `G.WELT.show`)* | | |
 | Grundeinkommen | 3 Mio für jedes Reich | |
 | Stadt | 1,8 Mio | Platz für Truppen |
 | Fabrik | 2,4 Mio, in einem Gebiet das 1,6- bis 2-Fache | Verkauft mit Zügen; ohne Station in Reichweite nur die Hälfte |
@@ -273,7 +273,7 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 - **Weniger Tote:** auf beiden Seiten 45 % von vorher, dafür dauert der Angriff auf der ganzen Front länger.
 - **A-10**: helfen einem eigenen Angriff nur dort, wo man sie hinschickt (`casOver`).
 - **Truppen sammeln** (`gather`): Eine Nation wartet 25 bis 45 Sekunden, bevor sie einen neuen Krieg oder Angriff beginnt. Liegt die Stelle im Kreis eines eigenen Radars, sieht man wo (`sees`).
-- **Spion und Radar** (2.1.2027): Ein Spion zeigt Städte, Fabriken, Häfen, Gold, Forschung und die Anzahl der Waffen. Wo Truppen, Flugabwehr, Silos, Flugplätze und Posten stehen, zeigt nur ein Radar (live im Kreis), ein Aufklärer oder ein Jet. Höchstens 2 Spione zugleich, Preis 0,3 Minuten vom Einkommen des Ziels, mindestens 3 Mio (`spyPrice`, `spyWhy`). Die Flugabwehr funktioniert ohne Radar.
+- **Spion und Radar** (2.1.2027): Ein Spion zeigt für ein paar Minuten alle Gebäude, auch Flugabwehr und Silos, dazu Gold und Forschung. Was sich bewegt (Truppen, Flugzeuge, Schiffe), zeigt nur ein Radar (live im Kreis, für immer), ein Aufklärer oder ein Jet. Höchstens 2 Spione zugleich, Preis 0,3 Minuten vom Einkommen des Ziels, mindestens 3 Mio (`spyPrice`, `spyWhy`). Die Flugabwehr funktioniert ohne Radar.
 - **Statistik** (`p.wst`, Fenster «Krieg»): Verluste beider Seiten mit Verlauf, Gold, Land, Wille, und ein Satz, was fehlt (`G.Krieg.tip`).
 
 | Gemessen (`test/graben.js`, zwei gleich starke Reiche, Keil mit halber Armee, 73 Felder weit) | Zeit bis ans Ziel |

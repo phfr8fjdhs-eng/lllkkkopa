@@ -111,7 +111,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // of CELL x CELL tiles. Only this constant, nowhere a fixed 4 (a larger map may take 8).
   G.CELL = 4;
   // «Rework» (2.1.2027, Lenno: «scheiss auf irl, die Preise einfach am gesündesten»): gold is shown in units of G.goldU, so
-  // that a town costs some hundred and not millions. Only the figure shown: the game reckons as before. G.fmtN: anything but gold
+  // that a destroyer costs some ten millions and no milliards (first 1e5, a town 90: «sehr komisch», so 10). Only the figure shown: the game reckons as before. G.fmtN: anything but gold
   G.goldU = 1;
   G.fmt = function (n) {
     const v = n / G.goldU; if (G.goldU > 1 && v % 1 && Math.abs(v) < 10) { const r = Math.round(v * 10) / 10; return r || !n ? String(r) : n > 0 ? '0.1' : '-0.1'; }
@@ -120,6 +120,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.fmtN = function (n) {
     n = Math.floor(n + (G.goldU > 1 ? 1e-6 : 0));
     const a = Math.abs(n);
+    if (G.goldU > 1 && a >= 1e6 && a < 1e9 && a % 1e6 === 0) return n / 1e6 + 'M';   // (a round price: 1M, not 1.00M)
     if (a >= 1e9 && G.mrd) return (n / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + ' Mrd';   // («Rework»: real prices, src/04d_welt.js)
     if (a >= 1e8 && G.mrd) return Math.floor(n / 1e6) + 'M';
     if (a >= 1e7) return (n / 1e6).toFixed(1) + 'M';

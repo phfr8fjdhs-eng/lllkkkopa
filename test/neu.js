@@ -10,7 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  407: (g) => G.goldU === 1e5 && g.human.units.some((u) => u.type === UT.WARSHIP) && g.human.income * 60 > 2e7,
+  407: (g) => G.goldU === 10 && g.human.units.some((u) => u.type === UT.WARSHIP) && g.human.income * 60 > 2e7,
   406: (g) => { const [a, b] = g.lv.foes, h = g.human, r = h.units.find((u) => u.type === UT.SAM && u.cls === 2), R = r && g.radarRange(r), far = (p) => p.units.filter((u) => u.type === UT.SAM || u.type === UT.SILO).map((u) => Math.hypot(u.x - r.x, u.y - r.y)); return !!r && g.spying(h, a) && g.spyWhy(h, a) !== '' && far(a).every((d) => d > R) && far(b).every((d) => d < R); },   // (what the page hides: src/06_view.js)
   405: (g, s) => { const n = g.nukes.find((u) => u.duel === 1 && u.firstT); if (n && g.firstShot(n, n.target) > 0.2 && n.mk === 4) s.a = 1; return !!s.a; },
   404: (g, s) => { for (const u of g.nukes) { if (u.duel && u.target && !u.leg) s.c = 1; if (u.owner === g.lv.foes[0] && (u.dogE || u.doomT)) s[u.leg === 1 || s.h === u.id ? 'b' : 'a'] = 1; if (u.owner === g.lv.foes[0] && u.leg === 1) s.h = u.id; } return !!(s.a && s.b && s.c); },

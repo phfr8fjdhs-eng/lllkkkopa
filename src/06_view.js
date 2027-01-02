@@ -122,7 +122,7 @@
     if (!g.lang || !FOG || !h || u.owner === h || g.friendly(u.owner, h)) return false;
     if (u.type === UT.SILO && g.ticks - (u.firedAt || -1e9) < 600) return false;   // a silo that fired gives itself away for a minute
     if (u.tid === h.id && u.type === UT.TRANSPORT) return false;                    // a boat bound for you
-    if (g.spying(h, u.owner) && (!g.eco || u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT)) return false;   // («Rework»: a spy finds no arms, src/04f_waffen.js)
+    if (g.spying(h, u.owner)) return false;   // (every building, air defence too; «Rework»: nothing that moves, src/04f_waffen.js)
     if (g.eco && G.isPlane(u.type) && u.type !== UT.CARGO) return !g.planeSeen(h, u);
     if (g.eco && u.type === UT.WARSHIP && u.cls === 5 && !g.subSeen(u, h)) return true;   // a radar ship is found only from near
     // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military

@@ -4,6 +4,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 3.1.2027: Nachtrag zu Spion und Preisen (nur «Rework», Szenen 406, 407)
+- Lenno: «Die Luftabwehr ist ja das Einzige, was man sehen will.» Der Spion zeigt wieder alle Gebäude, auch Flugabwehr und Silos. Nur was sich bewegt (Truppen, Flugzeuge, Schiffe), braucht ein Radar, einen Aufklärer oder einen Jet. Höchstens zwei Spione und der Preis bleiben.
+- Lenno: «Die Preise sind sehr komisch, statt 100 eher 1 Mio.» 1 Gold auf dem Bildschirm sind jetzt 10 im Spiel (`G.WELT.show`, vorher 100 000): Flugabwehrkanone 1 Mio, Zerstörer ab 10 Mio, Träger 110 Mio, Atombombe 200 Mio. Gerechnet wird gleich, das Gleichgewicht bleibt.
+
 ## 2.1.2027: Neue Preise, kleine Zahlen (nur «Rework», Szene 407)
 - Lenno: «Geldverhältnisse machen gar keinen Sinn, irgendwann sind 10 Mio gar nichts mehr. Die Preise einfach am gesündesten, scheiss auf IRL.» Gemessen: Das Einkommen wuchs von Minute 8 bis zum Ende 60-fach, die Preise blieben stehen.
 - Nicht die Preise wachsen mit, sondern das Einkommen wächst langsamer: Forschung für die Wirtschaft gibt `grow` 0,15 / 0,15 / 0,2 / 0,2 / 0,25 pro Stufe (vorher 0,25 bis 1,1, zusammen 2,4- statt 10,6-fach), jede weitere Stufe einer Stadt, Fabrik oder eines Hafens wird schneller teurer (`steep` 0,25 statt 0,06). Dafür kostet späte Forschung 6, 30, 100, 300, 900 statt 6, 40, 200, 750, 2500 Mio. `G.WELT.era` nachgeführt, Schlussphase ab «Alter» 40 (vorher 52, also etwa Minute 38 bis 44, das Alter hinkt höchstens 4 Minuten hinter der Uhr) und 30 statt 45 Minuten lang (`winLast`): Ziel ist ein Ende bei Minute 60 bis 75, Atomwaffen spät 1,5 / 4 / 12 Mrd.

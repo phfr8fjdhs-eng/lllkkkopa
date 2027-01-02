@@ -14,7 +14,7 @@ const at = function (m, f) { return med(sets.map(function (s) { const r = rowAt(
 const P = mins.map(function (m) { return { m: m, low: at(m, function (r) { return r.inc[0]; }), mid: at(m, function (r) { return r.inc[1]; }), high: at(m, function (r) { return r.inc[2]; }), top: at(m, function (r) { return r.inc[3]; }), wars: at(m, function (r) { return r.wars; }), lv: at(m, function (r) { return r.lv; }), n: at(m, function (r) { return r.n; }) }; });
 const near = function (m) { let b = P[0]; for (const p of P) if (Math.abs(p.m - m) < Math.abs(b.m - m)) b = p; return b; }, last = P[P.length - 1].m;
 const share = function (keys, a, b) { let s = 0, t = 0; for (const q of sets) for (const r of q.rows) if (r.m > a && r.m <= b) for (const k in r.out) { t += r.out[k]; if (keys.includes(k)) s += r.out[k]; } return t ? s / t : 0; };
-const M = function (n) { return n >= 1e9 ? (n / 1e8).toFixed(1) + 'K' : String(Math.round(n / 1e5)); };
+const M = function (n) { n /= 10; return (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' Mio'; };
 let bad = 0; const ok = function (name, is, more) { console.log((is ? 'gut     ' : 'SCHLECHT') + ' ' + name + ': ' + more); if (!is) bad++; };
 console.log('Minute  Arme   Mitte   Reiche   Reichster  Kriege'); for (const p of P) if (p.m % 8 === 0) console.log(String(p.m).padStart(4), M(p.low).padStart(9), M(p.mid).padStart(9), M(p.high).padStart(9), M(p.top).padStart(9), String(p.wars).padStart(6));
 const e = near(8), k = near(24), h = near(Math.min(60, last)), z = near(last);

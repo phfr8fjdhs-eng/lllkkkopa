@@ -22,7 +22,7 @@
     // n = levels owned of all three. Yields in gold a minute and level
     // All sums are real money (26.12.2026, Lenno: «so hoch wie in Real Life»; sources in doku/welt.md): a jet costs what
     // it costs. unit: how much gold of the old prices (src/03_game.js) one of these is; steep: the ladder bends upwards
-    eraLag: 4, unit: 20, big: 25e6, show: 1e5,   // show: so much is «1 Gold» on the screen (G.fmt)
+    eraLag: 4, unit: 20, big: 25e6, show: 10,   // show: so much is «1 Gold» on the screen (G.fmt)
     // gain (29.12.2026, Lenno: «dreimal so viel Geld von überall»): every yield below and the incomes of the era ladder
     // are gain times those of 26.12.; prices stay. warX: the troops in a war cost so many times the gold of before
     gain: 3, warX: 10,

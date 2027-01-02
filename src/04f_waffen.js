@@ -88,8 +88,8 @@
     }
   };
   // Spies (2.1.2027, Lenno: «ein Radar bringt nichts, weil man überall Spione machen kann»): a spy tells what a realm is worth
-  // (towns, factories, ports, gold, research, how many troops and arms), not where its arms and troops stand: that shows a
-  // radar, a jet, a recon plane. Two at once at most, and the price goes with the size of the realm spied on
+  // and where its buildings stand, air defence too (3.1.2027, Lenno: «die Luftabwehr ist das Einzige, was man sehen will»), for
+  // a while. What moves (troops, planes, ships) shows a radar, for good, or a jet or recon plane. Two at once at most, and the price goes with the size of the realm spied on
   const spy0 = Game.prototype.sendSpy;
   Game.prototype.spyPrice = function (p, q) { return this.eco ? Math.round(Math.max(A_.spy.min, (q.income || 0) * 60 * A_.spy.part) * (this.has(p, 'spy2') ? 0.5 : 1) / 1e5) * 1e5 : this.px(G.LANG.spyCost) * (this.has(p, 'spy2') ? 0.5 : 1); };
   Game.prototype.spyOut = function (p) { let n = 0; if (p.spy) for (const k in p.spy) { const q = this.players[k]; if (q && q.alive && p.spy[k] > this.ticks) n++; } return n; };
@@ -98,7 +98,7 @@
     if (!this.eco) return spy0.call(this, p, q);
     const w = this.spyWhy(p, q), t = G.LANG.spyTicks * (this.has(p, 'spy2') ? 2 : 1); if (w) return w;
     this.spend(p, 'arms', this.spyPrice(p, q)); (p.spy || (p.spy = {}))[q.id] = this.ticks + t;
-    if (p === this.human) this.say('Spion in ' + q.name + ': ' + Math.round(t / 600) + ' Minuten lang siehst du Städte, Wirtschaft und Forschung. Wo Truppen und Abwehr stehen, zeigt nur ein Radar oder ein Aufklärer', 'good');
+    if (p === this.human) this.say('Spion in ' + q.name + ': ' + Math.round(t / 600) + ' Minuten lang siehst du alle Gebäude, auch die Flugabwehr, dazu Wirtschaft und Forschung. Truppen und Flugzeuge zeigt nur ein Radar oder ein Aufklärer', 'good');
     if (q === this.human) this.say(p.name + ' spioniert dich aus', 'warn');
     return '';
   };

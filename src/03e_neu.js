@@ -248,8 +248,8 @@
   const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
     {
-      n: 407, date: '2.1.2027', title: 'Rework: Neue Preise, kleinere Zahlen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, gold: true,
-      text: 'Gold hat jetzt kleine Zahlen: Eine Stadt kostet ein paar Hundert statt viele Millionen. Und es wächst viel langsamer, damit jeder Kauf bis zum Schluss zählt: Forschung für die Wirtschaft bringt weniger, jede weitere Stadt, Fabrik und jeder Hafen wird schneller teurer. Dafür ist späte Forschung viel billiger. Oben rechts steht, was pro Minute dazukommt. Hier siehst du, wie viele Minuten du auf einen Zerstörer sparst.',
+      n: 407, date: '2.1.2027', title: 'Rework: Neue Preise', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, gold: true,
+      text: 'Alle Preise sind neu: Ein Zerstörer kostet jetzt rund 10 Mio statt 100 Mio, ein Träger 110 Mio. Dein Gold wächst viel langsamer, damit jeder Kauf bis zum Schluss zählt: Forschung für die Wirtschaft bringt weniger, jede weitere Stadt, Fabrik und jeder Hafen wird schneller teurer. Dafür ist späte Forschung viel billiger. Oben rechts steht, was pro Minute dazukommt. Hier siehst du, wie viele Minuten du auf einen Zerstörer sparst.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [110, 24, 'gold', 3]],
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 60000000, build: [[UT.CITY, 120, 22, 8], [UT.FACTORY, 90, 24, 6], [UT.PORT, 170, 43, 6], [UT.CITY, 200, 20, 6]] },
       foes: [{ name: 'Polen', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 60000000, build: [[UT.CITY, 110, 176, 8], [UT.PORT, 160, 157, 4]] }],
@@ -259,8 +259,8 @@
       loop: [8, 12, function (Q) { const g = Q.g, p = Q.me, t = p.units.find(function (u) { return u.type === UT.PORT; }); if (t && p.gold > g.cost(p, UT.WARSHIP)) g.build(p, UT.WARSHIP, (t.y + 20) * g.W + t.x, 0); }]
     },
     {
-      n: 406, date: '2.1.2027', title: 'Rework: Der Spion sieht die Städte, das Radar die Waffen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: true, spion: true,
-      text: 'Ein Spion verrät noch Städte, Fabriken, Häfen, Gold, Forschung und wie viele Truppen und Waffen ein Land hat. Wo Truppen, Flugabwehr, Silos und Flugplätze stehen, zeigt er nicht mehr. Das siehst du live im Kreis eines Radars, oder kurz mit einem Aufklärer oder Jet. Höchstens zwei Spione zugleich, und bei einem reichen Land kostet er mehr. Hier steckt dein Spion in Polen (oben): nur Städte und Fabrik. Ungarn (unten) liegt in deinem Radarkreis: Dort siehst du auch Flugabwehr und Silo.',
+      n: 406, date: '2.1.2027', title: 'Rework: Der Spion sieht Gebäude, das Radar auch Truppen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: true, spion: true,
+      text: 'Ein Spion zeigt dir für ein paar Minuten alle Gebäude eines Landes, auch Flugabwehr und Silos, dazu Gold und Forschung. Was sich bewegt, Truppen und Flugzeuge, zeigt er nicht mehr. Das siehst du live im Kreis eines Radars, und das bleibt. Höchstens zwei Spione zugleich, und bei einem reichen Land kostet er mehr. Hier steckt dein Spion in Polen (oben): Du siehst die Gebäude, aber keine Truppen. Ungarn (unten) liegt in deinem Radarkreis: Dort siehst du beides.',
       map: PLAIN,
       me: { x: 30, y: 60, box: [0, 0, 80, 120], troops: 200000, gold: 5000000000, build: [[UT.CITY, 30, 50, 8], [4.7, 66, 98, 2]] },
       foes: [{ name: 'Polen', x: 180, y: 30, box: [81, 0, 240, 60], troops: 200000, gold: 5000000000, build: [[UT.CITY, 170, 16, 8], [UT.FACTORY, 205, 24, 5], [UT.SAM, 188, 30, 6], [UT.SILO, 222, 12, 3]] },
@@ -406,7 +406,7 @@
     },
     {
       n: 395, date: '2.1.2027', title: 'Rework: Neue Schiffe sind ihr Geld wert', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false,
-      text: 'Bisher waren zwei alte Schiffe fast immer besser als ein neues. Jetzt kostet jede Stufe 1,6-mal so viel wie die davor und hat je rund 1,65-mal so viel Rumpf und Schaden. Hier fahren 3 Bismarck (7800 Gold) gegen 5 Dreadnoughts (8000 Gold): Gleich viel Geld, und die Bismarcks gewinnen. Neuere Schiffe treffen auch die Küste härter, der Nimitz trägt 7 Flugzeuge und der Ford 12, B-1B und B-2 sind billiger, und die Landziel-Raketen kommen viel früher.',
+      text: 'Bisher waren zwei alte Schiffe fast immer besser als ein neues. Jetzt kostet jede Stufe 1,6-mal so viel wie die davor und hat je rund 1,65-mal so viel Rumpf und Schaden. Hier fahren 3 Bismarck (78 Mio) gegen 5 Dreadnoughts (80 Mio): Gleich viel Geld, und die Bismarcks gewinnen. Neuere Schiffe treffen auch die Küste härter, der Nimitz trägt 7 Flugzeuge und der Ford 12, B-1B und B-2 sind billiger, und die Landziel-Raketen kommen viel früher.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 20, 6]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 40, 180, 6]] }],
@@ -1019,7 +1019,7 @@
     },
     {
       n: 347, date: '29.12.2026', title: 'Rework: Dreimal so viel Geld, Krieg zehnmal teurer, zwei neue Optionen', lang: true, rework: true, pixel: true, eco: true, fog: false, mat: false, supply: false,
-      text: 'Städte, Fabriken, Häfen, Flugplätze und das Grundeinkommen bringen dreimal so viel Gold wie bisher, die Preise bleiben gleich. Dafür kosten Truppen im Krieg zehnmal so viel: Ein Angriff will gut überlegt sein. Ein gekaufter Jet kostet pro Einsatz nur noch 10 Gold für seine Raketen statt 30. Neu auf der Startseite unter «Optionen»: «Technik als Material» (aus: nichts braucht Technik, nur Gold) und «Versorgung der Front» (aus: ein Angriff wird ohne Gleise und Städte in der Nähe nicht schwächer). Beide sind zuerst aus, wie in dieser Szene.',
+      text: 'Städte, Fabriken, Häfen, Flugplätze und das Grundeinkommen bringen dreimal so viel Gold wie bisher, die Preise bleiben gleich. Dafür kosten Truppen im Krieg zehnmal so viel: Ein Angriff will gut überlegt sein. Ein gekaufter Jet kostet pro Einsatz nur noch 100 000 Gold für seine Raketen statt 300 000. Neu auf der Startseite unter «Optionen»: «Technik als Material» (aus: nichts braucht Technik, nur Gold) und «Versorgung der Front» (aus: ein Angriff wird ohne Gleise und Städte in der Nähe nicht schwächer). Beide sind zuerst aus, wie in dieser Szene.',
       map: { w: 300, h: 180, seed: 1005, rough: 3, shapes: [rect(8, 8, 292, 172)] },
       me: { x: 80, y: 90, box: [0, 0, 150, 180], troops: 700000, gold: 300000000, build: [[UT.CITY, 80, 90, 6], [UT.FACTORY, 60, 60, 4], [UT.CITY, 110, 130, 4]] },
       foes: [{ name: 'Varnholm', x: 220, y: 90, box: [150, 0, 300, 180], troops: 400000, gold: 60000000, build: [[UT.CITY, 220, 90, 6]] }],
