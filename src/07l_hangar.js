@@ -47,7 +47,7 @@
     if (u.give) return ['', 'wird verlegt', left];
     if (u.leg === 1) return ['home', 'fliegt nach Hause', left];
     if (u.dogE) { const v = g.nukes.find(function (e) { return e.id === u.dogO; }); return ['strike', v ? 'im Luftkampf gegen ' + nameOf(v.type, v.mk || 1) + ' von ' + v.owner.name : 'im Luftkampf', 0]; }
-    if (u.duel) return ['strike', 'fliegt einem feindlichen Jäger entgegen', 0];
+    if (u.duel) { const n = u.target; return ['strike', n && n.owner ? 'fängt ab: ' + nameOf(n.type, n.mk || 1) + ' von ' + n.owner.name : 'fängt ab', 0]; }
     if (u.job === 'cap') return ['', u.loit > 0 ? 'auf Patrouille, noch ' + g.jetShots(u) + ' Raketen' : 'fliegt auf Patrouille', u.loit > 0 ? Math.ceil(u.loit / 10) : left];
     if (u.job === 'cas') return ['strike', 'greift Truppen und Panzer an der Front an', u.loit > 0 ? Math.ceil(u.loit / 10) : left];
     if (u.tgt && u.tgt.owner) return ['strike', 'greift an: ' + G.ui.goalName(u.tgt), left];

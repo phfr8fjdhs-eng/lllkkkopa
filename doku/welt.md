@@ -419,6 +419,15 @@ Zahlen in `G.PACHT` (`src/04r_pacht.js`). Ein Stützpunkt ist ein Kreis im Land 
 - Die Simulation merkt sich pro Gegenüber, was Seehandel und Verträge bringen und was gekapert wurde (`p.wy`: Betrag pro Minute und Ort). Das ändert keine Regel.
 - Ein gescheiterter Angriff sagt, woran es lag: mehr Truppen beim Gegner, Gräben, fehlender Nachschub, kein Öl, Jäger über der Front (`verdict`).
 
+## Abfangen (2.1.2027, `src/04za_abfang.js`, Zahlen `G.ABFANG`, Szene 404)
+- **Befehl:** fremden Jet, Bomber oder Aufklärer anklicken, «Abfangen» (`{ k: 'abf' }`). Es startet ein Jäger vom Platz oder Träger, der ihn am besten erwischt (`catchAsk`): zuerst einer, der vor dem Angriff da ist, sonst der schnellste. Mit einem Jäger in der Hand reicht ein Klick auf das Ziel.
+- **Mission zuerst:** Kann das Ziel noch abwerfen, bevor die Rakete bei ihm wäre (`dropIn`, `shotT`), wirft es ab. Erst danach wird gekämpft, und für den Heimweg neu gerechnet. Bei mehreren Zielen gilt das vor jedem Ziel.
+- **Treffpunkt:** Der Jäger fliegt dorthin, wo er das Ziel trifft (`catchAt`), nicht hinterher. Er trägt keine Bomben und fliegt darum 1,25-mal so schnell wie ein Jet auf Mission, nah am Gegner 1,4-mal. Wer schneller oder näher ist oder weiter schiesst, erwischt den anderen.
+- **Kampf:** Jäger gegen Jäger nach `duelOdds`. 30 % entscheidet eine Rakete von weitem: Der Verlierer dreht vielleicht schon ab und wird trotzdem getroffen. Sonst Luftkampf, auch auf dem Heimweg. Bomber, Tarnjets und A-10 kämpfen nicht, auf sie wird zweimal geschossen (Chance 1 − (1 − h)²). Gezeigt ist gewürfelt.
+- **Grenzen:** sehen muss man das Ziel (`planeFound`: Radar, Schiff, Flugabwehr, Jet, Satellit; Tarnung zählt). 6 s ohne Sicht, zu wenig Sprit für den Heimweg oder entkommen: Er kehrt um. Höchstens zwei Jäger auf ein Ziel.
+- **Patrouille:** sucht sich ihre Gegner selbst, neu auch auf deren Heimweg, mit derselben Regel für die Mission.
+- **Nationen** gehen gegen 30 von 100 Angreifern, nur ab 45 % Chance und wenn ein Jäger zu Hause bleibt.
+
 ## Meerengen (2.1.2027, `src/04x_enge.js`, `src/07t_enge.js`, Zahlen `G.ENGE`, Szene 401)
 - Suezkanal, Gibraltar, Panamakanal, Strasse von Hormus, Strasse von Malakka, Bosporus (`G.STRAITS`). Auf anderen Karten gibt es keine.
 - Wer dort ein Kriegsschiff auf Posten hat, und kein Feind von ihm hat eines dort, hält die Enge. Jeder Frachter eines Landes, mit dem er im Krieg ist, wird dort gekapert. U-Boote zählen nicht. Im Frieden fährt jeder durch.

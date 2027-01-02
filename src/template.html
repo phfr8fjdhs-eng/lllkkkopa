@@ -107,6 +107,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* messages: a short list at the bottom right, apart from the attacks on the left (as OpenFront) */
 #news { position: absolute; right: 8px; bottom: 8px; width: min(340px, calc(100% - 16px)); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; z-index: 3; }
 #news .msg { pointer-events: none; }
+#news .msg.go { pointer-events: auto; cursor: pointer; }
 #news .msg b { margin-left: 6px; color: var(--muted); font-weight: 700; }
 @media (max-width: 699px) { #news { top: 54px; bottom: auto; } }
 .msg {
@@ -458,6 +459,8 @@ body.mk #land { top: 96px; }
 body.pix #bSound, body.pix #bFull { display: none; }
 #hov.pin button { pointer-events: auto; }
 #hov .wbtns { margin-top: 8px; }
+#hov .abf dd.good { color: #7fe0a0; }
+#hov .abf dd.late { color: #ffd75e; }
 #hov .wb { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 38px; padding: 6px 12px; border: 1px solid #4f83b5; background: #1f5c94; color: #fff; font: 700 14px "Barlow Condensed", sans-serif; cursor: pointer; }
 #hov .wb:hover { background: #2a71b1; }
 #hov .wb:disabled { background: #232c40; border-color: #3a455c; color: #8e99ad; cursor: default; }

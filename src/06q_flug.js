@@ -117,7 +117,9 @@
   F.plane = function (g, u, alpha, now) {
     const S = g.S || 1; let s = P.get(u); if (!s) { s = { f: null, w: null, h: undefined, t: now }; P.set(u, s); } s.seenAt = now;
     if (u.dogE && g.ticks + alpha <= u.dogE + 3) { const d = dogOf(g, u, now); if (d) return dogFly(g, u, d, alpha, s); }
+    if (u.duel && u.leg === 0) return chaseFly(g, u, alpha, s);
     if (u.type === UT.FIGHTER && u.leg === 0 && !u.job) return hunt(g, u, alpha, s, now);
+    if (s.chase) { s.chase = null; s.w = null; }
     let w = s.w; if (!w || w.leg !== u.leg || (w.dist !== u.dist && !(w.free && u.leg === 1 && w.home === u.home))) w = s.w = plan(g, u, s);   // (1.1.2027: on the way home it keeps its plan while its carrier sails on, placeOn bends it; laid anew every second it went round and round)
     const all = w.len; let q;
     if (w.free) { q = flown(w, g.ticks + alpha - w.t0); if (w.dn && u.active) { s.seen = now; s.prog = u.prog; LAND.add(u); } }
@@ -325,6 +327,19 @@
       if (w.run + w.d[5] < cap) break;
     }
     w.len = Math.min(w.run + w.d[5], cap); w.or = OFF * (0.8 + 0.5 * own(u.id, 4)); return w;   // (too short a time: it fires from farther off)
+  }
+  // 2.1.2027: after a foreign plane (src/04za_abfang.js): here the simulation flies the way itself, tick by tick; shown the
+  // same, off the runway first, its nose turning no faster than a jet does (steady)
+  function chaseFly(g, u, alpha, s) {
+    const S = g.S || 1, f = homeOf(g, u, s), px = u.px === undefined ? u.x : u.px, py = u.py === undefined ? u.y : u.py, way = Math.max(0, (u.way || 0) - u.speed * (1 - alpha)); let x = px + (u.x - px) * alpha, y = py + (u.y - py) * alpha;
+    let w = s.chase; if (!w) { w = s.chase = { up: u.duel === 1 && way < u.speed * 3 && isField(f) ? ground(g, f, false, u.dx - u.sx) : null }; s.w = null; }
+    let up = 1, h = Math.hypot(u.x - px, u.y - py) > 1e-6 ? Math.atan2(u.y - py, u.x - px) : s.h === undefined ? Math.atan2(u.dy - u.y, u.dx - u.x) : s.h;
+    if (w.up) {
+      const L = Math.max(14 * S, 3 * w.up.run), k = smooth(way / L); up = smooth((way - w.up.run * 0.4) / (18 * S));   // from the runway over onto its way
+      if (u.wait > 0) { x = w.up.x; y = w.up.y; h = w.up.h; up = 0; } else if (k < 1) { const e = ahead(w.up, Math.min(way, L)); x = e.x + (x - e.x) * k; y = e.y + (y - e.y) * k; h = w.up.h + norm(h - w.up.h) * k; }
+    }
+    const p = steady(u, s, { x: x, y: y }, h, g.ticks + alpha, S), d = norm(p.h - (s.h === undefined ? p.h : s.h)), lim = 0.12; s.h = s.h === undefined ? p.h : s.h + Math.max(-lim, Math.min(lim, d)); s.x = p.x; s.y = p.y; const a = s.h;
+    return { x: p.x, y: p.y, a: a, up: up, dn: 1, shot: null, start: !!w.up && way < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, deck: !!w.up && isDeck(f), at: function (k) { return { x: p.x - Math.cos(a) * k, y: p.y - Math.sin(a) * k }; } };
   }
   function hunt(g, u, alpha, s, now) {
     const S = g.S || 1, n = u.target; let w = s.w;

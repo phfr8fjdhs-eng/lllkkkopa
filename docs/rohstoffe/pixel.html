@@ -107,6 +107,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* messages: a short list at the bottom right, apart from the attacks on the left (as OpenFront) */
 #news { position: absolute; right: 8px; bottom: 8px; width: min(340px, calc(100% - 16px)); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; z-index: 3; }
 #news .msg { pointer-events: none; }
+#news .msg.go { pointer-events: auto; cursor: pointer; }
 #news .msg b { margin-left: 6px; color: var(--muted); font-weight: 700; }
 @media (max-width: 699px) { #news { top: 54px; bottom: auto; } }
 .msg {
@@ -458,6 +459,8 @@ body.mk #land { top: 96px; }
 body.pix #bSound, body.pix #bFull { display: none; }
 #hov.pin button { pointer-events: auto; }
 #hov .wbtns { margin-top: 8px; }
+#hov .abf dd.good { color: #7fe0a0; }
+#hov .abf dd.late { color: #ffd75e; }
 #hov .wb { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 38px; padding: 6px 12px; border: 1px solid #4f83b5; background: #1f5c94; color: #fff; font: 700 14px "Barlow Condensed", sans-serif; cursor: pointer; }
 #hov .wb:hover { background: #2a71b1; }
 #hov .wb:disabled { background: #232c40; border-color: #3a455c; color: #8e99ad; cursor: default; }
@@ -2668,7 +2671,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     e.t = this.ticks; this.events.push(e);
     if (this.events.length > 400) this.events.splice(0, 200);
   };
-  Game.prototype.say = function (text, cls) { this.emit({ k: 'msg', text: text, cls: cls || 'info' }); };
+  Game.prototype.say = function (text, cls, u) { const e = { k: 'msg', text: text, cls: cls || 'info' }; if (u) { e.q = u.owner.id; e.u = u.id; } this.emit(e); };   // (u: the unit it is about, a click shows it)
 
   // ---------- players ----------
   Game.prototype.addPlayer = function (info) {
@@ -4711,7 +4714,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'op': case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': case 'krieg': case 'bitt': case 'bittans': case 'ruf': case 'top': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'op': case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'abf': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': case 'krieg': case 'bitt': case 'bittans': case 'ruf': case 'top': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -6639,6 +6642,25 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // peace and a clean slate between all realms of a scene (plan 12)
   const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
+    {
+      n: 404, date: '2.1.2027', title: 'Rework: Jets losschicken, um abzufangen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, abf: true,
+      text: 'Siehst du einen fremden Jet oder Bomber, klick ihn an. Die Karte sagt, welcher Jäger ihn am besten erwischt, ob noch vor dem Angriff oder erst auf dem Rückweg, und wie gut die Chance ist. «Abfangen» schickt ihn los. Die Mission geht vor: Wer vorher noch schiessen kann, schiesst und dreht erst dann um. Auch auf dem Heimweg holst du ihn ein, wenn dein Jet schneller oder näher ist oder weiter schiesst. Patrouillen greifen jetzt auch Heimkehrer an. Hier kommen F-4 aus Polen, der erste wird vor dem Schuss gestellt, der zweite erst danach.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 100, 20, 8], [UT.PORT, 170, 43, 6], [3.5, 150, 30, 8], [4.7, 120, 34, 20]] },
+      foes: [{ name: 'Polen', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 110, 178, 8], [3.5, 150, 186, 8]] }],
+      allow: ALL, quest: none, cam: [150, 92, 4.2],
+      tips: [{ text: 'Klick einen Jet aus Polen an, dann «Abfangen».', el: null }],
+      events: [[1, function (Q) {
+        calm(Q); const g = Q.g, me = Q.me, foe = Q.foe[0]; g.declareWar(foe, me); for (const p of [me, foe]) { p.st = { oel: 1e9, stahl: 1e9, elek: 1e9 }; g.techDone(p, 'Lasm1'); } for (const t of ['Ljaeger2', 'Ljaeger3']) g.techDone(me, t);
+        for (const [p, mk] of [[me, 3], [foe, 1]]) { const f = p.units.find(G.isField); g.hangar(f)[UT.FIGHTER] = 12; f.amk = {}; f.amk[UT.FIGHTER] = mk; }
+        const a = Q.ship(me, 150, 62, 0), b = Q.ship(me, 138, 74, 0); a.hp = b.hp = 1e9; }]],
+      loop: [3, 1, function (Q, k) {   // every 34 s a strike; my jet goes up for it once it is under way
+        const g = Q.g, me = Q.me, f = Q.foe[0].units.find(G.isField), l = me.units.filter(function (u) { return u.type === UT.WARSHIP; }); if (!f || l.length < 2) return;
+        if (k % 34 === 1) { const s = l[(k / 34 | 0) % 2]; g.hangar(f)[UT.FIGHTER] = 12; for (const u of l) u.hp = 1e9; g.raid(Q.foe[0], f, s, 0); return; }
+        const n = g.nukes.find(function (u) { return u.owner === Q.foe[0] && u.job === 'sea' && !u.leg && !u.dogE && !u.doomT && u.prog * u.dist > 14; });
+        if (n && !g.nukes.some(function (u) { return u.duel && u.target === n; })) g.exec(me.id, { k: 'abf', q: n.owner.id, u: n.id });
+      }]
+    },
     {
       n: 403, date: '2.1.2027', title: 'Rework: Das Spitzen-Chipwerk', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true, top: true,
       text: 'Chips kauft weiterhin jeder auf dem Weltmarkt. Die allerbesten kommen nur aus einem Spitzen-Chipwerk, und davon gibt es höchstens zwei auf der Welt. Du baust dafür eine Chipfabrik auf Stufe 15 aus. Nur mit Spitzen-Chips gibt es den B-21 und die letzte Stufe der Flugabwehr. Andere fragen dich danach: Ja bringt viel Gold, macht sie aber stärker. Wer keines hat, bittet den Besitzer, erobert das Werk oder zerbombt es. Hier baust du das erste, das violette Zeichen zeigt es allen.',
@@ -17691,28 +17713,22 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const p = u.owner, r = this.radarOf(p, u.type, u.mk), r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.delay > 0 || n.owner === p || n.dogE || n.doomT || !F_.jet.kind[n.type] || (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
-      if (G.isPlane(n.type) ? n.leg === 1 || !this.hostile(n.owner, p) : this.friendly(n.owner, p)) continue;
+      if (G.isPlane(n.type) ? n.give || !this.hostile(n.owner, p) : this.friendly(n.owner, p)) continue;
+      // (2.1.2027: also on the way home; he who drops before the missile is there is shot at afterwards)
+      const fly = Math.min(14, G.shotTicks(Math.hypot(n.x - u.x, n.y - u.y), u.speed)); if (G.isPlane(n.type) && (1 - n.prog) * n.dist / n.speed <= fly && n.job !== 'cap' && n.job !== 'cas' && !n.duel) continue;
       if (n.tried && n.tried.indexOf(u.id) >= 0) continue;
-      if (n.type === UT.FIGHTER && this.nukes.some(function (v) { return v.duel && v.target === n && v.active; })) continue;   // the other one of the pair is on its way
+      if (n.type === UT.FIGHTER && this.nukes.some(function (v) { return v.duel && v.target === n && v.active && !v.leg; })) continue;   // another one is on its way
+      if (n.type === UT.FIGHTER && !this.patrolChase(u, n)) continue;
       (n.tried || (n.tried = [])).push(u.id); u.used = (u.used | 0) + 1; this.shotCost(p, A_.shot);
-      if (n.type === UT.FIGHTER) { (u.tried || (u.tried = [])).push(n.id); u.target = n; u.job = ''; u.duel = 1; u.wait = 0; return; }   // it flies there first (ecoFighter)
-      const hit = this.rng.next() < this.catchOdds(u, n.type, n.owner, n), t = Math.min(14, Math.max(1, Math.floor((1 - n.prog) * n.dist / n.speed) - 1));
+      if (n.type === UT.FIGHTER) { (u.tried || (u.tried = [])).push(n.id); return; }   // it flies there first
+      const hit = this.rng.next() < this.catchOdds(u, n.type, n.owner, n), t = G.isPlane(n.type) ? fly : Math.min(14, Math.max(1, Math.floor((1 - n.prog) * n.dist / n.speed) - 1));
       this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: 0, hit: hit ? 1 : 0, p: p.id, u: u.id, w: 'ram', n: n.id, d: t });
       if (hit) { if (t > 1) { n.doomT = this.ticks + t; n.doomU = u.id; n.doomP = p.id; } else this.knockDown(n, u, p); }
       if (!this.jetShots(u)) { u.sam = false; this.planeHome(u); }
       return;
     }
   };
-  // One of the pair goes for a foreign jet: straight at it, and when they have met the two turn round each other (merge)
-  const fight0 = Game.prototype.ecoFighter;
-  Game.prototype.ecoFighter = function (u) {
-    if (!u.duel || u.dogE || this.jagd) { fight0.call(this, u); return; }
-    const n = u.target; if (!n || !n.active || n.leg === 1) { u.duel = 0; u.sam = false; this.planeHome(u); return; }
-    if (n.dogE) return;   // another one is at it: he waits
-    const dx = n.x - u.x, dy = n.y - u.y, d = Math.hypot(dx, dy), v = u.speed * 1.4;
-    if (d <= v + 3 * this.S) { u.duel = 0; this.merge(u, n); return; }
-    u.x += dx / d * v; u.y += dy / d * v; u.sx = u.x; u.sy = u.y; u.dx = n.x; u.dy = n.y; u.dist = Math.max(1, d - v); u.prog = 0;
-  };
+  // (the flight towards a foreign jet, its duel and the way home: src/04za_abfang.js)
   // every foreign patrol on the way counts in what is shown before a strike
   const pass0 = Game.prototype.passOdds;
   Game.prototype.passOdds = function (p, type, sx, sy, dx, dy, n, hide, leg) {
@@ -18198,7 +18214,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const finders = function (g, p) {
     let m = SEE.get(g); if (!m) SEE.set(g, m = new Map()); let e = m.get(p.id);
     if (e && g.ticks >= e.t && g.ticks - e.t < 10) return e; if (!e) m.set(p.id, e = { seen: new Map() });
-    e.t = g.ticks; const l = e.l = [], add = function (q) {
+    e.t = g.ticks; e.l = eyesOf(g, p);
+    for (const [id, s] of e.seen) if (g.ticks - s > 100) e.seen.delete(id);
+    return e;
+  };
+  const eyesOf = function (g, p) {
+    const l = [], add = function (q) {
       for (const u of q.units) {
         if (!u.active) continue; let r = 0;
         if (G.isRadar(u)) r = g.radarRange(u); else if (u.type === UT.SAM && u.built) r = g.samRange(u); else if (u.type === UT.WARSHIP && u.cls !== 2) r = g.shipEye(u) * B.ship;
@@ -18206,8 +18227,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
     };
     add(p); for (const id of p.allies.keys()) { const q = g.players[id]; if (q && q.alive && g.allyRadar(p, q)) add(q); }
-    for (const [id, s] of e.seen) if (g.ticks - s > 100) e.seen.delete(id);
-    return e;
+    return l;
+  };
+  // the same for the rules of the game, which must not hang on what a screen has asked for: does p find plane n now (k: farther by so much)
+  Game.prototype.planeFound = function (p, n, k) {
+    if (n.owner === p || this.friendly(n.owner, p) || this.located(p, n)) return true;
+    const near = (n.leg === 1 ? n.prog : 1 - n.prog) * n.dist / n.speed, tx = n.leg === 1 ? n.sx : n.dx, ty = n.leg === 1 ? n.sy : n.dy;
+    if (near <= B.last && this.owner[Math.round(ty) * this.W + Math.round(tx)] === p.id) return true;
+    const l = eyesOf(this, p), m = this.foundShare(p, n) * k; for (let i = 0; i < l.length; i += 3) { const r = l[i + 2] * m, dx = n.x - l[i], dy = n.y - l[i + 1]; if (dx * dx + dy * dy <= r * r) return true; }
+    return false;
   };
   // the share of the usual distance at which plane n is found by p
   Game.prototype.foundShare = function (p, n) { const e = G.planeEye(n.type, n.mk); return e ? Math.max(B.least, 1 - B.hide * this.stealthLeft(e[1], p, null)) : 1; };
@@ -18228,7 +18256,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const n of this.nukes) {
       if (!n.active || n.delay > 0 || n.leg === 1 || n.tid !== h.id || n.owner === h || !G.isPlane(n.type) || n.type === UT.CARGO || n.type === UT.RECON || n.job === 'cap' || (n.type === UT.FIGHTER && !n.job) || TOLD.has(n) || !this.planeSeen(h, n)) continue;
       TOLD.add(n); const t = n.tgt, name = G.modelLine(n.type) ? G.modelName(G.modelLine(n.type), n.mk || 1) : 'A-10';
-      this.say(name + ' von ' + n.owner.name + ' im Anflug' + (n.pay ? ' mit ' + G.UNAME[n.pay].replace('\u00AD', '') : '') + (t ? ' auf ' + (t.type === UT.TRANSPORT ? 'dein Truppenboot' : t.type === UT.TRADE ? 'dein Handelsschiff' : t.type === UT.WARSHIP ? 'dein Schiff' : 'deine Gebäude') : n.job === 'cas' ? ' auf deine Front' : ''), 'bad');
+      this.say(name + ' von ' + n.owner.name + ' im Anflug' + (n.pay ? ' mit ' + G.UNAME[n.pay].replace('\u00AD', '') : '') + (t ? ' auf ' + (t.type === UT.TRANSPORT ? 'dein Truppenboot' : t.type === UT.TRADE ? 'dein Handelsschiff' : t.type === UT.WARSHIP ? 'dein Schiff' : 'deine Gebäude') : n.job === 'cas' ? ' auf deine Front' : ''), 'bad', n);
     }
   };
   // ---------- the radar ship ----------
@@ -18793,6 +18821,155 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     return exec0.call(this, p, c, q);
   };
   Game.prototype.ecoTick = function () { tick0.call(this); if (this.ticks % 10 === 8) this.topTick(); };
+})(globalThis.G = globalThis.G || {});
+
+// «Rework», 2.1.2027 (Lenno: «wenn ich sehe, dass jemand meine Schiffe angreift, kann ich den auswählen und einen Jet
+// raufschicken … die Mission hat höchste Prio»): a jet sent after a foreign plane (doku/welt.md, «Abfangen»). Only with game.eco.
+//   order    { k: 'abf', q: whose, u: plane }: the field that catches it best sends one fighter (catchAsk: what the card shows)
+//   engine   u.duel 1: on an order, 2: from a patrol (it is up already and flies with its afterburner all the way). It flies
+//            to where it will meet the plane (catchAt), not behind it. So whoever is faster, nearer or shoots farther wins
+//   mission  first: whoever can still drop before the missile arrives (dropIn) drops, and only then it is settled.
+//            After that the same sum for the way home: home first, or caught
+//   fight    fighter against fighter: some fights end with a missile from afar (BVR), he may turn away already and is hit all
+//            the same; else a dogfight. What cannot fight is shot at twice. The chance shown is the die
+//   sight    only what radar, ships, jets and satellite find (planeFound); lost from sight for a while: it turns back
+// Nothing here may look at planeSeen: it remembers what this screen has asked for.
+(function (G) {
+  'use strict';
+  const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, within = G.within, W_ = G.WELT, A_ = G.WAFFEN;
+  const C_ = G.ABFANG = {
+    up: 20,                       // ticks until it is off the ground
+    pace: 1.25, fast: 1.4,        // without bombs under its wings it is faster than one on a strike; afterburner near the enemy
+    rocket: 2.5,                  // pace of a missile, x the jet's
+    look: 900, step: 4,           // how far ahead the meeting is looked for, ticks
+    fuel: 2.6, lost: 60, most: 2, // its way out and home, x its radius; ticks without sight; jets of one realm after one plane
+    nat: 30, least: 0.45, keep: 1 // nations: every how manyth of a hundred planes they go for, from which chance on, jets that stay home
+  };
+  const CAN = {}; CAN[UT.BOMBER] = CAN[UT.STEALTH] = CAN[UT.RECON] = CAN[UT.FIGHTER] = CAN[UT.CAS] = 1;
+  G.canChase = function (n) { return !!CAN[n.type]; };
+  const circles = function (n) { return n.leg !== 1 && (n.job === 'cap' || n.job === 'cas' || !!n.duel); };
+  // ticks until n has done what it came for at its next goal; on the way home: none left
+  Game.prototype.dropIn = function (n) { return n.leg === 1 || circles(n) ? Infinity : (n.delay || 0) + Math.max(0, 1 - n.prog) * n.dist / n.speed; };
+  // where n is in t ticks: P.x, P.y; false: it has landed
+  const P = { x: 0, y: 0 };
+  const whereIn = function (g, n, t, f) {
+    if (n.dogE) t = Math.max(0, t - (n.dogE - g.ticks)); t = Math.max(0, t - (n.delay || 0)); let s = t * n.speed;
+    if (circles(n) && (n.duel || n.loit > 0)) { P.x = n.x; P.y = n.y; return true; }
+    let x = n.x, y = n.y; const go = function (X, Y) { const d = Math.hypot(X - x, Y - y); if (s <= d) { const k = d > 0 ? s / d : 0; P.x = x + (X - x) * k; P.y = y + (Y - y) * k; return true; } s -= d; x = X; y = Y; return false; };
+    if (go(n.dx, n.dy)) return true; if (n.leg === 1) return false; if (circles(n)) { P.x = x; P.y = y; return true; }
+    if (n.goals) for (const q of n.goals) if (go(q % g.W, (q / g.W) | 0)) return true;
+    return f ? go(f.x, f.y) : true;
+  };
+  // Where a jet at (x, y) with pace v meets plane n when its missile reaches r, up in `wait` ticks: { t, x, y } or null: it gets away
+  Game.prototype.catchAt = function (n, x, y, v, r, wait) {
+    const f = this.fieldBy(n.owner, n.home);
+    for (let t = wait; t <= C_.look; t += C_.step) { if (!whereIn(this, n, t, f)) return null; if (Math.hypot(P.x - x, P.y - y) - r <= v * (t - wait)) return { t: t, x: P.x, y: P.y }; }
+    return null;
+  };
+  const shotT = function (d, v) { return Math.max(2, Math.ceil(d / (v * C_.rocket))); };
+  // the chance of a fighter (type, mk, owner) sent after n
+  Game.prototype.chaseOdds = function (u, n) { if (n.type === UT.FIGHTER) return this.duelOdds(u, n); const h = n.type === UT.RECON ? 0.8 : this.catchOdds(u, n.type, n.owner, n); return 1 - (1 - h) * (1 - h); };
+  // how many jets of p are after n already
+  const after = function (p, n) { let k = 0; for (const u of p.units) if (u.type === UT.FIGHTER && u.duel && u.target === n && u.active && !u.leg) k++; return k; };
+  // What p can do about plane n: { ok, why, f: the field, mk, t: ticks until it has him, drop: he drops before that, odds, x, y }
+  Game.prototype.catchAsk = function (p, n, slack) {
+    const no = function (w) { return { ok: false, why: w }; };
+    if (!this.eco || this.jagd || !n || !n.active || !CAN[n.type] || n.owner === p) return no('Nicht möglich');
+    if (this.friendly(p, n.owner)) return no('Verbündet'); if (!this.hostile(n.owner, p)) return no('Ihr seid nicht im Krieg');
+    if (!this.planeFound(p, n, slack || 1)) return no('Du siehst ihn nicht mehr'); if (n.doomT) return no('Er ist schon getroffen'); if (n.dogE) return no('Er ist schon im Luftkampf');
+    if (after(p, n) >= C_.most) return no('Es sind schon Jäger dran');
+    let best = null, bs = Infinity, any = false; const drop = this.dropIn(n);
+    for (const f of p.units) {
+      if (!G.isField(f) || !f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks) continue; any = true;
+      const mk = this.fieldMk(f, UT.FIGHTER), v = this.planeV(mk) * C_.pace, r = this.aamR(p, mk), c = this.catchAt(n, f.x, f.y, v, r * 0.9, C_.up);
+      if (!c || !this.flies(f, UT.FIGHTER, mk, c.x, c.y)) continue;
+      const late = drop < Infinity && drop <= c.t + shotT(r, this.planeV(mk)), s = c.t + (late ? 1e5 : 0); if (s < bs) { bs = s; best = { ok: true, why: '', f: f, mk: mk, t: c.t, drop: late, x: c.x, y: c.y }; }
+    }
+    if (!best) return no(any ? 'Keiner deiner Jäger holt ihn noch ein' : 'Kein Jäger bereit');
+    best.odds = this.chaseOdds({ type: UT.FIGHTER, mk: best.mk, owner: p }, n);
+    if (!this.oilOk(p, this.oilFlight(UT.FIGHTER, Math.hypot(best.x - best.f.x, best.y - best.f.y)))) { best.ok = false; best.why = 'Zu wenig Öl'; }
+    return best;
+  };
+  Game.prototype.chase = function (p, n) {
+    const a = this.catchAsk(p, n, 1.2); if (!a.ok) return a.why;   // (a little slack: the order comes some ticks after the click)
+    const f = a.f, u = this.newPlane(p, UT.FIGHTER, f, within(Math.round(a.x), 0, this.W - 1), within(Math.round(a.y), 0, this.H - 1));
+    u.target = n; u.duel = 1; u.wait = C_.up; u.way = 0; u.tid = n.owner.id;
+    u.mk = this.takePlane(f, UT.FIGHTER, a.mk); u.speed = this.planeV(u.mk); f.airOut = (f.airOut | 0) + 1; this.burnOil(p, this.oilFlight(UT.FIGHTER, u.dist)); this.addUnit(u); return '';
+  };
+  // ---------- the flight ----------
+  const NAME = function (n) { const l = G.modelLine(n.type); return l ? G.modelName(l, n.mk || 1) : G.UNAME[n.type]; };
+  const home = function (g, u, why) { if (why && u.duel === 1 && u.owner === g.human) g.say(why, 'warn'); u.duel = 0; u.sam = false; g.planeHome(u); };
+  const doom = function (g, n, by, t) { n.doomT = g.ticks + t; n.doomU = by.id; n.doomP = by.owner.id; };
+  const shot = function (g, by, n, t, hit) { g.shotCost(by.owner, A_.shot); by.used = (by.used | 0) + 1; g.fx.push({ k: 'burst', x: by.x, y: by.y, tx: n.x, ty: n.y, beam: 0, hit: hit ? 1 : 0, p: by.owner.id, u: by.id, w: 'ram', n: n.id, d: t }); };
+  const fight0 = Game.prototype.ecoFighter;
+  Game.prototype.ecoFighter = function (u) {
+    if (!u.duel || u.dogE || this.jagd) { fight0.call(this, u); return; }
+    const n = u.target, p = u.owner, S = this.S; if (!n || !n.active) { home(this, u); return; }
+    if (u.wait > 0) { u.wait--; return; }
+    if (n.doomT) { home(this, u); return; }   // another one has him
+    if (n.dogE) {   // another one is fighting him: up to them, and round them until it is settled
+      const X = n.x - u.x, Y = n.y - u.y, D = Math.max(1, Math.hypot(X, Y)), R = 8 * S, a = D > R * 1.5 ? 1 : within((D - R) / R, -1, 1), b = Math.sqrt(1 - a * a), w = u.speed;
+      u.x += (X * a - Y * b) / D * w; u.y += (Y * a + X * b) / D * w; u.way = (u.way || 0) + w; u.aim = null; return;
+    }
+    const now = (this.ticks + u.id) % 5 === 0;
+    if (now) { if (this.planeFound(p, n, 1)) u.lost = 0; else if ((u.lost = (u.lost | 0) + 5) > C_.lost) { home(this, u, 'Dein Jäger hat ' + NAME(n) + ' von ' + n.owner.name + ' verloren: kein Radar sieht ihn mehr'); return; } }
+    const r = this.aamR(p, u.mk), d = Math.hypot(n.x - u.x, n.y - u.y), near = d <= r, v = u.speed * (near || u.duel === 2 ? C_.fast : C_.pace), drop = this.dropIn(n), left = n.leg === 1 ? (1 - n.prog) * n.dist / n.speed : Infinity;
+    if (near) {
+      const t = shotT(d, u.speed), free = drop > t && left > t;   // (he still drops before the missile is there: then first that)
+      if (free && n.type !== UT.FIGHTER) { const hit = this.rng.next() < this.chaseOdds(u, n); shot(this, u, n, t, hit); if (hit) doom(this, n, u, t); home(this, u, hit ? '' : 'Dein Jäger hat ' + NAME(n) + ' von ' + n.owner.name + ' verfehlt'); return; }
+      if (free && !u.shotT) {
+        u.shotT = this.ticks;
+        if (this.rng.next() < A_.bvr) {   // settled from afar: the loser is hit, whether he turns away or not
+          const win = this.rng.next() < this.duelOdds(u, n); if (win) { shot(this, u, n, t, true); doom(this, n, u, t); } else { shot(this, n, u, t, true); doom(this, u, n, t); }
+          home(this, u); return;
+        }
+      }
+      if (n.type === UT.FIGHTER && d <= v + 3 * S && drop > shotT(3 * S, u.speed) + 3 && left > 5) { u.duel = 0; this.merge(u, n); return; }
+    }
+    let x = n.x, y = n.y;
+    if (!near) {
+      if (now || !u.aim) {
+        const c = this.catchAt(n, u.x, u.y, v, r * 0.9, 0), f = this.fieldBy(p, u.home);
+        if (!c || (f && (u.way || 0) + Math.hypot(c.x - u.x, c.y - u.y) + Math.hypot(c.x - f.x, c.y - f.y) > C_.fuel * this.modelReach(f, UT.FIGHTER, u.mk))) { home(this, u, NAME(n) + ' von ' + n.owner.name + ' ist deinem Jäger entkommen'); return; }
+        u.aim = [c.x, c.y];
+      }
+      x = u.aim[0]; y = u.aim[1];
+    }
+    const dx = x - u.x, dy = y - u.y, e = Math.hypot(dx, dy), m = Math.min(v, e); if (e > 0) { u.x += dx / e * m; u.y += dy / e * m; } u.way = (u.way || 0) + m;
+    u.sx = u.x; u.sy = u.y; u.dx = n.x; u.dy = n.y; u.dist = Math.max(1, Math.hypot(n.x - u.x, n.y - u.y)); u.prog = 0;
+  };
+  // A patrol goes for a foreign jet; false: it would not get him
+  Game.prototype.patrolChase = function (u, n) {
+    const f = this.fieldBy(u.owner, u.home), c = this.catchAt(n, u.x, u.y, u.speed * C_.fast, this.aamR(u.owner, u.mk) * 0.9, 0);
+    if (!c || (f && !this.flies(f, UT.FIGHTER, u.mk, c.x, c.y, 1.3))) return false;
+    u.target = n; u.job = ''; u.duel = 2; u.wait = 0; u.way = Math.hypot(u.x - (f ? f.x : u.x), u.y - (f ? f.y : u.y)); u.aim = null; return true;
+  };
+  G.shotTicks = shotT;
+  // A plane caught on its way home stands still in the sum of its flight while it fights (else it would land meanwhile); then home anew
+  const plane0 = Game.prototype.tickPlane;
+  Game.prototype.tickPlane = function (u) {
+    if (!u.dogE || u.leg !== 1 || !this.eco) { plane0.call(this, u); return; }
+    const h = this.nukes.find(function (e) { return e.id === u.dogO; }); if (h && h.active && h.dogE) return;
+    u.dogE = 0; this.planeHome(u);
+  };
+  // ---------- nations ----------
+  // Now and then, so that not every strike is met: a plane that came for them, a good chance, and a jet stays at home
+  const tick0 = Game.prototype.ecoTick;
+  Game.prototype.ecoTick = function () {
+    tick0.call(this); if (this.ticks % 10 || this.jagd || !this.nukes.length || this.ticks < this.immuneUntil) return;
+    for (const n of this.nukes) {
+      if (!n.active || !CAN[n.type] || n.delay > 0 || n.duel || n.job === 'cap' || n.dogE || (n.id * 37 + n.tid) % 100 >= C_.nat) continue;
+      const p = this.players[n.tid]; if (!p || !p.alive || p.type !== PT.NATION || (this.ticks / 10 + n.id) % 3 || !this.hostile(n.owner, p) || after(p, n) || (n.chased || 0) === p.id) continue;
+      const a = this.catchAsk(p, n); if (!a.ok || a.odds < C_.least || a.f.air[UT.FIGHTER] <= C_.keep) continue;
+      n.chased = p.id; this.chase(p, n);
+    }
+  };
+  const exec0 = Game.prototype.ecoExec;
+  Game.prototype.ecoExec = function (p, c, q) {
+    if (c.k !== 'abf') return exec0.call(this, p, c, q);
+    const o = this.players[c.q | 0]; let n = null; if (o && o !== p) for (const u of o.units) if (u.id === (c.u | 0) && u.active && CAN[u.type]) n = u;
+    return n ? this.chase(p, n) : 'Er ist nicht mehr in der Luft';
+  };
 })(globalThis.G = globalThis.G || {});
 
 (function (G) {
@@ -35674,7 +35851,9 @@ G.OBEN_FNS[1]();
   F.plane = function (g, u, alpha, now) {
     const S = g.S || 1; let s = P.get(u); if (!s) { s = { f: null, w: null, h: undefined, t: now }; P.set(u, s); } s.seenAt = now;
     if (u.dogE && g.ticks + alpha <= u.dogE + 3) { const d = dogOf(g, u, now); if (d) return dogFly(g, u, d, alpha, s); }
+    if (u.duel && u.leg === 0) return chaseFly(g, u, alpha, s);
     if (u.type === UT.FIGHTER && u.leg === 0 && !u.job) return hunt(g, u, alpha, s, now);
+    if (s.chase) { s.chase = null; s.w = null; }
     let w = s.w; if (!w || w.leg !== u.leg || (w.dist !== u.dist && !(w.free && u.leg === 1 && w.home === u.home))) w = s.w = plan(g, u, s);   // (1.1.2027: on the way home it keeps its plan while its carrier sails on, placeOn bends it; laid anew every second it went round and round)
     const all = w.len; let q;
     if (w.free) { q = flown(w, g.ticks + alpha - w.t0); if (w.dn && u.active) { s.seen = now; s.prog = u.prog; LAND.add(u); } }
@@ -35882,6 +36061,19 @@ G.OBEN_FNS[1]();
       if (w.run + w.d[5] < cap) break;
     }
     w.len = Math.min(w.run + w.d[5], cap); w.or = OFF * (0.8 + 0.5 * own(u.id, 4)); return w;   // (too short a time: it fires from farther off)
+  }
+  // 2.1.2027: after a foreign plane (src/04za_abfang.js): here the simulation flies the way itself, tick by tick; shown the
+  // same, off the runway first, its nose turning no faster than a jet does (steady)
+  function chaseFly(g, u, alpha, s) {
+    const S = g.S || 1, f = homeOf(g, u, s), px = u.px === undefined ? u.x : u.px, py = u.py === undefined ? u.y : u.py, way = Math.max(0, (u.way || 0) - u.speed * (1 - alpha)); let x = px + (u.x - px) * alpha, y = py + (u.y - py) * alpha;
+    let w = s.chase; if (!w) { w = s.chase = { up: u.duel === 1 && way < u.speed * 3 && isField(f) ? ground(g, f, false, u.dx - u.sx) : null }; s.w = null; }
+    let up = 1, h = Math.hypot(u.x - px, u.y - py) > 1e-6 ? Math.atan2(u.y - py, u.x - px) : s.h === undefined ? Math.atan2(u.dy - u.y, u.dx - u.x) : s.h;
+    if (w.up) {
+      const L = Math.max(14 * S, 3 * w.up.run), k = smooth(way / L); up = smooth((way - w.up.run * 0.4) / (18 * S));   // from the runway over onto its way
+      if (u.wait > 0) { x = w.up.x; y = w.up.y; h = w.up.h; up = 0; } else if (k < 1) { const e = ahead(w.up, Math.min(way, L)); x = e.x + (x - e.x) * k; y = e.y + (y - e.y) * k; h = w.up.h + norm(h - w.up.h) * k; }
+    }
+    const p = steady(u, s, { x: x, y: y }, h, g.ticks + alpha, S), d = norm(p.h - (s.h === undefined ? p.h : s.h)), lim = 0.12; s.h = s.h === undefined ? p.h : s.h + Math.max(-lim, Math.min(lim, d)); s.x = p.x; s.y = p.y; const a = s.h;
+    return { x: p.x, y: p.y, a: a, up: up, dn: 1, shot: null, start: !!w.up && way < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, deck: !!w.up && isDeck(f), at: function (k) { return { x: p.x - Math.cos(a) * k, y: p.y - Math.sin(a) * k }; } };
   }
   function hunt(g, u, alpha, s, now) {
     const S = g.S || 1, n = u.target; let w = s.w;
@@ -43712,6 +43904,15 @@ G.OBEN_FNS[1]();
       if (on && E) { E.box(ctx, on[0], on[1], s * 1.5, 'gold', 1, 1.8); E.aim(ctx, on[0], on[1], s * 0.8, 'gold'); }
       else if (on) { ctx.beginPath(); box(on[0], on[1], s * 1.6); ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.stroke(); }
     }
+    // the foreign plane that is picked, and where the own jet would meet it; the own jets on their way to one (src/04za_abfang.js)
+    const pm = this.pinMark, where = G.Flug ? G.Flug.seen : function (u) { return u; };
+    const line = function (a, b, tone, css) { const A = [(a.x + 0.5) * z + ox, (a.y + 0.5) * z + oy], B = [(b.x + 0.5) * z + ox, (b.y + 0.5) * z + oy]; if (Math.hypot(A[0] - B[0], A[1] - B[1]) < 30) return B; if (E) E.way(ctx, [A, B], tone, 0.8, { cut: 12 }); else { ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.6; ctx.strokeStyle = css; ctx.stroke(); ctx.setLineDash([]); } return B; };
+    const spot = function (x, y, r, tone, css) { if (E) { E.aim(ctx, x, y, r, tone); return; } ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.strokeStyle = 'rgba(20,10,10,0.6)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = css; ctx.lineWidth = 2; ctx.stroke(); };
+    if (!g.jagd) for (const u of g.nukes) if (u.duel === 1 && u.active && u.owner === h && !u.leg && u.target && u.target.active && !(G.fogHides && G.fogHides(g, u.target))) { const B = line(where(u), where(u.target), 'own', 'rgba(150,215,255,0.8)'); if (!pm || pm.u !== u.target) spot(B[0], B[1], 13, 'foe', '#ff9a80'); }
+    if (pm && pm.a && pm.u.active) {
+      const t = where(pm.u); spot((t.x + 0.5) * z + ox, (t.y + 0.5) * z + oy, 17, 'foe', '#ff9a80');
+      if (pm.a.ok && !pm.on) { const B = line(pm.a.f, pm.a, 'own', 'rgba(150,215,255,0.8)'); ctx.beginPath(); ctx.arc(B[0], B[1], 5, 0, 6.2832); ctx.fillStyle = pm.a.drop ? '#ffd75e' : '#8fd6ff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(15,20,25,0.8)'; ctx.stroke(); }
+    }
     if (!g.jagd) for (const u of g.nukes) if (u.active && u.job === 'cap' && u.owner === h && !u.leg && !(u.delay > 0)) {   // a jet on patrol: how far its radar sees
       const r = g.radarOf(h, u.type, u.mk) * z, x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
       if (E) { E.ring(ctx, x, y, r, 'own', { fill: 0.05, soft: true, a: 1 }); continue; }
@@ -46874,7 +47075,7 @@ G.OBEN_FNS[1]();
   // Messages: at most three at the bottom right, gone after 6 s; the same message again counts up
   // on the one already there instead of stacking (until 23.11.2026 up to four on the left, among
   // the attacks, each repeat a new line).
-  function addMsg(text, cls) {
+  function addMsg(text, cls, e) {
     const box = $('news');
     for (const el of box.children) {
       if (el.dataset.text !== text) continue;
@@ -46887,9 +47088,16 @@ G.OBEN_FNS[1]();
     el.className = 'msg ' + (cls || 'info');
     el.dataset.text = text;
     el.appendChild(document.createTextNode(text)); el.appendChild(document.createElement('b'));
+    if (e && e.u) { el.classList.add('go'); el.title = 'Zeigen'; el.addEventListener('click', function () { showUnit(e.q, e.u); el.remove(); }); }
     box.appendChild(el);
     while (box.children.length > 3) box.firstChild.remove();
     el.timer = setTimeout(function () { el.remove(); }, 6000);
+  }
+  // a click on a warning: to the foreign plane it is about, its card open beside it (src/04za_abfang.js)
+  function showUnit(q, id) {
+    const p = game && game.players[q]; let u = null; if (p) for (const v of p.units) if (v.id === id && v.active) u = v;
+    if (!u || (game.lang && G.fogHides && G.fogHides(game, u))) { toast('Nicht mehr zu sehen'); return; }
+    const a = airAt(u); pinU = u; view.flyTo(a.x, a.y, Math.max(view.cam.z, 3)); if ($('hov')) $('hov').dataset.html = ''; shipCard(); snd('tap');
   }
   // «where is that?»: a click on the text of a request flies to the land it is about (27.12.2026)
   function showLand(p) {
@@ -46917,7 +47125,7 @@ G.OBEN_FNS[1]();
     for (let i = 0; i < ev.length; i++) {
       const e = ev[i];
       if (e.k === 'msg') {
-        addMsg(e.text, e.cls);
+        addMsg(e.text, e.cls, e);
         if (e.cls === 'bad') snd('bad', 0.6); else if (e.cls === 'warn') snd('warn', 0.6); else if (e.cls === 'good') snd(/Allianz/.test(e.text) ? 'ally' : 'good', 0.4);
       }
       else if (e.k === 'allyReq') {
@@ -47203,7 +47411,7 @@ G.OBEN_FNS[1]();
       $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
       $('ratioTroops').textContent = fmtT(h.troops * ratio);
-      if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (game.res) { renderLand(); drawDigCard(true); } }
+      if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (PIX && pinU && hoverX < 0) shipCard(); if (game.res) { renderLand(); drawDigCard(true); } }
       if (T - incAt >= 50) { incAt = T; showIncome(); }
     } else if (!$('ctrl').hidden || !$('techFab').hidden || !$('brushBtns').hidden) {
       // out of the game, watching (16.12.2026): nothing of one's own to steer, and not the last numbers
@@ -47749,6 +47957,7 @@ G.OBEN_FNS[1]();
     if (game.eco && G.Menu) {   // «Rework»: a card with what makes sense there (src/07k_menu.js); an own building shows its own
       if (tile < 0) return; closeRadial(); if (!$('sheet').hidden) closeBuild();
       const en = h.alive ? G.Enge.hit(game, tile) : null; if (en) { G.Menu.open(en.t, sx, sy); return; }   // the sign of a strait
+      const pl = h.alive ? hovShip(tile, 22) : null; if (pl && foeAir(pl)) { if (pinU !== pl) planeTap(tile); return; }   // a foreign plane: its card, with «Abfangen»
       const sh = h.alive ? shipNear(sx, sy) : null; if (sh) { G.Menu.open(tile, sx, sy, sh); return; }
       const o = h.alive ? ownHere(tile) : null; if (o) { openBuild(o.tile); return; }
       if (h.alive && !game.map.land[tile]) { const m = hovShip(tile, 26); if (m && m.type === UT.TRADE && m.owner !== h) { G.Menu.open(tile, sx, sy, m); return; } }   // (a merchant: war and capture right there, src/07t_enge.js)
@@ -48904,6 +49113,7 @@ G.OBEN_FNS[1]();
     else if (G.isField(u)) { if (mine) rows.push(['Flugzeuge', G.Hangar.onIt(u) + ' von ' + g.airSlots(u)]); } else if (ty === UT.SILO) rows.push(['Marschflugkörper', km(g.siloReach(u, UT.CRUISE)) + ' weit']);
     if (!mine && !h.allies.has(u.owner.id) && g.has(h, 'rak1')) rows.push(['Marschflugkörper', 'nimmt ' + g.bombLv(h, UT.CRUISE) + ' Stufen']);
   }
+  const foeAir = function (u) { return game.eco && !game.jagd && u.owner !== game.human && G.canChase(u) && game.hostile(u.owner, game.human); };
   function hovShip(tile, px) {
     const g = game, h = g.human, W = g.W, fx = px ? tile % W : (hoverX - view.cw / 2) / view.cam.z + view.cam.x - 0.5, fy = px ? (tile / W) | 0 : (hoverY - view.ch / 2) / view.cam.z + view.cam.y - 0.5, r = Math.max(1.5, (px || 16) / view.cam.z);
     let best = null, bd = r * r;
@@ -48918,11 +49128,18 @@ G.OBEN_FNS[1]();
       }
       // where it is shown (the drawn course lies beside the game's, and hulls are pushed apart), and as big as its hull is drawn
       const on = game.eco && u.vf !== undefined && view.frame - u.vf < 3 && u.vx !== undefined, at = on ? null : airAt(u), X = (on ? u.vx : at.x) - fx, Y = (on ? u.vy : at.y) - fy;
-      const L = game.eco && G.Real && isSea(ty) ? 0.5 * G.Real.len(G.Real.kind(u), view.cam.z) / view.cam.z : 0, k = Math.max(1, L / r), d = (X * X + Y * Y) / (k * k);
+      const L = game.eco && G.Real && isSea(ty) ? 0.5 * G.Real.len(G.Real.kind(u), view.cam.z) / view.cam.z : 0, k = Math.max(1, L / r) * (foeAir(u) ? 1.7 : 1), d = (X * X + Y * Y) / (k * k);   // (a foreign plane is quick: easier to hit)
       if (d <= bd) { bd = d; best = u; }
     }
     return best;
   }
+  // what the card says about catching u, worked out twice a second
+  let askU = null, askT = 0, askA = null;
+  function chaseAsk(u) { if (askU !== u || game.ticks < askT || game.ticks - askT >= 5) { askU = u; askT = game.ticks; askA = game.catchAsk(game.human, u); } return askA; }
+  // my jet that is after u already, or in a fight with it
+  function mineAfter(u) { for (const v of game.nukes) if (v.active && v.owner === game.human && !v.leg && ((v.duel && v.target === u) || (v.dogE && v.dogO === u.id))) return v; return null; }
+  function chasing() { return pinU && game && pinStill() && foeAir(pinU) ? chaseAsk(pinU) : null; }
+  function sendJet(u) { act({ k: 'abf', q: u.owner.id, u: u.id, say: 'Jäger steigt auf' }); askU = null; }
   function shipCard() {
     const el = $('hov');
     if (!el) return null;
@@ -48977,6 +49194,13 @@ G.OBEN_FNS[1]();
     let s = '<div class="hvTop"><i style="background:' + q.css + '"></i><b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + '</b><em class="' + cls + '">' + tag + '</em></div>' +
       '<div class="hvKind">' + (icon ? svg(icon, 18) : '') + '<b>' + esc(kind) + '</b>' + (u.level > 1 ? '<small>Stufe ' + u.level + '</small>' : '') + '</div>';
     if (hp >= 0) s += '<div class="hvHp"><span><i style="width:' + hp + '%;background:' + (hp > 60 ? '#63d391' : hp > 30 ? '#f4b740' : '#ff6b5e') + '"></i></span><small>' + hp + ' %</small></div>';
+    if (pinned && foeAir(u) && h.alive) {   // send a jet after it: what will come of it, before it is sent (first on the card: the plane is quick)
+      const a = chaseAsk(u), m = mineAfter(u), more = m ? 'Noch einen schicken' : 'Abfangen';
+      if (m && m.dogE) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>ist im Luftkampf mit ihm</dd></dl>';
+      else if (m) s += '<dl class="abf"><dt>Dein Jäger</dt><dd class="good">' + esc(G.modelName(G.modelLine(UT.FIGHTER), m.mk)) + ' ist unterwegs</dd><dt>Chance</dt><dd>' + Math.round(100 * game.chaseOdds(m, u)) + ' %</dd></dl>';
+      else if (a.f) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>' + esc(G.modelName(G.modelLine(UT.FIGHTER), a.mk) + ', ' + buildName(a.f)) + '</dd><dt>Erwischt ihn</dt><dd class="' + (a.drop ? 'late' : 'good') + '">' + (a.drop ? 'erst nach dem Angriff' : u.leg === 1 ? 'auf dem Rückweg' : 'vor dem Angriff') + ', in ' + Math.ceil(a.t / 10) + ' s</dd><dt>Chance</dt><dd>' + Math.round(100 * a.odds) + ' %</dd></dl>';
+      if (!m || a.ok) s += '<div class="wbtns"><button type="button" class="wb" data-act="abf:' + u.id + '"' + (a.ok ? '' : ' disabled') + '>' + svg('jet', 16) + more + '</button></div>' + (a.ok ? '' : '<small class="notes">' + esc(a.why) + '</small>');
+    }
     s += '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
     if (pinned && game.eco && !mine && !h.allies.has(q.id) && isSea(ty)) {
       const c = game.buildCheck(h, UT.FIGHTER, Math.round(u.y) * game.W + Math.round(u.x)), hit = c.raid === u;
@@ -48991,7 +49215,7 @@ G.OBEN_FNS[1]();
   }
   function hovAct(e) {
     const b = e.target.closest && e.target.closest('button[data-act]'); if (!b || b.disabled || !pinU || !game) return;
-    e.stopPropagation(); const u = pinU; if (b.dataset.act === 'back:' + u.id) { act({ k: 'back', u: u.id, say: 'Kehrt um' }); return; } if (b.dataset.act !== 'strike:' + u.id) return;
+    e.stopPropagation(); const u = pinU; if (b.dataset.act === 'back:' + u.id) { act({ k: 'back', u: u.id, say: 'Kehrt um' }); return; } if (b.dataset.act === 'abf:' + u.id) { sendJet(u); return; } if (b.dataset.act !== 'strike:' + u.id) return;
     act({ k: 'build', u: UT.FIGHTER, t: Math.round(u.y) * game.W + Math.round(u.x), say: 'Jäger greifen an: ' + goalName(u), now: 1 });
   }
   // the pinned plane still flies and the player may still see it (fog, as in hovShip)
@@ -49652,6 +49876,7 @@ G.OBEN_FNS[1]();
     if (tile < 0) return;
     const h = game.human;
     view.reachKind = -1;
+    if (ghost && game.eco && ghost.type === UT.FIGHTER && game.phase === 'play' && h.alive) { const pl = hovShip(tile, 22); if (pl && foeAir(pl)) { sendJet(pl); return; } }   // a jet in hand, a foreign plane clicked
     if (ghost && game.phase === 'play' && h.alive) { placeGhost(tile); return; }
     const dep = game.res && !aim && !menu && game.phase === 'play' && h.alive ? view.depAt(sx, sy, mouse ? 3 : 11) : -1;
     closeDigCard();
@@ -50382,7 +50607,7 @@ G.OBEN_FNS[1]();
     if (game && !paused) alpha = Math.min(1, (now - stateAt) * (mp ? mp.fast : speed) / 100);
     refreshGhost();
     if (game) updatePlan(now);
-    if (pinU && PIX) pinPlace();
+    view.pinMark = PIX && pinU ? { u: pinU, a: chasing(), on: !!game.eco && !!mineAfter(pinU) } : null; if (pinU && PIX) pinPlace();
     const held = G.heldKeys;
     if (held && held.size && game && $('modal').hidden) {
       const d = dt * 0.75;
@@ -52500,7 +52725,7 @@ G.OBEN_FNS[1]();
     if (u.give) return ['', 'wird verlegt', left];
     if (u.leg === 1) return ['home', 'fliegt nach Hause', left];
     if (u.dogE) { const v = g.nukes.find(function (e) { return e.id === u.dogO; }); return ['strike', v ? 'im Luftkampf gegen ' + nameOf(v.type, v.mk || 1) + ' von ' + v.owner.name : 'im Luftkampf', 0]; }
-    if (u.duel) return ['strike', 'fliegt einem feindlichen Jäger entgegen', 0];
+    if (u.duel) { const n = u.target; return ['strike', n && n.owner ? 'fängt ab: ' + nameOf(n.type, n.mk || 1) + ' von ' + n.owner.name : 'fängt ab', 0]; }
     if (u.job === 'cap') return ['', u.loit > 0 ? 'auf Patrouille, noch ' + g.jetShots(u) + ' Raketen' : 'fliegt auf Patrouille', u.loit > 0 ? Math.ceil(u.loit / 10) : left];
     if (u.job === 'cas') return ['strike', 'greift Truppen und Panzer an der Front an', u.loit > 0 ? Math.ceil(u.loit / 10) : left];
     if (u.tgt && u.tgt.owner) return ['strike', 'greift an: ' + G.ui.goalName(u.tgt), left];

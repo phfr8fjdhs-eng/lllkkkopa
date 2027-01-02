@@ -20,6 +20,8 @@ const TESTS = [
   ['det rework', ['test/det.js', 'rework'], false],
   ['det welt', ['test/det.js', 'welt'], false],
   ['welt', ['test/welt.js'], false],
+  ['abfang', ['test/abfang.js']],
+  ['abfang', ['test/abfang.js'], false],
   ['warum', ['test/warum.js'], false],
   ['waffen', ['test/waffen.js'], false],
   ['luft', ['test/luft.js'], false],

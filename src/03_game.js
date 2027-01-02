@@ -459,7 +459,7 @@
     e.t = this.ticks; this.events.push(e);
     if (this.events.length > 400) this.events.splice(0, 200);
   };
-  Game.prototype.say = function (text, cls) { this.emit({ k: 'msg', text: text, cls: cls || 'info' }); };
+  Game.prototype.say = function (text, cls, u) { const e = { k: 'msg', text: text, cls: cls || 'info' }; if (u) { e.q = u.owner.id; e.u = u.id; } this.emit(e); };   // (u: the unit it is about, a click shows it)
 
   // ---------- players ----------
   Game.prototype.addPlayer = function (info) {
@@ -2502,7 +2502,7 @@
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'op': case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': case 'krieg': case 'bitt': case 'bittans': case 'ruf': case 'top': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'op': case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'mkt': case 'take': case 'calm': case 'luft': case 'fire': case 'back': case 'abf': case 'prey': case 'jag': case 'gr': case 'grl': case 'lease': case 'leasend': case 'send': case 'want': case 'kw': case 'hunt': case 'sank': case 'fix': case 'krieg': case 'bitt': case 'bittans': case 'ruf': case 'top': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {

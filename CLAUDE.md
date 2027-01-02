@@ -75,6 +75,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `04x_enge.js` | 80 | «Rework», Plan 12: Meerengen (`G.ENGE`, `G.STRAITS`, `map.straits`, Zustand `game.eng`): `straitTick`; grosse Ölfelder `G.OILFIELDS` in `04d_welt.js` |
 | `04y_bitte.js` | 150 | «Rework», Plan 12: Bitten (`G.BITTE`, `p.bit`, `q.bitAsk`): `askBitt`, `bittHard`, `bittMind`, `bittDo`, Hilferuf `callAllies`, Verrat `betrayer` |
 | `04z_chipwerk.js` | 116 | «Rework», Plan 12: Spitzen-Chipwerk (`G.TOP`, `u.top`, `p.tc`): `topWhy`, `topBuild`, `topNeed`, `topMind`, `topSell` |
+| `04za_abfang.js` | 175 | «Rework»: Jets abfangen auf Befehl `abf` (`G.ABFANG`): wer erwischt ihn und wann `catchAsk`, `catchAt`, Mission zuerst `dropIn`, Flug `ecoFighter` (`u.duel` 1 Befehl, 2 Patrouille), Nationen; Anzeige: `chaseAsk`, `sendJet` in `07_ui.js`, `pinMark` in `06_view.js`, `chaseFly` in `06q_flug.js` |
 | `05_ai.js` | 520 | Bots und Nationen: `AI.nukeTarget`; mit «Rework» Plan der Ausgaben (`G.AI_PLAN`, `plan`, `fleet`, `blows`) |
 | `05c_weltai.js` | 260 | «Rework»: wie Nationen mit der neuen Wirtschaft umgehen (`G.AI_WELT`): wen sie angreifen (`choose`, `giant`), Ausgaben `plan`, Schläge `blows`, Verträge `deals`, Antworten auf den Gegner `threat`, `needLine`, `fitOut`, Druck `press`, Blockade `fleet` |
 | `05d_planai.js` | 80 | «Rework», Plan 12: was Nationen mit Meerengen, Bitten und Spitzen-Chipwerken tun (`ask`, `topPlan`) |
@@ -205,6 +206,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Etwas Bewegtes von nah ansehen (Start, Landung, Treffer) als Bildbogen: `node test/film.js <szene> <bild.png>` (nach dem Build, Schalter im Kopf der Datei)
 - Kreise der Flugabwehr gegen echtes Abfangen: `node test/abwehr.js`; Flaggen (jede Nation, eigene, Mehrspieler): `node test/flaggen.js` (nach dem Build)
 - «Rework», Wirtschaft und Krieg: `node test/welt.js`, Gleichlauf `node test/det.js welt`, Unsinn `node test/fuzz.js welt`, ganze Partien `node --max-old-space-size=4096 test/land.js 60 <startwert>`
+- «Rework», Abfangen mit Jets: `node test/abfang.js`, im Browser mit Worker `node test/abfang_ui.js [ordner]` (nach dem Build)
 - «Rework», Gründe, Meerengen, Bitten, Spitzen-Chipwerk: `node test/warum.js`
 - «Rework», Geld über ganze Partien: `KURVE=/tmp/a.json node --max-old-space-size=4096 test/land.js 100 5` (halbe Stunde), dann `node test/geldkurve.js <bild.png> /tmp/a.json` (prüft und malt die Kurve); schlägt der Stärkere den Schwächeren: `node test/staerker.js`
 - «Rework», Waffen und Antworten: `node test/waffen.js`; Flugabwehr mit Munition, Radar, Bomben unter Flugzeugen, Träger: `node test/luft.js`; Bomber mit mehreren Zielen, Ortung: `node test/bomber.js`; was viele Einschläge zugleich kosten: `node test/bombenlast.js [html]` (nach dem Build); Schiffe, U-Boote, Patrouille: `node test/flotte.js`; Öl, Weltmarkt, letzte Stufen: `node test/oel.js`; Stützpunkte: `node test/pacht.js`; Krieg an Land (Gräben, Keile, Städte): `node test/graben.js`; Abwehr am Boden: `node test/boden.js`; die drei Angriffe und die Versorgung: `node test/angriff.js`; Handel, Anfragen, Druck, Reparieren: `node test/handel.js`

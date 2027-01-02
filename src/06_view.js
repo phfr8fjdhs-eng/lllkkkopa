@@ -6141,6 +6141,15 @@
       if (on && E) { E.box(ctx, on[0], on[1], s * 1.5, 'gold', 1, 1.8); E.aim(ctx, on[0], on[1], s * 0.8, 'gold'); }
       else if (on) { ctx.beginPath(); box(on[0], on[1], s * 1.6); ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.stroke(); }
     }
+    // the foreign plane that is picked, and where the own jet would meet it; the own jets on their way to one (src/04za_abfang.js)
+    const pm = this.pinMark, where = G.Flug ? G.Flug.seen : function (u) { return u; };
+    const line = function (a, b, tone, css) { const A = [(a.x + 0.5) * z + ox, (a.y + 0.5) * z + oy], B = [(b.x + 0.5) * z + ox, (b.y + 0.5) * z + oy]; if (Math.hypot(A[0] - B[0], A[1] - B[1]) < 30) return B; if (E) E.way(ctx, [A, B], tone, 0.8, { cut: 12 }); else { ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.6; ctx.strokeStyle = css; ctx.stroke(); ctx.setLineDash([]); } return B; };
+    const spot = function (x, y, r, tone, css) { if (E) { E.aim(ctx, x, y, r, tone); return; } ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.strokeStyle = 'rgba(20,10,10,0.6)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = css; ctx.lineWidth = 2; ctx.stroke(); };
+    if (!g.jagd) for (const u of g.nukes) if (u.duel === 1 && u.active && u.owner === h && !u.leg && u.target && u.target.active && !(G.fogHides && G.fogHides(g, u.target))) { const B = line(where(u), where(u.target), 'own', 'rgba(150,215,255,0.8)'); if (!pm || pm.u !== u.target) spot(B[0], B[1], 13, 'foe', '#ff9a80'); }
+    if (pm && pm.a && pm.u.active) {
+      const t = where(pm.u); spot((t.x + 0.5) * z + ox, (t.y + 0.5) * z + oy, 17, 'foe', '#ff9a80');
+      if (pm.a.ok && !pm.on) { const B = line(pm.a.f, pm.a, 'own', 'rgba(150,215,255,0.8)'); ctx.beginPath(); ctx.arc(B[0], B[1], 5, 0, 6.2832); ctx.fillStyle = pm.a.drop ? '#ffd75e' : '#8fd6ff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(15,20,25,0.8)'; ctx.stroke(); }
+    }
     if (!g.jagd) for (const u of g.nukes) if (u.active && u.job === 'cap' && u.owner === h && !u.leg && !(u.delay > 0)) {   // a jet on patrol: how far its radar sees
       const r = g.radarOf(h, u.type, u.mk) * z, x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
       if (E) { E.ring(ctx, x, y, r, 'own', { fill: 0.05, soft: true, a: 1 }); continue; }

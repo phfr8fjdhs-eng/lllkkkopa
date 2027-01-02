@@ -248,6 +248,25 @@
   const calm = function (Q) { const l = [Q.me].concat(Q.foe); for (const p of l) { p.war = {}; if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); if (p !== Q.me) p.type = G.PT.NATION; } };
   G.NEUES = [
     {
+      n: 404, date: '2.1.2027', title: 'Rework: Jets losschicken, um abzufangen', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, abf: true,
+      text: 'Siehst du einen fremden Jet oder Bomber, klick ihn an. Die Karte sagt, welcher Jäger ihn am besten erwischt, ob noch vor dem Angriff oder erst auf dem Rückweg, und wie gut die Chance ist. «Abfangen» schickt ihn los. Die Mission geht vor: Wer vorher noch schiessen kann, schiesst und dreht erst dann um. Auch auf dem Heimweg holst du ihn ein, wenn dein Jet schneller oder näher ist oder weiter schiesst. Patrouillen greifen jetzt auch Heimkehrer an. Hier kommen F-4 aus Polen, der erste wird vor dem Schuss gestellt, der zweite erst danach.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 5000000000, build: [[UT.CITY, 100, 20, 8], [UT.PORT, 170, 43, 6], [3.5, 150, 30, 8], [4.7, 120, 34, 20]] },
+      foes: [{ name: 'Polen', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 5000000000, build: [[UT.CITY, 110, 178, 8], [3.5, 150, 186, 8]] }],
+      allow: ALL, quest: none, cam: [150, 92, 4.2],
+      tips: [{ text: 'Klick einen Jet aus Polen an, dann «Abfangen».', el: null }],
+      events: [[1, function (Q) {
+        calm(Q); const g = Q.g, me = Q.me, foe = Q.foe[0]; g.declareWar(foe, me); for (const p of [me, foe]) { p.st = { oel: 1e9, stahl: 1e9, elek: 1e9 }; g.techDone(p, 'Lasm1'); } for (const t of ['Ljaeger2', 'Ljaeger3']) g.techDone(me, t);
+        for (const [p, mk] of [[me, 3], [foe, 1]]) { const f = p.units.find(G.isField); g.hangar(f)[UT.FIGHTER] = 12; f.amk = {}; f.amk[UT.FIGHTER] = mk; }
+        const a = Q.ship(me, 150, 62, 0), b = Q.ship(me, 138, 74, 0); a.hp = b.hp = 1e9; }]],
+      loop: [3, 1, function (Q, k) {   // every 34 s a strike; my jet goes up for it once it is under way
+        const g = Q.g, me = Q.me, f = Q.foe[0].units.find(G.isField), l = me.units.filter(function (u) { return u.type === UT.WARSHIP; }); if (!f || l.length < 2) return;
+        if (k % 34 === 1) { const s = l[(k / 34 | 0) % 2]; g.hangar(f)[UT.FIGHTER] = 12; for (const u of l) u.hp = 1e9; g.raid(Q.foe[0], f, s, 0); return; }
+        const n = g.nukes.find(function (u) { return u.owner === Q.foe[0] && u.job === 'sea' && !u.leg && !u.dogE && !u.doomT && u.prog * u.dist > 14; });
+        if (n && !g.nukes.some(function (u) { return u.duel && u.target === n; })) g.exec(me.id, { k: 'abf', q: n.owner.id, u: n.id });
+      }]
+    },
+    {
       n: 403, date: '2.1.2027', title: 'Rework: Das Spitzen-Chipwerk', lang: true, rework: true, pixel: true, eco: true, zellen: true, fog: false, mat: true, top: true,
       text: 'Chips kauft weiterhin jeder auf dem Weltmarkt. Die allerbesten kommen nur aus einem Spitzen-Chipwerk, und davon gibt es höchstens zwei auf der Welt. Du baust dafür eine Chipfabrik auf Stufe 15 aus. Nur mit Spitzen-Chips gibt es den B-21 und die letzte Stufe der Flugabwehr. Andere fragen dich danach: Ja bringt viel Gold, macht sie aber stärker. Wer keines hat, bittet den Besitzer, erobert das Werk oder zerbombt es. Hier baust du das erste, das violette Zeichen zeigt es allen.',
       map: STRAIT, sites: [[70, 22, 'eisen', 3], [110, 24, 'gold', 3]],

@@ -77,7 +77,12 @@
   const finders = function (g, p) {
     let m = SEE.get(g); if (!m) SEE.set(g, m = new Map()); let e = m.get(p.id);
     if (e && g.ticks >= e.t && g.ticks - e.t < 10) return e; if (!e) m.set(p.id, e = { seen: new Map() });
-    e.t = g.ticks; const l = e.l = [], add = function (q) {
+    e.t = g.ticks; e.l = eyesOf(g, p);
+    for (const [id, s] of e.seen) if (g.ticks - s > 100) e.seen.delete(id);
+    return e;
+  };
+  const eyesOf = function (g, p) {
+    const l = [], add = function (q) {
       for (const u of q.units) {
         if (!u.active) continue; let r = 0;
         if (G.isRadar(u)) r = g.radarRange(u); else if (u.type === UT.SAM && u.built) r = g.samRange(u); else if (u.type === UT.WARSHIP && u.cls !== 2) r = g.shipEye(u) * B.ship;
@@ -85,8 +90,15 @@
       }
     };
     add(p); for (const id of p.allies.keys()) { const q = g.players[id]; if (q && q.alive && g.allyRadar(p, q)) add(q); }
-    for (const [id, s] of e.seen) if (g.ticks - s > 100) e.seen.delete(id);
-    return e;
+    return l;
+  };
+  // the same for the rules of the game, which must not hang on what a screen has asked for: does p find plane n now (k: farther by so much)
+  Game.prototype.planeFound = function (p, n, k) {
+    if (n.owner === p || this.friendly(n.owner, p) || this.located(p, n)) return true;
+    const near = (n.leg === 1 ? n.prog : 1 - n.prog) * n.dist / n.speed, tx = n.leg === 1 ? n.sx : n.dx, ty = n.leg === 1 ? n.sy : n.dy;
+    if (near <= B.last && this.owner[Math.round(ty) * this.W + Math.round(tx)] === p.id) return true;
+    const l = eyesOf(this, p), m = this.foundShare(p, n) * k; for (let i = 0; i < l.length; i += 3) { const r = l[i + 2] * m, dx = n.x - l[i], dy = n.y - l[i + 1]; if (dx * dx + dy * dy <= r * r) return true; }
+    return false;
   };
   // the share of the usual distance at which plane n is found by p
   Game.prototype.foundShare = function (p, n) { const e = G.planeEye(n.type, n.mk); return e ? Math.max(B.least, 1 - B.hide * this.stealthLeft(e[1], p, null)) : 1; };
@@ -107,7 +119,7 @@
     for (const n of this.nukes) {
       if (!n.active || n.delay > 0 || n.leg === 1 || n.tid !== h.id || n.owner === h || !G.isPlane(n.type) || n.type === UT.CARGO || n.type === UT.RECON || n.job === 'cap' || (n.type === UT.FIGHTER && !n.job) || TOLD.has(n) || !this.planeSeen(h, n)) continue;
       TOLD.add(n); const t = n.tgt, name = G.modelLine(n.type) ? G.modelName(G.modelLine(n.type), n.mk || 1) : 'A-10';
-      this.say(name + ' von ' + n.owner.name + ' im Anflug' + (n.pay ? ' mit ' + G.UNAME[n.pay].replace('\u00AD', '') : '') + (t ? ' auf ' + (t.type === UT.TRANSPORT ? 'dein Truppenboot' : t.type === UT.TRADE ? 'dein Handelsschiff' : t.type === UT.WARSHIP ? 'dein Schiff' : 'deine Gebäude') : n.job === 'cas' ? ' auf deine Front' : ''), 'bad');
+      this.say(name + ' von ' + n.owner.name + ' im Anflug' + (n.pay ? ' mit ' + G.UNAME[n.pay].replace('\u00AD', '') : '') + (t ? ' auf ' + (t.type === UT.TRANSPORT ? 'dein Truppenboot' : t.type === UT.TRADE ? 'dein Handelsschiff' : t.type === UT.WARSHIP ? 'dein Schiff' : 'deine Gebäude') : n.job === 'cas' ? ' auf deine Front' : ''), 'bad', n);
     }
   };
   // ---------- the radar ship ----------

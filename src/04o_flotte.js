@@ -126,28 +126,22 @@
     const p = u.owner, r = this.radarOf(p, u.type, u.mk), r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.delay > 0 || n.owner === p || n.dogE || n.doomT || !F_.jet.kind[n.type] || (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
-      if (G.isPlane(n.type) ? n.leg === 1 || !this.hostile(n.owner, p) : this.friendly(n.owner, p)) continue;
+      if (G.isPlane(n.type) ? n.give || !this.hostile(n.owner, p) : this.friendly(n.owner, p)) continue;
+      // (2.1.2027: also on the way home; he who drops before the missile is there is shot at afterwards)
+      const fly = Math.min(14, G.shotTicks(Math.hypot(n.x - u.x, n.y - u.y), u.speed)); if (G.isPlane(n.type) && (1 - n.prog) * n.dist / n.speed <= fly && n.job !== 'cap' && n.job !== 'cas' && !n.duel) continue;
       if (n.tried && n.tried.indexOf(u.id) >= 0) continue;
-      if (n.type === UT.FIGHTER && this.nukes.some(function (v) { return v.duel && v.target === n && v.active; })) continue;   // the other one of the pair is on its way
+      if (n.type === UT.FIGHTER && this.nukes.some(function (v) { return v.duel && v.target === n && v.active && !v.leg; })) continue;   // another one is on its way
+      if (n.type === UT.FIGHTER && !this.patrolChase(u, n)) continue;
       (n.tried || (n.tried = [])).push(u.id); u.used = (u.used | 0) + 1; this.shotCost(p, A_.shot);
-      if (n.type === UT.FIGHTER) { (u.tried || (u.tried = [])).push(n.id); u.target = n; u.job = ''; u.duel = 1; u.wait = 0; return; }   // it flies there first (ecoFighter)
-      const hit = this.rng.next() < this.catchOdds(u, n.type, n.owner, n), t = Math.min(14, Math.max(1, Math.floor((1 - n.prog) * n.dist / n.speed) - 1));
+      if (n.type === UT.FIGHTER) { (u.tried || (u.tried = [])).push(n.id); return; }   // it flies there first
+      const hit = this.rng.next() < this.catchOdds(u, n.type, n.owner, n), t = G.isPlane(n.type) ? fly : Math.min(14, Math.max(1, Math.floor((1 - n.prog) * n.dist / n.speed) - 1));
       this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: 0, hit: hit ? 1 : 0, p: p.id, u: u.id, w: 'ram', n: n.id, d: t });
       if (hit) { if (t > 1) { n.doomT = this.ticks + t; n.doomU = u.id; n.doomP = p.id; } else this.knockDown(n, u, p); }
       if (!this.jetShots(u)) { u.sam = false; this.planeHome(u); }
       return;
     }
   };
-  // One of the pair goes for a foreign jet: straight at it, and when they have met the two turn round each other (merge)
-  const fight0 = Game.prototype.ecoFighter;
-  Game.prototype.ecoFighter = function (u) {
-    if (!u.duel || u.dogE || this.jagd) { fight0.call(this, u); return; }
-    const n = u.target; if (!n || !n.active || n.leg === 1) { u.duel = 0; u.sam = false; this.planeHome(u); return; }
-    if (n.dogE) return;   // another one is at it: he waits
-    const dx = n.x - u.x, dy = n.y - u.y, d = Math.hypot(dx, dy), v = u.speed * 1.4;
-    if (d <= v + 3 * this.S) { u.duel = 0; this.merge(u, n); return; }
-    u.x += dx / d * v; u.y += dy / d * v; u.sx = u.x; u.sy = u.y; u.dx = n.x; u.dy = n.y; u.dist = Math.max(1, d - v); u.prog = 0;
-  };
+  // (the flight towards a foreign jet, its duel and the way home: src/04za_abfang.js)
   // every foreign patrol on the way counts in what is shown before a strike
   const pass0 = Game.prototype.passOdds;
   Game.prototype.passOdds = function (p, type, sx, sy, dx, dy, n, hide, leg) {

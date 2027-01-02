@@ -1024,7 +1024,7 @@
   // Messages: at most three at the bottom right, gone after 6 s; the same message again counts up
   // on the one already there instead of stacking (until 23.11.2026 up to four on the left, among
   // the attacks, each repeat a new line).
-  function addMsg(text, cls) {
+  function addMsg(text, cls, e) {
     const box = $('news');
     for (const el of box.children) {
       if (el.dataset.text !== text) continue;
@@ -1037,9 +1037,16 @@
     el.className = 'msg ' + (cls || 'info');
     el.dataset.text = text;
     el.appendChild(document.createTextNode(text)); el.appendChild(document.createElement('b'));
+    if (e && e.u) { el.classList.add('go'); el.title = 'Zeigen'; el.addEventListener('click', function () { showUnit(e.q, e.u); el.remove(); }); }
     box.appendChild(el);
     while (box.children.length > 3) box.firstChild.remove();
     el.timer = setTimeout(function () { el.remove(); }, 6000);
+  }
+  // a click on a warning: to the foreign plane it is about, its card open beside it (src/04za_abfang.js)
+  function showUnit(q, id) {
+    const p = game && game.players[q]; let u = null; if (p) for (const v of p.units) if (v.id === id && v.active) u = v;
+    if (!u || (game.lang && G.fogHides && G.fogHides(game, u))) { toast('Nicht mehr zu sehen'); return; }
+    const a = airAt(u); pinU = u; view.flyTo(a.x, a.y, Math.max(view.cam.z, 3)); if ($('hov')) $('hov').dataset.html = ''; shipCard(); snd('tap');
   }
   // «where is that?»: a click on the text of a request flies to the land it is about (27.12.2026)
   function showLand(p) {
@@ -1067,7 +1074,7 @@
     for (let i = 0; i < ev.length; i++) {
       const e = ev[i];
       if (e.k === 'msg') {
-        addMsg(e.text, e.cls);
+        addMsg(e.text, e.cls, e);
         if (e.cls === 'bad') snd('bad', 0.6); else if (e.cls === 'warn') snd('warn', 0.6); else if (e.cls === 'good') snd(/Allianz/.test(e.text) ? 'ally' : 'good', 0.4);
       }
       else if (e.k === 'allyReq') {
@@ -1353,7 +1360,7 @@
       $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
       $('ratioTroops').textContent = fmtT(h.troops * ratio);
-      if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (game.res) { renderLand(); drawDigCard(true); } }
+      if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (PIX && pinU && hoverX < 0) shipCard(); if (game.res) { renderLand(); drawDigCard(true); } }
       if (T - incAt >= 50) { incAt = T; showIncome(); }
     } else if (!$('ctrl').hidden || !$('techFab').hidden || !$('brushBtns').hidden) {
       // out of the game, watching (16.12.2026): nothing of one's own to steer, and not the last numbers
@@ -1899,6 +1906,7 @@
     if (game.eco && G.Menu) {   // «Rework»: a card with what makes sense there (src/07k_menu.js); an own building shows its own
       if (tile < 0) return; closeRadial(); if (!$('sheet').hidden) closeBuild();
       const en = h.alive ? G.Enge.hit(game, tile) : null; if (en) { G.Menu.open(en.t, sx, sy); return; }   // the sign of a strait
+      const pl = h.alive ? hovShip(tile, 22) : null; if (pl && foeAir(pl)) { if (pinU !== pl) planeTap(tile); return; }   // a foreign plane: its card, with «Abfangen»
       const sh = h.alive ? shipNear(sx, sy) : null; if (sh) { G.Menu.open(tile, sx, sy, sh); return; }
       const o = h.alive ? ownHere(tile) : null; if (o) { openBuild(o.tile); return; }
       if (h.alive && !game.map.land[tile]) { const m = hovShip(tile, 26); if (m && m.type === UT.TRADE && m.owner !== h) { G.Menu.open(tile, sx, sy, m); return; } }   // (a merchant: war and capture right there, src/07t_enge.js)
@@ -3054,6 +3062,7 @@
     else if (G.isField(u)) { if (mine) rows.push(['Flugzeuge', G.Hangar.onIt(u) + ' von ' + g.airSlots(u)]); } else if (ty === UT.SILO) rows.push(['Marschflugkörper', km(g.siloReach(u, UT.CRUISE)) + ' weit']);
     if (!mine && !h.allies.has(u.owner.id) && g.has(h, 'rak1')) rows.push(['Marschflugkörper', 'nimmt ' + g.bombLv(h, UT.CRUISE) + ' Stufen']);
   }
+  const foeAir = function (u) { return game.eco && !game.jagd && u.owner !== game.human && G.canChase(u) && game.hostile(u.owner, game.human); };
   function hovShip(tile, px) {
     const g = game, h = g.human, W = g.W, fx = px ? tile % W : (hoverX - view.cw / 2) / view.cam.z + view.cam.x - 0.5, fy = px ? (tile / W) | 0 : (hoverY - view.ch / 2) / view.cam.z + view.cam.y - 0.5, r = Math.max(1.5, (px || 16) / view.cam.z);
     let best = null, bd = r * r;
@@ -3068,11 +3077,18 @@
       }
       // where it is shown (the drawn course lies beside the game's, and hulls are pushed apart), and as big as its hull is drawn
       const on = game.eco && u.vf !== undefined && view.frame - u.vf < 3 && u.vx !== undefined, at = on ? null : airAt(u), X = (on ? u.vx : at.x) - fx, Y = (on ? u.vy : at.y) - fy;
-      const L = game.eco && G.Real && isSea(ty) ? 0.5 * G.Real.len(G.Real.kind(u), view.cam.z) / view.cam.z : 0, k = Math.max(1, L / r), d = (X * X + Y * Y) / (k * k);
+      const L = game.eco && G.Real && isSea(ty) ? 0.5 * G.Real.len(G.Real.kind(u), view.cam.z) / view.cam.z : 0, k = Math.max(1, L / r) * (foeAir(u) ? 1.7 : 1), d = (X * X + Y * Y) / (k * k);   // (a foreign plane is quick: easier to hit)
       if (d <= bd) { bd = d; best = u; }
     }
     return best;
   }
+  // what the card says about catching u, worked out twice a second
+  let askU = null, askT = 0, askA = null;
+  function chaseAsk(u) { if (askU !== u || game.ticks < askT || game.ticks - askT >= 5) { askU = u; askT = game.ticks; askA = game.catchAsk(game.human, u); } return askA; }
+  // my jet that is after u already, or in a fight with it
+  function mineAfter(u) { for (const v of game.nukes) if (v.active && v.owner === game.human && !v.leg && ((v.duel && v.target === u) || (v.dogE && v.dogO === u.id))) return v; return null; }
+  function chasing() { return pinU && game && pinStill() && foeAir(pinU) ? chaseAsk(pinU) : null; }
+  function sendJet(u) { act({ k: 'abf', q: u.owner.id, u: u.id, say: 'Jäger steigt auf' }); askU = null; }
   function shipCard() {
     const el = $('hov');
     if (!el) return null;
@@ -3127,6 +3143,13 @@
     let s = '<div class="hvTop"><i style="background:' + q.css + '"></i><b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + '</b><em class="' + cls + '">' + tag + '</em></div>' +
       '<div class="hvKind">' + (icon ? svg(icon, 18) : '') + '<b>' + esc(kind) + '</b>' + (u.level > 1 ? '<small>Stufe ' + u.level + '</small>' : '') + '</div>';
     if (hp >= 0) s += '<div class="hvHp"><span><i style="width:' + hp + '%;background:' + (hp > 60 ? '#63d391' : hp > 30 ? '#f4b740' : '#ff6b5e') + '"></i></span><small>' + hp + ' %</small></div>';
+    if (pinned && foeAir(u) && h.alive) {   // send a jet after it: what will come of it, before it is sent (first on the card: the plane is quick)
+      const a = chaseAsk(u), m = mineAfter(u), more = m ? 'Noch einen schicken' : 'Abfangen';
+      if (m && m.dogE) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>ist im Luftkampf mit ihm</dd></dl>';
+      else if (m) s += '<dl class="abf"><dt>Dein Jäger</dt><dd class="good">' + esc(G.modelName(G.modelLine(UT.FIGHTER), m.mk)) + ' ist unterwegs</dd><dt>Chance</dt><dd>' + Math.round(100 * game.chaseOdds(m, u)) + ' %</dd></dl>';
+      else if (a.f) s += '<dl class="abf"><dt>Dein Jäger</dt><dd>' + esc(G.modelName(G.modelLine(UT.FIGHTER), a.mk) + ', ' + buildName(a.f)) + '</dd><dt>Erwischt ihn</dt><dd class="' + (a.drop ? 'late' : 'good') + '">' + (a.drop ? 'erst nach dem Angriff' : u.leg === 1 ? 'auf dem Rückweg' : 'vor dem Angriff') + ', in ' + Math.ceil(a.t / 10) + ' s</dd><dt>Chance</dt><dd>' + Math.round(100 * a.odds) + ' %</dd></dl>';
+      if (!m || a.ok) s += '<div class="wbtns"><button type="button" class="wb" data-act="abf:' + u.id + '"' + (a.ok ? '' : ' disabled') + '>' + svg('jet', 16) + more + '</button></div>' + (a.ok ? '' : '<small class="notes">' + esc(a.why) + '</small>');
+    }
     s += '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
     if (pinned && game.eco && !mine && !h.allies.has(q.id) && isSea(ty)) {
       const c = game.buildCheck(h, UT.FIGHTER, Math.round(u.y) * game.W + Math.round(u.x)), hit = c.raid === u;
@@ -3141,7 +3164,7 @@
   }
   function hovAct(e) {
     const b = e.target.closest && e.target.closest('button[data-act]'); if (!b || b.disabled || !pinU || !game) return;
-    e.stopPropagation(); const u = pinU; if (b.dataset.act === 'back:' + u.id) { act({ k: 'back', u: u.id, say: 'Kehrt um' }); return; } if (b.dataset.act !== 'strike:' + u.id) return;
+    e.stopPropagation(); const u = pinU; if (b.dataset.act === 'back:' + u.id) { act({ k: 'back', u: u.id, say: 'Kehrt um' }); return; } if (b.dataset.act === 'abf:' + u.id) { sendJet(u); return; } if (b.dataset.act !== 'strike:' + u.id) return;
     act({ k: 'build', u: UT.FIGHTER, t: Math.round(u.y) * game.W + Math.round(u.x), say: 'Jäger greifen an: ' + goalName(u), now: 1 });
   }
   // the pinned plane still flies and the player may still see it (fog, as in hovShip)
@@ -3802,6 +3825,7 @@
     if (tile < 0) return;
     const h = game.human;
     view.reachKind = -1;
+    if (ghost && game.eco && ghost.type === UT.FIGHTER && game.phase === 'play' && h.alive) { const pl = hovShip(tile, 22); if (pl && foeAir(pl)) { sendJet(pl); return; } }   // a jet in hand, a foreign plane clicked
     if (ghost && game.phase === 'play' && h.alive) { placeGhost(tile); return; }
     const dep = game.res && !aim && !menu && game.phase === 'play' && h.alive ? view.depAt(sx, sy, mouse ? 3 : 11) : -1;
     closeDigCard();
@@ -4532,7 +4556,7 @@
     if (game && !paused) alpha = Math.min(1, (now - stateAt) * (mp ? mp.fast : speed) / 100);
     refreshGhost();
     if (game) updatePlan(now);
-    if (pinU && PIX) pinPlace();
+    view.pinMark = PIX && pinU ? { u: pinU, a: chasing(), on: !!game.eco && !!mineAfter(pinU) } : null; if (pinU && PIX) pinPlace();
     const held = G.heldKeys;
     if (held && held.size && game && $('modal').hidden) {
       const d = dt * 0.75;

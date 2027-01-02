@@ -5,11 +5,12 @@
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 // 03c_res.js and 03f_markt.js: the scenes of the mode «Markt» (version «Rohstoffe»)
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04u_liefern.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '04v_plan.js', '04w_warum.js', '04x_enge.js', '04y_bitte.js', '04z_chipwerk.js', '05_ai.js', '05c_weltai.js', '05d_planai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '04j_abwehr.js', '04k_vorrat.js', '04u_liefern.js', '04l_angriff.js', '04m_luft.js', '04n_bomben.js', '04o_flotte.js', '04p_wege.js', '04q_oel.js', '04r_pacht.js', '04s_weite.js', '04t_bomber.js', '04v_plan.js', '04w_warum.js', '04x_enge.js', '04y_bitte.js', '04z_chipwerk.js', '04za_abfang.js', '05_ai.js', '05c_weltai.js', '05d_planai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  404: (g, s) => { for (const u of g.nukes) { if (u.duel && u.target && !u.leg) s.c = 1; if (u.owner === g.lv.foes[0] && (u.dogE || u.doomT)) s[u.leg === 1 ? 'b' : 'a'] = 1; } return !!(s.a && s.b && s.c); },
   403: (g) => g.topList().length === 1 && g.topList()[0].p === g.human && g.human.tc > 2 && (g.human.bitAsk || []).some((e) => e.g === 'chip'),
   402: (g) => { const b = g.human.bit || [], f = g.lv.foes; return b.some((e) => e.ans === 1 && e.q === f[1].id) && b.some((e) => e.ans === 2 && e.q === f[2].id && e.why) && g.atWar(f[1], f[0]); },
   401: (g, s) => { const e = g.eng && g.eng[0]; if (e && e.o === g.human.id && e.by[g.lv.foes[0].id] > 0) s.a = 1; if (e && e.took) s.b = 1; return !!(s.a && s.b); },

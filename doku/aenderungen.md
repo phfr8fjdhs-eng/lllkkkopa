@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## 2.1.2027: Jets losschicken, um abzufangen (nur «Rework», Szene 404)
+- Lenno: «Wenn ich sehe, da fliegt jemand auf mein Schiff zu, dann kann ich den auswählen und einen Jet raufschicken. Die Mission hat höchste Prio.» Bisher konnte nur eine Patrouille abfangen, und zwar sofort, auch wenn der andere noch geschossen hätte, und nie auf dem Rückweg.
+- Fremden Jet oder Bomber anklicken (auch rechts, auch die Warnung), «Abfangen». Regeln: `welt.md`, «Abfangen», Zahlen `G.ABFANG`.
+- Auch Patrouillen greifen jetzt Heimkehrer an und lassen den zuerst schiessen, der vorher noch schiessen kann.
+- Die Karte neben einem angeklickten Flugzeug bleibt jetzt aktuell, wenn die Maus auf ihr steht.
+
 ## 2.1.2027: Gründe, Meerengen, Bitten, Spitzen-Chips (Plan 12, nur «Rework», Szenen 400 bis 403)
 - Lenno: «Man checkt nicht, warum es gut oder schlecht läuft, es kommt einfach weniger Geld», «es soll mehr Dinge geben, die sich so ergeben, ich will nicht Knöpfe für Sperren». Auftrag und Stand: `plan-12-gruende-bitten.md`, Regeln: `welt.md`.
 - **Gründe:** Neben dem Gold steht, was pro Minute übrig bleibt, darunter höchstens drei Gründe, warum es sich geändert hat. Ein Klick geht zum Ort. Gekaperte Schiffe zeigen das verlorene Gold, ein gescheiterter Angriff sagt in einem Satz, woran es lag.
