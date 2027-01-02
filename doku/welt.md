@@ -429,7 +429,7 @@ Zahlen in `G.PACHT` (`src/04r_pacht.js`). Ein Stützpunkt ist ein Kreis im Land 
 
 ## Bitten (2.1.2027, `src/04y_bitte.js`, `src/07u_bitte.js`, Zahlen `G.BITTE`, Szene 402)
 - Drei Bitten: «Hilf mir gegen X» (nur im Krieg mit X), «Greif mit mir X an» (danach sind beide im Krieg), «Verkauf X nichts mehr» (Embargo, 8 Minuten). Die Antwort kommt nach zwei bis fünf Sekunden mit Grund. Vor der Frage steht, was sie wohl sein wird.
-- Ja sagt ein Land, das den Fragenden genug mag (Bündnis zählt viel, Freundschaft mit X dagegen), selbst keinen Krieg hat, X erreicht und X nicht zu stark findet. Nach einem Ja hilft es demselben fünf Minuten lang nicht nochmals.
+- Ja sagt ein Land, das den Fragenden genug mag (Bündnis zählt viel, Freundschaft mit X dagegen), selbst keinen ernsten Krieg hat (seine Gegner zusammen höchstens 80 % seiner Truppen), X erreicht und X nicht zu stark findet. Nach einem Ja hilft es demselben fünf Minuten lang nicht nochmals.
 - «Verbündete rufen» fragt alle Verbündeten auf einmal. Eine angegriffene Nation ruft einen ihrer Verbündeten. Wer so in den Krieg kommt, löst keinen weiteren Hilferuf aus.
 - Menschen werden mit Ja und Nein gefragt, mit einem Satz zur Folge. Ein Nein kostet etwas Ansehen.
 - Wer ein Bündnis bricht, gilt 10 Minuten als Verräter: keine Hilfe, keine neuen Verträge, laufende mit Nationen enden.

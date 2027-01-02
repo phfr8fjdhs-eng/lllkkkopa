@@ -27,4 +27,12 @@ Regeln und Zahlen: `welt.md`, die letzten vier Abschnitte. Test: `node test/waru
 - Kein Verkauf «exklusiv» als Vertrag: Der Besitzer sagt bei jeder Bitte Ja oder Nein.
 
 ## Gemessen
-MESSUNG
+Ganze Partien auf der Erde, nur Nationen (Startwerte 3 und 11):
+- **Spitzen-Chipwerk:** zuerst stand das erste erst in Minute 51. Seit Nationen mit grosser Fabrik Chips früher erforschen: das erste in Minute 22 in beiden Partien, das zweite in Minute 32 und 33, danach kaufen andere Länder dort ein. Das passt zu 60 bis 70 Minuten.
+- **Meerengen:** in der Regel sind zwei bis vier gehalten, der Besitzer wechselt oft.
+- **Öl:** Preis meist 110 bis 130 % des üblichen, gegen Ende bis 180 %; höchstens drei Länder sitzen ganz ohne da. Früh gibt es mehr Kriege um die Felder (Minute 8: 56 statt 25 Länder im Krieg, mit einer alten Partie verglichen), ab Minute 12 etwa gleich viele. An den Hilferufen liegt das nicht, ohne sie ist es gleich.
+- **Hilferufe:** zuerst sagte fast niemand Ja, weil fast jedes Land irgendeinen kleinen Krieg hat. Jetzt zählt der eigene Krieg nur, wenn er ernst ist. In Minute 10 sagt etwa jeder sechste Verbündete Ja, ab Minute 15 etwa jeder fünfzehnte; häufigste Gründe: ernster eigener Krieg, kommt nicht hin, Fragender hat jemanden verraten.
+
+## Offen
+- Das Geld insgesamt für 60 bis 70 Minuten anpassen (mit Lenno zusammen).
+- Verrat zwischen Nationen ist häufig (170 bis 200 Mal in 40 Minuten); ob das so bleiben soll, zeigt das Spielen.

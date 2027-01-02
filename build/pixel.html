@@ -18198,7 +18198,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // too strong; a favour is not done twice in a row (q.fav). Whoever breaks an alliance gets nothing for a long time (p.betT):
   // no favour, no contract.
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT;
-  const Q_ = G.BITTE = { think: [20, 30], wait: 900, fav: 3000, again: 600, bet: 6000, need: { hilf: 30, mit: 30, sperr: 10 }, ally: 45, strong: 1.6, max: 6, keep: 900, run: 4800, calls: 1, no: 25 };
+  const Q_ = G.BITTE = { think: [20, 30], wait: 900, fav: 3000, again: 600, bet: 6000, need: { hilf: 30, mit: 30, sperr: 10 }, ally: 45, strong: 1.6, busy: 0.8, max: 6, keep: 900, run: 4800, calls: 1, no: 25 };
   const KIND = { hilf: 1, mit: 1, sperr: 1, chip: 1 };
   const real = function (q) { return !!q && q.alive && q.type !== PT.BOT; };
   // has p broken its word lately?
@@ -18236,7 +18236,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       return '';
     }
     if (like < Q_.need[k]) return this.relation(q, z) > 20 ? q.name + ' mag ' + z.name + ' mehr als dich' : q.name + ' will deswegen keinen Krieg: ein Geschenk oder ein Bündnis hilft';
-    const w = this.warsOf(q).filter(function (o) { return o.type !== PT.BOT; }); if (w.length) return q.name + ' hat selbst Krieg mit ' + w[0].name;
+    // (a small war of its own does not hold it back: after ten minutes nearly everybody has one; measured 2.1.2027)
+    const w = this.warsOf(q).filter(function (o) { return o.type !== PT.BOT; }).sort(function (a, b) { return b.troops - a.troops || a.id - b.id; }); let busy = 0; for (const o of w) busy += o.troops;
+    if (busy > Q_.busy * q.troops) return q.name + ' hat selbst Krieg mit ' + w[0].name;
     if (z.troops > Q_.strong * (q.troops + 0.7 * p.troops)) return z.name + ' ist ' + q.name + ' zu stark';
     if (!this.canReach(q, z)) return q.name + ' kommt nicht nach ' + z.name;
     return '';
