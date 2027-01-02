@@ -4,7 +4,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## 2.1.2027: Ernster Look, zum Testen mit Schalter (nur «Rework», Szene 398)
+## 2.1.2027: Ernster Look, zum Testen mit Schalter (nur «Rework», Szene 399)
 - Lenno: «Etwas ernster, wie eine Militärsimulation, aber noch etwas OpenFront und Arcade.» Schalter «Ernster Look (Test)» im Menü und in den Einstellungen, zuerst an (`cfg.ernst`, `?ernst=0` aus). Aus sieht alles aus wie vorher. Alles in `src/06z_ernst.js`, Regeln in `stil.md`, «Ernster Look».
 - Zweite Runde (Lenno: «Sieht aus wie ein Poki-Game, muss hochwertiger sein, auch Fadenkreuze, Pfeile, Linien und Radien»): alle Menüs, Knöpfe, Reiter, Schalter, Regler, Rangliste, Flaggen und der Forschungsbaum neu (CSS in `06z_ernst.js`); alles, was über die Karte gezeichnet wird, in einer Sprache (neu `src/06z_linien.js`): Kreise mit Teilung, Ecken statt Kästen, feine Wege mit laufenden Spitzen, kleine dunkle Schilder. Grafikkarte: nichts Neues, kein Shader.
 - **Karte:** Ländern fehlt der Weissanteil, ein Tuch in Graphit (24 %) liegt über der Karte und nimmt Kraft, Helligkeit und Kontrast. Das Türkis an der Küste ist weg. Gebäude, Schiffe und Explosionen liegen darüber und bleiben.
@@ -12,6 +12,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - **Bedienung:** eine Schrift statt Pixelzahlen, Graphit statt Blau, alle Knöpfe flach mit gleicher Ecke, nur die Hauptaktion in Gold.
 - Vorbilder: Hearts of Iron IV (weit weg zählt die politische Karte, nah das Gelände) und dunkle, gedämpfte Oberflächen mit einer einzigen Signalfarbe.
 - **Nachschub über Schienen, nachgeprüft:** Er zählt schon immer im festen Umkreis (110 Felder, 10 Quadrate mit Gleis), nicht in Prozent des Landes. Wer weit weg kämpft, braucht dort eigene Gleise. Nichts geändert.
+
+## 2.1.2027: Was ein Schuss aufs Land zerstört, steht im Spiel (nur «Rework», Szene 398)
+- Wunsch: «Dass man, wenn man spielt, weiss: neue Schiffe kosten mehr, zerstören aber auch mehr.» Stufen und Preis pro Schuss (`G.landShot`) stehen jetzt im Menü eines Schiffs (`land` in `07e_welt.js`), vorher und nachher beim Umrüsten (`07o_vorher.js`), beim Kauf in Hafen und Bauleiste (`noteOf`), in der Liste «Wer schiesst?» pro Schiff und in der Forschung (`07q_werte.js`, `07r_info.js`). Ohne «Angriff aufs Land» steht, welche Forschung fehlt.
 
 ## 2.1.2027: Abwehrraketen steigen aus dem Schiff, Träger ohne Katapult (nur «Rework», Szene 397)
 - **Abwehrraketen der Schiffe** (`R.guard` in `src/06m_real.js`): Lenno: «Die kommen nicht so raus, sondern spawnen einfach als Bild.» Jetzt Feuer und Dampf aus der Klappe, die Rakete schiebt sich aus dem Deck (was noch drin ist, sieht man nicht), kippt und wird erst dann schnell. Gegen schnelle Marschflugkörper ist sie wie bisher 0,9 s unterwegs (sonst träfe sie erst weit hinter dem Kreis), gegen langsame Flugzeuge bis 2,2 s (`G.WAFFEN.kill`). Ob sie trifft, steht wie bisher beim Start fest, die Trefferchance ist gleich.

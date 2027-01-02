@@ -23,6 +23,8 @@
       if (cls === 2) row('Hörbar ab', g.heardR(u), g.heardR(c), function (v) { return km(g, v); }, true);
       if (cls === 3) row('Plätze', g.airSlots(u), g.airSlots(c));
       if (cls < 3) row('Schaden', g.mkMul(u, 'dmg') * 100, g.mkMul(c, 'dmg') * 100, Math.round);
+      const l = g.fitHas(u, 'land') && G.landShot(g, h, cls, u.mk || 1), m = l && G.landShot(g, h, cls, a.to);
+      if (m) { row('An Land', l[0], m[0], function (v) { return '−' + v + ' St.'; }); row('Pro Schuss', l[1], m[1], F, true); }
       row('Leben', g.shipFull(u), g.shipFull(c)); return { rings: rings, rows: rows };
     }
     const c = like(u, { level: to }), gold = function () { row('Gold/min', 60 * g.ecoGuess(h, u.type, u.cls || 0, u.tile, lv, u), 60 * g.ecoGuess(h, u.type, u.cls || 0, u.tile, to, c)); };

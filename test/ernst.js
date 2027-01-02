@@ -17,7 +17,7 @@ const state = () => {
   const open = async (q) => {
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
     await p.goto('file://' + path.join(__dirname, '..', 'build', 'pixel.html') + q); await p.waitForTimeout(700);
-    await p.evaluate(() => G.Neuheiten.start(398)); await p.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 }); await p.waitForTimeout(2500); return p;
+    await p.evaluate(() => G.Neuheiten.start(399)); await p.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 }); await p.waitForTimeout(2500); return p;
   };
   const shot = async (p, n) => { if (DIR) { await p.waitForTimeout(3000); await p.screenshot({ path: path.join(DIR, n + '.png') }); } };
   const turn = async (p) => { await p.click('#bMenu'); await p.click('#mErnst'); await p.click('[data-act=resume]'); await p.waitForTimeout(1500); await p.mouse.move(640, 200); await p.waitForTimeout(400); };

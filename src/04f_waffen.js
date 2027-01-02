@@ -249,6 +249,8 @@
   Game.prototype.landR = function (u) { return A_.land.r * this.S * this.reach * (this.lineLv(u.owner, 'seel') > 1 ? 1.4 : 1) * (u.cls ? 1.15 : 1) * this.shipUp(u, 'land'); };
   // what such a shot costs: a newer ship fires more at once and takes more levels (G.BOMBEN.shipMk)
   Game.prototype.landCost = function (u) { return Math.round(A_.land.cost * (1 + G.BOMBEN.shipMk * ((u.mk || 1) - 1))); };
+  // For the menus: what one shot of a ship at a building on land does and costs: [levels, gold], null where it has none
+  G.landShot = function (g, p, cls, mk) { return g.eco && cls < 2 && g.has(p, 'Lseel1') ? [g.bombLv(p, UT.CRUISE, mk, cls), g.landCost({ mk: mk })] : null; };
   // The order: ships l fire at the enemy building near tile
   Game.prototype.fireAt = function (p, l, tile) {
     const tg = tile >= 0 && tile < this.N ? this.structNear(tile, 4) : null; if (!tg || !tg.built || tg.owner === p || this.friendly(tg.owner, p)) return 'Tippe auf ein feindliches Gebäude';

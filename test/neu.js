@@ -10,8 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  398: (g) => g.units.filter((u) => u.type === G.UT.WARSHIP && u.active).length === 3 && new Set(g.units.filter((u) => u.type <= G.UT.CLOAK).map((u) => u.type)).size >= 5,
+  399: (g) => g.units.filter((u) => u.type === G.UT.WARSHIP && u.active).length === 3 && new Set(g.units.filter((u) => u.type <= G.UT.CLOAK).map((u) => u.type)).size >= 5,
   397: (g, s) => { for (const f of g.fx) if (f.k === 'burst' && /^sm/.test(f.w || '') && f.hit && f.d > 9) s.a = 1; return !!s.a; },
+  398: (g, a) => { const c = g.lv.foes[0].units.filter((u) => u.type === UT.CITY).sort((x, y) => x.x - y.x); if (c.length < 2) return false; a.lo = (a.lo || [40, 40]).map((v, i) => Math.min(v, c[i].level)); return a.lo[0] < 40 && a.lo[1] < a.lo[0]; },   // the newer one takes more off its town
   396: (g) => g.deals.length === 2 && g.deals.every((d) => d.rate > 0) && g.dealGold(g.deals.find((d) => d.a === g.human.id), g.human) > 0 && g.units.some((u) => u.type === UT.TRADE && u.load > 0),   // (the page: test/handel_ui.js)
   395: (g, a) => { const n = (p) => p.units.filter((u) => u.type === UT.WARSHIP).length; if (n(g.human) && !n(g.lv.foes[0])) a.won = 1; if (!n(g.human) && n(g.lv.foes[0])) a.lost = 1; return a.won && !a.lost; },   // for the same gold the newer ships win
   394: (g) => { const h = g.human; return h.units.some((u) => u.type === UT.FACTORY && u.make > 0) && h.finM && h.finM.city > 0; },   // (the page itself: test/info.js)

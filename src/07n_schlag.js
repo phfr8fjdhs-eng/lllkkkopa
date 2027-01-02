@@ -31,11 +31,11 @@
     if (w && kinds.indexOf(w) >= 0 && S.asked !== tile) kind = w; S.asked = tile;
     if (kinds.indexOf(kind) < 0) kind = kinds[0];
     let s = kinds.length > 1 ? '<div class="rmKinds">' + kinds.map(function (u) { return btn('pl:kind:' + u, G.ui.svg(G.Menu.icon(u), 17) + NAME[u], { cls: u === kind ? 'on' : '', tip: u === UT.WARSHIP ? 'Landraketen von Schiffen' : G.UNAME[u].replace('\u00AD', '') }); }).join('') + '</div>' : '';
-    const l = all.filter(function (e) { return e.u === kind; }), cost = kind === UT.WARSHIP ? g.landCost(l[0].s) : G.isPlane(kind) ? 0 : g.cost(h, kind), rich = g.opts.infiniteGold;
+    const l = all.filter(function (e) { return e.u === kind; }), cost = kind === UT.WARSHIP ? 0 : G.isPlane(kind) ? 0 : g.cost(h, kind), rich = g.opts.infiniteGold;
     s += '<p class="rmNo">Wer schiesst? ' + (cost && !rich ? 'Je ' + G.fmt(cost) : '') + '</p>';
     for (const e of l.slice(0, MOST)) {
       const n = taken(e), out = e.by && n * (e.by === UT.FIGHTER ? 2 : 1) >= e.n, ship = e.u === UT.WARSHIP, ps = kind === UT.MIRV ? null : G.ui.passText(ship || kind === UT.FIGHTER ? UT.CRUISE : e.by || e.u, e.s, tile, 1, e.by && kind !== UT.FIGHTER ? e.mk : 0);
-      s += line('pl:add:' + e.u + ':' + e.s.id + ':' + e.by, G.Menu.icon(e.u), from(e) + (n ? '<u>×' + n + '</u>' : ''), Math.round(e.d) + ' Felder · ' + (e.by ? e.n + ' da' : e.at > 0 ? 'lädt ' + Math.ceil(e.at / 10) + ' s' : ship ? 'bereit' : e.n + ' bereit'), G.Menu.odds(ps), { id: e.s.id, col: G.Menu.col(ps), off: out || (ship && n > 0), tip: ps ? ps.text : '' });
+      s += line('pl:add:' + e.u + ':' + e.s.id + ':' + e.by, G.Menu.icon(e.u), from(e) + (n ? '<u>×' + n + '</u>' : ''), Math.round(e.d) + ' Felder · ' + (e.by ? e.n + ' da' : e.at > 0 ? 'lädt ' + Math.ceil(e.at / 10) + ' s' : ship ? 'bereit' : e.n + ' bereit') + (ship ? ' · −' + g.bombLv(h, UT.CRUISE, e.mk, e.s.cls | 0) + ' Stufen' + (rich ? '' : ' für ' + G.fmt(g.landCost(e.s))) : ''), G.Menu.odds(ps), { id: e.s.id, col: G.Menu.col(ps), off: out || (ship && n > 0), tip: ps ? ps.text : '' });
     }
     if (l.length > MOST) s += '<p class="rmNo">und ' + (l.length - MOST) + ' weiter weg</p>';
     return s + S.sum(btn);
